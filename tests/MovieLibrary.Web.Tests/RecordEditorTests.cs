@@ -253,4 +253,55 @@ public sealed class RecordEditorTests
         Assert.False(container.HasAttribute("role"));
         Assert.False(container.HasAttribute("aria-live"));
     }
+
+    /// <summary>
+    /// The one question this screen cannot answer with a control is answered on it, in a disclosure that
+    /// starts closed and is there in the states with no rows too.
+    /// </summary>
+    /// <remarks>
+    /// <b>He went looking for a control to turn a film into a series and there was none to find</b>, which
+    /// is not a thing the editor can offer: the distinction is which tab of the sheet the row is on, and this
+    /// page reads the published films. An answer he cannot find is the same as no answer, so the summary is
+    /// the QUESTION rather than the subject, and the two paragraphs say where the distinction lives and what
+    /// moving a row costs.
+    /// <para>
+    /// Closed, with no ARIA of its own: nothing on the page changes when it opens, so a details element is
+    /// the whole of it. Open by default would put two paragraphs over 285 rows on every visit.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task TheQuestionWithNoControlIsAnsweredInAClosedDisclosureInEveryState()
+    {
+        var (context, source) = Page(storeText: null);
+        await using var _ = context;
+        source.Movies = [Uncertain];
+
+        var cut = EditorPage.Render(context);
+        cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
+
+        var help = Assert.Single(cut.FindAll("details.editor-help"));
+        Assert.False(help.HasAttribute("open"));
+        Assert.Equal(RecordEditor.HelpSummary, help.QuerySelector("summary")!.TextContent.Trim());
+
+        var said = help.QuerySelectorAll("p").Select(e => e.TextContent.Trim()).ToList();
+        Assert.Equal([RecordEditor.FilmOrSeriesIsTheSheetsTab, RecordEditor.MovingARowBetweenTabs], said);
+
+        // It names both tabs, because "the other tab" is not a thing he can click on in a spreadsheet.
+        Assert.Contains("Movies", RecordEditor.FilmOrSeriesIsTheSheetsTab, StringComparison.Ordinal);
+        Assert.Contains("Shows", RecordEditor.FilmOrSeriesIsTheSheetsTab, StringComparison.Ordinal);
+
+        // And it says the correction does not travel with the row, which is the part found the hard way.
+        Assert.Contains("stops matching", RecordEditor.MovingARowBetweenTabs, StringComparison.Ordinal);
+
+        // THE STATE WITH NO ROWS AT ALL still has it: "where is the control" is a question that state does
+        // not answer either, and the worklist it would otherwise hang under is not rendered.
+        var (second, empty) = Page(storeText: null);
+        await using var __ = second;
+        empty.State = CatalogueState.Failed;
+
+        var failed = EditorPage.Render(second);
+        failed.WaitForState(() => failed.Find(".catalog-state p").TextContent.Contains("could not be loaded"));
+        Assert.Empty(failed.FindAll("ul.worklist"));
+        Assert.Single(failed.FindAll("details.editor-help"));
+    }
 }

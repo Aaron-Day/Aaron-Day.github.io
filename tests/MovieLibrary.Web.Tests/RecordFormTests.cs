@@ -146,6 +146,14 @@ public sealed class RecordFormTests
         // It names the other control by its rendered label, so no reader has to resolve "the box above".
         Assert.Contains("\"Override TMDB id\"", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
 
+        // AND IT SAYS WHAT THE FIELD IS FOR, not only what it does. The owner read what it does, saved
+        // correctly with it, and still asked what it was even for -- because nothing said who would want a
+        // shortlist. Both halves of the answer are the ones the pipeline actually makes true: no search is
+        // made for a record with candidates, and the shortlist is written into the run's review notes.
+        Assert.Contains("more than one believable id", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
+        Assert.Contains("review notes", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
+        Assert.Contains("no TMDB request", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
+
         // STILL THERE ONCE TICKED. The state sentence is not, which is why this needed an id of its own.
         cut.Find($"[id='{Id("candidates-override")}']").Change(true);
 

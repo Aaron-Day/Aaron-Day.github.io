@@ -290,8 +290,11 @@ public sealed class FieldDraft
     /// </remarks>
     internal const string DecidesNoMatch =
         "Ticking this box keeps a shortlist and decides nothing: the next build will publish this record with "
-        + "no TMDB match, and will not search for one. To decide the match instead, leave this box clear and "
-        + "enter the id under \"Override TMDB id\".";
+        + "no TMDB match, and will not search for one. It is for a record you have looked up and found more "
+        + "than one believable id for and do not want to decide between now: the build writes the shortlist "
+        + "into its review notes to come back to, and spends no TMDB request searching for what you have "
+        + "already seen. To decide the match instead, leave this box clear and enter the id under "
+        + "\"Override TMDB id\".";
 
     // NumberStyles.Integer allows surrounding space and a leading sign and nothing else, which is what is
     // wanted: " 550 " is 550 because ids get pasted out of a browser's address bar, while "1.5", "12a" and "-"

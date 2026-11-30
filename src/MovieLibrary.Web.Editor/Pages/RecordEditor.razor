@@ -28,6 +28,21 @@
     }
 </div>
 
+@* THE ONE QUESTION THIS SCREEN CANNOT ANSWER WITH A CONTROL, answered in a disclosure rather than in prose
+   above the list: it is read once and then never again, and 285 rows do not need a paragraph over them every
+   visit. Closed, and it is NOT a control for a state -- nothing on the page changes when it opens -- so a
+   details element is exactly the right element and needs no ARIA of its own.
+   It is rendered wherever the editor itself is, including the states with no rows, because "I cannot find the
+   control" is a question those states do not answer either. *@
+@if (Local)
+{
+    <details class="editor-help">
+        <summary>@HelpSummary</summary>
+        <p>@FilmOrSeriesIsTheSheetsTab</p>
+        <p>@MovingARowBetweenTabs</p>
+    </details>
+}
+
 @if (Local && state is { Rows.Count: > 0 } ready)
 {
     <Worklist Rows="ready.Rows" OpenKey="@openKey" Opened="OnOpened" Closed="OnClosed">
@@ -59,6 +74,29 @@
         + "development server, so there is nothing here to edit.";
 
     internal const string LoadingSentence = "Loading the records…";
+
+    /// <summary>
+    /// The disclosure's own name, and it is the question rather than the subject: he came looking for a
+    /// control, and a summary reading "Films and series" would not be the thing he is looking for.
+    /// </summary>
+    internal const string HelpSummary = "Why there is no film or series control";
+
+    /// <summary>Where the distinction actually lives, and why this screen cannot hold it.</summary>
+    internal const string FilmOrSeriesIsTheSheetsTab =
+        "Whether a title is a film or a series is decided by which tab of the sheet its row is on: Movies or "
+        + "Shows. This editor lists films only — it reads the published movies.json — so a series whose row "
+        + "is on the Movies tab appears here as a film, and nothing on this screen can move it.";
+
+    /// <summary>
+    /// What to do instead, and the consequence that is otherwise found the hard way: the correction is
+    /// filed under a key the move changes, so it stops matching and has to be made again.
+    /// </summary>
+    internal const string MovingARowBetweenTabs =
+        "Move the row itself: cut it from the Movies tab, paste it onto Shows — or the other way — and run "
+        + "the build. A correction is filed under a key built from different fields on each tab (a film's "
+        + "title, runtime and directors; a series' title alone), so an existing correction stops matching the "
+        + "moment the row moves. This page then lists it above by key as a correction that matches no "
+        + "published record, and it has to be made again on the record that comes back.";
 
     internal const string CatalogueFailedSentence =
         "The published catalogue could not be loaded, so there are no records to edit. "
