@@ -420,7 +420,37 @@ public sealed class RecordDraft
         Fields = [TmdbId, Candidates, DisplayTitle, SortTitle, Year, Runtime, Directors, AppleGenre, PurchaseInfo];
 
         uncorrectedMinutes = uncorrected;
+        loaded = Snapshot();
     }
+
+    /// <summary>What this draft held when it was built, which is what <see cref="Touched"/> compares against.</summary>
+    private readonly string loaded;
+
+    /// <summary>
+    /// Whether anything in this draft differs from what it was built with: a box ticked or cleared, a
+    /// character typed, a candidate chosen, an extras row added, removed or filled in.
+    /// </summary>
+    /// <remarks>
+    /// <b>Compared rather than flagged, and that is the whole reason it is trustworthy.</b> A flag set from the
+    /// form's own handlers is only ever as complete as the list of handlers someone remembered to touch, and
+    /// <see cref="Choose"/> alone writes four properties across two fields. What this answers is used to
+    /// decide whether the page may REBUILD the drafts behind an open row, so a path it failed to notice would
+    /// throw away typing that was never on a screen anywhere else.
+    /// <para>
+    /// <see cref="FieldDraft.Left"/> is deliberately not in it: being left is where an error is allowed to
+    /// appear, not a change to what would be written.
+    /// </para>
+    /// </remarks>
+    public bool Touched => !string.Equals(Snapshot(), loaded, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Every value a save would read, in one string. The separators are control characters so no name or
+    /// typed value can spell one and make two different drafts look alike.
+    /// </summary>
+    private string Snapshot() => string.Join(
+        '\u001f',
+        Fields.Select(f => (f.Overridden ? "1" : "0") + f.Typed)
+            .Concat(Extras.Select(r => r.Name + '\u001e' + r.Value)));
 
     /// <summary>
     /// The runtime this record has with NO correction in it: the row's own minutes, taken from the entry's

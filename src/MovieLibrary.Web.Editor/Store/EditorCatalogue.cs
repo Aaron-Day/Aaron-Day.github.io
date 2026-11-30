@@ -311,23 +311,30 @@ public sealed class EditorCatalogue(ICatalogueSource catalogue, LocalDirectory d
         // load even with a grant standing. The prompt is ReconfirmAsync's, behind a button.
         var supported = await directory.SupportedAsync();
         var folder = supported ? await directory.StatusAsync() : null;
+
+        // ASKED ONLY WHERE A RENEWAL COULD BE OFFERED, which is a folder that is remembered and not granted.
+        // A granted folder needs none, and an unsupported browser has nowhere to keep a handle.
+        var renewable = supported && folder is null ? await directory.RememberedAsync() : null;
+
         var text = await directory.ReadTextAsync(RecordStoreReader.DefaultFileName);
         var empty = StoreDraft.From(RecordStore.Empty);
 
-        if (text is null) return new Reading(empty, StoreReading.NotRead, null, folder, supported);
+        if (text is null) return new Reading(empty, StoreReading.NotRead, null, folder, supported, renewable);
 
         try
         {
             var parsed = RecordStoreReader.Read(text, RecordStoreReader.DefaultFileName);
-            return new Reading(StoreDraft.From(parsed), StoreReading.Read, null, folder, supported);
+            return new Reading(StoreDraft.From(parsed), StoreReading.Read, null, folder, supported, renewable);
         }
         catch (RecordStoreException ex)
         {
-            return new Reading(empty, StoreReading.Refused, ex.Message, folder, supported);
+            return new Reading(empty, StoreReading.Refused, ex.Message, folder, supported, renewable);
         }
     }
 
-    private sealed record Reading(StoreDraft Draft, StoreReading Kind, string? Problem, string? Folder, bool Supported)
+    private sealed record Reading(
+        StoreDraft Draft, StoreReading Kind, string? Problem, string? Folder, bool Supported,
+        string? Renewable = null)
     {
         public EditorState With(
             CatalogueState catalogueState, IReadOnlyList<WorklistRow> rows, bool synthetic,
@@ -336,6 +343,6 @@ public sealed class EditorCatalogue(ICatalogueSource catalogue, LocalDirectory d
                 rows.Count(r => r.Band == Confidence.Unmatched),
                 rows.Count(r => r.Band == Confidence.Uncertain),
                 rows.Count(r => r.Band == Confidence.Confident),
-                unplaceable);
+                unplaceable, Renewable);
     }
 }

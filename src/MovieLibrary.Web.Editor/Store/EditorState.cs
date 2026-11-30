@@ -61,7 +61,19 @@ public sealed record EditorState(
     int Unmatched,
     int Uncertain,
     int Confident,
-    IReadOnlyList<FilmEntry> Unplaceable)
+    IReadOnlyList<FilmEntry> Unplaceable,
+
+    /// <summary>
+    /// The remembered folder's name while a renewal is worth offering: a handle is kept in this browser but
+    /// its permission has lapsed, which is what every fresh load finds after the browser was closed. Null
+    /// when the folder is granted, when none was ever chosen, and after a renewal the browser refused.
+    /// </summary>
+    /// <remarks>
+    /// Optional and last, because it is the only member that says something about the NEXT press rather than
+    /// about this load. <see cref="FolderName"/> and this are never both set: a granted folder needs no
+    /// renewing, and the page's own control reads one or the other to decide what it is called.
+    /// </remarks>
+    string? RenewableFolder = null)
 {
     /// <summary>
     /// Whether a correction may be made at all. A failed catalogue has no records to correct, a refused store is a

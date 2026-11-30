@@ -1308,4 +1308,257 @@ public sealed class EditorSaveTests
         Assert.Equal(119, record.Runtime);
         Assert.Equal(held.Note, film.Note);
     }
+
+    // ============================================================ the remembered folder
+
+    private static string FolderName(IRenderedComponent<RecordEditor> cut) =>
+        cut.Find("button.record-folder").TextContent.Trim();
+
+    private static string Grant(IRenderedComponent<RecordEditor> cut, string key = FightKey) =>
+        cut.Find($"[id='row-{key}-grant']").TextContent;
+
+    /// <summary>
+    /// A folder this browser remembers is RENEWED rather than picked again, and the control says which of the
+    /// two it will do.
+    /// </summary>
+    /// <remarks>
+    /// <b>This is the state every session after the first starts in.</b> A browser keeps the directory handle
+    /// and not the permission, so the load's query-only status() answers null while the handle is still
+    /// there. Walking the picker back to the same folder was the only way back, every time.
+    /// </remarks>
+    [Fact]
+    public async Task AFolderThisBrowserRemembersIsRenewedRatherThanPickedAgain()
+    {
+        await using var page = new Page(store: null, folder: null);
+        page.Module.Setup<string?>("remembered").SetResult("MovieLibrary");
+        page.Module.Setup<string?>("reconfirm").SetResult("MovieLibrary");
+        var cut = page.Open();
+
+        Assert.Equal(RecordForm.RenewFolderName("MovieLibrary"), FolderName(cut));
+        Assert.Equal(RecordForm.RenewableFolderSentence("MovieLibrary"), Grant(cut));
+        Assert.Equal("true", cut.Find("button.record-save").GetAttribute("aria-disabled"));
+
+        // And the page's own sentence sends him to that control by the name it is actually wearing.
+        Assert.Equal(RecordEditor.NoStoreReadRenewable("MovieLibrary"), cut.Find("div.catalog-state p").TextContent);
+
+        cut.Find("button.record-folder").Click();
+
+        // The renewal was asked for and the picker was NOT opened: one browser prompt over a folder he has
+        // already chosen, and no file dialog to walk.
+        Assert.Contains(page.Module.Invocations, i => i.Identifier == "reconfirm");
+        Assert.DoesNotContain(page.Module.Invocations, i => i.Identifier == "grant");
+
+        Assert.Equal("Saving to: MovieLibrary", Grant(cut));
+        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+
+        // The offer is spent, so the control is the picker's again -- which is the name the refusal message
+        // for a lapsed permission points at.
+        Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
+    }
+
+    /// <summary>
+    /// A renewal the browser refuses withdraws the offer, says so, and leaves the picker named on the
+    /// control.
+    /// </summary>
+    /// <remarks>
+    /// A54's failure mode for this half: a prompt he dismissed that says nothing leaves the page looking
+    /// unchanged. The sentence may not say "press it again" either, because by the time it is read the
+    /// control has changed its own name.
+    /// </remarks>
+    [Fact]
+    public async Task ARefusedRenewalSaysSoAndLeavesThePickerNamedOnTheControl()
+    {
+        await using var page = new Page(store: null, folder: null);
+        page.Module.Setup<string?>("remembered").SetResult("MovieLibrary");
+        page.Module.Setup<string?>("reconfirm").SetResult(null);
+        var cut = page.Open();
+
+        cut.Find("button.record-folder").Click();
+
+        Assert.Equal(RecordEditor.RenewalRefusedSentence, Outcome(cut));
+        Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
+        Assert.Equal(RecordForm.NoFolderSentence, Grant(cut));
+        Assert.Equal("true", cut.Find("button.record-save").GetAttribute("aria-disabled"));
+    }
+
+    /// <summary>
+    /// Nothing is remembered: the control is the picker's, and the page's sentence names that one.
+    /// </summary>
+    [Fact]
+    public async Task WithNothingRememberedTheControlIsThePickersAndTheSentenceNamesIt()
+    {
+        await using var page = new Page(store: null, folder: null);
+        var cut = page.Open();
+
+        Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
+        Assert.Equal(RecordForm.NoFolderSentence, Grant(cut));
+        Assert.Equal(
+            RecordEditor.NoStoreReadNoFolderSentence, cut.Find("div.catalog-state p").TextContent);
+    }
+
+    /// <summary>
+    /// The grant READS the store it was granted for, so the corrections already in the file appear in the
+    /// form he is standing in without a second press.
+    /// </summary>
+    /// <remarks>
+    /// <b>This is the one he asked for.</b> Every session starts in <c>StoreReading.NotRead</c>, so a row
+    /// opened before the folder is granted builds its draft from no entry at all: the saved id, title and
+    /// year are not in it, and correcting one field meant typing the others back in. The read was the Try
+    /// again control's, two presses away and at the top of a page he had scrolled down from.
+    /// <para>
+    /// The row stays OPEN across the read, which is what makes the values arrive where he is looking: the
+    /// form is keyed on the published record's key and the catalogue behind it did not change.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task TheGrantReadsTheStoreItWasGrantedForAndTheValuesArriveInTheOpenForm()
+    {
+        var corrected = new FilmEntry
+        {
+            IdentityKey = RecordLink.IdentityKeyOf(Fight),
+            Sheet = new SheetEcho("Fight Club", "2:19:00", "David Fincher"),
+            Records = [new RecordOverride(TmdbId: 807, Runtime: 139)],
+        };
+
+        await using var page = new Page(store: null, folder: null, runtime: new Lapsed(StoreOf(corrected)));
+        var cut = page.Open();
+
+        // Nothing was read, so the form shows no correction at all: this is the state he was typing around.
+        Assert.Equal("", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value"));
+        Assert.Null(cut.Find($"[id='row-{FightKey}-tmdb-id-override']").GetAttribute("checked"));
+
+        cut.Find("button.record-folder").Click();
+
+        // One press, and the saved id is in the box with its override ticked.
+        cut.WaitForAssertion(() =>
+            Assert.Equal("807", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value")));
+
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-tmdb-id-override']").GetAttribute("checked"));
+        Assert.Equal("Saving to: MovieLibrary", Grant(cut));
+        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+
+        // The store was read, so the page's sentence is the library's own again rather than a warning.
+        Assert.DoesNotContain(
+            "No record store was read", cut.Find("div.catalog-state p").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A draft he has typed into is NOT rebuilt by the read, because rebuilding it would throw the typing
+    /// away.
+    /// </summary>
+    /// <remarks>
+    /// The read replaces every draft with one built from the file, which is the point of it where nothing has
+    /// been touched and a silent loss where something has: what he typed is on this screen and nowhere else.
+    /// Try again charges a deliberate press for exactly that trade and says so; a folder grant may not make
+    /// it on his behalf. The file's values are then one press away, by the control that has always been for
+    /// it.
+    /// </remarks>
+    [Fact]
+    public async Task AGrantDoesNotRebuildADraftHeHasTypedInto()
+    {
+        var corrected = new FilmEntry
+        {
+            IdentityKey = RecordLink.IdentityKeyOf(Fight),
+            Records = [new RecordOverride(TmdbId: 807, Runtime: 139)],
+        };
+
+        await using var page = new Page(store: null, folder: null, runtime: new Lapsed(StoreOf(corrected)));
+        var cut = page.Open();
+
+        Tick(cut, "display-title");
+        Fill(cut, "display-title", "Fight Club (1999)");
+
+        cut.Find("button.record-folder").Click();
+
+        // His own words, kept.
+        Assert.Equal("Fight Club (1999)", cut.Find($"[id='row-{FightKey}-display-title']").GetAttribute("value"));
+
+        // And the file's id is NOT in the box, because reading it in would have taken them.
+        Assert.Equal("", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value"));
+
+        // The folder is granted all the same, so the save he was heading for is available.
+        Assert.Equal("Saving to: MovieLibrary", Grant(cut));
+        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+    }
+
+    /// <summary>
+    /// And the grant SURVIVES the read, whatever the next status() says.
+    /// </summary>
+    /// <remarks>
+    /// The read asks the browser for the folder again. Anything that answers null there would undo the grant
+    /// the press had just produced -- disabling the save control, re-offering the renewal, and leaving the
+    /// values it had just read on a page that says it cannot write.
+    /// </remarks>
+    [Fact]
+    public async Task AStatusThatDoesNotKeepUpWithTheGrantDoesNotUndoIt()
+    {
+        var corrected = new FilmEntry
+        {
+            IdentityKey = RecordLink.IdentityKeyOf(Fight),
+            Records = [new RecordOverride(TmdbId: 807, Runtime: 139)],
+        };
+
+        await using var page = new Page(
+            store: null, folder: null, runtime: new Lapsed(StoreOf(corrected), keepsUp: false));
+
+        var cut = page.Open();
+        cut.Find("button.record-folder").Click();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("807", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value")));
+
+        Assert.Equal("Saving to: MovieLibrary", Grant(cut));
+        Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
+        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+    }
+
+    /// <summary>
+    /// A runtime standing in for the whole module protocol, because ONE call has to answer differently after
+    /// the grant: readText is null while no permission stands and the file's text once one does, which is
+    /// exactly what the first press of a session changes and what a one-result handler cannot express.
+    /// </summary>
+    /// <param name="keepsUp">
+    /// Whether status() reports the folder after the renewal. False is the browser that grants and then
+    /// answers no folder on the next query -- a real shape, since the page re-reads through status() and a
+    /// permission can lapse between two calls.
+    /// </param>
+    private sealed class Lapsed(string text, bool keepsUp = true) : IJSRuntime, IJSObjectReference
+    {
+        private bool granted;
+
+        public List<string> Calls { get; } = [];
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+        {
+            Calls.Add(identifier);
+
+            object? answer = identifier switch
+            {
+                "import" => this,
+                "supported" => true,
+
+                // The handle is kept and the permission is not, which is every session after the first.
+                "status" => granted && keepsUp ? "MovieLibrary" : null,
+                "remembered" => "MovieLibrary",
+                "reconfirm" => Renew(),
+                "readText" => granted ? text : null,
+                "writeText" => true,
+                _ => null,
+            };
+
+            return new ValueTask<TValue>(answer is TValue value ? value : default!);
+        }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(
+            string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, args);
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+        private string Renew()
+        {
+            granted = true;
+            return "MovieLibrary";
+        }
+    }
 }

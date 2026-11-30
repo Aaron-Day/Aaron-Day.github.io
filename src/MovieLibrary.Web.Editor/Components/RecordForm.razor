@@ -204,9 +204,7 @@
                    button's own description -- so the arrival speaks "Saving to: MovieLibrary" or "No folder
                    chosen yet", with no live region and nothing announced twice. *@
                 <button type="button" class="record-folder" aria-describedby="@IdFor("grant")"
-                        @onclick="ChooseFolder" @ref="folderButton">
-                    Choose the folder to save corrections to
-                </button>
+                        @onclick="ChooseFolder" @ref="folderButton">@FolderButtonName</button>
             }
 
             <p id="@IdFor("grant")" class="record-grant">@GrantSentence</p>
@@ -244,6 +242,38 @@
 
     /// <summary>A53. Deliberately NOT rendered where there is no folder API: it would be unfollowable.</summary>
     internal const string NoFolderSentence = "No folder chosen yet. Choose a folder before saving.";
+
+    /// <summary>
+    /// The folder button's name where no folder is granted and none is remembered: the picker's press.
+    /// </summary>
+    /// <remarks>
+    /// A CONSTANT BECAUSE THE PAGE QUOTES IT. RecordEditor's no-store sentences send him to this control by
+    /// name, and a name in two files drifts; both names are now taken from here.
+    /// </remarks>
+    internal const string ChooseFolderName = "Choose the folder to save corrections to";
+
+    /// <summary>
+    /// The same button's name where this browser remembers the folder and only its permission has lapsed.
+    /// </summary>
+    /// <remarks>
+    /// <b>A DIFFERENT NAME BECAUSE IT IS A DIFFERENT MECHANISM</b>, which is the rule the save control already
+    /// follows: the picker makes him walk a file dialog back to the same folder, while this is one browser
+    /// prompt over a folder he has already chosen. A single name for the two would tell him one thing and give
+    /// him the other. It names the FOLDER, so the control says which one it is about to ask for.
+    /// </remarks>
+    internal static string RenewFolderName(string folder) => $"Allow saving to {folder} again";
+
+    /// <summary>
+    /// A53 for the remembered-but-lapsed state: what the press will do, and why it is being asked at all.
+    /// </summary>
+    /// <remarks>
+    /// The last clause is the one he asked for twice over: the grant and the READ were two presses, and a
+    /// draft built before the read shows none of the corrections the file holds.
+    /// </remarks>
+    internal static string RenewableFolderSentence(string folder) =>
+        $"{folder} is remembered in this browser, but a browser keeps the folder and not the permission, so it "
+        + "has to be allowed again once per visit. The button above asks for that, and the corrections already "
+        + "in the record store are read as soon as it is given.";
 
     /// <summary>A58, in the one state where the file can keep the promise: the previous version, never the original.</summary>
     internal const string BackupPromise =
@@ -288,6 +318,12 @@
 
     /// <summary>The granted folder's name, or null when none has been granted in this browser.</summary>
     [Parameter] public string? FolderName { get; set; }
+
+    /// <summary>
+    /// The remembered folder's name while a renewal is on offer, which changes what this form's folder button
+    /// is CALLED and what its paragraph says. Null where the folder is granted or none is remembered.
+    /// </summary>
+    [Parameter] public string? RenewableFolder { get; set; }
 
     /// <summary>What reading the store produced, which decides whether a backup can be promised.</summary>
     [Parameter] public StoreReading Store { get; set; }
@@ -359,7 +395,12 @@
     /// <summary>A53 and A56: what will happen, in visible text, and part of the Save control's description.</summary>
     private string GrantSentence => !ApiSupported
         ? DownloadMechanismSentence
-        : FolderName is { } folder ? $"Saving to: {folder}" : NoFolderSentence;
+        : FolderName is { } folder ? $"Saving to: {folder}"
+        : RenewableFolder is { } remembered ? RenewableFolderSentence(remembered)
+        : NoFolderSentence;
+
+    private string FolderButtonName =>
+        FolderName is null && RenewableFolder is { } folder ? RenewFolderName(folder) : ChooseFolderName;
 
     private string BackupSentence => !ApiSupported
         ? DownloadNoBackupSentence

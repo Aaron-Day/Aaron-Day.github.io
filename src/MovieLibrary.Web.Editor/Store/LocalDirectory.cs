@@ -60,6 +60,19 @@ public sealed class LocalDirectory(IJSRuntime js) : IAsyncDisposable
     public async Task<string?> ReconfirmAsync() =>
         await ModuleAsync() is { } m ? await m.InvokeAsync<string?>("reconfirm") : null;
 
+    /// <summary>
+    /// The remembered folder's name whatever its permission state, or null when none is remembered. Never
+    /// prompts.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="StatusAsync"/> answers null for a handle whose grant has lapsed, which is what a fresh load
+    /// of a browser that was closed since the grant finds: the handle is kept, the permission is not. The two
+    /// answers together are what tell "no folder has ever been chosen" from "the folder is known and needs
+    /// one click", and only the second can be offered <see cref="ReconfirmAsync"/>.
+    /// </remarks>
+    public async Task<string?> RememberedAsync() =>
+        await ModuleAsync() is { } m ? await m.InvokeAsync<string?>("remembered") : null;
+
     public async Task<string?> ReadTextAsync(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);

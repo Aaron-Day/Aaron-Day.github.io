@@ -40,7 +40,8 @@
         <RowContent Context="row">
             <RecordForm @ref="form" @key="row.Movie.K" Row="row" Draft="DraftFor(row)"
                         Editable="ready.Editable" ApiSupported="ready.ApiSupported"
-                        FolderName="@ready.FolderName" Store="ready.Store" Saving="saving"
+                        FolderName="@ready.FolderName" RenewableFolder="@ready.RenewableFolder"
+                        Store="ready.Store" Saving="saving"
                         Outcome="@outcome" Save="SaveAsync" ChooseFolder="GrantAsync" />
         </RowContent>
     </Worklist>
@@ -79,10 +80,25 @@
     //
     // THE QUOTED BUTTON NAME LIVES IN TWO FILES. It is RecordForm's folder button, A53's exact name. Move them
     // together, the way Heading is kept in step with the route announcer.
-    internal const string NoStoreReadNoFolderSentence =
+    internal static readonly string NoStoreReadNoFolderSentence =
         "No record store was read, so no existing corrections are shown. No repository folder has been granted "
-        + "to this page yet, and the store cannot be read without one: open any record below, press \"Choose "
-        + "the folder to save corrections to\", then come back here and press Try again.";
+        + "to this page yet, and the store cannot be read without one: open any record below and press \""
+        + RecordForm.ChooseFolderName + "\". The store is read as soon as the folder is granted.";
+
+    /// <summary>
+    /// The same state where this browser REMEMBERS the folder, which is what every session after the first
+    /// finds and is the state that cost him three presses: the picker, the retry, and the typing he had to put
+    /// back because the draft was built before the file was read.
+    /// </summary>
+    /// <remarks>
+    /// The quoted name is <see cref="RecordForm.RenewFolderName"/>'s own output, so the sentence and the
+    /// control cannot drift; the folder is named twice on purpose, because the first mention is what makes
+    /// the second one a name he recognises rather than a label.
+    /// </remarks>
+    internal static string NoStoreReadRenewable(string folder) =>
+        "No record store was read, so no existing corrections are shown. " + folder + " is remembered in this "
+        + "browser, but a browser keeps the folder and not the permission: open any record below and press \""
+        + RecordForm.RenewFolderName(folder) + "\". The store is read as soon as permission is given.";
 
     // The same state once a folder HAS been granted, where the retry can now actually succeed, so the retry is
     // the whole instruction.
@@ -139,6 +155,16 @@
     internal const string NoFolderChosenSentence =
         "No folder was chosen, so nothing can be saved yet. Press the folder button again and choose the "
         + "folder this repository is checked out in.";
+
+    /// <summary>The same failure for the renewal, which has a different next step: the picker.</summary>
+    /// <remarks>
+    /// It may not say "press it again", because the control has changed its own name by the time this is read:
+    /// the offer is withdrawn on a refusal, so the next press is the picker and the button says so.
+    /// </remarks>
+    internal const string RenewalRefusedSentence =
+        "Permission for the remembered folder was not given, so nothing can be saved yet. The folder button "
+        + "now offers the folder picker instead: press it and choose the folder this repository is checked "
+        + "out in.";
 
     /// <summary>What the download route can claim, which is less than the folder route: it is a different file.</summary>
     internal static string Downloaded(string name) =>
@@ -228,6 +254,7 @@
             if (state.Store == StoreReading.NotRead)
                 return !state.ApiSupported ? NoStoreReadNoApiSentence
                     : state.FolderName is { } granted ? NoStoreReadWithFolder(granted)
+                    : state.RenewableFolder is { } remembered ? NoStoreReadRenewable(remembered)
                     : NoStoreReadNoFolderSentence;
 
             return $"The library holds {state.Rows.Count:N0} records.";
@@ -785,29 +812,49 @@
 
     /// <remarks>
     /// A52: the prompt is a button activation and never a load, a focus or a change event. The grant's own
-    /// answer is what updates the folder, and the store is deliberately NOT re-read here: the page already
-    /// carries a Try again control for that, and re-reading would also overwrite what he has typed into the
-    /// open form with what the file says.
+    /// answer is what updates the folder.
+    /// <para>
+    /// <b>THE RENEWAL RATHER THAN THE PICKER WHERE ONE IS ON OFFER, and never both in one press.</b> A browser
+    /// keeps the directory handle and not the permission, so every session after the first starts with the
+    /// folder remembered and unusable. Asking for it again is one browser prompt over a folder he already
+    /// chose; the picker is a file dialog he has to walk back to the same folder. The control is NAMED for
+    /// whichever of the two it will do, so a refused renewal withdraws the offer rather than opening the
+    /// picker he was not promised: the name is then the picker's, and the next press is the press he can see.
+    /// </para>
     /// </remarks>
     private async Task GrantAsync()
     {
         if (saving || state is not { } s || !s.ApiSupported) return;
 
+        var renewing = s.RenewableFolder is not null;
+
         try
         {
-            var chosen = await Folder.GrantAsync();
+            var chosen = renewing ? await Folder.ReconfirmAsync() : await Folder.GrantAsync();
             if (disposed) return;
 
-            if (chosen is null) outcome = NoFolderChosenSentence;
+            var landed = true;
+
+            if (chosen is null)
+            {
+                outcome = renewing ? RenewalRefusedSentence : NoFolderChosenSentence;
+
+                // The offer is withdrawn on a refusal, so this control stops claiming a renewal it has just
+                // been denied and names the picker instead.
+                if (renewing) state = s with { RenewableFolder = null };
+            }
             else
             {
-                state = s with { FolderName = chosen };
+                state = s with { FolderName = chosen, RenewableFolder = null };
                 outcome = "";
+                landed = await ReadNowThatThereIsAFolderAsync(chosen);
             }
 
             // A54, and only on the arms where the prompt actually ended: the button's own description IS the
-            // granted state, so the arrival states it and states it once.
-            grantPending = true;
+            // granted state, so the arrival states it and states it once. Unless the read that followed took
+            // this very button off the screen, in which case the container's own new sentence is the arrival.
+            if (landed) grantPending = true;
+            else retryLanded = true;
         }
         catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException)
         {
@@ -819,6 +866,57 @@
             // forbids. The message is the script's own: a sentence of mine would be guessing which it was.
             Report(ex.Message);
         }
+    }
+
+    /// <summary>
+    /// The read the grant was for. True when the form the press came from is still on the screen.
+    /// </summary>
+    /// <remarks>
+    /// <b>WHY THIS EXISTS.</b> Every session starts in <see cref="StoreReading.NotRead"/> -- a stored handle is
+    /// not a stored grant, so the load's query-only status() answers null and readText has no root -- and the
+    /// store cannot be read until a folder is granted. Leaving the read to the Try again control cost two
+    /// presses and, worse, cost the VALUES: a draft is pre-filled from the entry it was built against, so a row
+    /// opened before the read holds none of the corrections the file already has, and correcting one field
+    /// meant typing every other field back in.
+    /// <para>
+    /// <b>WHAT IT WILL NOT DO.</b> Re-reading replaces every draft, so it runs only while no draft has been
+    /// touched: rebuilding an untouched draft from the file is the whole point, and rebuilding a touched one is
+    /// the silent loss that Try again charges a deliberate press for. A catalogue that has since failed to load
+    /// is not adopted either -- that would take the rows, and with them the row he is standing in, off the
+    /// screen in answer to a folder grant.
+    /// </para>
+    /// <para>
+    /// The row stays open, because the key it is keyed on is the published record's and the catalogue behind it
+    /// is the same one. Where that key is gone from the new rows the row closes itself, and the answer is false
+    /// so the arrival is the container's rather than a button that is no longer there.
+    /// </para>
+    /// </remarks>
+    private async Task<bool> ReadNowThatThereIsAFolderAsync(string granted)
+    {
+        if (state is not { Store: StoreReading.NotRead } || drafts.Values.Any(d => d.Touched)) return true;
+
+        var next = await Catalogue.LoadAsync();
+
+        // NOTHING IS ADOPTED THAT DID NOT READ SOMETHING. A reading that is still NotRead has no values to
+        // show and no problem to report, so replacing the state with it would clear every draft, and a failed
+        // catalogue would take the rows -- and the row he is standing in -- off the screen, both in answer to
+        // a folder grant. Refused IS adopted: a file this tool cannot read is the thing he most needs told.
+        if (disposed || next.Catalogue == CatalogueState.Failed || next.Store == StoreReading.NotRead)
+            return true;
+
+        // AND THE GRANT THE PRESS JUST PRODUCED SURVIVES THE READ. The new reading asks status() for the
+        // folder again, and anything that answers null there -- a browser that does not keep the handle, a
+        // test double, a revoked permission -- would silently undo the grant and disable the save control the
+        // press had just enabled.
+        state = next with { FolderName = next.FolderName ?? granted, RenewableFolder = null };
+        drafts.Clear();
+
+        if (openKey is not { } open) return false;
+        if (next.Rows.Any(r => string.Equals(r.Movie.K, open, StringComparison.Ordinal))) return true;
+
+        openKey = null;
+        form = null;
+        return false;
     }
 
     public void Dispose()
