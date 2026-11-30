@@ -36,6 +36,15 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     private static readonly string[] Booted = ["skip-link", "listitem"];
 
     /// <summary>
+    /// The size <see cref="ReadyAtAChosenPageSizeIsClean"/> picks. One of <c>Paging.Sizes</c>, and not the
+    /// default: a scan of a wall still paged at sixty would be the middle-page state over again.
+    /// </summary>
+    private const int Chosen = 20;
+
+    /// <summary>The pages the gate's catalogue makes at a size, by the grid's own ceiling division.</summary>
+    private static int PagesAt(int size) => (Catalogue.Records + size - 1) / size;
+
+    /// <summary>
     /// State 1: Loading. The only state with the loading sentence on screen and its spoken form in
     /// #status-announcer, and the only one where the state container holds a message with no control in it.
     /// </summary>
@@ -164,7 +173,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         await session.GotoAsync("/");
         await session.GridAsync();
 
-        await session.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Next" }).ClickAsync();
+        await NextAsync(session).ClickAsync();
         await session.Page.WaitForFunctionAsync(
             "() => document.querySelector(\".pager span\")?.textContent?.startsWith(\"Page 2 \") === true");
         // Built from the fixture's own numbers, and formatted in en-US ON BOTH SIDES. BrowserGate pins the
@@ -195,6 +204,59 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
+    /// State 5b: Ready, at a page size the reader chose. The only state with a wall paged at anything but
+    /// the default, and the only one where a <c>select</c> sits in the grid's own toolbar.
+    /// </summary>
+    /// <remarks>
+    /// <b>What only a browser can settle here.</b> axe over a native select beside a wrapped checkbox and
+    /// four pager buttons -- <c>select-name</c>, <c>label</c> and <c>target-size</c> over controls that are
+    /// laid out rather than merely marked up; that the choice really reaches the ADDRESS, which a test
+    /// double's navigation manager cannot show; and the polite announcement, which the grid raises from a
+    /// parameter hook and which no bUnit test can prove lands in the element a screen reader is listening
+    /// to.
+    /// <para>
+    /// Twenty rather than a hundred, because it is the size that changes the most about the wall: the page
+    /// count goes from 25 to 73 and the tiles on screen from sixty to twenty, so a picker that wrote
+    /// nothing shows up as a wall that did not change rather than as a green scan over the same page.
+    /// </para>
+    /// </remarks>
+    [BrowserFact]
+    public async Task ReadyAtAChosenPageSizeIsClean()
+    {
+        await using var session = await gate.OpenAsync();
+        await session.GotoAsync("/");
+        await session.GridAsync();
+
+        // BY ROLE AND NAME, which is the assertion: GetByRole finds nothing if the visible label's for/id
+        // does not resolve, however right the markup looks. The locator is then used to drive the control,
+        // so the test cannot pass against a select a reader could not name.
+        var picker = session.Page.GetByRole(
+            AriaRole.Combobox, new PageGetByRoleOptions { Name = "Titles per page" });
+
+        var asked = Chosen.ToString(CultureInfo.InvariantCulture);
+        Assert.Equal([asked], await picker.SelectOptionAsync(asked));
+
+        await session.GridAsync(Chosen);
+
+        // The choice is in the address, which is the whole reason it is not in a field: a wall he paged at
+        // twenty on his phone is a link he can send himself.
+        Assert.Contains("size=" + Chosen, session.Page.Url, StringComparison.Ordinal);
+        Assert.Equal(PageLabel(1, PagesAt(Chosen)), await PageLabelAsync(session));
+
+        // Spoken once, through the layout's own polite region. en-US on both sides, as the middle-page
+        // state above explains at length.
+        var spoken = CultureInfo.GetCultureInfo("en-US");
+        await session.AnnouncedAsync("status-announcer", string.Format(
+            spoken, "Page 1 of {0:N0}. Showing 1 to {1:N0} of {2:N0} titles.",
+            PagesAt(Chosen), Chosen, Catalogue.Records));
+
+        await ExpectPagerAsync(session, previousAtBound: true, nextAtBound: false);
+
+        var scan = await AxeScan.OfAsync(session.Page, "ready, 20 titles to a page", output);
+        scan.MustBeClean([.. Booted, "select-name", "label", "target-size"]);
+    }
+
+    /// <summary>
     /// State 6: Ready, the last page. Next at a bound, and a SHORT page - sixteen tiles of 1,456 at a page
     /// size of sixty - which is the only state where the grid is not full.
     /// </summary>
@@ -210,7 +272,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         await session.GotoAsync("/");
         await session.GridAsync();
 
-        var next = session.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Next" });
+        var next = NextAsync(session);
 
         for (var page = 2; page <= Catalogue.Pages; page++)
         {
@@ -661,7 +723,17 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         string.Format(CultureInfo.GetCultureInfo("en-US"), "Page {0:N0} of {1:N0}", page, of);
 
     private static Task<string> PageLabelAsync(PageSession session) =>
-        session.Page.Locator(".pager span").InnerTextAsync();
+        session.Page.Locator(PageSession.AbovePager + " span").InnerTextAsync();
+
+    /// <summary>
+    /// The Next button in the pager ABOVE the tiles. Scoped, because a wall has two pagers and a locator
+    /// resolving to two elements is a strict-mode violation rather than a choice. That the one below does
+    /// the same thing is PosterGridTests' claim, over the component that renders both from one fragment;
+    /// what the gate adds is that both are PRESENT and agree, which <see cref="ExpectPagerAsync"/> pins.
+    /// </summary>
+    private static ILocator NextAsync(PageSession session) =>
+        session.Page.Locator(PageSession.AbovePager)
+            .GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Next" });
 
     /// <summary>
     /// Both pager buttons, their aria-disabled values, and a floor under the whole thing: the pager has to
@@ -669,11 +741,29 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// </summary>
     private static async Task ExpectPagerAsync(PageSession session, bool previousAtBound, bool nextAtBound)
     {
-        var buttons = session.Page.Locator("nav.pager button");
+        // FOUR buttons and two pagers: the wall is paged from above the tiles and from below them.
+        Assert.Equal(4, await session.Page.Locator("nav.pager button").CountAsync());
+
+        foreach (var pager in new[] { PageSession.AbovePager, PageSession.BelowPager })
+        {
+            await ExpectOnePagerAsync(session, pager, previousAtBound, nextAtBound);
+        }
+    }
+
+    /// <summary>
+    /// One pager's two buttons and their bounds. Both pagers are put through this, because a pager showing
+    /// a live Next while the other shows it greyed would be telling the reader two different things about
+    /// where he is -- and they are rendered from one fragment precisely so that cannot happen.
+    /// </summary>
+    private static async Task ExpectOnePagerAsync(
+        PageSession session, string pager, bool previousAtBound, bool nextAtBound)
+    {
+        var buttons = session.Page.Locator(pager + " button");
         Assert.Equal(2, await buttons.CountAsync());
 
-        var previous = session.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Previous" });
-        var next = session.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Next" });
+        var scope = session.Page.Locator(pager);
+        var previous = scope.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Previous" });
+        var next = scope.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Next" });
 
         // Rendered from a string and never from a bool: a bool attribute is present-and-empty when true and
         // absent when false, and ARIA reads BOTH of those as undefined. So the absent case is asserted as
@@ -690,13 +780,13 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         // DOM, so the obvious assertion was testing the test framework; it is also why nothing in this
         // project may call ClickAsync on a button sitting at its bound - the call would wait for the button
         // to become "enabled" and time out on markup that is correct.
-        Assert.True(await StaysFocusableAsync(session, "Previous"));
-        Assert.True(await StaysFocusableAsync(session, "Next"));
+        Assert.True(await StaysFocusableAsync(session, pager, "Previous"));
+        Assert.True(await StaysFocusableAsync(session, pager, "Next"));
     }
 
     /// <summary>
     /// Whether a pager button carries no real disabled state and can still take focus.
     /// </summary>
-    private static Task<bool> StaysFocusableAsync(PageSession session, string label) =>
-        session.Page.EvaluateAsync<bool>(Scripts.TakesFocusAndIsNotDisabled, label);
+    private static Task<bool> StaysFocusableAsync(PageSession session, string pager, string label) =>
+        session.Page.EvaluateAsync<bool>(Scripts.TakesFocusAndIsNotDisabled, new { pager, label });
 }

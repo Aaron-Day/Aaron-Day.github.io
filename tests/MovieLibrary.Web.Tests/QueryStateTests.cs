@@ -150,6 +150,95 @@ public class QueryStateTests : BunitContext
         Assert.Equal(2, QueryState.ParametersFor(FilterState.Default, 2)[QueryState.PageKey]);
     }
 
+    // ================================================================ how many to a page
+
+    /// <remarks>
+    /// Read like every other value here: anything unusable means NO CHOICE, never a throw and never a
+    /// number nothing offers. <c>?size=7</c> is 208 pages of the real library and a picker showing a size
+    /// it cannot offer back; <c>?size=5000</c> decodes every poster at once. See <c>Paging.Sizes</c>.
+    /// </remarks>
+    [Theory]
+    [InlineData("20", 20)]
+    [InlineData("40", 40)]
+    [InlineData("60", 60)]
+    [InlineData("100", 100)]
+    [InlineData(null, 60)]
+    [InlineData("", 60)]
+    [InlineData("7", 60)]
+    [InlineData("50", 60)]
+    [InlineData("5000", 60)]
+    [InlineData("0", 60)]
+    [InlineData("-20", 60)]
+    [InlineData("20.0", 60)]
+    [InlineData(" 20", 60)]
+    [InlineData("twenty", 60)]
+    [InlineData("99999999999999", 60)]
+    public void TheSizeIsReadOnlyWhereThePickerOffersIt(string? asked, int expected)
+    {
+        Assert.Equal(expected, QueryState.ReadSize(asked));
+    }
+
+    /// <remarks>
+    /// The default is DROPPED, like every other default here, so the address of an unfiltered first page
+    /// at sixty to a page is still just <c>/movies</c>.
+    /// </remarks>
+    [Fact]
+    public void TheSizeIsWrittenOnlyWhenItIsNotTheDefault()
+    {
+        Assert.Null(QueryState.ParametersFor(FilterState.Default, 1, Paging.DefaultSize)[QueryState.SizeKey]);
+        Assert.Equal(20, QueryState.ParametersFor(FilterState.Default, 1, 20)[QueryState.SizeKey]);
+        Assert.Equal(string.Empty, QueryState.Canonical(FilterState.Default, 1, Paging.DefaultSize));
+        Assert.Equal("size=20", QueryState.Canonical(FilterState.Default, 1, 20));
+    }
+
+    /// <remarks>
+    /// <b>The size is part of the comparable address, and that is what makes a change of it ADOPTABLE.</b>
+    /// The walls tell their own echo from a link followed by comparing canonical strings: if the size were
+    /// not in that string, an address differing only in its size would compare equal to what the page last
+    /// wrote and be dropped as the page's own echo, leaving the grid on a size the address denies.
+    /// </remarks>
+    [Fact]
+    public void TwoAddressesDifferingOnlyInTheirSizeAreNotTheSameAddress()
+    {
+        Assert.NotEqual(QueryState.Canonical(FilterState.Default, 1, 20),
+                        QueryState.Canonical(FilterState.Default, 1, 40));
+    }
+
+    /// <remarks>
+    /// Narrowing the list is not a change of mind about how much of it to show at once, so a filter write
+    /// CARRIES the size. It still drops the page, as every filter write does.
+    /// </remarks>
+    [Fact]
+    public void WritingFiltersCarriesTheSizeAndStillDropsThePage()
+    {
+        var (query, nav) = Writer("/movies?q=old&size=20&page=4");
+
+        query.WriteFilters(FilterState.Default with { Query = "new" }, 20);
+
+        Assert.Equal("movies?q=new&size=20", Relative(nav));
+    }
+
+    /// <summary>One navigation for the pair, and the page it lands on is the caller's answer.</summary>
+    /// <remarks>
+    /// Two writes would put an address on the history stack describing a state the reader never chose --
+    /// the new size at the old page -- and the wall would adopt it between the two renders.
+    /// </remarks>
+    [Fact]
+    public void WritingTheViewWritesBothNumbersAtOnceAndKeepsTheFilters()
+    {
+        var (query, nav) = Writer("/movies?q=lynch&page=3");
+        var before = nav.History.Count;
+
+        query.WriteView(7, 20);
+        Assert.Equal("movies?q=lynch&page=7&size=20", Relative(nav));
+
+        // Back to the default: the parameter goes, rather than being written as size=60.
+        query.WriteView(1, Paging.DefaultSize);
+        Assert.Equal("movies?q=lynch", Relative(nav));
+
+        Assert.Equal(before, nav.History.Count);   // replaced, never pushed: two of them would be two entries
+    }
+
     // ================================================================ the round trip
 
     /// <remarks>

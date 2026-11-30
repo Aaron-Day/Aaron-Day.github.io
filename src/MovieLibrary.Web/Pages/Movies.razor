@@ -111,7 +111,8 @@
            contract would see half the tag and report attributes the page does not pass. A named method also
            says in one place what identifies a film, which is K and never I. *@
         <PosterGrid TItem="MovieRecord" Items="shown" KeyOf="PublishedKey"
-                    Page="page" PageChanged="OnPageChanged" Context="film">
+                    Page="page" PageChanged="OnPageChanged"
+                    PageSize="size" PageSizeChanged="OnSizeChanged" Context="film">
             @* THE STAR IS PASSED IN RATHER THAN BUILT BY THE TILE, and the slot it goes in has been
                waiting for it since Task 7. PosterTile knows nothing about favourites, takes no store and
                takes no announcer; it renders what it is handed. The identity the control needs is the
@@ -205,6 +206,9 @@
 
     [SupplyParameterFromQuery(Name = QueryState.ListKey)] public string? ListParam { get; set; }
 
+    /// <summary>How many titles a page holds, from the address. A string for the same reason as the rest.</summary>
+    [SupplyParameterFromQuery(Name = QueryState.SizeKey)] public string? SizeParam { get; set; }
+
     private ElementReference heading;
     private ElementReference stateContainer;
 
@@ -255,6 +259,14 @@
     /// clamped page and raises the clamped number for this to adopt.
     /// </summary>
     private int page = 1;
+
+    /// <summary>
+    /// How many tiles a page holds. The PAGE owns this too, and for the same reason it owns
+    /// <see cref="page"/>: both are in the address, both are read back from it, and the grid is handed them
+    /// rather than keeping its own. The grid raises <c>PageSizeChanged</c> with the reader's choice and
+    /// <see cref="OnSizeChanged"/> works out which page keeps his place.
+    /// </summary>
+    private int size = Paging.DefaultSize;
 
     /// <summary>
     /// True from the moment <see cref="AdoptAddress"/> takes a page from the address until the render that hands
@@ -677,8 +689,28 @@
     {
         page = value;
         if (!awaitingGridCorrection) Stop(announceTimer);
-        syncedWith = QueryState.Canonical(filter, page);
+        syncedWith = QueryState.Canonical(filter, page, size);
         Address.WritePage(value);
+    }
+
+    /// <summary>Adopts the size the reader picked, and the page that keeps him where he was.</summary>
+    /// <remarks>
+    /// <b>Not page one.</b> <see cref="Paging.PageHolding"/> keeps the title that was first on screen on
+    /// screen, because asking for bigger pages is not asking to start again at the top of a 1,456-title
+    /// wall. The page is computed BEFORE the size is adopted: it is an answer about the old pair.
+    /// <para>
+    /// ONE write, carrying both numbers, for the reason <c>QueryState.WriteView</c> records. The count
+    /// timer is left alone, unlike a page press: a size change does not narrow the list, so a count armed
+    /// by a facet a moment ago is still about something the reader did and is still true. The grid says
+    /// what changed here (see its <c>OnParametersSetAsync</c>), so this page says nothing.
+    /// </para>
+    /// </remarks>
+    private void OnSizeChanged(int value)
+    {
+        page = Paging.PageHolding(page, size, value);
+        size = value;
+        syncedWith = QueryState.Canonical(filter, page, size);
+        Address.WriteView(page, size);
     }
 
     // ============================================================ the filter
@@ -708,8 +740,12 @@
     {
         var fromAddress = QueryState.Read(Q, Conf, Genre, Decade, SortParam, FavParam, ListParam);
         var addressPage = QueryState.ReadPage(PageParam);
+        var addressSize = QueryState.ReadSize(SizeParam);
 
-        var signature = QueryState.Canonical(fromAddress, addressPage);
+        // THE SIZE IS PART OF THE SIGNATURE, which is what makes a change of it alone adoptable: without it
+        // an address differing from this page's state only in its size would compare equal to what was last
+        // written and be dropped as this page's own echo, leaving the grid on a size the address denies.
+        var signature = QueryState.Canonical(fromAddress, addressPage, addressSize);
         if (signature == syncedWith) return;
 
         var narrowedDifferently = Selection(fromAddress) != Selection(filter);
@@ -717,6 +753,7 @@
         syncedWith = signature;
         filter = fromAddress;
         page = addressPage;
+        size = addressSize;
         awaitingGridCorrection = true;
 
         // A search typed against the state this replaces is dropped: it was meant for a list that is no longer
@@ -803,8 +840,11 @@
 
         filter = next;
         page = 1;
-        syncedWith = QueryState.Canonical(filter, page);
-        Address.WriteFilters(filter);
+        syncedWith = QueryState.Canonical(filter, page, size);
+
+        // The size is carried through a filter change rather than dropped: narrowing the list is not a
+        // change of mind about how much of it to show at once.
+        Address.WriteFilters(filter, size);
 
         Refilter();
 

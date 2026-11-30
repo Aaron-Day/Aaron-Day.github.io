@@ -110,10 +110,11 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
         if (width < 768)
             Assert.Contains(bordered, c => c.Contains(".nav-toggle", StringComparison.Ordinal));
 
-        Assert.True(bordered.Length >= (failed ? 2 : 3),
+        Assert.True(bordered.Length >= (failed ? 2 : 6),
             $"Only {bordered.Length} visible control(s) paint a border at {width}x812 with the catalogue "
-            + $"{(failed ? "failed" : "loaded")}. The loaded page has the two pager buttons and Dismiss, "
-            + "and the failed page has Try again and Dismiss. Fewer means either the enumeration broke or "
+            + $"{(failed ? "failed" : "loaded")}. The loaded page has four pager buttons across its two "
+            + "pagers, the size picker and Dismiss, and the failed page has Try again and Dismiss -- no "
+            + "wall there, so neither pager nor picker. Fewer means either the enumeration broke or "
             + "a control lost its border - and for .try-again and .nav-toggle, which both set "
             + "background: transparent, the border IS the control, so losing it is an SC 1.4.11 failure in "
             + "its own right rather than a broken test. Found: " + string.Join("; ", bordered));

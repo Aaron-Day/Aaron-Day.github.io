@@ -14,9 +14,11 @@
 }
 @media (max-width: 22.5rem) { .grid { grid-template-columns: repeat(2, 1fr); gap: .5rem; } }
 
-/* THE COUNT AND THE PAGER READ AS ONE TOOLBAR OVER THE WALL. space-between pushes the pager to the far
-   edge of the results column; below about 24rem the two simply wrap onto their own lines, which is the
-   SC 1.4.10 Reflow outcome and needs no query of its own.
+/* THE COUNT, THE SIZE PICKER AND THE PAGER READ AS ONE TOOLBAR OVER THE WALL. space-between pushes the
+   pager to the far edge of the results column and leaves the picker between the two, which is where a
+   "how many" control belongs: beside the sentence counting them and beside the buttons that move through
+   them. Below about 24rem the three simply wrap onto their own lines, which is the SC 1.4.10 Reflow
+   outcome and needs no query of its own.
    The rule beneath them is var(--line), 1.37:1 on --bg and recorded in app.css as failing SC 1.4.11 Non-text
    Contrast - correct here for the reason .poster-placeholder's edge is: a separator between a toolbar and
    the list under it is neither a user interface component nor a graphic required to understand the content.
@@ -85,6 +87,37 @@
    and clears SC 1.4.11's 3:1 as a boundary. */
 @media (hover: hover) {
   .pager button:not([aria-disabled="true"]):hover { border-color: var(--accent); }
+}
+
+/* THE SIZE PICKER. Its declarations repeat FacetPanel.razor.css's own select rule, and they have to:
+   scoped CSS reaches one component's elements and nothing else. The alternative is a bare `select` rule in
+   app.css, which is global and would restyle the editor's forms -- a different project with its own look,
+   shipped only in a Debug build. Same tokens on purpose, so the picker and the panel's list picker are the
+   same control to look at (SC 3.2.4 Consistent Identification, on a page that shows both at once).
+   At least 16px COMPUTED, whatever the reader's root size: iOS Safari zooms the page when a field under
+   16px takes focus, and that zoom breaks reflow. The border is the control's only boundary, so it is
+   --line-strong. */
+.page-size { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+.page-size select {
+  box-sizing: border-box; max-width: 100%; min-height: var(--touch);
+  padding: 0 .75rem; border-radius: 6px;
+  font-size: max(16px, 1rem); line-height: 1.5;
+  color: var(--txt); background: var(--panel2);
+  border: 2px solid var(--line-strong);
+}
+
+/* Hover only where a pointer can hover: on a touch screen :hover sticks after the tap. */
+@media (hover: hover) {
+  .page-size select:hover { border-color: var(--accent); }
+}
+
+/* THE PAGER UNDER THE WALL. A rule ABOVE it, mirroring the one .grid-head draws beneath itself, so the
+   tiles are fenced off from the controls at both ends rather than only at the top.
+   The selector is `.grid + .pager` and not `.pager` alone: the top pager is inside .grid-head, where the
+   spacing is that container's, and a bare rule would push it away from the sentence it sits with. */
+.grid + .pager {
+  margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line);
 }
 
 /* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion

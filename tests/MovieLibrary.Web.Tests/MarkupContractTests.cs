@@ -627,14 +627,20 @@ public class MarkupContractTests
         // every use is a no-op, so the panel does not draw one. A scope with a list in it would count one
         // more per wall, which is the same reason the record pages' floor is measured on a first visit.
         //
+        // AND THEN THE PAGING CONTROLS, which is THREE more on each of the same three wall scopes and
+        // nothing anywhere else: the "Titles per page" picker, and the Previous and Next of the second
+        // pager -- the one under the tiles, which the owner asked for because the pager above is no use to
+        // a reader who has just read to the end of sixty of them. 162 to 171, measured: three scopes times
+        // three controls, which is the arithmetic the number agrees with rather than the reason for it.
+        //
         // A control on a tile is the first subject these contracts have had sixty copies of in the real
         // library, which is why the name rule above matters more than the count: sixty controls that
         // passed by sharing one name would be this floor met and the page unusable. The rating group is
         // the mirror image -- twelve radios that SHARE one name on purpose, each named by its own label --
         // and the accessible-name contract is what keeps those labels from going missing.
-        Assert.True(controls >= 162,
+        Assert.True(controls >= 171,
             "The accessible-name and nested-widget contracts have " + controls + " subjects across "
-            + EveryScope().Count + " scopes, against the 162 measured on 2026-11-29. Fewer means a scope "
+            + EveryScope().Count + " scopes, against the 171 measured on 2026-11-30. Fewer means a scope "
             + "stopped rendering what it used to -- most likely a page that is no longer reaching its "
             + "Ready state in these scopes, a wall that has stopped putting a favourite control on each "
             + "of its tiles or a Favourites only box on its panel, or a record page that has lost its "

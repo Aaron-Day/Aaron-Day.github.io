@@ -113,7 +113,9 @@ public class MoviesFilterTests : BunitContext
         var order = root.QuerySelectorAll("h1, .catalog-state, search, p.count, nav.pager, ul.grid")
             .Select(e => e.LocalName + (e.ClassName is { Length: > 0 } c ? "." + c : ""));
 
-        Assert.Equal(new[] { "h1", "div.catalog-state", "search.facets", "p.count", "nav.pager", "ul.grid" }, order);
+        Assert.Equal(
+            new[] { "h1", "div.catalog-state", "search.facets", "p.count", "nav.pager", "ul.grid", "nav.pager" },
+            order);
         Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel" }, Titles(open.Cut));
         Assert.Equal("The library holds 8 films.", open.Cut.Find(".catalog-state p").TextContent.Trim());
     }
@@ -629,11 +631,18 @@ public class MoviesFilterTests : BunitContext
 
     // ================================================================ the page number
 
+    /// <summary>
+    /// The pager ABOVE the tiles, which is the one every press in this file uses. There are two of them
+    /// now; that the one below does the same thing is PosterGridTests' claim, over the component that
+    /// renders both from one fragment.
+    /// </summary>
+    private const string AbovePager = "nav[aria-label='Pagination, above the titles']";
+
     private static string PageLabel(IRenderedComponent<MovieLibrary.Web.App> cut) =>
-        cut.Find("nav.pager span").TextContent.Trim();
+        cut.Find(AbovePager + " span").TextContent.Trim();
 
     private static void Next(IRenderedComponent<MovieLibrary.Web.App> cut) =>
-        cut.FindAll("nav.pager button").Single(b => b.TextContent.Trim() == "Next").Click();
+        cut.FindAll(AbovePager + " button").Single(b => b.TextContent.Trim() == "Next").Click();
 
     [Fact]
     public void PagingIsWrittenToTheAddress()
@@ -722,6 +731,110 @@ public class MoviesFilterTests : BunitContext
         // Silent: the only thing ever said is the opening count, never a page the visitor did not ask for.
         Settle(open);
         Assert.Equal("The library holds 130 films.", Spoken().StatusText);
+    }
+
+    // ================================================================ how many to a page
+
+    private static AngleSharp.Dom.IElement Picker(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("#page-size");
+
+    private static string Relative(Open open) => open.Nav.ToBaseRelativePath(open.Nav.Uri);
+
+    /// <remarks>
+    /// The wall offers the picker because the PAGE owns the size: it reads it from the address and writes
+    /// it back. PosterGridTests owns what the control is; this is that this wall has one at all.
+    /// </remarks>
+    [Fact]
+    public void TheWallOffersThePicker()
+    {
+        var open = Render(Bulk(130));
+
+        Assert.Equal("60", Picker(open.Cut).GetAttribute("value"));
+        Assert.Equal("Titles per page", open.Cut.Find("label[for=page-size]").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// A size he chose on his phone arrives in the link he sends himself, which is the whole reason it is
+    /// in the address rather than in a field.
+    /// </remarks>
+    [Fact]
+    public void ASizeInTheAddressIsReadOnArrival()
+    {
+        var open = Render(Bulk(130), "/movies?size=20");
+
+        Assert.Equal(20, Titles(open.Cut).Length);
+        Assert.Equal("Page 1 of 7", PageLabel(open.Cut));
+        Assert.Equal("20", Picker(open.Cut).GetAttribute("value"));
+    }
+
+    /// <remarks>
+    /// A size nothing offers shows the default, and the picker shows the default with it: a control
+    /// reading 7 over a wall paged at 60 would deny what is on screen. The address keeps the junk until
+    /// the next write, exactly as a junk <c>conf</c> or <c>genre</c> does.
+    /// </remarks>
+    [Fact]
+    public void AnUnofferedSizeInTheAddressShowsTheDefault()
+    {
+        var open = Render(Bulk(130), "/movies?size=7");
+
+        Assert.Equal(60, Titles(open.Cut).Length);
+        Assert.Equal("60", Picker(open.Cut).GetAttribute("value"));
+    }
+
+    /// <remarks>
+    /// <b>The place is kept and the pair is written once.</b> Page 2 at sixty starts at film 61, and so
+    /// does page 4 at twenty -- so the reader is still looking at the title he was looking at. The address
+    /// carries both numbers, which is one navigation: two would leave the new size at the old page on the
+    /// history stack, and the wall would adopt that in between.
+    /// </remarks>
+    [Fact]
+    public void ChoosingASizeWritesBothNumbersAndKeepsThePlace()
+    {
+        var open = Render(Bulk(130));
+        Next(open.Cut);
+        Assert.Equal("Film 061", Titles(open.Cut)[0]);
+
+        Picker(open.Cut).Change("20");
+
+        Assert.Equal("movies?page=4&size=20", Relative(open));
+        Assert.Equal("Film 061", Titles(open.Cut)[0]);
+        Assert.Equal(20, Titles(open.Cut).Length);
+    }
+
+    /// <remarks>
+    /// Narrowing the list is not a change of mind about how much of it to show at once, so a filter change
+    /// keeps the size -- and still returns to page 1, which is the other half of the same write.
+    /// </remarks>
+    [Fact]
+    public void AFilterChangeKeepsTheSizeAndStillReturnsToPageOne()
+    {
+        var open = Render(Bulk(130), "/movies?size=20&page=4");
+
+        open.Cut.Find("#q").Input("Film 1");
+        open.Clock.Advance(TimeSpan.FromMilliseconds(Movies.FilterDebounceMs));
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(20, Titles(open.Cut).Length));
+
+        // The size keeps the place it already had in the address: GetUriWithQueryParameters rewrites a
+        // parameter where it stands and only appends the ones that were not there.
+        Assert.Equal("movies?size=20&q=Film%201", Relative(open));
+    }
+
+    /// <remarks>
+    /// <b>An address differing ONLY in its size is adopted</b>, which is the case the size being part of
+    /// the canonical signature exists for: without it this address compares equal to what the page last
+    /// wrote, reads as the page's own echo, and the wall stays at sixty while the address says twenty.
+    /// </remarks>
+    [Fact]
+    public void AnAddressThatChangesOnlyTheSizeIsAdoptedRatherThanReadAsAnEcho()
+    {
+        var open = Render(Bulk(130));
+        Assert.Equal(60, Titles(open.Cut).Length);
+
+        open.Nav.NavigateTo("/movies?size=20");
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(20, Titles(open.Cut).Length));
+        Assert.Equal("20", Picker(open.Cut).GetAttribute("value"));
     }
 
     // ================================================================ saying how many

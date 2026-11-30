@@ -102,7 +102,8 @@
 else if (HasSeries)
 {
     <PosterGrid TItem="ShowSummary" Items="shown" KeyOf="PublishedSlug"
-                Page="page" PageChanged="OnPageChanged" Context="show">
+                Page="page" PageChanged="OnPageChanged"
+                PageSize="size" PageSizeChanged="OnSizeChanged" Context="show">
         @* The star, in the slot PosterTile has had since Task 7, and the same component the films wall
            uses -- which is what makes the control identical on both walls (SC 3.2.4 Consistent
            Identification) rather than merely similar. A series is keyed by its SLUG, which is what the
@@ -169,6 +170,9 @@ else if (HasSeries)
 
     [SupplyParameterFromQuery(Name = QueryState.PageKey)] public string? PageParam { get; set; }
 
+    /// <summary>How many titles a page holds, from the address. A string for the same reason as the rest.</summary>
+    [SupplyParameterFromQuery(Name = QueryState.SizeKey)] public string? SizeParam { get; set; }
+
     private ElementReference heading;
     private ElementReference stateContainer;
     private ElementReference emptyMessage;
@@ -207,6 +211,12 @@ else if (HasSeries)
     private bool focusHeadingAfterRetry;
 
     private int page = 1;
+
+    /// <summary>
+    /// How many tiles a page holds, owned by this page as <see cref="page"/> is and for the same reason:
+    /// it lives in the address, it is read back from there, and the grid is handed it.
+    /// </summary>
+    private int size = Paging.DefaultSize;
 
     /// <summary>The slug the build wrote, which is also the only string <c>GetShowAsync</c> will accept.</summary>
     private static string PublishedSlug(ShowSummary show) => show.Slug;
@@ -457,8 +467,23 @@ else if (HasSeries)
     private void OnPageChanged(int value)
     {
         page = value;
-        syncedWith = QueryState.Canonical(filter, page);
+        syncedWith = QueryState.Canonical(filter, page, size);
         Address.WritePage(value);
+    }
+
+    /// <summary>Adopts the size the reader picked, and the page that keeps him where he was.</summary>
+    /// <remarks>
+    /// The films wall's own handler, for the reasons recorded there: the page comes from
+    /// <see cref="Paging.PageHolding"/> so the title that was first on screen stays on screen, it is
+    /// computed before the size is adopted because it is an answer about the old pair, and both numbers go
+    /// out in ONE write. No count is owed: a size change does not change which series match.
+    /// </remarks>
+    private void OnSizeChanged(int value)
+    {
+        page = Paging.PageHolding(page, size, value);
+        size = value;
+        syncedWith = QueryState.Canonical(filter, page, size);
+        Address.WriteView(page, size);
     }
 
     /// <summary>
@@ -474,8 +499,11 @@ else if (HasSeries)
     {
         var fromAddress = QueryState.ReadMine(FavParam, ListParam);
         var addressPage = QueryState.ReadPage(PageParam);
+        var addressSize = QueryState.ReadSize(SizeParam);
 
-        var signature = QueryState.Canonical(fromAddress, addressPage);
+        // The size is in the signature, so an address differing only in its size is adopted rather than
+        // dropped as this page's own echo. See Movies.AdoptAddress.
+        var signature = QueryState.Canonical(fromAddress, addressPage, addressSize);
         if (signature == syncedWith) return;
 
         var narrowedDifferently = Selection(fromAddress) != Selection(filter);
@@ -483,6 +511,7 @@ else if (HasSeries)
         syncedWith = signature;
         filter = fromAddress;
         page = addressPage;
+        size = addressSize;
 
         if (shows.State != CatalogState.Ready) return;
 
@@ -509,8 +538,8 @@ else if (HasSeries)
 
         filter = next;
         page = 1;
-        syncedWith = QueryState.Canonical(filter, page);
-        Address.WriteFilters(filter);
+        syncedWith = QueryState.Canonical(filter, page, size);
+        Address.WriteFilters(filter, size);   // carried through: a narrower list is not a smaller page
 
         Refilter();
         countOwed = true;

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Web.Components;
+using MovieLibrary.Web.Models;
 using MovieLibrary.Web.Services;
 
 namespace MovieLibrary.Web.Tests;
@@ -53,9 +54,19 @@ public class PosterGridTests : BunitContext
         [Parameter] public int PageSize { get; set; } = 60;
         [Parameter] public bool Adopt { get; set; } = true;
 
+        /// <summary>
+        /// Whether this parent owns the page size, which is what decides if the grid offers a picker at
+        /// all. Default FALSE, so every test written before the picker existed still renders the grid it
+        /// was written against.
+        /// </summary>
+        [Parameter] public bool OwnsSize { get; set; }
+
         public List<int> Raised { get; } = [];
 
+        public List<int> RaisedSizes { get; } = [];
+
         private int page;
+        private int size;
         private bool started;
 
         protected override void OnParametersSet()
@@ -63,6 +74,7 @@ public class PosterGridTests : BunitContext
             if (started) return;
             started = true;
             page = StartPage;
+            size = PageSize;
         }
 
         protected override void BuildRenderTree(RenderTreeBuilder builder)
@@ -70,10 +82,17 @@ public class PosterGridTests : BunitContext
             builder.OpenComponent<PosterGrid<MovieRecord>>(0);
             builder.AddComponentParameter(1, nameof(PosterGrid<MovieRecord>.Items), Items);
             builder.AddComponentParameter(2, nameof(PosterGrid<MovieRecord>.Page), page);
-            builder.AddComponentParameter(3, nameof(PosterGrid<MovieRecord>.PageSize), PageSize);
+            builder.AddComponentParameter(3, nameof(PosterGrid<MovieRecord>.PageSize), size);
             builder.AddComponentParameter(4, nameof(PosterGrid<MovieRecord>.PageChanged),
                 EventCallback.Factory.Create<int>(this, OnPageChanged));
-            builder.AddFilmTile(5);
+
+            if (OwnsSize)
+            {
+                builder.AddComponentParameter(5, nameof(PosterGrid<MovieRecord>.PageSizeChanged),
+                    EventCallback.Factory.Create<int>(this, OnPageSizeChanged));
+            }
+
+            builder.AddFilmTile(6);
             builder.CloseComponent();
         }
 
@@ -82,23 +101,52 @@ public class PosterGridTests : BunitContext
             Raised.Add(value);
             if (Adopt) page = value;
         }
+
+        /// <remarks>
+        /// <b>Deliberately what both walls do, line for line:</b> the holding page is worked out from the
+        /// OLD pair and then the size is adopted. A stand-in that just took the size would make the grid's
+        /// own announcement describe a page no real parent would have put it on, and the sentence this
+        /// file asserts would be true of nothing that ships. <c>PagingTests</c> owns the arithmetic.
+        /// </remarks>
+        private void OnPageSizeChanged(int value)
+        {
+            RaisedSizes.Add(value);
+            if (!Adopt) return;
+
+            page = Paging.PageHolding(page, size, value);
+            size = value;
+        }
     }
 
     private IRenderedComponent<GridHost> RenderGrid(
-        int films, int page = 1, int pageSize = 60, bool adopt = true) =>
+        int films, int page = 1, int pageSize = 60, bool adopt = true, bool ownsSize = false) =>
         Render<GridHost>(p => p
             .Add(x => x.Items, Films(films))
             .Add(x => x.StartPage, page)
             .Add(x => x.PageSize, pageSize)
-            .Add(x => x.Adopt, adopt));
+            .Add(x => x.Adopt, adopt)
+            .Add(x => x.OwnsSize, ownsSize));
 
-    private static string PageLabel(IRenderedComponent<GridHost> cut) =>
-        cut.Find("nav.pager span").TextContent;
+    /// <summary>
+    /// The two pagers, by the NAME each landmark carries, because that is the thing that distinguishes
+    /// them for a reader. A selector on <c>nav.pager</c> alone now matches both, which is how most of the
+    /// tests in this file came to be scoped: every one that presses or reads ONE pager says which.
+    /// </summary>
+    private const string Above = "nav[aria-label='Pagination, above the titles']";
+
+    private const string Below = "nav[aria-label='Pagination, below the titles']";
+
+    /// <summary>The page label in one pager. Both show it, and <see cref="BothPagersSayTheSameThing"/> pins that.</summary>
+    private static string PageLabel(IRenderedComponent<GridHost> cut, string pager = Above) =>
+        cut.Find(pager + " span").TextContent;
 
     private static string Count(IRenderedComponent<GridHost> cut) => cut.Find("p.count").TextContent;
 
-    private static IElement Button(IRenderedComponent<GridHost> cut, string text) =>
-        cut.FindAll("nav.pager button").Single(b => b.TextContent.Trim() == text);
+    /// <param name="pager">Which pager's button, defaulting to the one above the titles.</param>
+    private static IElement Button(IRenderedComponent<GridHost> cut, string text, string pager = Above) =>
+        cut.FindAll(pager + " button").Single(b => b.TextContent.Trim() == text);
+
+    private static IElement Picker(IRenderedComponent<GridHost> cut) => cut.Find("#page-size");
 
     // ============================================================ the page count and the tiles on a page
 
@@ -356,10 +404,12 @@ public class PosterGridTests : BunitContext
         var cut = RenderGrid(1456, page: page);
         var buttons = cut.FindAll("nav.pager button");
 
-        Assert.Equal(2, buttons.Count);
+        // FOUR, because there are two pagers: two buttons each, in the same order, in both of them.
+        Assert.Equal(4, buttons.Count);
         Assert.All(buttons, b => Assert.Null(b.GetAttribute("disabled")));
         Assert.All(buttons, b => Assert.Equal("button", b.GetAttribute("type")));
-        Assert.Equal(new[] { "Previous", "Next" }, buttons.Select(b => b.TextContent.Trim()));
+        Assert.Equal(new[] { "Previous", "Next", "Previous", "Next" },
+                     buttons.Select(b => b.TextContent.Trim()));
     }
 
     /// <remarks>
@@ -458,6 +508,43 @@ public class PosterGridTests : BunitContext
         clock.Advance(TimeSpan.FromHours(1));
 
         Assert.Equal("Page 2 of 25. Showing 61 to 120 of 1,456 titles.", Spoken().StatusText);
+    }
+
+    /// <remarks>
+    /// <b>SC 4.1.3 Status Messages, and a size change is the biggest one this component makes:</b> the
+    /// range sentence, both page labels and every tile under them are different, focus has not moved, and
+    /// nothing else on the page says a word about it. The sentence is the one a page press gets, because
+    /// what the reader needs to know is the same thing -- where in the result he now is.
+    /// </remarks>
+    [Fact]
+    public void ChoosingASizeAnnouncesThePageTheRangeAndTheTotal()
+    {
+        // en-US explicitly, because the literal below is an en-US literal. See the test above.
+        using var culture = new CultureScope("en-US");
+
+        var cut = RenderGrid(1456, page: 3, ownsSize: true);
+
+        Picker(cut).Change("20");
+        clock.Advance(TimeSpan.FromHours(1));
+
+        Assert.Equal("Page 7 of 73. Showing 121 to 140 of 1,456 titles.", Spoken().StatusText);
+    }
+
+    /// <remarks>
+    /// <b>ARRIVING at a size says nothing</b>, however it got into the address: a link he sent himself is
+    /// not a change he made while reading, and the route name and the page title already cover arrival.
+    /// The same rule the clamp correction follows, and the reason the announcement is guarded by having
+    /// rendered once rather than by the size merely being off the default.
+    /// </remarks>
+    [Theory]
+    [InlineData(20)]
+    [InlineData(60)]
+    public void ArrivingAtASizeSaysNothing(int size)
+    {
+        RenderGrid(1456, page: 2, pageSize: size, ownsSize: true);
+        clock.Advance(TimeSpan.FromHours(1));
+
+        Assert.Equal(string.Empty, Spoken().StatusText);
     }
 
     [Fact]
@@ -584,7 +671,7 @@ public class PosterGridTests : BunitContext
     {
         var cut = Render<UnmountingHost>(p => p.Add(x => x.Items, Films(130)));
 
-        cut.FindAll("nav.pager button").Single(b => b.TextContent.Trim() == "Next").Click();
+        cut.FindAll(Above + " button").Single(b => b.TextContent.Trim() == "Next").Click();
 
         // The raise happened and the grid is already gone, while Go is still suspended inside the callback.
         Assert.Equal(new[] { 2 }, cut.Instance.Raised);
@@ -594,6 +681,188 @@ public class PosterGridTests : BunitContext
         clock.Advance(TimeSpan.FromHours(1));
 
         cut.WaitForAssertion(() => Assert.Equal(string.Empty, Spoken().StatusText));
+    }
+
+    // ============================================================ how many to a page
+
+    /// <remarks>
+    /// <b>No picker where the parent does not own the size.</b> A select whose change went nowhere would
+    /// read as a working control and not be one -- the same rule that keeps the list picker off a wall with
+    /// no list on it. The grid cannot own the size itself: it is in the address, and the page is what reads
+    /// and writes the address.
+    /// </remarks>
+    [Fact]
+    public void ThereIsNoPickerWhereTheParentDoesNotOwnTheSize()
+    {
+        Assert.Empty(RenderGrid(130).FindAll("#page-size"));
+        Assert.NotNull(Picker(RenderGrid(130, ownsSize: true)));
+    }
+
+    /// <remarks>
+    /// The options are <c>Paging.Sizes</c> and not a list spelled here: a picker offering a size the
+    /// address reader rejects would be a control whose use does nothing, and the reverse -- an offered size
+    /// missing from the picker -- would be a page the reader cannot get back to. ONE list, read by both.
+    /// </remarks>
+    [Fact]
+    public void ThePickerOffersTheOfferedSizesAndIsLabelledForTheControl()
+    {
+        var cut = RenderGrid(130, ownsSize: true);
+
+        Assert.Equal(Paging.Sizes.Select(s => s.ToString("N0")),
+                     cut.FindAll("#page-size option").Select(o => o.TextContent.Trim()));
+
+        // The visible label IS the accessible name, through for/id. A select with no name is a control a
+        // screen reader reads as "combo box" and nothing else (SC 4.1.2 Name, Role, Value).
+        var label = cut.Find("label[for=page-size]");
+        Assert.Equal("Titles per page", label.TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// The control shows the size in force, whatever put it there. A picker reading 60 on a wall paged at
+    /// 20 is a control that denies what is on screen, and the reader's only way back is to guess.
+    /// </remarks>
+    [Theory]
+    [InlineData(20)]
+    [InlineData(60)]
+    [InlineData(100)]
+    public void ThePickerShowsTheSizeInForce(int size)
+    {
+        var cut = RenderGrid(1456, pageSize: size, ownsSize: true);
+
+        Assert.Equal(size.ToString(), Picker(cut).GetAttribute("value"));
+    }
+
+    /// <remarks>
+    /// <b>NOT PAGE ONE.</b> Asking for smaller pages is not asking to start again at the top of a
+    /// 1,456-title wall. The title that was first on screen is still on screen: page 3 of 60 starts at
+    /// film 121, and so does page 7 of 20.
+    /// </remarks>
+    [Fact]
+    public void ChoosingASizeRaisesItAndTheReaderKeepsHisPlace()
+    {
+        var cut = RenderGrid(1456, page: 3, ownsSize: true);
+        Assert.Equal("Film 121", cut.FindAll("ul.grid .tile-title")[0].TextContent.Trim());
+
+        Picker(cut).Change("20");
+
+        Assert.Equal(new[] { 20 }, cut.Instance.RaisedSizes);
+        Assert.Equal("Page 7 of 73", PageLabel(cut));
+        Assert.Equal("Film 121", cut.FindAll("ul.grid .tile-title")[0].TextContent.Trim());
+        Assert.Equal(20, cut.FindAll("ul.grid > li").Count);
+    }
+
+    /// <remarks>
+    /// The same size again raises nothing: Blazor re-renders the select from the parameter, so the control
+    /// cannot drift out of step, and a write that changes nothing would still push an address.
+    /// </remarks>
+    [Fact]
+    public void ChoosingTheSizeAlreadyInForceRaisesNothing()
+    {
+        var cut = RenderGrid(1456, ownsSize: true);
+
+        Picker(cut).Change("60");
+
+        Assert.Empty(cut.Instance.RaisedSizes);
+    }
+
+    /// <remarks>
+    /// A value no option carries cannot arrive from the control, so this is about what the handler does
+    /// with one anyway -- and an unoffered size is IGNORED rather than clamped, because the picker would
+    /// then be showing a size the page is not using. 7 would be 208 pages of the real library; 5,000 would
+    /// decode every poster at once. The address reader refuses the same values for the same reason.
+    /// </remarks>
+    [Theory]
+    [InlineData("7")]
+    [InlineData("5000")]
+    [InlineData("0")]
+    [InlineData("-20")]
+    [InlineData("60.0")]
+    [InlineData("sixty")]
+    [InlineData("")]
+    public void AnUnofferedSizeRaisesNothing(string chosen)
+    {
+        var cut = RenderGrid(1456, ownsSize: true);
+
+        Picker(cut).Change(chosen);
+
+        Assert.Empty(cut.Instance.RaisedSizes);
+        Assert.Equal("Page 1 of 25", PageLabel(cut));
+    }
+
+    // ============================================================ two pagers
+
+    /// <remarks>
+    /// <b>The owner asked for a pager at both ends, and the reason is the one the file's own comment half
+    /// gave:</b> the pager above is right for a reader who has not scrolled, and no use at all to the one
+    /// who has just read to the end of sixty tiles three screens below it.
+    /// </remarks>
+    [Fact]
+    public void ThePagerIsAboveTheTilesAndAgainBelowThem()
+    {
+        var cut = RenderGrid(130);
+        var order = cut.FindAll(".grid-head, nav.pager, ul.grid")
+            .Select(e => e.LocalName + (e.ClassName is { Length: > 0 } c ? "." + c : ""));
+
+        Assert.Equal(new[] { "div.grid-head", "nav.pager", "ul.grid", "nav.pager" }, order);
+    }
+
+    /// <remarks>
+    /// <b>DIFFERENT NAMES, and this is the whole accessibility argument for a second pager.</b> A screen
+    /// reader's landmark list would otherwise hold two entries both reading "Pagination", with nothing to
+    /// choose between them -- which is worse than having one, because the reader cannot tell which jump
+    /// lands where. Found by ROLE AND NAME rather than by class, because the name is the assertion.
+    /// </remarks>
+    [Fact]
+    public void TheTwoPagerLandmarksAreNamedApart()
+    {
+        var cut = RenderGrid(130);
+        var names = cut.FindAll("nav.pager").Select(n => n.GetAttribute("aria-label"));
+
+        Assert.Equal(new[] { "Pagination, above the titles", "Pagination, below the titles" }, names);
+    }
+
+    /// <remarks>
+    /// The page label is in both, because each pager needs its own non-colour cue for which bound its
+    /// buttons are at (SC 1.4.1 Use of Color -- see the pager's CSS). The COUNT SENTENCE is not: it is one
+    /// statement, and a second copy of it would be read twice by a reader walking the page.
+    /// </remarks>
+    [Fact]
+    public void BothPagersSayTheSameThing()
+    {
+        var cut = RenderGrid(130, page: 2);
+
+        Assert.Equal("Page 2 of 3", PageLabel(cut));
+        Assert.Equal("Page 2 of 3", PageLabel(cut, Below));
+        Assert.Single(cut.FindAll("p.count"));
+    }
+
+    /// <remarks>
+    /// Pressing the bottom one does the same thing as pressing the top one, which is not free: both are
+    /// rendered from one fragment, and this is what says so from the outside.
+    /// </remarks>
+    [Theory]
+    [InlineData(Above)]
+    [InlineData(Below)]
+    public void EitherPagerMovesThePage(string pager)
+    {
+        var cut = RenderGrid(130);
+
+        Button(cut, "Next", pager).Click();
+
+        Assert.Equal(new[] { 2 }, cut.Instance.Raised);
+        Assert.Equal("Page 2 of 3", PageLabel(cut, pager));
+    }
+
+    /// <remarks>Both ends grey the same button at a bound, or one of them would lie about where the reader is.</remarks>
+    [Theory]
+    [InlineData(Above)]
+    [InlineData(Below)]
+    public void BothPagersGreyTheSameButtonAtABound(string pager)
+    {
+        var cut = RenderGrid(130, page: 3);
+
+        Assert.Null(Button(cut, "Previous", pager).GetAttribute("aria-disabled"));
+        Assert.Equal("true", Button(cut, "Next", pager).GetAttribute("aria-disabled"));
     }
 
     // ============================================================ the numbers

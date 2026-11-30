@@ -2,6 +2,7 @@ using System.Text.Json;
 using MovieLibrary.Core.Matching;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Web.A11y.Harness;
+using MovieLibrary.Web.Models;
 
 namespace MovieLibrary.Web.A11y;
 
@@ -134,6 +135,21 @@ public class CatalogueTests
             $"A full page shows {Catalogue.PageSize} tiles carrying {TabWalk.ControlsPerTile} controls each -- "
             + "the link around the body and the favourite button beside it -- and the bound counts "
             + $"{TabWalk.StopsFromAFullPageOfTiles} stops for the grid. The walk meets every one of them.");
+    }
+
+    /// <remarks>
+    /// <b>The one copy of a number this harness is allowed, and this is what keeps it honest.</b>
+    /// <c>Catalogue.PageSize</c> has to be a <c>const</c> -- a default parameter value and
+    /// <c>TabWalk.StopsFromAFullPageOfTiles</c> are both constants and C# will not have either from a
+    /// property -- so it cannot simply read <c>Paging.DefaultSize</c>. Without this assertion, raising the
+    /// product's default would leave the gate paging its mirror at sixty while the browser showed something
+    /// else: the page count, the tail page and every tile count here would describe a wall that is not on
+    /// screen, and the gate would be green about it.
+    /// </remarks>
+    [Fact]
+    public void TheGatesPageSizeIsTheProductsOwnDefault()
+    {
+        Assert.Equal(Paging.DefaultSize, Catalogue.PageSize);
     }
 
     [Fact]

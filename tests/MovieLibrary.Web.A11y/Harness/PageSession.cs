@@ -21,6 +21,27 @@ public sealed class PageSession : IAsyncDisposable
     /// </summary>
     public const string BootedSelector = "#app main#main-content h1";
 
+    /// <summary>
+    /// The two pagers, each by the NAME its landmark carries.
+    /// </summary>
+    /// <remarks>
+    /// <b>A wall has a pager above the tiles and another below them</b>, so a selector on
+    /// <c>nav.pager</c> alone matches two elements -- and a Playwright locator that resolves to two throws
+    /// a strict-mode violation rather than picking one. Every press and every reading in the gate says
+    /// WHICH pager, and the one above is the default because it is the one a reader meets first.
+    /// <para>
+    /// The names are the assertion as well as the address: two landmarks both reading "Pagination" would
+    /// be indistinguishable in a screen reader's landmark list, so a selector built from the name fails if
+    /// that ever regresses.
+    /// </para>
+    /// </remarks>
+    public const string AbovePager = "nav[aria-label='Pagination, above the titles']";
+
+    public const string BelowPager = "nav[aria-label='Pagination, below the titles']";
+
+    /// <summary>The size picker the walls offer, which is in the pager's own toolbar above the tiles.</summary>
+    public const string SizePicker = "#page-size";
+
     /// <summary>The catalogue address, as CatalogService requests it, matched for route interception.</summary>
     public const string CataloguePattern = "**/data/movies.json";
 

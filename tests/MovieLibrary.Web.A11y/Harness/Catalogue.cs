@@ -79,7 +79,22 @@ internal static class Catalogue
     /// <summary>The measured size of the live library. See the remarks.</summary>
     public const int Records = 1456;
 
-    /// <summary><c>PosterGrid</c>'s default page size. Not configurable from the page, so it is a constant here.</summary>
+    /// <summary>
+    /// The page size a wall shows on arrival.
+    /// </summary>
+    /// <remarks>
+    /// The reader can now CHOOSE a size, so this is the default and not the only value. Nothing in the gate
+    /// changes it -- every walk and every scan here is the default's, which is the state a reader arrives in
+    /// -- and every figure in this harness is derived from it: the page count, the tail page, the tab walks'
+    /// bound and the tile counts.
+    /// <para>
+    /// It stays a <c>const</c> because two of those derivations are themselves constants (a default
+    /// parameter value and <c>TabWalk.StopsFromAFullPageOfTiles</c>) and C# will not have either from a
+    /// property. <c>CatalogueTests.TheGatesPageSizeIsTheProductsOwnDefault</c> is what stops the copy
+    /// drifting: a change to <c>Paging.DefaultSize</c> fails it rather than leaving this harness describing
+    /// a wall the browser is not showing.
+    /// </para>
+    /// </remarks>
     public const int PageSize = 60;
 
     public static int Pages => (Records + PageSize - 1) / PageSize;

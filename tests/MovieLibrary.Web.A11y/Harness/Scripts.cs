@@ -204,9 +204,14 @@ internal static class Scripts
     /// for the scan that follows. Harmless for axe, which reads no focus, but a measurement that quietly
     /// changes the state it measures is not one to leave lying about.
     /// </remarks>
+    /// <remarks>
+    /// <b>It takes the PAGER as well as the label</b>, because a wall has two of them -- above the tiles
+    /// and below them -- and a probe that searched the document would have answered for the first one
+    /// twice, reporting the pager below as focusable without ever having touched it.
+    /// </remarks>
     public const string TakesFocusAndIsNotDisabled = """
-        label => {
-          const buttons = Array.from(document.querySelectorAll("nav.pager button"));
+        ({ pager, label }) => {
+          const buttons = Array.from(document.querySelectorAll(pager + " button"));
           const el = buttons.find(b => (b.textContent || "").trim() === label);
           if (!el) return false;
           if (el.hasAttribute("disabled") || el.disabled) return false;

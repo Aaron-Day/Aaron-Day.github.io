@@ -32,6 +32,15 @@ public class MoviesGridTests : BunitContext
 
     private Announcer Spoken() => Services.GetRequiredService<Announcer>();
 
+    /// <summary>
+    /// The Next button in the pager ABOVE the tiles. There are two pagers now, so every press in this file
+    /// says which; that the one below does the same thing is PosterGridTests' claim, over the component
+    /// that renders both from one fragment.
+    /// </summary>
+    private static AngleSharp.Dom.IElement Next(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.FindAll("nav[aria-label='Pagination, above the titles'] button")
+            .Single(b => b.TextContent.Trim() == "Next");
+
     [Theory]
     [InlineData(CatalogOutcome.Failed)]
     [InlineData(CatalogOutcome.NeverCompletes)]
@@ -55,7 +64,8 @@ public class MoviesGridTests : BunitContext
         var (cut, _) = RenderWith(61);
 
         Assert.Single(cut.FindAll("ul.grid"));
-        Assert.Single(cut.FindAll("nav.pager"));
+        Assert.Equal(2, cut.FindAll("nav.pager").Count);   // one above the tiles and one below them
+        Assert.Single(cut.FindAll("p.count"));             // and ONE sentence, which is not duplicated
         Assert.Equal(60, cut.FindAll("ul.grid > li").Count);
 
         // Task 5's one stable container, its one paragraph, and the one heading: all still exactly one.
@@ -80,7 +90,7 @@ public class MoviesGridTests : BunitContext
             .ToList();
 
         Assert.Equal(
-            new[] { "h1", "div.catalog-state", "p.count", "nav.pager", "ul.grid" },
+            new[] { "h1", "div.catalog-state", "p.count", "nav.pager", "ul.grid", "nav.pager" },
             order);
     }
 
@@ -98,7 +108,7 @@ public class MoviesGridTests : BunitContext
         clock.Advance(TimeSpan.FromHours(1));
         Assert.Equal("The library holds 61 films.", cut.Find("#status-announcer").TextContent);
 
-        cut.FindAll("nav.pager button").Single(b => b.TextContent.Trim() == "Next").Click();
+        Next(cut).Click();
         clock.Advance(TimeSpan.FromHours(1));
 
         cut.WaitForAssertion(() =>
@@ -119,7 +129,7 @@ public class MoviesGridTests : BunitContext
 
         Assert.Equal("Film 0001", cut.FindAll("ul.grid > li .tile-title")[0].TextContent);
 
-        cut.FindAll("nav.pager button").Single(b => b.TextContent.Trim() == "Next").Click();
+        Next(cut).Click();
 
         Assert.Equal("Page 2 of 2", cut.Find("nav.pager span").TextContent);
         Assert.Equal("Film 0061", Assert.Single(cut.FindAll("ul.grid > li .tile-title")).TextContent);
@@ -137,7 +147,7 @@ public class MoviesGridTests : BunitContext
     {
         var (cut, clock) = RenderWith(61);
 
-        cut.FindAll("nav.pager button").Single(b => b.TextContent.Trim() == "Next").Click();
+        Next(cut).Click();
         clock.Advance(TimeSpan.FromHours(1));
         Assert.StartsWith("Page 2 of 2.", Spoken().StatusText);
 

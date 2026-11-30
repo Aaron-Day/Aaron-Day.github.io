@@ -87,6 +87,22 @@ public class TvFilterTests : BunitContext
     private static AngleSharp.Dom.IElement Star(IRenderedComponent<MovieLibrary.Web.App> cut) =>
         cut.Find("label.facet-fav input");
 
+    /// <summary>
+    /// The pager ABOVE the tiles, which is the one every press in this file uses. There are two of them
+    /// now; that the one below does the same thing is PosterGridTests' claim, over the component that
+    /// renders both from one fragment.
+    /// </summary>
+    private const string AbovePager = "nav[aria-label='Pagination, above the titles']";
+
+    private static void Next(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.FindAll(AbovePager + " button").Single(b => b.TextContent.Trim() == "Next").Click();
+
+    private static string PageLabel(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find(AbovePager + " span").TextContent.Trim();
+
+    private static AngleSharp.Dom.IElement Picker(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("#page-size");
+
     private static string Relative(Open open) => open.Nav.ToBaseRelativePath(open.Nav.Uri);
 
     /// <summary>Series 001 to N as a shows.json, so a wall with a pager on it can exist.</summary>
@@ -114,7 +130,8 @@ public class TvFilterTests : BunitContext
             .Select(e => e.LocalName + (e.ClassName is { Length: > 0 } c ? "." + c : ""));
 
         Assert.Equal(
-            new[] { "h1", "div.tv-state", "search.facets", "p.count", "nav.pager", "ul.grid" }, order);
+            new[] { "h1", "div.tv-state", "search.facets", "p.count", "nav.pager", "ul.grid", "nav.pager" },
+            order);
         Assert.Equal(FileOrder, Titles(open.Cut));
     }
 
@@ -262,6 +279,62 @@ public class TvFilterTests : BunitContext
 
         Assert.Equal(FileOrder, Titles(open.Cut));
         Assert.DoesNotContain(open.Cut.FindAll("[role=alert]"), a => a.TextContent.Trim().Length > 0);
+    }
+
+    // ================================================================ how many to a page
+
+    /// <remarks>
+    /// <b>SC 3.2.4 Consistent Identification, asserted on this wall as well as on the films wall</b>, which
+    /// is what this file is for: the same control, the same name, the same address parameter. A reader who
+    /// learns the picker on one wall has learnt it on both.
+    /// </remarks>
+    [Fact]
+    public void TheWallOffersThePicker()
+    {
+        var open = Render(shows: Bulk(70));
+
+        Assert.Equal("60", Picker(open.Cut).GetAttribute("value"));
+        Assert.Equal("Titles per page", open.Cut.Find("label[for=page-size]").TextContent.Trim());
+    }
+
+    [Fact]
+    public void ASizeInTheAddressIsReadOnArrival()
+    {
+        var open = Render("/tv?size=20", shows: Bulk(70));
+
+        Assert.Equal(20, Titles(open.Cut).Length);
+        Assert.Equal("Page 1 of 4", PageLabel(open.Cut));
+        Assert.Equal("20", Picker(open.Cut).GetAttribute("value"));
+    }
+
+    /// <remarks>
+    /// Page 2 at sixty starts at series 61, and so does page 4 at twenty: the title the reader was looking
+    /// at is still on screen. One write, carrying both numbers. See the films wall for why.
+    /// </remarks>
+    [Fact]
+    public void ChoosingASizeWritesBothNumbersAndKeepsThePlace()
+    {
+        var open = Render(shows: Bulk(70));
+        Next(open.Cut);
+        Assert.Equal("Series 061", Titles(open.Cut)[0]);
+
+        Picker(open.Cut).Change("20");
+
+        Assert.Equal("tv?page=4&size=20", Relative(open));
+        Assert.Equal("Series 061", Titles(open.Cut)[0]);
+        Assert.Equal("Page 4 of 4", PageLabel(open.Cut));
+        Assert.Equal(10, Titles(open.Cut).Length);   // the tail of a 70-series wall, not a full page
+    }
+
+    /// <remarks>Narrowing the wall is not a change of mind about how much of it to show at once.</remarks>
+    [Fact]
+    public void AFacetChangeKeepsTheSize()
+    {
+        var open = Render("/tv?size=20", marks: Marks, shows: Bulk(70));
+
+        Star(open.Cut).Change(true);
+
+        Assert.Equal("tv?size=20&fav=only", Relative(open));
     }
 
     // ================================================================ which sentence an empty wall says
@@ -461,7 +534,7 @@ public class TvFilterTests : BunitContext
     {
         var open = Render(shows: Bulk(70));
 
-        open.Cut.FindAll("nav.pager button").Single(b => b.TextContent.Trim() == "Next").Click();
+        Next(open.Cut);
 
         open.Cut.WaitForAssertion(() => Assert.Equal("tv?page=2", Relative(open)));
         Assert.Equal("Series 061", Titles(open.Cut)[0]);

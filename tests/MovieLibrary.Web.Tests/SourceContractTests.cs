@@ -262,8 +262,9 @@ public class SourceContractTests
         // see for it to mean anything.
         // RE-MEASURED on 2026-11-29: forty-eight, where this floor had stood at thirty-six. The same
         // drift the .razor floor above had, for the same reason -- the tree grew and the floor did not.
-        // RE-MEASURED again the same day at forty-nine, for Models/FilterText.cs.
-        Assert.True(files.Count >= 49,
+        // RE-MEASURED again the same day at forty-nine, for Models/FilterText.cs, and at fifty on
+        // 2026-11-30 for Models/Paging.cs.
+        Assert.True(files.Count >= 50,
             "This rule found " + files.Count + " files. There are forty-nine hand-written .razor and .cs "
             + "files: thirty-five in the web project and fourteen in the editor project. Fewer means "
             + "WebRoot.FilesWithEditor stopped finding them.");
@@ -344,20 +345,23 @@ public class SourceContractTests
     }
 
     /// <remarks>
-    /// <b>R-K, and PageSize is still the whole point of it.</b> The grid's default is 60, and the page
-    /// passing PageSize="60" would be a second copy of the number that is one edit away from disagreeing
-    /// with the first. The list is pinned exactly rather than as "does not contain PageSize", so a parameter
-    /// added here has to be justified in this comment rather than appearing quietly.
+    /// <b>R-K, and the number is still the whole point of it.</b> The page now HANDS the grid a page size,
+    /// because the reader can choose one and the choice lives in the address -- but it hands it a FIELD. A
+    /// literal page size in this tag would be a second copy of a number <c>Paging.DefaultSize</c> already
+    /// owns, one edit away from disagreeing with the grid's own default, with the browser gate's page count
+    /// and with the tab walk's bound. That is what the last assertion here is for, and it is what the
+    /// earlier form of this contract ("and never a page size") was really protecting.
     /// <para>
-    /// It used to read "exactly three things" and match a SELF-CLOSING tag. The grid became generic when the
-    /// series list needed the same pager, the same clamp and the same announcement, so the page now also
-    /// names the type, the key and the tile -- and the tag has children, which is why the pattern no longer
-    /// ends at "/&gt;". Three more attributes is what NOT having a second copy of 200 lines of paging logic
-    /// costs, and the page still never says how big a page is.
+    /// The list is pinned exactly rather than as "does not contain X", so a parameter added here has to be
+    /// justified in this comment rather than appearing quietly. It used to read "exactly three things" and
+    /// match a SELF-CLOSING tag. The grid became generic when the series list needed the same pager, the
+    /// same clamp and the same announcement, so the page now also names the type, the key and the tile --
+    /// and the tag has children, which is why the pattern no longer ends at "/&gt;". Those attributes are
+    /// what NOT having a second copy of 200 lines of paging logic costs.
     /// </para>
     /// </remarks>
     [Fact]
-    public void TheFilmsPageHandsTheGridItsListItsPageItsCallbackAndATileAndNeverAPageSize()
+    public void TheFilmsPageHandsTheGridItsListItsPageItsSizeItsCallbacksAndATileButNeverANumber()
     {
         var tag = Regex.Match(WebRoot.Read("Pages", "Movies.razor"), @"<PosterGrid\b[^>]*>");
 
@@ -365,8 +369,13 @@ public class SourceContractTests
 
         var attributes = Regex.Matches(tag.Value, @"\b(?<name>[A-Z][A-Za-z]*)=""").Select(m => m.Groups["name"].Value);
 
-        Assert.Equal(new[] { "Context", "Items", "KeyOf", "Page", "PageChanged", "TItem" },
-                     attributes.OrderBy(a => a, StringComparer.Ordinal));
+        Assert.Equal(
+            new[] { "Context", "Items", "KeyOf", "Page", "PageChanged", "PageSize", "PageSizeChanged", "TItem" },
+            attributes.OrderBy(a => a, StringComparer.Ordinal));
+
+        // The size it hands over is a field and never a figure. ANY digit in the tag fails this, which is
+        // the point: there is no other reason for one to be in it.
+        Assert.DoesNotContain(tag.Value, (char c) => char.IsDigit(c));
     }
 
     [Fact]
@@ -409,8 +418,9 @@ public class SourceContractTests
         Assert.Contains(WebRoot.EditorPrefix + "Store/EditorState.cs", files.Select(f => f.Path));
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", files.Select(f => f.Path));
         // RE-MEASURED on 2026-11-29: forty-eight across the two projects, where this floor had stood at
-        // thirty-three, and forty-nine later the same day for Models/FilterText.cs.
-        Assert.True(files.Count >= 49,
+        // thirty-three, forty-nine later the same day for Models/FilterText.cs, and fifty on 2026-11-30
+        // for Models/Paging.cs.
+        Assert.True(files.Count >= 50,
             "This rule walked " + files.Count + " source files for a NavigateTo( caller. forty-nine were counted "
             + "across the web and editor projects. Fewer means WebRoot.FilesWithEditor stopped finding "
             + "files, and a caller added in the missing ones would never be seen.");
@@ -619,9 +629,9 @@ public class SourceContractTests
         Assert.Contains(files, f => f.Path == "Pages/Movies.razor");
         Assert.Contains(files, f => f.Path == WebRoot.EditorPrefix + "Store/LocalDirectory.cs");
 
-        // RE-MEASURED on 2026-11-29: forty-nine, where this floor had stood at thirty-three, and fifty
-        // later the same day for Models/FilterText.cs.
-        Assert.True(files.Count >= 50,
+        // RE-MEASURED on 2026-11-29: forty-nine, where this floor had stood at thirty-three, fifty later
+        // the same day for Models/FilterText.cs, and fifty-one on 2026-11-30 for Models/Paging.cs.
+        Assert.True(files.Count >= 51,
             $"This rule found {files.Count} hand-written source file(s). There are fifty - "
             + "forty-nine .razor and .cs files across the web and editor projects, plus index.html - so "
             + "fewer means the glob stopped finding them and the loop below passes over nothing.");
