@@ -55,6 +55,14 @@
             <fieldset>
                 <legend>@group.Legend</legend>
 
+                @* THE FIELDS TILE ACROSS THE WIDTH, two or three to a row where there is room for them, and
+                   this wrapper is why: the grid cannot go on the fieldset itself, whose box the platform
+                   builds around the legend, and it must not reach the chooser below, which is a group of its
+                   own and wants the whole width. Every sentence a field carries stays exactly where it was
+                   and stays visible -- what changes is that ten fields' worth of them no longer run in one
+                   column 1,300px long, with the Save control and whichever field he opened the row for
+                   below the fold. app.css owns no rule for this; the sheet beside this file does. *@
+                <div class="record-fields">
                 @foreach (var (slug, field) in group.Fields)
                 {
                     <div class="record-field">
@@ -110,6 +118,7 @@
                         }
                     </div>
                 }
+                </div>
 
                 @if (group.Chooser && Draft.Offered.Count > 0)
                 {
@@ -161,6 +170,7 @@
                 <fieldset class="record-extra" @key="row.Id">
                     <legend>Extra field @position</legend>
 
+                    <div class="record-fields">
                     <div class="record-field">
                         <label for="@nameId">Field @position name</label>
                         <input id="@nameId" type="text" value="@row.Name" autocomplete="off"
@@ -179,6 +189,7 @@
                         <label for="@valueId">Field @position value</label>
                         <input id="@valueId" type="text" value="@row.Value" autocomplete="off"
                                @oninput="e => Value(row, e)" />
+                    </div>
                     </div>
 
                     @* The position comes first, so the name is stable while he types the key and still unique

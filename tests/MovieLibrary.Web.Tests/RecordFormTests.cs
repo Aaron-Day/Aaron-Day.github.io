@@ -623,6 +623,73 @@ public sealed class RecordFormTests
         Assert.DoesNotContain("outline", css, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The fields tile across the width, and the markup that lets them is asserted as well as the rule: a
+    /// grid on the fieldset itself is at the mercy of how the platform builds a fieldset's box around its
+    /// legend, and a grid that reached the chooser would put a radio group in a column.
+    /// </summary>
+    [Fact]
+    public async Task EveryValueFieldSitsInsideATilingContainerAndTheChooserDoesNot()
+    {
+        await using var h = new Harness();
+        var draft = Draft(new RecordOverride(Candidates: [807, 808], Runtime: 139));
+        draft.AddExtra();
+        var cut = h.Render(draft);
+
+        var fields = cut.FindAll("div.record-field");
+        Assert.Equal(11, fields.Count);                     // nine values, plus the extras row's name and value
+        Assert.All(fields, field =>
+            Assert.Contains("record-fields", field.ParentElement!.ClassName ?? ""));
+
+        // The container is never the fieldset, whose anonymous content box is the platform's to build.
+        Assert.All(cut.FindAll("div.record-fields"), box => Assert.Equal("div", box.LocalName));
+
+        // The chooser is a group of its own and takes the whole width: inside the Match fieldset, outside its
+        // tiling container. Same for the Remove control, which belongs to the extras row and not to a column.
+        var chooser = cut.Find("fieldset.record-chooser");
+        Assert.Null(chooser.Closest("div.record-fields"));
+        Assert.Equal("fieldset", chooser.ParentElement!.LocalName);
+        Assert.Null(cut.Find("button.record-remove").Closest("div.record-fields"));
+        Assert.Null(cut.Find("button.record-add").Closest("div.record-fields"));
+
+        // AND THE SENTENCES ARE STILL THERE. The point of tiling rather than hiding: every field keeps its
+        // state sentence, its format instruction and the described-by link to both.
+        Assert.Equal(fields.Count - 2, cut.FindAll("p.record-field-state").Count);
+        Assert.NotEmpty(cut.FindAll("p.record-field-format"));
+    }
+
+    /// <summary>
+    /// m8 again, from the other side. The floor in the track is the one thing that can break SC 1.4.10
+    /// Reflow at 320px, and a bare <c>minmax(16rem, 1fr)</c> is the shape that does it.
+    /// </summary>
+    [Fact]
+    public void TheTilingAsksTheContainerAndItsTrackFloorCannotOverflowANarrowOne()
+    {
+        var css = Stylesheet();
+
+        var rule = System.Text.RegularExpressions.Regex.Match(
+            css, @"\.record-fields\s*\{(?<body>[^}]*)\}");
+        Assert.True(rule.Success, "No .record-fields rule in the stylesheet.");
+        var body = rule.Groups["body"].Value;
+
+        Assert.Matches(@"display:\s*grid", body);
+        Assert.Contains("repeat(auto-fit, minmax(min(16rem, 100%), 1fr))", body, StringComparison.Ordinal);
+        Assert.Matches(@"min-width:\s*0", body);
+
+        // A ROW GAP OF ZERO, because .record-field already carries the margin between stacked fields and two
+        // sources of the same space is 1.5 times the gap a field sitting alone in its group gets.
+        Assert.Matches(@"gap:\s*0 1\.5rem", body);
+
+        // THE TRAP, pinned by its absence: a floor that cannot shrink overflows a 288px container, and
+        // ReflowTests measures every element's right edge rather than the document width alone.
+        Assert.DoesNotMatch(@"minmax\(\s*\d", body);
+
+        // auto-fit asks the CONTAINER. A width query would ask the viewport, which is neither the panel's
+        // width nor a question this component can answer from inside a worklist row. The sheet's own
+        // (hover: hover) query is left alone: what is forbidden is sizing this layout from the window.
+        Assert.DoesNotMatch(@"@media[^{]*width", css);
+    }
+
     private static IReadOnlyList<Bunit.JSRuntimeInvocation> Focuses(Harness h) =>
         h.Context.JSInterop.Invocations
             .Where(i => i.Identifier.EndsWith("focus", StringComparison.Ordinal))
