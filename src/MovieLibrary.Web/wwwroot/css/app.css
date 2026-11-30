@@ -485,3 +485,47 @@ body {
 @media (hover: hover) {
     .clear-filters:hover { border-color: var(--accent); }
 }
+
+/* ===========================================================================
+   A record page's sections and its fact list
+   ---------------------------------------------------------------------------
+   GLOBAL, and that is the whole reason this block is in this file. These rules were written as
+   .film-section and .film-facts in FilmDetail.razor.css, and when the series page was built it rendered
+   the same sections and the same definition list under renamed classes - .page-section and .facts. A
+   scoped sheet compiles its selectors with the owning component's attribute, so the rules stayed matched
+   to FilmDetail alone, and the rename left them matching nothing at all. Nothing in a stylesheet fails
+   when a selector matches nothing: every page kept rendering, unstyled, and the comment left behind in
+   FilmDetail.razor.css said the rules had moved here when they had not. They are here now, and
+   SourceContractTests checks that a hook used by more than one page has a rule in this file.
+   Used by Pages/FilmDetail.razor, Pages/ShowDetail.razor and Pages/Lists.razor.
+   =========================================================================== */
+.page-section { margin: 1.5rem 0 0; }
+
+.page-section h2 { font-size: 1.25rem; font-weight: 600; margin: 0 0 0.5rem; }
+
+/* 68ch, as the state paragraphs above use. A line much longer than that is the SC 1.4.8 Visual
+   Presentation complaint (Level AAA, 80 characters) and is a plain readability loss below that level too. */
+.page-section p { max-width: 68ch; line-height: 1.5; margin: 0; }
+
+/* THE FACT LIST. Each term/value pair is wrapped in a div, which is valid inside a dl and is what lets the
+   pair be a grid row WITHOUT display: contents -- Chrome and Safari both used to drop a display: contents
+   element from the accessibility tree, taking the dt/dd relationship with it.
+   minmax(0, auto) on the term column, never a fixed width: a long term must be able to wrap rather than
+   overflow, and 0 is the floor that lets it. overflow-wrap: anywhere on the value, because the owner's own
+   fields can hold an unbroken string -- an order number, a URL -- with no space in it to break at, and at
+   320px that is the difference between a wrapped line and a horizontal scrollbar on the document
+   (SC 1.4.10 Reflow, Level AA). */
+.facts { display: grid; gap: 0.5rem 0; margin: 0; }
+
+.facts > div { display: grid; gap: 0 1rem; grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+
+.facts dt { color: var(--dim); font-weight: 400; overflow-wrap: anywhere; }
+
+.facts dd { color: var(--txt); margin: 0; overflow-wrap: anywhere; }
+
+/* One column below 30rem: the two-column pair cannot hold a term and a value side by side at 320px, and
+   this override is what FilmDetail.razor.css was left holding on its own, where it governed a grid that
+   no longer existed. */
+@media (max-width: 30rem) {
+    .facts > div { grid-template-columns: minmax(0, 1fr); }
+}

@@ -730,4 +730,85 @@ public class SourceContractTests
             + "gh-pages, so each of these is deployed and never fetched. Delete them, or reference them: "
             + string.Join(", ", unused));
     }
+
+    /// <summary>
+    /// A CLASS USED BY MORE THAN ONE PAGE IS STYLED IN app.css, never in one page's scoped sheet. Blazor
+    /// compiles a scoped selector with the owning component's attribute, so <c>.facts</c> in
+    /// FilmDetail.razor.css becomes <c>.facts[b-abc123]</c> and matches that page's markup alone. A second page
+    /// using the same class renders it unstyled, and nothing anywhere fails: a selector that matches nothing is
+    /// not an error, the page still renders, and the only symptom is a layout that silently lost its rules.
+    /// </summary>
+    /// <remarks>
+    /// This is a regression test with a date. The series page was built on 2026-11-24 rendering the same
+    /// sections and the same definition list as the film page, the two classes were renamed .film-section and
+    /// .film-facts to .page-section and .facts to say so, and the rules were left behind in the scoped sheet --
+    /// where the comment put in their place said they had moved to app.css, which they had not. Both pages lost
+    /// their section margins, their 68ch measure and the fact list's grid, including the overflow-wrap that
+    /// stops a long value scrolling the document at 320px (SC 1.4.10). Six days, every test green, and the
+    /// browser gate cannot see it: axe does not check whether a layout rule exists.
+    /// </remarks>
+    [Fact]
+    public void AClassSharedByTwoPagesIsStyledGloballyAndNotInOnePagesScopedSheet()
+    {
+        var pages = WebRoot.Files("*.razor")
+            .Where(f => f.Path.StartsWith("Pages/", StringComparison.Ordinal))
+            .ToList();
+
+        // T1: the pages were found. Six today, and a rule that reads none would pass over everything.
+        Assert.True(pages.Count >= 5, $"This rule found {pages.Count} page(s) under Pages/.");
+
+        // Only literal class attributes. An interpolated one (class="@Css") names a value this cannot know,
+        // and guessing at it would make the rule unreliable in the direction that matters least.
+        var owners = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var (path, text) in pages)
+            foreach (Match attribute in Regex.Matches(text, "class=\"([^\"{}@]+)\""))
+                foreach (var token in attribute.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                    (owners.TryGetValue(token, out var set) ? set : owners[token] = new(StringComparer.Ordinal))
+                        .Add(path);
+
+        var shared = owners.Where(kv => kv.Value.Count > 1).OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
+
+        // T2: there are shared classes to check. Five today (clear-filters, facts, no-match, page-section,
+        // try-again); zero would mean the attribute scan stopped working, not that the pages share nothing.
+        Assert.True(shared.Count >= 4,
+            $"This rule found {shared.Count} class(es) used by more than one page. There are five.");
+
+        // Comments stripped first, because app.css's own note names these classes in prose and a substring
+        // match would read the explanation as the rule.
+        var css = Regex.Replace(WebRoot.Read("wwwroot", "css", "app.css"), @"/\*.*?\*/", "", RegexOptions.Singleline);
+
+        foreach (var (token, where) in shared)
+        {
+            Assert.True(Regex.IsMatch(css, @"[.]" + Regex.Escape(token) + @"(?![-\w])"),
+                $"'{token}' is used by {where.Count} pages ({string.Join(", ", where.OrderBy(w => w, StringComparer.Ordinal))}) "
+                + "but has no rule in wwwroot/css/app.css. A scoped sheet cannot style it for both: Blazor compiles "
+                + "the selector with one component's attribute, so the other page renders it unstyled and nothing "
+                + "fails anywhere. Move the rules to app.css.");
+
+            // AND NOT ALSO IN A SCOPED SHEET, which the first assertion alone does not say: one rule left in
+            // app.css keeps the token present there while the rest sit scoped to a single page, which is the
+            // same defect in a shape the count cannot see.
+            // Styling a DESCENDANT through the hook is fine and is not this: Lists.razor.css reaches an
+            // InputFile's own <input> with `.page-section ::deep .import-file`, where the hook is a context and
+            // the thing being styled belongs to that page. So a selector counts only when the token is in its
+            // LAST compound - the element the rule actually styles.
+            foreach (var sheet in WebRoot.Files("*.razor.css").Where(f => f.Path.StartsWith("Pages/", StringComparison.Ordinal)))
+            {
+                var rules = Regex.Replace(sheet.Text, @"/[*].*?[*]/", "", RegexOptions.Singleline);
+
+                foreach (Match rule in Regex.Matches(rules, @"([^{}]+)[{][^{}]*[}]"))
+                    foreach (var selector in rule.Groups[1].Value.Split(','))
+                    {
+                        var parts = selector.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                        if (parts.Length == 0) continue;
+
+                        Assert.False(Regex.IsMatch(parts[^1], @"[.]" + Regex.Escape(token) + @"(?![-\w])"),
+                            $"{sheet.Path} styles '.{token}' itself, in the selector '{selector.Trim()}'. That class is "
+                            + $"used by {where.Count} pages, and a scoped selector compiles with this page's attribute "
+                            + "alone, so the rule reaches this page and silently misses the others. Styling a "
+                            + "descendant through it is fine; styling it is not. app.css is where it belongs.");
+                    }
+            }
+        }
+    }
 }
