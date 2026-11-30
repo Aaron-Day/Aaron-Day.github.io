@@ -398,4 +398,60 @@ public class RepositoryFileTests
         // the next person to reintroduce it gets no warning.
         Assert.True(found > 0, "No workflow calls cancelled(); this guard is now vacuous.");
     }
+
+    /// <summary>
+    /// THE SHARED BUILD SETTINGS REACH EVERY PROJECT. The four settings every project needs -- the target
+    /// framework, implicit usings, nullable and TreatWarningsAsErrors -- were written out in all seven
+    /// project files, and seven copies of a setting are seven chances for one to drift. They live in one file
+    /// now, and that trades the drift for a different failure: a project that stops being governed by it.
+    /// </summary>
+    /// <remarks>
+    /// MSBuild imports the NEAREST Directory.Build.props walking up from a project and then STOPS, so
+    /// tests/Directory.Build.props replaces the root file for all three test projects rather than adding to
+    /// it, and the explicit import it carries is the only reason the root's settings reach them.
+    /// <para>
+    /// What each assertion below is worth, measured rather than assumed. The import is the one the BUILD
+    /// already defends, both ways: delete it and TargetFramework goes empty (NETSDK1013); put TargetFramework
+    /// back in this file to clear that and the next failure is implicit usings (hundreds of CS0246). There is
+    /// no arrangement that loses the import quietly, so that assertion is kept for its failure message, which
+    /// names the one line to restore instead of burying it under compiler output, and it claims nothing more.
+    /// </para>
+    /// <para>
+    /// The rest is this rule's own work, because the build is happy either way and these are the silent ones:
+    /// a setting dropped from the root file, where every project then compiles with warnings as warnings, and
+    /// a project that sets TreatWarningsAsErrors false for itself. Both were mutated and both fail here.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheSharedBuildSettingsGovernEveryProject()
+    {
+        var root = RepoRoot();
+        var projects = Directory
+            .EnumerateFiles(root, "*.csproj", SearchOption.AllDirectories)
+            .Where(f => !f.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                          .Any(s => s is "obj" or "bin"))
+            .ToList();
+
+        // T1: a scan that found no project would pass every assertion below. There are seven.
+        Assert.True(projects.Count >= 7,
+            $"This rule found {projects.Count} project file(s) under {root}. There are seven, four under "
+            + "src and three under tests. Fewer means the walk is not seeing the repository.");
+
+        var shared = File.ReadAllText(Path.Combine(root, "Directory.Build.props"));
+        foreach (var setting in new[] { "TargetFramework", "ImplicitUsings", "Nullable", "TreatWarningsAsErrors" })
+            Assert.Contains($"<{setting}>", shared, StringComparison.Ordinal);
+
+        // The import, without which the test projects are governed by nothing. Matched on the function name
+        // rather than on the whole line: the path expression may be spelled differently and still work, but
+        // there is no reaching a file above without asking for one.
+        var tests = File.ReadAllText(Path.Combine(root, "tests", "Directory.Build.props"));
+        Assert.Contains("<Import", tests, StringComparison.Ordinal);
+        Assert.Contains("GetPathOfFileAbove", tests, StringComparison.Ordinal);
+
+        // And no project quietly opts out of the one that cannot be allowed to lapse. A project may override
+        // a shared setting -- that is what makes sharing them safe -- but turning warnings back into warnings
+        // means the next one goes unread.
+        foreach (var project in projects)
+            Assert.DoesNotContain("<TreatWarningsAsErrors>false<", File.ReadAllText(project), StringComparison.Ordinal);
+    }
 }

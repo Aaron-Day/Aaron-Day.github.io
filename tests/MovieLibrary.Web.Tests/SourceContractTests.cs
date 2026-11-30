@@ -183,12 +183,40 @@ public class SourceContractTests
         // ProjectReference cheap: a PackageReference added to Core comes into the browser payload with it,
         // transitively and without anyone deciding to, and a ProjectReference brings a whole project.
         //
-        // What this cannot catch: a dependency arriving through Directory.Build.props, a central package
-        // management file, or an SDK that is not Microsoft.NET.Sdk. It pins the ordinary spelling.
-        var core = WebRoot.ReadSibling("MovieLibrary.Core", "MovieLibrary.Core.csproj");
+        // Directory.Build.props IS read here, and it is read because that file now exists: it governs every
+        // project in the repository, Core among them, so a PackageReference put there would arrive in the
+        // payload exactly as one put in Core's own file would, and the comment that used to sit here named
+        // that as the hole it could not see. Still not caught: a central package management file
+        // (Directory.Packages.props, which this repository does not have) or an SDK that is not
+        // Microsoft.NET.Sdk. It pins the ordinary spellings.
+        // READ AS XML, not scanned as text, and the reason is the sibling rule above: both of these files
+        // carry a comment explaining WHY they name no reference, so a substring match counts the explanation
+        // and fails on a file that is correct. An element is an element.
+        var files = new[]
+        {
+            ("src/MovieLibrary.Core/MovieLibrary.Core.csproj",
+             WebRoot.ReadSibling("MovieLibrary.Core", "MovieLibrary.Core.csproj")),
+            ("Directory.Build.props", File.ReadAllText(WebRoot.RepoPath("Directory.Build.props"))),
+        };
 
-        Assert.DoesNotContain("PackageReference", core, StringComparison.Ordinal);
-        Assert.DoesNotContain("ProjectReference", core, StringComparison.Ordinal);
+        foreach (var (name, text) in files)
+        {
+            var project = System.Xml.Linq.XDocument.Parse(text);
+
+            // T1: the file was really read and really parsed. An empty document has no root to ask about.
+            Assert.Equal("Project", project.Root!.Name.LocalName);
+
+            var referenced = project.Root
+                .Descendants()
+                .Select(e => e.Name.LocalName)
+                .Where(n => n is "PackageReference" or "ProjectReference")
+                .ToList();
+
+            Assert.True(referenced.Count == 0,
+                name + " names " + referenced.Count + " reference(s): " + string.Join(", ", referenced)
+                + ". Core is the only project the browser payload references, so anything named in either "
+                + "file is downloaded by every visitor, transitively and without anyone deciding to.");
+        }
     }
 
     [Fact]
