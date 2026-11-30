@@ -36,6 +36,43 @@
                          token here instead of a literal in each file. */
 }
 
+/* THE HINGE ON A DUAL-SCREEN PHONE, MEASURED ONCE AND IN ONLY ONE PLACE.
+   A dual-screen phone -- a Surface Duo, a horizontally folding Android -- with this page SPANNED across
+   both screens is ONE viewport with a physical gap through the middle of it, and CSS describes that as two
+   viewport SEGMENTS. --seam is the width of that gap: the left edge of the second segment minus the right
+   edge of the first.
+
+   WHO READS IT: .movies-layout in Movies.razor.css and .film-art in FilmDetail.razor.css, the only two
+   layouts in this project that already have two columns. Each moves the division between its columns onto
+   the hinge, so the reader gets one column per screen instead of one column cut in half by the gap.
+
+   WHAT IS DELIBERATELY NOT COVERED, both for the same reason: a seam can only be hidden in a gap that
+   already exists. The SERIES wall stacks its panel above its grid at every width, so a tile there can
+   still be cut; the fix is the second column that wall has not been given yet, not a rule here. And a
+   phone folded the other way -- one screen above the other, which is (vertical-viewport-segments: 2) --
+   puts a HORIZONTAL seam through a row of tiles, and a flowing grid cannot place a row gap at a chosen
+   height without being told how many rows it has.
+
+   THIS IS NOT AN ORIENTATION QUERY, which StyleContractTests bans by name, and the distinction is the
+   whole of SC 1.3.4: nothing here is hidden, reordered, restricted or made unavailable -- a gap changes
+   width and a track boundary moves. A phone with no fold satisfies this query in no posture at all.
+
+   EVERY env() CARRIES A FALLBACK AND THAT IS LOAD-BEARING, MEASURED IN CHROMIUM 156: `color: env(bogus)`
+   on a child of a red parent computes to RED -- the declaration is invalid at computed-value time and the
+   property falls back to the inherited value -- while `color: env(bogus, blue)` computes to blue. Inside a
+   custom property the same unresolvable token makes the CONSUMER's declaration invalid instead, and the
+   consumer's own fallback answers: `--t: calc(env(bogus) + 5px)` read as `var(--t, 11px)` measured 11px.
+   So this token is safe twice over -- the env() fallbacks resolve the subtraction to 0 and the max() below
+   floors it, and a consumer that still gets nothing reads its own var(--seam, 1.5rem).
+
+   THE FLOOR IS THE 1.5rem BOTH CONSUMERS ALREADY USE, so a seam narrower than the gap cannot shrink one,
+   and both read the token as var(--seam, 1.5rem): no fold, no token, no change. */
+@media (horizontal-viewport-segments: 2) {
+    :root {
+        --seam: max(1.5rem, calc(env(viewport-segment-left 1 0, 0px) - env(viewport-segment-right 0 0, 0px)));
+    }
+}
+
 /* THE PLATFORM'S OWN UI FACE FIRST. system-ui resolves to Segoe UI Variable on Windows 11, SF on Apple
    platforms and Roboto on Android, so the app reads as native text at every size instead of as 2003 web
    Arial. Every name after it is a fallback for a platform where system-ui is unsupported or mis-maps, and

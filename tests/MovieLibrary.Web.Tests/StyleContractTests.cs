@@ -896,8 +896,15 @@ public class StyleContractTests
         Assert.Contains(queries, q => q.Query == "@media (max-width: 22.5rem)");
         Assert.Contains(queries, q => q.Path.StartsWith(WebRoot.EditorPrefix, StringComparison.Ordinal));
 
-        Assert.True(queries.Count >= 11,
-            $"This rule found {queries.Count} media queries outside comments. There are eleven across "
+        // The fourth thing a query here asks about: the SEGMENTS the viewport is made of, which is a
+        // dual-screen phone's hinge. Not a rotation either -- a phone with one screen matches it in no
+        // posture at all, and the three rules behind it move a gap and a track boundary rather than
+        // hiding, reordering or restricting anything. TheFoldAwareRuleSplitsTheLayoutEvenly... holds them
+        // to that.
+        Assert.Contains(queries, q => q.Query == "@media (horizontal-viewport-segments: 2)");
+
+        Assert.True(queries.Count >= 14,
+            $"This rule found {queries.Count} media queries outside comments. There are fourteen across "
             + "app.css and the component sheets of both projects (three of them in the editor), and later "
             + "tasks only add. Fewer means the discovery stopped working and the loop below passes "
             + "over nothing. Found: " + string.Join("; ", queries.Select(q => q.Path + ": " + q.Query)));
@@ -1078,5 +1085,109 @@ public class StyleContractTests
         Assert.Matches(@"\.clear-filters\s*\{[^}]*min-height\s*:\s*var\(--touch\)", css);
         Assert.Matches(@"\.clear-filters\s*\{[^}]*border\s*:\s*2px solid var\(--line-strong\)", css);
         Assert.Matches(@"\.no-match p\s*\{[^}]*line-height\s*:\s*1\.5", css);
+    }
+
+    // ============================================================= the hinge on a dual-screen phone
+
+    /// <summary>
+    /// The hinge token is defined ONLY where there is a hinge, and every env() it is built from carries a
+    /// fallback.
+    /// </summary>
+    /// <remarks>
+    /// <b>Both halves fail silently, which is why they are asserted rather than reviewed.</b> A --seam in
+    /// the main :root block would widen the gap of two layouts on every ordinary phone and monitor, where
+    /// the subtraction resolves to 0 and the max() hands back 1.5rem -- no visible change, and the token
+    /// would then be a thing the layouts could read unconditionally, which is exactly the shape that makes
+    /// a later reader delete the query. An env() with NO fallback is worse than that: it is invalid at
+    /// computed-value time, so the declaration it sits in is dropped and --seam is never defined at all.
+    /// Measured in Chromium 156, and app.css records the measurement.
+    /// <para>
+    /// The env() scan covers every stylesheet in both projects rather than app.css alone, because the next
+    /// safe-area or segment rule will be written wherever it is needed.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheHingeTokenIsDefinedOnlyInsideTheFoldQueryAndEveryEnvCallCarriesAFallback()
+    {
+        var fold = Regex.Match(
+            WithoutComments(AppCss),
+            @"@media\s*\(horizontal-viewport-segments:\s*2\)\s*\{(?<body>(?:[^{}]|\{[^{}]*\})*)\}");
+
+        Assert.True(fold.Success,
+            "app.css defines no @media (horizontal-viewport-segments: 2) block. That query is where --seam "
+            + "is measured from the two viewport segments, and the two layouts that read it fall back to "
+            + "the gap they already had - so a dual-screen phone with this page spanned across both "
+            + "screens gets a column cut in half by the hinge and nothing says why.");
+
+        Assert.Matches(
+            @":root\s*\{\s*--seam\s*:\s*max\(1\.5rem,\s*calc\(env\(viewport-segment-left 1 0,\s*0px\)"
+            + @"\s*-\s*env\(viewport-segment-right 0 0,\s*0px\)\)\)\s*;?\s*\}",
+            fold.Groups["body"].Value);
+
+        Assert.DoesNotContain("--seam", Root());
+
+        foreach (var (path, text) in Stylesheets())
+            foreach (var call in Regex.Matches(WithoutComments(text), @"env\([^)]*\)").Cast<Match>())
+                Assert.True(call.Value.Contains(',', StringComparison.Ordinal),
+                    path + ": `" + call.Value + "` names an environment variable with no fallback. Without "
+                    + "one the declaration is invalid at computed-value time in a browser that does not "
+                    + "know the variable, which drops the whole declaration rather than the one value.");
+    }
+
+    /// <summary>
+    /// Both fold-aware rules split their layout into two EQUAL columns, read the hinge from the token, come
+    /// after the width query they override, and change nothing else.
+    /// </summary>
+    /// <remarks>
+    /// <b>Equal tracks are the whole mechanism.</b> .content is centred with the same gutter on both sides,
+    /// so the midpoint of its content box is the midpoint of the viewport, which is the middle of the
+    /// hinge; two equal tracks separated by exactly the seam put one track boundary against each edge of
+    /// the gap. A 17rem or 14rem first track -- which is what each layout has at the width a spanned dual
+    /// screen reports -- puts the hinge through the middle of the second column instead.
+    /// <para>
+    /// <b>ORDER, because both rules win on nothing but source order.</b> A fold rule and the width rule it
+    /// overrides both weigh one class, so a fold rule written above its width query would be beaten by it
+    /// at every width a spanned phone actually reports.
+    /// </para>
+    /// <para>
+    /// <b>And nothing is hidden or reordered.</b> SC 1.3.4 Orientation is why the sibling rule above bans
+    /// an orientation query outright; a segment query is not one -- a phone with no fold matches it in no
+    /// posture -- but the same reasoning applies to what the rule is allowed to DO. The declarations are
+    /// held to the two that move the division, so a later display:none or order: 2 fails here.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData("Pages", "Movies.razor.css", ".movies-layout", "@media (min-width: 64rem)")]
+    [InlineData("Pages", "FilmDetail.razor.css", ".film-art", "@media (min-width: 48rem)")]
+    public void TheFoldAwareRuleSplitsTheLayoutEvenlyAfterTheWidthRuleAndHidesNothing(
+        string folder, string file, string selector, string overridden)
+    {
+        var css = WithoutComments(WebRoot.Read(folder, file));
+        var fold = Regex.Match(
+            css, @"@media\s*\(horizontal-viewport-segments:\s*2\)\s*\{(?<body>(?:[^{}]|\{[^{}]*\})*)\}");
+
+        Assert.True(fold.Success,
+            file + " has no @media (horizontal-viewport-segments: 2) rule, so " + selector + " keeps the "
+            + "columns it has at this width when the page is spanned across a dual-screen phone and the "
+            + "hinge falls inside one of them.");
+
+        var body = fold.Groups["body"].Value;
+        Assert.Matches(Regex.Escape(selector) + @"\s*\{", body);
+        Assert.Matches(@"grid-template-columns\s*:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)\s*;", body);
+        Assert.Matches(@"column-gap\s*:\s*var\(--seam,\s*1\.5rem\)\s*;", body);
+
+        var declarations = Regex.Matches(body, @"(?<property>[a-z-]+)\s*:").Cast<Match>()
+            .Select(m => m.Groups["property"].Value).Where(p => p != "minmax").ToList();
+
+        Assert.Equal(["grid-template-columns", "column-gap"], declarations);
+
+        var widthRule = css.IndexOf(overridden, StringComparison.Ordinal);
+        Assert.True(widthRule >= 0, file + " no longer contains " + overridden + ", which the fold rule is "
+            + "placed after in order to beat it. If that query was renamed, move the fold rule with it.");
+
+        Assert.True(fold.Index > widthRule,
+            file + ": the fold rule is written ABOVE " + overridden + ". Both weigh one class, so the "
+            + "later one wins - and a spanned dual screen is wide enough to match that width query, which "
+            + "would then put its own first track back and the hinge through a column.");
     }
 }

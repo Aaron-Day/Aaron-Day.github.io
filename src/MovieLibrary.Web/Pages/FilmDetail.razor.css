@@ -44,6 +44,19 @@
   .film-art { grid-template-columns: 14rem minmax(0, 1fr); }
 }
 
+/* THE POSTER ON ONE SCREEN AND THE TEXT ON THE OTHER when a dual-screen phone has this page spanned across
+   both. The 14rem track above would put the hinge through the middle of the overview; two equal tracks
+   with the hinge as the gap put each column on its own screen. The poster keeps its own 14rem max-width
+   and sits at the start of the wider track rather than stretching into it.
+   app.css owns --seam, the arithmetic and the reason this is not an orientation query. It sits directly
+   AFTER the 48rem rule, which is what makes it win at the same specificity. */
+@media (horizontal-viewport-segments: 2) {
+  .film-art {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}
+
 .film-poster, .film-poster-placeholder {
   width: 100%; max-width: 14rem; height: auto; aspect-ratio: 2 / 3;
   border-radius: 6px; border: 1px solid var(--line);
