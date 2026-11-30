@@ -52,6 +52,15 @@ public static class TitleNormalizer
     /// </list>
     /// <para>The year rules, the lone-surrogate throw in <c>Fold</c> and that collision are therefore ONE
     /// question and have to be decided together, never one at a time.</para>
+    /// <para>
+    /// <b>DECIDED 2026-11-30: a bare trailing year stays.</b> The question put was whether keeping it had
+    /// cost anything, and the published catalog answers no -- every one of the four films is matched, at
+    /// the confidence an ordinary title gets: "1917" to 530915, "Blade Runner 2049" to 335984, "Wonder
+    /// Woman 1984" to 464052, each at 0.85, and "Wes Craven Presents: Dracula 2000" to 10577 at 0.70,
+    /// which is low for the subtitle and not for the year. Both series keys hold at 1.00. Nothing here is
+    /// being tolerated: the rule is doing its job, and the three failures listed above are what changing it
+    /// would buy. Reopen it only with new evidence of a title this rule gets wrong.
+    /// </para>
     /// </remarks>
     public static NormalizedTitle Normalize(string raw)
     {
@@ -85,6 +94,19 @@ public static class TitleNormalizer
         if (!m.Success) return false;
 
         var inner = m.Groups["inner"].Value.Trim();
+
+        // AN EMPTY BRACKET CARRIES NOTHING, so it is peeled rather than kept. Fold already drops "()" --
+        // every non-alphanumeric becomes a space and the runs collapse -- so Value and every identity key
+        // built from it are identical either way, and only Cleaned changes: "Foo ()" cleans to "Foo"
+        // instead of "Foo ()", which is what reaches TMDB as the search text. No title in the library has
+        // one (checked, 1,610 titles), so this moves nothing today and stops "()" being searched for
+        // tomorrow.
+        if (inner.Length == 0)
+        {
+            text = text[..m.Index];
+            return true;
+        }
+
         if (YearIn(inner) is { } y) year ??= y;
         else if (!IsEdition(inner)) return false;   // a real subtitle, e.g. "Pi (Sequel)" - keep it
 
@@ -123,7 +145,7 @@ public static class TitleNormalizer
 
     private static string Fold(string input)
     {
-        var decomposed = (input ?? string.Empty).Normalize(NormalizationForm.FormD);
+        var decomposed = Paired(input).Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder(decomposed.Length);
 
         foreach (var ch in decomposed)
@@ -134,5 +156,59 @@ public static class TitleNormalizer
         }
 
         return Regex.Replace(sb.ToString(), @"\s+", " ").Trim();
+    }
+
+    /// <summary>
+    /// The input with any UNPAIRED surrogate dropped, because <see cref="string.Normalize(NormalizationForm)"/>
+    /// throws <see cref="ArgumentException"/> on one and <see cref="Fold"/> is on the path of every title,
+    /// every director and every cache key.
+    /// </summary>
+    /// <remarks>
+    /// The throw would take down a whole enrich run over one malformed cell, with an exception naming
+    /// neither the title nor the column -- and a run that dies has already spent its requests. A lone
+    /// surrogate cannot survive a UTF-8 round trip, so a sheet export will not contain one and no title in
+    /// the library does (checked, 1,610 titles); what can produce one is a hand edit, a truncated paste or
+    /// a test. DROPPED AND NOT REPLACED with U+FFFD: a replacement character is not a letter or a digit, so
+    /// <see cref="Fold"/> would turn it into a space and split the word around it, and dropping keeps the
+    /// two halves together. For any string with no unpaired surrogate this returns the input unchanged,
+    /// which is what keeps every existing key where it is.
+    /// </remarks>
+    private static string Paired(string? input)
+    {
+        if (input is null) return string.Empty;
+
+        // The scan steps OVER a valid pair. Testing each char on its own would see the low half of a legal
+        // pair and call it lone, which is right about nothing and would rebuild every string holding an
+        // emoji.
+        var lone = false;
+        for (var i = 0; i < input.Length; i++)
+        {
+            if (!char.IsSurrogate(input[i])) continue;
+
+            if (char.IsHighSurrogate(input[i]) && i + 1 < input.Length && char.IsLowSurrogate(input[i + 1]))
+            {
+                i++;
+                continue;
+            }
+
+            lone = true;
+            break;
+        }
+
+        if (!lone) return input;
+
+        var sb = new StringBuilder(input.Length);
+        for (var i = 0; i < input.Length; i++)
+        {
+            var ch = input[i];
+            if (char.IsHighSurrogate(ch) && i + 1 < input.Length && char.IsLowSurrogate(input[i + 1]))
+            {
+                sb.Append(ch).Append(input[i + 1]);
+                i++;
+            }
+            else if (!char.IsSurrogate(ch)) sb.Append(ch);
+        }
+
+        return sb.ToString();
     }
 }

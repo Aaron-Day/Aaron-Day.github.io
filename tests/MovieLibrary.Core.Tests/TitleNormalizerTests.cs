@@ -164,4 +164,86 @@ public class TitleNormalizerTests
     [InlineData("Foo (Subversion)", "foo subversion")] // "version" is a substring, not a word
     public void DoesNotStripParentheticalsThatMerelyContainAnEditionWord(string raw, string expected)
         => Assert.Equal(expected, TitleNormalizer.Normalize(raw).Value);
+
+    /// <summary>
+    /// THE BARE-YEAR RULE, pinned by the titles that turn on it. A year is a year only inside a bracket; a
+    /// bare one is part of the title. Stripping bare years publishes "1917" permanently unmatched -- its
+    /// whole value is the year -- and re-searches the others truncated, two of which land on a different
+    /// film. TitleNormalizer's own remarks carry the full argument and the decision.
+    /// </summary>
+    [Theory]
+    [InlineData("1917", "1917")]
+    [InlineData("Blade Runner 2049", "blade runner 2049")]
+    [InlineData("Wonder Woman 1984", "wonder woman 1984")]
+    [InlineData("Wes Craven Presents: Dracula 2000", "wes craven presents dracula 2000")]
+    [InlineData("Teenage Mutant Ninja Turtles 1987", "teenage mutant ninja turtles 1987")]
+    public void ABareTrailingYearIsPartOfTheTitle(string raw, string expected)
+    {
+        var normalized = TitleNormalizer.Normalize(raw);
+
+        Assert.Equal(expected, normalized.Value);
+        Assert.Null(normalized.YearHint);          // not a hint either: it was never read as a year
+    }
+
+    /// <summary>The same year INSIDE a bracket is still read, which is what makes the rule a rule.</summary>
+    [Theory]
+    [InlineData("Teenage Mutant Ninja Turtles (1987)", "teenage mutant ninja turtles", 1987)]
+    [InlineData("Friday the 13th [1980]", "friday the 13th", 1980)]
+    public void ABracketedYearIsStillAYear(string raw, string value, int year)
+    {
+        var normalized = TitleNormalizer.Normalize(raw);
+
+        Assert.Equal(value, normalized.Value);
+        Assert.Equal(year, normalized.YearHint);
+    }
+
+    /// <summary>
+    /// An empty bracket carries nothing, so it is peeled. Fold drops "()" anyway, so this moves no
+    /// identity key -- what changes is Cleaned, which is the text TMDB is searched with.
+    /// </summary>
+    [Theory]
+    [InlineData("Foo ()", "Foo", "foo")]
+    [InlineData("Foo []", "Foo", "foo")]
+    [InlineData("Foo (  )", "Foo", "foo")]
+    public void AnEmptyBracketIsPeeledFromTheCleanedTitleToo(string raw, string cleaned, string value)
+    {
+        var normalized = TitleNormalizer.Normalize(raw);
+
+        Assert.Equal(cleaned, normalized.Cleaned);
+        Assert.Equal(value, normalized.Value);
+    }
+
+    /// <summary>
+    /// An unpaired surrogate does not take the run down. string.Normalize throws ArgumentException on one,
+    /// and Fold is on the path of every title, every director and every cache key -- so one malformed cell
+    /// would end a run that has already spent its requests, naming neither the title nor the column.
+    /// </summary>
+    [Fact]
+    public void AnUnpairedSurrogateIsDroppedRatherThanThrown()
+    {
+        var high = "Foo \ud83d Bar";     // a high surrogate with nothing after it
+        var low = "Foo \udc00 Bar";      // a low surrogate with nothing before it
+
+        Assert.Equal("foo bar", TitleNormalizer.Normalize(high).Value);
+        Assert.Equal("foo bar", TitleNormalizer.Normalize(low).Value);
+        Assert.Equal("bar foo", TitleNormalizer.NormalizeDirectors("Foo \udc00 Bar"));
+    }
+
+    /// <summary>
+    /// And a REAL pair comes through whole. What this CANNOT see is the scan stepping over a valid pair:
+    /// a scan that mistook the low half of a legal emoji for a lone surrogate would take the rebuild path
+    /// and still copy the pair correctly, so the output is identical either way. That one is a cost, not a
+    /// behaviour, and no assertion over the result can pin it.
+    /// </summary>
+    [Fact]
+    public void AValidSurrogatePairIsLeftAlone()
+    {
+        // U+1F600, which is a pair, and not a letter or a digit -- so Fold spaces it like any other
+        // symbol rather than dropping it and joining the words either side.
+        Assert.Equal("foo bar", TitleNormalizer.Normalize("Foo \ud83d\ude00 Bar").Value);
+        Assert.Equal("foo bar", TitleNormalizer.Normalize("Foo Bar \ud83d\ude00").Value);
+
+        // The identity of an ordinary title is untouched by the surrogate path existing at all.
+        Assert.Equal("the a team", TitleNormalizer.Normalize("The A-Team").Value);
+    }
 }
