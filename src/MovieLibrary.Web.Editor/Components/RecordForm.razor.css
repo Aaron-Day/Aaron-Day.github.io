@@ -15,8 +15,8 @@
    win. The state is carried by the SENTENCE under the field, in --dim, which is a measured token on an opaque
    measured surface.
 
-   AN ERROR IS CARRIED BY ITS PROSE AND NOT BY A COLOUR. The message is --txt at weight 600: a tint would be
-   information conveyed by colour, and no token is measured for an error colour on --panel, so there is
+   AN ERROR IS CARRIED BY ITS PROSE AND NOT BY A COLOR. The message is --txt at weight 600: a tint would be
+   information conveyed by color, and no token is measured for an error color on --panel, so there is
    nothing here to measure wrongly.
 
    REFLOW: one column from the start. No label-and-input track that could size itself from its content, and
@@ -78,7 +78,7 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
 
 .record-grant, .record-backup { margin: 0; max-width: 68ch; color: var(--txt); line-height: 1.5; }
 
-/* A border and a transparent background, not a painted one: under forced colors a border is re-coloured to
+/* A border and a transparent background, not a painted one: under forced colors a border is re-colored to
    CanvasText and survives, while a background tint flattens to Canvas and the control loses its only edge.
    There is deliberately NO rule for the unavailable state: the boundary stays --line-strong in every state,
    because an aria-disabled control that is still focusable is outside the inactive-component exemption and

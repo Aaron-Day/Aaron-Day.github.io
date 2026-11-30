@@ -18,7 +18,7 @@ namespace MovieLibrary.Web.A11y;
 /// not among them: that one is an arrival state and RouteScanTests scans it at /movies/{key}.
 /// </para>
 /// <para>
-/// <b>Every scan here runs with no poster path on any record.</b> See Catalogue for why that is a budget rule
+/// <b>Every scan here runs with no poster path on any record.</b> See Catalog for why that is a budget rule
 /// and what it costs - briefly, the img branch of a tile is covered at the DOM level by
 /// MovieLibrary.Web.Tests.MarkupContractTests and not by any scan here except
 /// <see cref="OneRealPosterGivesAxeAnImgToLookAt"/>, whose single request is answered inside this process.
@@ -41,8 +41,8 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// </summary>
     private const int Chosen = 20;
 
-    /// <summary>The pages the gate's catalogue makes at a size, by the grid's own ceiling division.</summary>
-    private static int PagesAt(int size) => (Catalogue.Records + size - 1) / size;
+    /// <summary>The pages the gate's catalog makes at a size, by the grid's own ceiling division.</summary>
+    private static int PagesAt(int size) => (Catalog.Records + size - 1) / size;
 
     /// <summary>
     /// State 1: Loading. The only state with the loading sentence on screen and its spoken form in
@@ -52,7 +52,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     public async Task LoadingIsClean()
     {
         await using var session = await gate.OpenAsync();
-        await session.HangTheCatalogueAsync();
+        await session.HangTheCatalogAsync();
 
         await session.Page.GotoAsync(session.UrlFor("/"));
         await session.BootedAsync();
@@ -80,7 +80,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     public async Task FailedIsCleanAndHoldsFocusWithoutAlsoAlerting()
     {
         await using var session = await gate.OpenAsync();
-        await session.FailTheCatalogueAsync();
+        await session.FailTheCatalogAsync();
 
         await session.Page.GotoAsync(session.UrlFor("/"));
         await session.BootedAsync();
@@ -117,7 +117,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     public async Task FailedWithARetryInFlightIsClean()
     {
         await using var session = await gate.OpenAsync();
-        await session.FailThenHangTheCatalogueAsync();
+        await session.FailThenHangTheCatalogAsync();
 
         await session.Page.GotoAsync(session.UrlFor("/"));
         await session.BootedAsync();
@@ -130,8 +130,8 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
             "() => document.querySelector(\"button.try-again\")?.getAttribute(\"aria-disabled\") === \"true\"");
         await session.StateSentenceAsync(PageSession.LoadingVisible);
 
-        Assert.True(session.CatalogueCalls >= 2,
-            "The retry never reached the catalogue, so this is still the Failed state and not the "
+        Assert.True(session.CatalogCalls >= 2,
+            "The retry never reached the catalog, so this is still the Failed state and not the "
             + "retry-in-flight one. The scan would have been of the wrong DOM.");
 
         // The boundary, which is what a sighted user has instead of aria-disabled. Not a size assertion.
@@ -156,7 +156,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         await session.GridAsync();
 
         await ExpectPagerAsync(session, previousAtBound: true, nextAtBound: false);
-        Assert.Equal(PageLabel(1, Catalogue.Pages), await PageLabelAsync(session));
+        Assert.Equal(PageLabel(1, Catalog.Pages), await PageLabelAsync(session));
 
         var scan = await AxeScan.OfAsync(session.Page, "ready, page 1, 60 tiles", output);
         scan.MustBeClean(Booted);
@@ -178,9 +178,9 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
             "() => document.querySelector(\".pager span\")?.textContent?.startsWith(\"Page 2 \") === true");
         // Built from the fixture's own numbers, and formatted in en-US ON BOTH SIDES. BrowserGate pins the
         // context's locale to en-US, so the app groups 1,456 that way whatever machine this runs on - but
-        // an interpolated {Catalogue.Records:N0} formats in the RUNNER's culture, which on ubuntu-latest
+        // an interpolated {Catalog.Records:N0} formats in the RUNNER's culture, which on ubuntu-latest
         // happens to agree and on a de-DE machine would expect "1.456" and fail a correct app. The app
-        // taking its culture from the browser is deliberate behaviour that MoviesGridTests covers on its
+        // taking its culture from the browser is deliberate behavior that MoviesGridTests covers on its
         // own; the gate pins the browser and must then speak the same language back.
         //
         // EVERY placeholder carries :N0, because PosterGrid formats every number it speaks through
@@ -194,7 +194,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         await session.AnnouncedAsync("status-announcer", string.Format(
             spoken,
             "Page 2 of {0:N0}. Showing {1:N0} to {2:N0} of {3:N0} titles.",
-            Catalogue.Pages, Catalogue.PageSize + 1, Catalogue.PageSize * 2, Catalogue.Records));
+            Catalog.Pages, Catalog.PageSize + 1, Catalog.PageSize * 2, Catalog.Records));
 
         await ExpectPagerAsync(session, previousAtBound: false, nextAtBound: false);
         await session.GridAsync();
@@ -248,7 +248,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         var spoken = CultureInfo.GetCultureInfo("en-US");
         await session.AnnouncedAsync("status-announcer", string.Format(
             spoken, "Page 1 of {0:N0}. Showing 1 to {1:N0} of {2:N0} titles.",
-            PagesAt(Chosen), Chosen, Catalogue.Records));
+            PagesAt(Chosen), Chosen, Catalog.Records));
 
         await ExpectPagerAsync(session, previousAtBound: true, nextAtBound: false);
 
@@ -274,19 +274,19 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
 
         var next = NextAsync(session);
 
-        for (var page = 2; page <= Catalogue.Pages; page++)
+        for (var page = 2; page <= Catalog.Pages; page++)
         {
             await next.ClickAsync();
             await session.Page.WaitForFunctionAsync(
                 "label => document.querySelector(\".pager span\")?.textContent === label",
-                PageLabel(page, Catalogue.Pages));
+                PageLabel(page, Catalog.Pages));
         }
 
-        await session.GridAsync(Catalogue.OnTheLastPage);
+        await session.GridAsync(Catalog.OnTheLastPage);
         await ExpectPagerAsync(session, previousAtBound: false, nextAtBound: true);
 
         var scan = await AxeScan.OfAsync(
-            session.Page, $"ready, the last page, {Catalogue.OnTheLastPage} tiles", output);
+            session.Page, $"ready, the last page, {Catalog.OnTheLastPage} tiles", output);
         scan.MustBeClean(Booted);
     }
 
@@ -389,7 +389,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// process with a 1x1 PNG by the route BrowserGate registers on every context. Dozens of live requests
     /// to image.tmdb.org per scanned state, from CI on a public repository, would make this gate red for
     /// CDN reasons rather than accessibility ones - and answering them locally means this project makes no
-    /// external request of any kind, on any path, including the A11Y_BASE_URL path where the catalogue
+    /// external request of any kind, on any path, including the A11Y_BASE_URL path where the catalog
     /// under test is not one this harness wrote. That route is NOT this test's to arrange any more: it used
     /// to be a per-test call made only from here, which is exactly how the hole stayed open.
     /// </remarks>
@@ -397,7 +397,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     public async Task OneRealPosterGivesAxeAnImgToLookAt()
     {
         await using var session = await gate.OpenAsync();
-        await session.ServeCatalogueAsync(Catalogue.OnePosterAmong(Catalogue.PageSize));
+        await session.ServeCatalogAsync(Catalog.OnePosterAmong(Catalog.PageSize));
 
         await session.GotoAsync("/");
         await session.GridAsync();
@@ -427,7 +427,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     public async Task AFilmStillLoadingIsCleanAndSaysNothing()
     {
         await using var session = await gate.OpenAsync();
-        await session.HangTheCatalogueAsync();
+        await session.HangTheCatalogAsync();
 
         await session.Page.GotoAsync(session.UrlFor(FilmAddress));
         await session.BootedAsync();
@@ -449,7 +449,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     public async Task AFilmThatFailedIsCleanAndHoldsFocusWithoutAlsoAlerting()
     {
         await using var session = await gate.OpenAsync();
-        await session.FailTheCatalogueAsync();
+        await session.FailTheCatalogAsync();
 
         await session.Page.GotoAsync(session.UrlFor(FilmAddress));
         await session.BootedAsync();
@@ -473,7 +473,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// State 12: an address with a key no record carries. The catalogue loaded and the page is not broken -
+    /// State 12: an address with a key no record carries. The catalog loaded and the page is not broken -
     /// there is simply no such film - so there is no Try again button and no failure: a different state from
     /// State 11 and the one a stale bookmark or a hand-typed URL reaches.
     /// </summary>
@@ -501,7 +501,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     public async Task TheSeriesListThatFailedIsClean()
     {
         await using var session = await gate.OpenAsync();
-        await session.FailTheCatalogueAsync(PageSession.ShowsPattern);
+        await session.FailTheCatalogAsync(PageSession.ShowsPattern);
 
         await session.GotoAsync("/tv");
         await session.TvSentenceAsync(PageSession.TvCouldNotLoad);
@@ -522,7 +522,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     public async Task ASeriesStillLoadingIsCleanAndSaysNothing()
     {
         await using var session = await gate.OpenAsync();
-        await session.HangTheCatalogueAsync(PageSession.SeriesPattern);
+        await session.HangTheCatalogAsync(PageSession.SeriesPattern);
 
         await session.Page.GotoAsync(session.UrlFor(ShowAddress));
         await session.BootedAsync();
@@ -543,7 +543,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     public async Task ASeriesThatFailedIsCleanAndHoldsFocusWithoutAlsoAlerting()
     {
         await using var session = await gate.OpenAsync();
-        await session.FailTheCatalogueAsync(PageSession.SeriesPattern);
+        await session.FailTheCatalogAsync(PageSession.SeriesPattern);
 
         await session.Page.GotoAsync(session.UrlFor(ShowAddress));
         await session.BootedAsync();
@@ -586,7 +586,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// State 17: a wall with a favourite MARKED. The one state in the app that renders
+    /// State 17: a wall with a favorite MARKED. The one state in the app that renders
     /// <c>aria-pressed="true"</c>, and the only one where a control's own appearance carries meaning.
     /// </summary>
     /// <remarks>
@@ -606,7 +606,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// </para>
     /// </remarks>
     [BrowserFact]
-    public async Task AWallWithAFavouriteMarkedIsClean()
+    public async Task AWallWithAFavoriteMarkedIsClean()
     {
         await using var session = await gate.OpenAsync();
         await session.GotoAsync("/");
@@ -615,7 +615,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         var stars = session.Page.Locator("button.tile-fav");
 
         // A floor first: the scan below would be clean over a wall with no stars on it at all.
-        Assert.Equal(Catalogue.PageSize, await stars.CountAsync());
+        Assert.Equal(Catalog.PageSize, await stars.CountAsync());
 
         var first = stars.First;
         Assert.Equal("false", await first.GetAttributeAsync("aria-pressed"));
@@ -627,9 +627,9 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         // The name does not move with the state, which is what makes the control findable by voice in both
         // states (SC 2.5.3) and what stops the state being said twice in two different ways.
         var named = await first.InnerTextAsync();
-        Assert.StartsWith("Favourite, ", named.Trim(), StringComparison.Ordinal);
+        Assert.StartsWith("Favorite, ", named.Trim(), StringComparison.Ordinal);
 
-        var scan = await AxeScan.OfAsync(session.Page, "ready, one favourite marked", output);
+        var scan = await AxeScan.OfAsync(session.Page, "ready, one favorite marked", output);
         scan.MustBeClean(Booted);
     }
 
@@ -642,7 +642,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// name attribute, which is what makes them one group and one tab stop; lose the shared name and they
     /// are twelve ungrouped radios, each its own stop, each announced without the group's legend. The DOM
     /// assertions below check the grouping and the legend directly because axe reports none of that: a page
-    /// of ungrouped, individually-labelled radios is axe-clean and unusable with a screen reader.
+    /// of ungrouped, individually-labeled radios is axe-clean and unusable with a screen reader.
     /// <para>
     /// The labels are WRAPPING, with no id and no for attribute, which is the house pattern the facet panel
     /// set - so each input's accessible name comes from its own label's text and nothing in the group
@@ -705,8 +705,8 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         scan.MustBeClean(Booted);
     }
 
-    /// <summary>The film page address these states use: the one record Catalogue furnishes for it.</summary>
-    private static string FilmAddress => "/movies/" + Catalogue.FirstKey;
+    /// <summary>The film page address these states use: the one record Catalog furnishes for it.</summary>
+    private static string FilmAddress => "/movies/" + Catalog.FirstKey;
 
     private static string ShowAddress => Site.ShowUrl;
 
@@ -714,8 +714,8 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// The pager label exactly as PosterGrid speaks it, and the reason this is a helper rather than a
     /// concatenation at each call site. PosterGrid.PageLabelFor is
     /// <c>$"Page {Number(page)} of {Number(PageCount)}"</c> and Number is <c>ToString("N0")</c>, so BOTH
-    /// numbers carry group separators. A bare <c>"Page 1 of " + Catalogue.Pages</c> agrees only while the
-    /// page count stays under a thousand: raise Catalogue.Records to 60,000 and the app says
+    /// numbers carry group separators. A bare <c>"Page 1 of " + Catalog.Pages</c> agrees only while the
+    /// page count stays under a thousand: raise Catalog.Records to 60,000 and the app says
     /// "Page 1 of 1,000" while the concatenation expects "Page 1 of 1000", so the test fails an app that is
     /// correct. en-US because the browser context is pinned to it, as the announcement expectation above is.
     /// </summary>

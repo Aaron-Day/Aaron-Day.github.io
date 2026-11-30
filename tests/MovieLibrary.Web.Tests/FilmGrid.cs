@@ -19,7 +19,7 @@ namespace MovieLibrary.Web.Tests;
 /// </remarks>
 internal static class FilmGrid
 {
-    /// <summary>The published key: distinct across the whole catalogue, where <c>I</c> is 0 for every unmatched film.</summary>
+    /// <summary>The published key: distinct across the whole catalog, where <c>I</c> is 0 for every unmatched film.</summary>
     public static readonly Func<MovieRecord, string> Key = film => film.K;
 
     /// <summary>One tile, exactly as <c>Movies.razor</c> draws it.</summary>

@@ -5,7 +5,7 @@ using MovieLibrary.Web.Services;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// The owner's own state over the catalogue: what it saves, what it refuses, and what it does with a
+/// The owner's own state over the catalog: what it saves, what it refuses, and what it does with a
 /// document written somewhere else.
 /// </summary>
 /// <remarks>
@@ -18,7 +18,7 @@ namespace MovieLibrary.Web.Tests;
 /// </para>
 /// <para>
 /// The film keys here are real <c>RecordKey</c> shapes -- <c>807-110</c> for a matched film,
-/// <c>u-d2f1c6e2</c> for an unmatched one -- because the recovery walk's whole behaviour turns on which
+/// <c>u-d2f1c6e2</c> for an unmatched one -- because the recovery walk's whole behavior turns on which
 /// form a key is in, and a fixture of <c>"a"</c> and <c>"b"</c> would have reached none of it.
 /// </para>
 /// </remarks>
@@ -51,7 +51,7 @@ public class PreferenceStoreTests
         Assert.True(store.Loaded);
         Assert.Equal(1, storage.Reads);
         Assert.Empty(store.Lists);
-        Assert.False(store.IsFavourite(TitleKind.Film, Film));
+        Assert.False(store.IsFavorite(TitleKind.Film, Film));
         Assert.Null(store.RatingOf(TitleKind.Film, Film));
         Assert.True(store.For(TitleKind.Film, Film).IsEmpty);
     }
@@ -64,12 +64,12 @@ public class PreferenceStoreTests
     public async Task LoadingTwiceReadsOnceAndKeepsWhatHasHappenedSince()
     {
         var (store, storage) = await LoadedAsync();
-        await store.SetFavouriteAsync(TitleKind.Film, Film, FilmId, true);
+        await store.SetFavoriteAsync(TitleKind.Film, Film, FilmId, true);
 
         await store.LoadAsync();
 
         Assert.Equal(1, storage.Reads);
-        Assert.True(store.IsFavourite(TitleKind.Film, Film));
+        Assert.True(store.IsFavorite(TitleKind.Film, Film));
     }
 
     [Fact]
@@ -77,9 +77,9 @@ public class PreferenceStoreTests
     {
         var (store, storage) = await LoadedAsync();
 
-        await store.SetFavouriteAsync(TitleKind.Film, Film, FilmId, true);
+        await store.SetFavoriteAsync(TitleKind.Film, Film, FilmId, true);
 
-        Assert.True(store.IsFavourite(TitleKind.Film, Film));
+        Assert.True(store.IsFavorite(TitleKind.Film, Film));
         Assert.Equal(1, storage.Writes);
         Assert.Contains("\"807-110\"", storage.Json);
     }
@@ -93,10 +93,10 @@ public class PreferenceStoreTests
     {
         var (store, storage) = await LoadedAsync();
 
-        await store.SetFavouriteAsync(TitleKind.Film, Film, FilmId, true);
-        await store.SetFavouriteAsync(TitleKind.Film, Film, FilmId, false);
+        await store.SetFavoriteAsync(TitleKind.Film, Film, FilmId, true);
+        await store.SetFavoriteAsync(TitleKind.Film, Film, FilmId, false);
 
-        Assert.False(store.IsFavourite(TitleKind.Film, Film));
+        Assert.False(store.IsFavorite(TitleKind.Film, Film));
         Assert.DoesNotContain(Film, storage.Json);
     }
 
@@ -109,10 +109,10 @@ public class PreferenceStoreTests
     {
         var (store, _) = await LoadedAsync();
 
-        await store.SetFavouriteAsync(TitleKind.Film, "24", 0, true);
+        await store.SetFavoriteAsync(TitleKind.Film, "24", 0, true);
 
-        Assert.True(store.IsFavourite(TitleKind.Film, "24"));
-        Assert.False(store.IsFavourite(TitleKind.Series, "24"));
+        Assert.True(store.IsFavorite(TitleKind.Film, "24"));
+        Assert.False(store.IsFavorite(TitleKind.Series, "24"));
     }
 
     /// <remarks>
@@ -235,7 +235,7 @@ public class PreferenceStoreTests
 
         await store.SetMembershipAsync(TitleKind.Film, Film, FilmId, list!.Id, member: true);
         await store.SetMembershipAsync(TitleKind.Series, Series, 2309, list.Id, member: true);
-        await store.SetFavouriteAsync(TitleKind.Series, Series, 2309, true);
+        await store.SetFavoriteAsync(TitleKind.Series, Series, 2309, true);
 
         Assert.Equal(ListEdit.Done, await store.DeleteListAsync(list.Id));
 
@@ -245,7 +245,7 @@ public class PreferenceStoreTests
 
         // The film's only state was the membership, so it is gone; the series was starred as well, so it stays.
         Assert.DoesNotContain(Film, storage.Json);
-        Assert.True(store.IsFavourite(TitleKind.Series, Series));
+        Assert.True(store.IsFavorite(TitleKind.Series, Series));
     }
 
     [Fact]
@@ -271,7 +271,7 @@ public class PreferenceStoreTests
         storage.Refuse = true;
 
         await Assert.ThrowsAsync<PreferenceStorageException>(
-            () => store.SetFavouriteAsync(TitleKind.Film, Film, FilmId, true));
+            () => store.SetFavoriteAsync(TitleKind.Film, Film, FilmId, true));
     }
 
     /// <remarks>
@@ -293,9 +293,9 @@ public class PreferenceStoreTests
 
         // A new entry, refused: the map must not keep it.
         await Assert.ThrowsAsync<PreferenceStorageException>(
-            () => store.SetFavouriteAsync(TitleKind.Series, Series, 0, true));
+            () => store.SetFavoriteAsync(TitleKind.Series, Series, 0, true));
 
-        Assert.False(store.IsFavourite(TitleKind.Series, Series));
+        Assert.False(store.IsFavorite(TitleKind.Series, Series));
 
         // An existing entry, refused: the map must hold what it held before, not the edit and not nothing.
         await Assert.ThrowsAsync<PreferenceStorageException>(
@@ -387,7 +387,7 @@ public class PreferenceStoreTests
         var store = new PreferenceStore(storage);
 
         Assert.True(store.LoadNow());
-        Assert.True(store.IsFavourite(TitleKind.Film, Film));
+        Assert.True(store.IsFavorite(TitleKind.Film, Film));
     }
 
     /// <remarks>
@@ -402,11 +402,11 @@ public class PreferenceStoreTests
 
         Assert.False(store.LoadNow());
         Assert.False(store.Loaded);
-        Assert.False(store.IsFavourite(TitleKind.Film, Film));
+        Assert.False(store.IsFavorite(TitleKind.Film, Film));
 
         await store.LoadAsync();
 
-        Assert.True(store.IsFavourite(TitleKind.Film, Film));
+        Assert.True(store.IsFavorite(TitleKind.Film, Film));
     }
 
     [Fact]
@@ -428,7 +428,7 @@ public class PreferenceStoreTests
 
     /// <remarks>
     /// A document this build cannot read is replaced rather than guessed at, and the guess is the dangerous
-    /// half: a wrong one puts a favourite on the wrong title. Junk, half a document and a file from some
+    /// half: a wrong one puts a favorite on the wrong title. Junk, half a document and a file from some
     /// other app all land here.
     /// </remarks>
     [Theory]
@@ -464,14 +464,14 @@ public class PreferenceStoreTests
     public async Task AFileFromALaterVersionOfTheSiteIsRefusedAndChangesNothing()
     {
         var (store, storage) = await LoadedAsync();
-        await store.SetFavouriteAsync(TitleKind.Film, Film, FilmId, true);
+        await store.SetFavoriteAsync(TitleKind.Film, Film, FilmId, true);
         var before = storage.Json;
 
         var report = await store.ImportAsync(
             "{\"v\":99,\"films\":{\"1-1\":{\"fav\":true}},\"series\":{},\"lists\":[]}", ImportMode.Merge);
 
         Assert.Equal(ImportOutcome.NewerVersion, report.Outcome);
-        Assert.False(store.IsFavourite(TitleKind.Film, "1-1"));
+        Assert.False(store.IsFavorite(TitleKind.Film, "1-1"));
         Assert.Equal(before, storage.Json);
     }
 
@@ -479,14 +479,14 @@ public class PreferenceStoreTests
     public async Task AFileThisAppDidNotWriteIsRefusedAndChangesNothing()
     {
         var (store, storage) = await LoadedAsync();
-        await store.SetFavouriteAsync(TitleKind.Film, Film, FilmId, true);
+        await store.SetFavoriteAsync(TitleKind.Film, Film, FilmId, true);
         var before = storage.Json;
 
         var report = await store.ImportAsync("<html>sign in to wi-fi</html>", ImportMode.Merge);
 
         Assert.Equal(ImportOutcome.NotOurFile, report.Outcome);
         Assert.Equal(before, storage.Json);
-        Assert.True(store.IsFavourite(TitleKind.Film, Film));
+        Assert.True(store.IsFavorite(TitleKind.Film, Film));
     }
 
     /// <remarks>
@@ -498,7 +498,7 @@ public class PreferenceStoreTests
     {
         var (store, _) = await LoadedAsync();
         await store.SetRatingAsync(TitleKind.Film, Film, FilmId, 7);
-        await store.SetFavouriteAsync(TitleKind.Series, Series, 2309, true);
+        await store.SetFavoriteAsync(TitleKind.Series, Series, 2309, true);
 
         var report = await store.ImportAsync(
             "{\"v\":1,\"lists\":[],\"series\":{},\"films\":{"
@@ -510,11 +510,11 @@ public class PreferenceStoreTests
 
         // The file said nothing about his 7, so his 7 is still here, and it starred what he had not.
         Assert.Equal(7, store.RatingOf(TitleKind.Film, Film));
-        Assert.True(store.IsFavourite(TitleKind.Film, Film));
+        Assert.True(store.IsFavorite(TitleKind.Film, Film));
 
         // What only the file had arrived, and what only this browser had stayed.
         Assert.Equal(10, store.RatingOf(TitleKind.Film, "120-178"));
-        Assert.True(store.IsFavourite(TitleKind.Series, Series));
+        Assert.True(store.IsFavorite(TitleKind.Series, Series));
     }
 
     /// <remarks>
@@ -579,7 +579,7 @@ public class PreferenceStoreTests
         Assert.Equal(ImportOutcome.Done, report.Outcome);
         Assert.Empty(store.Lists);
         Assert.Null(store.RatingOf(TitleKind.Film, Film));
-        Assert.True(store.IsFavourite(TitleKind.Film, "120-178"));
+        Assert.True(store.IsFavorite(TitleKind.Film, "120-178"));
     }
 
     /// <remarks>
@@ -599,7 +599,7 @@ public class PreferenceStoreTests
         Assert.Equal(ImportOutcome.Done, report.Outcome);
         Assert.Equal(2, report.DroppedRatings);
 
-        Assert.True(store.IsFavourite(TitleKind.Film, Film));
+        Assert.True(store.IsFavorite(TitleKind.Film, Film));
         Assert.Null(store.RatingOf(TitleKind.Film, Film));
 
         // The second entry's only field was the bad score, so there is nothing left of it to keep.
@@ -610,14 +610,14 @@ public class PreferenceStoreTests
     public async Task AnExportIsTheDocumentItselfAndReadsBackIntoAnEmptyBrowser()
     {
         var (store, _) = await LoadedAsync();
-        await store.SetFavouriteAsync(TitleKind.Film, Film, FilmId, true);
+        await store.SetFavoriteAsync(TitleKind.Film, Film, FilmId, true);
 
         var file = store.Export();
         var (fresh, _) = await LoadedAsync();
         var report = await fresh.ImportAsync(file, ImportMode.Replace);
 
         Assert.Equal(ImportOutcome.Done, report.Outcome);
-        Assert.True(fresh.IsFavourite(TitleKind.Film, Film));
+        Assert.True(fresh.IsFavorite(TitleKind.Film, Film));
         Assert.Equal(PreferenceDocument.CurrentVersion, JsonDocument.Parse(file).RootElement.GetProperty("v").GetInt32());
     }
 
@@ -629,7 +629,7 @@ public class PreferenceStoreTests
     /// old one belongs to nothing, the star is simply off, and that reads as "I never starred this".
     /// </remarks>
     [Fact]
-    public async Task AnEntryWhoseKeyMovedIsRefiledUnderTheKeyTheCatalogueUsesNow()
+    public async Task AnEntryWhoseKeyMovedIsRefiledUnderTheKeyTheCatalogUsesNow()
     {
         var (store, storage) = await LoadedAsync();
         await store.SetRatingAsync(TitleKind.Film, Film, FilmId, 9);
@@ -653,12 +653,12 @@ public class PreferenceStoreTests
     public async Task AnIdThatMatchesSeveralRecordsLeavesTheEntryWhereItIs()
     {
         var (store, _) = await LoadedAsync();
-        await store.SetFavouriteAsync(TitleKind.Film, Film, FilmId, true);
+        await store.SetFavoriteAsync(TitleKind.Film, Film, FilmId, true);
 
         var moved = await store.RecoverMovedKeysAsync(known: (_, _) => false, keyOf: (_, _) => null);
 
         Assert.Equal(0, moved);
-        Assert.True(store.IsFavourite(TitleKind.Film, Film));
+        Assert.True(store.IsFavorite(TitleKind.Film, Film));
     }
 
     /// <remarks>
@@ -669,37 +669,37 @@ public class PreferenceStoreTests
     public async Task AnUnmatchedTitleHasNoFallbackAndIsLeftAlone()
     {
         var (store, _) = await LoadedAsync();
-        await store.SetFavouriteAsync(TitleKind.Film, Unmatched, 0, true);
+        await store.SetFavoriteAsync(TitleKind.Film, Unmatched, 0, true);
 
         var moved = await store.RecoverMovedKeysAsync(known: (_, _) => false, keyOf: (_, _) => "807-110");
 
         Assert.Equal(0, moved);
-        Assert.True(store.IsFavourite(TitleKind.Film, Unmatched));
+        Assert.True(store.IsFavorite(TitleKind.Film, Unmatched));
     }
 
     [Fact]
-    public async Task AKeyTheCatalogueStillCarriesIsNotTouchedAndNothingIsWritten()
+    public async Task AKeyTheCatalogStillCarriesIsNotTouchedAndNothingIsWritten()
     {
         var (store, storage) = await LoadedAsync();
-        await store.SetFavouriteAsync(TitleKind.Film, Film, FilmId, true);
+        await store.SetFavoriteAsync(TitleKind.Film, Film, FilmId, true);
         var writes = storage.Writes;
 
         var moved = await store.RecoverMovedKeysAsync(known: (_, _) => true, keyOf: (_, _) => "something-else");
 
         Assert.Equal(0, moved);
         Assert.Equal(writes, storage.Writes);
-        Assert.True(store.IsFavourite(TitleKind.Film, Film));
+        Assert.True(store.IsFavorite(TitleKind.Film, Film));
     }
 
     /// <remarks>
-    /// Two keys of one id, one of which the catalogue now agrees with: the two entries are merged rather
+    /// Two keys of one id, one of which the catalog now agrees with: the two entries are merged rather
     /// than one overwriting the other, so neither the older star nor the newer score is lost.
     /// </remarks>
     [Fact]
     public async Task TwoEntriesForOneFilmAreMergedRatherThanOneWinning()
     {
         var (store, _) = await LoadedAsync();
-        await store.SetFavouriteAsync(TitleKind.Film, Film, FilmId, true);
+        await store.SetFavoriteAsync(TitleKind.Film, Film, FilmId, true);
         await store.SetRatingAsync(TitleKind.Film, "807-111", FilmId, 6);
 
         var moved = await store.RecoverMovedKeysAsync(
@@ -707,7 +707,7 @@ public class PreferenceStoreTests
             keyOf: (_, _) => "807-111");
 
         Assert.Equal(1, moved);
-        Assert.True(store.IsFavourite(TitleKind.Film, "807-111"));
+        Assert.True(store.IsFavorite(TitleKind.Film, "807-111"));
         Assert.Equal(6, store.RatingOf(TitleKind.Film, "807-111"));
         Assert.True(store.For(TitleKind.Film, Film).IsEmpty);
     }
@@ -757,7 +757,7 @@ public class PreferenceStoreTests
         Assert.Equal(saved, storage.Json);
         Assert.Equal(["Christmas"], store.Lists.Select(l => l.Name));
         Assert.Equal(4, store.RatingOf(TitleKind.Film, Film));
-        Assert.False(store.IsFavourite(TitleKind.Film, Film));
+        Assert.False(store.IsFavorite(TitleKind.Film, Film));
     }
 
     /// <remarks>
@@ -779,7 +779,7 @@ public class PreferenceStoreTests
     /// document wholesale -- Replace swaps it, Merge mutates both maps and the list set in place -- so a
     /// build that kept the change in memory after the browser refused it would hold the FILE while the
     /// browser held his library, and the next successful write would persist that swap. The undo is the
-    /// bytes the browser already has, which is why the store serialises them before it touches anything.
+    /// bytes the browser already has, which is why the store serializes them before it touches anything.
     /// Both modes, because each one gets there by its own path.
     /// </remarks>
     [Theory]
@@ -797,8 +797,8 @@ public class PreferenceStoreTests
         Assert.Equal(saved, storage.Json);
         Assert.Equal(["Christmas"], store.Lists.Select(l => l.Name));
         Assert.Equal(4, store.RatingOf(TitleKind.Film, Film));
-        Assert.False(store.IsFavourite(TitleKind.Film, Film));
-        Assert.False(store.IsFavourite(TitleKind.Series, Series));
+        Assert.False(store.IsFavorite(TitleKind.Film, Film));
+        Assert.False(store.IsFavorite(TitleKind.Series, Series));
         Assert.Equal(["mine01"], store.For(TitleKind.Film, Film).ListIds);
     }
 }

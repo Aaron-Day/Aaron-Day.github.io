@@ -46,7 +46,7 @@ internal static class FilmText
     /// <para>
     /// <b>Culture-dependent, because that is what the tile already did</b> -- <c>ToString("0.0")</c> and not
     /// the invariant culture, so a German browser keeps reading "8,4/10" exactly as it did before this was
-    /// lifted out of the tile. An extraction that quietly changed what a reader sees would be a behaviour
+    /// lifted out of the tile. An extraction that quietly changed what a reader sees would be a behavior
     /// change wearing a refactor's clothes. Whether a rating on a /10 scale SHOULD follow the browser's
     /// decimal separator is a real question, and it is a separate decision with its own test, not a side
     /// effect of moving a method.

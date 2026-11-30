@@ -204,7 +204,7 @@ public class ListsPageTests : BunitContext
     /// bare "Rename" are five controls a screen-reader reader hears identically and has nothing to choose
     /// between (SC 4.1.2), and the visible label being contained in the accessible name is what SC 2.5.3
     /// Label in Name asks -- so "Rename" plus a hidden " Christmas" is right where "Christmas rename"
-    /// would not be. The name box is labelled the same way, by a wrapping label with hidden words.
+    /// would not be. The name box is labeled the same way, by a wrapping label with hidden words.
     /// </remarks>
     [Fact]
     public async Task EveryControlInARowSaysWhichListItActsOn()
@@ -390,8 +390,8 @@ public class ListsPageTests : BunitContext
         await MakeAsync(cut, "Rainy Sunday");
         clock.Advance(Announcer.SettleDelay);
 
-        Assert.Equal(FavouriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
-        Assert.Single(cut.FindAll(".lists-state p"), p => p.TextContent.Trim() == FavouriteButton.CouldNotSave);
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Single(cut.FindAll(".lists-state p"), p => p.TextContent.Trim() == FavoriteButton.CouldNotSave);
         Assert.Empty(cut.FindAll("ul.list-rows"));
     }
 
@@ -790,7 +790,7 @@ public class ListsPageTests : BunitContext
         await AnswerAsync(cut, replace: true);
         clock.Advance(Announcer.SettleDelay);
 
-        Assert.Equal(FavouriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
         Assert.Equal(SomethingToSave, Storage.Json);
         Assert.Equal(["Christmas"], Store.Lists.Select(l => l.Name));
     }

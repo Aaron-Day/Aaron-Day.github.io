@@ -158,7 +158,7 @@ public class RouteAnnouncerTests : BunitContext
         Settle();
 
         // A ROUTE WHOSE NAME IS NOT IN ITS ADDRESS. A film's page is named by the film, which lives in the
-        // catalogue: the key says "807-110" and the heading says "Se7en", so there is nothing to read off
+        // catalog: the key says "807-110" and the heading says "Se7en", so there is nothing to read off
         // the path. PageNameFor returns null for it and the handler writes the region EMPTY -- never a
         // guess, and never the previous page's name left standing over a film that is still loading.
         //

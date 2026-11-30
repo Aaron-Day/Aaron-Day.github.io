@@ -16,7 +16,7 @@ namespace MovieLibrary.Enrich.Reporting;
 /// </param>
 /// <param name="CacheSaveError">
 /// Why the TMDB cache could not be saved, when a published run could not save it. Null on a healthy run. It is not a
-/// reason to withhold the catalogue (see <c>EnrichRun.RunAgainstTmdbAsync</c>), so it has to be visible instead.
+/// reason to withhold the catalog (see <c>EnrichRun.RunAgainstTmdbAsync</c>), so it has to be visible instead.
 /// </param>
 public sealed record JobReport(
     int Films, int Series, int TotalEpisodes, int OwnedEpisodes,

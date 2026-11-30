@@ -25,7 +25,7 @@ public sealed record ShowRecord(
     /// into <see cref="ShowSummary.SeasonCount"/> and the series page counts them again to put the same
     /// number in its byline, and the two had their own copies for exactly one afternoon: the page said
     /// "10 seasons" for the owner's copy of 24 where the tile that linked to it said "9", one click apart,
-    /// with nothing on either page to say which was right. A METHOD and not a property, so no serialiser
+    /// with nothing on either page to say which was right. A METHOD and not a property, so no serializer
     /// writes it into <c>tv/{slug}.json</c> as a field that would then be a second place to keep it true.
     /// </para>
     /// </remarks>
@@ -46,7 +46,7 @@ public sealed record ShowRecord(
 /// <b>It lives in Core because TWO projects have to agree about it.</b> <c>CatalogWriter</c> writes it and
 /// the web app reads it; it was private to the writer first, which meant the reader would have declared its
 /// own copy of the same shape and nothing would have failed when the two drifted. The same gap is still open
-/// for the serialiser's naming policy, and is recorded where that is used.
+/// for the serializer's naming policy, and is recorded where that is used.
 /// </para>
 /// <para>
 /// <see cref="SeasonCount"/> counts NUMBERED seasons only, which <see cref="ShowRecord.NumberedSeasons"/>

@@ -4,19 +4,19 @@ using Xunit.Abstractions;
 namespace MovieLibrary.Web.A11y;
 
 /// <summary>
-/// The one link in Part A that sits inside running prose keeps a non-colour cue in the rendered page.
+/// The one link in Part A that sits inside running prose keeps a non-color cue in the rendered page.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>SC 1.4.1 Use of Color, Level A</b> - not AA, and the level matters because this is the only Level A
 /// criterion in this file. The criterion itself has no numeric threshold; the 3:1 comes from technique G183,
-/// and failure F73 is the exact shape: a link distinguished from the text around it by colour alone
+/// and failure F73 is the exact shape: a link distinguished from the text around it by color alone
 /// needs 3:1 against that text to pass G183, and <c>--accent2</c> (#4da3ff) against
 /// <c>--txt</c> (#e8eaf0) is <b>2.18:1</b>. NotFound's "Back to the library" is that shape, so the
 /// underline is the only thing making it conform.
 /// </para>
 /// <para>
-/// <b>What this adds to <c>StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColour</c>.</b> That
+/// <b>What this adds to <c>StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColor</c>.</b> That
 /// contract greps app.css for <c>a { text-decoration: underline }</c> and bans
 /// <c>text-decoration: none</c> across every hand-written stylesheet. Its own remark names what it cannot
 /// catch: an inline style, or a Bootstrap utility class in the markup - <c>.text-decoration-none</c> ships
@@ -30,7 +30,7 @@ namespace MovieLibrary.Web.A11y;
 /// </para>
 /// </remarks>
 [Collection(BrowserCollection.Name)]
-public class UseOfColourTests(BrowserGate gate, ITestOutputHelper output)
+public class UseOfColorTests(BrowserGate gate, ITestOutputHelper output)
 {
     /// <summary>The in-prose link, selected through the paragraph so that the shape is part of the query.</summary>
     private const string InProse = "main p a[href=\"movies\"]";
@@ -64,17 +64,17 @@ public class UseOfColourTests(BrowserGate gate, ITestOutputHelper output)
             + "anything - decide deliberately whether the underline still has to be pinned here.");
 
         var link = await session.Page.EvaluateAsync<string[]>(Scripts.InProseLink, InProse);
-        var (what, decoration, colour, around) = (link[0], link[1], link[2], link[3]);
+        var (what, decoration, color, around) = (link[0], link[1], link[2], link[3]);
 
         output.WriteLine($"=== {address}: {what} text-decoration-line {decoration}, "
-                         + $"{colour} on {around} (2.18:1, measured in app.css) ===");
+                         + $"{color} on {around} (2.18:1, measured in app.css) ===");
 
         Assert.DoesNotContain("no element matches", what);
 
         Assert.True(decoration != "none",
             $"{what} on {address} computes text-decoration-line: none, so the only thing distinguishing it "
-            + $"from the prose around it is colour - and that is {colour} on {around}, which app.css "
-            + "measures at 2.18:1, far below the 3:1 technique G183 asks for before colour "
+            + $"from the prose around it is color - and that is {color} on {around}, which app.css "
+            + "measures at 2.18:1, far below the 3:1 technique G183 asks for before color "
             + "alone may do the job (SC 1.4.1 Use of Color, Level A, sets no number itself). Failure F73. app.css declares the underline itself rather "
             + "than inheriting Bootstrap's so that a dropped stylesheet cannot take it away; an inline "
             + "style or a .text-decoration-none utility in the markup still can, and that is what this "

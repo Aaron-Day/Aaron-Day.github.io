@@ -20,7 +20,7 @@ public sealed class RecordFormTests
     private const string K = "550-139";
 
     private static readonly MovieLibrary.Core.Models.MovieRecord Movie =
-        EditorCatalogueTests.Film(550, "Fight Club", 139, 0.5, "David Fincher");
+        EditorCatalogTests.Film(550, "Fight Club", 139, 0.5, "David Fincher");
 
     private static string Id(string rest) => $"row-{K}-{rest}";
 
@@ -612,7 +612,7 @@ public sealed class RecordFormTests
         // m8: one column from the start, and nothing may size a track from its content.
         Assert.Matches(@"min-width:\s*0", css);
 
-        // A27 and A33: an unset field is never shown by fading it. opacity turns axe's colour-contrast
+        // A27 and A33: an unset field is never shown by fading it. opacity turns axe's color-contrast
         // INCOMPLETE, which is configured here as a hard failure, and .text-muted ships !important.
         Assert.DoesNotContain("opacity", css, StringComparison.Ordinal);
         Assert.DoesNotContain("text-muted", css, StringComparison.Ordinal);

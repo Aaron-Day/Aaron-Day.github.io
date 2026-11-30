@@ -230,7 +230,7 @@ public class TextOverrideTests(BrowserGate gate, ITestOutputHelper output)
         // report printed off a page that never applied the override says nothing while reading as though it
         // said something.
         Assert.Equal("32px", root);
-        Assert.Equal(Catalogue.PageSize, await session.Page.Locator("ul.grid > li").CountAsync());
+        Assert.Equal(Catalog.PageSize, await session.Page.Locator("ul.grid > li").CountAsync());
 
         output.WriteLine("=== 200% text at 320x812: NOT A CONFORMANCE VIEWPORT. SC 1.4.10 Reflow's 320px "
                          + "is 1280px at 400% at the DEFAULT text size, and SC 1.4.4 is that size doubled; "

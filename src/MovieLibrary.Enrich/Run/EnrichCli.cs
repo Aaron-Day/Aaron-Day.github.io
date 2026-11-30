@@ -12,7 +12,7 @@ namespace MovieLibrary.Enrich.Run;
 public static class EnrichCli
 {
     /// <param name="handler">Null in production. A test passes a stub, and both HTTP clients use it.</param>
-    /// <returns>0 when a catalogue was written, 1 on any fatal error, including bad options.</returns>
+    /// <returns>0 when a catalog was written, 1 on any fatal error, including bad options.</returns>
     public static async Task<int> MainAsync(
         string[] args, IDictionary<string, string> env, TextWriter stdout, TextWriter stderr,
         CancellationToken ct, HttpMessageHandler? handler = null)

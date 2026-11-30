@@ -68,7 +68,7 @@ public enum ImportMode
 }
 
 /// <summary>
-/// The owner's own state over the catalogue -- starred titles, his scores, his lists -- held in memory and
+/// The owner's own state over the catalog -- starred titles, his scores, his lists -- held in memory and
 /// written through to the browser behind it.
 /// </summary>
 /// <remarks>
@@ -123,7 +123,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// </summary>
     /// <remarks>
     /// A document this build cannot read is REPLACED rather than repaired, and that is a deliberate loss:
-    /// the alternative is guessing at a shape some other build wrote, and a wrong guess puts a favourite on
+    /// the alternative is guessing at a shape some other build wrote, and a wrong guess puts a favorite on
     /// the wrong film. A version NEWER than this build's is the case that will really happen -- the owner
     /// opens an older tab -- and it is the one case where keeping the file untouched matters most, so it is
     /// read as far as it parses and never written back by this build.
@@ -162,7 +162,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     public TitlePreference For(TitleKind kind, string key) =>
         Map(kind).TryGetValue(key, out var found) ? found : new TitlePreference();
 
-    public bool IsFavourite(TitleKind kind, string key) => For(kind, key).Favourite;
+    public bool IsFavorite(TitleKind kind, string key) => For(kind, key).Favorite;
 
     public int? RatingOf(TitleKind kind, string key) => For(kind, key).Rating;
 
@@ -196,8 +196,8 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         kind == TitleKind.Film ? document.Films : document.Series;
 
     /// <summary>Stars or unstars a title.</summary>
-    public Task SetFavouriteAsync(TitleKind kind, string key, int tmdbId, bool favourite) =>
-        EditAsync(kind, key, tmdbId, entry => entry with { Favourite = favourite });
+    public Task SetFavoriteAsync(TitleKind kind, string key, int tmdbId, bool favorite) =>
+        EditAsync(kind, key, tmdbId, entry => entry with { Favorite = favorite });
 
     /// <summary>Sets the owner's own score, or clears it with null. See <see cref="TitlePreference.Rating"/>.</summary>
     public Task SetRatingAsync(TitleKind kind, string key, int tmdbId, int? rating)
@@ -239,7 +239,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// <remarks>
     /// The TMDB id is recorded on every edit rather than only on the first, because the id a record carries
     /// can be corrected by the record store after an entry was saved -- and the fallback is worth nothing if
-    /// it holds the id the catalogue USED to think was right. 0 is written as 0: an unmatched record has no
+    /// it holds the id the catalog USED to think was right. 0 is written as 0: an unmatched record has no
     /// id, and pretending otherwise would hand the recovery walk a value it could match the wrong film on.
     /// </remarks>
     private async Task EditAsync(
@@ -260,7 +260,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         }
         catch (PreferenceStorageException)
         {
-            // PUT THE DOCUMENT BACK. The caller reverts what is on screen -- FavouriteButton un-presses
+            // PUT THE DOCUMENT BACK. The caller reverts what is on screen -- FavoriteButton un-presses
             // itself -- and a document that kept the change would make that revert a lie the moment
             // anything read the store again: a tile re-rendered by paging, the same title's record page,
             // or the next SUCCESSFUL write, which would persist the change the browser refused. The entry
@@ -368,11 +368,11 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// <summary>
     /// Re-files entries whose published key has MOVED, using the TMDB id saved beside it. Returns how many.
     /// </summary>
-    /// <param name="known">Whether the catalogue still carries this key.</param>
-    /// <param name="keyOf">The key the catalogue files this TMDB id under now, or null if it carries none or several.</param>
+    /// <param name="known">Whether the catalog still carries this key.</param>
+    /// <param name="keyOf">The key the catalog files this TMDB id under now, or null if it carries none or several.</param>
     /// <remarks>
     /// <para>
-    /// <b>This is the method <c>RecordKey</c>'s remarks ask for, and without it a favourite rots.</b> A
+    /// <b>This is the method <c>RecordKey</c>'s remarks ask for, and without it a favorite rots.</b> A
     /// matched key is <c>{tmdbId}-{runtimeMinutes}</c>, so Apple re-encoding a file and the sheet's runtime
     /// moving one minute re-keys the record -- the match holds, the title is the same film on screen, and
     /// the entry saved under the old key belongs to nothing. Nothing on screen would say so: the star would
@@ -410,7 +410,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
                 if (string.Equals(fresh, key, StringComparison.Ordinal)) continue;
 
                 // The destination can already hold an entry -- two keys of one id, one of which the
-                // catalogue now agrees with -- so the two are merged on the import's own rules rather than
+                // catalog now agrees with -- so the two are merged on the import's own rules rather than
                 // one overwriting the other.
                 map[fresh] = map.TryGetValue(fresh, out var there) ? Union(there, entry) : entry;
                 map.Remove(key);
@@ -431,7 +431,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         return here with
         {
             TmdbId = here.TmdbId > 0 ? here.TmdbId : other.TmdbId,
-            Favourite = here.Favourite || other.Favourite,
+            Favorite = here.Favorite || other.Favorite,
             Rating = here.Rating ?? other.Rating,
             Lists = ids.Length == 0 ? null : ids,
         };
@@ -446,7 +446,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// <remarks>
     /// <para>
     /// <b>A file from a NEWER build is refused and nothing is touched.</b> This build cannot know what a
-    /// later shape means, and the failure mode of guessing is a favourite landing on the wrong title -- so
+    /// later shape means, and the failure mode of guessing is a favorite landing on the wrong title -- so
     /// the sentence on screen has to be "this file was written by a newer version of the site", which is
     /// something the owner can act on, and not a merge that half worked.
     /// </para>
@@ -464,7 +464,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         var incoming = Parse(json)!;
         var dropped = Sanitise(incoming);
 
-        // THE WHOLE DOCUMENT, SERIALISED, BEFORE ANYTHING IS TOUCHED. Every other edit can be undone by
+        // THE WHOLE DOCUMENT, SERIALIZED, BEFORE ANYTHING IS TOUCHED. Every other edit can be undone by
         // putting one entry back, but an import rewrites the document wholesale -- Replace swaps it and
         // Merge mutates both maps and the list set in place -- so the only honest undo is the bytes the
         // browser already holds. A refused write would otherwise leave this build holding the FILE while
@@ -629,7 +629,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
             {
                 // The id the FILE carries, where it has one: see EditAsync on why a corrected id must win.
                 TmdbId = incoming.TmdbId > 0 ? incoming.TmdbId : here.TmdbId,
-                Favourite = here.Favourite || incoming.Favourite,
+                Favorite = here.Favorite || incoming.Favorite,
                 Rating = incoming.Rating ?? here.Rating,
                 Lists = ids.Length == 0 ? null : ids,
             };

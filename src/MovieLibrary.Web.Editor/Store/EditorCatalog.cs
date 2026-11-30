@@ -7,7 +7,7 @@ using MovieLibrary.Core.Store;
 namespace MovieLibrary.Web.Editor.Store;
 
 /// <summary>
-/// Loads the published catalogue and the store beside it and binds one to the other. Holds no state of its own:
+/// Loads the published catalog and the store beside it and binds one to the other. Holds no state of its own:
 /// the page owns the current <see cref="EditorState"/> and asks for a new one.
 /// </summary>
 /// <remarks>
@@ -21,13 +21,13 @@ namespace MovieLibrary.Web.Editor.Store;
 /// (MoviePipeline.cs:128-129). The choice is made in <see cref="Link"/> alone, so a later edit cannot pick the
 /// wrong function at a call site.</para>
 /// </remarks>
-public sealed class EditorCatalogue(ICatalogueSource catalogue, LocalDirectory directory)
+public sealed class EditorCatalog(ICatalogSource catalog, LocalDirectory directory)
 {
     public async Task<EditorState> LoadAsync()
     {
         // Independent of one another, so none waits for another.
-        var moviesRequest = catalogue.MoviesAsync();
-        var metaRequest = catalogue.MetaAsync();
+        var moviesRequest = catalog.MoviesAsync();
+        var metaRequest = catalog.MetaAsync();
         var storeRequest = ReadStoreAsync();
 
         var (state, movies) = await moviesRequest;
@@ -35,22 +35,22 @@ public sealed class EditorCatalogue(ICatalogueSource catalogue, LocalDirectory d
         var store = await storeRequest;
 
         // A failed fetch is not an empty worklist. Nothing downstream may read "no rows" as "nothing to do".
-        if (state != CatalogueState.Ready)
-            return store.With(CatalogueState.Failed, [], false, []);
+        if (state != CatalogState.Ready)
+            return store.With(CatalogState.Failed, [], false, []);
 
         var synthetic = meta?.Fixtures ?? false;
 
         // A refused store leaves nothing editable: saving over a file this tool could not read is how a
         // hand-made correction gets destroyed.
         if (store.Kind == StoreReading.Refused)
-            return store.With(CatalogueState.Ready, [], synthetic, []);
+            return store.With(CatalogState.Ready, [], synthetic, []);
 
         var bound = Bind(store.Draft, movies);
         var rows = movies.Select(m => Link(m, bound)).ToList();
 
         // A correction that claimed no row is reported rather than dropped: one he already made, silently
         // invisible, is worse than the drop. "Claimed" is asked of the (entry, position) pair and not of whether
-        // its key exists in the catalogue: two entries can publish the same key (the identity key is not part of
+        // its key exists in the catalog: two entries can publish the same key (the identity key is not part of
         // a matched record's key), the map keeps the first, and asking only whether the key exists would leave
         // the second neither shown nor named. Asked of the entry as a whole it would still miss one record of a
         // multi-record entry whose siblings bound, so the entry is reported when ANY of its records went unbound.
@@ -60,7 +60,7 @@ public sealed class EditorCatalogue(ICatalogueSource catalogue, LocalDirectory d
                         || Enumerable.Range(1, f.Records.Count).Any(p => !claimed.Contains(new RecordSlot(f, p))))
             .ToList();
 
-        return store.With(CatalogueState.Ready, rows, synthetic, unplaceable);
+        return store.With(CatalogState.Ready, rows, synthetic, unplaceable);
     }
 
     /// <summary>The ONE place a record's key is decided. Entry present: through the entry. Absent: the fallback.</summary>
@@ -166,10 +166,10 @@ public sealed class EditorCatalogue(ICatalogueSource catalogue, LocalDirectory d
 
         var (byRecordedKey, byDerivedKey) = RecordsByPublishedKey(draft);
 
-        // EVERY recorded claim is consumed before ANY derived one, across the whole catalogue. One slot can
+        // EVERY recorded claim is consumed before ANY derived one, across the whole catalog. One slot can
         // carry both of its keys at once -- correcting a runtime to a sibling cut's makes this entry derive
         // that sibling's published key -- and while both kinds sat in one map, this single loop bound
-        // whichever of a slot's two keys it happened to meet first. That made the CATALOGUE's order the
+        // whichever of a slot's two keys it happened to meet first. That made the CATALOG's order the
         // arbiter: it is ordered by title then runtime, which has nothing to say about which row owns a
         // correction, so the sibling listed first took it and the row that owned it got a blank form.
         foreach (var movie in movies)
@@ -272,14 +272,14 @@ public sealed class EditorCatalogue(ICatalogueSource catalogue, LocalDirectory d
     /// record from another entry whose derived key IS the current one. It needs a coincidence -- two sibling
     /// cuts both corrected, with one's new (id, runtime) equal to the other's old one -- and it is left open
     /// because the alternative is worse: a staleness test would have to judge a recorded key wrong using the
-    /// very catalogue it is binding, which is exactly the reasoning that produced the ordering defect below.
+    /// very catalog it is binding, which is exactly the reasoning that produced the ordering defect below.
     /// It is also not silent. The losing slot goes UNCLAIMED, so <c>Unplaceable</c> names its entry and the
     /// page moves focus to it, whereas the defect this pass fixed left the slot taken by the wrong row, and
     /// a taken slot is something Unplaceable cannot report.</para>
     /// <para><b>Two maps, because the CONSUMER has to order them.</b> A record's recorded key can equal a
     /// DIFFERENT record's derived key, and one slot can carry both of its own keys at once. Holding both kinds
-    /// in a single map hid the second case: <see cref="Bind"/>'s one loop over the published catalogue bound
-    /// whichever of a slot's two keys it met first, so the catalogue's own order decided it. Two maps let Bind
+    /// in a single map hid the second case: <see cref="Bind"/>'s one loop over the published catalog bound
+    /// whichever of a slot's two keys it met first, so the catalog's own order decided it. Two maps let Bind
     /// consume every recorded claim before any derived one, which is what makes "recorded beats derived" a
     /// property of the binding rather than an accident of enumeration.
     /// <see cref="Dictionary{TKey, TValue}.TryAdd"/> still settles a collision WITHIN one map, first-write-wins
@@ -337,9 +337,9 @@ public sealed class EditorCatalogue(ICatalogueSource catalogue, LocalDirectory d
         string? Renewable = null)
     {
         public EditorState With(
-            CatalogueState catalogueState, IReadOnlyList<WorklistRow> rows, bool synthetic,
+            CatalogState catalogState, IReadOnlyList<WorklistRow> rows, bool synthetic,
             IReadOnlyList<FilmEntry> unplaceable) =>
-            new(catalogueState, rows, Draft, Kind, Problem, Folder, Supported, synthetic,
+            new(catalogState, rows, Draft, Kind, Problem, Folder, Supported, synthetic,
                 rows.Count(r => r.Band == Confidence.Unmatched),
                 rows.Count(r => r.Band == Confidence.Uncertain),
                 rows.Count(r => r.Band == Confidence.Confident),

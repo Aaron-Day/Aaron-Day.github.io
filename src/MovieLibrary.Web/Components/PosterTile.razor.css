@@ -8,10 +8,10 @@
    sentence.
 
    text-decoration: none IS THE NAMED EXCEPTION app.css's blanket ban anticipated, and
-   StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColour names .tile-body by hand. The ban
+   StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColor names .tile-body by hand. The ban
    exists for SC 1.4.1 Use of Color: --accent2 against --txt is 2.18:1, so an anchor inside running prose
-   distinguished only by its colour fails technique F73. This anchor is not inside running prose and is not
-   distinguished by colour at all -- it is a 123px-wide card with artwork in it, its own box is the cue, and
+   distinguished only by its color fails technique F73. This anchor is not inside running prose and is not
+   distinguished by color at all -- it is a 123px-wide card with artwork in it, its own box is the cue, and
    its text is --txt and --dim exactly as the surrounding page's is. Sixty underlined titles in a grid would
    read as sixty broken links. The hover rule below adds the underline back where a pointer can ask for it.
 
@@ -113,16 +113,16 @@
 .tile-meta > span { white-space: nowrap; }
 
 /* THE CONFIDENCE BADGE. A border plus text, and never a background tint on its own: under Windows High
-   Contrast a tint flattens to Canvas and takes the cue with it, while a border is re-coloured to CanvasText
+   Contrast a tint flattens to Canvas and takes the cue with it, while a border is re-colored to CanvasText
    and survives. The variants below set border-color and color only, so the width and style of the border
-   come from the shorthand here rather than from either variant; the colour in it is --line-strong rather
+   come from the shorthand here rather than from either variant; the color in it is --line-strong rather
    than --line so that a badge that somehow lost its variant class could not end up with the 1.37:1 edge
    app.css reserves for decoration.
 
    THIS FILE IS NOT THE WHOLE STORY FOR .badge. Bootstrap 5.3.3 defines .badge itself
    (lib/bootstrap/dist/css/bootstrap.css, around :4831) and the class name collides on purpose -- it is the
    component's own name. The scoped selector this file compiles to, .badge[b-e4hbk2agnu], is (0,2,0) against
-   Bootstrap's (0,1,0), so every property declared below wins: colour, background, padding, font-size,
+   Bootstrap's (0,1,0), so every property declared below wins: color, background, padding, font-size,
    font-weight, border and radius are this file's and the measured contrast is unaffected. Four properties
    Bootstrap sets are NOT declared here and do apply -- line-height: 1, text-align: center,
    white-space: nowrap and vertical-align: baseline. None of them hurts a one-line badge today, and
@@ -168,15 +168,15 @@
 
 /* BOTH VARIANTS FLATTEN TO ONE APPEARANCE HERE, DELIBERATELY, and the next reader is likely to want to
    "fix" it. Forced colors replaces the palette with the user's own, so --accent and --accent2 are gone and
-   both badges become CanvasText on Canvas: the colour distinction disappears and the only thing left
+   both badges become CanvasText on Canvas: the color distinction disappears and the only thing left
    telling the two bands apart is the TEXT -- "Not matched" against "Needs review". That is exactly what
    SC 1.4.1 Use of Color, Level A, requires, because 1.4.1 is about visual means and words are not one.
-   Reaching for a third colour to keep them apart would buy nothing: forced-colors mode overrides it.
+   Reaching for a third color to keep them apart would buy nothing: forced-colors mode overrides it.
 
    This block states explicitly what forced-colors mode already does to those three properties. It is here
-   because that behaviour is the whole reason the badge is a bordered box rather than a tinted one, and a
+   because that behavior is the whole reason the badge is a bordered box rather than a tinted one, and a
    declaration a reader can see cannot be stranded by a later forced-color-adjust: none or by a variant
-   that paints a background image instead of a colour. */
+   that paints a background image instead of a color. */
 @media (forced-colors: active) {
   .badge { border: 1px solid CanvasText; color: CanvasText; background: Canvas; }
 }

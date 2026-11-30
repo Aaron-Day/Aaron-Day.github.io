@@ -17,7 +17,7 @@ namespace MovieLibrary.Web.A11y;
 /// the reader's next Tab restarts above the skip link.
 /// <para>
 /// The list is made through the page rather than seeded into storage, so the write path runs in the
-/// browser it ships in: the store serialises, <c>localStorage</c> takes it, and a page that threw on the
+/// browser it ships in: the store serializes, <c>localStorage</c> takes it, and a page that threw on the
 /// way would reveal <c>#blazor-error-ui</c> -- which the scan would then see.
 /// </para>
 /// </remarks>
@@ -214,7 +214,7 @@ public class ListsPageTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <remarks>
-    /// And the import itself, through the browser it ships in: the store merges, serialises and hands the
+    /// And the import itself, through the browser it ships in: the store merges, serializes and hands the
     /// document to <c>localStorage</c>, which is read back here rather than inferred from the page. Focus
     /// goes to the outcome again, because the two buttons that were there have gone with the file.
     /// </remarks>

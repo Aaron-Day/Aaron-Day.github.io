@@ -44,7 +44,7 @@ public class PosterTileTests : BunitContext
         Render<PosterTile>(p => p.Add(x => x.Tile, TileView.ForFilm(film)));
 
     /// <summary>
-    /// The tile as the WALLS render it: the same component with the favourite control in its slot.
+    /// The tile as the WALLS render it: the same component with the favorite control in its slot.
     /// </summary>
     /// <remarks>
     /// <b>The rules below that say "nothing here carries X" have to be read over this one as well.</b> They
@@ -58,7 +58,7 @@ public class PosterTileTests : BunitContext
 
         return Render<PosterTile>(p => p
             .Add(x => x.Tile, TileView.ForFilm(film))
-            .Add<FavouriteButton>(x => x.ActionSlot, star => star
+            .Add<FavoriteButton>(x => x.ActionSlot, star => star
                 .Add(c => c.Kind, TitleKind.Film)
                 .Add(c => c.Key, film.K)
                 .Add(c => c.TmdbId, film.I)
@@ -150,7 +150,7 @@ public class PosterTileTests : BunitContext
     }
 
     /// <remarks>
-    /// A REGRESSION GUARD rather than coverage, and worth labelling as one: with the image emitted only
+    /// A REGRESSION GUARD rather than coverage, and worth labeling as one: with the image emitted only
     /// inside a pattern match on a non-empty poster path, this assertion cannot fail today. It exists
     /// because the obvious "simplification" is src="@(Movie.P ?? "")", which renders broken-image chrome
     /// and in some browsers exposes the URL as text.
@@ -268,7 +268,7 @@ public class PosterTileTests : BunitContext
     {
         var cut = Render<PosterTile>(p => p
             .Add(x => x.Tile, TileView.ForFilm(Film()))
-            .Add(x => x.ActionSlot, "<button type=\"button\" id=\"fav\">Favourite</button>"));
+            .Add(x => x.ActionSlot, "<button type=\"button\" id=\"fav\">Favorite</button>"));
 
         var slotted = cut.Find("#fav");
         var body = cut.Find(".tile-body");
@@ -299,7 +299,7 @@ public class PosterTileTests : BunitContext
 
         Assert.Equal(["tile-body", "tile-fav"], cut.FindAll(".tile > *").Select(e => e.ClassName));
         Assert.Empty(cut.Find("a.tile-body").QuerySelectorAll("button"));
-        Assert.Equal("Favourite, Se7en, 1995", cut.Find("button.tile-fav").TextContent.Trim());
+        Assert.Equal("Favorite, Se7en, 1995", cut.Find("button.tile-fav").TextContent.Trim());
     }
 
     /// <remarks>
@@ -311,12 +311,12 @@ public class PosterTileTests : BunitContext
     {
         var root = MarkupRules.Parse(RenderTile(Film()).Markup);
 
-        Assert.Empty(root.QuerySelectorAll("[aria-label], [aria-labelledby], [title]"));
+        Assert.Empty(root.QuerySelectorAll("[aria-label], [aria-labeledby], [title]"));
     }
 
     /// <remarks>
     /// The same rule over the tile the walls render, and this is where it earns its keep: an aria-label was
-    /// the obvious way to name a star, and a tile whose body is unlabelled while the control on it carries
+    /// the obvious way to name a star, and a tile whose body is unlabeled while the control on it carries
     /// an author label is exactly the half-measure this would have missed. The control's name is real text
     /// in a visually-hidden span instead.
     /// </remarks>
@@ -325,7 +325,7 @@ public class PosterTileTests : BunitContext
     {
         var root = MarkupRules.Parse(RenderStarredTile(Film()).Markup);
 
-        Assert.Empty(root.QuerySelectorAll("[aria-label], [aria-labelledby], [title]"));
+        Assert.Empty(root.QuerySelectorAll("[aria-label], [aria-labeledby], [title]"));
         Assert.NotNull(root.QuerySelector("button.tile-fav"));   // T1: the subject is really there
     }
 

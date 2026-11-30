@@ -216,7 +216,7 @@ public class RepositoryFileTests
     }
 
     /// <summary>
-    /// Every argument the workflows hand the enrich tool is one the tool still recognises. An unrecognised
+    /// Every argument the workflows hand the enrich tool is one the tool still recognizes. An unrecognized
     /// argument used to be ignored and is now fatal, which closed a way to spend the TMDB budget by typo and
     /// opened the one failure mode that costs more than that bug: a deploy that exits on an argument it used
     /// to tolerate. Nothing in the build reads these files, so nothing else can catch it.
@@ -230,7 +230,7 @@ public class RepositoryFileTests
     /// than passing over an empty set.
     /// </remarks>
     [Fact]
-    public void EveryArgumentTheWorkflowsHandTheEnrichToolIsOneItStillRecognises()
+    public void EveryArgumentTheWorkflowsHandTheEnrichToolIsOneItStillRecognizes()
     {
         var invocations = WorkflowFiles()
             .SelectMany(file => File.ReadAllText(file).ReplaceLineEndings().Split(Environment.NewLine))
@@ -247,28 +247,28 @@ public class RepositoryFileTests
             var halves = line.Split(" -- ", 2);
             string[] args = halves.Length == 2 ? halves[1].Split(' ', StringSplitOptions.RemoveEmptyEntries) : [];
 
-            // Throws ArgumentException on an argument Load does not recognise, which is the whole point.
+            // Throws ArgumentException on an argument Load does not recognize, which is the whole point.
             Assert.Equal(args.Contains("--fixtures"),
                          EnrichOptions.Load(args, new Dictionary<string, string>()).Fixtures);
         });
     }
 
     /// <summary>
-    /// NO WORKFLOW COMMITS THE CATALOGUE BACK, and with the data folder tracked this is the rule that keeps
-    /// it safe to track. The catalogue has exactly one writer -- a local run of scripts/enrich-local.ps1,
+    /// NO WORKFLOW COMMITS THE CATALOG BACK, and with the data folder tracked this is the rule that keeps
+    /// it safe to track. The catalog has exactly one writer -- a local run of scripts/enrich-local.ps1,
     /// committed by hand -- and the deploy's own enrich step is a backstop whose output is published and
     /// then discarded with the runner. A second writer would mean a merge conflict on a 1.4 MB movies.json,
     /// which cannot be resolved by reading it.
     /// </summary>
     /// <remarks>
     /// <b>The wide forms are what this is really for.</b> While the folder was gitignored, a `git add -A`
-    /// in a workflow swept up nothing; now it would commit the whole catalogue on every deploy, silently
+    /// in a workflow swept up nothing; now it would commit the whole catalog on every deploy, silently
     /// and correctly as far as git is concerned. So the scan is for the shape of the add, not for the word
     /// "data": every add in every workflow must name its path after a `--` separator, which is also what
     /// stops a path that begins with a dash being read as an option.
     /// </remarks>
     [Fact]
-    public void NoWorkflowAddsTheCatalogueToACommit()
+    public void NoWorkflowAddsTheCatalogToACommit()
     {
         var adds = WorkflowFiles()
             .SelectMany(file => File.ReadAllText(file).ReplaceLineEndings().Split(Environment.NewLine)
@@ -297,7 +297,7 @@ public class RepositoryFileTests
     }
 
     /// <summary>
-    /// The script that IS the catalogue's writer exists and is the one the documentation sends him to. A
+    /// The script that IS the catalog's writer exists and is the one the documentation sends him to. A
     /// path in prose is the kind of thing that rots quietly: .gitignore, the deploy workflow and
     /// scripts/README.md all name this file, and none of them is executed by anything that would notice.
     /// </summary>
@@ -326,7 +326,7 @@ public class RepositoryFileTests
     }
 
     /// <summary>
-    /// NO TEST READS THE REAL CATALOGUE, and this guard exists because tracking the data folder took away
+    /// NO TEST READS THE REAL CATALOG, and this guard exists because tracking the data folder took away
     /// the thing that used to enforce it by accident. While it was gitignored, a test that read
     /// <c>src/MovieLibrary.Web/wwwroot/data/</c> found no file in CI and failed there loudly. Now the file
     /// IS in CI, so the same test would pass -- over the owner's own library -- and then go red the next
@@ -340,7 +340,7 @@ public class RepositoryFileTests
     /// where the old accident still applies -- it is here so that tracking it later cannot reopen this.
     /// </remarks>
     [Fact]
-    public void NoTestReadsTheOwnersOwnCatalogue()
+    public void NoTestReadsTheOwnersOwnCatalog()
     {
         var tests = Directory
             .EnumerateFiles(Path.Combine(RepoRoot(), "tests"), "*.cs", SearchOption.AllDirectories)
@@ -366,8 +366,36 @@ public class RepositoryFileTests
                             || line.Contains("Directory.", StringComparison.Ordinal);
 
                 Assert.False(names && reads,
-                    $"{Path.GetFileName(file)}:{i + 1} reads the owner's own catalogue: {line.Trim()}");
+                    $"{Path.GetFileName(file)}:{i + 1} reads the owner's own catalog: {line.Trim()}");
             }
         }
+    }
+
+    /// <summary>
+    /// GITHUB'S OWN FUNCTION IS <c>cancelled()</c>, WITH TWO Ls, and there is no <c>canceled()</c> alias.
+    /// This repository spells everything else the American way, which is exactly what makes this one
+    /// dangerous: a find-and-replace over the tree takes it out silently, the YAML still parses, and the
+    /// failure is an "Unrecognized function" raised by Actions on the deploy and nowhere else -- not in a
+    /// build, not in a test run, not in the accessibility gate. It has happened once already.
+    /// </summary>
+    [Fact]
+    public void NoWorkflowAmericanizesGitHubsOwnCancelledFunction()
+    {
+        var found = 0;
+
+        foreach (var file in WorkflowFiles())
+        {
+            var text = File.ReadAllText(file);
+
+            // "canceled(" is not a substring of "cancelled(", so this catches the Americanized spelling
+            // alone -- including inside a comment, where a reader would copy it from.
+            Assert.DoesNotContain("canceled(", text, StringComparison.OrdinalIgnoreCase);
+
+            found += text.Split("cancelled()", StringSplitOptions.None).Length - 1;
+        }
+
+        // The floor. Without it this test passes on a workflow that stopped using the function at all, and
+        // the next person to reintroduce it gets no warning.
+        Assert.True(found > 0, "No workflow calls cancelled(); this guard is now vacuous.");
     }
 }

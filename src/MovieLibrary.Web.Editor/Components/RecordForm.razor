@@ -203,7 +203,7 @@
         </fieldset>
 
         @* WHICH MECHANISM WILL BE USED IS SAID IN TEXT BEFORE HE PRESSES ANYTHING, and when the mechanism
-           differs the control's NAME differs: one name for two behaviours tells him one thing and gives him
+           differs the control's NAME differs: one name for two behaviors tells him one thing and gives him
            another. The folder button stays in the DOM once a folder is granted, because the refusal message
            ends "Choose the folder again, then retry" and hiding the control points that instruction at
            nothing; it is not rendered at all where there is no folder API to ask, because then it is an
@@ -452,7 +452,7 @@
     // ============================================================ the edits
 
     // The fill on the way in is the field's own (FieldDraft.Tick), so the page's tests and the form's see one
-    // behaviour: ticking a box puts the value the site shows in it, ready to be typed over.
+    // behavior: ticking a box puts the value the site shows in it, ready to be typed over.
     private static void Toggle(FieldDraft field, ChangeEventArgs e) => field.Tick(e.Value is true);
 
     private static void Type(FieldDraft field, ChangeEventArgs e) => field.Typed = e.Value as string ?? "";

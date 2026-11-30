@@ -10,18 +10,18 @@
 
    aria-pressed IS WRITTEN AS A STRING AND NEVER AS A bool. Blazor renders a bool-valued attribute by
    PRESENCE -- true emits `aria-pressed`, false emits NOTHING AT ALL -- and an absent aria-pressed makes
-   this an ordinary button that reads "Favourite, Se7en, 1995, button" with no state in it. The unstarred
+   this an ordinary button that reads "Favorite, Se7en, 1995, button" with no state in it. The unstarred
    state is the one that matters and it is the one that would vanish, so the ternary below is load-bearing
-   and FavouriteButtonTests reads both values out of the DOM.
+   and FavoriteButtonTests reads both values out of the DOM.
 
-   THE NAME NEVER CHANGES WITH THE STATE. It is "Favourite, Se7en, 1995" whether the film is starred or
-   not, because aria-pressed is what says which -- a name that flipped to "Unfavourite" would say the
+   THE NAME NEVER CHANGES WITH THE STATE. It is "Favorite, Se7en, 1995" whether the film is starred or
+   not, because aria-pressed is what says which -- a name that flipped to "Unfavorite" would say the
    state twice, in two different ways, and SC 4.1.2 Name, Role, Value is satisfied by the name plus the
    state and not by the name alone. It is also what makes the control findable by voice ("click
-   Favourite") in both states, which SC 2.5.3 Label in Name is about.
+   Favorite") in both states, which SC 2.5.3 Label in Name is about.
 
    THE TITLE AND THE YEAR ARE IN THE NAME, which is why this takes them as parameters rather than reading
-   "Favourite" alone. Sixty of these sit on one page; a wall of sixty controls all named "Favourite" is
+   "Favorite" alone. Sixty of these sit on one page; a wall of sixty controls all named "Favorite" is
    SC 4.1.2 met to the letter and useless in a screen reader's controls list, where the name is all there
    is to choose by. Commas rather than an em dash: a comma is a pause in every screen reader, an em dash
    is read aloud as "em dash" by some and swallowed by others.
@@ -33,7 +33,7 @@
    it cannot drift out of step with an attribute nobody can see.
 
    THE ICON IS aria-hidden AND focusable="false". Hiding it is what stops the name being read twice;
-   focusable="false" is for Internet Explorer's old SVG focus behaviour and costs nothing to keep. One
+   focusable="false" is for Internet Explorer's old SVG focus behavior and costs nothing to keep. One
    <path> and not two: the filled and the hollow star are the SAME geometry with fill and stroke swapped,
    which the stylesheet does, so there is no way for the two states to drift into different shapes.
 
@@ -64,7 +64,7 @@
     /// paraphrases of it.
     /// </remarks>
     internal const string CouldNotSave =
-        "This browser would not save the change. Your favourites and ratings are stored in this browser "
+        "This browser would not save the change. Your favorites and ratings are stored in this browser "
         + "only, and it is full or has storage turned off.";
 
     /// <summary>What the control is drawing, which is the saved state until a press changes it.</summary>
@@ -107,8 +107,8 @@
     /// four digits with no separator in any culture, so there is nothing for a culture to decide.
     /// </summary>
     internal string Name => Year is { } year
-        ? string.Create(CultureInfo.InvariantCulture, $"Favourite, {Title}, {year}")
-        : "Favourite, " + Title;
+        ? string.Create(CultureInfo.InvariantCulture, $"Favorite, {Title}, {year}")
+        : "Favorite, " + Title;
 
     /// <summary>
     /// Reads the saved state on every parameter set rather than once.
@@ -121,7 +121,7 @@
     /// store's own document is already changed by then, and a refused write puts it back (see
     /// <c>PreferenceStore.EditAsync</c>).
     /// </remarks>
-    protected override void OnParametersSet() => marked = Preferences.IsFavourite(Kind, Key);
+    protected override void OnParametersSet() => marked = Preferences.IsFavorite(Kind, Key);
 
     /// <summary>
     /// Stars or unstars the title, drawing the new state before the write rather than after it.
@@ -140,7 +140,7 @@
 
         try
         {
-            await Preferences.SetFavouriteAsync(Kind, Key, TmdbId, next);
+            await Preferences.SetFavoriteAsync(Kind, Key, TmdbId, next);
         }
         catch (PreferenceStorageException)
         {

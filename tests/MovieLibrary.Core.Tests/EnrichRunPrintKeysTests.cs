@@ -14,7 +14,7 @@ namespace MovieLibrary.Core.Tests;
 /// <para><b>Every test here proves it spends nothing.</b> Each harness leaves <see cref="RunHarness.Tmdb"/> at
 /// its default, which fails the test on any TMDB request whatsoever, and each clears the token, so a run that
 /// fell through to the real path would die on the missing-token guard instead.</para>
-/// <para><b>And that it publishes nothing.</b> A diagnostic that wrote a catalogue would be a diagnostic that
+/// <para><b>And that it publishes nothing.</b> A diagnostic that wrote a catalog would be a diagnostic that
 /// could deploy one.</para>
 /// </remarks>
 public class EnrichRunPrintKeysTests
@@ -33,7 +33,7 @@ public class EnrichRunPrintKeysTests
                                TitleNormalizer.NormalizeDirectors(directors));
 
     [Fact]
-    public async Task EveryRowsKeyIsPrintedBesideSomethingAHumanCanRecognise()
+    public async Task EveryRowsKeyIsPrintedBesideSomethingAHumanCanRecognize()
     {
         using var h = Library();
 

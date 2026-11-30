@@ -1,8 +1,8 @@
 /* The facet panel. Native controls throughout, so the browser draws the checkbox, the radio, the select and the
-   search box and the platform's own accessibility behaviour comes with them. Everything here is layout, size
+   search box and the platform's own accessibility behavior comes with them. Everything here is layout, size
    and the project's tokens; nothing replaces a control's appearance with a drawing of one.
 
-   NO NEW COLOUR, AND NO NEW TOKEN: the panel's surface is --panel and its edge --line, both of which
+   NO NEW COLOR, AND NO NEW TOKEN: the panel's surface is --panel and its edge --line, both of which
    app.css already defines. The text is --txt (15.03:1 on --panel) and --dim where it is secondary (5.89:1),
    both past SC 1.4.3 Contrast (Minimum)'s 4.5:1. The boundary of the two boxes that have one is
    --line-strong, 3.34:1 against the --panel2 they are filled with and 3.62:1 against the --panel around

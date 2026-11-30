@@ -16,18 +16,18 @@ using MovieLibrary.Web.Editor.Store;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// The save, end to end: the page rendered over a stub catalogue and a scripted module, so every write that
+/// The save, end to end: the page rendered over a stub catalog and a scripted module, so every write that
 /// crosses the boundary is observable and every one that should not happen can be proved not to have.
 /// </summary>
 public sealed class EditorSaveTests
 {
-    private sealed class Source(IReadOnlyList<MovieRecord> movies, bool fixtures) : ICatalogueSource
+    private sealed class Source(IReadOnlyList<MovieRecord> movies, bool fixtures) : ICatalogSource
     {
-        public Task<(CatalogueState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() =>
-            Task.FromResult((CatalogueState.Ready, movies));
+        public Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() =>
+            Task.FromResult((CatalogState.Ready, movies));
 
-        public Task<(CatalogueState State, CatalogMeta? Meta)> MetaAsync() =>
-            Task.FromResult((CatalogueState.Ready, (CatalogMeta?)(CatalogMeta.Empty with { Fixtures = fixtures })));
+        public Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync() =>
+            Task.FromResult((CatalogState.Ready, (CatalogMeta?)(CatalogMeta.Empty with { Fixtures = fixtures })));
     }
 
     private sealed class Region : IStatusRegion
@@ -41,7 +41,7 @@ public sealed class EditorSaveTests
         public void Alert(string text) => Alerted.Add(text);
     }
 
-    internal static MovieRecord Fight => EditorCatalogueTests.Film(550, "Fight Club", 139, 0.5, "David Fincher");
+    internal static MovieRecord Fight => EditorCatalogTests.Film(550, "Fight Club", 139, 0.5, "David Fincher");
 
     private const string FightKey = "550-139";
 
@@ -190,7 +190,7 @@ public sealed class EditorSaveTests
         Assert.Equal(550, Assert.Single(film.Records).TmdbId);
     }
 
-    private static MovieRecord Seven => EditorCatalogueTests.Film(807, "Se7en", 127, 0.5, "David Fincher");
+    private static MovieRecord Seven => EditorCatalogTests.Film(807, "Se7en", 127, 0.5, "David Fincher");
 
     private const string SevenKey = "807-127";
 
@@ -250,7 +250,7 @@ public sealed class EditorSaveTests
             IdentityKey = new string('b', 40),
 
             // The record must PUBLISH this row's key or it binds to no row at all: a matched record's key is
-            // its id and its runtime, so 807 here would be an entry for a film the catalogue does not hold.
+            // its id and its runtime, so 807 here would be an entry for a film the catalog does not hold.
             Records = [new RecordOverride(TmdbId: 550, Runtime: 139)],
         };
         await using var page = new Page(StoreOf(entry));
@@ -355,7 +355,7 @@ public sealed class EditorSaveTests
     /// because a save that is only unreachable through the markup is one refactor away from reachable.
     /// </summary>
     [Fact]
-    public async Task AFixtureCatalogueIsRefusedBeforeAnythingIsWritten()
+    public async Task AFixtureCatalogIsRefusedBeforeAnythingIsWritten()
     {
         await using var page = new Page(fixtures: true);
         page.Writes.SetResult(true);
@@ -736,7 +736,7 @@ public sealed class EditorSaveTests
     }
 
     /// <summary>A record the pipeline matched to nothing, whose published key is the hash of its row's key.</summary>
-    private static MovieRecord Unplaced => EditorCatalogueTests.Film(0, "Fight Club", 139, 0.1, "David Fincher");
+    private static MovieRecord Unplaced => EditorCatalogTests.Film(0, "Fight Club", 139, 0.1, "David Fincher");
 
     /// <summary>
     /// A runtime he typed is a correction, and a save that judges it "no correction at all" either tells him
@@ -765,7 +765,7 @@ public sealed class EditorSaveTests
         }
 
         // The worse half: an entry the file already holds, whose one correction is a runtime of its own -- 119
-        // against the 139 the catalogue publishes. Judged empty, it is REMOVED, so the runtime he is typing now
+        // against the 139 the catalog publishes. Judged empty, it is REMOVED, so the runtime he is typing now
         // and the one he saved last week go together, and the page calls it a success.
         var held = new FilmEntry
         {
@@ -913,7 +913,7 @@ public sealed class EditorSaveTests
     }
 
     /// <summary>
-    /// A31 and SC 3.3.7, across a reload. EditorCatalogue keys entries on the key the NEXT build will publish,
+    /// A31 and SC 3.3.7, across a reload. EditorCatalog keys entries on the key the NEXT build will publish,
     /// and the moment a correction asserts or changes a TMDB id that key stops matching movies.json -- which is
     /// the previous build's output and does not move. So the lookup missed, the badge went, the row went back
     /// into the count, and reopening the saved record showed a blank form: exactly the records the requirement
@@ -1066,8 +1066,8 @@ public sealed class EditorSaveTests
     public async Task ASaveOnARowNothingBoundToTheEntryUnderItsKeyWritesNothingAndSaysWhat()
     {
         const string row = "Fight Club / Se7en";
-        var first = EditorCatalogueTests.Film(701, row, 139, 0.5, "David Fincher");
-        var second = EditorCatalogueTests.Film(702, row, 139, 0.5, "David Fincher");
+        var first = EditorCatalogTests.Film(701, row, 139, 0.5, "David Fincher");
+        var second = EditorCatalogTests.Film(702, row, 139, 0.5, "David Fincher");
 
         var bundle = new FilmEntry
         {
@@ -1189,7 +1189,7 @@ public sealed class EditorSaveTests
     [Fact]
     public async Task ABareSaveOnARowNothingBoundIsRefusedRatherThanRemovingTheEntryUnderItsKey()
     {
-        var rejected = EditorCatalogueTests.Film(0, "Fight Club", 139, 0, "David Fincher");
+        var rejected = EditorCatalogTests.Film(0, "Fight Club", 139, 0, "David Fincher");
         var key = RecordLink.IdentityKeyOf(Fight);
 
         // The construction: both rows compute the same key for themselves, and only one of them publishes the
@@ -1263,7 +1263,7 @@ public sealed class EditorSaveTests
 
     /// <summary>
     /// I4. A runtime-only correction, one build later. MoviePipeline publishes over?.Runtime ?? sheetRuntime
-    /// and Apply never touches Rt, so after a build the catalogue's own Rt IS the owner's corrected runtime --
+    /// and Apply never touches Rt, so after a build the catalog's own Rt IS the owner's corrected runtime --
     /// and both halves of the M3 judgment then read his correction as the value the save supplies for him: the
     /// box opens clear, the record is judged to override nothing, and a bare Save DELETES the entry and says
     /// the next build will publish the record as the sheet has it. The discriminator is the entry's own echo,
@@ -1273,7 +1273,7 @@ public sealed class EditorSaveTests
     public async Task ARuntimeOnlyCorrectionSurvivesABareSaveAfterTheBuildHasPublishedIt()
     {
         // The row as the NEXT build publishes it: 119 minutes, which is the correction itself.
-        var rebuilt = EditorCatalogueTests.Film(550, "Fight Club", 119, 0.5, "David Fincher");
+        var rebuilt = EditorCatalogTests.Film(550, "Fight Club", 119, 0.5, "David Fincher");
         var held = new FilmEntry
         {
             // Hashed when the row published 139, which is what the echo beside it still says.
@@ -1407,7 +1407,7 @@ public sealed class EditorSaveTests
     /// again control's, two presses away and at the top of a page he had scrolled down from.
     /// <para>
     /// The row stays OPEN across the read, which is what makes the values arrive where he is looking: the
-    /// form is keyed on the published record's key and the catalogue behind it did not change.
+    /// form is keyed on the published record's key and the catalog behind it did not change.
     /// </para>
     /// </remarks>
     [Fact]

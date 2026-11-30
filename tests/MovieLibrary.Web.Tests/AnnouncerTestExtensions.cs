@@ -31,12 +31,12 @@ public enum CatalogOutcome
 internal static class AnnouncerTestExtensions
 {
     /// <summary>
-    /// A tiny catalogue, inline rather than read from tests/fixtures, because 320 contracts should not each
+    /// A tiny catalog, inline rather than read from tests/fixtures, because 320 contracts should not each
     /// read a file. PublishedShapeTests is where the real published shape is pinned.
     /// <para>
     /// ONE FILM PER CONFIDENCE BAND, and the asymmetries between them are load-bearing rather than
     /// decorative. Every markup contract that runs through <c>MarkupContractTests</c> renders the app from
-    /// this catalogue, so a band absent from here is a branch absent from every Ready scope.
+    /// this catalog, so a band absent from here is a branch absent from every Ready scope.
     /// </para>
     /// <para>
     /// <b>The poster asymmetry.</b> Se7en carries a <c>p</c> and the other two do not. With no <c>p</c> on
@@ -47,9 +47,9 @@ internal static class AnnouncerTestExtensions
     /// removed from here.
     /// </para>
     /// <para>
-    /// <b>The band asymmetry, added by Task 7 for the same reason.</b> This catalogue held a Confident film
+    /// <b>The band asymmetry, added by Task 7 for the same reason.</b> This catalog held a Confident film
     /// and an Unmatched one and no Uncertain one at all, so <c>Confidence.Uncertain</c> -- the band the
-    /// "Needs review" badge is for, and the largest degraded band in the real catalogue -- had ZERO failable
+    /// "Needs review" badge is for, and the largest degraded band in the real catalog -- had ZERO failable
     /// subjects anywhere in the app's own markup. A badge contract over these scopes would have read as
     /// covering the badges while covering one of the two badged bands: rule T1, one level up, and the same
     /// argument the poster asymmetry above records. The Uncertain film carries <c>mc</c> 0.55 with a real
@@ -81,7 +81,7 @@ internal static class AnnouncerTestExtensions
     /// </para>
     /// </summary>
     /// <summary>
-    /// The published key of the one film in this catalogue that carries EVERY field a detail page can render,
+    /// The published key of the one film in this catalog that carries EVERY field a detail page can render,
     /// so that nothing retypes it. <c>MarkupContractTests</c> renders a scope at <see cref="FilmAddress"/>.
     /// </summary>
     public const string FilmKey = "807-110";
@@ -100,7 +100,7 @@ internal static class AnnouncerTestExtensions
          {"i":0,"k":"u-d2f1c6e2","t":"An Unlisted Film","rt":101,"g":[],"ag":"Documentary","vote":0,"dir":[],"cast":[],"mc":0}]
         """;
 
-    /// <summary>The meta document for the same tiny catalogue, so <c>movieCount</c> agrees with it.</summary>
+    /// <summary>The meta document for the same tiny catalog, so <c>movieCount</c> agrees with it.</summary>
     private const string OneFilmPerBandMeta =
         """
         {"builtUtc":"2026-11-04T09:00:00Z","movieCount":3,"showCount":4,"totalEpisodeCount":17,
@@ -111,9 +111,9 @@ internal static class AnnouncerTestExtensions
 
     /// <summary>
     /// Registers the announcer the way Program.cs does (one instance for the session) but on a clock the test
-    /// owns, and the catalogue the way Program.cs does but against a stub handler. Returns the clock.
+    /// owns, and the catalog the way Program.cs does but against a stub handler. Returns the clock.
     /// Anything that renders MainLayout or App needs this, and since Task 5 anything that renders the films
-    /// page needs the catalogue too -- which is why both live here and nowhere else: a second private copy of
+    /// page needs the catalog too -- which is why both live here and nowhere else: a second private copy of
     /// either means a new service has to be registered in two places.
     /// </summary>
     /// <remarks>
@@ -142,7 +142,7 @@ internal static class AnnouncerTestExtensions
     }
 
     /// <summary>
-    /// As <see cref="AddAnnouncer"/>, but hands the catalogue stub back as well, for a test that needs to
+    /// As <see cref="AddAnnouncer"/>, but hands the catalog stub back as well, for a test that needs to
     /// script more than one response -- a retry -- or to count requests. Responders are consumed in order and
     /// the last one repeats. The responders are the MOVIES script; meta is scripted Ready, and a test that
     /// wants it otherwise calls <c>Serves(StubCatalog.Meta, ...)</c> on the stub it gets back.
@@ -202,7 +202,7 @@ internal static class AnnouncerTestExtensions
         // nothing renders it. The environment is here as well because the page injects it and bUnit has no
         // WebAssembly host: Development, so the page shows its own content rather than the refusal. It is
         // TryAdd, so a test that wants Production registers its own first.
-        context.Services.AddRecordEditor<EditorCatalogueSource, EditorStatusRegion>();
+        context.Services.AddRecordEditor<EditorCatalogSource, EditorStatusRegion>();
         context.Services.TryAddSingleton<IWebAssemblyHostEnvironment>(new DevelopmentHost());
 #endif
 

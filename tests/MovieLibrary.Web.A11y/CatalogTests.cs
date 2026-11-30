@@ -7,28 +7,28 @@ using MovieLibrary.Web.Models;
 namespace MovieLibrary.Web.A11y;
 
 /// <summary>
-/// The catalogue the browser gate scans, checked as a catalogue. None of these drives a browser, so all of them run
+/// The catalog the browser gate scans, checked as a catalog. None of these drives a browser, so all of them run
 /// everywhere, which is the point: they are what stops a facet test in the browser from being written against a
-/// catalogue that cannot tell its own records apart.
+/// catalog that cannot tell its own records apart.
 /// </summary>
 /// <remarks>
 /// A filter exercised on records that all carry one genre filters nothing and passes anyway. This project has
 /// shipped that once already: every record used to be <c>g: [28, 18]</c>, and ticking Drama showed 1,456 of
 /// 1,456.
 /// </remarks>
-public class CatalogueTests
+public class CatalogTests
 {
     private static readonly JsonSerializerOptions Read = new(JsonSerializerDefaults.Web);
 
     private static readonly MovieRecord[] Records =
-        JsonSerializer.Deserialize<MovieRecord[]>(Catalogue.OnePosterAmong(Catalogue.Records), Read)!;
+        JsonSerializer.Deserialize<MovieRecord[]>(Catalog.OnePosterAmong(Catalog.Records), Read)!;
 
-    private static readonly CatalogMeta Meta = JsonSerializer.Deserialize<CatalogMeta>(Catalogue.MetaJson(), Read)!;
+    private static readonly CatalogMeta Meta = JsonSerializer.Deserialize<CatalogMeta>(Catalog.MetaJson(), Read)!;
 
     [Fact]
-    public void TheCatalogueHasTheMeasuredNumberOfRecords()
+    public void TheCatalogHasTheMeasuredNumberOfRecords()
     {
-        Assert.Equal(Catalogue.Records, Records.Length);
+        Assert.Equal(Catalog.Records, Records.Length);
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class CatalogueTests
     {
         var named = Meta.Genres.Keys.Select(int.Parse).ToList();
 
-        // T1: a catalogue that named nothing would loop over nothing and pass.
+        // T1: a catalog that named nothing would loop over nothing and pass.
         Assert.True(named.Count >= 8, $"Only {named.Count} genre(s) are named. A spread needs at least eight.");
 
         foreach (var id in named)
@@ -60,7 +60,7 @@ public class CatalogueTests
     /// "Agrees" is that the Apple text is the sheet's label for the genre TMDB names for the record's FIRST id: the
     /// same words, or beginning with them ("Action &amp; Adventure" for Action), or the one abbreviation the sheet
     /// uses (Sci-Fi for Science Fiction). It is the order that is being pinned, so a set listed the other way round
-    /// (Adventure first, labelled "Action &amp; Adventure") is a disagreement.
+    /// (Adventure first, labeled "Action &amp; Adventure") is a disagreement.
     /// </remarks>
     [Fact]
     public void GenresAreSingleAndDoubleAndAnAppleGenreAgreesWithTheFirst()
@@ -83,11 +83,11 @@ public class CatalogueTests
     }
 
     /// <remarks>
-    /// The tab-order budget the catalogue's own remarks describe. ObscuredFocusTests and FocusVisibleTests walk the
+    /// The tab-order budget the catalog's own remarks describe. ObscuredFocusTests and FocusVisibleTests walk the
     /// tab order in at most <see cref="TabWalk.Presses"/> presses and fail if the document has not been left by
-    /// then. <see cref="TabWalk.ShellStops"/> stops are there whatever the catalogue holds, and then one more for
+    /// then. <see cref="TabWalk.ShellStops"/> stops are there whatever the catalog holds, and then one more for
     /// each decade and each genre. The press that did not fit would turn a green gate red for a reason that has
-    /// nothing to do with focus. The bound is sized for the REAL library and not for this catalogue (see
+    /// nothing to do with focus. The bound is sized for the REAL library and not for this catalog (see
     /// <see cref="TabWalk"/>), so this one fits with room to spare and fails only when it names far more genres than
     /// TMDB has.
     /// </remarks>
@@ -106,8 +106,8 @@ public class CatalogueTests
     }
 
     /// <remarks>
-    /// The other half of the budget, and the half that was missing. The test above compares this catalogue with the
-    /// bound, so it is only worth anything while the bound is not itself fitted to this catalogue: the walks were
+    /// The other half of the budget, and the half that was missing. The test above compares this catalog with the
+    /// bound, so it is only worth anything while the bound is not itself fitted to this catalog: the walks were
     /// once capped at forty, a number the gate fitted under by naming only nine genres, and the real library's panel
     /// could not have finished them. The bound must hold the most stops any library could produce, one press more
     /// to leave the document, and be derived from that and not typed as a figure.
@@ -122,8 +122,8 @@ public class CatalogueTests
         Assert.True(TabWalk.Presses >= needed,
             $"The walks allow {TabWalk.Presses} presses, and a library with all {TabWalk.GenresInTmdb} of TMDB's "
             + $"genres across all {TabWalk.DecadesOfCinema} decades of film, showing a full page of "
-            + $"{Catalogue.PageSize} tiles at {TabWalk.ControlsPerTile} stops each, has {mostStops} stops and "
-            + $"needs {needed}. A cap below that fits the gate's catalogue and fails (or silently truncates) on "
+            + $"{Catalog.PageSize} tiles at {TabWalk.ControlsPerTile} stops each, has {mostStops} stops and "
+            + $"needs {needed}. A cap below that fits the gate's catalog and fails (or silently truncates) on "
             + "the real library.");
 
         // THE GRID'S OWN TERM, AND IT IS A PRODUCT RATHER THAN A COUNT OF TILES. It was the term missing from
@@ -131,15 +131,15 @@ public class CatalogueTests
         // a second control: sixty tiles is no longer sixty stops. Said separately from the sum above so that
         // dropping either factor cannot be mistaken for a tidy-up, and read against the page size and the
         // per-tile count so that raising one without the other fails here rather than in the middle of a walk.
-        Assert.True(TabWalk.StopsFromAFullPageOfTiles >= Catalogue.PageSize * TabWalk.ControlsPerTile,
-            $"A full page shows {Catalogue.PageSize} tiles carrying {TabWalk.ControlsPerTile} controls each -- "
-            + "the link around the body and the favourite button beside it -- and the bound counts "
+        Assert.True(TabWalk.StopsFromAFullPageOfTiles >= Catalog.PageSize * TabWalk.ControlsPerTile,
+            $"A full page shows {Catalog.PageSize} tiles carrying {TabWalk.ControlsPerTile} controls each -- "
+            + "the link around the body and the favorite button beside it -- and the bound counts "
             + $"{TabWalk.StopsFromAFullPageOfTiles} stops for the grid. The walk meets every one of them.");
     }
 
     /// <remarks>
     /// <b>The one copy of a number this harness is allowed, and this is what keeps it honest.</b>
-    /// <c>Catalogue.PageSize</c> has to be a <c>const</c> -- a default parameter value and
+    /// <c>Catalog.PageSize</c> has to be a <c>const</c> -- a default parameter value and
     /// <c>TabWalk.StopsFromAFullPageOfTiles</c> are both constants and C# will not have either from a
     /// property -- so it cannot simply read <c>Paging.DefaultSize</c>. Without this assertion, raising the
     /// product's default would leave the gate paging its mirror at sixty while the browser showed something
@@ -149,7 +149,7 @@ public class CatalogueTests
     [Fact]
     public void TheGatesPageSizeIsTheProductsOwnDefault()
     {
-        Assert.Equal(Paging.DefaultSize, Catalogue.PageSize);
+        Assert.Equal(Paging.DefaultSize, Catalog.PageSize);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class CatalogueTests
 
     /// <remarks>
     /// <b>The subject floor for every film page scan in this project.</b> Site.Addresses lands on
-    /// <c>Catalogue.FirstKey</c>, and if that record carried the bare shape the loop builds -- no backdrop, no
+    /// <c>Catalog.FirstKey</c>, and if that record carried the bare shape the loop builds -- no backdrop, no
     /// tagline, no overview, no cast, no collection, no extra fields -- the scan would render a heading, a
     /// byline and one definition list, and would read as covering a page most of which was never there. Rule
     /// T1: the thing that quietly empties is what has to be asserted.
@@ -169,7 +169,7 @@ public class CatalogueTests
     [Fact]
     public void TheRecordTheFilmPageScanLandsOnHasSomethingInEveryPartOfThePage()
     {
-        var subject = Assert.Single(Records, r => r.K == Catalogue.FirstKey);
+        var subject = Assert.Single(Records, r => r.K == Catalog.FirstKey);
 
         Assert.False(string.IsNullOrWhiteSpace(subject.B), "no backdrop, so the page's one wide img is absent");
         Assert.False(string.IsNullOrWhiteSpace(subject.Tag), "no tagline");
@@ -201,14 +201,14 @@ public class CatalogueTests
     // ================================================================================ the series fixture
 
     private static readonly ShowSummary[] Shows =
-        JsonSerializer.Deserialize<ShowSummary[]>(Catalogue.ShowsJson(), Read)!;
+        JsonSerializer.Deserialize<ShowSummary[]>(Catalog.ShowsJson(), Read)!;
 
     [Fact]
     public void TheSeriesIndexHasTheMeasuredNumberOfSeries()
     {
-        Assert.Equal(Catalogue.Series, Shows.Length);
-        Assert.True(Shows.Length > Catalogue.PageSize,
-            $"{Shows.Length} series fit on one page of {Catalogue.PageSize}, so the pager on /tv would "
+        Assert.Equal(Catalog.Series, Shows.Length);
+        Assert.True(Shows.Length > Catalog.PageSize,
+            $"{Shows.Length} series fit on one page of {Catalog.PageSize}, so the pager on /tv would "
             + "never be scanned with a Next to press.");
     }
 
@@ -273,9 +273,9 @@ public class CatalogueTests
         var root = Path.Combine(Path.GetTempPath(), "ml-gate-" + Guid.NewGuid());
         try
         {
-            Catalogue.WriteInto(root);
+            Catalog.WriteInto(root);
 
-            Assert.Equal(Catalogue.Series,
+            Assert.Equal(Catalog.Series,
                          JsonSerializer.Deserialize<ShowSummary[]>(
                              File.ReadAllText(Path.Combine(root, "data", "shows.json")), Read)!.Length);
         }
@@ -286,11 +286,11 @@ public class CatalogueTests
     }
 
     private static ShowRecord Show(int n) =>
-        JsonSerializer.Deserialize<ShowRecord>(Catalogue.ShowJson(n), Read)!;
+        JsonSerializer.Deserialize<ShowRecord>(Catalog.ShowJson(n), Read)!;
 
     /// <remarks>
     /// <b>The subject floor for every series page scan in this project.</b> Site.Addresses lands on
-    /// <c>Catalogue.FirstSlug</c>, and if that record carried the bare shape the loop builds -- no
+    /// <c>Catalog.FirstSlug</c>, and if that record carried the bare shape the loop builds -- no
     /// seasons, no episodes, nothing owned and nothing missing, no extra fields -- the scan would render a
     /// heading, a byline and one definition list and would read as covering a page most of which was never
     /// there. It also has to be PART-OWNED: a complete series renders no "Missing" row at all, and the
@@ -301,7 +301,7 @@ public class CatalogueTests
     {
         var subject = Show(0);
 
-        Assert.Equal(Catalogue.FirstSlug, subject.Slug);
+        Assert.Equal(Catalog.FirstSlug, subject.Slug);
         Assert.Equal(Confidence.Confident, ConfidenceBand.Of(subject));
         Assert.False(string.IsNullOrWhiteSpace(subject.T));
         Assert.False(string.IsNullOrWhiteSpace(subject.Ag), "no genre row in the Details list");
@@ -351,9 +351,9 @@ public class CatalogueTests
     [Fact]
     public void ThePublishedSeriesCoverTheThreeShapesTheSeriesPageRenders()
     {
-        Assert.Equal(3, Catalogue.PublishedShows.Length);
+        Assert.Equal(3, Catalog.PublishedShows.Length);
 
-        var shapes = Catalogue.PublishedShows.Select(Show).ToList();
+        var shapes = Catalog.PublishedShows.Select(Show).ToList();
 
         Assert.Contains(shapes, s => ConfidenceBand.Of(s) == Confidence.Confident && s.Seasons.Length > 0);
         Assert.Contains(shapes, s => s.Seasons.Length == 0);                      // no episode list at all
@@ -361,10 +361,10 @@ public class CatalogueTests
 
         // Each one's record agrees with its row in the index, which is what the page's byline and its
         // Details list are built from on one side and its tile on the other.
-        foreach (var n in Catalogue.PublishedShows)
+        foreach (var n in Catalog.PublishedShows)
         {
             var record = Show(n);
-            var row = JsonSerializer.Deserialize<ShowSummary[]>(Catalogue.ShowsJson(), Read)![n];
+            var row = JsonSerializer.Deserialize<ShowSummary[]>(Catalog.ShowsJson(), Read)![n];
 
             Assert.Equal(row.Slug, record.Slug);
             Assert.Equal(row.T, record.T);
@@ -386,9 +386,9 @@ public class CatalogueTests
         var root = Path.Combine(Path.GetTempPath(), "ml-gate-" + Guid.NewGuid());
         try
         {
-            Catalogue.WriteInto(root);
+            Catalog.WriteInto(root);
 
-            foreach (var n in Catalogue.PublishedShows)
+            foreach (var n in Catalog.PublishedShows)
             {
                 var path = Path.Combine(root, "data", "tv", $"series-{n + 1}.json");
 
@@ -396,9 +396,9 @@ public class CatalogueTests
                             + "body and the page renders its not-found state instead of a series.");
             }
 
-            Assert.Equal(Catalogue.FirstSlug,
+            Assert.Equal(Catalog.FirstSlug,
                          JsonSerializer.Deserialize<ShowRecord>(
-                             File.ReadAllText(Path.Combine(root, "data", "tv", Catalogue.FirstSlug + ".json")),
+                             File.ReadAllText(Path.Combine(root, "data", "tv", Catalog.FirstSlug + ".json")),
                              Read)!.Slug);
         }
         finally
@@ -424,14 +424,14 @@ public class CatalogueTests
         var root = Path.Combine(Path.GetTempPath(), "ml-gate-" + Guid.NewGuid());
         try
         {
-            Catalogue.WriteInto(root);
+            Catalog.WriteInto(root);
 
             var written = JsonSerializer.Deserialize<CatalogMeta>(
                 File.ReadAllText(Path.Combine(root, "data", "meta.json")), Read)!;
 
             Assert.Equal(Meta.Genres, written.Genres);
             Assert.NotEmpty(written.Genres);
-            Assert.Equal(Catalogue.Records,
+            Assert.Equal(Catalog.Records,
                          JsonSerializer.Deserialize<MovieRecord[]>(
                              File.ReadAllText(Path.Combine(root, "data", "movies.json")), Read)!.Length);
         }

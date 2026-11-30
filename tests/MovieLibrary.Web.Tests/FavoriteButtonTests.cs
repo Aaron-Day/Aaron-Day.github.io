@@ -17,21 +17,21 @@ namespace MovieLibrary.Web.Tests;
 /// the attribute entirely when false, and moving the state into the NAME, which then changes under a
 /// reader who is looking for the control they used last time.
 /// </remarks>
-public class FavouriteButtonTests : BunitContext
+public class FavoriteButtonTests : BunitContext
 {
     private const string Key = "807-110";
     private const int FilmId = 807;
 
     private readonly FakePreferenceStorage storage;
 
-    public FavouriteButtonTests() => this.storage = this.AddPreferences();
+    public FavoriteButtonTests() => this.storage = this.AddPreferences();
 
     private PreferenceStore Store => Services.GetRequiredService<PreferenceStore>();
 
-    private IRenderedComponent<FavouriteButton> Star(
+    private IRenderedComponent<FavoriteButton> Star(
         string key = Key, string title = "Se7en", int? year = 1995, TitleKind kind = TitleKind.Film,
         int tmdbId = FilmId, EventCallback refused = default) =>
-        Render<FavouriteButton>(p => p
+        Render<FavoriteButton>(p => p
             .Add(x => x.Kind, kind)
             .Add(x => x.Key, key)
             .Add(x => x.TmdbId, tmdbId)
@@ -73,7 +73,7 @@ public class FavouriteButtonTests : BunitContext
     }
 
     /// <remarks>
-    /// The name carries the title and the year because sixty controls all named "Favourite" are
+    /// The name carries the title and the year because sixty controls all named "Favorite" are
     /// indistinguishable in a screen reader's controls list, where the name is the only thing to choose by.
     /// It is REAL TEXT in a visually-hidden span and not an aria-label: three contracts on the tile forbid
     /// an author label, a title attribute and an id, and all three were the obvious way to do this.
@@ -83,8 +83,8 @@ public class FavouriteButtonTests : BunitContext
     {
         var button = Star().Find("button");
 
-        Assert.Equal("Favourite, Se7en, 1995", button.TextContent.Trim());
-        Assert.Equal("Favourite, Se7en, 1995", button.QuerySelector("span.visually-hidden")!.TextContent);
+        Assert.Equal("Favorite, Se7en, 1995", button.TextContent.Trim());
+        Assert.Equal("Favorite, Se7en, 1995", button.QuerySelector("span.visually-hidden")!.TextContent);
         Assert.Null(button.GetAttribute("aria-label"));
         Assert.Null(button.GetAttribute("title"));
         Assert.Null(button.GetAttribute("id"));
@@ -92,9 +92,9 @@ public class FavouriteButtonTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>The name does not move with the state</b>, and "Unfavourite" is what it would have become. That
+    /// <b>The name does not move with the state</b>, and "Unfavorite" is what it would have become. That
     /// would state the state twice in two different ways, and it would break SC 2.5.3 Label in Name for
-    /// voice control: "click Favourite" has to reach this control whether or not the title is starred.
+    /// voice control: "click Favorite" has to reach this control whether or not the title is starred.
     /// </remarks>
     [Fact]
     public async Task TheNameIsTheSameWordsStarredAndUnstarred()
@@ -109,14 +109,14 @@ public class FavouriteButtonTests : BunitContext
 
     /// <remarks>
     /// A record with no year -- thirty of the published films have none -- is named by its title alone
-    /// rather than by "Favourite, An Unlisted Film, 0" or a stray trailing comma.
+    /// rather than by "Favorite, An Unlisted Film, 0" or a stray trailing comma.
     /// </remarks>
     [Fact]
     public void ATitleWithNoYearIsNamedByItsTitleAlone()
     {
         var cut = Star(key: "u-d2f1c6e2", title: "An Unlisted Film", year: null, tmdbId: 0);
 
-        Assert.Equal("Favourite, An Unlisted Film", cut.Find("button").TextContent.Trim());
+        Assert.Equal("Favorite, An Unlisted Film", cut.Find("button").TextContent.Trim());
     }
 
     /// <remarks>
@@ -133,7 +133,7 @@ public class FavouriteButtonTests : BunitContext
     {
         using var scope = new CultureScope(culture);
 
-        Assert.Equal("Favourite, Se7en, 1995", Star().Find("button").TextContent.Trim());
+        Assert.Equal("Favorite, Se7en, 1995", Star().Find("button").TextContent.Trim());
     }
 
     /// <remarks>
@@ -158,7 +158,7 @@ public class FavouriteButtonTests : BunitContext
     {
         await Star().Find("button").ClickAsync();
 
-        Assert.True(Store.IsFavourite(TitleKind.Film, Key));
+        Assert.True(Store.IsFavorite(TitleKind.Film, Key));
         Assert.Equal(1, storage.Writes);
     }
 
@@ -170,7 +170,7 @@ public class FavouriteButtonTests : BunitContext
         await cut.Find("button").ClickAsync();
         await cut.Find("button").ClickAsync();
 
-        Assert.False(Store.IsFavourite(TitleKind.Film, Key));
+        Assert.False(Store.IsFavorite(TitleKind.Film, Key));
         Assert.Equal("false", cut.Find("button").GetAttribute("aria-pressed"));
     }
 
@@ -199,8 +199,8 @@ public class FavouriteButtonTests : BunitContext
 
         await cut.Find("button").ClickAsync();
 
-        Assert.True(Store.IsFavourite(TitleKind.Series, "the-bureau"));
-        Assert.False(Store.IsFavourite(TitleKind.Film, "the-bureau"));
+        Assert.True(Store.IsFavorite(TitleKind.Series, "the-bureau"));
+        Assert.False(Store.IsFavorite(TitleKind.Film, "the-bureau"));
     }
 
     /// <summary>A document this browser already holds, with the one film starred.</summary>
@@ -261,7 +261,7 @@ public class FavouriteButtonTests : BunitContext
         await cut.Find("button").ClickAsync();
 
         Assert.Equal("false", cut.Find("button").GetAttribute("aria-pressed"));
-        Assert.False(Store.IsFavourite(TitleKind.Film, Key));
+        Assert.False(Store.IsFavorite(TitleKind.Film, Key));
         Assert.Equal(1, told);
     }
 
@@ -275,8 +275,8 @@ public class FavouriteButtonTests : BunitContext
     public void TheRefusalSentenceSaysWhatFailedAndWhereTheStateLives()
     {
         Assert.Equal(
-            "This browser would not save the change. Your favourites and ratings are stored in this "
+            "This browser would not save the change. Your favorites and ratings are stored in this "
             + "browser only, and it is full or has storage turned off.",
-            FavouriteButton.CouldNotSave);
+            FavoriteButton.CouldNotSave);
     }
 }

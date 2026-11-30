@@ -161,7 +161,7 @@ public class StoreBinderTests
     /// key (<c>IdentityKeyRealLibraryTests</c> asserts that from the raw rows). They are two cuts he owns
     /// separately, NOT one film listed twice, so an entry on that key correcting both of them is a thing he
     /// has to be told about: both corrected records then take the same <c>RecordKey</c> and
-    /// <c>CatalogueReconciler</c> drops one.
+    /// <c>CatalogReconciler</c> drops one.
     /// </summary>
     /// <remarks>
     /// The binder cannot refuse the claim, and must not: nothing writable in <c>record-store.json</c>

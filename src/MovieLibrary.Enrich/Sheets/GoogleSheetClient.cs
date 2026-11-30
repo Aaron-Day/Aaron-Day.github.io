@@ -11,9 +11,9 @@ namespace MovieLibrary.Enrich.Sheets;
 /// <remarks>
 /// <para><b>Google never reports a missing tab.</b> For an unknown tab name it answers HTTP 200 with the FIRST
 /// sheet. So a bad status is a real failure (an outage, a sheet that is no longer shared) and propagates as
-/// <see cref="HttpRequestException"/>, and a wrong tab is recognised by its header: <see cref="SheetSchemaException"/>.</para>
+/// <see cref="HttpRequestException"/>, and a wrong tab is recognized by its header: <see cref="SheetSchemaException"/>.</para>
 /// <para><b>A web page is not a tab.</b> If the Sheet stops being link-shared, Google answers HTTP 200 with a sign-in
-/// page. That is recognised before any header is read, and is a <see cref="SheetAccessException"/> saying the Sheet may
+/// page. That is recognized before any header is read, and is a <see cref="SheetAccessException"/> saying the Sheet may
 /// no longer be shared, not a header mismatch blaming the tab name.</para>
 /// </remarks>
 public sealed class GoogleSheetClient(HttpClient http)

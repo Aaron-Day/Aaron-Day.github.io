@@ -5,7 +5,7 @@ using static MovieLibrary.Core.Tests.ResolvedFilms;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>The three rules together, over the owner's real colliding rows.</summary>
-public class CatalogueReconcilerTests
+public class CatalogReconcilerTests
 {
     private static List<ResolvedFilm> AllRealRows() => [.. RealCollision.All.SelectMany(c => c.Films())];
 
@@ -24,7 +24,7 @@ public class CatalogueReconcilerTests
     public void ThreeUncertainRowsBecomeUnmatchedAndOnePairCollapses()
     {
         var before = AllRealRows();
-        var after = CatalogueReconciler.Reconcile(before).Films;
+        var after = CatalogReconciler.Reconcile(before).Films;
 
         var (confidentBefore, uncertainBefore, unmatchedBefore) = Bands(before);
         var (confidentAfter, uncertainAfter, unmatchedAfter) = Bands(after);
@@ -39,7 +39,7 @@ public class CatalogueReconcilerTests
     [Fact]
     public void EveryKeyIsDistinctAfterTheRulesHaveRun()
     {
-        var after = CatalogueReconciler.Reconcile(AllRealRows()).Films;
+        var after = CatalogReconciler.Reconcile(AllRealRows()).Films;
 
         Assert.Equal(after.Count, after.Select(f => f.Record.K).Distinct().Count());
     }
@@ -48,8 +48,8 @@ public class CatalogueReconcilerTests
     [Fact]
     public void TheOutcomeDoesNotDependOnTheOrderOfTheRows()
     {
-        var forward = CatalogueReconciler.Reconcile(AllRealRows());
-        var reversed = CatalogueReconciler.Reconcile([.. AllRealRows().AsEnumerable().Reverse()]);
+        var forward = CatalogReconciler.Reconcile(AllRealRows());
+        var reversed = CatalogReconciler.Reconcile([.. AllRealRows().AsEnumerable().Reverse()]);
 
         Assert.Equal(forward.Notes, reversed.Notes);
         Assert.Equal(
@@ -60,9 +60,9 @@ public class CatalogueReconcilerTests
     [Fact]
     public void ReconcilingTwiceChangesNothingTheSecondTime()
     {
-        var once = CatalogueReconciler.Reconcile(AllRealRows()).Films;
+        var once = CatalogReconciler.Reconcile(AllRealRows()).Films;
 
-        var twice = CatalogueReconciler.Reconcile(once);
+        var twice = CatalogReconciler.Reconcile(once);
 
         Assert.Equal(once.Select(f => f.Record.K), twice.Films.Select(f => f.Record.K));
         Assert.Equal(once.Select(f => f.Record.Own), twice.Films.Select(f => f.Record.Own));
@@ -73,7 +73,7 @@ public class CatalogueReconcilerTests
     {
         var films = new[] { ResolvedFilms.Make(1, "One", 90, "One"), ResolvedFilms.Make(2, "Two", 91, "Two"), ResolvedFilms.Make(0, "Three", 92, null) };
 
-        var result = CatalogueReconciler.Reconcile(films);
+        var result = CatalogReconciler.Reconcile(films);
 
         Assert.Equal(films, result.Films);
         Assert.Empty(result.Notes);
@@ -90,7 +90,7 @@ public class CatalogueReconcilerTests
         var impostor = Make(78, "Blade Runner 2049", 117, "Blade Runner", own: "Bundle C");
         Assert.Single(new[] { plain, cut, impostor }.Select(f => f.Record.K).Distinct());   // one key, before the rules
 
-        var result = CatalogueReconciler.Reconcile([plain, cut, impostor]);
+        var result = CatalogReconciler.Reconcile([plain, cut, impostor]);
 
         Assert.Equal(2, result.Films.Count);
         var survivor = Assert.Single(result.Films, f => f.Record.I == 78).Record;

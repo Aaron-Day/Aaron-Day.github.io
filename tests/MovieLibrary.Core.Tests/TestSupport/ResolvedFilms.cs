@@ -42,7 +42,7 @@ internal static class ResolvedFilms
     // list keeps the order it was given, and the question here is WHICH row survived, not where it sits.
     public static string Outcome(IEnumerable<ResolvedFilm> input)
     {
-        var result = CatalogueReconciler.Reconcile([.. input]);
+        var result = CatalogReconciler.Reconcile([.. input]);
         var films = result.Films.OrderBy(f => f.Record.K, StringComparer.Ordinal).ThenBy(f => f.Record.T, StringComparer.Ordinal)
             .Select(f => JsonSerializer.Serialize(f.Record) + " | " + f.ReviewLine);
         return string.Join(Environment.NewLine, films.Concat(result.Notes));

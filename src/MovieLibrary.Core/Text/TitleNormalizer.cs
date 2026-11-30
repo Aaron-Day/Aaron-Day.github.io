@@ -29,7 +29,7 @@ public static class TitleNormalizer
         @"\s*(?:\((?<inner>[^()]*)\)|\[(?<inner>[^\[\]]*)\])\s*$", RegexOptions.Compiled);
 
     /// <summary>
-    /// The folded, cleaned and year-stripped forms of a sheet title. A year is recognised ONLY inside a
+    /// The folded, cleaned and year-stripped forms of a sheet title. A year is recognized ONLY inside a
     /// trailing bracket: a bare trailing year is part of the title and stays in both forms.
     /// </summary>
     /// <remarks>
@@ -44,7 +44,7 @@ public static class TitleNormalizer
     /// permanently unmatched, with no poster and no metadata, and spends no request to say so.</item>
     /// <item><b>The other three re-search under a TRUNCATED title</b>, and two land on a different film:
     /// "blade runner" is id 78, which this library already owns twice, and "wonder woman" is id 297762. A
-    /// re-query that returns the wrong id at high confidence is a wrong catalogue entry, not a missing one --
+    /// re-query that returns the wrong id at high confidence is a wrong catalog entry, not a missing one --
     /// the failure nobody checks for.</item>
     /// <item><b>An empty Value brings the identity-key collision one row closer.</b> It still needs a second
     /// empty-Value row at the same runtime and directors, so what guards that collision becomes thin rather

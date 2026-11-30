@@ -2,7 +2,7 @@ namespace MovieLibrary.Core.Tests;
 
 /// <summary>
 /// Task 17 Step C. When the request budget halts enrichment, unfetched seasons leave their bare episode rows at season 0:
-/// a usable development artefact and a broken public catalogue. The run still writes, because a budget stop is the normal
+/// a usable development artefact and a broken public catalog. The run still writes, because a budget stop is the normal
 /// development path, and still exits 0, but it is never marked complete, and Task 18's gate has something to test.
 /// </summary>
 public class EnrichRunBudgetTests

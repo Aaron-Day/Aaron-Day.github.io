@@ -6,7 +6,7 @@ namespace MovieLibrary.Web.Models;
 /// <remarks>
 /// <b>ONE place for the number, because four files need it and a second copy is one edit from
 /// disagreeing.</b> <c>PosterGrid</c> pages by it, <c>QueryState</c> reads and writes it, both walls hand
-/// it to the grid, and the browser gate's own catalogue mirror derives its page count from it.
+/// it to the grid, and the browser gate's own catalog mirror derives its page count from it.
 /// <para>
 /// <b>Why the reader is offered a choice at all.</b> Sixty posters is a long page on a phone and a short
 /// one on a desktop, and the owner reads this library on both. A size is not a filter -- it changes

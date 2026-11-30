@@ -8,15 +8,15 @@ using MovieLibrary.Web.Editor.Store;
 
 namespace MovieLibrary.Web.Tests;
 
-/// <summary>The editor's load: the catalogue and the store bound together, over a stub source and a scripted script.</summary>
-public sealed class EditorCatalogueTests
+/// <summary>The editor's load: the catalog and the store bound together, over a stub source and a scripted script.</summary>
+public sealed class EditorCatalogTests
 {
     private sealed class Source(
-        CatalogueState state, IReadOnlyList<MovieRecord> movies, CatalogMeta? meta = null) : ICatalogueSource
+        CatalogState state, IReadOnlyList<MovieRecord> movies, CatalogMeta? meta = null) : ICatalogSource
     {
-        public Task<(CatalogueState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() => Task.FromResult((state, movies));
+        public Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() => Task.FromResult((state, movies));
 
-        public Task<(CatalogueState State, CatalogMeta? Meta)> MetaAsync() => Task.FromResult((state, meta));
+        public Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync() => Task.FromResult((state, meta));
     }
 
     /// <summary>
@@ -48,12 +48,12 @@ public sealed class EditorCatalogueTests
     }
 
     private static async Task<EditorState> Load(
-        IReadOnlyList<MovieRecord> movies, string? storeText = null, CatalogueState state = CatalogueState.Ready,
+        IReadOnlyList<MovieRecord> movies, string? storeText = null, CatalogState state = CatalogState.Ready,
         CatalogMeta? meta = null)
     {
         var (context, directory) = Folder(storeText);
         using (context)
-            return await new EditorCatalogue(new Source(state, movies, meta), directory).LoadAsync();
+            return await new EditorCatalog(new Source(state, movies, meta), directory).LoadAsync();
     }
 
     private static FilmEntry EntryFor(string identityKey, int tmdbId, int runtime) => new()
@@ -108,11 +108,11 @@ public sealed class EditorCatalogueTests
     }
 
     /// <summary>
-    /// Two cuts of one film, which <c>CatalogueReconciler.RejectConflictingIds</c> keeps apart ON PURPOSE
+    /// Two cuts of one film, which <c>CatalogReconciler.RejectConflictingIds</c> keeps apart ON PURPOSE
     /// because the owner owns both. Correct one cut's runtime to the other's and the two rows derive the SAME
     /// key, because a matched record's key is its id and its runtime and nothing of its row. The recorded key
     /// is what tells them apart, and it is preferred over the derived one for precisely this case.
-    /// <para>Asserted in BOTH catalogue orders. The preference has to hold because the binding consumes
+    /// <para>Asserted in BOTH catalog orders. The preference has to hold because the binding consumes
     /// recorded keys before derived ones, not because the row owning the correction happened to be
     /// enumerated first -- which is the only reason this test passed when it was written.</para>
     /// </summary>
@@ -135,7 +135,7 @@ public sealed class EditorCatalogueTests
             Records = [new RecordOverride(TmdbId: 807, Runtime: 150, PublishedKey: theatrical.K)],
         };
 
-        // The published catalogue is ordered by title then runtime, so which cut comes first is not this
+        // The published catalog is ordered by title then runtime, so which cut comes first is not this
         // test's choice to make. Both orders, therefore: with one map holding both kinds of key, the
         // [extended, theatrical] pass bound the correction to the extended row and nothing failed.
         foreach (var (first, second, order) in new[]
@@ -294,7 +294,7 @@ public sealed class EditorCatalogueTests
         var (context, directory) = Folder(text: StoreOf());
         using (context)
         {
-            await new EditorCatalogue(new Source(CatalogueState.Ready, []), directory).LoadAsync();
+            await new EditorCatalog(new Source(CatalogState.Ready, []), directory).LoadAsync();
 
             Assert.Contains(context.JSInterop.Invocations, i => i.Identifier == "status");
             Assert.DoesNotContain(context.JSInterop.Invocations, i => i.Identifier == "reconfirm");
@@ -302,17 +302,17 @@ public sealed class EditorCatalogueTests
     }
 
     [Fact]
-    public async Task AFailedCatalogueFetchYieldsNoRowsAndSaysFailed()
+    public async Task AFailedCatalogFetchYieldsNoRowsAndSaysFailed()
     {
-        var state = await Load([], state: CatalogueState.Failed);
+        var state = await Load([], state: CatalogState.Failed);
 
-        Assert.Equal(CatalogueState.Failed, state.Catalogue);
+        Assert.Equal(CatalogState.Failed, state.Catalog);
         Assert.Empty(state.Rows);
         Assert.False(state.Editable);
     }
 
     [Fact]
-    public async Task ASyntheticCatalogueIsFlaggedAndNotSilentlyTrusted()
+    public async Task ASyntheticCatalogIsFlaggedAndNotSilentlyTrusted()
     {
         var state = await Load([Film(550, "Fight Club", 139, 0.99)], meta: CatalogMeta.Empty with { Fixtures = true });
 
@@ -353,7 +353,7 @@ public sealed class EditorCatalogueTests
         var (context, directory) = Folder(text: null, supported: false, folder: null);
         using (context)
         {
-            var state = await new EditorCatalogue(new Source(CatalogueState.Ready, []), directory).LoadAsync();
+            var state = await new EditorCatalog(new Source(CatalogState.Ready, []), directory).LoadAsync();
 
             Assert.False(state.ApiSupported);
             Assert.Null(state.FolderName);
@@ -366,7 +366,7 @@ public sealed class EditorCatalogueTests
         var (context, directory) = Folder(text: StoreOf());
         using (context)
         {
-            var state = await new EditorCatalogue(new Source(CatalogueState.Ready, []), directory).LoadAsync();
+            var state = await new EditorCatalog(new Source(CatalogState.Ready, []), directory).LoadAsync();
 
             Assert.True(state.ApiSupported);
             Assert.Equal("MovieLibrary", state.FolderName);
@@ -377,7 +377,7 @@ public sealed class EditorCatalogueTests
     /// <summary>
     /// The 30 records the pipeline matched to nothing are the ones this editor exists for, and the first thing
     /// a correction does is give one an id -- which moves the key the entry will publish and leaves the
-    /// published catalogue, the previous build's output, where it was. The hash in an unmatched key is the
+    /// published catalog, the previous build's output, where it was. The hash in an unmatched key is the
     /// first eight characters of its ROW's identity key, which no override can move, so it is the way back.
     /// </summary>
     [Fact]
@@ -482,7 +482,7 @@ public sealed class EditorCatalogueTests
     /// </summary>
     /// <remarks>
     /// The price, stated where it is paid: this record cannot be re-opened or re-saved against its entry until
-    /// the next build re-aligns the published keys. See EditorCatalogue.Bind's remarks for the whole argument.
+    /// the next build re-aligns the published keys. See EditorCatalog.Bind's remarks for the whole argument.
     /// </remarks>
     [Fact]
     public async Task ABundleSlotWhoseIdMovedIsLeftUnboundRatherThanTiedToASiblingsRuntime()

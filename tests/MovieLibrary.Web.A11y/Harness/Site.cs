@@ -41,7 +41,7 @@ internal static class Site
     /// unmatched URL.
     /// </summary>
     /// <remarks>
-    /// <b>This used to DROP every parameterised template</b> (<c>.Where(t =&gt; !t.Contains('{'))</c>), which
+    /// <b>This used to DROP every parameterized template</b> (<c>.Where(t =&gt; !t.Contains('{'))</c>), which
     /// was right while there were none and became a silent hole the day <c>/movies/{Key}</c> shipped: the film
     /// page would have been absent from every scan in this project, and no test here would have gone red to
     /// say so. A dropped address cannot be noticed; a wrong one can, so the parameter is filled instead and
@@ -55,14 +55,14 @@ internal static class Site
 
     /// <summary>
     /// Fills a route parameter with a value the page can actually answer. A key and a slug the gate's own
-    /// catalogue carries, not typed ones: <c>/movies/1</c> reaches the film page's "no such film" state and
+    /// catalog carries, not typed ones: <c>/movies/1</c> reaches the film page's "no such film" state and
     /// <c>/tv/1</c> the series page's, which are states worth scanning somewhere (DomStateTests scans them)
     /// but not the ones an arrival scan should land on. The slug's record is one of the three
-    /// <see cref="Catalogue.PublishedShows"/> publishes, and it is the furnished one.
+    /// <see cref="Catalog.PublishedShows"/> publishes, and it is the furnished one.
     /// </summary>
     private static string Filled(string template) =>
-        template.Replace("{Key}", Catalogue.FirstKey, StringComparison.Ordinal)
-                .Replace("{Slug}", Catalogue.FirstSlug, StringComparison.Ordinal);
+        template.Replace("{Key}", Catalog.FirstKey, StringComparison.Ordinal)
+                .Replace("{Slug}", Catalog.FirstSlug, StringComparison.Ordinal);
 
     /// <summary>
     /// The series page's own address, for a scan that wants THAT page rather than every address. Through

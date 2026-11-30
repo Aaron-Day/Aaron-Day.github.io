@@ -11,25 +11,25 @@ using MovieLibrary.Web.Editor.Store;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// The page's states: what it says when the catalogue fails, when no store was read, when the reader refuses
+/// The page's states: what it says when the catalog fails, when no store was read, when the reader refuses
 /// the file and when a correction belongs to nothing -- all in one container that is never swapped.
 /// </summary>
 public sealed class RecordEditorTests
 {
     /// <summary>A source whose first answer can be held, so the page can be read in the middle of a load.</summary>
-    private sealed class HeldSource : ICatalogueSource
+    private sealed class HeldSource : ICatalogSource
     {
-        public CatalogueState State { get; set; } = CatalogueState.Ready;
+        public CatalogState State { get; set; } = CatalogState.Ready;
         public IReadOnlyList<MovieRecord> Movies { get; set; } = [];
         public TaskCompletionSource? Hold { get; set; }
 
-        public async Task<(CatalogueState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync()
+        public async Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync()
         {
             if (Hold is { } h) await h.Task;
             return (State, Movies);
         }
 
-        public Task<(CatalogueState State, CatalogMeta? Meta)> MetaAsync() => Task.FromResult((State, (CatalogMeta?)null));
+        public Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync() => Task.FromResult((State, (CatalogMeta?)null));
     }
 
     private static (BunitContext Context, HeldSource Source) Page(string? storeText, string? folder = "MovieLibrary")
@@ -47,7 +47,7 @@ public sealed class RecordEditorTests
     private static string StoreOf(params FilmEntry[] films) =>
         RecordStoreReader.Write(RecordStore.Empty with { Films = films });
 
-    private static readonly MovieRecord Uncertain = EditorCatalogueTests.Film(807, "Se7en", 127, 0.5, "David Fincher");
+    private static readonly MovieRecord Uncertain = EditorCatalogTests.Film(807, "Se7en", 127, 0.5, "David Fincher");
 
     /// <summary>
     /// The container is one node through loading, failed and ready, and the proof is the focus call: the page
@@ -61,16 +61,16 @@ public sealed class RecordEditorTests
         var (context, source) = Page(storeText: null);
         await using var _ = context;
         source.Hold = new TaskCompletionSource();
-        source.State = CatalogueState.Failed;
+        source.State = CatalogState.Failed;
 
         var cut = EditorPage.Render(context);
         Assert.Equal(RecordEditor.LoadingSentence, cut.Find(".catalog-state p").TextContent.Trim());
 
         source.Hold.SetResult();
         cut.WaitForState(() => cut.Find(".catalog-state p").TextContent.Contains("could not be loaded"));
-        Assert.Equal(RecordEditor.CatalogueFailedSentence, cut.Find(".catalog-state p").TextContent.Trim());
+        Assert.Equal(RecordEditor.CatalogFailedSentence, cut.Find(".catalog-state p").TextContent.Trim());
 
-        source.State = CatalogueState.Ready;
+        source.State = CatalogState.Ready;
         source.Movies = [Uncertain];
         cut.Find("button.try-again").Click();
         cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
@@ -92,7 +92,7 @@ public sealed class RecordEditorTests
     {
         var (context, source) = Page(StoreOf());
         await using var _ = context;
-        source.State = CatalogueState.Failed;
+        source.State = CatalogState.Failed;
 
         var cut = EditorPage.Render(context);
         cut.WaitForState(() => cut.FindAll("button.try-again").Count == 1);
@@ -156,11 +156,11 @@ public sealed class RecordEditorTests
         context.JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
 
         // Fail first, so there is a retry to press at all.
-        source.State = CatalogueState.Failed;
+        source.State = CatalogState.Failed;
         var cut = EditorPage.Render(context);
         cut.WaitForState(() => cut.Find(".catalog-state p").TextContent.Contains("could not be loaded"));
 
-        source.State = CatalogueState.Ready;
+        source.State = CatalogState.Ready;
         source.Movies = [Uncertain];
         cut.Find("button.try-again").Click();
         cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
@@ -170,7 +170,7 @@ public sealed class RecordEditorTests
         Assert.Empty(cut.FindAll("button.try-again"));
 
         // THE LAST focus call, and not merely some call: focusIfUnmoved legitimately ran on the FIRST render,
-        // where the catalogue had failed and the retry button was still there to stand on. What this asserts is
+        // where the catalog had failed and the retry button was still there to stand on. What this asserts is
         // that the RETRY's move was the outright one -- the control that had focus no longer exists, so there is
         // nothing to ask the unmoved helper about.
         var focusCalls = context.JSInterop.Invocations
@@ -297,7 +297,7 @@ public sealed class RecordEditorTests
         // not answer either, and the worklist it would otherwise hang under is not rendered.
         var (second, empty) = Page(storeText: null);
         await using var __ = second;
-        empty.State = CatalogueState.Failed;
+        empty.State = CatalogState.Failed;
 
         var failed = EditorPage.Render(second);
         failed.WaitForState(() => failed.Find(".catalog-state p").TextContent.Contains("could not be loaded"));

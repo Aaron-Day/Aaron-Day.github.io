@@ -12,7 +12,7 @@ using MovieLibrary.Enrich.Store;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Behaviour the brief's three tests do not reach: a successful match, the cache and alias paths, the
+/// Behavior the brief's three tests do not reach: a successful match, the cache and alias paths, the
 /// search query, the budget rules, ordering, request cost, payload freshness and the review queue. Each test
 /// was written to kill a specific mutant of <see cref="MoviePipeline"/> (see the Task 12 report).
 /// </summary>
@@ -321,7 +321,7 @@ public class MoviePipelineGapTests
     }
 
     [Fact]
-    public async Task ACancelledRunThrowsBeforeTouchingTmdb()
+    public async Task ACanceledRunThrowsBeforeTouchingTmdb()
     {
         var h = TestPipeline.Create(0, Routes(FargoRoutes));
         using var cts = new CancellationTokenSource();

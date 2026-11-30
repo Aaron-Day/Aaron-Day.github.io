@@ -55,7 +55,7 @@ public class StyleContractTests
 
     [Theory]
     [InlineData("#0071c1")]       // link blue, 3.82:1 on --bg
-    [InlineData("#52585e")]       // attribution grey, 2.70:1 on --bg
+    [InlineData("#52585e")]       // attribution gray, 2.70:1 on --bg
     [InlineData("#c02d76")]       // code pink, 3.59:1 on --bg
     [InlineData("lightyellow")]   // the stock error bar
     [InlineData("scroll-padding-top")]
@@ -163,9 +163,9 @@ public class StyleContractTests
     /// not being overlapped by an element that is display:none until something throws. A failed boot is
     /// only one way in and the least interesting one, because the page is then empty; the Blazor runtime
     /// also reveals the bar on ANY unhandled exception during execution, which is the case worth naming,
-    /// because it is the one where catalogue data is on screen and the footer has been scrolled to. The
+    /// because it is the one where catalog data is on screen and the footer has been scrolled to. The
     /// bar is dismissible whenever it appears. 2.4.11 is about a component with focus and does not reach
-    /// that sentence, and TMDB's terms ask only that it be displayed, which it is. Harmonising the two
+    /// that sentence, and TMDB's terms ask only that it be displayed, which it is. Harmonizing the two
     /// values, in either direction, is the regression this test exists to catch.
     /// What it cannot prove: that a real browser actually keeps the focused control clear. That needs a
     /// viewport and a focus move, and belongs to Task 4b.
@@ -181,8 +181,8 @@ public class StyleContractTests
         // page load -- 432px of it on a 1080px viewport -- bought against an element that is display:none
         // until an unhandled exception reveals it, and dismissible when one does. Not only a failed boot:
         // an exception while the app is running is the case where this overlap can actually be seen, with
-        // the catalogue on screen and the footer scrolled to. SC 2.4.11 is about a focused component and
-        // does not reach a static sentence. Harmonising these two values is the regression to catch.
+        // the catalog on screen and the footer scrolled to. SC 2.4.11 is about a focused component and
+        // does not reach a static sentence. Harmonizing these two values is the regression to catch.
         Assert.Matches(@"(?s)\.attribution\s*\{.*?padding\s*:\s*1rem 1\.5rem 6rem\s*;", AppCss);
 
         // The SCROLL reserve going bare, or a literal cap that no longer reads the token, is the bug
@@ -207,13 +207,13 @@ public class StyleContractTests
     /// <remarks>
     /// D1. SC 1.4.1 Use of Color, Level A. NotFound's "Back to the library" sits inside a sentence of
     /// prose, which is technique failure F73's exact shape: a link distinguished from the text around it
-    /// by colour alone needs 3:1 against that text, and --accent2 (#4da3ff) against --txt (#e8eaf0) is
+    /// by color alone needs 3:1 against that text, and --accent2 (#4da3ff) against --txt (#e8eaf0) is
     /// 2.18:1. Nothing looked wrong because Bootstrap's reboot underlines links - which is the problem,
-    /// not the defence, because it puts the link's only non-colour cue in a file this project does not own
+    /// not the defense, because it puts the link's only non-color cue in a file this project does not own
     /// and would lose to a dropped stylesheet or a link-underline utility. Declaring it here makes it ours.
     /// The second half bans text-decoration: none everywhere EXCEPT at selectors this test names, which
     /// is stricter than 1.4.1 needs - a standalone control that happens to be an anchor is distinguished by
-    /// its own box, not by colour inside running text. It is written this way because the only rule that
+    /// its own box, not by color inside running text. It is written this way because the only rule that
     /// could plausibly want the reset is one that also lands on the in-prose link.
     /// THE ESCAPE IS NOW USED, which is what the old wording promised would happen. The poster tile became
     /// an anchor, sixty underlined titles in a grid read as sixty broken links, and so .tile-body is named
@@ -224,14 +224,14 @@ public class StyleContractTests
     /// THE BAN NOW READS EVERY STYLESHEET, not just app.css. Its own remark used to say "what this cannot
     /// catch: a reset in a component's scoped .razor.css" -- which was a blind spot nobody could reach
     /// until Task 6 wrote the first two component sheets, and then was simply a hole. A scoped
-    /// text-decoration: none on an anchor removes the only non-colour cue that anchor has, whichever file
+    /// text-decoration: none on an anchor removes the only non-color cue that anchor has, whichever file
     /// it is written in. The POSITIVE half stays app.css-only, because that is where the declaration
     /// belongs: one rule for every anchor in the app, in the file this project owns.
     /// What this still cannot catch: an inline style, or a Bootstrap utility class in markup. Those need
     /// the rendered page, which is Task 4b.
     /// </remarks>
     [Fact]
-    public void AnInProseLinkIsDistinguishedByMoreThanItsColour()
+    public void AnInProseLinkIsDistinguishedByMoreThanItsColor()
     {
         Assert.Matches(@"(?m)^a\s*\{[^}]*text-decoration\s*:\s*underline", WithoutComments(AppCss));
 
@@ -245,7 +245,7 @@ public class StyleContractTests
 
         // THE ONE NAMED EXCEPTION, which is the escape the ban's own note promised. A poster tile IS an
         // anchor and must NOT be underlined: sixty underlined titles in a grid read as sixty broken links,
-        // and the tile is not distinguished by colour in the first place -- it is a card with artwork in it,
+        // and the tile is not distinguished by color in the first place -- it is a card with artwork in it,
         // its own box is the cue, and PosterTile.razor.css keeps its text at --txt and --dim rather than
         // taking app.css's --accent2. So F73 has no subject there. The exception is to the SELECTOR and not
         // to the file: another rule in the tile's sheet resetting text-decoration still fails, because the
@@ -266,7 +266,7 @@ public class StyleContractTests
             Assert.True(allowed.Contains(selector, StringComparer.Ordinal),
                 path + " resets text-decoration to none on \"" + selector + "\". --accent2 against --txt "
                 + "is 2.18:1, so an anchor inside running prose would then be distinguished from it by "
-                + "colour alone, which is SC 1.4.1 Use of Color and technique failure F73. A standalone "
+                + "color alone, which is SC 1.4.1 Use of Color and technique failure F73. A standalone "
                 + "control that happens to be an anchor is distinguished by its own box, so if this one is "
                 + "meant, add its selector to the allowed list above and say in the sheet why its own box "
                 + "is the cue -- as .tile-body does.");
@@ -337,7 +337,7 @@ public class StyleContractTests
     /// selectors, because scoped CSS rewrites each file's selectors with its own attribute. Being stricter
     /// than the real cascade would start rejecting correct CSS, which is rule T5's failure.
     /// What this still cannot catch: an inline style, a Bootstrap class, or a stylesheet that is neither
-    /// app.css nor a *.razor.css. Nor can it check that an override actually neutralises the motion: a
+    /// app.css nor a *.razor.css. Nor can it check that an override actually neutralizes the motion: a
     /// reduce block naming the selector for any reason satisfies the second form, because deciding
     /// otherwise means resolving the cascade, and a scan that guessed at that would start rejecting
     /// correct CSS -- which is the failure this rule once had.
@@ -561,7 +561,7 @@ public class StyleContractTests
     /// one -- a single-declaration rule with no trailing semicolon was never seen at all, which is the
     /// likeliest way to write one, and the motion scan passed over it with nothing in the output to
     /// suggest it had skipped anything. A more consequential limit than the url() one, which is why it is
-    /// fixed behaviour with a regression case rather than a documented quirk:
+    /// fixed behavior with a regression case rather than a documented quirk:
     /// TheMotionScanSeesADeclarationWithNoTrailingSemicolon.
     /// </para>
     /// </summary>
@@ -727,7 +727,7 @@ public class StyleContractTests
 
         // A LIVE POSITIVE WITNESS for the token predicate, and without it this whole scan fails open on a
         // token rename. MEASURED: rename --line to --edge consistently through app.css and the scoped
-        // sheets - a behaviour-preserving refactor - and point .try-again's border at the renamed token.
+        // sheets - a behavior-preserving refactor - and point .try-again's border at the renamed token.
         // UsesTheDecorationToken then matches nothing at all, because it matches the literal string
         // `var(--line)`; the loop below finds zero violations while the floor above is still satisfied,
         // since that floor counts border DECLARATIONS rather than token uses. The result is a green gate
@@ -887,7 +887,7 @@ public class StyleContractTests
         // Rule T1, and by name rather than by count: the three queries this project has are each pinned,
         // so one of them being deleted or rewritten shows up here instead of quietly shrinking the set the
         // loop below walks. The exact strings also record what each one asks about: the available WIDTH
-        // (min-width, max-width), the POINTER (hover: hover) or the colour MODE (forced-colors: active).
+        // (min-width, max-width), the POINTER (hover: hover) or the color MODE (forced-colors: active).
         // None of those is satisfied or unsatisfied by a rotation, which is the point; the rule below is
         // about the one query that would be, and it is correct on all of them.
         Assert.Contains(queries, q => q.Query == "@media (hover: hover)");
@@ -949,7 +949,7 @@ public class StyleContractTests
     /// <remarks>
     /// The greyed state is selected by the attribute, never by :disabled, because the button is never
     /// disabled -- see PosterGrid.Go for why. A :disabled rule here would be dead CSS that quietly
-    /// legitimised going back to the attribute. opacity stays at 1: the state is carried by a colour that
+    /// legitimised going back to the attribute. opacity stays at 1: the state is carried by a color that
     /// passes contrast, and --dim on --panel2 is 5.43:1, which choosing aria-disabled makes load-bearing
     /// rather than spare, because the control is still focusable and so outside SC 1.4.3's exemption for
     /// an inactive component.
@@ -1139,7 +1139,7 @@ public class StyleContractTests
     /// after the width query they override, and change nothing else.
     /// </summary>
     /// <remarks>
-    /// <b>Equal tracks are the whole mechanism.</b> .content is centred with the same gutter on both sides,
+    /// <b>Equal tracks are the whole mechanism.</b> .content is centered with the same gutter on both sides,
     /// so the midpoint of its content box is the midpoint of the viewport, which is the middle of the
     /// hinge; two equal tracks separated by exactly the seam put one track boundary against each edge of
     /// the gap. A 17rem or 14rem first track -- which is what each layout has at the width a spanned dual

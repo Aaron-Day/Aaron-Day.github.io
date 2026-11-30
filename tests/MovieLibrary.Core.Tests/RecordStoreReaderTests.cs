@@ -143,7 +143,7 @@ public class RecordStoreReaderTests
     /// <summary>
     /// A copy-paste slip while filling in a bundle. <c>RecordKey.ForFilm</c> is <c>{tmdbId}-{runtime}</c> for a
     /// matched record and reads <c>position</c> only for an unmatched one, so two records agreeing on both
-    /// fields publish one key, <c>CatalogueReconciler</c> drops one, and the entry publishes three films where
+    /// fields publish one key, <c>CatalogReconciler</c> drops one, and the entry publishes three films where
     /// it lists four. Nothing else covers it: the expansion tests use one id at four DIFFERENT runtimes.
     /// </summary>
     [Fact]

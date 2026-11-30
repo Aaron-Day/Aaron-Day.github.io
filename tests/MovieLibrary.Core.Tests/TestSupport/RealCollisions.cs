@@ -3,11 +3,11 @@ using MovieLibrary.Enrich.Pipeline;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// The 16 TMDB ids the owner's library holds twice, as measured against the published catalogue on 2026-11-03:
+/// The 16 TMDB ids the owner's library holds twice, as measured against the published catalog on 2026-11-03:
 /// the id, the title TMDB gives the film, and the two sheet rows that took it. Thirteen are one film in two cuts the
 /// owner owns, so both rows agree with the TMDB title. Three are wrong matches, flagged <see cref="Row.Impostor"/>:
 /// a franchise sibling by the same director at a runtime inside the plus-or-minus-2 tolerance. <see cref="Row.Mc"/> is the
-/// confidence the published catalogue gave each row, so the bands a run reports can be reproduced from these alone.
+/// confidence the published catalog gave each row, so the bands a run reports can be reproduced from these alone.
 /// </summary>
 internal sealed record RealCollision(int Id, string TmdbTitle, RealCollision.Row First, RealCollision.Row Second)
 {

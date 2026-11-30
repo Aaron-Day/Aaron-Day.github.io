@@ -7,7 +7,7 @@
 @inject PreferenceStore Preferences
 
 @* The series list. The same wall as the films page, over shows.json rather than movies.json, and with the
-   owner's own two facets on it -- his stars and his lists -- and none of the catalogue's. 122 series is
+   owner's own two facets on it -- his stars and his lists -- and none of the catalog's. 122 series is
    three pages a reader can take in by scrolling, so there is nothing here to search and nothing to sort;
    what there is is a reason to come to this page with ONE list in mind, and that is what the panel offers.
 
@@ -38,11 +38,11 @@
     <p>@Sentence</p>
 
     @* The same sentence in the same place as the films page's, for the same reason and from the same
-       constant: a browser refusing to keep a favourite is a fact about this device, not about one series.
-       See Movies.razor and FavouriteButton.CouldNotSave. *@
+       constant: a browser refusing to keep a favorite is a fact about this device, not about one series.
+       See Movies.razor and FavoriteButton.CouldNotSave. *@
     @if (storageRefused)
     {
-        <p>@FavouriteButton.CouldNotSave</p>
+        <p>@FavoriteButton.CouldNotSave</p>
     }
 
     @if (ShowTryAgain)
@@ -66,7 +66,7 @@
    A METHOD GROUP AND NOT A LAMBDA for KeyOf, for the reason Movies.razor records: a lambda would put a >
    inside an attribute value, and SourceContractTests reads this tag with a regex that stops at the first
    one. It also says in one place what identifies a series, which is the slug the build wrote. *@
-@* THE OWNER'S OWN FACETS, and the same component the films wall draws them with: CatalogueFacets="false"
+@* THE OWNER'S OWN FACETS, and the same component the films wall draws them with: CatalogFacets="false"
    is what leaves the search box, the confidence radios and the sort behind. Not offered over an empty
    library -- there is nothing to filter, and the sentence above has already said so.
 
@@ -78,7 +78,7 @@
 @if (ShowFilters)
 {
     <div class="tv-filters">
-        <FacetPanel @ref="panel" State="Effective" CatalogueFacets="false" Lists="Preferences.Lists"
+        <FacetPanel @ref="panel" State="Effective" CatalogFacets="false" Lists="Preferences.Lists"
                     StateChanged="OnFacetChanged" />
     </div>
 }
@@ -89,7 +89,7 @@
    happens, and tabindex="-1" is a feature dependency: the focus call does not add it and fails silently on
    an element that cannot take focus.
 
-   WHICH SENTENCE IT IS depends on the filter, and FilterText decides: a reader who ticks Favourites only
+   WHICH SENTENCE IT IS depends on the filter, and FilterText decides: a reader who ticks Favorites only
    on a library he has starred nothing in has not mis-filtered, and "No titles match these filters." would
    send him to untick the one thing he did. *@
 @if (ShowFilters && shown.Count == 0)
@@ -110,7 +110,7 @@ else if (HasSeries)
            build wrote and what the show page reads. *@
         <PosterTile Tile="TileView.ForShow(show)">
             <ActionSlot>
-                <FavouriteButton Kind="TitleKind.Series" Key="@show.Slug" TmdbId="show.I"
+                <FavoriteButton Kind="TitleKind.Series" Key="@show.Slug" TmdbId="show.I"
                                  Title="@show.T" Year="show.FirstYear" Refused="OnStorageRefused" />
             </ActionSlot>
         </PosterTile>
@@ -161,10 +161,10 @@ else if (HasSeries)
     /// <remarks>
     /// Strings and never ints, for the reason <c>QueryState</c> gives: the router's own conversion THROWS
     /// on a value it cannot parse, so <c>?page=99999999999</c> in an address bar would be the error bar
-    /// rather than page 1. The catalogue's parameters are not declared here at all -- this wall has no
+    /// rather than page 1. The catalog's parameters are not declared here at all -- this wall has no
     /// control for any of them, <c>QueryState.ReadMine</c> reads none, and the next write removes them.
     /// </remarks>
-    [SupplyParameterFromQuery(Name = QueryState.FavouriteKey)] public string? FavParam { get; set; }
+    [SupplyParameterFromQuery(Name = QueryState.FavoriteKey)] public string? FavParam { get; set; }
 
     [SupplyParameterFromQuery(Name = QueryState.ListKey)] public string? ListParam { get; set; }
 
@@ -231,7 +231,7 @@ else if (HasSeries)
     /// The filter as the panel can show it: a list this browser does not hold is dropped.
     /// </summary>
     /// <remarks>
-    /// The three catalogue arguments are empty and false because this wall offers none of those facets --
+    /// The three catalog arguments are empty and false because this wall offers none of those facets --
     /// <c>Within</c> is then what drops a genre or a decade that arrived in the address anyway, and
     /// <c>ReadMine</c> has already left them out. The lists are the owner's own, so an address carrying a
     /// list id from his laptop means nothing on his phone and is dropped rather than left to empty the
@@ -266,8 +266,8 @@ else if (HasSeries)
     /// collapses on exactly the slow devices the gap exists for. Everything this page says it says from
     /// <see cref="OnAfterRenderAsync"/>.
     /// <para>
-    /// The fetch is awaited and never cancelled, here or on dispose. The task is shared and cached by the
-    /// service, so cancelling it would turn one reader's navigation away into a Failed result for the next
+    /// The fetch is awaited and never canceled, here or on dispose. The task is shared and cached by the
+    /// service, so canceling it would turn one reader's navigation away into a Failed result for the next
     /// visit to this page.
     /// </para>
     /// </remarks>
@@ -286,7 +286,7 @@ else if (HasSeries)
 
     /// <remarks>
     /// Runs on EVERY set of parameters, which includes the router handing this page back the address it
-    /// just wrote. <see cref="AdoptAddress"/> is where that echo is recognised.
+    /// just wrote. <see cref="AdoptAddress"/> is where that echo is recognized.
     /// </remarks>
     protected override void OnParametersSet() => AdoptAddress();
 
@@ -318,7 +318,7 @@ else if (HasSeries)
         {
             case CatalogState.Loading:
                 // Only because the page is STILL loading after a render, and at most once a visit. On a
-                // return visit the catalogue is cached, the task is already complete, ComponentBase
+                // return visit the catalog is cached, the task is already complete, ComponentBase
                 // produces no intermediate render and the page is Ready on the first render -- so this
                 // never runs, and nothing is ever said about a page that had already loaded.
                 if (!loadingAnnounced)
@@ -551,7 +551,7 @@ else if (HasSeries)
     /// <remarks>
     /// The button that was pressed is removed by the very change it makes, and focus on a removed element
     /// falls to the body: the next Tab would restart above the skip link. On this wall the panel's first
-    /// control is the Favourites only checkbox, which is always there -- the films page's search box plays
+    /// control is the Favorites only checkbox, which is always there -- the films page's search box plays
     /// the same part, and <c>FacetPanel.FocusFirstAsync</c> is the one method that knows which it is.
     /// </remarks>
     private async Task ClearAll()
@@ -579,7 +579,7 @@ else if (HasSeries)
         if (storageRefused) return;
 
         storageRefused = true;
-        Announcer.Alert(FavouriteButton.CouldNotSave);
+        Announcer.Alert(FavoriteButton.CouldNotSave);
     }
 
     /// <remarks>

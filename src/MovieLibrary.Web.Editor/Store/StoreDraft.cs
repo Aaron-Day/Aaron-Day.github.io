@@ -7,7 +7,7 @@ namespace MovieLibrary.Web.Editor.Store;
 /// it, and one way to turn it back into bytes.
 /// </summary>
 /// <remarks>
-/// <para><b>The reader is the only validator.</b> <see cref="ToValidatedJson"/> serialises and then reads the
+/// <para><b>The reader is the only validator.</b> <see cref="ToValidatedJson"/> serializes and then reads the
 /// result straight back through <see cref="RecordStoreReader"/>, so a draft that would fail the next build
 /// cannot reach the disk -- and the editor never re-implements a store rule. It does not know that an id and
 /// candidates are mutually exclusive, that a key is 40 hex characters, or that an expanded entry needs a runtime

@@ -466,8 +466,8 @@ docs/
 
 # Generated catalog data — rebuilt by MovieLibrary.Enrich. COMMITTED DELIBERATELY,
 # like the TMDB match cache in enrich-cache/, and the reason is the same: a clone
-# that cannot see the catalogue has to rebuild it to look at the site, and a local
-# catalogue older than record-store.json shows every corrected record as unmatched.
+# that cannot see the catalog has to rebuild it to look at the site, and a local
+# catalog older than record-store.json shows every corrected record as unmatched.
 # Rebuild it with scripts/enrich-local.ps1 and commit what changed. CI rebuilds it
 # too, as a backstop, but never commits it back: see scripts/README.md.
 

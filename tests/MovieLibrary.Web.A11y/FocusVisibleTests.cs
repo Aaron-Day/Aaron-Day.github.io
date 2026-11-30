@@ -25,7 +25,7 @@ namespace MovieLibrary.Web.A11y;
 /// </para>
 /// <para>
 /// <b>SC 2.4.13 Focus Appearance is Level AAA and is deliberately not gated.</b> Its 2 CSS px minimum
-/// thickness and 3:1 contrast against the unfocused colours are not asserted anywhere here, and the
+/// thickness and 3:1 contrast against the unfocused colors are not asserted anywhere here, and the
 /// measured <c>3px solid #f5c518</c> would comfortably meet them - which is a reason not to need the gate,
 /// not a reason to write one at the wrong level.
 /// </para>
@@ -37,7 +37,7 @@ namespace MovieLibrary.Web.A11y;
 /// content revealed BESIDE a trigger by hover or focus, and Part A has none: no <c>title</c> attribute
 /// anywhere in the markup, no tooltip, no popover, no <c>details</c>/<c>summary</c> and no hover-revealed
 /// panel, and the project's one <c>:hover</c> rule is
-/// <c>.try-again:hover { border-color: var(--accent) }</c> at app.css:373, which recolours a border and
+/// <c>.try-again:hover { border-color: var(--accent) }</c> at app.css:373, which recolors a border and
 /// reveals nothing. The skip link is the near miss and is not a subject either: focus changes the
 /// presentation of the <b>trigger itself</b> rather than revealing content in addition to it. So 1.4.13's
 /// Dismissable, Hoverable and Persistent requirements have nothing here to apply to - and the day a
@@ -67,7 +67,7 @@ namespace MovieLibrary.Web.A11y;
 /// <b>The subject set covers the two extra states that are known tab stops.</b> Walking <c>/</c> loaded
 /// and <c>/zzz</c> leaves out three controls that other tests prove ARE focusable: <c>a.reload</c> and
 /// <c>button.dismiss</c> when the error bar is up, which <c>ObscuredFocusTests</c> counts, and
-/// <c>.try-again</c> on the failed catalogue, which <c>ControlBoundaryTests</c> renders. None of them was
+/// <c>.try-again</c> on the failed catalog, which <c>ControlBoundaryTests</c> renders. None of them was
 /// ever read for a ring. Two more theory rows cover all three, and each names its own subject afterwards
 /// rather than trusting the walk to have reached it.
 /// </para>
@@ -76,7 +76,7 @@ namespace MovieLibrary.Web.A11y;
 public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
 {
     /// <summary>
-    /// The two colours a fully transparent outline computes to. <c>transparent</c> is defined as
+    /// The two colors a fully transparent outline computes to. <c>transparent</c> is defined as
     /// <c>rgba(0, 0, 0, 0)</c>, and the keyword survives in some computed-style readings.
     /// </summary>
     private static readonly string[] Invisible = ["rgba(0, 0, 0, 0)", "transparent"];
@@ -89,7 +89,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
     /// sets of controls, so one viewport would leave one set unmeasured. The not-found page adds the only
     /// anchor in Part A that sits inside running prose, which is the control whose ring is most likely to
     /// differ because it is an inline box rather than a padded one. The last two rows are the states this
-    /// file used to miss: the failed catalogue, whose Try again button is a tab stop, and the revealed
+    /// file used to miss: the failed catalog, whose Try again button is a tab stop, and the revealed
     /// error bar, whose Reload link and Dismiss button are two more. One viewport each is enough - what is
     /// new in them is the control, not the layout.
     /// </remarks>
@@ -120,14 +120,14 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
         await using var session = await gate.OpenAsync(width, height);
 
         if (failed)
-            await session.FailTheCatalogueAsync();
+            await session.FailTheCatalogAsync();
 
         await session.GotoAsync(address);
 
         if (failed)
             await session.StateSentenceAsync(PageSession.CouldNotLoad);
         else if (await session.Page.Locator(".catalog-state, .tv-state").CountAsync() > 0)
-            await session.GridAsync();   // both tile walls page at Catalogue.PageSize
+            await session.GridAsync();   // both tile walls page at Catalog.PageSize
         else if (await session.Page.Locator(".film-state, .show-state").CountAsync() > 0)
             await session.SubjectAsync();   // a record page: wait for the subject, never for a grid
 
@@ -140,7 +140,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             await session.Page.Locator("#blazor-error-ui .dismiss").WaitForAsync();
         }
 
-        var state = failed ? ", catalogue failed" : barUp ? ", error bar up" : "";
+        var state = failed ? ", catalog failed" : barUp ? ", error bar up" : "";
 
         for (var press = 0; press < TabWalk.Presses; press++)
         {
@@ -162,7 +162,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             await session.Page.Keyboard.PressAsync("Tab");
 
             var ring = await session.Page.EvaluateAsync<string[]>(Scripts.FocusRing);
-            var (what, style, thickness, colour, offset, shadow) =
+            var (what, style, thickness, color, offset, shadow) =
                 (ring[0], ring[1], ring[2], ring[3], ring[4], ring[5]);
 
             if (what == "(nothing is focused)")
@@ -172,7 +172,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             }
 
             seen.Add(what);
-            output.WriteLine($"  {what}: outline {style} {thickness} {colour}, offset {offset}, "
+            output.WriteLine($"  {what}: outline {style} {thickness} {color}, offset {offset}, "
                              + $"box-shadow {shadow}");
 
             // ONE assertion over both mechanisms, for the reason the class remarks give: 2.4.7 asks for a
@@ -181,17 +181,17 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             // one the header calls the commonest regression in a Bootstrap-based app, failed with
             // `Expected: Not "none" / Actual: "none"` and no context, while the two exotic shapes got full
             // prose. Which of the three shapes was found is now said in the message.
-            var outlineDraws = style != "none" && thickness != "0px" && !Invisible.Contains(colour);
+            var outlineDraws = style != "none" && thickness != "0px" && !Invisible.Contains(color);
 
-            // A shadow counts when it is drawn in something. The computed value serialises its colour, so
+            // A shadow counts when it is drawn in something. The computed value serializes its color, so
             // `box-shadow: 0 0 0 3px transparent` - the exact mirror of the transparent outline - reads as
             // rgba(0, 0, 0, 0) and does not count. See the class remarks for the shadow-list limit.
             var shadowDraws = shadow != "none"
                               && !shadow.Contains("rgba(0, 0, 0, 0)", StringComparison.Ordinal);
 
             var found = style == "none" ? "outline-style is none"
-                : thickness == "0px" ? $"its {style} outline in {colour} is 0px wide"
-                : $"its {thickness} {style} outline is drawn in {colour}, which is invisible";
+                : thickness == "0px" ? $"its {style} outline in {color} is 0px wide"
+                : $"its {thickness} {style} outline is drawn in {color}, which is invisible";
 
             Assert.True(outlineDraws || shadowDraws,
                 $"{what} on {address} at {width}x{height}{state} paints no visible focus indicator when it "
@@ -248,13 +248,13 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             Assert.Contains(seen, s => s.Contains("tile-fav", StringComparison.Ordinal));
         }
 
-        // AND THE FAVOURITE CONTROL ON THE WALL, which is the one control in this app a reader meets sixty
+        // AND THE FAVORITE CONTROL ON THE WALL, which is the one control in this app a reader meets sixty
         // copies of -- so it is also the one whose focus ring being invisible would be invisible sixty times.
         // It is reached only because it is IN FLOW after each tile's link: an absolutely positioned star over
         // the poster would still be a stop, but it would also be an overlapping 44x44 target, which is how
         // axe reports target-size as incomplete and AxeScan.IncompleteIsAFailure turns that into a failure.
         // The failed arm renders no grid at all, so it is excluded rather than left to fail for the wrong
-        // reason. CatalogueTests counts the tiles in the gate's own fixture, so an absence here is a broken
+        // reason. CatalogTests counts the tiles in the gate's own fixture, so an absence here is a broken
         // walk and not a wall without tiles.
         if (address == "/" && !failed)
             Assert.Contains(seen, s => s.Contains("tile-fav", StringComparison.Ordinal));

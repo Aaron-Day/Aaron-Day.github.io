@@ -35,13 +35,13 @@
    from a second source. *@
 
 <search class="facets">
-    @* THE CATALOGUE'S FACETS ARE SWITCHED OFF ON THE SERIES WALL, and the switch is one parameter rather
+    @* THE CATALOG'S FACETS ARE SWITCHED OFF ON THE SERIES WALL, and the switch is one parameter rather
        than a second component. What that wall offers is the two facets below -- his stars and his lists --
        and the rest of this panel is about things shows.json does not carry or the series wall has ruled
        out: there is no director to search, no match confidence shown on a series tile, and no sort, because
        the build writes shows.json in the order the owner's sheet puts the series in. A SECOND component
-       would be the place where the two walls' Favourites only drifted apart (SC 3.2.4). *@
-    @if (CatalogueFacets)
+       would be the place where the two walls' Favorites only drifted apart (SC 3.2.4). *@
+    @if (CatalogFacets)
     {
         <div class="facet-search">
             <label for="q">Search titles and directors</label>
@@ -49,7 +49,7 @@
         </div>
     }
 
-    @* THE OWNER'S OWN TWO FACETS, FIRST, and ahead of the catalogue's because they are the ones he came
+    @* THE OWNER'S OWN TWO FACETS, FIRST, and ahead of the catalog's because they are the ones he came
        for: a star he put on a film is a shorter path to it than any genre. They are the only facets the
        series wall offers, which is why they are drawn here rather than twice (SC 3.2.4 Consistent
        Identification: one control, one name, both walls).
@@ -64,8 +64,8 @@
        with no list chosen -- never an empty option, which reads as a list with no name. *@
     <div class="facet-mine">
         <label class="facet-fav">
-            <input type="checkbox" @ref="favourites" checked="@State.FavouritesOnly"
-                   @onchange="e => SetFavourites((bool)e.Value!)" /> Favourites only
+            <input type="checkbox" @ref="favorites" checked="@State.FavoritesOnly"
+                   @onchange="e => SetFavorites((bool)e.Value!)" /> Favorites only
         </label>
 
         @* Offered only where there is a list to pick. With none made, a select holding nothing but "Any
@@ -89,7 +89,7 @@
        badged "Needs review" under a filter that offered "Uncertain matches" would be two names for one band, and
        BadgeFor's remarks explain why "Uncertain" is not the name: it is jargon from a pipeline the reader does not
        know exists. *@
-    @if (CatalogueFacets)
+    @if (CatalogFacets)
     {
     <fieldset>
         <legend>Match confidence</legend>
@@ -107,12 +107,12 @@
     @* An empty map is the fetch having failed, and the panel then offers no genre control at all: not a bare
        id, not an empty fieldset with a dangling legend, and not an error. The other facets still work.
 
-       AND NOT ON THE SERIES WALL, for the reason the switch exists: a genre is a catalogue facet, so one
+       AND NOT ON THE SERIES WALL, for the reason the switch exists: a genre is a catalog facet, so one
        parameter turns off ALL of them rather than three of five. shows.json carries no genre id, so the
        wall passes no genres and this group would not be drawn today either -- the condition is here so
        that a future caller who hands this panel a genre list cannot grow a group on a wall whose
        CatalogFilter.ApplyToShows would ignore every box in it. *@
-    @if (CatalogueFacets && Genres.Count > 0)
+    @if (CatalogFacets && Genres.Count > 0)
     {
         <details class="facet-group" open="@genreOpen">
             <summary>@GroupName("Genre", State.Genres.Count)</summary>
@@ -134,7 +134,7 @@
        formatted with a group separator. "Year unknown" is a bucket of its own because a film with no year
        (every unmatched one) is in no decade, and without it those films would drop out of the UI while still
        counting in the totals. It is offered only when some film really has no year. *@
-    @if (CatalogueFacets && (Decades.Count > 0 || HasUnknownYear))
+    @if (CatalogFacets && (Decades.Count > 0 || HasUnknownYear))
     {
         <details class="facet-group" open="@decadeOpen">
             <summary>@GroupName("Decade", State.Decades.Count + (State.YearUnknown ? 1 : 0))</summary>
@@ -157,7 +157,7 @@
         </details>
     }
 
-    @if (CatalogueFacets)
+    @if (CatalogFacets)
     {
     <div class="facet-sort">
         <label for="sort">Sort by</label>
@@ -166,7 +166,7 @@
             <option value="@QueryState.SortToken(SortOrder.Year)">Year, newest first</option>
             <option value="@QueryState.SortToken(SortOrder.Runtime)">Runtime, longest first</option>
 
-            @* HIS OWN SCORE. "Your rating" and not "Rating", because the catalogue carries TMDB's vote as
+            @* HIS OWN SCORE. "Your rating" and not "Rating", because the catalog carries TMDB's vote as
                well and the two are different numbers about the same film. Unscored titles sort last,
                which SortOrder.Rating's own remarks argue. *@
             <option value="@QueryState.SortToken(SortOrder.Rating)">Your rating, highest first</option>
@@ -177,7 +177,7 @@
 
 @code {
     private ElementReference search;
-    private ElementReference favourites;
+    private ElementReference favorites;
     private bool genreOpen;
     private bool decadeOpen;
 
@@ -210,14 +210,14 @@
     [Parameter] public string TypedQuery { get; set; } = string.Empty;
 
     /// <summary>
-    /// Whether to offer the facets that are about the CATALOGUE: the search box, the match-confidence
+    /// Whether to offer the facets that are about the CATALOG: the search box, the match-confidence
     /// radios and the sort. False leaves the owner's own two, which is the series wall.
     /// </summary>
     /// <remarks>
     /// The genre and decade groups need no switch: they are already drawn only where there is something to
     /// put in them, and a wall that passes no genres and no decades gets neither.
     /// </remarks>
-    [Parameter] public bool CatalogueFacets { get; set; } = true;
+    [Parameter] public bool CatalogFacets { get; set; } = true;
 
     /// <summary>
     /// The owner's lists, for the picker. Empty offers no picker at all.
@@ -249,7 +249,7 @@
 
     private Task SetBand(Confidence? band) => StateChanged.InvokeAsync(State with { Band = band });
 
-    private Task SetFavourites(bool on) => StateChanged.InvokeAsync(State with { FavouritesOnly = on });
+    private Task SetFavorites(bool on) => StateChanged.InvokeAsync(State with { FavoritesOnly = on });
 
     /// <summary>
     /// The chosen list, or none. An id this browser does not hold cannot arrive here -- the options ARE
@@ -276,14 +276,14 @@
         StateChanged.InvokeAsync(State with { Sort = QueryState.ReadSort(e.Value as string) });
 
     /// <summary>
-    /// Puts focus on the first control in the panel: the search box where there is one, and the Favourites
+    /// Puts focus on the first control in the panel: the search box where there is one, and the Favorites
     /// only checkbox on a wall that offers no search.
     /// </summary>
     /// <remarks>
     /// <b>For the page, after "Clear all filters"</b>: that button is removed by the very action it
     /// performs, and focus on a removed element falls to the body, from where the next Tab restarts above
     /// the skip link. The target has to be a control that is ALWAYS there, which is why it depends on
-    /// <see cref="CatalogueFacets"/> -- a page with no search box would otherwise focus a default
+    /// <see cref="CatalogFacets"/> -- a page with no search box would otherwise focus a default
     /// <c>ElementReference</c>, and that throws rather than failing quietly.
     /// <para>
     /// Swallows the ways interop can fail, as the page's own focus moves do: an escape from here would reveal the
@@ -294,7 +294,7 @@
     {
         try
         {
-            await (CatalogueFacets ? search : favourites).FocusAsync();
+            await (CatalogFacets ? search : favorites).FocusAsync();
         }
         catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException)
         {

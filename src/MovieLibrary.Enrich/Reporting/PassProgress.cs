@@ -22,7 +22,7 @@ public sealed record PassProgress
 /// <remarks>
 /// A first full run is roughly 9,500 requests over 40 to 70 minutes, and it used to print nothing for that whole
 /// stretch: a healthy run and one stalled in a 60-second <c>Retry-After</c> loop looked identical from outside, and
-/// cancelling mid-enrich is precisely how a spent budget is wasted. One line every <paramref name="every"/> titles
+/// canceling mid-enrich is precisely how a spent budget is wasted. One line every <paramref name="every"/> titles
 /// and one at the end of the pass, each carrying the requests used so far, which is the number that says whether
 /// anything is still moving. It reports through the run's own <c>Say</c>, so the token cannot reach it, and it never
 /// touches the job summary.

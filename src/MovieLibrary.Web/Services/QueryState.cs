@@ -53,12 +53,12 @@ public sealed class QueryState(NavigationManager nav)
     public const string SizeKey = "size";
 
     /// <summary>The owner's own facets. Both walls use these two names, because both walls offer them.</summary>
-    public const string FavouriteKey = "fav";
+    public const string FavoriteKey = "fav";
 
     public const string ListKey = "list";
 
     /// <summary>
-    /// The spelling of the favourites facet in a <c>fav</c> parameter.
+    /// The spelling of the favorites facet in a <c>fav</c> parameter.
     /// </summary>
     /// <remarks>
     /// A WORD and not a 1, matching <see cref="UnknownYear"/>: these addresses are meant to be sent to
@@ -66,7 +66,7 @@ public sealed class QueryState(NavigationManager nav)
     /// guessed at. Anything else in the parameter means no filter, which is the rule every value here
     /// follows.
     /// </remarks>
-    internal const string FavouritesOnly = "only";
+    internal const string FavoritesOnly = "only";
 
     /// <summary>The spelling of the "Year unknown" bucket in a <c>decade</c> parameter.</summary>
     internal const string UnknownYear = "unknown";
@@ -103,7 +103,7 @@ public sealed class QueryState(NavigationManager nav)
             Decades: [.. decades.Distinct().Order()],
             YearUnknown: unknown,
             Sort: ReadSort(sort),
-            FavouritesOnly: string.Equals(fav, FavouritesOnly, StringComparison.OrdinalIgnoreCase),
+            FavoritesOnly: string.Equals(fav, FavoritesOnly, StringComparison.OrdinalIgnoreCase),
 
             // The id is taken as it is written, with no validation here: this class cannot know which
             // lists a browser holds, and FilterState.Within is where an id nothing names is dropped. Blank
@@ -190,7 +190,7 @@ public sealed class QueryState(NavigationManager nav)
             [DecadeKey] = state.Decades.Select(d => d.ToString(CultureInfo.InvariantCulture))
                                .Concat(state.YearUnknown ? [UnknownYear] : []).ToArray(),
             [SortKey] = state.Sort == SortOrder.Title ? null : SortToken(state.Sort),
-            [FavouriteKey] = state.FavouritesOnly ? FavouritesOnly : null,
+            [FavoriteKey] = state.FavoritesOnly ? FavoritesOnly : null,
             [ListKey] = state.ListId,
             [PageKey] = page > 1 ? page : null,
             [SizeKey] = size == Paging.DefaultSize ? null : size,

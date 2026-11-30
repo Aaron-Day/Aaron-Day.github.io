@@ -124,7 +124,7 @@ internal static class Scripts
     /// error bar.
     /// </summary>
     /// <remarks>
-    /// An array and not an object, because Playwright's .NET binding deserialises a returned object only
+    /// An array and not an object, because Playwright's .NET binding deserializes a returned object only
     /// into a type it can construct with no arguments and fill by property, and it rejects a record outright
     /// with "Return type mismatch ... got Object". Four doubles in a known order cost one comment.
     /// </remarks>
@@ -555,15 +555,15 @@ internal static class Scripts
 
 
     /// <summary>
-    /// An in-prose link's non-colour cue and the two colours it sits between, in a fixed order: what it
-    /// is, text-decoration-line, the link's own colour, the surrounding prose's colour.
+    /// An in-prose link's non-color cue and the two colors it sits between, in a fixed order: what it
+    /// is, text-decoration-line, the link's own color, the surrounding prose's color.
     /// </summary>
     /// <remarks>
-    /// The two colours are read so that a failure message can say what the underline is carrying. The
+    /// The two colors are read so that a failure message can say what the underline is carrying. The
     /// measured ratio between them is 2.18:1, far below the 3:1 that technique G183 asks for
-    /// (SC 1.4.1 Use of Color, Level A, has no numeric threshold of its own) before colour alone may
+    /// (SC 1.4.1 Use of Color, Level A, has no numeric threshold of its own) before color alone may
     /// distinguish a link inside running text, and that is the whole reason the
-    /// decoration rather than the colour is the thing under test.
+    /// decoration rather than the color is the thing under test.
     /// </remarks>
     public const string InProseLink = """
         selector => {
@@ -626,8 +626,8 @@ internal static class Scripts
 
 
     /// <summary>
-    /// Every visible control that paints a border at all, with that border's width and resolved colour per
-    /// side. One string per control, so there is nothing to deserialise.
+    /// Every visible control that paints a border at all, with that border's width and resolved color per
+    /// side. One string per control, so there is nothing to deserialize.
     /// </summary>
     /// <remarks>
     /// This exists to put a floor under <see cref="DecorationBorderedControls"/>, which returns only the
@@ -655,34 +655,34 @@ internal static class Scripts
 
 
     /// <summary>
-    /// The decoration token's own colour, the colour an unresolved token would fall back to, and every
+    /// The decoration token's own color, the color an unresolved token would fall back to, and every
     /// visible control whose only boundary is drawn in that token - which app.css measures at 1.37:1 and
     /// records as failing SC 1.4.11 Non-text Contrast (Level AA).
     /// </summary>
     /// <remarks>
-    /// <b>The colour is read off the page rather than retyped here.</b> A hidden probe element is given
-    /// <c>color: var(--line)</c> and its computed colour is what the comparison uses, so a change to the
+    /// <b>The color is read off the page rather than retyped here.</b> A hidden probe element is given
+    /// <c>color: var(--line)</c> and its computed color is what the comparison uses, so a change to the
     /// token moves this check with it instead of leaving a stale hex in a test. Retyping
     /// <c>rgb(38, 43, 56)</c> would be a second copy of a measurement, which is the thing this file's
     /// header warns about.
     /// <para>
-    /// <b>And that probe is why the inherited colour comes back too: without it the whole gate FAILS OPEN
+    /// <b>And that probe is why the inherited color comes back too: without it the whole gate FAILS OPEN
     /// on a token rename, which was demonstrated rather than argued.</b> Rename <c>--line</c> to
-    /// <c>--edge</c> consistently through the stylesheets - a behaviour-preserving refactor - and
+    /// <c>--edge</c> consistently through the stylesheets - a behavior-preserving refactor - and
     /// <c>color: var(--line)</c> becomes invalid at computed-value time. <c>color</c> is an inherited
-    /// property, so the declaration is thrown away and the probe resolves to the colour it inherits from
-    /// <c>body</c>: the body TEXT colour, which no border in this project uses. Every comparison below
+    /// property, so the declaration is thrown away and the probe resolves to the color it inherits from
+    /// <c>body</c>: the body TEXT color, which no border in this project uses. Every comparison below
     /// then misses, the bad-list comes back empty, and a gate whose whole job is to catch
     /// <c>.try-again</c> dropping to the decoration token reports a clean page. A probe that resolved to
-    /// the body text colour has told the caller nothing, so the caller is given both values and asserts
+    /// the body text color has told the caller nothing, so the caller is given both values and asserts
     /// they differ.
     /// </para>
     /// <para>
-    /// The comparison is against <c>body</c>'s colour and not against the string "rgb(0, 0, 0)" or an
+    /// The comparison is against <c>body</c>'s color and not against the string "rgb(0, 0, 0)" or an
     /// empty value, because an unresolved inherited property does not read as a sentinel - it reads as
-    /// whatever was inherited, which is a perfectly ordinary colour. If the decoration token were ever
-    /// retuned to exactly the body text colour this guard would cry wolf, and it should: a border drawn
-    /// in the body text colour is a different 1.4.11 question and this scan could no longer tell the two
+    /// whatever was inherited, which is a perfectly ordinary color. If the decoration token were ever
+    /// retuned to exactly the body text color this guard would cry wolf, and it should: a border drawn
+    /// in the body text color is a different 1.4.11 question and this scan could no longer tell the two
     /// apart.
     /// </para>
     /// <para>
@@ -750,7 +750,7 @@ internal static class Scripts
     /// <summary>How many tiles the grid holds, as a number.</summary>
     /// <remarks>
     /// <see cref="TileCountIs"/> is a PREDICATE taking the expected count, for
-    /// <c>WaitForFunctionAsync</c>. Evaluating it with no argument returns false, which deserialises into
+    /// <c>WaitForFunctionAsync</c>. Evaluating it with no argument returns false, which deserializes into
     /// an int as zero - a tile count of zero that is really a misuse. This returns the count itself, for
     /// the places that have to compare two counts rather than wait for one.
     /// </remarks>

@@ -27,7 +27,7 @@
     // rather than being announced as "Page not found" on a page that exists. The names match the h1 and the nav.
     //
     // NULL IS A THIRD OUTCOME AND NOT A MISSING ENTRY. A film's page is named by the film, which is in the
-    // catalogue and not in the address, so there is no name to read off the path at all: the key says "807-110"
+    // catalog and not in the address, so there is no name to read off the path at all: the key says "807-110"
     // and the heading says "Se7en". Null therefore means "this page names itself", and the handler below writes
     // the region EMPTY rather than guessing -- a cancellation, which takes effect at once and speaks nothing,
     // and which is what keeps the previous page's name from standing over a film that is still loading.
@@ -46,7 +46,7 @@
         "lists" => "Lists",
         var p when p.StartsWith("movies/", StringComparison.Ordinal) => null,
 
-        // A SERIES NAMES ITSELF, for the same reason a film does: the series is in the catalogue and not
+        // A SERIES NAMES ITSELF, for the same reason a film does: the series is in the catalog and not
         // in the address, so the path says "charmed-original" and the heading says "Charmed (Original)".
         // Null writes the region EMPTY rather than guessing, which is what keeps the previous page's name
         // from standing over a series that is still loading.

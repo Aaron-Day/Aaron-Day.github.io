@@ -9,7 +9,7 @@ namespace MovieLibrary.Web.A11y;
 /// <remarks>
 /// <para>
 /// Five addresses over three page types: the route templates read from RouteAttribute - "/", "/movies",
-/// "/movies/{Key}" with a key the gate's own catalogue carries, and "/not-found" - plus "/zzz", which matches
+/// "/movies/{Key}" with a key the gate's own catalog carries, and "/not-found" - plus "/zzz", which matches
 /// no route and so reaches the not-found page by the router's own NotFoundPage path rather than by its route.
 /// Adding a page extends this scan; nothing here needs editing for that.
 /// </para>
@@ -43,7 +43,7 @@ public class RouteScanTests(BrowserGate gate, ITestOutputHelper output)
         Assert.Contains("/", addresses);
         Assert.Contains("/not-found", addresses);
         Assert.Contains(Site.UnmatchedUrl, addresses);
-        Assert.Contains("/movies/" + Catalogue.FirstKey, addresses);
+        Assert.Contains("/movies/" + Catalog.FirstKey, addresses);
 
         // An address Site could not fill is the hole this guard exists for: a template with an unfilled
         // parameter in it is not a URL, the page answers it with its not-found branch, and the scan stays
@@ -99,8 +99,8 @@ public class RouteScanTests(BrowserGate gate, ITestOutputHelper output)
     /// would report.
     /// <para>
     /// The series list waits on the same tile count as the films page. Both page at
-    /// <see cref="Catalogue.PageSize"/> and the gate's catalogue carries more than that of each, so a full
-    /// page is the settled state on either route; <c>CatalogueTests</c> pins both fixtures above that
+    /// <see cref="Catalog.PageSize"/> and the gate's catalog carries more than that of each, so a full
+    /// page is the settled state on either route; <c>CatalogTests</c> pins both fixtures above that
     /// number, so this cannot start waiting for tiles that will never arrive.
     /// </para>
     /// </remarks>

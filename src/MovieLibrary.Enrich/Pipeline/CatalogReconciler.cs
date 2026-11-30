@@ -9,7 +9,7 @@ namespace MovieLibrary.Enrich.Pipeline;
 /// <summary>
 /// One resolved film plus the facts about how it was resolved that <see cref="MovieRecord"/> does not carry: the sheet
 /// row it came from, its identity key, and the title TMDB gave the film it matched. The cross-row rules in
-/// <see cref="CatalogueReconciler"/> need all of these and the published record needs none of them.
+/// <see cref="CatalogReconciler"/> need all of these and the published record needs none of them.
 /// </summary>
 /// <param name="Record">The record as the row-by-row pass built it.</param>
 /// <param name="Row">The sheet row. Its title, runtime and directors head every review line.</param>
@@ -48,7 +48,7 @@ internal sealed record Reconciliation(IReadOnlyList<ResolvedFilm> Films, IReadOn
 /// film's id is rejected, which changes its key. <b>2.</b> Rows that still share a key (decided on the final ids) collapse
 /// into one. <b>3.</b> What is left is checked for one film listed twice at different runtimes, which only notes.</para>
 /// </remarks>
-internal static class CatalogueReconciler
+internal static class CatalogReconciler
 {
     /// <summary>Joins the distinct <c>Own</c> values of a collapsed group.</summary>
     internal const string OwnSeparator = " / ";
@@ -91,7 +91,7 @@ internal static class CatalogueReconciler
     /// record store entry holds the id, and the cure is a store entry for the second cut as well: then both speak for it.</para>
     /// <para><b>Confidence is ignored.</b> The rule reads titles, never <c>Mc</c>, so a row accepted at 0.80 on runtime,
     /// director and year with no title agreement would be rejected beside an agreeing sibling. All three rejections on today's
-    /// catalogue were 0.70 (runtime and director alone), so nothing accepted is lost now; a row that was, would be named in
+    /// catalog were 0.70 (runtime and director alone), so nothing accepted is lost now; a row that was, would be named in
     /// its rejection note.</para>
     /// <para>The all-agree group is deliberately silent, and so is a store-forced row whose own title disagrees. Every legitimate
     /// two-cut pair is the first, and the second is the owner's own decision: a note for either is a permanent line the owner

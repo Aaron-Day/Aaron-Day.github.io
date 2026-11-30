@@ -20,7 +20,7 @@
 /* Bootstrap's reboot removes the tap highlight, so a pressed summary needs its own :active. */
 .editor-help > summary:active { background-color: var(--line); }
 
-/* The prose inside, at the body's own colour rather than --dim: this is the answer to a question he asked,
+/* The prose inside, at the body's own color rather than --dim: this is the answer to a question he asked,
    not a caption. The measure is capped so two paragraphs read as text and not as a wall the width of a
    1440px shell; in ch so it scales with the text itself. */
 .editor-help p { max-width: 80ch; line-height: 1.5; margin: .75rem 0 0; }

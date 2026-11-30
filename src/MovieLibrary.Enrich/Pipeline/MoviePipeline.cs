@@ -60,7 +60,7 @@ public sealed record StoredMovie(
 /// <para><b>Freshness.</b> A stored payload older than <see cref="RefreshPolicy.Window"/> is refetched, whatever the
 /// index says. If it cannot be (budget spent) the stale copy is used for this run rather than a blank card.</para>
 /// <para><b>Cross-row rules.</b> Some conflicts only show once every row is resolved: two rows holding one TMDB id, two
-/// holding one key. After the loop, <see cref="CatalogueReconciler"/> rejects a row that took another film's id, collapses
+/// holding one key. After the loop, <see cref="CatalogReconciler"/> rejects a row that took another film's id, collapses
 /// rows that still share a key, and notes a probable duplicate. It is a pure post-pass: it makes no request, so it
 /// spends none of the TMDB budget. Its review lines come first in <see cref="MoviePipelineResult.ReviewQueue"/>.</para>
 /// <para><b>Failures.</b> None of these are caught here. Transport faults, a bad status and a body that is not JSON
@@ -123,7 +123,7 @@ public sealed class MoviePipeline(
             var key = IdentityKey.ForFilm(title, runtime, directors);
 
             // One pass per record the store asks for, and exactly one when it asks for nothing. The key above
-            // is the ROW's and stays the row's: an override corrects the catalogue, not the sheet, so the cache
+            // is the ROW's and stays the row's: an override corrects the catalog, not the sheet, so the cache
             // lookup and the search are unaffected by it.
             IReadOnlyList<RecordOverride?> wanted =
                 bound.Films.TryGetValue(key, out var entry) ? [.. entry.Records] : [null];
@@ -137,7 +137,7 @@ public sealed class MoviePipeline(
 
         // Rules that compare one row with another can only run once every row is resolved. A pure post-pass: it holds
         // no client and makes no request, because the TMDB budget is the owner's and spending any of it here is a defect.
-        var reconciled = CatalogueReconciler.Reconcile(resolved);
+        var reconciled = CatalogReconciler.Reconcile(resolved);
 
         // The rules' lines FIRST, then the loop's in row order. The job summary shows only the first 150 lines of the film
         // section and the real queue is longer, so lines put last would be exactly the ones it cuts. A rejected row's own

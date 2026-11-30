@@ -32,7 +32,7 @@
    layout. */
 .list-confirm, .list-problem { flex: 1 1 100%; margin: 0; max-width: 60ch; }
 
-/* NO COLOUR-ONLY CUE ON EITHER MESSAGE. A red problem sentence and a black one differ in colour alone
+/* NO COLOR-ONLY CUE ON EITHER MESSAGE. A red problem sentence and a black one differ in color alone
    (SC 1.4.1), so the weight is what carries it -- and the sentence itself says what is wrong, which is
    what SC 3.3.1 asks for in the first place. The question is bold for the same reason: it is the thing to
    read before pressing either answer. */
@@ -71,7 +71,7 @@
    ("Replace everything on this device with this file"), which no 320px viewport fits side by side. */
 .import-answers { display: flex; flex-wrap: wrap; gap: .5rem; }
 
-/* The replacing answer is the destructive one and is weighted, not coloured, for the reason the delete
-   button is: a colour alone would be the only difference between the two (SC 1.4.1), and its accessible
+/* The replacing answer is the destructive one and is weighted, not colored, for the reason the delete
+   button is: a color alone would be the only difference between the two (SC 1.4.1), and its accessible
    name already says it replaces everything. */
 .import-replace { font-weight: 600; }

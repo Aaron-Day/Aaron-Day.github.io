@@ -58,7 +58,7 @@ internal sealed class AxeScan
     /// </summary>
     /// <remarks>
     /// Running all of best-practice as print-only would silently demote every rule here, and each of them
-    /// describes something the shell is deliberately built around: one main landmark, uniquely labelled
+    /// describes something the shell is deliberately built around: one main landmark, uniquely labeled
     /// landmarks, every piece of content inside one, exactly one h1 in document order, no heading level
     /// skipped, a working skip link, no positive tabindex, no empty heading. Two of them - the single h1 and
     /// the absence of a positive tabindex - are already HARD failures in bUnit, in

@@ -61,11 +61,11 @@ public sealed record IntegerRule(string NotAWholeNumber, int Least, int Most, st
 /// the input, and the sentence are a single state, and splitting them across the component is how two of them
 /// end up disagreeing. With CSS off the three states are still distinguishable, because the sentence says which
 /// one it is in words -- never a placeholder (not a value, no contrast guarantee, gone on the first keystroke)
-/// and never <c>opacity</c> or a muted class (opacity turns axe's colour-contrast INCOMPLETE).</para>
+/// and never <c>opacity</c> or a muted class (opacity turns axe's color-contrast INCOMPLETE).</para>
 /// <para><b>The unset sentence names the resolved value and is handed in</b> (M5). "The pipeline decides" says
 /// nothing about what it decided, and directors, Apple genre and purchase information appear nowhere else on
 /// this screen, so without the value he would be editing three fields blind. The caller composes it from
-/// <see cref="MovieRecord"/>, which keeps this type free of the catalogue.</para>
+/// <see cref="MovieRecord"/>, which keeps this type free of the catalog.</para>
 /// <para><b>Errors are computed, never stored.</b> <see cref="Problem"/> is a function of the state, so it can
 /// never be stale; whether it is SHOWN is the form's decision, and m7 makes that "once the field has been left,
 /// or once Save has been pressed" rather than per keystroke.</para>
@@ -230,7 +230,7 @@ public sealed class FieldDraft
 
     /// <summary>
     /// What is wrong with this field, or null. A42's shape throughout: what is wrong and what to do, never
-    /// "Invalid", and never carried by colour or an icon.
+    /// "Invalid", and never carried by color or an icon.
     /// </summary>
     public string? Problem
     {
@@ -283,7 +283,7 @@ public sealed class FieldDraft
     /// as an error is the wrong shape (A42).</para>
     /// <para><b>"publish this record with no TMDB match" is deliberately the clause the outcome sentence uses
     /// too</b> (RecordEditor.Written, n5), so what he reads before the press and what he reads after the save
-    /// are the same words and one is recognisable as the other's confirmation. It names "Override TMDB id"
+    /// are the same words and one is recognizable as the other's confirmation. It names "Override TMDB id"
     /// verbatim rather than positionally, and carries neither band literal (M13).</para>
     /// <para><b>Found by use, not by review.</b> The owner ticked this box meaning the one above it, on his
     /// first real correction, in about ninety seconds. Everything that followed was a valid save.</para>
@@ -379,7 +379,7 @@ public sealed class ExtraRow(int id)
 /// runtime means no record can ever equal that -- hence <see cref="OverridesNothing"/> compares the built record
 /// with the runtime the SAVE supplied taken back out and the one he CHOSE left in. What the save supplies is
 /// the ROW's own minutes (<see cref="uncorrectedMinutes"/>), which after a build is no longer the same thing as
-/// what the catalogue publishes. It is <see cref="FieldDraft.AsNumber"/> that tells a typed runtime from an
+/// what the catalog publishes. It is <see cref="FieldDraft.AsNumber"/> that tells a typed runtime from an
 /// empty box: null exactly when the box is empty. Nulling the
 /// runtime unconditionally would read a runtime-only correction as no correction at all -- and the entry that
 /// already held one would be deleted, with the page calling it a success.</para>
@@ -423,9 +423,9 @@ public sealed class RecordDraft
         // about the file. See the remarks above for why it has to be written.
         //
         // AND THE PRE-FILL TICKS THE BOX ONLY FOR A RUNTIME HE CHOSE, judged against the ROW's own minutes and
-        // never against what the catalogue publishes now (n3). Every record the editor writes carries a
+        // never against what the catalog publishes now (n3). Every record the editor writes carries a
         // runtime, so a saved runtime equal to the row's own is the one the save supplied and says nothing:
-        // ticking the box for it would show an override he never made. But one build later the catalogue
+        // ticking the box for it would show an override he never made. But one build later the catalog
         // PUBLISHES his correction -- MoviePipeline writes over?.Runtime ?? sheetRuntime into Rt and Apply
         // never touches it -- so judging against movie.Rt read his own correction back as the save's own
         // value, left the box clear, and let a bare Save delete the entry. See uncorrectedMinutes.
@@ -712,7 +712,7 @@ public sealed class RecordDraft
     /// minutes, so a value equal to those says the same nothing however it got into the box -- and
     /// <see cref="For"/> refuses to tick the box for it when it comes back out of the file. The two halves
     /// judge one value and must judge it alike, and that value is <see cref="uncorrectedMinutes"/> and not
-    /// what the catalogue publishes today: a build publishes a runtime correction into <c>Rt</c>, after which
+    /// what the catalog publishes today: a build publishes a runtime correction into <c>Rt</c>, after which
     /// measuring against <c>Rt</c> deletes the very entry that holds it.
     /// </remarks>
     public bool OverridesNothing =>

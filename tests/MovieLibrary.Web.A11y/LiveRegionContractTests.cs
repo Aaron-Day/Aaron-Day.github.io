@@ -147,7 +147,7 @@ public class LiveRegionContractTests(BrowserGate gate, ITestOutputHelper output)
     public async Task TheAssertiveRegionDeliversTheSecondFailureOnTheRealClock()
     {
         await using var session = await gate.OpenAsync();
-        await session.FailTheCatalogueAsync();
+        await session.FailTheCatalogAsync();
         await session.GotoAsync("/");
 
         await session.StateSentenceAsync(PageSession.CouldNotLoad);
@@ -163,7 +163,7 @@ public class LiveRegionContractTests(BrowserGate gate, ITestOutputHelper output)
 
         await tryAgain.ClickAsync();
 
-        // THE SUBJECT. A second catalogue call has to have happened for there to be a second failure; a
+        // THE SUBJECT. A second catalog call has to have happened for there to be a second failure; a
         // click that did nothing would leave the region empty for an entirely different reason, and the
         // wait below would time out saying the announcer is broken.
         // The wait is wrapped because a live region that never fills otherwise reports itself as a bare
@@ -178,7 +178,7 @@ public class LiveRegionContractTests(BrowserGate gate, ITestOutputHelper output)
             Assert.Fail(
                 "#alert-region never received the retry's failure sentence. It holds \""
                 + await session.Page.Locator("#alert-region").InnerTextAsync()
-                + $"\" and the catalogue was called {session.CatalogueCalls} time(s). SC 4.1.3 Status "
+                + $"\" and the catalog was called {session.CatalogCalls} time(s). SC 4.1.3 Status "
                 + "Messages (Level AA): on the SECOND consecutive failure there is no focus move to make "
                 + "- the Try again button is deliberately not a FocusKeeper - so this region is the only "
                 + "thing that tells a screen reader user the retry failed. Movies.razor's Failed arm "
@@ -187,12 +187,12 @@ public class LiveRegionContractTests(BrowserGate gate, ITestOutputHelper output)
                 + "missing StateHasChanged leaves the region empty exactly like this.");
         }
 
-        Assert.True(session.CatalogueCalls >= 2,
-            $"The catalogue was called {session.CatalogueCalls} time(s), so the sentence in #alert-region "
+        Assert.True(session.CatalogCalls >= 2,
+            $"The catalog was called {session.CatalogCalls} time(s), so the sentence in #alert-region "
             + "is not the second failure's. Clicking Try again has to produce a second request for this "
             + "test to be about SC 4.1.3 Status Messages at all.");
 
-        output.WriteLine($"=== #alert-region delivered after {session.CatalogueCalls} catalogue calls: "
+        output.WriteLine($"=== #alert-region delivered after {session.CatalogCalls} catalog calls: "
                          + "\"" + await session.Page.Locator("#alert-region").InnerTextAsync() + "\" ===");
     }
 }

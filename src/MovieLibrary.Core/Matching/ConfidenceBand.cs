@@ -73,7 +73,7 @@ public static class ConfidenceBand
     /// <remarks>
     /// <para>
     /// <b><see cref="Confidence.Confident"/> returns null, and that is deliberate.</b> The normal case carries no
-    /// badge, because the absence of an exceptional marker is not information conveyed by colour, and a badge on
+    /// badge, because the absence of an exceptional marker is not information conveyed by color, and a badge on
     /// 1,265 of 1,456 records is noise that trains the eye to ignore the 191 that matter.
     /// </para>
     /// <para>

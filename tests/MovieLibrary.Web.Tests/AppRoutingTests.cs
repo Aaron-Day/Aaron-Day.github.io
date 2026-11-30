@@ -25,8 +25,8 @@ public class AppRoutingTests : BunitContext
 
     // HAND-WRITTEN AND NOT REFLECTIVE, which is the one thing to resist changing here. The route set is
     // discovered in MarkupContractTests, and discovering it twice would mean a page added to the app
-    // silently joined this theory with no one choosing an address for it -- a parameterised route has no
-    // single address, and "/movies/807-110" against the stub catalogue and "/movies/1" against nothing are
+    // silently joined this theory with no one choosing an address for it -- a parameterized route has no
+    // single address, and "/movies/807-110" against the stub catalog and "/movies/1" against nothing are
     // two different renders this test wants to be explicit about. Both are here for that reason.
     [Theory]
     [InlineData("/")]

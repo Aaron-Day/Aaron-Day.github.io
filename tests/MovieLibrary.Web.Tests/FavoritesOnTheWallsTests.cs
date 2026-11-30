@@ -9,17 +9,17 @@ namespace MovieLibrary.Web.Tests;
 /// The star where it actually ships: on both walls, inside the real app, under the real layout.
 /// </summary>
 /// <remarks>
-/// <b>FavouriteButtonTests drives the control through its parameters; this file is about the wiring</b> --
+/// <b>FavoriteButtonTests drives the control through its parameters; this file is about the wiring</b> --
 /// that both walls reach it at all, that each tile's star is the star for THAT title, and that a browser
 /// refusing to save reaches a sentence on screen and the one region in the app that speaks. The two walls
 /// are asserted side by side on purpose: a control that differed between them would be SC 3.2.4 Consistent
 /// Identification failing in the one place a reader would certainly meet it.
 /// </remarks>
-public class FavouritesOnTheWallsTests : BunitContext
+public class FavoritesOnTheWallsTests : BunitContext
 {
-    public FavouritesOnTheWallsTests() => JSInterop.Mode = JSRuntimeMode.Loose;
+    public FavoritesOnTheWallsTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
-    /// <summary>A published catalogue of three films, in the real wire shape.</summary>
+    /// <summary>A published catalog of three films, in the real wire shape.</summary>
     private const string ThreeFilms =
         "[{\"i\":807,\"k\":\"807-110\",\"t\":\"Se7en\",\"y\":1995,\"rt\":110,\"p\":\"/a.jpg\",\"g\":[],"
         + "\"ag\":\"Thriller\",\"vote\":8.4,\"dir\":[],\"cast\":[],\"mc\":1},"
@@ -48,7 +48,7 @@ public class FavouritesOnTheWallsTests : BunitContext
 
     /// <remarks>
     /// One star per tile, and the NAMES are what make them usable: in a screen reader's controls list the
-    /// name is the only thing to choose by, so three controls named "Favourite" would be three identical
+    /// name is the only thing to choose by, so three controls named "Favorite" would be three identical
     /// rows. The yearless film is in the fixture because it is the shape that would have produced a
     /// trailing comma or a "0".
     /// </remarks>
@@ -59,7 +59,7 @@ public class FavouritesOnTheWallsTests : BunitContext
 
         Assert.Equal(cut.FindAll("ul.grid > li").Count, cut.FindAll("button.tile-fav").Count);
         Assert.Equal(
-            ["Favourite, An Unlisted Film", "Favourite, Fellowship, 2001", "Favourite, Se7en, 1995"],
+            ["Favorite, An Unlisted Film", "Favorite, Fellowship, 2001", "Favorite, Se7en, 1995"],
             cut.FindAll("button.tile-fav").Select(b => b.TextContent.Trim()));
     }
 
@@ -78,7 +78,7 @@ public class FavouritesOnTheWallsTests : BunitContext
         Assert.True(tiles > 0, "the series fixture rendered no tiles, so this rule has no subject.");
         Assert.Equal(tiles, cut.FindAll("button.tile-fav").Count);
         Assert.All(cut.FindAll("button.tile-fav"),
-            b => Assert.StartsWith("Favourite, ", b.TextContent.Trim(), StringComparison.Ordinal));
+            b => Assert.StartsWith("Favorite, ", b.TextContent.Trim(), StringComparison.Ordinal));
     }
 
     /// <remarks>
@@ -93,7 +93,7 @@ public class FavouritesOnTheWallsTests : BunitContext
 
         await cut.FindAll("button.tile-fav")[2].ClickAsync();   // Se7en: the wall is in title order
 
-        Assert.True(Store.IsFavourite(TitleKind.Film, "807-110"));
+        Assert.True(Store.IsFavorite(TitleKind.Film, "807-110"));
         Assert.Equal(1, Storage.Writes);
         Assert.Equal("true", cut.FindAll("button.tile-fav")[2].GetAttribute("aria-pressed"));
     }
@@ -111,8 +111,8 @@ public class FavouritesOnTheWallsTests : BunitContext
 
         await cut.FindAll("button.tile-fav")[0].ClickAsync();
 
-        Assert.True(Store.IsFavourite(TitleKind.Series, slug));
-        Assert.False(Store.IsFavourite(TitleKind.Film, slug));
+        Assert.True(Store.IsFavorite(TitleKind.Series, slug));
+        Assert.False(Store.IsFavorite(TitleKind.Film, slug));
         Assert.Equal(1, Storage.Writes);
     }
 
@@ -133,9 +133,9 @@ public class FavouritesOnTheWallsTests : BunitContext
 
         Assert.Equal("false", cut.FindAll("button.tile-fav")[2].GetAttribute("aria-pressed"));
         Assert.Contains(
-            FavouriteButton.CouldNotSave,
+            FavoriteButton.CouldNotSave,
             cut.FindAll(".catalog-state p").Select(p => p.TextContent.Trim()));
-        Assert.Equal(FavouriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
     }
 
     [Fact]
@@ -148,9 +148,9 @@ public class FavouritesOnTheWallsTests : BunitContext
         clock.Advance(Announcer.SettleDelay);
 
         Assert.Contains(
-            FavouriteButton.CouldNotSave,
+            FavoriteButton.CouldNotSave,
             cut.FindAll(".tv-state p").Select(p => p.TextContent.Trim()));
-        Assert.Equal(FavouriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
     }
 
     /// <remarks>
@@ -169,8 +169,8 @@ public class FavouritesOnTheWallsTests : BunitContext
 
         clock.Advance(Announcer.SettleDelay);
 
-        Assert.Equal(FavouriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
-        Assert.Single(cut.FindAll(".catalog-state p"), p => p.TextContent.Trim() == FavouriteButton.CouldNotSave);
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Single(cut.FindAll(".catalog-state p"), p => p.TextContent.Trim() == FavoriteButton.CouldNotSave);
     }
 
     /// <remarks>

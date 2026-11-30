@@ -7,7 +7,7 @@ namespace MovieLibrary.Web.Tests;
 
 /// <summary>
 /// What each facet does to a list, with no component and no renderer in the way. The page tests prove the
-/// wiring; these prove the filtering, and they prove it over a catalogue where every facet can tell films apart,
+/// wiring; these prove the filtering, and they prove it over a catalog where every facet can tell films apart,
 /// because a filter exercised on records that all share one genre, one band and one decade filters nothing and
 /// passes anyway.
 /// </summary>
@@ -46,7 +46,7 @@ public class CatalogFilterTests
 
     /// <summary>
     /// A store with nothing in it: no star, no score, no list. What every contract in this file that is
-    /// about the CATALOGUE's facets is measured against, so the owner's own two cannot quietly take part
+    /// about the CATALOG's facets is measured against, so the owner's own two cannot quietly take part
     /// in a sort or a filter they are not the subject of. The ones that ARE about them seed their own.
     /// </summary>
     private static PreferenceStore NoMarks => new(new FakePreferenceStorage());
@@ -395,7 +395,7 @@ public class CatalogFilterTests
     [InlineData(1990, "1990s")]
     [InlineData(2000, "2000s")]
     [InlineData(1920, "1920s")]
-    public void ADecadeIsLabelledByItsFirstYear(int decade, string label)
+    public void ADecadeIsLabeledByItsFirstYear(int decade, string label)
     {
         Assert.Equal(label, CatalogFilter.DecadeLabel(decade));
     }
@@ -492,10 +492,10 @@ public class CatalogFilterTests
     }
 
     [Fact]
-    public async Task FavouritesOnlyShowsTheStarredFilmsAndNothingElse() =>
+    public async Task FavoritesOnlyShowsTheStarredFilmsAndNothingElse() =>
         Assert.Equal(
             new[] { "Alpha", "Gamma" },
-            await MarkedTitlesAsync(FilterState.Default with { FavouritesOnly = true }));
+            await MarkedTitlesAsync(FilterState.Default with { FavoritesOnly = true }));
 
     [Fact]
     public async Task AListShowsWhatIsInThatList() =>
@@ -506,24 +506,24 @@ public class CatalogFilterTests
     /// <remarks>
     /// AND across the two, like every other pair of facets: Alpha is starred and not in the list, Theta is
     /// in the list and not starred, and only Gamma is both. An OR here would have shown all three, and
-    /// "Favourites only" would have stopped narrowing anything the moment a list was chosen.
+    /// "Favorites only" would have stopped narrowing anything the moment a list was chosen.
     /// </remarks>
     [Fact]
     public async Task AStarAndAListTogetherShowOnlyWhatIsBoth() =>
         Assert.Equal(
             new[] { "Gamma" },
-            await MarkedTitlesAsync(FilterState.Default with { FavouritesOnly = true, ListId = Rewatch }));
+            await MarkedTitlesAsync(FilterState.Default with { FavoritesOnly = true, ListId = Rewatch }));
 
     /// <remarks>
-    /// The catalogue's facets still apply on top: Gamma is genre 18 and Alpha is 18 and 28, so a starred
-    /// wall filtered to genre 28 is Alpha alone. A favourite that ignored the rest of the panel would be a
+    /// The catalog's facets still apply on top: Gamma is genre 18 and Alpha is 18 and 28, so a starred
+    /// wall filtered to genre 28 is Alpha alone. A favorite that ignored the rest of the panel would be a
     /// facet that quietly won.
     /// </remarks>
     [Fact]
-    public async Task FavouritesOnlyNarrowsWhatTheCatalogueFacetsLeftRatherThanReplacingIt() =>
+    public async Task FavoritesOnlyNarrowsWhatTheCatalogFacetsLeftRatherThanReplacingIt() =>
         Assert.Equal(
             new[] { "Alpha" },
-            await MarkedTitlesAsync(FilterState.Default.WithGenre(28, true) with { FavouritesOnly = true }));
+            await MarkedTitlesAsync(FilterState.Default.WithGenre(28, true) with { FavoritesOnly = true }));
 
     [Fact]
     public async Task AListNobodyHasPutAnythingInLeavesNothingRatherThanEverything()
@@ -539,7 +539,7 @@ public class CatalogFilterTests
     /// </remarks>
     [Fact]
     public async Task AStarOnASeriesDoesNotStarTheFilmThatSharesItsKey() =>
-        Assert.DoesNotContain("Zeta", await MarkedTitlesAsync(FilterState.Default with { FavouritesOnly = true }));
+        Assert.DoesNotContain("Zeta", await MarkedTitlesAsync(FilterState.Default with { FavoritesOnly = true }));
 
     // ================================================================ his own score, as an order
 
@@ -571,12 +571,12 @@ public class CatalogFilterTests
 
     /// <remarks>
     /// TMDB's own <c>Vote</c> is not his score and may not stand in for it: every film in
-    /// <see cref="Library"/> carries <c>Vote: 0</c>, so an order that read the catalogue's number instead
+    /// <see cref="Library"/> carries <c>Vote: 0</c>, so an order that read the catalog's number instead
     /// would have been title order and would have passed the two contracts above. This one cannot --
     /// Alpha's 10 is in his document and nowhere in the record.
     /// </remarks>
     [Fact]
-    public async Task TheRatingOrderReadsHisScoreAndNotTheCataloguesVote()
+    public async Task TheRatingOrderReadsHisScoreAndNotTheCatalogsVote()
     {
         var shown = await MarkedTitlesAsync(FilterState.Default with { Sort = SortOrder.Rating });
 
@@ -630,7 +630,7 @@ public class CatalogFilterTests
              "series":{"a-bare-series":{"i":881,"fav":true},"the-bureau":{"i":2309,"fav":true}}}
             """);
 
-        var shown = CatalogFilter.ApplyToShows(Series, FilterState.Default with { FavouritesOnly = true }, marks);
+        var shown = CatalogFilter.ApplyToShows(Series, FilterState.Default with { FavoritesOnly = true }, marks);
 
         Assert.Equal(new[] { "The Bureau", "A Bare Series" }, shown.Select(s => s.T));
     }
@@ -639,7 +639,7 @@ public class CatalogFilterTests
     public async Task TheSeriesWallFiltersByTheStarUnderTheSlug() =>
         Assert.Equal(
             new[] { "The Bureau" },
-            await SeriesTitlesAsync(FilterState.Default with { FavouritesOnly = true }));
+            await SeriesTitlesAsync(FilterState.Default with { FavoritesOnly = true }));
 
     [Fact]
     public async Task TheSeriesWallFiltersByTheList() =>
@@ -648,13 +648,13 @@ public class CatalogFilterTests
             await SeriesTitlesAsync(FilterState.Default with { ListId = Rewatch }));
 
     /// <remarks>
-    /// <b>None of the catalogue's facets reach this wall, and a sort does not either.</b> A state carrying
+    /// <b>None of the catalog's facets reach this wall, and a sort does not either.</b> A state carrying
     /// a query, a band, a genre, a decade and the rating order -- which is what an address copied from the
     /// films wall would be -- leaves the series list exactly as it was. The series wall's own ruling, and
     /// the shape that would break silently if <c>ApplyToShows</c> ever grew a call to <c>Order</c>.
     /// </remarks>
     [Fact]
-    public async Task NoCatalogueFacetAndNoSortTouchesTheSeriesWall()
+    public async Task NoCatalogFacetAndNoSortTouchesTheSeriesWall()
     {
         var everything = FilterState.Default.WithGenre(18, true).WithDecade(2000, true)
             with { Query = "Bureau", Band = Confidence.Uncertain, YearUnknown = true, Sort = SortOrder.Rating };
@@ -672,12 +672,12 @@ public class CatalogFilterTests
     [Fact]
     public void WithinDropsAListThisBrowserDoesNotHold()
     {
-        var asked = FilterState.Default with { ListId = "L9", FavouritesOnly = true };
+        var asked = FilterState.Default with { ListId = "L9", FavoritesOnly = true };
 
         var shown = asked.Within([], [], yearUnknownExists: false, lists: ["L1", "L2"]);
 
         Assert.Null(shown.ListId);
-        Assert.True(shown.FavouritesOnly);   // the star is this browser's own and is never dropped
+        Assert.True(shown.FavoritesOnly);   // the star is this browser's own and is never dropped
     }
 
     [Fact]
@@ -696,7 +696,7 @@ public class CatalogFilterTests
     [Fact]
     public void EitherOfTheOwnersOwnFacetsIsAFilterAndHisOrderIsNot()
     {
-        Assert.True((FilterState.Default with { FavouritesOnly = true }).IsFiltering);
+        Assert.True((FilterState.Default with { FavoritesOnly = true }).IsFiltering);
         Assert.True((FilterState.Default with { ListId = "L1" }).IsFiltering);
         Assert.False((FilterState.Default with { Sort = SortOrder.Rating }).IsFiltering);
     }

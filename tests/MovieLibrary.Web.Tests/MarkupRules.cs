@@ -148,7 +148,7 @@ internal static class MarkupRules
             "number" => "spinbutton",
             "search" => "searchbox",
             "text" or "email" or "tel" or "url" or "password" => "textbox",
-            // date, time, colour and file have no stable ARIA role mapping, so they claim none.
+            // date, time, color and file have no stable ARIA role mapping, so they claim none.
             _ => null,
         };
 
@@ -201,7 +201,7 @@ internal static class MarkupRules
 
     /// <summary>
     /// An element's accessible name, by the part of the accname algorithm this app can reach:
-    /// aria-labelledby, then aria-label, then the native name, then title. aria-hidden subtrees are
+    /// aria-labeledby, then aria-label, then the native name, then title. aria-hidden subtrees are
     /// excluded throughout; .visually-hidden text is NOT, because it is in the accessibility tree.
     /// Not a conforming accname implementation -- it has no CSS, so it cannot see generated content or a
     /// display:none set by a stylesheet rather than inline. Task 4b computes the real one from the browser.
@@ -210,9 +210,9 @@ internal static class MarkupRules
     {
         var root = SelfAndAncestors(e).Last();
 
-        if (e.GetAttribute("aria-labelledby") is { } labelledBy && !string.IsNullOrWhiteSpace(labelledBy))
+        if (e.GetAttribute("aria-labeledby") is { } labeledBy && !string.IsNullOrWhiteSpace(labeledBy))
         {
-            var referenced = Ids(labelledBy)
+            var referenced = Ids(labeledBy)
                 .Select(id => ById(root, id))
                 .Where(target => target is not null)
                 .Select(target => TextOf(target!, visibleOnly: false));
@@ -245,10 +245,10 @@ internal static class MarkupRules
 
                 if (type == "image") return Flatten(e.GetAttribute("alt") ?? "");
 
-                var labelled = LabelTextFor(e, root);
+                var labeled = LabelTextFor(e, root);
                 // placeholder is a legitimate last resort in the HTML accessible name computation, and axe
                 // accepts it. Accepting it here too keeps this half from disagreeing with Task 4b's half.
-                return labelled.Length > 0 ? labelled : Flatten(e.GetAttribute("placeholder") ?? "");
+                return labeled.Length > 0 ? labeled : Flatten(e.GetAttribute("placeholder") ?? "");
 
             case "select":
             case "textarea":
@@ -513,7 +513,7 @@ internal static class MarkupRules
     /// criterion entirely, because there is nothing a speech user could be reading off the screen.
     /// <para>
     /// Narrower than the criterion, and knowingly so: "author label" here means aria-label or
-    /// aria-labelledby only. A control named by title, or by a &lt;label&gt; whose text differs from the
+    /// aria-labeledby only. A control named by title, or by a &lt;label&gt; whose text differs from the
     /// caption beside it, is a 2.5.3 subject and is not collected -- so the rule under-reports rather than
     /// crying wolf. Task 8's filter controls are the first that will have labels at all, and label[for] is
     /// the case to widen this to then.
@@ -526,7 +526,7 @@ internal static class MarkupRules
 
     private static bool HasAuthorLabel(IElement e) =>
         !string.IsNullOrWhiteSpace(e.GetAttribute("aria-label"))
-        || !string.IsNullOrWhiteSpace(e.GetAttribute("aria-labelledby"));
+        || !string.IsNullOrWhiteSpace(e.GetAttribute("aria-labeledby"));
 
     /// <summary>
     /// SC 2.5.3 Label in Name, Level A -- Level A, not AA. Someone driving the page by voice says the words
@@ -574,7 +574,7 @@ internal static class MarkupRules
 
     private static readonly string[] IdReferenceAttributes =
     {
-        "aria-labelledby", "aria-describedby", "aria-owns", "aria-controls", "for",
+        "aria-labeledby", "aria-describedby", "aria-owns", "aria-controls", "for",
     };
 
     /// <summary>
@@ -619,7 +619,7 @@ internal static class MarkupRules
     /// <summary>
     /// Not a criterion of its own: a dangling reference breaks whichever criterion the attribute was
     /// serving -- 1.3.1 for a label or a description, 4.1.2 for a name -- and it breaks it silently,
-    /// because an unresolved IDREF is an error nowhere. The plan named only aria-controls; aria-labelledby,
+    /// because an unresolved IDREF is an error nowhere. The plan named only aria-controls; aria-labeledby,
     /// aria-describedby, aria-owns and for are the ones that cost a control its name or its description.
     /// <para>
     /// One exception, named and shared: <see cref="IsExemptCollapsedControls"/>. The subjects come from

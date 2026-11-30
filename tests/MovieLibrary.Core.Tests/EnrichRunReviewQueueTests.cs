@@ -35,7 +35,7 @@ public class EnrichRunReviewQueueTests
         return h;
     }
 
-    /// <summary>The bullet lines under one labelled section of the "Needs review" list, from either emitted form.</summary>
+    /// <summary>The bullet lines under one labeled section of the "Needs review" list, from either emitted form.</summary>
     private static string[] Section(string text, string label)
     {
         var lines = text.ReplaceLineEndings().Split(Environment.NewLine);

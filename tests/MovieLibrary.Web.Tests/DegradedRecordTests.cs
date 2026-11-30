@@ -29,7 +29,7 @@ namespace MovieLibrary.Web.Tests;
 /// <para>
 /// It also asserts no record COUNTS. "The 17 unmatched films", the 20 of Task 1b and the 1,265-of-1,456
 /// in <c>ConfidenceBand</c>'s own remarks describe different sets at different moments, and every one of
-/// them moves with the Sheet and the TMDB cache. What is pinned here is the behaviour: every record
+/// them moves with the Sheet and the TMDB cache. What is pinned here is the behavior: every record
 /// renders, each degraded band gets its own words, and the confident band gets nothing.
 /// </para>
 /// </summary>
@@ -68,7 +68,7 @@ public class DegradedRecordTests : BunitContext
     /// <summary>
     /// What a real unmatched row looks like: TMDB id 0, and Sheet data alone. No poster, no year, no
     /// overview, no tagline, no cast, no genre ids -- and <c>Mc</c> 0 even where its best candidate scored
-    /// something, which is the pipeline's behaviour and the reason the id has to be checked before the
+    /// something, which is the pipeline's behavior and the reason the id has to be checked before the
     /// score. A fixture that gave this record a synthetic year and a four-person cast would render a tile
     /// indistinguishable from a healthy one and every branch below would pass over nothing; Task 6 wrote
     /// that hazard down in <c>PosterTile.razor</c> before this task started.
@@ -181,7 +181,7 @@ public class DegradedRecordTests : BunitContext
     /// <remarks>
     /// <c>ConfidenceBand.BadgeFor</c> returns null for <see cref="Confidence.Confident"/>, which is what
     /// makes this the right assertion rather than "a third badge variant": the absence of an exceptional
-    /// marker is not information conveyed by colour, and a badge on the ordinary 1,265 records would train
+    /// marker is not information conveyed by color, and a badge on the ordinary 1,265 records would train
     /// the eye to ignore the ones that matter.
     /// </remarks>
     [Fact]
@@ -280,7 +280,7 @@ public class DegradedRecordTests : BunitContext
             // No label either: the badge's words are on screen, and an aria-label would let the visible
             // text and the announced text diverge. No title attribute, which is the same defect with a
             // tooltip on it.
-            Assert.Empty(tile.QuerySelectorAll("[aria-label], [aria-labelledby], [title]"));
+            Assert.Empty(tile.QuerySelectorAll("[aria-label], [aria-labeledby], [title]"));
         }
     }
 
@@ -434,7 +434,7 @@ public class DegradedRecordTests : BunitContext
     /// <remarks>
     /// BOTH DIRECTIONS, because each one fails silently on its own. A band renamed in Core leaves a styled
     /// class nothing renders; a rule renamed here leaves a rendered class nothing styles. Either way the
-    /// badge still appears, in the base rule's colours, and looks like a design choice. The expected pair
+    /// badge still appears, in the base rule's colors, and looks like a design choice. The expected pair
     /// is written out rather than derived from the enum, because the thing being pinned is the convention
     /// that the class is the band's own name in lower case -- derive it from the enum and the assertion
     /// restates its own input.
@@ -462,7 +462,7 @@ public class DegradedRecordTests : BunitContext
 
     /// <remarks>
     /// A BORDER PLUS TEXT, NEVER A TINT ALONE. Under Windows High Contrast a background tint flattens to
-    /// Canvas and takes the cue with it, while a border is re-coloured to CanvasText and survives, so the
+    /// Canvas and takes the cue with it, while a border is re-colored to CanvasText and survives, so the
     /// base rule's border is what keeps the badge a badge at all in that mode. The token is
     /// <c>--line-strong</c> rather than <c>--line</c>: 3.89:1 against <c>--bg</c> instead of the 1.37:1
     /// app.css records as FAILING SC 1.4.11 Non-text Contrast (Level AA), so a badge that somehow lost its
@@ -483,15 +483,15 @@ public class DegradedRecordTests : BunitContext
     }
 
     /// <remarks>
-    /// THE TWO VARIANTS DIFFER BY COLOUR AND BY NOTHING ELSE, and that is what makes the forced-colors
+    /// THE TWO VARIANTS DIFFER BY COLOR AND BY NOTHING ELSE, and that is what makes the forced-colors
     /// rule below correct rather than a loss. Forced colors replaces the palette, so both badges become
-    /// CanvasText on Canvas and the colour distinction is gone; what is left telling the bands apart is
+    /// CanvasText on Canvas and the color distinction is gone; what is left telling the bands apart is
     /// the TEXT -- "Not matched" against "Needs review" -- which satisfies SC 1.4.1 Use of Color, Level A,
     /// because 1.4.1 is about visual means and words are not one.
     /// <para>
     /// This assertion is the half that could rot. If a later change gave one variant a different border
     /// width, an icon, a background image or a <c>::before</c>, the claim above would quietly stop being
-    /// "colour alone" -- and under forced colors that difference would survive while the colour did not,
+    /// "color alone" -- and under forced colors that difference would survive while the color did not,
     /// which is a cue the test for the text would never notice was missing.
     /// </para>
     /// <para>
@@ -509,14 +509,14 @@ public class DegradedRecordTests : BunitContext
     [Theory]
     [InlineData("badge-unmatched")]
     [InlineData("badge-uncertain")]
-    public void AVariantSetsColourAndNothingElse(string variant)
+    public void AVariantSetsColorAndNothingElse(string variant)
     {
         var rules = RulesMentioning(Css(), variant);
 
         Assert.True(rules.Count > 0,
             "PosterTile.razor.css has no rule mentioning `." + variant + "`. A badge class the component "
             + "renders with no rule behind it still draws -- the shared `.badge` rule paints it -- in the "
-            + "wrong colour, with nothing on screen to say so.");
+            + "wrong color, with nothing on screen to say so.");
 
         // ONE RULE PER SELECTOR. A second rule with the same selector wins over the first, so a reader who
         // stopped at the first would not see it at all, and that is exactly how a background tint got past
@@ -528,7 +528,7 @@ public class DegradedRecordTests : BunitContext
             "PosterTile.razor.css declares "
             + string.Join(" and ", repeated.Select(g => "`" + g.Key + "` " + g.Count() + " times"))
             + ". The later rule wins, and the SC 1.4.1 Use of Color argument in this file rests on the two "
-            + "variants differing by colour alone.");
+            + "variants differing by color alone.");
 
         Assert.All(rules, rule =>
         {
@@ -580,20 +580,20 @@ public class DegradedRecordTests : BunitContext
 
     /// <remarks>
     /// The <c>@media</c> block states explicitly what forced-colors mode already does to those three
-    /// properties. It is asserted because that behaviour is the whole reason the badge is a bordered box
+    /// properties. It is asserted because that behavior is the whole reason the badge is a bordered box
     /// rather than a tinted one: a declaration a reader can see cannot be stranded by a later
     /// <c>forced-color-adjust: none</c> or by a variant that paints a background image instead of a
-    /// colour.
+    /// color.
     /// </remarks>
     [Fact]
-    public void ForcedColorsRecoloursTheBadgeToTheSystemPaletteRatherThanLeavingItToTheTokens()
+    public void ForcedColorsRecolorsTheBadgeToTheSystemPaletteRatherThanLeavingItToTheTokens()
     {
         var block = Regex.Match(Css(),
             @"@media\s*\(\s*forced-colors\s*:\s*active\s*\)\s*\{\s*\.badge\s*\{(?<body>[^}]*)\}");
 
         Assert.True(block.Success,
             "PosterTile.razor.css has no `@media (forced-colors: active)` rule for `.badge`. The badge's "
-            + "colours come from --accent and --accent2, which forced colors replaces, so without this "
+            + "colors come from --accent and --accent2, which forced colors replaces, so without this "
             + "block the file says nothing about what the badge looks like in the mode it was designed for.");
 
         var body = block.Groups["body"].Value;
@@ -628,7 +628,7 @@ public class DegradedRecordTests : BunitContext
 
     /// <remarks>
     /// RULE T1 AT THE LEVEL THAT SHIPS. Everything above renders a component from this file's own records;
-    /// this one renders the real app at /movies through the shared stub catalogue, so it is what fails if
+    /// this one renders the real app at /movies through the shared stub catalog, so it is what fails if
     /// <c>AnnouncerTestExtensions</c>'s fixture ever loses a band again. It held a confident film and an
     /// unmatched one and no uncertain one at all until this task, which meant the "Needs review" branch had
     /// no failable subject anywhere in the app's own markup -- the same vacuity the poster asymmetry in

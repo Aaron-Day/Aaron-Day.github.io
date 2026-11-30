@@ -5,7 +5,7 @@ using MovieLibrary.Core.Models;
 namespace MovieLibrary.Web.A11y.Harness;
 
 /// <summary>
-/// The catalogue the browser gate scans: synthetic, deterministic, and written into the served site's
+/// The catalog the browser gate scans: synthetic, deterministic, and written into the served site's
 /// <c>data/movies.json</c> before the first page load.
 /// </summary>
 /// <remarks>
@@ -18,9 +18,9 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// Task 6's own browser pass made the same call. <b>Do not "improve" this fixture by adding real poster
 /// paths.</b> If a future reader wants a real <c>&lt;img&gt;</c> in front of axe, see
 /// <see cref="OnePosterAmong"/>, which gives it one - and <c>BrowserGate</c> answers the request from
-/// inside the test process, on every context it opens, so the count stays at zero whatever catalogue the
+/// inside the test process, on every context it opens, so the count stays at zero whatever catalog the
 /// page finds. That belt is there because this brace is not enough on its own: on the
-/// <c>A11Y_BASE_URL</c> path <see cref="WriteInto"/> never runs at all, and the catalogue under test is
+/// <c>A11Y_BASE_URL</c> path <see cref="WriteInto"/> never runs at all, and the catalog under test is
 /// then whatever the published site is serving.
 /// </para>
 /// <para>
@@ -51,8 +51,8 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// twenty-two stops before any genre, and a full page of tiles adds
 /// <see cref="TabWalk.StopsFromAFullPageOfTiles"/> = 120
 /// links on top of all of it. Nine genres is ninety-one, inside the bound with room to spare, where the real panel
-/// has about forty. The bound is sized for the real library and not for this catalogue (see
-/// <see cref="TabWalk"/>), and <c>CatalogueTests</c> pins both that and this catalogue's fit.
+/// has about forty. The bound is sized for the real library and not for this catalog (see
+/// <see cref="TabWalk"/>), and <c>CatalogTests</c> pins both that and this catalog's fit.
 /// </para>
 /// <para>
 /// <b>What is still flat, and said so.</b> Every record is matched with <c>mc: 0.95</c>, so the confidence radios
@@ -61,11 +61,11 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// and not something to do without running them.
 /// </para>
 /// <para>
-/// Serialised through <c>MovieRecord</c> itself, so a change to the RECORD's shape - a renamed or retyped
+/// Serialized through <c>MovieRecord</c> itself, so a change to the RECORD's shape - a renamed or retyped
 /// member - breaks this harness too instead of leaving it scanning a document the app can no longer read.
 /// </para>
 /// <para>
-/// <b>The serialiser options are a hand copy, and that is a real gap rather than a covered one.</b>
+/// <b>The serializer options are a hand copy, and that is a real gap rather than a covered one.</b>
 /// camelCase with nulls omitted is what <c>MovieLibrary.Enrich.Emit.CatalogWriter</c> writes, but its own
 /// <c>JsonSerializerOptions</c> is private to a project this one does not reference and should not: a
 /// browser gate has no business pulling in the TMDB and Google Sheet client to borrow a naming policy. So
@@ -74,7 +74,7 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// shape is covered here; the naming policy is not.
 /// </para>
 /// </remarks>
-internal static class Catalogue
+internal static class Catalog
 {
     /// <summary>The measured size of the live library. See the remarks.</summary>
     public const int Records = 1456;
@@ -90,7 +90,7 @@ internal static class Catalogue
     /// <para>
     /// It stays a <c>const</c> because two of those derivations are themselves constants (a default
     /// parameter value and <c>TabWalk.StopsFromAFullPageOfTiles</c>) and C# will not have either from a
-    /// property. <c>CatalogueTests.TheGatesPageSizeIsTheProductsOwnDefault</c> is what stops the copy
+    /// property. <c>CatalogTests.TheGatesPageSizeIsTheProductsOwnDefault</c> is what stops the copy
     /// drifting: a change to <c>Paging.DefaultSize</c> fails it rather than leaving this harness describing
     /// a wall the browser is not showing.
     /// </para>
@@ -102,7 +102,7 @@ internal static class Catalogue
     public static int OnTheLastPage => Records - (Pages - 1) * PageSize;
 
     /// <summary>
-    /// The key of the record a film page scan lands on. Read from the catalogue rather than typed, so a change
+    /// The key of the record a film page scan lands on. Read from the catalog rather than typed, so a change
     /// to the key format cannot leave <c>Site.Addresses</c> pointed at an address the page answers with "No
     /// film in the library has this address." -- a scan that would still be green, on a page showing nothing.
     /// It is record 0, which <see cref="Build"/> furnishes for exactly this purpose.
@@ -290,7 +290,7 @@ internal static class Catalogue
     /// both UNMATCHED and empty of episodes -- <c>n % 11 == 0</c> and the no-episode-list case at once --
     /// so the arrival scan would have landed on a heading, a byline and one sentence, and would have read
     /// as covering a page it never rendered. Rule T1: the thing that quietly empties is what has to be
-    /// asserted, and <c>CatalogueTests</c> asserts it.
+    /// asserted, and <c>CatalogTests</c> asserts it.
     /// </remarks>
     public static string FirstSlug => BuildShows(1)[0].Slug;
 
@@ -460,7 +460,7 @@ internal static class Catalogue
 
     /// <summary>
     /// Eight genre sets cycled over the records: single and double, common and rare, so that ticking any one genre
-    /// shows a different, non-empty, proper subset of the page. A catalogue where every record is <c>[28, 18]</c>
+    /// shows a different, non-empty, proper subset of the page. A catalog where every record is <c>[28, 18]</c>
     /// filters 1,456 films down to 1,456, and a facet test written against it passes over a filter that never
     /// filtered. The first id agrees with the Apple text, as the fixture generator's does.
     /// </summary>

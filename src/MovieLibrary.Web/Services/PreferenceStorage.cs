@@ -20,7 +20,7 @@ public interface IPreferenceStorage
     /// </summary>
     /// <remarks>
     /// <b>Sixty controls may not change state under the owner's eye.</b> A wall renders 60 tiles, each with
-    /// a favourite toggle carrying <c>aria-pressed</c>, so a document that arrives after the first paint
+    /// a favorite toggle carrying <c>aria-pressed</c>, so a document that arrives after the first paint
     /// flips sixty hearts and sixty announced states with no user action behind it -- which is a control
     /// reporting something that was false a frame ago (SC 4.1.2), and sixty shapes changing for a reader
     /// who did nothing. Standalone WebAssembly has <c>IJSInProcessRuntime</c>, so the read can happen in
@@ -50,7 +50,7 @@ public interface IPreferenceStorage
 /// owner was watching when it happened.
 /// </para>
 /// <para>
-/// <c>localStorage</c> and not <c>sessionStorage</c> or IndexedDB: a favourite has to survive closing the
+/// <c>localStorage</c> and not <c>sessionStorage</c> or IndexedDB: a favorite has to survive closing the
 /// tab (which rules the first out), and the whole document is a few kilobytes for 1,457 films and 122
 /// series, which is nowhere near the 5 MB a browser gives one origin (which makes the third's asynchronous
 /// machinery a cost with nothing bought).

@@ -14,7 +14,7 @@ public class ProbableDuplicateTests
     private static List<string> Run(params ResolvedFilm[] films)
     {
         var notes = new List<string>();
-        CatalogueReconciler.NoteProbableDuplicates(films, notes);
+        CatalogReconciler.NoteProbableDuplicates(films, notes);
         return notes;
     }
 
@@ -36,7 +36,7 @@ public class ProbableDuplicateTests
         var recordsBefore = films.Select(f => f.Record).ToArray();
 
         var notes = new List<string>();
-        CatalogueReconciler.NoteProbableDuplicates(films, notes);
+        CatalogReconciler.NoteProbableDuplicates(films, notes);
 
         Assert.Single(notes);
         Assert.Equal(snapshot, films);   // the same rows, in the same places
@@ -97,18 +97,18 @@ public class ProbableDuplicateTests
     [Fact]
     public void AfterTheCollapseAnExactDuplicateIsOneRowAndSoNeverNoted()
     {
-        var result = CatalogueReconciler.Reconcile([Film(Captain, 124), Film(Captain, 124)]);
+        var result = CatalogReconciler.Reconcile([Film(Captain, 124), Film(Captain, 124)]);
 
         Assert.Single(result.Films);
         Assert.DoesNotContain(result.Notes, n => n.Contains("probably one film listed twice", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void OverTheWholeRealCatalogueItFiresExactlyOnce()
+    public void OverTheWholeRealCatalogItFiresExactlyOnce()
     {
         var all = RealCollision.All.SelectMany(c => c.Films()).ToList();
 
-        var result = CatalogueReconciler.Reconcile(all);
+        var result = CatalogReconciler.Reconcile(all);
 
         Assert.Single(result.Notes, n => n.Contains("probably one film listed twice", StringComparison.Ordinal));
     }

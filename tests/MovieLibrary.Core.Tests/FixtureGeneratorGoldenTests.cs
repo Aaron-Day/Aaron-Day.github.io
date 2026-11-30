@@ -50,8 +50,8 @@ public class FixtureGeneratorGoldenTests
         Assert.Equal("u-d2f1c6e2", film.K);
 
         // And nothing TMDB would have supplied, which is the shape the pipeline really publishes. Pinned here
-        // as well as in FixtureGeneratorCatalogueTests because this is the one film in the project whose
-        // unmatched-ness is a LITERAL rather than a draw over a catalogue: if the generator ever synthesised
+        // as well as in FixtureGeneratorCatalogTests because this is the one film in the project whose
+        // unmatched-ness is a LITERAL rather than a draw over a catalog: if the generator ever synthesized
         // these again, this is the test that says so without depending on a 1,457-row library.
         Assert.Null(film.Y);
         Assert.Empty(film.G);
@@ -173,7 +173,7 @@ public class FixtureGeneratorGoldenTests
     //     the dump is what the model's copy of the Collections rule computes -- which exercises Seed, Pick and the ordinal
     //     sort. The generator was then run and produced this byte for byte, two independent derivations agreeing.
     //   a0a91973...7af22, 339,535 characters: Task 2 added two trailing members to both records, and this hash is of the default-options
-    //     serialisation, which writes nulls. Derived from a dump of the generator's output: stripping the 143 appended
+    //     serialization, which writes nulls. Derived from a dump of the generator's output: stripping the 143 appended
     //     ",\"Srt\":null,\"Ex\":null" suffixes recovers a string that hashes to 3aaffeb4... (so the dump was proved to be the old output),
     //     and the unstripped dump hashes to this. +3,003 characters = 143 x 21.
     // The same in separate processes and under every culture below.

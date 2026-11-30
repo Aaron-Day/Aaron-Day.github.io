@@ -66,20 +66,20 @@
     [Parameter] public int TmdbId { get; set; }
 
     /// <summary>
-    /// Called when the browser refused to save. The page renders <see cref="FavouriteButton.CouldNotSave"/>;
+    /// Called when the browser refused to save. The page renders <see cref="FavoriteButton.CouldNotSave"/>;
     /// the group has already put itself back to the score the browser actually holds.
     /// </summary>
     [Parameter] public EventCallback Refused { get; set; }
 
     /// <summary>
     /// Reads the saved score on every parameter set rather than once, for the reason
-    /// <c>FavouriteButton.OnParametersSet</c> gives: a record page that routes from one title to another
+    /// <c>FavoriteButton.OnParametersSet</c> gives: a record page that routes from one title to another
     /// keeps its component instances, and a score read once would show the previous title's.
     /// </summary>
     protected override void OnParametersSet() => score = Preferences.RatingOf(Kind, Key);
 
     /// <summary>
-    /// Records the score, drawing it before the write for the reason <c>FavouriteButton</c> records, and
+    /// Records the score, drawing it before the write for the reason <c>FavoriteButton</c> records, and
     /// putting it back if the browser refuses.
     /// </summary>
     /// <remarks>

@@ -154,7 +154,7 @@ public class FocusTests(BrowserGate gate, ITestOutputHelper output)
     public async Task TheSkipLinkMovesFocusIntoMainAndKeepsTheQueryString()
     {
         await using var session = await gate.OpenAsync();
-        // A query the gate catalogue MATCHES: every title it generates contains "Fixture" (see Harness/Catalogue.cs),
+        // A query the gate catalog MATCHES: every title it generates contains "Fixture" (see Harness/Catalog.cs),
         // so the grid still holds its sixty tiles and this stays a test of the skip link. It used to be "test",
         // which was a stand-in while nothing read the query; now that the page filters on it, a query matching
         // nothing would render the no-match state and GridAsync would wait for tiles that never come.

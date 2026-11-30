@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-    Rebuilds the published catalogue on this machine, so a correction can be seen before it is pushed.
+    Rebuilds the published catalog on this machine, so a correction can be seen before it is pushed.
 
 .DESCRIPTION
     The editor writes corrections to record-store.json. Nothing applies them: MovieLibrary.Enrich does,
-    and until it runs the catalogue in src/MovieLibrary.Web/wwwroot/data/ is whatever it was when it was
-    last built. A local site serving a catalogue older than the corrections shows every corrected record
+    and until it runs the catalog in src/MovieLibrary.Web/wwwroot/data/ is whatever it was when it was
+    last built. A local site serving a catalog older than the corrections shows every corrected record
     as unmatched, which looks exactly like the corrections not working.
 
     WHAT IT COSTS. The lookup order is the record store, then the TMDB cache, then a search. A correction
@@ -19,7 +19,7 @@
 
 .EXAMPLE
     .\scripts\enrich-local.ps1
-    Rebuilds the catalogue, then prints what changed under the data folder.
+    Rebuilds the catalog, then prints what changed under the data folder.
 
 .EXAMPLE
     .\scripts\enrich-local.ps1 -MaxRequests 5
@@ -48,21 +48,21 @@ try {
 
     if ($MaxRequests -ge 0) { $env:MAX_REQUESTS_PER_RUN = "$MaxRequests" }
 
-    Write-Host 'Enriching the catalogue from the sheet, the record store and the TMDB cache...'
+    Write-Host 'Enriching the catalog from the sheet, the record store and the TMDB cache...'
     dotnet run --project src/MovieLibrary.Enrich -c Release
     $code = $LASTEXITCODE
 
-    # The tool exits 0 whenever a catalogue was written, a spent budget included, so this is not a verdict
+    # The tool exits 0 whenever a catalog was written, a spent budget included, so this is not a verdict
     # on completeness -- the tool's own summary says whether the budget stopped it.
-    if ($code -ne 0) { throw "The enrich tool exited $code. The catalogue was not rewritten." }
+    if ($code -ne 0) { throw "The enrich tool exited $code. The catalog was not rewritten." }
 
     Write-Host ''
-    Write-Host 'Catalogue files that changed:'
+    Write-Host 'Catalog files that changed:'
     git status --short -- src/MovieLibrary.Web/wwwroot/data
 
     Write-Host ''
     Write-Host 'The data folder is tracked, so commit it to deploy what you just saw:'
-    Write-Host '  git add src/MovieLibrary.Web/wwwroot/data && git commit -m "chore(data): rebuild the catalogue"'
+    Write-Host '  git add src/MovieLibrary.Web/wwwroot/data && git commit -m "chore(data): rebuild the catalog"'
 }
 finally {
     Pop-Location

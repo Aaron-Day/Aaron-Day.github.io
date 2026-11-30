@@ -57,7 +57,7 @@ public sealed record FilterState(
     IReadOnlyList<int> Decades,
     bool YearUnknown,
     SortOrder Sort,
-    bool FavouritesOnly = false,
+    bool FavoritesOnly = false,
     string? ListId = null)
 {
     /// <summary>No filter at all, ordered by title: what the page shows with an empty address.</summary>
@@ -70,7 +70,7 @@ public sealed record FilterState(
     /// </summary>
     public bool IsFiltering =>
         Query.Length > 0 || Band is not null || Genres.Count > 0 || Decades.Count > 0 || YearUnknown
-        || FavouritesOnly || ListId is not null;
+        || FavoritesOnly || ListId is not null;
 
     /// <summary>This state with one genre ticked or unticked.</summary>
     public FilterState WithGenre(int id, bool on) => this with { Genres = Toggle(Genres, id, on) };
@@ -83,7 +83,7 @@ public sealed record FilterState(
 
     /// <summary>
     /// The state that can actually be shown: choices the panel has no control for are dropped. A genre the
-    /// catalogue's meta does not name, a decade no film is in, and "Year unknown" when every film has a year are
+    /// catalog's meta does not name, a decade no film is in, and "Year unknown" when every film has a year are
     /// all things an address can ask for and the panel cannot display, and a filter the visitor can neither see
     /// nor untick must not be silently narrowing the list.
     /// </summary>

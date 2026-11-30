@@ -20,7 +20,7 @@ on:
 # One run at a time. Two runs enriching at once spend the budget twice on the SAME titles, and the second
 # cache push is then a non-fast-forward that is rejected, throwing that run's requests away with a git error
 # that reads as unrelated. A push landing during the Monday cron is enough to cause it. Never
-# cancel-in-progress: cancelling a run mid-enrich is precisely how a spent budget is wasted, and queueing
+# cancel-in-progress: canceling a run mid-enrich is precisely how a spent budget is wasted, and queueing
 # means the second run checks out after the first has pushed its cache, so it starts from the fuller index.
 concurrency:
   group: deploy-${{ github.ref }}
@@ -63,12 +63,12 @@ jobs:
           dotnet test tests/MovieLibrary.Core.Tests --nologo --verbosity normal
           dotnet test tests/MovieLibrary.Web.Tests  --nologo --verbosity normal
 
-      # Writes the catalogue to src/MovieLibrary.Web/wwwroot/data/ (tracked, and the publish below picks it
+      # Writes the catalog to src/MovieLibrary.Web/wwwroot/data/ (tracked, and the publish below picks it
       # up from the working tree) and grows enrich-cache/ (committed). THIS STEP IS A BACKSTOP: the
-      # catalogue is normally rebuilt and committed locally, by scripts/enrich-local.ps1, and this run
+      # catalog is normally rebuilt and committed locally, by scripts/enrich-local.ps1, and this run
       # catches whatever was missed. Its own output is NEVER committed back -- the commit step below is
-      # scoped to enrich-cache alone, so there is exactly one writer of the catalogue and no conflict on a
-      # 1.4 MB movies.json. What this run newly learns reaches the next local run through the cache. It exits 0 whenever a catalogue was
+      # scoped to enrich-cache alone, so there is exactly one writer of the catalog and no conflict on a
+      # 1.4 MB movies.json. What this run newly learns reaches the next local run through the cache. It exits 0 whenever a catalog was
       # written, a spent request budget included, so the exit code cannot be the deploy gate: the gate is
       # the `deployable` output this step appends to $GITHUB_OUTPUT on every outcome. The step also writes
       # its own Markdown job summary.
@@ -82,7 +82,7 @@ jobs:
         run: dotnet run --project src/MovieLibrary.Enrich -c Release
 
       # Every TMDB response this run paid for is already in enrich-cache/ (the tool saves it in a finally),
-      # so this runs after a failed or cancelled run too - that is when it matters most. It is conditioned
+      # so this runs after a failed or canceled run too - that is when it matters most. It is conditioned
       # on cache_saved rather than on the job's status: when the tool reports it could NOT save the cache,
       # CacheStore.SaveAsync has truncated index.json in place without finishing it, and committing that
       # would overwrite the committed index that CacheStore's own docs name as the way to restore it.
@@ -104,7 +104,7 @@ jobs:
           git commit -m "chore(enrich): grow the TMDB match cache [skip ci]"
           git push origin "HEAD:refs/heads/$TARGET_BRANCH"
 
-      # Not part of the deploy gate: a catalogue that was published is sound whatever happened to the cache.
+      # Not part of the deploy gate: a catalog that was published is sound whatever happened to the cache.
       # But a runner that cannot save it re-spends the whole request budget on every run, and the step above
       # was skipped, so it is said here as well as in the job summary.
       - name: Warn that the TMDB cache was not saved
@@ -122,13 +122,13 @@ jobs:
       - name: Warn that the deploy was skipped
         if: always() && steps.enrich.outcome == 'success' && steps.enrich.outputs.deployable != 'true'
         run: |
-          echo "::warning title=Deploy skipped::The catalogue was not complete, so the live site was left as it was (stopped_on_budget=${{ steps.enrich.outputs.stopped_on_budget }}). Re-run with max-requests 0 to finish the library. The job summary says what is missing."
+          echo "::warning title=Deploy skipped::The catalog was not complete, so the live site was left as it was (stopped_on_budget=${{ steps.enrich.outputs.stopped_on_budget }}). Re-run with max-requests 0 to finish the library. The job summary says what is missing."
 
-      # The deploy gate. `deployable` is true only for a complete, real catalogue: it is false for a
+      # The deploy gate. `deployable` is true only for a complete, real catalog: it is false for a
       # budget-stopped run (films carry sheet data only and series collapse to season 0), for --fixtures,
       # and for every failure. A gated-off run leaves these steps skipped and the job green, which a budget
       # stop - the normal development path - should be. `!cancelled()` rather than the implied success() so
-      # that a cache push losing a race does not also withhold a sound catalogue.
+      # that a cache push losing a race does not also withhold a sound catalog.
       # One step, not three. Given the same `if` on each, none of them depended on the one before it: a
       # `dotnet publish` that failed AFTER it began copying static web assets would leave a real
       # release/wwwroot/index.html behind, the next two steps would succeed on it, and the deploy would

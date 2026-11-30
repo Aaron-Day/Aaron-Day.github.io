@@ -3,7 +3,7 @@ using MovieLibrary.Enrich.Emit;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 17 Step F, fixture side. A fixture run builds a full synthetic catalogue from the Sheet alone, so the UI can be
+/// Task 17 Step F, fixture side. A fixture run builds a full synthetic catalog from the Sheet alone, so the UI can be
 /// built before a real run is affordable. It needs no token, makes no TMDB request, and its genre table is the one the
 /// generator draws its ids from, passed through rather than re-declared: two copies would drift and leave the facet with
 /// ids that have no names.

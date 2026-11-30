@@ -19,7 +19,7 @@ namespace MovieLibrary.Web.Services;
 /// iOS, does not: a mouse or touch click on a <c>&lt;button&gt;</c> leaves <c>document.activeElement</c> at
 /// <c>&lt;body&gt;</c>, which IS a keeper, so the helper agrees to the move and a sighted Safari user loses
 /// their place on every failed retry. VoiceOver's own double-tap does set focus, so the screen-reader case
-/// is probably sound. Recorded rather than worked around: the behaviour is right wherever a click focuses
+/// is probably sound. Recorded rather than worked around: the behavior is right wherever a click focuses
 /// the button, and the alternative -- adding the button to the keepers -- would hand focus back to a control
 /// the user may have deliberately left. One for Task 9's device list.
 /// </para>

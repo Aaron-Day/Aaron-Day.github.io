@@ -14,7 +14,7 @@ public class ConflictingIdRuleTests
     private static (IReadOnlyList<ResolvedFilm> Films, List<string> Notes) Run(params ResolvedFilm[] films)
     {
         var notes = new List<string>();
-        return (CatalogueReconciler.RejectConflictingIds(films, notes), notes);
+        return (CatalogReconciler.RejectConflictingIds(films, notes), notes);
     }
 
     private static ResolvedFilm Impostor(string? note = null) => Make(9615, "Fast & Furious", 106, TokyoDrift, note: note);
@@ -321,7 +321,7 @@ public class ConflictingIdRuleTests
     {
         var c = RealCollision.All.Single(x => x.Id == id);
         var notes = new List<string>();
-        var output = CatalogueReconciler.RejectConflictingIds(c.Films(), notes);
+        var output = CatalogReconciler.RejectConflictingIds(c.Films(), notes);
 
         var rejected = output.Where(f => f.Record.I == 0).Select(f => f.Record.T).ToList();
         var expected = c.Rows.Where(r => r.Impostor).Select(r => r.SheetTitle).ToList();
@@ -335,7 +335,7 @@ public class ConflictingIdRuleTests
     {
         var all = RealCollision.All.SelectMany(c => c.Films()).ToList();
 
-        var output = CatalogueReconciler.RejectConflictingIds(all, []);
+        var output = CatalogReconciler.RejectConflictingIds(all, []);
 
         Assert.Equal(["Fast & Furious", "Ip Man", "The Wolverine"], output.Where(f => f.Record.I == 0).Select(f => f.Record.T).Order());
     }

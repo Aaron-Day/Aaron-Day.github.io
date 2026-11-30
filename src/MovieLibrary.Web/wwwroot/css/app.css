@@ -79,7 +79,7 @@
    the generic sans-serif is last so a reader who has set their own default still gets one.
    NO WEBFONT, and that is a decision rather than an omission: a webfont is a render-blocking request on a
    GitHub Pages site with no server to tune it, and a FOIT or FOUT moves text after first paint. Nothing
-   here is measured for contrast - a face has no colour - but it does change the GLYPH WIDTHS the tile
+   here is measured for contrast - a face has no color - but it does change the GLYPH WIDTHS the tile
    titles wrap at, which is why .tile-title reserves two lines in em rather than px. */
 html, body {
     font-family: system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -91,9 +91,9 @@ body { background: var(--bg); color: var(--txt); }
    changes a custom property, cannot turn it dark blue.
    The underline is declared HERE rather than inherited from Bootstrap's reboot. --accent2 (#4da3ff)
    against the surrounding --txt (#e8eaf0) is 2.18:1, far below the 3:1 that technique G183 asks for
-   before colour alone may distinguish a link inside a block of prose (SC 1.4.1 Use of Color, Level A,
+   before color alone may distinguish a link inside a block of prose (SC 1.4.1 Use of Color, Level A,
    itself has no numeric threshold) - failure F73, and NotFound's "Back to the library" is exactly that shape. Reboot underlines links
-   today, so this costs nothing visually; what it buys is that the only non-colour cue the link has is
+   today, so this costs nothing visually; what it buys is that the only non-color cue the link has is
    owned by this file, and cannot leave with a dropped stylesheet, a Bootstrap link-underline utility
    or a later reset. Never set text-decoration: none on a link inside running text. */
 a { color: var(--accent2); text-decoration: underline; }
@@ -282,7 +282,7 @@ body {
        Unconditional on purpose: Blazor toggles the bar's display inline, so a :has()
        conditional would depend on a style this file cannot see. */
     padding: 1rem 1.5rem 6rem;
-    /* A border, not a background tint: under forced-colors a border is re-coloured to
+    /* A border, not a background tint: under forced-colors a border is re-colored to
        CanvasText and survives, while a tint flattens to Canvas and takes the grouping
        cue with it. */
     border-top: 1px solid var(--line);
@@ -350,7 +350,7 @@ body {
 /* ===========================================================================
    The films page's loading, empty and failed states
    ---------------------------------------------------------------------------
-   NO NEW COLOUR TOKEN. The sentence is --txt (16.16:1 on --bg) and the
+   NO NEW COLOR TOKEN. The sentence is --txt (16.16:1 on --bg) and the
    button's boundary is --line-strong (3.89:1 on --bg), which is the token this
    file already reserves for a control's sole boundary. Nothing here is
    measured afresh because nothing here is new.
@@ -365,7 +365,7 @@ body {
    file's own house rule, with a real cost. The in-flight state is carried by
    the sentence beside the button changing to the loading copy, which is where
    it belongs.
-   The failure is never signalled by colour: it is a sentence of prose plus a
+   The failure is never signalled by color: it is a sentence of prose plus a
    named control, so SC 1.4.1 Use of Color (Level A) has nothing to carry and
    SC 1.4.11 Non-text Contrast (Level AA) is satisfied by the border rather
    than by a tint.
@@ -414,7 +414,7 @@ body {
 /* --touch on BOTH axes. 44x44 is SC 2.5.5 Target Size (Enhanced), Level AAA, which is the goal this
    project's token aims at; the criterion it is actually held to is SC 2.5.8 Target Size (Minimum),
    Level AA, which is 24x24. Do not cite 2.5.8 for the number 44.
-   A border and a transparent background, not a painted one: under forced-colors a border is re-coloured
+   A border and a transparent background, not a painted one: under forced-colors a border is re-colored
    to CanvasText and survives, while a background tint flattens to Canvas and the control loses its only
    boundary. Same reasoning as the error bar's Dismiss button, which is why it looks like it. */
 .try-again {
@@ -452,7 +452,7 @@ body {
    SC 3.2.4 Consistent Identification asks for across two pages. The same
    shape as the failed state above and for the same reasons -- the sentence claims its own line at 320px
    (SC 1.4.10 Reflow), the button is --touch on both axes, and its boundary is --line-strong, the token this
-   file reserves for a control's sole boundary. No new colour, so nothing is measured afresh.
+   file reserves for a control's sole boundary. No new color, so nothing is measured afresh.
    The paragraph is focused PROGRAMMATICALLY when the pager is removed under the visitor's focus, so the
    global :root :focus-visible ring is what tells a sighted keyboard user where they are. There is no outline
    suppression here for the reason the .catalog-state note gives: the precedent above does not extend to it.

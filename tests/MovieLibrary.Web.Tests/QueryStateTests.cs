@@ -29,7 +29,7 @@ public class QueryStateTests : BunitContext
     }
 
     [Fact]
-    public void EveryParameterIsReadIntoItsField()
+    public void EveryParameterizReadIntoItsField()
     {
         var state = Read(q: "  lynch ", conf: "unmatched", genre: ["35", "18"], decade: ["1990", "unknown"], sort: "runtime");
 
@@ -398,7 +398,7 @@ public class QueryStateTests : BunitContext
     {
         var state = Read(fav: "only", list: "  L1  ");
 
-        Assert.True(state.FavouritesOnly);
+        Assert.True(state.FavoritesOnly);
         Assert.Equal("L1", state.ListId);
     }
 
@@ -416,8 +416,8 @@ public class QueryStateTests : BunitContext
     [InlineData("yes", false)]
     [InlineData("", false)]
     [InlineData(null, false)]
-    public void OnlyTheWordOnlyTurnsTheFavouritesFacetOn(string? fav, bool expected) =>
-        Assert.Equal(expected, Read(fav: fav).FavouritesOnly);
+    public void OnlyTheWordOnlyTurnsTheFavoritesFacetOn(string? fav, bool expected) =>
+        Assert.Equal(expected, Read(fav: fav).FavoritesOnly);
 
     /// <remarks>
     /// The id is taken as written, because this class cannot know which lists a browser holds -- that is
@@ -431,7 +431,7 @@ public class QueryStateTests : BunitContext
     [InlineData("", null)]
     [InlineData("   ", null)]
     [InlineData(null, null)]
-    public void AListParameterIsTrimmedAndBlankIsNoList(string? list, string? expected) =>
+    public void AListParameterizTrimmedAndBlankIsNoList(string? list, string? expected) =>
         Assert.Equal(expected, Read(list: list).ListId);
 
     /// <remarks>
@@ -440,11 +440,11 @@ public class QueryStateTests : BunitContext
     /// has no control for, and a filter the reader can neither see nor untick must not narrow the list.
     /// </remarks>
     [Fact]
-    public void ReadMineTakesTheTwoFacetsAndDropsEveryCatalogueOne()
+    public void ReadMineTakesTheTwoFacetsAndDropsEveryCatalogOne()
     {
         var state = QueryState.ReadMine("only", "L1");
 
-        Assert.True(state.FavouritesOnly);
+        Assert.True(state.FavoritesOnly);
         Assert.Equal("L1", state.ListId);
         Assert.Equal(string.Empty, state.Query);
         Assert.Null(state.Band);
@@ -465,7 +465,7 @@ public class QueryStateTests : BunitContext
     {
         var (query, nav) = Writer("/movies");
 
-        query.WriteFilters(FilterState.Default with { FavouritesOnly = true, ListId = "L1" });
+        query.WriteFilters(FilterState.Default with { FavoritesOnly = true, ListId = "L1" });
         Assert.Equal("movies?fav=only&list=L1", Relative(nav));
 
         query.WriteFilters(FilterState.Default);
@@ -494,7 +494,7 @@ public class QueryStateTests : BunitContext
     [Fact]
     public void WhatTheOwnersFacetsWriteIsWhatTheyRead()
     {
-        var asked = FilterState.Default with { FavouritesOnly = true, ListId = "L1", Sort = SortOrder.Rating };
+        var asked = FilterState.Default with { FavoritesOnly = true, ListId = "L1", Sort = SortOrder.Rating };
 
         var read = Read(fav: "only", list: "L1", sort: "rating");
 

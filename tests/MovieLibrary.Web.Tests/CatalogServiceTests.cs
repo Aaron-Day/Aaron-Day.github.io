@@ -12,7 +12,7 @@ namespace MovieLibrary.Web.Tests;
 /// <para>
 /// Every assertion here is about the OUTCOME or the number of requests, never about timing. The two that matter
 /// most are the ones whose absence would make the films page state something false: a body that is not a
-/// catalogue must not come back Ready, and a failure must not be cached, or Try again is a button that cannot
+/// catalog must not come back Ready, and a failure must not be cached, or Try again is a button that cannot
 /// help.
 /// </para>
 /// </summary>
@@ -396,14 +396,14 @@ public class CatalogServiceTests : IDisposable
         "HttpRequestException" => new HttpRequestException("the network is gone"),
         "JsonException" => new JsonException("unexpected end of data"),
         "TaskCanceledException" => new TaskCanceledException("the request timed out"),
-        "OperationCanceledException" => new OperationCanceledException("cancelled"),
+        "OperationCanceledException" => new OperationCanceledException("canceled"),
         "IOException" => new IOException("the response stream dropped"),
         "NotSupportedException" => new NotSupportedException("the provided ContentType is not supported"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "unknown exception kind"),
     };
 
     [Fact]
-    public async Task AFailedMetaFetchStillCarriesTheLicenceBoundSentenceAndNoNulls()
+    public async Task AFailedMetaFetchStillCarriesTheLicenseBoundSentenceAndNoNulls()
     {
         // m3. The attribution is fixed by TMDB's terms, so it must not be able to vanish because a fetch failed,
         // and Genres and ReviewQueue have to be readable without a null check on either path.
@@ -429,7 +429,7 @@ public class CatalogServiceTests : IDisposable
     /// <para>
     /// MEASURED, and not what the brief said. It said GetFromJsonAsync throws NotSupportedException for a
     /// content type that is not JSON. On this stack (.NET 10, System.Net.Http.Json) it does not look at the
-    /// content type at all on this path: the HTML reaches the deserialiser and throws JsonException, "'&lt;' is
+    /// content type at all on this path: the HTML reaches the deserializer and throws JsonException, "'&lt;' is
     /// an invalid start of a value". That makes a captive portal indistinguishable from a truncated file, which
     /// is fine -- both are fetch failures, neither is the user's problem to debug, and neither is logged -- but
     /// it does mean no response in this suite produces NotSupportedException, so the theory above raises that
@@ -482,13 +482,13 @@ public class CatalogServiceTests : IDisposable
     }
 
 
-    // ------------------------------------------------------------------ a body that is not a catalogue
+    // ------------------------------------------------------------------ a body that is not a catalog
 
     /// <remarks>
-    /// C1, and the half the brief's premise got right. A literal JSON <c>null</c> body deserialises to a null
-    /// value, which is a broken or half-deployed catalogue and not an empty library. Ready would show "0 films",
+    /// C1, and the half the brief's premise got right. A literal JSON <c>null</c> body deserializes to a null
+    /// value, which is a broken or half-deployed catalog and not an empty library. Ready would show "0 films",
     /// and Task 8 would then render "No titles match these filters." over a broken deployment -- word for word
-    /// the false statement this whole task exists to prevent. It is logged, because a half-deployed catalogue is
+    /// the false statement this whole task exists to prevent. It is logged, because a half-deployed catalog is
     /// the owner's bug to see rather than a network condition to hide from him.
     /// </remarks>
     [Fact]
@@ -502,7 +502,7 @@ public class CatalogServiceTests : IDisposable
         Assert.Equal(CatalogState.Failed, result.State);
         Assert.NotNull(result.Value);
         Assert.Empty(result.Value);
-        Assert.Contains("not a catalogue", log.ToString(), StringComparison.Ordinal);
+        Assert.Contains("not a catalog", log.ToString(), StringComparison.Ordinal);
     }
 
     /// <remarks>
@@ -671,7 +671,7 @@ public class CatalogServiceTests : IDisposable
 
     /// <remarks>
     /// The distinction the method exists for. A page that cannot tell Ready-with-nothing from Failed offers
-    /// "Try again" over a key that will never exist however many times the catalogue is fetched.
+    /// "Try again" over a key that will never exist however many times the catalog is fetched.
     /// </remarks>
     [Fact]
     public async Task AKeyNoRecordCarriesIsReadyWithNothingInItAndIsNotAFailure()

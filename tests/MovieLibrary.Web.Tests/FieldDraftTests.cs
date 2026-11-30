@@ -19,7 +19,7 @@ public sealed class FieldDraftTests
     private static readonly string Key = new('a', 40);
 
     private static MovieRecord Film(int id = 550, string title = "Fight Club", int runtime = 139) =>
-        EditorCatalogueTests.Film(id, title, runtime, 0.5, "David Fincher");
+        EditorCatalogTests.Film(id, title, runtime, 0.5, "David Fincher");
 
     /// <summary>What the reader says about a record, so a field message can be held against it.</summary>
     private static RecordStoreException Refused(RecordOverride record)
@@ -416,7 +416,7 @@ public sealed class FieldDraftTests
     }
 
     /// <summary>
-    /// I4, at the layer that decides it. One build after a runtime-only correction the catalogue PUBLISHES
+    /// I4, at the layer that decides it. One build after a runtime-only correction the catalog PUBLISHES
     /// that runtime -- MoviePipeline writes <c>over?.Runtime ?? sheetRuntime</c> into <c>Rt</c> -- so the
     /// record's own published minutes are no longer an account of the row's own. Judged against them, the
     /// correction read as the value every save supplies: the box opened clear, the record was judged to
@@ -426,7 +426,7 @@ public sealed class FieldDraftTests
     [Fact]
     public void ASavedRuntimeIsJudgedAgainstTheRowsOwnMinutesAndNotTheOnesTheBuildNowPublishes()
     {
-        // The post-build state: the catalogue publishes 119, the echo beside the entry still says 139.
+        // The post-build state: the catalog publishes 119, the echo beside the entry still says 139.
         var draft = RecordDraft.For(Film(runtime: 119), new RecordOverride(Runtime: 119), rowMinutes: 139);
 
         Assert.True(draft.Runtime.Overridden);
@@ -458,7 +458,7 @@ public sealed class FieldDraftTests
     {
         // TWO directors, because one would never show the separator, and the separator is the half that has
         // to agree with the file: MoviePipeline splits a directors override on the ampersand.
-        var two = EditorCatalogueTests.Film(550, "Fight Club", 139, 0.5, "David Fincher", "Jim Uhls");
+        var two = EditorCatalogTests.Film(550, "Fight Club", 139, 0.5, "David Fincher", "Jim Uhls");
         Assert.Equal("David Fincher & Jim Uhls", RecordDraft.For(two).Directors.Resolved);
 
         var draft = RecordDraft.For(Film());

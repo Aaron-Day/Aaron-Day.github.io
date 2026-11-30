@@ -70,8 +70,8 @@
        not exist. If an li ever takes display: flex or display: contents, give it role="listitem". *@
     <ul class="grid" role="list">
         @* @key is on K and never on I. I is 0 for all 20 unmatched films, and a duplicate key within one
-           collection fails the render. K's distinctness across the whole catalogue is pinned by
-           CatalogueReconcilerTests.EveryKeyIsDistinctAfterTheRulesHaveRun,
+           collection fails the render. K's distinctness across the whole catalog is pinned by
+           CatalogReconcilerTests.EveryKeyIsDistinctAfterTheRulesHaveRun,
            DuplicateKeyCollapseTests.EveryKeyIsDistinctAfterwards and EnrichRunCrossRowTests -- the last of
            which asserts it on the PUBLISHED json's k field, which is the artifact the browser actually
            reads. Hence no defensive de-duplication pass here. *@
@@ -87,7 +87,7 @@
        order now holds Previous and Next twice -- which is the cost, and it is smaller than the scroll
        back. The count sentence is NOT repeated here: it is the same string, and a second copy would be
        read twice by a reader walking the page. The page label is, because it is inside the pager it names
-       and is the non-colour cue for which bound each button is at.
+       and is the non-color cue for which bound each button is at.
 
        The two landmarks have DIFFERENT NAMES. A screen reader's landmark list would otherwise hold two
        entries reading "Pagination" with nothing to choose between them, which is worse than one. *@
@@ -149,7 +149,7 @@
     /// </summary>
     /// <remarks>
     /// A delegate rather than an interface the records would implement: MovieRecord and ShowRecord are
-    /// Core's serialisation shapes, read straight out of the published JSON, and giving them an interface so
+    /// Core's serialization shapes, read straight out of the published JSON, and giving them an interface so
     /// that a web component can page them would be the UI reaching back into the data contract. A duplicate
     /// key within one collection fails the render, so this must be distinct across <see cref="Items"/>.
     /// </remarks>
@@ -257,7 +257,7 @@
 
     /// <summary>Every number on screen and every number spoken, through one format call.</summary>
     /// <remarks>
-    /// Culture comes from the browser, which is correct behaviour and not a bug to stamp out: the project
+    /// Culture comes from the browser, which is correct behavior and not a bug to stamp out: the project
     /// does not set InvariantGlobalization. All of the numbers are formatted or none of them are -- a
     /// formatted total beside an unformatted range reads "Showing 1381-1440 of 1.456 titles." under de-DE.
     /// </remarks>
@@ -287,9 +287,9 @@
     /// sentence deliberately does not repeat it, or the same fact would be on screen in two different
     /// shapes. (The two pagers show it twice, which is not a repetition of one statement but the same
     /// control in two places, and each needs its own.) It is also
-    /// the non-colour cue for which bound the user is at, which is what keeps the greyed button clear of
+    /// the non-color cue for which bound the user is at, which is what keeps the greyed button clear of
     /// SC 1.4.1 Use of Color -- aria-disabled cannot do that job, because it does nothing at all for a
-    /// sighted user with low vision or a colour-vision deficiency.
+    /// sighted user with low vision or a color-vision deficiency.
     /// </summary>
     private string PageLabelFor(int page) => $"Page {Number(page)} of {Number(PageCount)}";
 
@@ -431,7 +431,7 @@
     /// <para>
     /// The flag is set before the clear and not after, because <see cref="Go"/> reads it: a grid unmounted
     /// from inside the parent's own PageChanged handler would otherwise have its announcement land after
-    /// this clear and stand there uncancelled.
+    /// this clear and stand there uncanceled.
     /// </para>
     /// </remarks>
     public void Dispose()

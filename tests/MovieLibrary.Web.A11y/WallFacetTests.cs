@@ -24,14 +24,14 @@ public class WallFacetTests(BrowserGate gate, ITestOutputHelper output)
 {
     private const string Made = "Rewatch";
 
-    /// <summary>The sentence a wall shows when Favourites only is the only thing narrowing it.</summary>
-    private const string NoFavourites = "You have not marked any favourites yet.";
+    /// <summary>The sentence a wall shows when Favorites only is the only thing narrowing it.</summary>
+    private const string NoFavorites = "You have not marked any favorites yet.";
 
     /// <summary>And when one list is.</summary>
     private const string EmptyList = "This list has nothing in it yet.";
 
     private static ILocator Star(PageSession session) =>
-        session.Page.GetByRole(AriaRole.Checkbox, new PageGetByRoleOptions { Name = "Favourites only" });
+        session.Page.GetByRole(AriaRole.Checkbox, new PageGetByRoleOptions { Name = "Favorites only" });
 
     private static ILocator Picker(PageSession session) =>
         session.Page.GetByRole(AriaRole.Combobox, new PageGetByRoleOptions { Name = "List" });
@@ -78,7 +78,7 @@ public class WallFacetTests(BrowserGate gate, ITestOutputHelper output)
     /// </para>
     /// </remarks>
     [BrowserFact]
-    public async Task ArrivingAtFavouritesOnlyOnAnUnstarredLibraryTakesFocusToItsOwnSentenceAndIsClean()
+    public async Task ArrivingAtFavoritesOnlyOnAnUnstarredLibraryTakesFocusToItsOwnSentenceAndIsClean()
     {
         await using var session = await gate.OpenAsync();
         await session.GotoAsync("/?fav=only");
@@ -87,7 +87,7 @@ public class WallFacetTests(BrowserGate gate, ITestOutputHelper output)
         var sentence = session.Page.Locator(".no-match p");
         await sentence.WaitForAsync();
 
-        Assert.Equal(NoFavourites, (await sentence.InnerTextAsync()).Trim());
+        Assert.Equal(NoFavorites, (await sentence.InnerTextAsync()).Trim());
         Assert.Equal(0, await session.Page.Locator("ul.grid").CountAsync());
         Assert.True(await Star(session).IsCheckedAsync());   // a facet in force shows in its own control
 
@@ -106,7 +106,7 @@ public class WallFacetTests(BrowserGate gate, ITestOutputHelper output)
 
         // The rules this state has to have had a subject for: the panel's own controls still carry their
         // names and their targets with the wall gone, and the one button left is "Clear all filters".
-        var scan = await AxeScan.OfAsync(session.Page, "the films wall, Favourites only and nothing to show", output);
+        var scan = await AxeScan.OfAsync(session.Page, "the films wall, Favorites only and nothing to show", output);
         scan.MustBeClean(["button-name", "label", "target-size", "listitem"]);
     }
 
@@ -190,7 +190,7 @@ public class WallFacetTests(BrowserGate gate, ITestOutputHelper output)
 
         Assert.True(holdsFocus,
             "Clearing the filters left focus at " + await session.FocusedDescriptionAsync()
-            + " instead of on the Favourites only checkbox. The button that was pressed is removed by the "
+            + " instead of on the Favorites only checkbox. The button that was pressed is removed by the "
             + "press, and this wall has no search box for focus to fall back to.");
 
         Assert.False(await Star(session).IsCheckedAsync());

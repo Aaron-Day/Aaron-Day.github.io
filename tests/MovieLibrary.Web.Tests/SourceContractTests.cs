@@ -67,12 +67,12 @@ public class SourceContractTests
 
         // Named as well as counted, because a floor can be met by the wrong files. Three of these were
         // missing from the hand-maintained list this replaced, which is the whole reason it was replaced;
-        // the favourite control is the newest, and it is the first component in the app that WRITES
+        // the favorite control is the newest, and it is the first component in the app that WRITES
         // anything, so a navigation call appearing in it is the live risk rather than a theoretical one.
         Assert.Contains("Components/PosterTile.razor", paths);
         Assert.Contains("Components/PosterGrid.razor", paths);
         Assert.Contains("Components/FacetPanel.razor", paths);
-        Assert.Contains("Components/FavouriteButton.razor", paths);
+        Assert.Contains("Components/FavoriteButton.razor", paths);
         Assert.Contains("Components/RatingChoice.razor", paths);
         Assert.Contains("Components/ListChoices.razor", paths);
         Assert.Contains("Pages/Lists.razor", paths);
@@ -119,7 +119,7 @@ public class SourceContractTests
     public void TheTileAndTheMarkControlsTakeNoAnnouncerAndSpeakNothing()
     {
         string[] subjects =
-            ["PosterTile.razor", "FavouriteButton.razor", "RatingChoice.razor", "ListChoices.razor"];
+            ["PosterTile.razor", "FavoriteButton.razor", "RatingChoice.razor", "ListChoices.razor"];
 
         foreach (var file in subjects)
         {
@@ -196,7 +196,7 @@ public class SourceContractTests
     {
         // Source text, because bUnit cannot tell the wiring from its absence: its renderer commits in the same
         // clock instant as the call that asked for the render, so a re-armed timer and an un-armed one fall due
-        // together. AnnouncerTests drives RenderCommitted itself for the behaviour this line buys.
+        // together. AnnouncerTests drives RenderCommitted itself for the behavior this line buys.
         var razor = WebRoot.Read("Layout", "MainLayout.razor");
 
         Assert.Matches(@"OnAfterRender\(bool firstRender\)\s*=>\s*Announcer\.RenderCommitted\(\);", razor);
@@ -325,7 +325,7 @@ public class SourceContractTests
     /// The INTERFACE is named in the pattern rather than just the concrete class: a registration of
     /// <c>LocalPreferenceStorage</c> as itself would resolve nothing, since the store asks for
     /// <c>IPreferenceStorage</c>. Anchored, and proven against the commented-out form, for the reason the
-    /// catalogue's own rule gives -- commenting a line out is exactly how a registration gets lost.
+    /// catalog's own rule gives -- commenting a line out is exactly how a registration gets lost.
     /// </para>
     /// </remarks>
     [Fact]
@@ -381,7 +381,7 @@ public class SourceContractTests
     [Fact]
     public void ProgramRegistersTheClockAndTheQueryStateBecauseTheTestsRegisterTheirOwn()
     {
-        // The same hole as the announcer's and the catalogue's: every bUnit test registers its own clock and
+        // The same hole as the announcer's and the catalog's: every bUnit test registers its own clock and
         // its own QueryState through AnnouncerTestExtensions.AddAnnouncerAndCatalog, so a missing line here would
         // pass the whole suite and then fail at boot with a DI error on the first render of the films page --
         // which is "/". Anchored, and proven below against the commented form.
@@ -499,7 +499,7 @@ public class SourceContractTests
         // TWENTY, counted rather than guessed. Sixteen in the web project: App, Layout/NavMenu,
         // Layout/RouteAnnouncer, Pages/Movies, Pages/FilmDetail, Pages/Tv, Pages/ShowDetail,
         // Pages/NotFound, Pages/Lists, _Imports, Components/PosterTile, Components/PosterGrid,
-        // Components/FacetPanel, Components/FavouriteButton, Components/RatingChoice and
+        // Components/FacetPanel, Components/FavoriteButton, Components/RatingChoice and
         // Components/ListChoices. Four in the editor: Pages/RecordEditor, Components/RecordForm,
         // Components/Worklist and _Imports.
         // _Imports is in the count because the rule can genuinely fail on it -- this is a text scan, and a
@@ -527,7 +527,7 @@ public class SourceContractTests
         Assert.Contains("Components/PosterTile.razor", paths);
         Assert.Contains("Components/PosterGrid.razor", paths);
         Assert.Contains("Components/FacetPanel.razor", paths);
-        Assert.Contains("Components/FavouriteButton.razor", paths);
+        Assert.Contains("Components/FavoriteButton.razor", paths);
         Assert.Contains("Components/RatingChoice.razor", paths);
         Assert.Contains("Components/ListChoices.razor", paths);
         Assert.Contains("Pages/Lists.razor", paths);

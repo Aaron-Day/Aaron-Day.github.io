@@ -196,7 +196,7 @@ public class EnrichOptionsTests : IDisposable
     }
 
     [Fact]
-    public void SerialisingTheOptionsNeverWritesTheTokenEither()
+    public void SerializingTheOptionsNeverWritesTheTokenEither()
     {
         var o = Load([], ("TMDB_TOKEN", "eyJhbGciOiJIUzI1NiJ9.live-secret-value.signature"), ("SHEET_ID", "my-sheet"));
 
@@ -313,7 +313,7 @@ public class EnrichOptionsTests : IDisposable
     /// <summary>
     /// <c>--out --fixtures</c> used to pass the guard AND turn fixture mode on. The guard walks positionally
     /// and gave the word to <c>--out</c>; <c>Switch</c> then scanned every argument by name wherever it sat
-    /// and found it anyway. So a run the owner wrote as live synthesised a catalogue, in silence --
+    /// and found it anyway. So a run the owner wrote as live synthesized a catalog, in silence --
     /// <c>--out --force-refresh</c> is loud only because the budget refusal happens to fire on it.
     /// </summary>
     /// <remarks>
@@ -432,7 +432,7 @@ public class EnrichOptionsTests : IDisposable
 
     /// <summary>
     /// A value that is neither true nor false is refused, not guessed at. Read as true, <c>--fixtures=0</c> writes
-    /// synthetic data where the real catalogue goes; read as false, it spends the real budget. Being loud costs a run
+    /// synthetic data where the real catalog goes; read as false, it spends the real budget. Being loud costs a run
     /// that exits before it fetches anything.
     /// </summary>
     [Theory]
@@ -692,7 +692,7 @@ public class EnrichOptionsTests : IDisposable
     [InlineData("--force_refresh")]
     [InlineData("nonsense")]
     [InlineData("")]
-    public void AnUnrecognisedArgumentStopsTheRunRatherThanBeingIgnored(string arg)
+    public void AnUnrecognizedArgumentStopsTheRunRatherThanBeingIgnored(string arg)
     {
         var ex = Assert.Throws<ArgumentException>(() => Load([arg], ("TMDB_TOKEN", "eyJ.a.b")));
 
@@ -704,7 +704,7 @@ public class EnrichOptionsTests : IDisposable
     [Fact]
     public void EveryFlagThisToolSupportsIsStillAccepted()
     {
-        // The guard's own blind spot, pinned from the other side: a flag left out of the recognised list
+        // The guard's own blind spot, pinned from the other side: a flag left out of the recognized list
         // would parse perfectly and then be refused as the argument that spells it.
         var o = Load(["--fixtures", "--print-keys", "--force-refresh", "--max-requests", "0",
                       "--sheet-id", "s", "--cache", "c", "--out", "o", "--store", "st.json"]);

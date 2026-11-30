@@ -30,7 +30,7 @@
    own measure rather than the group's layout. */
 .lists-none { margin: 0; max-width: 60ch; }
 
-/* NO :checked RULE AND NO COLOUR CUE, for the reason RatingChoice.razor.css gives at length: the checkbox
+/* NO :checked RULE AND NO COLOR CUE, for the reason RatingChoice.razor.css gives at length: the checkbox
    itself is the state, the platform paints it, and a tint would be a second indicator for a fact the
    control already carries. No transition and no animation, so no prefers-reduced-motion block -- the
    motion rule in StyleContractTests reads this file by glob and will say so if that changes. */

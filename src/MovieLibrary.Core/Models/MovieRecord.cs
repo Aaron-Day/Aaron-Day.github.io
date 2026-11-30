@@ -6,7 +6,7 @@ public sealed record CastMember(string N, string C, string? P);
 /// Field names are abbreviated deliberately: this record repeats 1,457 times
 /// in movies.json and the short names save roughly a fifth of the payload.
 /// <para><c>I</c> is the TMDB id and is <c>0</c> for every unmatched film, so it identifies nothing on its own.
-/// <c>K</c> is what identifies the record (see <c>RecordKey</c>): the key, the route value and the favourites key.</para>
+/// <c>K</c> is what identifies the record (see <c>RecordKey</c>): the key, the route value and the favorites key.</para>
 /// </summary>
 /// <param name="Srt">
 /// Where this title sorts, when that is not where its display title would put it. <b>Null means "sort by

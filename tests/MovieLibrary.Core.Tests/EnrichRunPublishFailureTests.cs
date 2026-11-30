@@ -39,7 +39,7 @@ public class EnrichRunPublishFailureTests
 
         Assert.Equal(1, result.ExitCode);
         Assert.False(result.Deployable);
-        Assert.StartsWith("FATAL: the catalogue may be only partly published", h.Err.ToString());   // what happened, then what to do
+        Assert.StartsWith("FATAL: the catalog may be only partly published", h.Err.ToString());   // what happened, then what to do
         Assert.Contains(failure.Message, h.Err.ToString());
         Assert.Contains("partly published", h.Err.ToString());
         Assert.Contains("Do not deploy", h.Err.ToString());
@@ -107,7 +107,7 @@ public class EnrichRunPublishFailureTests
         var result = await h.RunAsync(cts.Token);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.Contains("Cancelled", h.Err.ToString());
+        Assert.Contains("Canceled", h.Err.ToString());
         Assert.DoesNotContain("partly published", h.Err.ToString());
         Assert.False(h.Wrote("meta.json"));
         Assert.NotEmpty(await h.SavedCacheAsync());
@@ -219,7 +219,7 @@ public class EnrichRunPublishFailureTests
         Assert.Equal(1, result.ExitCode);
         Assert.False(result.Deployable);
         var err = h.Err.ToString();
-        Assert.StartsWith("FATAL: the catalogue could not be written", err);
+        Assert.StartsWith("FATAL: the catalog could not be written", err);
         Assert.Contains("Nothing was published", err);
         Assert.Contains("still holds the previous build", err);
         Assert.Contains(h.OutDir, err);

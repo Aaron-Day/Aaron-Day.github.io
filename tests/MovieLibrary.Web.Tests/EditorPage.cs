@@ -17,7 +17,7 @@ namespace MovieLibrary.Web.Tests;
 /// (EditorShellTests registers through the product's own <c>AddRecordEditor</c> on purpose: it is the test that
 /// the real registration is sufficient, so it must not borrow a test-side one.)
 /// <para>
-/// What differs per caller is a parameter and not a choice made here: the environment, the catalogue source,
+/// What differs per caller is a parameter and not a choice made here: the environment, the catalog source,
 /// the status region, the clock and the JS runtime. The clock matters most. A <see cref="ManualTimeProvider"/>
 /// never fires the worklist's debounce timers on its own and <see cref="TimeProvider.System"/> does, and the
 /// tests that rely on either are not interchangeable.
@@ -54,7 +54,7 @@ internal static class EditorPage
     /// directory is built over when a test substitutes its own; without one the container builds it.
     /// </summary>
     public static void Register(
-        BunitContext context, IWebAssemblyHostEnvironment environment, ICatalogueSource source,
+        BunitContext context, IWebAssemblyHostEnvironment environment, ICatalogSource source,
         IStatusRegion region, TimeProvider clock, IJSRuntime? runtime = null)
     {
         context.Services
@@ -66,7 +66,7 @@ internal static class EditorPage
         if (runtime is null) context.Services.AddScoped<LocalDirectory>();
         else context.Services.AddScoped(_ => new LocalDirectory(runtime));
 
-        context.Services.AddScoped<EditorCatalogue>();
+        context.Services.AddScoped<EditorCatalog>();
     }
 
     /// <summary>Renders the page, and says where a missing registration belongs if that is why it threw.</summary>

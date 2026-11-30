@@ -1,6 +1,6 @@
 /* The worklist. Native controls throughout, laid out with the project's tokens and nothing new: the list sits
    on --bg, the controls on --panel2, and no text sits on a gradient, an image or anything translucent, so
-   axe's colour-contrast never has to guess what is behind it (SC 1.4.3). --txt is 16.16:1 on --bg and --dim
+   axe's color-contrast never has to guess what is behind it (SC 1.4.3). --txt is 16.16:1 on --bg and --dim
    6.33:1; --accent 11.92:1 and --accent2 7.40:1, and 10.22:1 and 6.35:1 on --panel2 where the badges sit.
    Re-measure if a token changes.
 

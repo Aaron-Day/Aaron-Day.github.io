@@ -17,7 +17,7 @@ public class HostPageTests
     }
 
     [Fact]
-    public void TheColourSchemeIsDeclaredSoPhonesDoNotReInvertTheDarkPage()
+    public void TheColorSchemeIsDeclaredSoPhonesDoNotReInvertTheDarkPage()
     {
         Assert.Equal("dark", Doc.QuerySelector("meta[name='color-scheme']")?.GetAttribute("content"));
     }

@@ -40,7 +40,7 @@
 
     @if (storageRefused)
     {
-        <p>@FavouriteButton.CouldNotSave</p>
+        <p>@FavoriteButton.CouldNotSave</p>
     }
 </div>
 
@@ -230,7 +230,7 @@
     /// the file says that too. Phrased as a statement and not a warning -- nothing has gone wrong.
     /// </remarks>
     internal const string WhereItLives =
-        "Your lists, your favourites and your scores are saved in this browser, on this device. Nothing is "
+        "Your lists, your favorites and your scores are saved in this browser, on this device. Nothing is "
         + "sent anywhere, so another browser or another device will not have them.";
 
     /// <summary>The state the owner reaches by pressing Make this list with an empty box.</summary>
@@ -338,7 +338,7 @@
         "That file was written by a newer version of this site than the one you are using, so reading it "
         + "could lose what is in it. Nothing on this device has changed.";
 
-    /// <summary>A number and its noun, pluralised in words rather than by bolting on an s.</summary>
+    /// <summary>A number and its noun, pluralized in words rather than by bolting on an s.</summary>
     private static string Count(int n, string one, string many) =>
         string.Create(CultureInfo.InvariantCulture, $"{n:N0} {(n == 1 ? one : many)}");
 
@@ -759,6 +759,6 @@
         if (storageRefused) return;
 
         storageRefused = true;
-        Announcer.Alert(FavouriteButton.CouldNotSave);
+        Announcer.Alert(FavoriteButton.CouldNotSave);
     }
 }

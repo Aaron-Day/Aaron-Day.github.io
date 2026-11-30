@@ -3,7 +3,7 @@
 @using System.Globalization
 @using MovieLibrary.Core.Parsing
 @using MovieLibrary.Core.Store
-@inject EditorCatalogue Catalogue
+@inject EditorCatalog Catalog
 @inject LocalDirectory Folder
 @inject IStatusRegion Region
 @inject IJSRuntime Js
@@ -98,8 +98,8 @@
         + "moment the row moves. This page then lists it above by key as a correction that matches no "
         + "published record, and it has to be made again on the record that comes back.";
 
-    internal const string CatalogueFailedSentence =
-        "The published catalogue could not be loaded, so there are no records to edit. "
+    internal const string CatalogFailedSentence =
+        "The published catalog could not be loaded, so there are no records to edit. "
         + "Check that the site has data, then try again.";
 
     // THREE ARMS, and the reason is that the one sentence this replaced named a precondition that no control in
@@ -131,7 +131,7 @@
     /// <remarks>
     /// The quoted name is <see cref="RecordForm.RenewFolderName"/>'s own output, so the sentence and the
     /// control cannot drift; the folder is named twice on purpose, because the first mention is what makes
-    /// the second one a name he recognises rather than a label.
+    /// the second one a name he recognizes rather than a label.
     /// </remarks>
     internal static string NoStoreReadRenewable(string folder) =>
         "No record store was read, so no existing corrections are shown. " + folder + " is remembered in this "
@@ -154,8 +154,8 @@
         + "no record store can be read here and corrections saved earlier will not appear.";
 
     internal const string SyntheticSentence =
-        "This catalogue was generated for testing and its TMDB ids are invented, so a correction made against "
-        + "it would mean nothing. Rebuild the catalogue from the real sheet to edit.";
+        "This catalog was generated for testing and its TMDB ids are invented, so a correction made against "
+        + "it would mean nothing. Rebuild the catalog from the real sheet to edit.";
 
     // The store is sparse by design: an entry that corrects nothing is a line in a committed file that says
     // nothing, and the reader refuses one. Said rather than written, because the script copies the current file
@@ -220,7 +220,7 @@
             return $"Saved. The correction was removed from {name} in {folder}, and the next build will "
                    + "publish this record as the sheet has it.";
 
-        // THE DISTINCTION THIS SENTENCE USED TO MISS, which EditorCatalogue.IsCorrected states one file away
+        // THE DISTINCTION THIS SENTENCE USED TO MISS, which EditorCatalog.IsCorrected states one file away
         // and the worklist badge has always obeyed. Candidates are ids he SAW and did not choose between, so
         // MoviePipeline asserts no id for them AND makes no search, because a search returns the same ones --
         // and that arm comes BEFORE the cache, so a record matched today publishes with no id at all after
@@ -283,7 +283,7 @@
         {
             if (!Local) return NotLocalSentence;
             if (state is null) return LoadingSentence;
-            if (state.Catalogue == CatalogueState.Failed) return CatalogueFailedSentence;
+            if (state.Catalog == CatalogState.Failed) return CatalogFailedSentence;
             if (state.Store == StoreReading.Refused)
                 return $"The record store could not be read, so nothing can be edited: {state.StoreProblem} "
                        + "Fix the file by hand, then try again.";
@@ -317,7 +317,7 @@
     /// API, so splitting "not Read" into these two arms loses no reachable state.
     /// </remarks>
     private bool ShowTryAgain => Local && (loading || state is not null && (
-        state.Catalogue == CatalogueState.Failed
+        state.Catalog == CatalogState.Failed
         || state.Store == StoreReading.Refused
         || (state.Store == StoreReading.NotRead && state.ApiSupported)));
 
@@ -326,7 +326,7 @@
         if (!Local) return;
 
         loading = state is null;
-        state = await Catalogue.LoadAsync();
+        state = await Catalog.LoadAsync();
         loading = false;
         focusPending = NeedsAttention;
     }
@@ -346,7 +346,7 @@
         // is the cost of asking; the row is closed by the same press, so nothing on screen changes under him.
         drafts.Clear();
 
-        var next = await Catalogue.LoadAsync();
+        var next = await Catalog.LoadAsync();
         if (disposed) return;
 
         state = next;
@@ -376,7 +376,7 @@
 
     /// <summary>A state the owner must be told about, as opposed to one that is simply how the library is.</summary>
     private bool NeedsAttention => state is not null
-        && (state.Catalogue == CatalogueState.Failed || state.Store != StoreReading.Read
+        && (state.Catalog == CatalogState.Failed || state.Store != StoreReading.Read
             || state.Unplaceable.Count > 0 || state.Synthetic);
 
     /// <remarks>
@@ -519,10 +519,10 @@
     /// <para><b>row.Movie.K, and nothing derived.</b> row.Movie came out of movies.json, which is the previous
     /// build's output, so its key is what WAS published. A key computed from the entry is what will be
     /// published if the next build agrees -- and it stops agreeing the moment a save asserts an id, which is
-    /// the defect this member exists to close. EditorCatalogue.RecordsByPublishedKey prefers what is recorded
+    /// the defect this member exists to close. EditorCatalog.RecordsByPublishedKey prefers what is recorded
     /// here over what it can derive, for exactly that reason.</para>
     /// <para><b>Null for an unchanged key as well as for an impossible position.</b> Returning the entry
-    /// unchanged would make the caller re-serialise and re-validate the whole store to learn nothing, on every
+    /// unchanged would make the caller re-serialize and re-validate the whole store to learn nothing, on every
     /// save after the first.</para>
     /// <para><b>Not folded into Place.</b> Place runs before A58's byte comparison, and this member is the one
     /// a save would change on its own -- see the comment on Place's Build call.</para>
@@ -546,7 +546,7 @@
     /// <para><b>Why the echo, and why a single-record entry only.</b> <see cref="EchoOf"/> writes it from the
     /// minutes the row published when the entry was created, and <see cref="Place"/> never rewrites an
     /// existing entry's, so it still states the ROW's own runtime one build after a correction moved what the
-    /// catalogue publishes -- which is exactly when <c>movie.Rt</c> stops being able to tell a correction from
+    /// catalog publishes -- which is exactly when <c>movie.Rt</c> stops being able to tell a correction from
     /// the value every save supplies. For an entry of SEVERAL records the echo is the Apple row's one runtime
     /// and describes none of its films, so it says nothing about any one record and is not used: the published
     /// minutes are the right reference there, and an entry with siblings is never one the removal arm can
@@ -800,11 +800,11 @@
     /// </remarks>
     internal static string NotRepresentableSentence(string identityKey, bool expanded) =>
         $"Nothing was written. The record store already holds the entry {identityKey}, which is the key this "
-        + "record computes for itself, and nothing in the published catalogue says which of that entry's "
+        + "record computes for itself, and nothing in the published catalog says which of that entry's "
         + "records this one is -- so saving here would write over a correction that belongs to another film. "
         + (expanded
             ? $"Open {RecordStoreReader.DefaultFileName} and give that entry's records runtimes that tell them "
-              + "apart, or rebuild the catalogue so this correction can be found again."
+              + "apart, or rebuild the catalog so this correction can be found again."
             : "That entry holds one record and another published record already holds it: as far as the "
               + "sheet's title, runtime and directors can tell, this is the same film twice, so a rebuild "
               + "makes the same collision again. Give the two rows something that tells them apart -- the "
@@ -843,7 +843,7 @@
             Draft = next,
             Rows = s.Rows
                 .Select(r => ReferenceEquals(r, row)
-                    ? r with { Entry = entry, Corrected = EditorCatalogue.IsCorrected(entry, r.Position) }
+                    ? r with { Entry = entry, Corrected = EditorCatalog.IsCorrected(entry, r.Position) }
                     : r)
                 .ToList(),
         };
@@ -919,12 +919,12 @@
     /// <para>
     /// <b>WHAT IT WILL NOT DO.</b> Re-reading replaces every draft, so it runs only while no draft has been
     /// touched: rebuilding an untouched draft from the file is the whole point, and rebuilding a touched one is
-    /// the silent loss that Try again charges a deliberate press for. A catalogue that has since failed to load
+    /// the silent loss that Try again charges a deliberate press for. A catalog that has since failed to load
     /// is not adopted either -- that would take the rows, and with them the row he is standing in, off the
     /// screen in answer to a folder grant.
     /// </para>
     /// <para>
-    /// The row stays open, because the key it is keyed on is the published record's and the catalogue behind it
+    /// The row stays open, because the key it is keyed on is the published record's and the catalog behind it
     /// is the same one. Where that key is gone from the new rows the row closes itself, and the answer is false
     /// so the arrival is the container's rather than a button that is no longer there.
     /// </para>
@@ -933,13 +933,13 @@
     {
         if (state is not { Store: StoreReading.NotRead } || drafts.Values.Any(d => d.Touched)) return true;
 
-        var next = await Catalogue.LoadAsync();
+        var next = await Catalog.LoadAsync();
 
         // NOTHING IS ADOPTED THAT DID NOT READ SOMETHING. A reading that is still NotRead has no values to
         // show and no problem to report, so replacing the state with it would clear every draft, and a failed
-        // catalogue would take the rows -- and the row he is standing in -- off the screen, both in answer to
+        // catalog would take the rows -- and the row he is standing in -- off the screen, both in answer to
         // a folder grant. Refused IS adopted: a file this tool cannot read is the thing he most needs told.
-        if (disposed || next.Catalogue == CatalogueState.Failed || next.Store == StoreReading.NotRead)
+        if (disposed || next.Catalog == CatalogState.Failed || next.Store == StoreReading.NotRead)
             return true;
 
         // AND THE GRANT THE PRESS JUST PRODUCED SURVIVES THE READ. The new reading asks status() for the

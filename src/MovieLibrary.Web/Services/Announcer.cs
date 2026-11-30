@@ -196,7 +196,7 @@ public sealed class Announcer
                 if (!joining) region.ClearObserved = !cleared;
 
                 // A timer, not Task.Delay: the callback runs where the clock fires it, so a test that advances a
-                // fake clock sees the result at once, and a superseded message is cancelled outright.
+                // fake clock sees the result at once, and a superseded message is canceled outright.
                 region.Pending = time.CreateTimer(_ => Deliver(region, version, pending), null, SettleDelay, Timeout.InfiniteTimeSpan);
             }
         }
@@ -212,7 +212,7 @@ public sealed class Announcer
             region.Text = text;
             region.Pending?.Dispose();
             region.Pending = null;
-            // Hygiene, not behaviour: the next non-joining Publish resets PendingParts anyway, so a mutant that
+            // Hygiene, not behavior: the next non-joining Publish resets PendingParts anyway, so a mutant that
             // removes this line survives the suite. Kept so the list never holds text that has already been
             // delivered, which is what anything reading it later would reasonably assume. Not worth a test.
             region.PendingParts.Clear();
@@ -225,7 +225,7 @@ public sealed class Announcer
     {
         public string Text = string.Empty;
         public int Version;
-        public ITimer? Pending;     // held so the pending delivery cannot be collected, and can be cancelled
+        public ITimer? Pending;     // held so the pending delivery cannot be collected, and can be canceled
 
         // False while this region's clear has been written but not yet rendered, so RenderCommitted knows there
         // is still a clear to anchor the delay to. True once that render has happened, or where no clear was due.

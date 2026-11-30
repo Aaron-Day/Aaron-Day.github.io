@@ -24,7 +24,7 @@ namespace MovieLibrary.Core.Throttling;
 /// </para>
 /// <para>
 /// Not thread-safe. That is fine for the single-threaded enrich tool; a parallel caller
-/// must serialise access itself.
+/// must serialize access itself.
 /// </para>
 /// </remarks>
 public sealed class SlidingWindowRateLimiter

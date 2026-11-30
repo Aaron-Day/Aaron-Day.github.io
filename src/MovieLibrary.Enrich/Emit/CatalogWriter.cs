@@ -54,7 +54,7 @@ public sealed class CatalogWriter(string outputRoot)
     /// <remarks>
     /// <para><b>What is guaranteed, and what is not.</b> Each file is published atomically: it is written beside its
     /// destination as <c>*.writing</c> and moved into place, so a reader never sees a truncated file. The
-    /// <i>staging</i> phase is all-or-nothing: if any file fails to serialize, or the run is cancelled, nothing has been
+    /// <i>staging</i> phase is all-or-nothing: if any file fails to serialize, or the run is canceled, nothing has been
     /// published and the previous catalog is exactly as it was (a first run leaves no files). The <i>move</i> phase is
     /// not atomic across files. It is best-effort ordered, with a bounded retry (see <c>MoveWithRetryAsync</c>), so
     /// that a partial failure leaves no dangling reference: series files move first, then <c>movies.json</c> and

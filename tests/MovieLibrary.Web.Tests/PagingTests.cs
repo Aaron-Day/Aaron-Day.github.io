@@ -7,7 +7,7 @@ namespace MovieLibrary.Web.Tests;
 /// </summary>
 /// <remarks>
 /// Small enough to look obvious, and four files read it: <c>PosterGrid</c> pages by it, <c>QueryState</c>
-/// reads and writes it, both walls hand it to the grid, and the browser gate's own catalogue mirror derives
+/// reads and writes it, both walls hand it to the grid, and the browser gate's own catalog mirror derives
 /// its page count from it. A disagreement between any two of those is a page that states something false.
 /// </remarks>
 public class PagingTests
@@ -77,7 +77,7 @@ public class PagingTests
     [InlineData(3, 60, 20, 7)]      // title 121 is first on page 3 of 60 and on page 7 of 20
     [InlineData(7, 20, 60, 3)]      // and back again
     [InlineData(2, 60, 100, 1)]     // title 61 is on page 1 of 100
-    [InlineData(25, 60, 20, 73)]    // the last page of the measured catalogue
+    [InlineData(25, 60, 20, 73)]    // the last page of the measured catalog
     [InlineData(4, 60, 60, 4)]      // the same size answers the same page
     public void TheHoldingPageKeepsTheFirstTitleOnScreen(int page, int was, int now, int expected)
     {

@@ -22,9 +22,9 @@
   cursor: pointer;
 }
 
-/* THE PRESSED STATE IS A SHAPE AND NOT A COLOUR, and that is SC 1.4.1 Use of Color, Level A: the hollow
+/* THE PRESSED STATE IS A SHAPE AND NOT A COLOR, and that is SC 1.4.1 Use of Color, Level A: the hollow
    star and the solid star are different shapes, so nothing about this control depends on a reader telling
-   two colours apart. The two states are ONE <path> with fill and stroke swapped -- the geometry is shared
+   two colors apart. The two states are ONE <path> with fill and stroke swapped -- the geometry is shared
    by construction, which is why the markup carries no second path and no conditional icon.
 
    --txt on --bg is 16.16:1 as a graphic and far past the 3:1 SC 1.4.11 Non-text Contrast asks of a
@@ -43,10 +43,10 @@
 }
 
 /* FORCED COLORS KEEPS BOTH CUES, and it needs saying because the palette above is gone in that mode.
-   --line-strong and --txt are replaced by the user's own colours, so the border and the star survive as
+   --line-strong and --txt are replaced by the user's own colors, so the border and the star survive as
    CanvasText; the shape difference survives untouched, because fill and stroke are geometry rather than
    palette. The pressed state additionally takes the system's own Highlight pair, which is the documented
-   way to say "selected" in that mode and is the one place this file reaches for a colour cue at all --
+   way to say "selected" in that mode and is the one place this file reaches for a color cue at all --
    as a second cue on top of the shape, never instead of it. */
 @media (forced-colors: active) {
   .tile-fav { border-color: CanvasText; color: CanvasText; background: Canvas; }

@@ -22,7 +22,7 @@ public class EnrichRunCrossRowTests
         + Line("Captain America: The First Avenger", "2:04:09", "Joe Johnston", "");
 
     [Fact]
-    public async Task ARealRunPublishesTheReconciledCatalogue()
+    public async Task ARealRunPublishesTheReconciledCatalog()
     {
         using var h = new RunHarness();
         h.MoviesCsv = Library;

@@ -141,7 +141,7 @@ public class TvFilterTests : BunitContext
     /// a control that did nothing would be worse than none.
     /// </remarks>
     [Fact]
-    public void ThePanelHereIsHisTwoFacetsAndNoneOfTheCatalogues()
+    public void ThePanelHereIsHisTwoFacetsAndNoneOfTheCatalogs()
     {
         var open = Render(marks: Marks);
 
@@ -190,7 +190,7 @@ public class TvFilterTests : BunitContext
     // ================================================================ a press reaches the wall
 
     [Fact]
-    public void TickingFavouritesOnlyNarrowsTheWallAndWritesTheAddress()
+    public void TickingFavoritesOnlyNarrowsTheWallAndWritesTheAddress()
     {
         var open = Render(marks: Marks);
 
@@ -228,7 +228,7 @@ public class TvFilterTests : BunitContext
     // ================================================================ an address reaches the wall
 
     [Fact]
-    public void AnAddressAskingForFavouritesArrivesFilteredWithTheBoxTicked()
+    public void AnAddressAskingForFavoritesArrivesFilteredWithTheBoxTicked()
     {
         var open = Render("/tv?fav=only", marks: Marks);
 
@@ -286,7 +286,7 @@ public class TvFilterTests : BunitContext
     /// <remarks>
     /// <b>SC 3.2.4 Consistent Identification, asserted on this wall as well as on the films wall</b>, which
     /// is what this file is for: the same control, the same name, the same address parameter. A reader who
-    /// learns the picker on one wall has learnt it on both.
+    /// learns the picker on one wall has learned it on both.
     /// </remarks>
     [Fact]
     public void TheWallOffersThePicker()
@@ -340,7 +340,7 @@ public class TvFilterTests : BunitContext
     // ================================================================ which sentence an empty wall says
 
     [Fact]
-    public void FavouritesOnlyOverALibraryWithNoStarSaysSoRatherThanBlamingTheFilters()
+    public void FavoritesOnlyOverALibraryWithNoStarSaysSoRatherThanBlamingTheFilters()
     {
         JSInterop.Setup<bool>(FocusHelper, _ => true).SetResult(false);
         var open = Render();
@@ -349,8 +349,8 @@ public class TvFilterTests : BunitContext
         Settle(open);
 
         open.Cut.WaitForAssertion(() =>
-            Assert.Equal(FilterText.NoFavourites, open.Cut.Find(".no-match p").TextContent.Trim()));
-        Assert.Equal(FilterText.NoFavourites, Status(open));
+            Assert.Equal(FilterText.NoFavorites, open.Cut.Find(".no-match p").TextContent.Trim()));
+        Assert.Equal(FilterText.NoFavorites, Status(open));
         Assert.Empty(open.Cut.FindAll("ul.grid"));
         Assert.Empty(open.Cut.FindAll("p.count"));
         Assert.NotNull(open.Cut.Find("search.facets"));   // the panel stays: he has to be able to widen it
@@ -362,7 +362,7 @@ public class TvFilterTests : BunitContext
     /// <remarks>
     /// <b>MEASURED IN THE BROWSER GATE, which is where this was found:</b> arriving at <c>/?fav=only</c> on
     /// an unstarred library left <c>#status-announcer</c> saying "Loading films" -- a page that had finished
-    /// loading, beside a sentence saying he has no favourites, with a region still claiming it was loading.
+    /// loading, beside a sentence saying he has no favorites, with a region still claiming it was loading.
     /// <para>
     /// This is the ONE Ready path that puts nothing in the region's place: everywhere else the count
     /// supersedes the loading line, and here the count is deliberately not spoken because focus has landed
@@ -385,7 +385,7 @@ public class TvFilterTests : BunitContext
         var open = Render("/tv?fav=only", cold: true);
 
         open.Cut.WaitForAssertion(() =>
-            Assert.Equal(FilterText.NoFavourites, open.Cut.Find(".no-match p").TextContent.Trim()));
+            Assert.Equal(FilterText.NoFavorites, open.Cut.Find(".no-match p").TextContent.Trim()));
 
         Settle(open);
         open.Cut.WaitForAssertion(() => Assert.Equal(string.Empty, Status(open)));
@@ -519,7 +519,7 @@ public class TvFilterTests : BunitContext
     [Fact]
     public void TheSpokenZeroIsTheSameStringAsTheParagraphForEachOfHisFacets()
     {
-        Assert.Equal(FilterText.NoFavourites, Tv.CountSentence(0, FilterState.Default with { FavouritesOnly = true }));
+        Assert.Equal(FilterText.NoFavorites, Tv.CountSentence(0, FilterState.Default with { FavoritesOnly = true }));
         Assert.Equal(FilterText.EmptyList, Tv.CountSentence(0, FilterState.Default with { ListId = "L1" }));
         Assert.Equal(FilterText.NoMatch, Tv.CountSentence(0, FilterState.Default));
     }

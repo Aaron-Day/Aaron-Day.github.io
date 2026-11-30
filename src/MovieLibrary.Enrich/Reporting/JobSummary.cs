@@ -51,7 +51,7 @@ public static class JobSummary
         sb.AppendLine("## Enrichment run").AppendLine();
 
         if (r.StoppedOnBudget)
-            sb.AppendLine("> **INCOMPLETE: the request budget was reached. Do not deploy this catalogue.** It was written " +
+            sb.AppendLine("> **INCOMPLETE: the request budget was reached. Do not deploy this catalog.** It was written " +
                           "for local preview only. Series whose seasons were not fetched show their episodes at season 0, " +
                           "and films not yet looked up carry Sheet data alone. The next run picks up where this one stopped. " +
                           "Raise `max-requests` on a manual dispatch (0 = unlimited) to get through the library faster.")
@@ -63,10 +63,10 @@ public static class JobSummary
               .AppendLine();
 
         if (r.CacheSaveError is not null)
-            sb.AppendLine($"> **The TMDB cache was not saved.** {r.CacheSaveError} The catalogue itself was published " +
+            sb.AppendLine($"> **The TMDB cache was not saved.** {r.CacheSaveError} The catalog itself was published " +
                           "and is sound, so it is not withheld. Check the runner's disk and permissions: the next run " +
                           "pays for those responses again, and under the default budget it stops early and produces an " +
-                          "incomplete catalogue, which is never deployed.")
+                          "incomplete catalog, which is never deployed.")
               .AppendLine();
 
         sb.AppendLine($"- Films: **{N(r.Films)}**");
@@ -99,7 +99,7 @@ public static class JobSummary
     }
 
     /// <summary>
-    /// The review queue, as three labelled sections under one heading. Each carries its own count and its own
+    /// The review queue, as three labeled sections under one heading. Each carries its own count and its own
     /// truncation notice, so a truncated section can only ever hide its own tail.
     /// </summary>
     private static void AppendReview(StringBuilder sb, ReviewQueue queue, bool capped)

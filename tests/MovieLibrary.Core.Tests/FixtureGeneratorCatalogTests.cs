@@ -7,11 +7,11 @@ using MovieLibrary.Enrich.Emit;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// The fixtures exist so the UI can be built against a full-size catalogue before a real run, so these tests
-/// work at catalogue scale (1,457 films) and pin what the UI depends on: cast, genres, collections, unique
+/// The fixtures exist so the UI can be built against a full-size catalog before a real run, so these tests
+/// work at catalog scale (1,457 films) and pin what the UI depends on: cast, genres, collections, unique
 /// ids, and no image path that could ever trigger a request.
 /// </summary>
-public class FixtureGeneratorCatalogueTests : IDisposable
+public class FixtureGeneratorCatalogTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "ml-fixtures-" + Guid.NewGuid());
     public void Dispose() { if (Directory.Exists(_dir)) Directory.Delete(_dir, true); }
@@ -171,19 +171,19 @@ public class FixtureGeneratorCatalogueTests : IDisposable
     }
 
     /// <remarks>
-    /// RULE T1 FOR THE WHOLE FIXTURE CATALOGUE. Until the uncertain draw existed, <c>Mc</c> was only ever 0
+    /// RULE T1 FOR THE WHOLE FIXTURE CATALOG. Until the uncertain draw existed, <c>Mc</c> was only ever 0
     /// or 0.95, so <c>ConfidenceBand</c>'s Uncertain band had no member anywhere in a fixture run and the
-    /// "Needs review" badge -- the LARGER of the two degraded bands in the real catalogue -- could not appear
+    /// "Needs review" badge -- the LARGER of the two degraded bands in the real catalog -- could not appear
     /// on a fixture-built site at all. The bands are read from <c>ConfidenceBand.Of</c> rather than
     /// re-derived, and the boundary comes from <c>MatchScorer.AcceptThreshold</c> and is never spelled 0.75.
     /// <para>
     /// No band's COUNT is asserted, only that each is non-empty and a minority where it should be: the
-    /// fixture shares move with the Sheet, and the real catalogue's own 20 / 171 / 1,265 moves with the
+    /// fixture shares move with the Sheet, and the real catalog's own 20 / 171 / 1,265 moves with the
     /// Sheet and the TMDB cache both.
     /// </para>
     /// </remarks>
     [Fact]
-    public void AllThreeConfidenceBandsOccurInAFixtureCatalogueWithTheDegradedTwoAMinority()
+    public void AllThreeConfidenceBandsOccurInAFixtureCatalogWithTheDegradedTwoAMinority()
     {
         var films = Films();
         var byBand = films.GroupBy(ConfidenceBand.Of).ToDictionary(g => g.Key, g => g.ToList());
@@ -372,7 +372,7 @@ public class FixtureGeneratorCatalogueTests : IDisposable
     /// <remarks>
     /// REALISM, which nothing else pinned: that the genres are SPREAD. The two tests above prove every id has a name
     /// and that films carry one or two of them, and both pass for a fixture in which every film is Drama. The facet
-    /// is only exercisable against a catalogue that can tell its films apart -- ticking a genre must show a
+    /// is only exercisable against a catalog that can tell its films apart -- ticking a genre must show a
     /// different, non-empty, proper subset -- so this asserts a wide spread over the library-sized draw: most of the
     /// nineteen genres turn up, and no single one dominates.
     /// </remarks>
@@ -558,7 +558,7 @@ public class FixtureGeneratorCatalogueTests : IDisposable
         Assert.Equal(Run(rows, shows), Run(rows, shows));
     }
 
-    // Serialises the two lists, never the tuple: System.Text.Json writes a ValueTuple as {} and the
+    // Serializes the two lists, never the tuple: System.Text.Json writes a ValueTuple as {} and the
     // comparison would pass vacuously.
     private static string Run(IReadOnlyList<SheetRow> movieRows, IReadOnlyList<SheetRow> showRows)
     {
@@ -636,7 +636,7 @@ public class FixtureGeneratorCatalogueTests : IDisposable
             Assert.True(f.GetProperty("g").GetArrayLength() >= 1);
             var mc = f.GetProperty("mc").GetDouble();
             Assert.True(mc == 0.95 || (mc > 0 && mc < MatchScorer.AcceptThreshold),
-                        f.GetProperty("t").GetString() + " scored " + mc + " in the written catalogue");
+                        f.GetProperty("t").GetString() + " scored " + mc + " in the written catalog");
         });
 
         // AND THE PUBLISHED SHAPE OF AN UNMATCHED ROW, asserted on the written JSON rather than on the

@@ -103,7 +103,7 @@ public class ShowDetailTests : BunitContext
     }
 
     /// <remarks>
-    /// "Missing" is VISIBLE TEXT at the end of the row. Not a colour (SC 1.4.1 Use of Color), not an icon
+    /// "Missing" is VISIBLE TEXT at the end of the row. Not a color (SC 1.4.1 Use of Color), not an icon
     /// with no text (SC 1.1.1) and not an attribute a sighted reader cannot see. The assertion is on the
     /// row's whole text in order, because where the mark sits is the part a reader scanning numbers and
     /// titles depends on.
@@ -283,7 +283,7 @@ public class ShowDetailTests : BunitContext
         foreach (var season in Seasons(cut))
         {
             Assert.Empty(season.QuerySelectorAll("li a, li button, li input, li select, li [tabindex]"));
-            Assert.Empty(season.QuerySelectorAll("li [aria-label], li [aria-labelledby], li [role]"));
+            Assert.Empty(season.QuerySelectorAll("li [aria-label], li [aria-labeledby], li [role]"));
         }
 
         // The disclosures themselves, so the assertion above is not reading an empty section: three summary
@@ -351,7 +351,7 @@ public class ShowDetailTests : BunitContext
 
     /// <remarks>
     /// <b>Why the page fetches in OnParametersSetAsync and not OnInitializedAsync.</b> Blazor reuses this
-    /// component when the router moves between two addresses on the same template, so initialising once
+    /// component when the router moves between two addresses on the same template, so initializing once
     /// would leave the second series rendering the FIRST one's episodes under its own title -- a page that
     /// is wrong about the owner's library and looks entirely healthy. The link out of a series' own page
     /// does not exist yet; the browser's address bar is enough to reach this.

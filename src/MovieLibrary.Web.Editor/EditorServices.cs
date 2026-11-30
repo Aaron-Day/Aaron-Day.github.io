@@ -10,18 +10,18 @@ namespace MovieLibrary.Web.Editor;
 /// </summary>
 public static class EditorServices
 {
-    /// <typeparam name="TCatalogue">The web app's implementation of <see cref="ICatalogueSource"/>.</typeparam>
+    /// <typeparam name="TCatalog">The web app's implementation of <see cref="ICatalogSource"/>.</typeparam>
     /// <typeparam name="TStatus">The web app's implementation of <see cref="IStatusRegion"/>.</typeparam>
     /// <remarks>
-    /// Generic, so that the two things this project cannot reach -- the catalogue service and the announcer, both
+    /// Generic, so that the two things this project cannot reach -- the catalog service and the announcer, both
     /// in the web app -- are demanded at compile time rather than discovered as a DI error on the first render.
     /// </remarks>
-    public static IServiceCollection AddRecordEditor<TCatalogue, TStatus>(this IServiceCollection services)
-        where TCatalogue : class, ICatalogueSource
+    public static IServiceCollection AddRecordEditor<TCatalog, TStatus>(this IServiceCollection services)
+        where TCatalog : class, ICatalogSource
         where TStatus : class, IStatusRegion =>
         services
             .AddScoped<LocalDirectory>()
-            .AddScoped<ICatalogueSource, TCatalogue>()
+            .AddScoped<ICatalogSource, TCatalog>()
             .AddScoped<IStatusRegion, TStatus>()
-            .AddScoped<EditorCatalogue>();
+            .AddScoped<EditorCatalog>();
 }

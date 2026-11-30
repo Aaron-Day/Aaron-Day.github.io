@@ -7,7 +7,7 @@ namespace MovieLibrary.Core.Tests;
 /// Task 17 Step D, and the hazards around it. Every TMDB response already paid for is in the cache, and the first full run
 /// costs thousands of requests over a budget of 40 a run, so a failure after the fetches must not throw them away. Saving
 /// has its own ways to do harm: saving an index that was never loaded overwrites the real one, and saving under a
-/// cancelled token writes nothing.
+/// canceled token writes nothing.
 /// </summary>
 public class EnrichRunCacheTests
 {
@@ -37,7 +37,7 @@ public class EnrichRunCacheTests
     }
 
     [Fact]
-    public async Task ACancelledRunSavesWhatItHadSpent()
+    public async Task ACanceledRunSavesWhatItHadSpent()
     {
         using var h = Films(3);
         using var cts = new CancellationTokenSource();
@@ -49,7 +49,7 @@ public class EnrichRunCacheTests
 
         Assert.Equal(1, result.ExitCode);
         Assert.False(result.Deployable);
-        Assert.Contains("Cancelled", h.Err.ToString());
+        Assert.Contains("Canceled", h.Err.ToString());
         Assert.Contains("deployable=false", h.GitHubOutput);
         Assert.NotEmpty(await h.SavedCacheAsync());                 // the first film, whose lookup was paid for
         Assert.False(h.Wrote("meta.json"));
@@ -131,12 +131,12 @@ public class EnrichRunCacheTests
         => Directory.CreateDirectory(Path.Combine(h.CacheDir, "index.json"));      // a directory where the file should go
 
     /// <summary>
-    /// A lost cache costs requests on a later run, not correctness, so it must not withhold a catalogue that was
+    /// A lost cache costs requests on a later run, not correctness, so it must not withhold a catalog that was
     /// published in full. Failing the run would do real harm: the re-run starts from the same index the save could not
     /// replace and pays for every response again.
     /// </summary>
     [Fact]
-    public async Task ACacheThatCannotBeSavedStillDeploysTheCatalogueItPublished()
+    public async Task ACacheThatCannotBeSavedStillDeploysTheCatalogItPublished()
     {
         using var h = Films(2);
         MakeTheIndexUnwritable(h);

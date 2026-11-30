@@ -8,7 +8,7 @@ namespace MovieLibrary.Web.Editor.Store;
 
 /// <summary>
 /// The two directions between a published record and a store entry. A store entry binds on the sheet row's
-/// identity key and the published catalogue does not carry one, so both directions are derived here.
+/// identity key and the published catalog does not carry one, so both directions are derived here.
 /// </summary>
 /// <remarks>
 /// <para><b>Why a published record is enough to compute its row's key.</b> MoviePipeline publishes
@@ -29,7 +29,7 @@ namespace MovieLibrary.Web.Editor.Store;
 /// <para><b>What cannot be checked, and where the check that CAN be made lives.</b> A matched record's key is
 /// <c>{id}-{minutes}</c> and holds no part of the identity key, so nothing the record publishes can be
 /// compared with an entry's key at all. An unmatched record's key carries that key's first 8 characters,
-/// which is a real check -- and <c>EditorCatalogue.Bind</c> makes it by KEYING its lookup on exactly those
+/// which is a real check -- and <c>EditorCatalog.Bind</c> makes it by KEYING its lookup on exactly those
 /// characters, so a hit has already compared them. A helper beside that lookup could only ever answer true,
 /// and a condition no test can turn false is a condition no test can protect: there was one here, public and
 /// uncalled, and it is gone (M5).</para>

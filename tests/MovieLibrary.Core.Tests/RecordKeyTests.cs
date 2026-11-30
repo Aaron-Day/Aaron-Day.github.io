@@ -63,11 +63,11 @@ public class RecordKeyTests
         => Assert.Throws<ArgumentException>(() => RecordKey.ForFilm(null, 90, "3f9a"));
 
     // M122 reached production because every fixture film had a unique non-zero id. These two assertions
-    // are about the SHAPE of a catalogue, so they hold for fixtures and for a real run alike.
+    // are about the SHAPE of a catalog, so they hold for fixtures and for a real run alike.
     [Fact]
-    public void EveryRecordInACatalogueHasADistinctKey()
+    public void EveryRecordInACatalogHasADistinctKey()
     {
-        var records = TestCatalogue.Movies();   // fixtures; one in 80 is unmatched
+        var records = TestCatalog.Movies();   // fixtures; one in 80 is unmatched
         Assert.Contains(records, r => r.I == 0);                   // the case exists at all
         Assert.Equal(records.Count, records.Select(r => r.K).Distinct().Count());
     }
@@ -75,17 +75,17 @@ public class RecordKeyTests
     [Fact]
     public void TheUnmatchedShareAnIdButNotAKey()
     {
-        var unmatched = TestCatalogue.Movies().Where(r => r.I == 0).ToList();
+        var unmatched = TestCatalog.Movies().Where(r => r.I == 0).ToList();
         Assert.NotEmpty(unmatched);   // All() over nothing passes, so the case has to exist
         Assert.All(unmatched, r => Assert.StartsWith(RecordKey.UnmatchedPrefix, r.K));
         Assert.Equal(unmatched.Count, unmatched.Select(r => r.K).Distinct().Count());
     }
 
-    // Over a whole catalogue, a matched film's key is exactly its own id and its own runtime.
+    // Over a whole catalog, a matched film's key is exactly its own id and its own runtime.
     [Fact]
     public void EveryMatchedFilmIsKeyedByItsIdAndItsRuntime()
     {
-        var matched = TestCatalogue.Movies().Where(r => r.I != 0).ToList();
+        var matched = TestCatalog.Movies().Where(r => r.I != 0).ToList();
         Assert.NotEmpty(matched);
         Assert.All(matched, r => Assert.Equal($"{r.I}-{r.Rt}", r.K));
     }

@@ -1,6 +1,6 @@
 # Scripts
 
-## `enrich-local.ps1` — rebuild the catalogue on this machine
+## `enrich-local.ps1` — rebuild the catalog on this machine
 
 ```powershell
 .\scripts\enrich-local.ps1
@@ -12,14 +12,14 @@ Run it after making corrections in the editor, then commit what changed under
 ### Why it exists
 
 The editor writes corrections to `record-store.json`. Nothing applies them on its
-own: `MovieLibrary.Enrich` does. Until it runs, the catalogue the local site serves
+own: `MovieLibrary.Enrich` does. Until it runs, the catalog the local site serves
 is whatever it was when it was last built — so every corrected record still shows as
 unmatched, which looks exactly like the corrections not working.
 
-### Who writes the catalogue
+### Who writes the catalog
 
 **You do, locally.** The deploy workflow enriches as well, but only as a backstop for
-anything you missed, and it never commits its catalogue back. That leaves exactly one
+anything you missed, and it never commits its catalog back. That leaves exactly one
 writer of `movies.json`, so there is no merge conflict on a 1.4 MB file.
 
 The two halves stay in step through `enrich-cache/`, which CI *does* commit back
@@ -49,7 +49,7 @@ profile either.
 
 ### If you would rather not run it
 
-The deployed site already serves the current catalogue. To copy it down instead of
+The deployed site already serves the current catalog. To copy it down instead of
 rebuilding it — no token, no requests:
 
 ```powershell
@@ -58,7 +58,7 @@ rebuilding it — no token, no requests:
 
 ### A note on what is committed
 
-The catalogue is derived from TMDB and carries the same terms as
+The catalog is derived from TMDB and carries the same terms as
 [`enrich-cache/`](../enrich-cache/README.md): non-commercial use, not offered for
 redistribution, and not for AI or ML training. It is committed for the same reason the
 cache is — a clone that cannot see it cannot run the site — and git keeps every version,

@@ -61,7 +61,7 @@ public static class CatalogFilter
     /// not an omission here.</b> The build writes shows.json in the order the owner's sheet puts the
     /// series in, and a page that re-sorted would disagree with the file for no reason a reader could see
     /// (<c>Tv.razor</c> records that). What this wall does offer is the two facets that are about HIM
-    /// rather than about the catalogue -- his stars and his lists -- and those are the same two controls,
+    /// rather than about the catalog -- his stars and his lists -- and those are the same two controls,
     /// with the same names and the same addresses, as the films wall's: SC 3.2.4 Consistent Identification
     /// asks for that, and sharing <see cref="Marked"/> is what makes it identical rather than similar.
     /// </remarks>
@@ -76,7 +76,7 @@ public static class CatalogFilter
     /// <b>ONE implementation for both walls, which is the point of the generic.</b> A film is keyed by its
     /// published key and a series by its slug -- the same two keys the record pages and the tiles write
     /// marks under -- and everything else about the two facets is identical, so a second copy here would
-    /// be the place where the series wall quietly started answering "favourites only" differently.
+    /// be the place where the series wall quietly started answering "favorites only" differently.
     /// <para>
     /// A list the browser does not hold is NOT handled here: <see cref="FilterState.Within"/> drops that
     /// id before a wall ever asks, so a filter nothing can untick never reaches this method.
@@ -87,7 +87,7 @@ public static class CatalogFilter
     {
         IEnumerable<T> shown = items;
 
-        if (state.FavouritesOnly) shown = shown.Where(item => marks.IsFavourite(kind, keyOf(item)));
+        if (state.FavoritesOnly) shown = shown.Where(item => marks.IsFavorite(kind, keyOf(item)));
 
         if (state.ListId is { } list) shown = shown.Where(item => marks.IsInList(kind, keyOf(item), list));
 
@@ -127,7 +127,7 @@ public static class CatalogFilter
     /// <c>MovieRecord.Srt</c> is null unless the title sorts somewhere its display title would not -- the
     /// pipeline strips one leading English article, and <c>titles.sort</c> in the record store overrides what
     /// it derived -- so <c>Srt ?? T</c> is the whole rule. Sorting on <c>Srt</c> alone would file the great
-    /// majority of the catalogue under null.
+    /// majority of the catalog under null.
     /// <para>
     /// WHAT THIS CHANGES ON SCREEN, decided by the owner: a leading article stops counting.
     /// <i>The Empire Strikes Back</i> carries <c>Srt</c> "Empire Strikes Back" and files under E, not T. The

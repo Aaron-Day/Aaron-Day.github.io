@@ -23,16 +23,16 @@ namespace MovieLibrary.Enrich.Run;
 /// test runs the whole thing with a stub Sheet, a stub TMDB and a frozen clock. Single use.
 /// </summary>
 /// <remarks>
-/// <para><b>Exit codes.</b> 0 when a catalogue was written, 1 on any fatal error. A budget stop is not an error (it is the
+/// <para><b>Exit codes.</b> 0 when a catalog was written, 1 on any fatal error. A budget stop is not an error (it is the
 /// normal development path): it exits 0, but the result is never <see cref="RunResult.Deployable"/>, the summary says the
-/// catalogue is incomplete, and <c>GITHUB_OUTPUT</c> carries <c>deployable=false</c> for Task 18's gate.</para>
+/// catalog is incomplete, and <c>GITHUB_OUTPUT</c> carries <c>deployable=false</c> for Task 18's gate.</para>
 /// <para><b>Any exception out of <c>CatalogWriter.WriteAsync</c> means do not deploy.</b> The publish is ordered and
 /// retried but not atomic across files, so a failure that surfaces once the moves have begun can leave the output
 /// folder mixing new and stale files. One that surfaces while staging published nothing at all and left the previous
 /// build untouched: the writer says which (<c>CatalogWriter.MovesBegan</c>), and only the wording differs.</para>
 /// <para><b>The cache is saved in a <c>finally</c>, under no token.</b> Every TMDB response already paid for is in it.
-/// It is saved with <see cref="CancellationToken.None"/>: a run that is being cancelled is exactly when the save matters,
-/// and a cancelled token would write nothing. It is not saved when it was never loaded and holds nothing (a forced run
+/// It is saved with <see cref="CancellationToken.None"/>: a run that is being canceled is exactly when the save matters,
+/// and a canceled token would write nothing. It is not saved when it was never loaded and holds nothing (a forced run
 /// that died at once would otherwise replace the real index with an empty one), and it is not entered at all when loading
 /// failed, so a corrupt index is left as it was for the operator.</para>
 /// <para><b>One clock.</b> <see cref="RunServices.Now"/> feeds the TMDB client, both pipelines and <c>meta.builtUtc</c>.</para>
@@ -73,7 +73,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
     }
 
     /// <summary>Everything the publish step needs, from either source.</summary>
-    private sealed record Catalogue(
+    private sealed record Catalog(
         IReadOnlyList<MovieRecord> Movies, IReadOnlyList<ShowRecord> Shows, ReviewQueue Review,
         IReadOnlyDictionary<int, string> Genres, int RequestsUsed, bool StoppedOnBudget, int CastMembersSkipped, bool Fixtures);
 
@@ -89,14 +89,14 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return await FailAsync("Cancelled.",
+            return await FailAsync("Canceled.",
                 "Nothing was published. Responses already fetched were saved to the cache, so a re-run continues from here.");
         }
         catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
         {
             // Not the caller stopping the run but an HttpClient timeout: it cancels the client's own token and leaves
             // ct untouched, so the arm above declines it and without this one it reaches the catch-all and prints a
-            // stack trace. TmdbClient normalises its own timeouts into HttpRequestException; the Sheet client does not,
+            // stack trace. TmdbClient normalizes its own timeouts into HttpRequestException; the Sheet client does not,
             // so the phase picks the words here the same way it does for a request that failed outright.
             return await FailAsync($"Enrichment failed: {DescribeTimeout(_phase == Phase.Sheet)} ({ex.Message})",
                                    "Nothing was written.");
@@ -115,7 +115,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
         }
         catch (HttpRequestException ex)
         {
-            // Task 10 normalises every TMDB failure into HttpRequestException, and the Sheet client lets Google's through.
+            // Task 10 normalizes every TMDB failure into HttpRequestException, and the Sheet client lets Google's through.
             // The same exception type means different things in the two phases, so the phase picks the words.
             var reason = _phase == Phase.Sheet ? DescribeSheetFailure(ex) : DescribeTmdbFailure(ex);
             return await FailAsync($"Enrichment failed: {reason} ({ex.Message})", "Nothing was written.");
@@ -134,7 +134,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
             {
                 Phase.Cache => "Delete the cache index (or restore it from git) to rebuild it at full request cost. Nothing was written.",
                 Phase.Films => "TMDB sent a response in a shape this tool does not expect, and the run stopped on purpose rather " +
-                               "than publish a catalogue with silent gaps. Nothing was written.",
+                               "than publish a catalog with silent gaps. Nothing was written.",
                 // Every InvalidDataException these two phases can raise is a slug guard: TvPipeline's two (empty or
                 // leading-hyphen slug, and two series sharing one) and CatalogWriter's two (a slug that cannot name a
                 // file, and two that collide case-insensitively). A slug is Slug.From(the Shows tab's series name) and
@@ -205,9 +205,9 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
 
         if (options.Fixtures)
         {
-            Say("Fixture mode: synthesising a full catalogue, no TMDB calls.");
+            Say("Fixture mode: synthesizing a full catalog, no TMDB calls.");
             var (movies, shows) = FixtureGenerator.Build(movieRows, showRows);
-            var synthetic = new Catalogue(movies, shows, ReviewQueue.Empty, FixtureGenerator.Genres,
+            var synthetic = new Catalog(movies, shows, ReviewQueue.Empty, FixtureGenerator.Genres,
                                           RequestsUsed: 0, StoppedOnBudget: false, CastMembersSkipped: 0, Fixtures: true);
             return await ConcludeAsync(await PublishAsync(synthetic, ct));
         }
@@ -246,7 +246,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
     /// owner's Sheet. A drop floor would be better still - the cache index count is a free prior for "how big was
     /// this library last time" - but the zero case is the catastrophic one and is free.</para>
     /// <para><b>What can reach it.</b> Only a real, non-fixture run with a readable Movies tab: the fixture branch
-    /// has returned above, so a synthetic catalogue (never deployed, and legitimately empty for an empty Sheet)
+    /// has returned above, so a synthetic catalog (never deployed, and legitimately empty for an empty Sheet)
     /// cannot trip it, and a tab that failed validation threw a <c>SheetSchemaException</c> before this. It runs
     /// before the first TMDB request, so no budget state exists yet to misread; and a budget stop could not fire it
     /// in any case, because every Sheet row is emitted whether or not it was resolved (<c>MoviePipeline</c>: "Every
@@ -271,7 +271,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
     private const string SharedKeyMarker = "  [shared key]";
 
     /// <summary>
-    /// Every row's identity key, and then nothing else: no TMDB request, no record store, no catalogue, no job
+    /// Every row's identity key, and then nothing else: no TMDB request, no record store, no catalog, no job
     /// summary, exit 0.
     /// </summary>
     /// <remarks>
@@ -281,7 +281,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
     /// <para><b>The Actions outputs are still written.</b> <see cref="WriteOutputsAsync"/>'s own contract is that
     /// every outcome writes them, so a step that finds the file without <c>deployable</c> knows the tool did not
     /// finish. <c>deployable=false</c> is exactly true of a run that published nothing. The job summary is NOT
-    /// written: it is a report about a catalogue, and there is no catalogue.</para>
+    /// written: it is a report about a catalog, and there is no catalog.</para>
     /// <para><b>Shared keys are called out.</b> See <see cref="SayShared"/>: a key more than one row carries is
     /// the one key an entry cannot use to correct a single row, and printing it unmarked sends its owner to
     /// write an entry that will not do what he means.</para>
@@ -426,10 +426,10 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
             if (saveError is not null && !completed) Warn($"ALSO: {saveError}");
         }
 
-        // The catalogue is sound: the writer publishes in order with meta.json last, so a published run published all of
+        // The catalog is sound: the writer publishes in order with meta.json last, so a published run published all of
         // it. Losing this run's new cache entries costs requests later, not correctness, and failing here would withhold
-        // a good catalogue AND make the re-run pay for every response again. The next run protects itself: refetching
-        // under the default budget stops early, and a budget-stopped catalogue is already never deployable.
+        // a good catalog AND make the re-run pay for every response again. The next run protects itself: refetching
+        // under the default budget stops early, and a budget-stopped catalog is already never deployable.
         if (saveError is not null)
         {
             Warn($"WARNING: {saveError}");
@@ -457,7 +457,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
         }
     }
 
-    private async Task<Catalogue> EnrichAsync(
+    private async Task<Catalog> EnrichAsync(
         CacheStore cache, IReadOnlyList<SheetRow> movieRows, IReadOnlyList<SheetRow> showRows,
         BoundStore bound, CancellationToken ct)
     {
@@ -468,7 +468,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
 
         var (movieResult, tvResult) = await RunPipelinesAsync(tmdb, cache, movieRows, showRows, bound, ct);
 
-        return new Catalogue(
+        return new Catalog(
             movieResult.Records,
             tvResult.Shows,
             // Three lists of the same type, so they are named: see ReviewQueue. The summary prints them in this
@@ -522,7 +522,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
     /// publicly from the site, so it is reported where he actually reads it (the Actions job summary, via
     /// <see cref="JobReport.ReviewQueue"/>) and nowhere else. The owner chose this; do not "fix" it by filling it in.
     /// </remarks>
-    private async Task<JobReport> PublishAsync(Catalogue c, CancellationToken ct)
+    private async Task<JobReport> PublishAsync(Catalog c, CancellationToken ct)
     {
         _phase = Phase.Publishing;
 
@@ -587,17 +587,17 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
             // coherent wastes the one thing a failed run gives them.
             throw services.Writer.MovesBegan
                 ? new FatalRunException(
-                    $"FATAL: the catalogue may be only partly published ({ex.Message}).",
+                    $"FATAL: the catalog may be only partly published ({ex.Message}).",
                     $"{options.OutputRoot} may now mix new and stale files. Do not deploy; re-run the tool.")
                 : new FatalRunException(
-                    $"FATAL: the catalogue could not be written ({ex.Message}).",
+                    $"FATAL: the catalog could not be written ({ex.Message}).",
                     $"Nothing was published: {options.OutputRoot} still holds the previous build, exactly as it was. " +
                     "Fix the cause and re-run the tool.");
         }
 
         Say($"Wrote {c.Movies.Count} films and {c.Shows.Count} series to {options.OutputRoot}");
         if (c.StoppedOnBudget)
-            Say($"Stopped on the {options.MaxRequests}-request budget. The catalogue was written for local preview but is " +
+            Say($"Stopped on the {options.MaxRequests}-request budget. The catalog was written for local preview but is " +
                 "INCOMPLETE: series whose seasons were not fetched show episodes at season 0. Raise MAX_REQUESTS_PER_RUN " +
                 "(0 = unlimited) and re-run before deploying.");
 
@@ -616,7 +616,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
     // ---- ending the run ------------------------------------------------------------------------------
 
     /// <summary>
-    /// A catalogue was written. It is deployable only when it is complete and real: a budget stop is written for local
+    /// A catalog was written. It is deployable only when it is complete and real: a budget stop is written for local
     /// preview and exits 0 (the normal development path), and a fixture run is synthetic.
     /// </summary>
     private async Task<RunResult> ConcludeAsync(JobReport report)
@@ -648,9 +648,9 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
     }
 
     /// <summary>
-    /// What the deploy step reads. <c>deployable</c> is the gate: true only for a complete, real catalogue. Written for
+    /// What the deploy step reads. <c>deployable</c> is the gate: true only for a complete, real catalog. Written for
     /// every outcome, so a step that finds the file without the key has itself failed to run. <c>cache_saved</c> is not
-    /// part of the gate - a catalogue that was published stays deployable - but a runner that cannot save its cache
+    /// part of the gate - a catalog that was published stays deployable - but a runner that cannot save its cache
     /// re-spends the whole budget on every run, and a banner on a page nobody has to read will not catch that.
     /// </summary>
     private async Task WriteOutputsAsync(RunResult result)
@@ -667,7 +667,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
     /// <summary>
     /// The summary and the outputs file are advice to other tools: failing to write one is a warning, not a verdict.
     /// Every exception, not only the two file ones - anything that escapes here reaches the catch-all, which says
-    /// "Nothing was written.", and by this point a whole catalogue may have been published.
+    /// "Nothing was written.", and by this point a whole catalog may have been published.
     /// </summary>
     private async Task TryAsync(Func<Task> write)
     {
@@ -721,7 +721,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
     /// <summary>
     /// An <see cref="HttpClient"/> timeout is not a failed request: it surfaces as a <see cref="TaskCanceledException"/>
     /// on the client's own token, and neither client sets a timeout, so both carry the 100-second default.
-    /// <c>TmdbClient</c> normalises its own into <see cref="HttpRequestException"/> (Task 10); the Sheet client does
+    /// <c>TmdbClient</c> normalizes its own into <see cref="HttpRequestException"/> (Task 10); the Sheet client does
     /// not, so a Sheet that is merely slow needs the same advice here that a Google error status gets above, or it falls
     /// to the catch-all and the owner reads a stack trace.
     /// </summary>

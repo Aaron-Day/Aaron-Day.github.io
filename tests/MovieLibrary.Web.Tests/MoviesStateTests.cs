@@ -47,7 +47,7 @@ public class MoviesStateTests : BunitContext
     private void FocusHelperAnswers(bool moved) =>
         JSInterop.Setup<bool>(FocusHelper, _ => true).SetResult(moved);
 
-    /// <summary>Renders the real app at /movies with the catalogue behaving as asked, and returns the clock.</summary>
+    /// <summary>Renders the real app at /movies with the catalog behaving as asked, and returns the clock.</summary>
     private (IRenderedComponent<MovieLibrary.Web.App> Cut, ManualTimeProvider Clock) RenderWith(CatalogOutcome outcome)
     {
         var clock = this.AddAnnouncer(outcome);
@@ -191,7 +191,7 @@ public class MoviesStateTests : BunitContext
     }
 
     /// <remarks>
-    /// Criterion 6, and the premise it rests on. On a return visit the catalogue is cached, the task handed
+    /// Criterion 6, and the premise it rests on. On a return visit the catalog is cached, the task handed
     /// back is already complete, ComponentBase produces no intermediate render, and the page is Ready on its
     /// FIRST render -- so the loading branch never runs and nothing is ever said about a page that had
     /// already loaded. This asserts the premise, because it is the part that could change: the page never
@@ -288,7 +288,7 @@ public class MoviesStateTests : BunitContext
     /// <see cref="TheLoadingAnnouncementIsRaisedOnceHoweverManyTimesThePageRenders"/>: a second
     /// <c>Alert</c> empties the region SYNCHRONOUSLY and only refills it a settle delay later, so reading the
     /// region immediately after extra renders is what distinguishes one call from two. If the guard is
-    /// neutralised this is the empty string. Nothing here depends on dispatcher scheduling.
+    /// neutralized this is the empty string. Nothing here depends on dispatcher scheduling.
     /// </remarks>
     [Fact]
     public void OneFailureIsReportedOnceHoweverManyTimesThePageRenders()
@@ -665,12 +665,12 @@ public class MoviesStateTests : BunitContext
 
     /// <remarks>
     /// Criterion 11's other half, and the one with a real cost if it is got wrong. The fetch task is shared
-    /// and cached by the service, so cancelling it on the way out would turn one user's navigation away into
+    /// and cached by the service, so canceling it on the way out would turn one user's navigation away into
     /// a Failed result for the NEXT visit to this page. The gate keeps the fetch in flight across the
-    /// dispose, which is the only state in which cancelling it could do that damage.
+    /// dispose, which is the only state in which canceling it could do that damage.
     /// </remarks>
     [Fact]
-    public async Task LeavingThePageMidFetchDoesNotSpoilTheCatalogueForTheNextVisit()
+    public async Task LeavingThePageMidFetchDoesNotSpoilTheCatalogForTheNextVisit()
     {
         var gate = new StubCatalog.Gate();
         var (_, _, stub) = RenderScripted(gate.Holding(AnnouncerTestExtensions.Responder(CatalogOutcome.Ready)));
@@ -809,11 +809,11 @@ public class MoviesStateTests : BunitContext
         Assert.DoesNotContain("match", Movies.EmptyLibrary, StringComparison.OrdinalIgnoreCase);
     }
 
-    // ============================================================ the catalogue stub the whole suite shares
+    // ============================================================ the catalog stub the whole suite shares
 
     /// <remarks>
     /// Not about the page. <c>AnnouncerTestExtensions</c> is where every bUnit test in this suite registers
-    /// its catalogue, and it scripted movies.json alone -- so the first Task 6 or 7 component to call
+    /// its catalog, and it scripted movies.json alone -- so the first Task 6 or 7 component to call
     /// <c>GetMetaAsync()</c> would have hit the stub's unscripted-path guard, had the refusal swallowed by
     /// <c>CatalogService</c>'s broad catch, and rendered a FAILED meta (no build date, no genre names) with
     /// every test in the suite still green. An outcome now covers both documents.
@@ -826,7 +826,7 @@ public class MoviesStateTests : BunitContext
     [Theory]
     [InlineData(CatalogOutcome.Ready, CatalogState.Ready)]
     [InlineData(CatalogOutcome.Failed, CatalogState.Failed)]
-    public async Task TheSharedCatalogueStubAnswersForMetaAndNotOnlyForMovies(
+    public async Task TheSharedCatalogStubAnswersForMetaAndNotOnlyForMovies(
         CatalogOutcome outcome, CatalogState expected)
     {
         this.AddAnnouncer(outcome);
@@ -845,7 +845,7 @@ public class MoviesStateTests : BunitContext
     /// theory above green, because that one re-scripts meta itself.
     /// </remarks>
     [Fact]
-    public async Task AHandScriptedCatalogueStillAnswersForMeta()
+    public async Task AHandScriptedCatalogStillAnswersForMeta()
     {
         var (_, stub) = this.AddAnnouncerAndCatalog(AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
 
@@ -883,7 +883,7 @@ public class MoviesStateTests : BunitContext
     /// <remarks>
     /// Deliberately naive: it counts every brace, including any inside a string literal or a comment. The
     /// four members it is used on contain none, and <c>TheBodyMatcherReadsBalancedBracesAndNotJustTheFirstOne</c>
-    /// below pins the behaviour it does have. Something cleverer would need a C# parser to prove a property
+    /// below pins the behavior it does have. Something cleverer would need a C# parser to prove a property
     /// that a brace count already proves.
     /// <para>
     /// This is here because bUnit cannot show the thing criterion 5 is about. Its renderer commits in the
@@ -985,7 +985,7 @@ public class MoviesStateTests : BunitContext
         // when it stops being true -- but they are reached by different states: the fetch failing, and the
         // fetch succeeding onto a wall the filters leave bare, where focus moves to the paragraph and the
         // count is deliberately not spoken. That Ready path is the only one that would otherwise leave
-        // "Loading films" standing beside a sentence saying he has no favourites.
+        // "Loading films" standing beside a sentence saying he has no favorites.
         Assert.Equal(2, AnnouncerCalls(after).Count(c => c == "Announcer.Status(\"\")"));
 
         // Task 8 adds ONE more place that speaks: the count after a filter change. It is not a second way to
@@ -1004,7 +1004,7 @@ public class MoviesStateTests : BunitContext
         // window to swallow. It cannot wait for a render either: nothing re-renders on a storage refusal
         // except the paragraph this same press puts on screen, which lands in the very next render pass.
         var refused = MemberBody(page, "private void OnStorageRefused()");
-        Assert.Equal(["Announcer.Alert(FavouriteButton.CouldNotSave)"], AnnouncerCalls(refused));
+        Assert.Equal(["Announcer.Alert(FavoriteButton.CouldNotSave)"], AnnouncerCalls(refused));
 
         // And they are raised nowhere else: every call in the file is in one of the members above, the
         // TryAgain cancellation, or Dispose's two.

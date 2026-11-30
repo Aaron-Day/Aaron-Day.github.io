@@ -37,7 +37,7 @@ public sealed class BrowserGate : IAsyncLifetime
         else
         {
             var root = Gate.SiteRoot!;
-            Catalogue.WriteInto(root);
+            Catalog.WriteInto(root);
             server = await SiteServer.StartAsync(root);
             BaseUrl = server.BaseUrl;
         }
@@ -62,11 +62,11 @@ public sealed class BrowserGate : IAsyncLifetime
             ViewportSize = new ViewportSize { Width = width, Height = height },
 
             // The app declares color-scheme: dark and its contrast is measured against the dark palette. A
-            // context defaulting to light would have axe evaluate colours the site never shows.
+            // context defaulting to light would have axe evaluate colors the site never shows.
             ColorScheme = ColorScheme.Dark,
 
             // Blazor WebAssembly takes its culture from the browser, which this project decided is correct
-            // behaviour and not a bug to stamp out - so the gate pins the browser rather than the app. Any
+            // behavior and not a bug to stamp out - so the gate pins the browser rather than the app. Any
             // assertion on a grouped number ("1,456") would otherwise depend on the runner's own locale.
             Locale = "en-US",
         });
@@ -81,14 +81,14 @@ public sealed class BrowserGate : IAsyncLifetime
     /// <b>Registered on EVERY context, which is a budget rule and not a convenience.</b> It used to be a
     /// per-test call with one caller, and that left a hole on a path this project documents: Gate's own skip
     /// message offers A11Y_BASE_URL as a way to scan a server already running the published site, and on
-    /// that path <c>Catalogue.WriteInto</c> never runs - this class writes the synthetic catalogue only when
-    /// it is serving the site itself. A published catalogue carrying real poster paths would therefore have
+    /// that path <c>Catalog.WriteInto</c> never runs - this class writes the synthetic catalog only when
+    /// it is serving the site itself. A published catalog carrying real poster paths would therefore have
     /// had every Ready-state scan render img elements pointing at <c>https://image.tmdb.org/t/p/w342...</c>,
     /// and <c>loading="lazy"</c> caps that at the tiles above the fold rather than at zero: dozens of CDN
     /// reads per scanned state across about ten scans, from CI, on a public repository. They spend none of
     /// the owner's TMDB request budget, but a slow or flaky CDN would make an accessibility gate red for a
-    /// reason that has nothing to do with accessibility, and Harness/Catalogue.cs states that as a rule.
-    /// Registering the route here means NO code path in this project can reach the CDN, whatever catalogue
+    /// reason that has nothing to do with accessibility, and Harness/Catalog.cs states that as a rule.
+    /// Registering the route here means NO code path in this project can reach the CDN, whatever catalog
     /// it finds.
     /// <para>
     /// axe's image-alt does not need the bytes to arrive, only the element, so a 1x1 PNG is enough for the

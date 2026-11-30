@@ -6,17 +6,17 @@ namespace MovieLibrary.Core.Tests;
 /// <summary>
 /// The band rule, table-driven against records written here.
 /// <para>
-/// The plan asked for these to be measured against the REAL catalogue -- 1,456 records, 1,265 confident, 171
+/// The plan asked for these to be measured against the REAL catalog -- 1,456 records, 1,265 confident, 171
 /// uncertain, 20 unmatched. Those numbers are real, and they are deliberately not asserted anywhere. The
-/// catalogue is the owner's own library, and no test may read it -- <c>src/MovieLibrary.Web/wwwroot/data/</c>
+/// catalog is the owner's own library, and no test may read it -- <c>src/MovieLibrary.Web/wwwroot/data/</c>
 /// is now tracked, so a test pinning those numbers would no longer fail in CI for want of a file; it would
 /// pass over his library and go red the next time he buys a film.
-/// <c>RepositoryFileTests.NoTestReadsTheOwnersOwnCatalogue</c> is what enforces that, and rule T3 rules out
+/// <c>RepositoryFileTests.NoTestReadsTheOwnersOwnCatalog</c> is what enforces that, and rule T3 rules out
 /// the obvious escape: there is no runtime skip on xunit 2.9.3.
 /// And they are a property of the owner's SHEET rather than of this code: he has 17 override rows to paste and 7
 /// rows to move between tabs, each of which moves the figures, so a test pinning 1,265 would go red for a reason
-/// that is not a regression. The counts are reported from <c>JobSummary</c> instead, where the catalogue
-/// actually exists. What lives here is the logic, which needs no catalogue at all.
+/// that is not a regression. The counts are reported from <c>JobSummary</c> instead, where the catalog
+/// actually exists. What lives here is the logic, which needs no catalog at all.
 /// </para>
 /// </summary>
 public class ConfidenceBandTests
@@ -73,7 +73,7 @@ public class ConfidenceBandTests
 
     /// <remarks>
     /// Deliberate, and the reason is worth a test rather than a comment: the absence of an exceptional marker is
-    /// not information conveyed by colour, and a badge on 1,265 of 1,456 records is noise that trains the eye to
+    /// not information conveyed by color, and a badge on 1,265 of 1,456 records is noise that trains the eye to
     /// ignore the 191 that matter.
     /// </remarks>
     [Fact]

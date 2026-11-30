@@ -71,7 +71,7 @@ public class MoviesFilterTests : BunitContext
     /// <param name="cold">
     /// Serve movies.json after a yield, so the page renders once while it is still loading and announces
     /// the loading line. Every other test here is warm on purpose: a completed task means the page is
-    /// Ready on its first render, which is the path a return visit to a cached catalogue really takes.
+    /// Ready on its first render, which is the path a return visit to a cached catalog really takes.
     /// </param>
     private Open Render(IEnumerable<Film> films, string address = "/movies", string? meta = Meta,
                         string? marks = null, bool cold = false)
@@ -418,7 +418,7 @@ public class MoviesFilterTests : BunitContext
     }
 
     [Fact]
-    public void EveryParameterIsReadOnArrivalAndReachesItsControl()
+    public void EveryParameterizReadOnArrivalAndReachesItsControl()
     {
         // r: Bravo, Charlie, Foxtrot (by title). Drama or Comedy keeps all three; the 1990s or 2000s keeps all
         // three; year order, newest first, is what tells the sort parameter was read.
@@ -443,7 +443,7 @@ public class MoviesFilterTests : BunitContext
     }
 
     [Fact]
-    public void ARepeatedScalarParameterIsStillAFilterAndNotACrash()
+    public void ARepeatedScalarParameterizStillAFilterAndNotACrash()
     {
         var open = Render(Eight, "/movies?conf=unmatched&conf=uncertain&q=a&q=b&page=1&page=2&sort=year&sort=title");
 
@@ -451,7 +451,7 @@ public class MoviesFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// A genre id the catalogue's meta does not name has no control to untick it, and a filter nobody can see or
+    /// A genre id the catalog's meta does not name has no control to untick it, and a filter nobody can see or
     /// remove must not be silently emptying the list.
     /// </remarks>
     [Fact]
@@ -1453,7 +1453,7 @@ public class MoviesFilterTests : BunitContext
 
     /// <remarks>
     /// A pair rather than one test with two renders: this class registers its services per instance, so a
-    /// second <see cref="Render"/> call in one test would be a second catalogue over the first one's
+    /// second <see cref="Render"/> call in one test would be a second catalog over the first one's
     /// registrations. The star is in both, which is the half that matters: the control he came for is on
     /// the wall from the first visit, before he has made a list or starred anything.
     /// </remarks>
@@ -1477,7 +1477,7 @@ public class MoviesFilterTests : BunitContext
     }
 
     [Fact]
-    public void TickingFavouritesOnlyNarrowsTheWallAndWritesTheAddress()
+    public void TickingFavoritesOnlyNarrowsTheWallAndWritesTheAddress()
     {
         var open = Render(Eight, marks: Marks);
 
@@ -1503,7 +1503,7 @@ public class MoviesFilterTests : BunitContext
     /// because a filter in force with its own control unticked is a wall the reader cannot widen.
     /// </remarks>
     [Fact]
-    public void AnAddressAskingForFavouritesArrivesFilteredWithTheBoxTicked()
+    public void AnAddressAskingForFavoritesArrivesFilteredWithTheBoxTicked()
     {
         var open = Render(Eight, "/movies?fav=only", marks: Marks);
 
@@ -1573,7 +1573,7 @@ public class MoviesFilterTests : BunitContext
     /// <remarks>
     /// <b>MEASURED IN THE BROWSER GATE, which is where this was found:</b> arriving at <c>/?fav=only</c> on
     /// an unstarred library left <c>#status-announcer</c> saying "Loading films" -- a page that had finished
-    /// loading, beside a sentence saying he has no favourites, with a region still claiming it was loading.
+    /// loading, beside a sentence saying he has no favorites, with a region still claiming it was loading.
     /// <para>
     /// This is the ONE Ready path that puts nothing in the region's place: everywhere else the opening
     /// sentence or the count supersedes the loading line, and here neither is spoken, because focus has
@@ -1596,7 +1596,7 @@ public class MoviesFilterTests : BunitContext
         var open = Render(Eight, "/movies?fav=only", cold: true);
 
         open.Cut.WaitForAssertion(() =>
-            Assert.Equal(FilterText.NoFavourites, open.Cut.Find(".no-match p").TextContent.Trim()));
+            Assert.Equal(FilterText.NoFavorites, open.Cut.Find(".no-match p").TextContent.Trim()));
 
         Settle(open);
         open.Cut.WaitForAssertion(() => Assert.Equal(string.Empty, Status(open)));
@@ -1608,7 +1608,7 @@ public class MoviesFilterTests : BunitContext
     /// thing he did. Seen and spoken are the same string, from <c>FilterText</c>.
     /// </remarks>
     [Fact]
-    public void FavouritesOnlyOverALibraryWithNoStarSaysSoRatherThanBlamingTheFilters()
+    public void FavoritesOnlyOverALibraryWithNoStarSaysSoRatherThanBlamingTheFilters()
     {
         JSInterop.Setup<bool>(FocusHelper, _ => true).SetResult(false);
         var open = Render(Eight);
@@ -1618,8 +1618,8 @@ public class MoviesFilterTests : BunitContext
         Settle(open);
 
         open.Cut.WaitForAssertion(() =>
-            Assert.Equal(FilterText.NoFavourites, open.Cut.Find(".no-match p").TextContent.Trim()));
-        Assert.Equal(FilterText.NoFavourites, Status(open));
+            Assert.Equal(FilterText.NoFavorites, open.Cut.Find(".no-match p").TextContent.Trim()));
+        Assert.Equal(FilterText.NoFavorites, Status(open));
         Assert.Empty(open.Cut.FindAll("ul.grid"));
     }
 
@@ -1639,13 +1639,13 @@ public class MoviesFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>And with a catalogue facet also on it IS the general sentence</b>: zero results under a search
-    /// does not mean he has no favourites, it means nothing starred matches the rest of what he asked for.
+    /// <b>And with a catalog facet also on it IS the general sentence</b>: zero results under a search
+    /// does not mean he has no favorites, it means nothing starred matches the rest of what he asked for.
     /// The pair of this and the contract above is what says the choice is made on the state rather than on
     /// whichever control was touched last.
     /// </remarks>
     [Fact]
-    public void FavouritesOnlyWithASearchOnIsTheGeneralSentence()
+    public void FavoritesOnlyWithASearchOnIsTheGeneralSentence()
     {
         var open = Render(Eight, "/movies?fav=only", marks: Marks);
 
@@ -1662,15 +1662,15 @@ public class MoviesFilterTests : BunitContext
     [Fact]
     public void TheSpokenZeroIsTheSameStringAsTheParagraphForEachOfHisFacets()
     {
-        Assert.Equal(FilterText.NoFavourites,
-                     Movies.CountSentence(0, FilterState.Default with { FavouritesOnly = true }));
+        Assert.Equal(FilterText.NoFavorites,
+                     Movies.CountSentence(0, FilterState.Default with { FavoritesOnly = true }));
         Assert.Equal(FilterText.EmptyList,
                      Movies.CountSentence(0, FilterState.Default with { ListId = "L1" }));
         Assert.Equal(FilterText.NoMatch, Movies.CountSentence(0, FilterState.Default));
     }
 
     /// <remarks>
-    /// "Clear all filters" clears HIS two as well as the catalogue's, and leaves the address bare. A button
+    /// "Clear all filters" clears HIS two as well as the catalog's, and leaves the address bare. A button
     /// named "all" that left the wall starred would be the one control a reader trusts to get him out.
     /// </remarks>
     [Fact]

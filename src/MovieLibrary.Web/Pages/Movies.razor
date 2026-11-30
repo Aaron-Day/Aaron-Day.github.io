@@ -35,14 +35,14 @@
     <p>@Sentence</p>
 
     @* THE ONE THING A TILE'S STAR CANNOT SAY FOR ITSELF, in the page's own state container because that is
-       where this page says what has happened to it. A browser refusing to keep a favourite is not a fact
+       where this page says what has happened to it. A browser refusing to keep a favorite is not a fact
        about one film -- it is a fact about this device -- so it belongs beside the library's own sentence
        and not sixty times over in the grid. The star has already put itself back by the time this renders.
        Still plain text and still no live region: the spoken copy goes through Announcer.Alert, from
        OnStorageRefused, which is the same pair of channels the load failure above uses. *@
     @if (storageRefused)
     {
-        <p>@FavouriteButton.CouldNotSave</p>
+        <p>@FavoriteButton.CouldNotSave</p>
     }
 
     @if (ShowTryAgain)
@@ -114,13 +114,13 @@
                     Page="page" PageChanged="OnPageChanged"
                     PageSize="size" PageSizeChanged="OnSizeChanged" Context="film">
             @* THE STAR IS PASSED IN RATHER THAN BUILT BY THE TILE, and the slot it goes in has been
-               waiting for it since Task 7. PosterTile knows nothing about favourites, takes no store and
+               waiting for it since Task 7. PosterTile knows nothing about favorites, takes no store and
                takes no announcer; it renders what it is handed. The identity the control needs is the
                film's published KEY and its TMDB id beside it -- never the id alone, which is 0 on every
                unmatched film and would file all of them under one entry. *@
             <PosterTile Tile="TileView.ForFilm(film)">
                 <ActionSlot>
-                    <FavouriteButton Kind="TitleKind.Film" Key="@film.K" TmdbId="film.I"
+                    <FavoriteButton Kind="TitleKind.Film" Key="@film.K" TmdbId="film.I"
                                      Title="@film.T" Year="film.Y" Refused="OnStorageRefused" />
                 </ActionSlot>
             </PosterTile>
@@ -145,7 +145,7 @@
     /// </summary>
     /// <remarks>
     /// <c>I</c> is 0 for every unmatched film, and a duplicate key within one collection fails the render.
-    /// <c>K</c>'s distinctness across the whole catalogue is pinned by the enrich pipeline's own tests, on
+    /// <c>K</c>'s distinctness across the whole catalog is pinned by the enrich pipeline's own tests, on
     /// the published json's <c>k</c> field, which is the artifact the browser actually reads.
     /// </remarks>
     private static string PublishedKey(MovieRecord film) => film.K;
@@ -172,7 +172,7 @@
     /// <c>FilterText</c> the day the series wall needed it too, and the owner's own facets have two
     /// sentences of their own there. This name stays because the page's count sentence at zero IS this
     /// sentence, and because what is on screen is chosen by <c>FilterText.NothingShown</c>, which answers
-    /// this for every state the catalogue's facets are in.
+    /// this for every state the catalog's facets are in.
     /// </remarks>
     internal const string NoMatch = FilterText.NoMatch;
 
@@ -202,7 +202,7 @@
     /// reason QueryState records: the router's own conversion THROWS on a value it cannot parse, so
     /// <c>?fav=yes</c> typed into an address bar would be the error bar rather than no filter.
     /// </summary>
-    [SupplyParameterFromQuery(Name = QueryState.FavouriteKey)] public string? FavParam { get; set; }
+    [SupplyParameterFromQuery(Name = QueryState.FavoriteKey)] public string? FavParam { get; set; }
 
     [SupplyParameterFromQuery(Name = QueryState.ListKey)] public string? ListParam { get; set; }
 
@@ -240,10 +240,10 @@
     // re-renders with it -- and THAT render's OnAfterRenderAsync would see movedFocusToFailure still false
     // and issue a second focus call, so the page would fight itself for focus.
     // Honest history: the symptom that first suggested this guard turned out to be a test-harness artefact,
-    // and with the guard neutralised every test still passed -- which made it unfalsifiable code, the one
+    // and with the guard neutralized every test still passed -- which made it unfalsifiable code, the one
     // thing rule T1 forbids shipping. It is kept because the window is real, and it is kept honest by
     // MoviesStateTests.ARenderArrivingWhileTheFocusCallIsInFlightDoesNotIssueASecondOne, which holds the
-    // interop call open and renders into it. Neutralise this condition and that test fails.
+    // interop call open and renders into it. Neutralize this condition and that test fails.
     // It has a second job since the failure report was reordered: a render arriving in that window must not
     // decide that no focus move happened and raise the alert, because the suspended pass has not finished
     // deciding. See the Failed arm.
@@ -289,8 +289,8 @@
     /// The canonical text of the last state this page wrote to the address or adopted from it. When the router
     /// hands back an address with this same text it is the echo of our own navigation and is ignored; anything
     /// else is the visitor following a link, and replaces the working copy. Comparing STATES rather than strings
-    /// of the address is what makes a normalised junk value (<c>?page=0</c>) read as the same thing it was
-    /// normalised to.
+    /// of the address is what makes a normalized junk value (<c>?page=0</c>) read as the same thing it was
+    /// normalized to.
     /// </summary>
     private string? syncedWith;
 
@@ -312,7 +312,7 @@
     private ITimer? announceTimer;
 
     /// <summary>
-    /// The filter as the panel can show it. Choices the catalogue gives it no control for -- a genre the meta does
+    /// The filter as the panel can show it. Choices the catalog gives it no control for -- a genre the meta does
     /// not name, a decade nobody is in -- are dropped, so a filter the visitor can neither see nor untick is not
     /// silently narrowing the list.
     /// </summary>
@@ -344,11 +344,11 @@
     /// passed CultureInfo.InvariantCulture while PosterGrid's head does not, so a de-DE visitor read "The
     /// library holds 1,456 films." two lines above "Showing 1-60 of 1.456 titles." -- one number, two
     /// groupings, in one block of text. The brief's M6 already decided that Blazor WebAssembly taking its
-    /// culture from the browser is correct behaviour and not a bug to stamp out, and acceptance criterion
+    /// culture from the browser is correct behavior and not a bug to stamp out, and acceptance criterion
     /// 11 requires 1.456 under de-DE with a test behind it, so making the grid invariant would have
     /// contradicted a shipped criterion. This was the half to change.
     /// No existing assertion moved with it: every other page-sentence test in the suite sits at 1, 2 or 61
-    /// films, none of which has a group separator in any culture, which is exactly why the behaviour needed
+    /// films, none of which has a group separator in any culture, which is exactly why the behavior needed
     /// MoviesGridTests.TheSentenceAndTheGridHeadGroupTheSameNumberTheSameWay rather than a silent edit.
     /// </remarks>
     private string Sentence => films.State switch
@@ -369,8 +369,8 @@
     /// handler time" and collapses on exactly the slow devices the gap exists for. Everything this page says
     /// it says from <c>OnAfterRenderAsync</c>.
     /// <para>
-    /// The fetch is awaited and never cancelled, here or on dispose. The task is shared and cached by the
-    /// service, so cancelling it would turn one user's navigation away into a Failed result for the next
+    /// The fetch is awaited and never canceled, here or on dispose. The task is shared and cached by the
+    /// service, so canceling it would turn one user's navigation away into a Failed result for the next
     /// visit to this page.
     /// </para>
     /// </remarks>
@@ -384,11 +384,11 @@
         if (disposed) return;
 
         films = result;
-        if (result.State == CatalogState.Ready) IndexCatalogue();
+        if (result.State == CatalogState.Ready) IndexCatalog();
     }
 
     /// <remarks>
-    /// Before the first await, so the state the address asks for is in place before the catalogue arrives and
+    /// Before the first await, so the state the address asks for is in place before the catalog arrives and
     /// the first Ready render shows the filtered list rather than the whole library for one frame.
     /// </remarks>
     protected override void OnInitialized()
@@ -411,7 +411,7 @@
     protected override void OnParametersSet() => AdoptAddress();
 
     /// <summary>
-    /// Both documents, in parallel; the catalogue decides the outcome. The genre names are only needed when the
+    /// Both documents, in parallel; the catalog decides the outcome. The genre names are only needed when the
     /// films are, and a meta that failed is <c>CatalogMeta.Empty</c> -- no genres, no genre fieldset, every other
     /// facet intact -- so its state is deliberately not looked at: Task 5 owns the failure sentence and a second
     /// one here would be a second voice for the same fetch.
@@ -427,8 +427,8 @@
         return result;
     }
 
-    /// <summary>Builds what the panel offers from the catalogue, and filters it for the first time.</summary>
-    private void IndexCatalogue()
+    /// <summary>Builds what the panel offers from the catalog, and filters it for the first time.</summary>
+    private void IndexCatalog()
     {
         genreOptions = CatalogFilter.GenreOptions(meta);
         decadeOptions = CatalogFilter.DecadesOf(films.Value);
@@ -452,7 +452,7 @@
         {
             case CatalogState.Loading:
                 // Criterion 6: only because the page is STILL loading after a render, and at most once a
-                // visit. On a return visit the catalogue is cached, the task is already complete,
+                // visit. On a return visit the catalog is cached, the task is already complete,
                 // ComponentBase produces no intermediate render and the page is Ready on the first render --
                 // so this never runs, and nothing is ever said about a page that had already loaded. A load
                 // fast enough to finish inside the settle delay says nothing either: the count supersedes
@@ -545,7 +545,7 @@
                         // AND THE REGION IS CLEARED, for the reason the Failed branch above clears it: this
                         // page armed it with the loading line, this is the one Ready path that puts nothing
                         // in its place, and "Loading films" left sitting beside a wall that says he has no
-                        // favourites is a statement that is no longer true. MEASURED in the browser gate --
+                        // favorites is a statement that is no longer true. MEASURED in the browser gate --
                         // arriving at /?fav=only on an unstarred library left "Loading films" in the region.
                         if (movedToEmpty)
                         {
@@ -596,7 +596,7 @@
 
         retrying = false;
         films = result;
-        if (result.State == CatalogState.Ready) IndexCatalogue();
+        if (result.State == CatalogState.Ready) IndexCatalog();
         focusHeadingAfterRetry = result.State == CatalogState.Ready;
     }
 
@@ -637,7 +637,7 @@
     /// </summary>
     /// <remarks>
     /// <b>The state is here for the zero case alone</b>, and it is what keeps the spoken sentence and the
-    /// one on screen the same string: with Favourites only ticked over a library he has starred nothing
+    /// one on screen the same string: with Favorites only ticked over a library he has starred nothing
     /// in, the paragraph says so, and an announcement of "No titles match these filters." would be a
     /// second, different and less true answer to the same question. <c>FilterText.NothingShown</c> decides
     /// it once for both.
@@ -812,7 +812,7 @@
         if (storageRefused) return;
 
         storageRefused = true;
-        Announcer.Alert(FavouriteButton.CouldNotSave);
+        Announcer.Alert(FavoriteButton.CouldNotSave);
     }
 
     private void OnFacetChanged(FilterState next) => Apply(next with { Query = typedQuery.Trim() });
@@ -864,7 +864,7 @@
     /// and MainLayout survives navigation; and a message still waiting out its settle delay would be
     /// delivered on the page the user has just arrived at.
     /// <para>
-    /// The fetch is deliberately NOT cancelled. See <c>OnInitializedAsync</c>.
+    /// The fetch is deliberately NOT canceled. See <c>OnInitializedAsync</c>.
     /// </para>
     /// </remarks>
     public void Dispose()

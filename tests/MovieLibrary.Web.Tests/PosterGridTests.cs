@@ -155,7 +155,7 @@ public class PosterGridTests : BunitContext
     /// thousand and so read the same in every culture. The sentence's formatting has a test of its own.
     /// </remarks>
     [Theory]
-    [InlineData(1456, 60, 25)]   // the measured catalogue at the shipped page size
+    [InlineData(1456, 60, 25)]   // the measured catalog at the shipped page size
     [InlineData(1, 60, 1)]
     [InlineData(60, 60, 1)]      // exactly full: no second, empty page
     [InlineData(61, 60, 2)]
@@ -246,7 +246,7 @@ public class PosterGridTests : BunitContext
         // carrying "60 items" would be a number to keep in step with the markup for no benefit, and it
         // would manufacture an SC 2.5.3 subject. The list's OWN attributes, not its subtree's.
         Assert.False(list.HasAttribute("aria-label"));
-        Assert.False(list.HasAttribute("aria-labelledby"));
+        Assert.False(list.HasAttribute("aria-labeledby"));
     }
 
     /// <remarks>
@@ -472,7 +472,7 @@ public class PosterGridTests : BunitContext
 
     /// <remarks>
     /// M5: the page number lives in the pager's own indicator and nowhere else. On screen twice is read
-    /// twice. The indicator is also the non-colour cue for which bound the user is at, which is what keeps
+    /// twice. The indicator is also the non-color cue for which bound the user is at, which is what keeps
     /// the greyed button out of SC 1.4.1's way.
     /// </remarks>
     [Fact]
@@ -704,7 +704,7 @@ public class PosterGridTests : BunitContext
     /// missing from the picker -- would be a page the reader cannot get back to. ONE list, read by both.
     /// </remarks>
     [Fact]
-    public void ThePickerOffersTheOfferedSizesAndIsLabelledForTheControl()
+    public void ThePickerOffersTheOfferedSizesAndIsLabeledForTheControl()
     {
         var cut = RenderGrid(130, ownsSize: true);
 
@@ -822,7 +822,7 @@ public class PosterGridTests : BunitContext
     }
 
     /// <remarks>
-    /// The page label is in both, because each pager needs its own non-colour cue for which bound its
+    /// The page label is in both, because each pager needs its own non-color cue for which bound its
     /// buttons are at (SC 1.4.1 Use of Color -- see the pager's CSS). The COUNT SENTENCE is not: it is one
     /// statement, and a second copy of it would be read twice by a reader walking the page.
     /// </remarks>
@@ -853,7 +853,7 @@ public class PosterGridTests : BunitContext
         Assert.Equal("Page 2 of 3", PageLabel(cut, pager));
     }
 
-    /// <remarks>Both ends grey the same button at a bound, or one of them would lie about where the reader is.</remarks>
+    /// <remarks>Both ends gray the same button at a bound, or one of them would lie about where the reader is.</remarks>
     [Theory]
     [InlineData(Above)]
     [InlineData(Below)]
@@ -869,7 +869,7 @@ public class PosterGridTests : BunitContext
 
     /// <remarks>
     /// Blazor WebAssembly takes the culture from the browser and the project does not set
-    /// InvariantGlobalization, so a grouped total is correct behaviour rather than a bug to stamp out.
+    /// InvariantGlobalization, so a grouped total is correct behavior rather than a bug to stamp out.
     /// ASSERTED AGAINST LITERALS, not against another ToString("N0") call, which would prove only that the
     /// test and the component agree with each other -- rule T4's point. All three numbers are formatted,
     /// because a grouped total beside a bare range reads "Showing 1381-1440 of 1.456 titles." under de-DE.
