@@ -120,6 +120,17 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
             var reason = _phase == Phase.Sheet ? DescribeSheetFailure(ex) : DescribeTmdbFailure(ex);
             return await FailAsync($"Enrichment failed: {reason} ({ex.Message})", "Nothing was written.");
         }
+        catch (TmdbShapeException ex)
+        {
+            // A request that SUCCEEDED and a body that parsed, so neither the HttpRequestException arm above nor its
+            // advice about credentials and rate limits fits, and the InvalidDataException arm below would send the
+            // owner to fix a title on the Shows tab. The advice is the same in every phase because the cause is:
+            // TMDB's response no longer matches the typed models, and only a code change answers that.
+            return await FailAsync($"FATAL: {ex.Message}",
+                "The typed models under src/MovieLibrary.Enrich/Tmdb no longer match what TMDB sends. The run stopped " +
+                "rather than publish a catalog with silent gaps, and the requests it had already spent are in " +
+                "enrich-cache/ so the next run does not pay for them again. Nothing was written.");
+        }
         catch (CatalogWriter.AttributionException ex)
         {
             // Ahead of the InvalidDataException arm, whose Publishing advice is about the Shows tab: this is the one
@@ -135,7 +146,8 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
                 Phase.Cache => "Delete the cache index (or restore it from git) to rebuild it at full request cost. Nothing was written.",
                 Phase.Films => "TMDB sent a response in a shape this tool does not expect, and the run stopped on purpose rather " +
                                "than publish a catalog with silent gaps. Nothing was written.",
-                // Every InvalidDataException these two phases can raise is a slug guard: TvPipeline's two (empty or
+                // Every InvalidDataException these two phases can raise is a slug guard, and it stays that way only
+                // because a TMDB response-shape fault is a TmdbShapeException caught above: TvPipeline's two (empty or
                 // leading-hyphen slug, and two series sharing one) and CatalogWriter's two (a slug that cannot name a
                 // file, and two that collide case-insensitively). A slug is Slug.From(the Shows tab's series name) and
                 // nothing else: TvPipeline computes it and checks it BEFORE bound.Series is ever read, and Apply never

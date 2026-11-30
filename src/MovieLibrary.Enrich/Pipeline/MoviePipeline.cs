@@ -65,8 +65,9 @@ public sealed record StoredMovie(
 /// spends none of the TMDB budget. Its review lines come first in <see cref="MoviePipelineResult.ReviewQueue"/>.</para>
 /// <para><b>Failures.</b> None of these are caught here. Transport faults, a bad status and a body that is not JSON
 /// arrive as <see cref="HttpRequestException"/>. A details body that parses but whose typed members have the wrong
-/// shape (<c>genres</c>, <c>belongs_to_collection</c>) throws <see cref="System.Text.Json.JsonException"/> out of
-/// <c>Deserialize</c>, unwrapped, because that happens after the request layer has returned. Credits whose
+/// shape (<c>genres</c>, <c>belongs_to_collection</c>), and a search response with no <c>results</c> array, arrive as
+/// <see cref="Tmdb.TmdbShapeException"/>: the request succeeded and the body parsed, so it is neither a request
+/// failure nor retryable, and TMDB would send the identical body to every retry. Credits whose
 /// <c>cast</c> or <c>crew</c> container has the wrong shape throw <see cref="InvalidDataException"/>, so a changed
 /// TMDB response stops the run instead of caching a blank cast; a single unreadable cast member is skipped instead.
 /// A malformed sheet runtime throws <see cref="FormatException"/> before any request is made. The cache index lives in

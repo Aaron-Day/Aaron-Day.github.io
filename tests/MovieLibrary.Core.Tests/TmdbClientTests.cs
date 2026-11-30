@@ -377,6 +377,63 @@ public class TmdbClientTests
         Assert.Equal(5, handler.Requests.Count);
     }
 
+    /// <summary>
+    /// A BODY THAT PARSES BUT IS THE WRONG SHAPE is a response-shape fault, not a request failure. Each of these
+    /// used to escape as whatever the framework threw where the body was read -- JsonException out of Deserialize,
+    /// KeyNotFoundException out of GetProperty("results"), InvalidOperationException out of EnumerateArray on a
+    /// non-array -- and all of them reached EnrichRun's catch-all, which prints a stack trace. The owner of a run
+    /// that had already spent its requests got a line number instead of "TMDB's response changed".
+    /// </summary>
+    /// <remarks>
+    /// The request count is asserted with each one, and it is the half that costs money: the retry loop treats a
+    /// body that is not JSON at all as transient and sends five, which is right for a captive portal and wrong for
+    /// a schema change, where TMDB returns the identical body five times off a budget the owner pays for. One
+    /// request per attempt is the behavior being pinned, not an incidental detail.
+    /// </remarks>
+    [Theory]
+    [InlineData("search: no results property", """{"total_results":0}""", false)]
+    [InlineData("search: results is not an array", """{"results":"none"}""", false)]
+    [InlineData("search: a hit has no id", """{"results":[{"title":"X"}]}""", false)]
+    [InlineData("search: id sent as a string", """{"results":[{"id":"348"}]}""", false)]
+    [InlineData("search: id too large for an int", """{"results":[{"id":99999999999}]}""", false)]
+    [InlineData("search: title sent as a number", """{"results":[{"id":348,"title":7}]}""", false)]
+    [InlineData("search: popularity sent as a string", """{"results":[{"id":348,"popularity":"high"}]}""", false)]
+    [InlineData("search: release_date sent as a number", """{"results":[{"id":348,"release_date":1979}]}""", false)]
+    [InlineData("details: a typed member has the wrong type", """{"id":348,"title":"Alien","genres":"action"}""", true)]
+    public async Task AParsedBodyOfTheWrongShapeIsAShapeFaultAndIsNotRetried(string why, string body, bool details)
+    {
+        var (client, handler) = Build("eyJ.a.b", _ => Json(body));
+
+        var ex = await AssertThrowsFast.Async<TmdbShapeException>(() => details
+            ? client.GetMovieAsync(348, CancellationToken.None)
+            : client.SearchMoviesAsync("X", null, CancellationToken.None));
+
+        // Something a reader of the log can act on without a stack trace: who sent it, and which endpoint.
+        Assert.Contains("TMDB", ex.Message, StringComparison.Ordinal);
+        Assert.Contains(details ? "3/movie/348" : "3/search/movie", ex.Message, StringComparison.Ordinal);
+        Assert.True(handler.Requests.Count == 1,
+            why + " cost " + handler.Requests.Count + " request(s). A shape fault is deterministic, so it must "
+            + "cost exactly one: TMDB sends the identical body to every retry and each one is off the owner's budget.");
+    }
+
+    /// <summary>
+    /// The series search reads the first hit's id by hand, so it has its own two shape faults; and the season
+    /// endpoint goes through the same typed read as a film's details.
+    /// </summary>
+    [Fact]
+    public async Task TheSeriesAndSeasonReadsRaiseTheSameShapeFault()
+    {
+        var (series, seriesHandler) = Build("eyJ.a.b", _ => Json("""{"results":[{"id":{"nested":1}}]}"""));
+        await AssertThrowsFast.Async<TmdbShapeException>(
+            () => series.SearchSeriesAsync("X", null, CancellationToken.None));
+        Assert.Single(seriesHandler.Requests);
+
+        var (season, seasonHandler) = Build("eyJ.a.b", _ => Json("""{"season_number":1,"episodes":"none"}"""));
+        await AssertThrowsFast.Async<TmdbShapeException>(
+            () => season.GetSeasonAsync(1, 1, CancellationToken.None));
+        Assert.Single(seasonHandler.Requests);
+    }
+
     [Fact]
     public async Task CallerCancellationIsNotRetried()
     {

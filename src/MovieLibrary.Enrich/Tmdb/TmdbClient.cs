@@ -67,18 +67,18 @@ public sealed class TmdbClient(
         if (doc is null) return [];
 
         var results = new List<MovieCandidate>();
-        foreach (var el in doc.RootElement.GetProperty("results").EnumerateArray())
+        foreach (var el in SearchResults(doc.RootElement, path))
         {
-            var date = el.TryGetProperty("release_date", out var d) ? d.GetString() : null;
+            var date = OptionalString(el, "release_date", path);
             int? parsedYear = date is { Length: >= 4 } && int.TryParse(date[..4], out var yy) ? yy : null;
 
             results.Add(new MovieCandidate(
-                el.GetProperty("id").GetInt32(),
-                el.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "",
+                RequiredInt(el, "id", path),
+                OptionalString(el, "title", path) ?? "",
                 parsedYear,
                 null,  // search results carry no runtime; filled by GetMovieAsync
                 [],    // nor credits
-                el.TryGetProperty("popularity", out var p) ? p.GetDouble() : 0d));
+                OptionalDouble(el, "popularity", path)));
         }
         return results;
     }
@@ -124,7 +124,7 @@ public sealed class TmdbClient(
         using var doc = await GetAsync($"3/movie/{id}?append_to_response=credits", ct);
         if (doc is null) return null;
 
-        var movie = doc.RootElement.Deserialize<TmdbMovie>();
+        var movie = Shaped<TmdbMovie>(doc.RootElement, $"3/movie/{id}?append_to_response=credits");
         if (movie is null) return null;
 
         IReadOnlyList<TmdbCastMember> cast = [];
@@ -219,10 +219,10 @@ public sealed class TmdbClient(
         using var doc = await GetAsync(path, ct);
         if (doc is null) return null;
 
-        var first = doc.RootElement.GetProperty("results").EnumerateArray().FirstOrDefault();
+        var first = SearchResults(doc.RootElement, path).FirstOrDefault();
         if (first.ValueKind == JsonValueKind.Undefined) return null;
 
-        return await GetSeriesAsync(first.GetProperty("id").GetInt32(), ct);
+        return await GetSeriesAsync(RequiredInt(first, "id", path), ct);
     }
 
     public async Task<TmdbSeries?> GetSeriesAsync(int id, CancellationToken ct)
@@ -234,7 +234,94 @@ public sealed class TmdbClient(
     private async Task<T?> GetAsAsync<T>(string path, CancellationToken ct) where T : class
     {
         using var doc = await GetAsync(path, ct);
-        return doc is null ? null : doc.RootElement.Deserialize<T>();
+        return doc is null ? null : Shaped<T>(doc.RootElement, path);
+    }
+
+    /// <summary>
+    /// The body as <typeparamref name="T"/>, with a wrong member type reported as a response-shape fault.
+    /// </summary>
+    /// <remarks>
+    /// This runs OUTSIDE <see cref="GetAsync"/>'s try, and deliberately so: that try normalizes a body which is not
+    /// JSON into a retryable failure, and a body whose members have the wrong types is not retryable. TMDB will send
+    /// the identical body five times, and each one is a request off a budget the owner pays for. So this is converted
+    /// where it happens rather than being allowed to fall through to the retry loop.
+    /// </remarks>
+    private static T? Shaped<T>(JsonElement body, string path) where T : class
+    {
+        try
+        {
+            return body.Deserialize<T>();
+        }
+        catch (JsonException ex)
+        {
+            throw new TmdbShapeException(
+                $"TMDB's response to {path} parsed as JSON but does not have the shape this tool reads: {ex.Message}",
+                ex);
+        }
+    }
+
+    /// <summary>
+    /// The <c>results</c> array of a search response. A missing property threw <see cref="KeyNotFoundException"/>
+    /// here and a non-array threw <see cref="InvalidOperationException"/>, both straight out to the catch-all.
+    /// </summary>
+    private static JsonElement.ArrayEnumerator SearchResults(JsonElement body, string path)
+    {
+        if (!body.TryGetProperty("results", out var results))
+            throw new TmdbShapeException(
+                $"TMDB's response to {path} has no 'results' property. Every search response carries one, so this "
+                + "is a changed API or a body from something other than TMDB.");
+
+        if (results.ValueKind != JsonValueKind.Array)
+            throw new TmdbShapeException(
+                $"TMDB's response to {path} has 'results' as "
+                + $"{results.ValueKind.ToString().ToLowerInvariant()}, not an array.");
+
+        return results.EnumerateArray();
+    }
+
+    // ---- one member of a search hit ----------------------------------------------------------------
+    //
+    // Every one of these was read with the method that throws on the wrong type: GetProperty for a missing
+    // property (KeyNotFoundException), GetInt32 / GetDouble / GetString for a value of another kind
+    // (InvalidOperationException). None of those is caught anywhere, so a changed search response ended a run on
+    // the catch-all's stack trace. TryGetInt32 is NOT the fix and reads as though it were: it returns false only
+    // for a number that will not fit an int, and throws for a value that is not a number at all.
+
+    /// <summary>A member the hit cannot be used without: its TMDB id.</summary>
+    private static int RequiredInt(JsonElement hit, string name, string path)
+    {
+        if (!hit.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Number)
+            throw new TmdbShapeException(
+                $"TMDB sent a search hit for {path} with '{name}' as "
+                + $"{(hit.TryGetProperty(name, out var v) ? v.ValueKind.ToString().ToLowerInvariant() : "absent")}, "
+                + "not a number, so there is nothing to look up.");
+
+        if (!value.TryGetInt32(out var number))
+            throw new TmdbShapeException($"TMDB sent a search hit for {path} with a '{name}' too large to be a TMDB id: {value}.");
+
+        return number;
+    }
+
+    /// <summary>A member a hit may omit. Absent is not the same as the wrong type: absent is ordinary.</summary>
+    private static string? OptionalString(JsonElement hit, string name, string path)
+    {
+        if (!hit.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null) return null;
+
+        return value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : throw new TmdbShapeException(
+                $"TMDB sent a search hit for {path} with '{name}' as {value.ValueKind.ToString().ToLowerInvariant()}, not a string.");
+    }
+
+    /// <summary>As <see cref="OptionalString"/>, for popularity, which only orders the candidates.</summary>
+    private static double OptionalDouble(JsonElement hit, string name, string path)
+    {
+        if (!hit.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null) return 0d;
+
+        return value.ValueKind == JsonValueKind.Number
+            ? value.GetDouble()
+            : throw new TmdbShapeException(
+                $"TMDB sent a search hit for {path} with '{name}' as {value.ValueKind.ToString().ToLowerInvariant()}, not a number.");
     }
 
     /// <summary>
