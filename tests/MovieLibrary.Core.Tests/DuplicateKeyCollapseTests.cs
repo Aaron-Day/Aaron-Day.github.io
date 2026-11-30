@@ -4,7 +4,7 @@ using static MovieLibrary.Core.Tests.ResolvedFilms;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Rule 2: Blazor throws on a duplicate sibling <c>@key</c>, so a key must be unique in the published catalogue. Rows
+/// Rule 2: Blazor throws on a duplicate sibling <c>@key</c>, so a key must be unique in the published catalog. Rows
 /// that still share one are collapsed into the row with the longest sheet title, and no purchase info is lost.
 /// </summary>
 public class DuplicateKeyCollapseTests
@@ -12,7 +12,7 @@ public class DuplicateKeyCollapseTests
     private static (IReadOnlyList<ResolvedFilm> Films, List<string> Notes) Run(params ResolvedFilm[] films)
     {
         var notes = new List<string>();
-        return (CatalogueReconciler.CollapseDuplicateKeys(films, notes), notes);
+        return (CatalogReconciler.CollapseDuplicateKeys(films, notes), notes);
     }
 
     // Same id and runtime, so the same key; only the title and the purchase info tell the rows apart.
@@ -197,7 +197,7 @@ public class DuplicateKeyCollapseTests
         var impostor = Make(9615, "Fast & Furious", 104, tokyo);   // the same runtime: the same key before rule 1
 
         Assert.Equal(real.Record.K, impostor.Record.K);
-        var result = CatalogueReconciler.Reconcile([real, impostor]);
+        var result = CatalogReconciler.Reconcile([real, impostor]);
 
         Assert.Equal(2, result.Films.Count);
         Assert.Contains(result.Films, f => f.Record.K == "9615-104" && f.Record.T == tokyo);

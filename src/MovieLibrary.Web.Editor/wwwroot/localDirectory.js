@@ -98,6 +98,23 @@ export async function status() {
     }
 }
 
+// The remembered folder's NAME whatever its permission state, query-only and never a prompt. status() above
+// answers null for a handle whose grant has lapsed, which is the ordinary state of every fresh load: a stored
+// handle is not a stored grant. This answers the name anyway, so the page can name the folder on the one
+// control that can renew it and the owner renews with a click on a browser prompt instead of walking the
+// picker back to the same folder. It does NOT set root: nothing may read or write through a handle whose
+// permission has not been confirmed.
+export async function remembered() {
+    if (!supported()) return null;
+
+    try {
+        const stored = root ?? await recall();
+        return stored ? stored.name : null;
+    } catch {
+        return null;
+    }
+}
+
 // Three answers, not two, because "I could not read it" must never look like "it is not there". The first has
 // to stop a write; the second is the ordinary state of a repository that has no store yet.
 async function peek(name) {

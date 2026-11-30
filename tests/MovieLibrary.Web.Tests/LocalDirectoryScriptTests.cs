@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
@@ -10,41 +8,7 @@ namespace MovieLibrary.Web.Tests;
 public sealed class LocalDirectoryScriptTests
 {
     [NodeFact]
-    public async Task TheWriteLogicHoldsWhenTheRealScriptIsRun()
-    {
-        var spec = WebRoot.RepoPath("tests", "MovieLibrary.Web.Tests", "Scripts", "localDirectory.spec.mjs");
-        var script = WebRoot.SiblingPath("MovieLibrary.Web.Editor", "wwwroot", "localDirectory.js");
-
-        Assert.True(File.Exists(spec), $"the spec is missing: {spec}");
-        Assert.True(File.Exists(script), $"the script is missing: {script}");
-
-        var info = new ProcessStartInfo(Node.Path!)
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        info.ArgumentList.Add(spec);
-        info.ArgumentList.Add(script);
-
-        using var process = Process.Start(info)!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        var errors = process.StandardError.ReadToEndAsync();
-
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-        try
-        {
-            await process.WaitForExitAsync(timeout.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(entireProcessTree: true);
-            Assert.Fail("the node spec did not finish within 60 seconds");
-        }
-
-        Assert.True(process.ExitCode == 0,
-            $"node exited {process.ExitCode}.{Environment.NewLine}stdout:{Environment.NewLine}{await output}"
-            + $"{Environment.NewLine}stderr:{Environment.NewLine}{await errors}");
-    }
+    public Task TheWriteLogicHoldsWhenTheRealScriptIsRun() => NodeSpec.RunAsync(
+        WebRoot.RepoPath("tests", "MovieLibrary.Web.Tests", "Scripts", "localDirectory.spec.mjs"),
+        WebRoot.SiblingPath("MovieLibrary.Web.Editor", "wwwroot", "localDirectory.js"));
 }

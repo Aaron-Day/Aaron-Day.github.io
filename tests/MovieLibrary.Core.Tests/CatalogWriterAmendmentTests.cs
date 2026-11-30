@@ -122,7 +122,7 @@ public class CatalogWriterAmendmentTests : IDisposable
     }
 
     [Fact]
-    public async Task ACancelledRunLeavesNoZeroByteMoviesJson()
+    public async Task ACanceledRunLeavesNoZeroByteMoviesJson()
     {
         using var cts = new CancellationTokenSource();
         cts.Cancel();

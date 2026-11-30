@@ -15,8 +15,9 @@ namespace MovieLibrary.Web.Tests;
 public class QueryStateTests : BunitContext
 {
     private static FilterState Read(string? q = null, string? conf = null, string[]? genre = null,
-                                    string[]? decade = null, string? sort = null) =>
-        QueryState.Read(q, conf, genre, decade, sort);
+                                    string[]? decade = null, string? sort = null, string? fav = null,
+                                    string? list = null) =>
+        QueryState.Read(q, conf, genre, decade, sort, fav, list);
 
     // ================================================================ reading
 
@@ -28,7 +29,7 @@ public class QueryStateTests : BunitContext
     }
 
     [Fact]
-    public void EveryParameterIsReadIntoItsField()
+    public void EveryParameterizReadIntoItsField()
     {
         var state = Read(q: "  lynch ", conf: "unmatched", genre: ["35", "18"], decade: ["1990", "unknown"], sort: "runtime");
 
@@ -147,6 +148,95 @@ public class QueryStateTests : BunitContext
     {
         Assert.Null(QueryState.ParametersFor(FilterState.Default, 1)[QueryState.PageKey]);
         Assert.Equal(2, QueryState.ParametersFor(FilterState.Default, 2)[QueryState.PageKey]);
+    }
+
+    // ================================================================ how many to a page
+
+    /// <remarks>
+    /// Read like every other value here: anything unusable means NO CHOICE, never a throw and never a
+    /// number nothing offers. <c>?size=7</c> is 208 pages of the real library and a picker showing a size
+    /// it cannot offer back; <c>?size=5000</c> decodes every poster at once. See <c>Paging.Sizes</c>.
+    /// </remarks>
+    [Theory]
+    [InlineData("20", 20)]
+    [InlineData("40", 40)]
+    [InlineData("60", 60)]
+    [InlineData("100", 100)]
+    [InlineData(null, 60)]
+    [InlineData("", 60)]
+    [InlineData("7", 60)]
+    [InlineData("50", 60)]
+    [InlineData("5000", 60)]
+    [InlineData("0", 60)]
+    [InlineData("-20", 60)]
+    [InlineData("20.0", 60)]
+    [InlineData(" 20", 60)]
+    [InlineData("twenty", 60)]
+    [InlineData("99999999999999", 60)]
+    public void TheSizeIsReadOnlyWhereThePickerOffersIt(string? asked, int expected)
+    {
+        Assert.Equal(expected, QueryState.ReadSize(asked));
+    }
+
+    /// <remarks>
+    /// The default is DROPPED, like every other default here, so the address of an unfiltered first page
+    /// at sixty to a page is still just <c>/movies</c>.
+    /// </remarks>
+    [Fact]
+    public void TheSizeIsWrittenOnlyWhenItIsNotTheDefault()
+    {
+        Assert.Null(QueryState.ParametersFor(FilterState.Default, 1, Paging.DefaultSize)[QueryState.SizeKey]);
+        Assert.Equal(20, QueryState.ParametersFor(FilterState.Default, 1, 20)[QueryState.SizeKey]);
+        Assert.Equal(string.Empty, QueryState.Canonical(FilterState.Default, 1, Paging.DefaultSize));
+        Assert.Equal("size=20", QueryState.Canonical(FilterState.Default, 1, 20));
+    }
+
+    /// <remarks>
+    /// <b>The size is part of the comparable address, and that is what makes a change of it ADOPTABLE.</b>
+    /// The walls tell their own echo from a link followed by comparing canonical strings: if the size were
+    /// not in that string, an address differing only in its size would compare equal to what the page last
+    /// wrote and be dropped as the page's own echo, leaving the grid on a size the address denies.
+    /// </remarks>
+    [Fact]
+    public void TwoAddressesDifferingOnlyInTheirSizeAreNotTheSameAddress()
+    {
+        Assert.NotEqual(QueryState.Canonical(FilterState.Default, 1, 20),
+                        QueryState.Canonical(FilterState.Default, 1, 40));
+    }
+
+    /// <remarks>
+    /// Narrowing the list is not a change of mind about how much of it to show at once, so a filter write
+    /// CARRIES the size. It still drops the page, as every filter write does.
+    /// </remarks>
+    [Fact]
+    public void WritingFiltersCarriesTheSizeAndStillDropsThePage()
+    {
+        var (query, nav) = Writer("/movies?q=old&size=20&page=4");
+
+        query.WriteFilters(FilterState.Default with { Query = "new" }, 20);
+
+        Assert.Equal("movies?q=new&size=20", Relative(nav));
+    }
+
+    /// <summary>One navigation for the pair, and the page it lands on is the caller's answer.</summary>
+    /// <remarks>
+    /// Two writes would put an address on the history stack describing a state the reader never chose --
+    /// the new size at the old page -- and the wall would adopt it between the two renders.
+    /// </remarks>
+    [Fact]
+    public void WritingTheViewWritesBothNumbersAtOnceAndKeepsTheFilters()
+    {
+        var (query, nav) = Writer("/movies?q=lynch&page=3");
+        var before = nav.History.Count;
+
+        query.WriteView(7, 20);
+        Assert.Equal("movies?q=lynch&page=7&size=20", Relative(nav));
+
+        // Back to the default: the parameter goes, rather than being written as size=60.
+        query.WriteView(1, Paging.DefaultSize);
+        Assert.Equal("movies?q=lynch", Relative(nav));
+
+        Assert.Equal(before, nav.History.Count);   // replaced, never pushed: two of them would be two entries
     }
 
     // ================================================================ the round trip
@@ -300,5 +390,124 @@ public class QueryStateTests : BunitContext
         query.WriteFilters(FilterState.Default with { Query = "a b&c=d" });
 
         Assert.Equal("movies?q=a%20b%26c%3Dd", Relative(nav));
+    }
+    // ================================================================ the owner's own two parameters
+
+    [Fact]
+    public void TheOwnersTwoParametersAreReadIntoTheirFields()
+    {
+        var state = Read(fav: "only", list: "  L1  ");
+
+        Assert.True(state.FavoritesOnly);
+        Assert.Equal("L1", state.ListId);
+    }
+
+    /// <remarks>
+    /// A WORD and not a 1, so the address says what it filters when he sends it to himself -- and anything
+    /// that is not that word is no filter, which is the rule every value in this class follows. Case does
+    /// not matter, because an address bar is typed in by hand.
+    /// </remarks>
+    [Theory]
+    [InlineData("only", true)]
+    [InlineData("ONLY", true)]
+    [InlineData("Only", true)]
+    [InlineData("1", false)]
+    [InlineData("true", false)]
+    [InlineData("yes", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void OnlyTheWordOnlyTurnsTheFavoritesFacetOn(string? fav, bool expected) =>
+        Assert.Equal(expected, Read(fav: fav).FavoritesOnly);
+
+    /// <remarks>
+    /// The id is taken as written, because this class cannot know which lists a browser holds -- that is
+    /// <c>FilterState.Within</c>'s job, and <c>CatalogFilterTests</c> pins it. Blank is NOTHING rather than
+    /// a list whose name is the empty string: <c>?list=</c> is what a cleared select would leave behind.
+    /// </remarks>
+    [Theory]
+    [InlineData("L1", "L1")]
+    [InlineData("  L1 ", "L1")]
+    [InlineData("anything at all", "anything at all")]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData(null, null)]
+    public void AListParameterizTrimmedAndBlankIsNoList(string? list, string? expected) =>
+        Assert.Equal(expected, Read(list: list).ListId);
+
+    /// <remarks>
+    /// <b>The series wall reads these two and NOTHING else.</b> An address that arrives at /tv carrying the
+    /// films wall's parameters -- a link copied across, or a hand-typed guess -- asks for facets that wall
+    /// has no control for, and a filter the reader can neither see nor untick must not narrow the list.
+    /// </remarks>
+    [Fact]
+    public void ReadMineTakesTheTwoFacetsAndDropsEveryCatalogOne()
+    {
+        var state = QueryState.ReadMine("only", "L1");
+
+        Assert.True(state.FavoritesOnly);
+        Assert.Equal("L1", state.ListId);
+        Assert.Equal(string.Empty, state.Query);
+        Assert.Null(state.Band);
+        Assert.Empty(state.Genres);
+        Assert.Empty(state.Decades);
+        Assert.False(state.YearUnknown);
+        Assert.Equal(SortOrder.Title, state.Sort);
+    }
+
+    [Fact]
+    public void ReadMineWithNothingInTheAddressIsTheDefaultState() =>
+        Assert.Equal(
+            QueryState.Canonical(FilterState.Default, 1),
+            QueryState.Canonical(QueryState.ReadMine(null, null), 1));
+
+    [Fact]
+    public void TheOwnersFacetsAreWrittenAndTheirDefaultsAreDropped()
+    {
+        var (query, nav) = Writer("/movies");
+
+        query.WriteFilters(FilterState.Default with { FavoritesOnly = true, ListId = "L1" });
+        Assert.Equal("movies?fav=only&list=L1", Relative(nav));
+
+        query.WriteFilters(FilterState.Default);
+        Assert.Equal("movies", Relative(nav));
+    }
+
+    /// <remarks>
+    /// A list id is generated rather than typed, so it has no punctuation today -- and it is escaped
+    /// anyway, because the id's shape is one edit away in a file this class cannot see.
+    /// </remarks>
+    [Fact]
+    public void AListIdIsEscapedLikeEveryOtherValue()
+    {
+        var (query, nav) = Writer("/movies");
+
+        query.WriteFilters(FilterState.Default with { ListId = "a b&c" });
+
+        Assert.Equal("movies?list=a%20b%26c", Relative(nav));
+    }
+
+    /// <remarks>
+    /// The round trip over the two of them, which is what makes an address the reader can reload onto: the
+    /// state the panel produced, written, read back and compared by the canonical text rather than by
+    /// field so that a parameter neither direction knows about would still show up.
+    /// </remarks>
+    [Fact]
+    public void WhatTheOwnersFacetsWriteIsWhatTheyRead()
+    {
+        var asked = FilterState.Default with { FavoritesOnly = true, ListId = "L1", Sort = SortOrder.Rating };
+
+        var read = Read(fav: "only", list: "L1", sort: "rating");
+
+        Assert.Equal(QueryState.Canonical(asked, 1), QueryState.Canonical(read, 1));
+    }
+
+    /// <remarks>His own order is a sort like the other three, so it is spelled by the enum's own name.</remarks>
+    [Fact]
+    public void HisOwnOrderIsASortTokenLikeTheOthers()
+    {
+        Assert.Equal("rating", QueryState.SortToken(SortOrder.Rating));
+        Assert.Equal(SortOrder.Rating, QueryState.ReadSort("rating"));
+        Assert.Equal(SortOrder.Rating, QueryState.ReadSort("RATING"));
+        Assert.Equal(SortOrder.Title, QueryState.ReadSort("ratings"));
     }
 }

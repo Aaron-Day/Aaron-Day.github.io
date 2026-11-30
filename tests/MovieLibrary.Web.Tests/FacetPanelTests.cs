@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using MovieLibrary.Core.Matching;
 using MovieLibrary.Web.Components;
 using MovieLibrary.Web.Models;
@@ -21,15 +22,33 @@ public class FacetPanelTests : BunitContext
 
     public FacetPanelTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
+    /// <summary>
+    /// The owner's two lists, for the cases about the list picker. Ids that are not derived from the names,
+    /// as the real ones are not: a picker that showed the id would pass a test whose fixture used the name
+    /// for both.
+    /// </summary>
+    private static readonly TitleList[] TwoLists = [new("L1", "Rewatch"), new("L2", "Sunday night")];
+
+    /// <param name="lists">
+    /// The lists this browser holds. EMPTY BY DEFAULT, which is what the owner sees until he makes one and
+    /// the state in which the picker is not drawn at all.
+    /// </param>
+    /// <param name="catalogFacets">
+    /// False is the series wall: no search box, no confidence radios, no sort. The default is the films
+    /// wall, which is every control.
+    /// </param>
     private IRenderedComponent<FacetPanel> Panel(
         FilterState? state = null, string typedQuery = "", IReadOnlyList<GenreOption>? genres = null,
-        IReadOnlyList<int>? decades = null, bool unknownYear = true) =>
+        IReadOnlyList<int>? decades = null, bool unknownYear = true,
+        IReadOnlyList<TitleList>? lists = null, bool catalogFacets = true) =>
         Render<FacetPanel>(p => p
             .Add(x => x.State, state ?? FilterState.Default)
             .Add(x => x.TypedQuery, typedQuery)
             .Add(x => x.Genres, genres ?? Genres)
             .Add(x => x.Decades, decades ?? [2000, 1990, 1980])
             .Add(x => x.HasUnknownYear, unknownYear)
+            .Add(x => x.Lists, lists ?? [])
+            .Add(x => x.CatalogFacets, catalogFacets)
             .Add(x => x.QueryInput, (string text) => typed.Add(text))
             .Add(x => x.StateChanged, (FilterState next) => raised.Add(next)));
 
@@ -44,7 +63,7 @@ public class FacetPanelTests : BunitContext
     // ================================================================ the search box
 
     [Fact]
-    public void TheSearchBoxIsALabelledSearchInputInsideTheSearchLandmark()
+    public void TheSearchBoxIsALabeledSearchInputInsideTheSearchLandmark()
     {
         var cut = Panel();
 
@@ -212,7 +231,7 @@ public class FacetPanelTests : BunitContext
     // ================================================================ decade
 
     [Fact]
-    public void EachDecadeHasACheckboxLabelledWithItsYearsAndNoGroupSeparator()
+    public void EachDecadeHasACheckboxLabeledWithItsYearsAndNoGroupSeparator()
     {
         var group = Group(Panel(), "Decade");
 
@@ -251,7 +270,7 @@ public class FacetPanelTests : BunitContext
     // ================================================================ sort
 
     [Fact]
-    public void SortIsASelectWithAVisibleLabelAndThreeOrders()
+    public void SortIsASelectWithAVisibleLabelAndFourOrders()
     {
         var cut = Panel();
 
@@ -259,15 +278,26 @@ public class FacetPanelTests : BunitContext
         Assert.Equal("Sort by", MarkupRules.AccessibleName(Root(cut).QuerySelector("#sort")!));
         Assert.False(cut.Find("#sort").HasAttribute("multiple"));
 
+        // "Your rating" and not "Rating": the catalog carries TMDB's vote as well, and the two are
+        // different numbers about the same film. The order is the order they are offered in, which puts
+        // the owner's own last because it is the one that only means something once he has scored things.
         var options = cut.FindAll("#sort option").Select(o => (o.GetAttribute("value")!, o.TextContent.Trim()));
-        Assert.Equal(new[] { ("title", "Title"), ("year", "Year, newest first"), ("runtime", "Runtime, longest first") },
-                     options);
+        Assert.Equal(
+            new[]
+            {
+                ("title", "Title"),
+                ("year", "Year, newest first"),
+                ("runtime", "Runtime, longest first"),
+                ("rating", "Your rating, highest first"),
+            },
+            options);
     }
 
     [Theory]
     [InlineData(SortOrder.Title, "title")]
     [InlineData(SortOrder.Year, "year")]
     [InlineData(SortOrder.Runtime, "runtime")]
+    [InlineData(SortOrder.Rating, "rating")]
     public void TheSelectShowsTheSortInForce(SortOrder sort, string selected)
     {
         var cut = Panel(FilterState.Default with { Sort = sort });
@@ -314,9 +344,12 @@ public class FacetPanelTests : BunitContext
 
         var controls = MarkupRules.InteractiveElements(root);
 
-        // T1: the panel offers a search box, three radios, three genres, four decade boxes, a select
-        // and the two disclosure summaries, which are focusable and must be named like any other control.
-        Assert.Equal(1 + 3 + 3 + 4 + 1 + 2, controls.Count);
+        // T1: the panel offers a search box, three radios, three genres, four decade boxes, a select,
+        // the two disclosure summaries -- which are focusable and must be named like any other control --
+        // and the owner's "Favorites only" checkbox. The LIST picker is not here: this panel is rendered
+        // with no lists, which is what the owner sees until he makes one, and the control is not drawn at
+        // all until there is something to pick. ThePanelWithListsIsStill... covers the other case.
+        Assert.Equal(1 + 3 + 3 + 4 + 1 + 2 + 1, controls.Count);
         Assert.Empty(MarkupRules.EveryInteractiveElementHasAnAccessibleName(root));
         Assert.Empty(MarkupRules.NoFocusableWidgetIsNestedInsideAnother(root));
         Assert.Empty(MarkupRules.EveryIdReferenceResolves(root));
@@ -335,11 +368,11 @@ public class FacetPanelTests : BunitContext
     // ================================================================ focus
 
     [Fact]
-    public async Task FocusSearchAsyncFocusesTheSearchBox()
+    public async Task FocusFirstAsyncFocusesTheSearchBox()
     {
         var cut = Panel();
 
-        await cut.InvokeAsync(() => cut.Instance.FocusSearchAsync());
+        await cut.InvokeAsync(() => cut.Instance.FocusFirstAsync());
 
         JSInterop.VerifyFocusAsyncInvoke();
     }
@@ -351,7 +384,7 @@ public class FacetPanelTests : BunitContext
             .SetException(new Microsoft.JSInterop.JSException("the element has gone"));
         var cut = Panel();
 
-        await cut.InvokeAsync(() => cut.Instance.FocusSearchAsync());   // does not throw
+        await cut.InvokeAsync(() => cut.Instance.FocusFirstAsync());   // does not throw
     }
 
     // ================================================================ the keyboard cost of the panel
@@ -364,16 +397,19 @@ public class FacetPanelTests : BunitContext
     /// <remarks>
     /// The real library's panel: all 19 of TMDB's genres and 10 decades, nothing selected. It was 33 stops ahead
     /// of the pager (the search box, one for the confidence radio group, 19 genres, 10 decades, Year unknown and
-    /// the sort) and is 5 now: the same three, and one summary per closed group. TabWalk.Presses (50) is derived
+    /// the sort) and is 6 now: those same three, one summary per closed group, and the owner's own
+    /// "Favorites only" box -- which is a facet that costs ONE stop however much he has starred, where
+    /// a page of his favorites would have cost a whole second wall. TabWalk.Presses (50) is derived
     /// from the CEILING of 44 stops and is left alone, because the ceiling is still the right bound for a walk
-    /// that has opened every group; the real figure in the gate catalogue is now far under it.
+    /// that has opened every group; the real figure in the gate catalog is now far under it.
     /// </remarks>
     [Fact]
-    public void TheRealLibrarysPanelCostsFiveTabStopsWithNothingSelected()
+    public void TheRealLibrarysPanelCostsSixTabStopsWithNothingSelected()
     {
         var cut = Panel(genres: TmdbGenres, decades: TenDecades);
 
-        Assert.Equal(1 + 1 + 1 + 1 + 1, TabStops.Count(Root(cut)));
+        // search + confidence + Favorites only + one summary per closed group + sort
+        Assert.Equal(1 + 1 + 1 + 1 + 1 + 1, TabStops.Count(Root(cut)));
     }
 
     [Fact]
@@ -381,7 +417,9 @@ public class FacetPanelTests : BunitContext
     {
         var cut = Panel(state: FilterState.Default with { Genres = [28] }, genres: TmdbGenres, decades: TenDecades);
 
-        Assert.Equal(1 + 1 + (1 + 19) + 1 + 1, TabStops.Count(Root(cut)));
+        // search + confidence + Favorites only + (the open genre group's summary and its 19 boxes)
+        // + the closed decade group's summary + sort
+        Assert.Equal(1 + 1 + 1 + (1 + 19) + 1 + 1, TabStops.Count(Root(cut)));
     }
 
     // ================================================================ the disclosure
@@ -474,6 +512,282 @@ public class FacetPanelTests : BunitContext
             var legend = Details(cut, name).QuerySelector(":scope > fieldset > legend")!;
             Assert.Equal(name, legend.TextContent.Trim());
             Assert.Contains("visually-hidden", legend.ClassName);
+        }
+    }
+    // ================================================================ the owner's own two facets
+
+    /// <remarks>
+    /// The house pattern for a checkable: a WRAPPING label with no id and no for=, so the label itself is
+    /// the target and there is no id reference to break. No fieldset either -- a group of one is not a
+    /// group, and a legend would be a second reading of the words the label already carries.
+    /// </remarks>
+    [Fact]
+    public void FavoritesOnlyIsAWrappedCheckboxWithNoIdAndNoFieldset()
+    {
+        var cut = Panel();
+
+        var label = cut.Find("label.facet-fav");
+        var box = label.QuerySelector("input[type=checkbox]");
+
+        Assert.NotNull(box);
+        Assert.Equal("Favorites only", label.TextContent.Trim());
+        Assert.False(box.HasAttribute("id"));
+        Assert.False(label.HasAttribute("for"));
+        Assert.Equal("Favorites only", MarkupRules.AccessibleName(Root(cut).QuerySelector("input[type=checkbox]")!));
+        Assert.Null(label.Closest("fieldset"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheCheckboxShowsWhetherTheFacetIsInForce(bool on)
+    {
+        var cut = Panel(state: FilterState.Default with { FavoritesOnly = on });
+
+        Assert.Equal(on, ((AngleSharp.Html.Dom.IHtmlInputElement)cut.Find("label.facet-fav input")).IsChecked);
+    }
+
+    [Fact]
+    public async Task TickingFavoritesOnlyRaisesTheStateWithItOnAndNothingElseChanged()
+    {
+        var cut = Panel(state: FilterState.Default.WithGenre(18, true));
+
+        await cut.Find("label.facet-fav input").ChangeAsync(new ChangeEventArgs { Value = true });
+
+        var next = Assert.Single(raised);
+        Assert.True(next.FavoritesOnly);
+        Assert.Equal(new[] { 18 }, next.Genres);
+    }
+
+    [Fact]
+    public async Task UntickingItRaisesTheStateWithItOff()
+    {
+        var cut = Panel(state: FilterState.Default with { FavoritesOnly = true });
+
+        await cut.Find("label.facet-fav input").ChangeAsync(new ChangeEventArgs { Value = false });
+
+        Assert.False(Assert.Single(raised).FavoritesOnly);
+    }
+
+    // ================================================================ the list picker
+
+    /// <remarks>
+    /// <b>Not drawn at all until there is a list to pick.</b> A select holding nothing but "Any list" is a
+    /// control whose every use is a no-op, and the Lists page is where lists come from -- so the owner who
+    /// has made none meets one control here instead of two, and the one he meets does something.
+    /// </remarks>
+    [Fact]
+    public void TheListPickerIsAbsentWhenThisBrowserHoldsNoList()
+    {
+        var cut = Panel();
+
+        Assert.Empty(cut.FindAll("#list"));
+        Assert.Empty(cut.FindAll(".facet-list"));
+        Assert.NotEmpty(cut.FindAll("label.facet-fav"));   // and the star is still there
+    }
+
+    /// <remarks>
+    /// A select AND NOT a second group of checkboxes, because a title can be in several lists but the wall
+    /// shows ONE at a time: two ticked lists would have to mean either union or intersection, and neither
+    /// is guessable from two checkboxes. "Any list" is FIRST and is the no-list state -- never an empty
+    /// option, which a screen reader reads as a list with no name.
+    /// </remarks>
+    [Fact]
+    public void TheListPickerIsASelectWithAVisibleLabelAndAnyListFirst()
+    {
+        var cut = Panel(lists: TwoLists);
+
+        Assert.Equal("List", cut.Find("label[for=list]").TextContent.Trim());
+        Assert.Equal("List", MarkupRules.AccessibleName(Root(cut).QuerySelector("#list")!));
+        Assert.Equal(
+            new[] { ("any", "Any list"), ("L1", "Rewatch"), ("L2", "Sunday night") },
+            cut.FindAll("#list option").Select(o => (o.GetAttribute("value")!, o.TextContent.Trim())));
+    }
+
+    [Theory]
+    [InlineData(null, "any")]
+    [InlineData("L1", "L1")]
+    [InlineData("L2", "L2")]
+    public void TheSelectShowsTheListInForce(string? listId, string expected)
+    {
+        var cut = Panel(state: FilterState.Default with { ListId = listId }, lists: TwoLists);
+
+        Assert.Equal(expected, cut.Find("#list").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task ChoosingAListRaisesTheStateWithThatId()
+    {
+        var cut = Panel(lists: TwoLists);
+
+        await cut.Find("#list").ChangeAsync(new ChangeEventArgs { Value = "L2" });
+
+        Assert.Equal("L2", Assert.Single(raised).ListId);
+    }
+
+    /// <remarks>
+    /// "Any list" is the one value that means NO list, and it has to arrive as null rather than as the
+    /// string "any": a state carrying ListId "any" would write <c>?list=any</c> and filter the wall down
+    /// to a list nobody has.
+    /// </remarks>
+    [Fact]
+    public async Task ChoosingAnyListRaisesTheStateWithNoListAtAll()
+    {
+        var cut = Panel(state: FilterState.Default with { ListId = "L1" }, lists: TwoLists);
+
+        await cut.Find("#list").ChangeAsync(new ChangeEventArgs { Value = FacetPanel.AnyListValue });
+
+        Assert.Null(Assert.Single(raised).ListId);
+    }
+
+    /// <remarks>The star is untouched by a list choice, as every facet is by every other.</remarks>
+    [Fact]
+    public async Task ChoosingAListLeavesTheStarAlone()
+    {
+        var cut = Panel(state: FilterState.Default with { FavoritesOnly = true }, lists: TwoLists);
+
+        await cut.Find("#list").ChangeAsync(new ChangeEventArgs { Value = "L1" });
+
+        Assert.True(Assert.Single(raised).FavoritesOnly);
+    }
+
+    // ================================================================ the panel the series wall draws
+
+    /// <remarks>
+    /// <b>ONE component for both walls, and this is the half the series wall shows.</b> shows.json carries
+    /// no director to search and no match confidence a tile displays, and the wall has ruled out a sort --
+    /// so the three controls that are about the catalog are gone and the two that are about HIM remain.
+    /// A second component would be the place where "Favorites only" quietly differed between the walls,
+    /// which is SC 3.2.4 Consistent Identification failing where a reader would certainly meet it.
+    /// </remarks>
+    [Fact]
+    public void WithoutTheCatalogFacetsTheSearchTheBandsAndTheSortAreGoneAndHisTwoRemain()
+    {
+        var cut = Panel(lists: TwoLists, catalogFacets: false);
+
+        Assert.Empty(cut.FindAll("#q"));
+        Assert.Empty(cut.FindAll("input[type=search]"));
+        Assert.Empty(cut.FindAll("input[type=radio]"));
+        Assert.Empty(cut.FindAll("#sort"));
+        Assert.Empty(cut.FindAll("details"));
+        Assert.Empty(cut.FindAll("fieldset"));
+
+        Assert.NotEmpty(cut.FindAll("label.facet-fav"));
+        Assert.NotEmpty(cut.FindAll("#list"));
+
+        // The search LANDMARK stays, and it is the panel rather than the text box: a reader who jumps to
+        // it lands on the controls that filter this page, which on this wall are the two that are left.
+        Assert.NotNull(cut.Find("search.facets"));
+    }
+
+    /// <remarks>
+    /// <b>One parameter turns off ALL of the catalog's facets and not three of the five.</b> A genre and
+    /// a decade are catalog facets too, and this wall's <c>CatalogFilter.ApplyToShows</c> ignores both --
+    /// so a caller who handed this panel a genre list would otherwise have grown a group of checkboxes on
+    /// the series wall whose every box was a control that did nothing. shows.json carries no genre, so the
+    /// wall passes none today; this is the rule that keeps that from being the only thing stopping it.
+    /// </remarks>
+    [Fact]
+    public void TheCatalogFacetsStayOffEvenWhenTheCallerHandsThePanelGenresAndDecades()
+    {
+        var cut = Panel(genres: TmdbGenres, decades: TenDecades, unknownYear: true, catalogFacets: false);
+
+        Assert.Empty(cut.FindAll("details"));
+        Assert.Empty(cut.FindAll("input[type=checkbox]:not(.facet-fav input)"));
+        Assert.Equal(1, TabStops.Count(Root(cut)));
+    }
+
+    /// <remarks>
+    /// The names are the SAME names, read from the same component: this is what "identical rather than
+    /// similar" means, and it is asserted over the two walls' renderings side by side.
+    /// </remarks>
+    [Fact]
+    public void HisTwoFacetsAreNamedTheSameOnBothWalls()
+    {
+        var films = Root(Panel(lists: TwoLists));
+        var series = Root(Panel(lists: TwoLists, catalogFacets: false));
+
+        foreach (var selector in new[] { "label.facet-fav input", "#list" })
+        {
+            Assert.Equal(
+                MarkupRules.AccessibleName(films.QuerySelector(selector)!),
+                MarkupRules.AccessibleName(series.QuerySelector(selector)!));
+        }
+    }
+
+    /// <remarks>
+    /// Two stops, and that is the whole keyboard cost of the series wall's filters. It was none.
+    /// </remarks>
+    [Fact]
+    public void TheSeriesWallsPanelCostsOneTabStopWithNoListAndTwoWithOne()
+    {
+        Assert.Equal(1, TabStops.Count(Root(Panel(catalogFacets: false))));
+        Assert.Equal(1 + 1, TabStops.Count(Root(Panel(lists: TwoLists, catalogFacets: false))));
+    }
+
+    [Fact]
+    public void EveryControlOnTheSeriesWallsPanelHasAnAccessibleNameAndNoneNestsAnother()
+    {
+        var root = Root(Panel(lists: TwoLists, catalogFacets: false));
+
+        Assert.Equal(2, MarkupRules.InteractiveElements(root).Count);
+        Assert.Empty(MarkupRules.EveryInteractiveElementHasAnAccessibleName(root));
+        Assert.Empty(MarkupRules.NoFocusableWidgetIsNestedInsideAnother(root));
+        Assert.Empty(MarkupRules.EveryIdReferenceResolves(root));
+        Assert.Single(MarkupRules.FailableIdReferences(root));   // label[for=list], the only one left
+    }
+
+    /// <remarks>
+    /// And with the list picker on the FILMS wall the id references are three, which is what says the
+    /// select is reached by a visible <c>label for</c> like the search box and the sort rather than by an
+    /// aria-label nobody can see.
+    /// </remarks>
+    [Fact]
+    public void TheFilmsWallsPanelWithAListHasOneMoreControlAndOneMoreIdReference()
+    {
+        var root = Root(Panel(lists: TwoLists));
+
+        Assert.Equal(1 + 3 + 3 + 4 + 1 + 2 + 1 + 1, MarkupRules.InteractiveElements(root).Count);
+        Assert.Empty(MarkupRules.EveryInteractiveElementHasAnAccessibleName(root));
+        Assert.Empty(MarkupRules.NoFocusableWidgetIsNestedInsideAnother(root));
+        Assert.Empty(MarkupRules.EveryIdReferenceResolves(root));
+        Assert.Equal(3, MarkupRules.FailableIdReferences(root).Count);   // label[for] on q, list and sort
+    }
+
+    // ================================================================ which control focus lands on
+
+    /// <remarks>
+    /// <b>The target has to be a control that is ALWAYS there</b>, because the caller is "Clear all
+    /// filters" -- a button removed by the very action it performs, after which focus is on a removed node
+    /// and the next Tab restarts above the skip link. On the films wall that control is the search box; on
+    /// a wall with no search box it is the checkbox, and a default <c>ElementReference</c> would throw
+    /// rather than fail quietly.
+    /// </remarks>
+    [Fact]
+    public async Task FocusFirstAsyncTakesTheSearchBoxOnTheFilmsWallAndTheCheckboxOnTheSeriesWall()
+    {
+        foreach (var (catalogFacets, selector) in
+                 new[] { (true, "#q"), (false, "label.facet-fav input") })
+        {
+            using var context = new BunitContext();
+            context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var cut = context.Render<FacetPanel>(p => p
+                .Add(x => x.State, FilterState.Default)
+                .Add(x => x.TypedQuery, "")
+                .Add(x => x.Genres, Genres)
+                .Add(x => x.Decades, [2000])
+                .Add(x => x.HasUnknownYear, true)
+                .Add(x => x.Lists, TwoLists)
+                .Add(x => x.CatalogFacets, catalogFacets));
+
+            var expected = cut.Find(selector).GetAttribute("blazor:elementreference");
+            Assert.False(string.IsNullOrEmpty(expected), $"{selector} carries no element reference to compare.");
+
+            await cut.InvokeAsync(() => cut.Instance.FocusFirstAsync());
+
+            var focus = context.JSInterop.VerifyFocusAsyncInvoke();
+            Assert.Equal(expected, ((ElementReference)focus.Arguments[0]!).Id);
         }
     }
 }

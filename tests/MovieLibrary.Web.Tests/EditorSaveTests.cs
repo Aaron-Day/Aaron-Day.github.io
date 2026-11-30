@@ -16,18 +16,18 @@ using MovieLibrary.Web.Editor.Store;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// The save, end to end: the page rendered over a stub catalogue and a scripted module, so every write that
+/// The save, end to end: the page rendered over a stub catalog and a scripted module, so every write that
 /// crosses the boundary is observable and every one that should not happen can be proved not to have.
 /// </summary>
 public sealed class EditorSaveTests
 {
-    private sealed class Source(IReadOnlyList<MovieRecord> movies, bool fixtures) : ICatalogueSource
+    private sealed class Source(IReadOnlyList<MovieRecord> movies, bool fixtures) : ICatalogSource
     {
-        public Task<(CatalogueState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() =>
-            Task.FromResult((CatalogueState.Ready, movies));
+        public Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() =>
+            Task.FromResult((CatalogState.Ready, movies));
 
-        public Task<(CatalogueState State, CatalogMeta? Meta)> MetaAsync() =>
-            Task.FromResult((CatalogueState.Ready, (CatalogMeta?)(CatalogMeta.Empty with { Fixtures = fixtures })));
+        public Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync() =>
+            Task.FromResult((CatalogState.Ready, (CatalogMeta?)(CatalogMeta.Empty with { Fixtures = fixtures })));
     }
 
     private sealed class Region : IStatusRegion
@@ -41,7 +41,7 @@ public sealed class EditorSaveTests
         public void Alert(string text) => Alerted.Add(text);
     }
 
-    internal static MovieRecord Fight => EditorCatalogueTests.Film(550, "Fight Club", 139, 0.5, "David Fincher");
+    internal static MovieRecord Fight => EditorCatalogTests.Film(550, "Fight Club", 139, 0.5, "David Fincher");
 
     private const string FightKey = "550-139";
 
@@ -190,7 +190,7 @@ public sealed class EditorSaveTests
         Assert.Equal(550, Assert.Single(film.Records).TmdbId);
     }
 
-    private static MovieRecord Seven => EditorCatalogueTests.Film(807, "Se7en", 127, 0.5, "David Fincher");
+    private static MovieRecord Seven => EditorCatalogTests.Film(807, "Se7en", 127, 0.5, "David Fincher");
 
     private const string SevenKey = "807-127";
 
@@ -250,7 +250,7 @@ public sealed class EditorSaveTests
             IdentityKey = new string('b', 40),
 
             // The record must PUBLISH this row's key or it binds to no row at all: a matched record's key is
-            // its id and its runtime, so 807 here would be an entry for a film the catalogue does not hold.
+            // its id and its runtime, so 807 here would be an entry for a film the catalog does not hold.
             Records = [new RecordOverride(TmdbId: 550, Runtime: 139)],
         };
         await using var page = new Page(StoreOf(entry));
@@ -355,7 +355,7 @@ public sealed class EditorSaveTests
     /// because a save that is only unreachable through the markup is one refactor away from reachable.
     /// </summary>
     [Fact]
-    public async Task AFixtureCatalogueIsRefusedBeforeAnythingIsWritten()
+    public async Task AFixtureCatalogIsRefusedBeforeAnythingIsWritten()
     {
         await using var page = new Page(fixtures: true);
         page.Writes.SetResult(true);
@@ -736,7 +736,7 @@ public sealed class EditorSaveTests
     }
 
     /// <summary>A record the pipeline matched to nothing, whose published key is the hash of its row's key.</summary>
-    private static MovieRecord Unplaced => EditorCatalogueTests.Film(0, "Fight Club", 139, 0.1, "David Fincher");
+    private static MovieRecord Unplaced => EditorCatalogTests.Film(0, "Fight Club", 139, 0.1, "David Fincher");
 
     /// <summary>
     /// A runtime he typed is a correction, and a save that judges it "no correction at all" either tells him
@@ -765,7 +765,7 @@ public sealed class EditorSaveTests
         }
 
         // The worse half: an entry the file already holds, whose one correction is a runtime of its own -- 119
-        // against the 139 the catalogue publishes. Judged empty, it is REMOVED, so the runtime he is typing now
+        // against the 139 the catalog publishes. Judged empty, it is REMOVED, so the runtime he is typing now
         // and the one he saved last week go together, and the page calls it a success.
         var held = new FilmEntry
         {
@@ -913,7 +913,7 @@ public sealed class EditorSaveTests
     }
 
     /// <summary>
-    /// A31 and SC 3.3.7, across a reload. EditorCatalogue keys entries on the key the NEXT build will publish,
+    /// A31 and SC 3.3.7, across a reload. EditorCatalog keys entries on the key the NEXT build will publish,
     /// and the moment a correction asserts or changes a TMDB id that key stops matching movies.json -- which is
     /// the previous build's output and does not move. So the lookup missed, the badge went, the row went back
     /// into the count, and reopening the saved record showed a blank form: exactly the records the requirement
@@ -1066,8 +1066,8 @@ public sealed class EditorSaveTests
     public async Task ASaveOnARowNothingBoundToTheEntryUnderItsKeyWritesNothingAndSaysWhat()
     {
         const string row = "Fight Club / Se7en";
-        var first = EditorCatalogueTests.Film(701, row, 139, 0.5, "David Fincher");
-        var second = EditorCatalogueTests.Film(702, row, 139, 0.5, "David Fincher");
+        var first = EditorCatalogTests.Film(701, row, 139, 0.5, "David Fincher");
+        var second = EditorCatalogTests.Film(702, row, 139, 0.5, "David Fincher");
 
         var bundle = new FilmEntry
         {
@@ -1189,7 +1189,7 @@ public sealed class EditorSaveTests
     [Fact]
     public async Task ABareSaveOnARowNothingBoundIsRefusedRatherThanRemovingTheEntryUnderItsKey()
     {
-        var rejected = EditorCatalogueTests.Film(0, "Fight Club", 139, 0, "David Fincher");
+        var rejected = EditorCatalogTests.Film(0, "Fight Club", 139, 0, "David Fincher");
         var key = RecordLink.IdentityKeyOf(Fight);
 
         // The construction: both rows compute the same key for themselves, and only one of them publishes the
@@ -1263,7 +1263,7 @@ public sealed class EditorSaveTests
 
     /// <summary>
     /// I4. A runtime-only correction, one build later. MoviePipeline publishes over?.Runtime ?? sheetRuntime
-    /// and Apply never touches Rt, so after a build the catalogue's own Rt IS the owner's corrected runtime --
+    /// and Apply never touches Rt, so after a build the catalog's own Rt IS the owner's corrected runtime --
     /// and both halves of the M3 judgment then read his correction as the value the save supplies for him: the
     /// box opens clear, the record is judged to override nothing, and a bare Save DELETES the entry and says
     /// the next build will publish the record as the sheet has it. The discriminator is the entry's own echo,
@@ -1273,7 +1273,7 @@ public sealed class EditorSaveTests
     public async Task ARuntimeOnlyCorrectionSurvivesABareSaveAfterTheBuildHasPublishedIt()
     {
         // The row as the NEXT build publishes it: 119 minutes, which is the correction itself.
-        var rebuilt = EditorCatalogueTests.Film(550, "Fight Club", 119, 0.5, "David Fincher");
+        var rebuilt = EditorCatalogTests.Film(550, "Fight Club", 119, 0.5, "David Fincher");
         var held = new FilmEntry
         {
             // Hashed when the row published 139, which is what the echo beside it still says.
@@ -1307,5 +1307,258 @@ public sealed class EditorSaveTests
         Assert.Null(record.TmdbId);
         Assert.Equal(119, record.Runtime);
         Assert.Equal(held.Note, film.Note);
+    }
+
+    // ============================================================ the remembered folder
+
+    private static string FolderName(IRenderedComponent<RecordEditor> cut) =>
+        cut.Find("button.record-folder").TextContent.Trim();
+
+    private static string Grant(IRenderedComponent<RecordEditor> cut, string key = FightKey) =>
+        cut.Find($"[id='row-{key}-grant']").TextContent;
+
+    /// <summary>
+    /// A folder this browser remembers is RENEWED rather than picked again, and the control says which of the
+    /// two it will do.
+    /// </summary>
+    /// <remarks>
+    /// <b>This is the state every session after the first starts in.</b> A browser keeps the directory handle
+    /// and not the permission, so the load's query-only status() answers null while the handle is still
+    /// there. Walking the picker back to the same folder was the only way back, every time.
+    /// </remarks>
+    [Fact]
+    public async Task AFolderThisBrowserRemembersIsRenewedRatherThanPickedAgain()
+    {
+        await using var page = new Page(store: null, folder: null);
+        page.Module.Setup<string?>("remembered").SetResult("MovieLibrary");
+        page.Module.Setup<string?>("reconfirm").SetResult("MovieLibrary");
+        var cut = page.Open();
+
+        Assert.Equal(RecordForm.RenewFolderName("MovieLibrary"), FolderName(cut));
+        Assert.Equal(RecordForm.RenewableFolderSentence("MovieLibrary"), Grant(cut));
+        Assert.Equal("true", cut.Find("button.record-save").GetAttribute("aria-disabled"));
+
+        // And the page's own sentence sends him to that control by the name it is actually wearing.
+        Assert.Equal(RecordEditor.NoStoreReadRenewable("MovieLibrary"), cut.Find("div.catalog-state p").TextContent);
+
+        cut.Find("button.record-folder").Click();
+
+        // The renewal was asked for and the picker was NOT opened: one browser prompt over a folder he has
+        // already chosen, and no file dialog to walk.
+        Assert.Contains(page.Module.Invocations, i => i.Identifier == "reconfirm");
+        Assert.DoesNotContain(page.Module.Invocations, i => i.Identifier == "grant");
+
+        Assert.Equal("Saving to: MovieLibrary", Grant(cut));
+        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+
+        // The offer is spent, so the control is the picker's again -- which is the name the refusal message
+        // for a lapsed permission points at.
+        Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
+    }
+
+    /// <summary>
+    /// A renewal the browser refuses withdraws the offer, says so, and leaves the picker named on the
+    /// control.
+    /// </summary>
+    /// <remarks>
+    /// A54's failure mode for this half: a prompt he dismissed that says nothing leaves the page looking
+    /// unchanged. The sentence may not say "press it again" either, because by the time it is read the
+    /// control has changed its own name.
+    /// </remarks>
+    [Fact]
+    public async Task ARefusedRenewalSaysSoAndLeavesThePickerNamedOnTheControl()
+    {
+        await using var page = new Page(store: null, folder: null);
+        page.Module.Setup<string?>("remembered").SetResult("MovieLibrary");
+        page.Module.Setup<string?>("reconfirm").SetResult(null);
+        var cut = page.Open();
+
+        cut.Find("button.record-folder").Click();
+
+        Assert.Equal(RecordEditor.RenewalRefusedSentence, Outcome(cut));
+        Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
+        Assert.Equal(RecordForm.NoFolderSentence, Grant(cut));
+        Assert.Equal("true", cut.Find("button.record-save").GetAttribute("aria-disabled"));
+    }
+
+    /// <summary>
+    /// Nothing is remembered: the control is the picker's, and the page's sentence names that one.
+    /// </summary>
+    [Fact]
+    public async Task WithNothingRememberedTheControlIsThePickersAndTheSentenceNamesIt()
+    {
+        await using var page = new Page(store: null, folder: null);
+        var cut = page.Open();
+
+        Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
+        Assert.Equal(RecordForm.NoFolderSentence, Grant(cut));
+        Assert.Equal(
+            RecordEditor.NoStoreReadNoFolderSentence, cut.Find("div.catalog-state p").TextContent);
+    }
+
+    /// <summary>
+    /// The grant READS the store it was granted for, so the corrections already in the file appear in the
+    /// form he is standing in without a second press.
+    /// </summary>
+    /// <remarks>
+    /// <b>This is the one he asked for.</b> Every session starts in <c>StoreReading.NotRead</c>, so a row
+    /// opened before the folder is granted builds its draft from no entry at all: the saved id, title and
+    /// year are not in it, and correcting one field meant typing the others back in. The read was the Try
+    /// again control's, two presses away and at the top of a page he had scrolled down from.
+    /// <para>
+    /// The row stays OPEN across the read, which is what makes the values arrive where he is looking: the
+    /// form is keyed on the published record's key and the catalog behind it did not change.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task TheGrantReadsTheStoreItWasGrantedForAndTheValuesArriveInTheOpenForm()
+    {
+        var corrected = new FilmEntry
+        {
+            IdentityKey = RecordLink.IdentityKeyOf(Fight),
+            Sheet = new SheetEcho("Fight Club", "2:19:00", "David Fincher"),
+            Records = [new RecordOverride(TmdbId: 807, Runtime: 139)],
+        };
+
+        await using var page = new Page(store: null, folder: null, runtime: new Lapsed(StoreOf(corrected)));
+        var cut = page.Open();
+
+        // Nothing was read, so the form shows no correction at all: this is the state he was typing around.
+        Assert.Equal("", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value"));
+        Assert.Null(cut.Find($"[id='row-{FightKey}-tmdb-id-override']").GetAttribute("checked"));
+
+        cut.Find("button.record-folder").Click();
+
+        // One press, and the saved id is in the box with its override ticked.
+        cut.WaitForAssertion(() =>
+            Assert.Equal("807", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value")));
+
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-tmdb-id-override']").GetAttribute("checked"));
+        Assert.Equal("Saving to: MovieLibrary", Grant(cut));
+        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+
+        // The store was read, so the page's sentence is the library's own again rather than a warning.
+        Assert.DoesNotContain(
+            "No record store was read", cut.Find("div.catalog-state p").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A draft he has typed into is NOT rebuilt by the read, because rebuilding it would throw the typing
+    /// away.
+    /// </summary>
+    /// <remarks>
+    /// The read replaces every draft with one built from the file, which is the point of it where nothing has
+    /// been touched and a silent loss where something has: what he typed is on this screen and nowhere else.
+    /// Try again charges a deliberate press for exactly that trade and says so; a folder grant may not make
+    /// it on his behalf. The file's values are then one press away, by the control that has always been for
+    /// it.
+    /// </remarks>
+    [Fact]
+    public async Task AGrantDoesNotRebuildADraftHeHasTypedInto()
+    {
+        var corrected = new FilmEntry
+        {
+            IdentityKey = RecordLink.IdentityKeyOf(Fight),
+            Records = [new RecordOverride(TmdbId: 807, Runtime: 139)],
+        };
+
+        await using var page = new Page(store: null, folder: null, runtime: new Lapsed(StoreOf(corrected)));
+        var cut = page.Open();
+
+        Tick(cut, "display-title");
+        Fill(cut, "display-title", "Fight Club (1999)");
+
+        cut.Find("button.record-folder").Click();
+
+        // His own words, kept.
+        Assert.Equal("Fight Club (1999)", cut.Find($"[id='row-{FightKey}-display-title']").GetAttribute("value"));
+
+        // And the file's id is NOT in the box, because reading it in would have taken them.
+        Assert.Equal("", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value"));
+
+        // The folder is granted all the same, so the save he was heading for is available.
+        Assert.Equal("Saving to: MovieLibrary", Grant(cut));
+        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+    }
+
+    /// <summary>
+    /// And the grant SURVIVES the read, whatever the next status() says.
+    /// </summary>
+    /// <remarks>
+    /// The read asks the browser for the folder again. Anything that answers null there would undo the grant
+    /// the press had just produced -- disabling the save control, re-offering the renewal, and leaving the
+    /// values it had just read on a page that says it cannot write.
+    /// </remarks>
+    [Fact]
+    public async Task AStatusThatDoesNotKeepUpWithTheGrantDoesNotUndoIt()
+    {
+        var corrected = new FilmEntry
+        {
+            IdentityKey = RecordLink.IdentityKeyOf(Fight),
+            Records = [new RecordOverride(TmdbId: 807, Runtime: 139)],
+        };
+
+        await using var page = new Page(
+            store: null, folder: null, runtime: new Lapsed(StoreOf(corrected), keepsUp: false));
+
+        var cut = page.Open();
+        cut.Find("button.record-folder").Click();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("807", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value")));
+
+        Assert.Equal("Saving to: MovieLibrary", Grant(cut));
+        Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
+        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+    }
+
+    /// <summary>
+    /// A runtime standing in for the whole module protocol, because ONE call has to answer differently after
+    /// the grant: readText is null while no permission stands and the file's text once one does, which is
+    /// exactly what the first press of a session changes and what a one-result handler cannot express.
+    /// </summary>
+    /// <param name="keepsUp">
+    /// Whether status() reports the folder after the renewal. False is the browser that grants and then
+    /// answers no folder on the next query -- a real shape, since the page re-reads through status() and a
+    /// permission can lapse between two calls.
+    /// </param>
+    private sealed class Lapsed(string text, bool keepsUp = true) : IJSRuntime, IJSObjectReference
+    {
+        private bool granted;
+
+        public List<string> Calls { get; } = [];
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+        {
+            Calls.Add(identifier);
+
+            object? answer = identifier switch
+            {
+                "import" => this,
+                "supported" => true,
+
+                // The handle is kept and the permission is not, which is every session after the first.
+                "status" => granted && keepsUp ? "MovieLibrary" : null,
+                "remembered" => "MovieLibrary",
+                "reconfirm" => Renew(),
+                "readText" => granted ? text : null,
+                "writeText" => true,
+                _ => null,
+            };
+
+            return new ValueTask<TValue>(answer is TValue value ? value : default!);
+        }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(
+            string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, args);
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+        private string Renew()
+        {
+            granted = true;
+            return "MovieLibrary";
+        }
     }
 }

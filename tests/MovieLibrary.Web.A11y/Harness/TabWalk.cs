@@ -6,7 +6,7 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// <remarks>
 /// <para>
 /// A walk presses Tab until focus leaves the document and gives up after <see cref="Presses"/>, because a focus trap
-/// would otherwise walk for ever. The number has to be fitted to the PAGE THAT SHIPS and never to the catalogue the
+/// would otherwise walk for ever. The number has to be fitted to the PAGE THAT SHIPS and never to the catalog the
 /// gate happens to serve. It was once forty, which the gate fitted under only because its genre list was cut to
 /// nine: the real library's panel has about forty-one stops and could not have finished the walk.
 /// </para>
@@ -14,18 +14,18 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// <b>To re-derive it,</b> count the stops the filter panel adds on the real library: one per genre the library
 /// carries and one per decade it spans, on top of <see cref="ShellStops"/>. Measured on 10 November 2026 from
 /// <c>enrich-cache/movies</c> (1,425 films with a cached TMDB record): all 19 genres and 10 decades (the 1930s to
-/// the 2020s), so 11 + 19 + 10 = 40 stops, and 41 presses to leave. The sheet's own years may add a decade or an
+/// the 2020s), so 16 + 19 + 10 = 45 stops, and 46 presses to leave. The sheet's own years may add a decade or an
 /// unknown-year film, which is why the headroom below is computed from the CEILING and not from that measurement:
 /// TMDB names 19 movie genres in all, and the whole of cinema is 14 decades (the 1890s to the 2020s), so the shell
-/// and the panel together cannot exceed 44 stops. <b>On top of that come the tiles</b> - each one a link to its
-/// film since the film page shipped, and each one a favourite button as well since the star shipped - which is
+/// and the panel together cannot exceed 49 stops. <b>On top of that come the tiles</b> - each one a link to its
+/// film since the film page shipped, and each one a favorite button as well since the star shipped - which is
 /// <see cref="StopsFromAFullPageOfTiles"/> = 120 more and by far the largest term in the sum, so no library can
-/// have more than <see cref="MostStopsTheRealPageCanHave"/> = 164 stops. It needs one press more than that to
+/// have more than <see cref="MostStopsTheRealPageCanHave"/> = 169 stops. It needs one press more than that to
 /// leave, and <see cref="SpareForNewControls"/> is room for a control someone adds to the shell later.
 /// </para>
 /// <para>
 /// The genre and decade groups are <c>details</c> disclosures that start closed, so a walk that opens none of them
-/// makes about 5 stops in the panel and not 29 to 33 (FacetPanelTests counts it). The ceiling above is left as it
+/// makes 6 stops in the panel and not 30 to 34 (FacetPanelTests counts it exactly). The ceiling above is left as it
 /// is on purpose: it is still the right bound for a walk that has opened every group, and lowering it would make
 /// the gate fail the day someone opens them.
 /// </para>
@@ -33,11 +33,28 @@ namespace MovieLibrary.Web.A11y.Harness;
 internal static class TabWalk
 {
     /// <summary>
-    /// Stops that are there whatever the catalogue holds, with the error bar up: the skip link, the brand and the
-    /// nav, the search box, the confidence group, Year unknown, the sort, the pager's two buttons and the error
-    /// bar's two.
+    /// Stops that are there whatever the catalog holds, with the error bar up: the skip link, the brand, the
+    /// Menu button and the drawer's THREE links (Films, TV, Lists), the search box, "Favorites only", the
+    /// confidence group, Year unknown, the sort, the "Titles per page" picker, the two pagers' two buttons
+    /// EACH, and the error bar's two.
     /// </summary>
-    public const int ShellStops = 11;
+    /// <remarks>
+    /// <b>It moves when the nav, the panel or the grid's own toolbar does, which is why all three are
+    /// listed.</b> The Lists page added a third link and this number was 11 while the drawer had two; the
+    /// favorites facet added a checkbox and made it 13; the size picker and the second pager made it 16 --
+    /// one select, and two more buttons for the pager now under the tiles. Every time, the spare below
+    /// would have absorbed it silently, which is exactly how a bound comes to be fitted to the page as it
+    /// was rather than as it is. At 320px the drawer is
+    /// <c>display: none</c> while collapsed and its links are not stops at all (NavDrawerTests pins that),
+    /// so this is the count at a width where the drawer is laid out.
+    /// <para>
+    /// <b>The LIST picker is not in it, and that is the gate's browser rather than the page.</b> The select
+    /// is drawn only where this browser holds a list, and the gate starts every scan on an empty
+    /// <c>localStorage</c> -- so a scan never meets it, and a number that counted it would be a bound
+    /// fitted to a page the gate cannot reach. The owner's own browser has one more stop here than this.
+    /// </para>
+    /// </remarks>
+    public const int ShellStops = 16;
 
     /// <summary>The length of TMDB's movie genre list. A library cannot carry more genres than TMDB names.</summary>
     public const int GenresInTmdb = 19;
@@ -49,7 +66,7 @@ internal static class TabWalk
     public const int SpareForNewControls = 5;
 
     /// <summary>
-    /// The tab stops ONE TILE contributes: the anchor around its body, and the favourite button beside it.
+    /// The tab stops ONE TILE contributes: the anchor around its body, and the favorite button beside it.
     /// </summary>
     /// <remarks>
     /// <b>Multiplied by the page size below, which is why it is a named constant and not a 2 in a sum.</b> A
@@ -69,12 +86,12 @@ internal static class TabWalk
     /// grid was sixty list items and nought stops. Each tile then gained one anchor around its body, so a full
     /// page of them was sixty stops BEFORE the shell and the panel, and a walk capped at the old 50 would have
     /// run out of presses in the middle of the grid - on every forward walk, at every viewport, in two test
-    /// classes - and failed as though the page had a focus trap in it. The favourite control DOUBLED it, which
+    /// classes - and failed as though the page had a focus trap in it. The favorite control DOUBLED it, which
     /// is the same defect one task later: 120 stops in the grid alone, and a bound left at 105 would have gone
     /// red on the first push in exactly the shape of a focus trap. The page size is not configurable from the
     /// page, so one page is the most a walk can meet.
     /// </remarks>
-    public const int StopsFromAFullPageOfTiles = Catalogue.PageSize * ControlsPerTile;
+    public const int StopsFromAFullPageOfTiles = Catalog.PageSize * ControlsPerTile;
 
     /// <summary>The most tab stops any library the page could be given can produce.</summary>
     public const int MostStopsTheRealPageCanHave =
@@ -82,7 +99,7 @@ internal static class TabWalk
 
     /// <summary>
     /// The presses a walk may make. A walk over N stops needs N + 1 of them, the last being the one that leaves the
-    /// document, so a catalogue fits when its stops are FEWER than this.
+    /// document, so a catalog fits when its stops are FEWER than this.
     /// </summary>
     public const int Presses = MostStopsTheRealPageCanHave + 1 + SpareForNewControls;
 }

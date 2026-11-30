@@ -9,9 +9,9 @@
 
 .show-byline > span { white-space: nowrap; }
 
-/* THE MATCH, in ConfidenceBand's own words, and it is the one part of the byline that is not grey.
-   --txt is 16.16:1 on --bg. It carries no colour of its own beyond that: the words say what they mean, so
-   nothing here is conveyed by colour (SC 1.4.1) and there is nothing to repair in forced-colors mode. */
+/* THE MATCH, in ConfidenceBand's own words, and it is the one part of the byline that is not gray.
+   --txt is 16.16:1 on --bg. It carries no color of its own beyond that: the words say what they mean, so
+   nothing here is conveyed by color (SC 1.4.1) and there is nothing to repair in forced-colors mode. */
 .show-match { color: var(--txt); font-weight: 600; }
 
 /* The poster is decorative and sized by its own attributes; this only caps it so it cannot grow past the
@@ -75,9 +75,9 @@
 .episode-title { color: var(--txt); overflow-wrap: anywhere; }
 
 /* MISSING IS WORDS, AND THE WORDS ARE THE WHOLE MARK. --dim is 6.33:1 on --bg, past SC 1.4.3's 4.5:1, and
-   nothing here is carried by colour alone (SC 1.4.1) or by a glyph with no text equivalent (SC 1.1.1):
-   remove every colour from this page and the row still says "Missing".
-   No forced-colors block for the same reason -- there is no colour to repair, and the text survives any
+   nothing here is carried by color alone (SC 1.4.1) or by a glyph with no text equivalent (SC 1.1.1):
+   remove every color from this page and the row still says "Missing".
+   No forced-colors block for the same reason -- there is no color to repair, and the text survives any
    palette the system imposes. */
 .episode-missing { color: var(--dim); font-size: .9rem; white-space: nowrap; }
 

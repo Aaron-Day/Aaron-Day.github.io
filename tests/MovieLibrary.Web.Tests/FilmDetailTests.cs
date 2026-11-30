@@ -34,7 +34,7 @@ public class FilmDetailTests : BunitContext
     /// <summary>What <c>ElementReference.FocusAsync()</c> invokes, which is the page's other focus call.</summary>
     private const string BuiltInFocus = "Blazor._internal.domWrapper.focus";
 
-    /// <summary>A key that is a real shape and is in no catalogue, so the lookup legitimately finds nothing.</summary>
+    /// <summary>A key that is a real shape and is in no catalog, so the lookup legitimately finds nothing.</summary>
     private const string MissingKey = "999-1";
 
     public FilmDetailTests() => JSInterop.Mode = JSRuntimeMode.Loose;
@@ -42,7 +42,7 @@ public class FilmDetailTests : BunitContext
     private void FocusHelperAnswers(bool moved) =>
         JSInterop.Setup<bool>(FocusHelper, _ => true).SetResult(moved);
 
-    /// <summary>The film this catalogue holds every field for. See AnnouncerTestExtensions.</summary>
+    /// <summary>The film this catalog holds every field for. See AnnouncerTestExtensions.</summary>
     private (IRenderedComponent<MovieLibrary.Web.App> Cut, ManualTimeProvider Clock) RenderFilm(
         string address = AnnouncerTestExtensions.FilmAddress, CatalogOutcome outcome = CatalogOutcome.Ready)
     {
@@ -51,7 +51,7 @@ public class FilmDetailTests : BunitContext
     }
 
     /// <summary>
-    /// A COLD arrival: the catalogue is fetched asynchronously, so a render commits while the page is still
+    /// A COLD arrival: the catalog is fetched asynchronously, so a render commits while the page is still
     /// loading and the cold branch of the announcement is reached. See <c>StubCatalog.JsonAfterYielding</c>
     /// for why this is not the same as <see cref="RenderFilm"/>, and for why it is preferred to a Gate where
     /// the test does not need to observe the middle of the fetch.
@@ -340,7 +340,7 @@ public class FilmDetailTests : BunitContext
         // No label on the list. The count a reader announces is the list's own, and "3 items" in a label
         // would be a number to keep in step with the markup for no benefit.
         Assert.False(list.HasAttribute("aria-label"));
-        Assert.False(list.HasAttribute("aria-labelledby"));
+        Assert.False(list.HasAttribute("aria-labeledby"));
     }
 
     /// <remarks>
@@ -400,7 +400,7 @@ public class FilmDetailTests : BunitContext
         var (cut, _) = RenderFilm();
         var list = cut.Find("ul.film-cast");
 
-        Assert.Empty(list.QuerySelectorAll("a, button, [tabindex], [title], [aria-label], [aria-labelledby]"));
+        Assert.Empty(list.QuerySelectorAll("a, button, [tabindex], [title], [aria-label], [aria-labeledby]"));
     }
 
     // ============================================================ the facts
@@ -428,7 +428,7 @@ public class FilmDetailTests : BunitContext
 
     /// <remarks>
     /// A row with nothing behind it is ABSENT and never padded with "Unknown": a value of "Unknown" is the
-    /// page stating that the library knows the answer is unknown, when the truth is that the catalogue has
+    /// page stating that the library knows the answer is unknown, when the truth is that the catalog has
     /// no field for it. The Match row is the one that always appears, because every record has a match to
     /// report -- including "no match at all", which is the band the whole page exists to surface.
     /// </remarks>
@@ -657,7 +657,7 @@ public class FilmDetailTests : BunitContext
     }
 
     /// <remarks>
-    /// The other half, and the common case: arriving from a tile on the films page, where the catalogue is
+    /// The other half, and the common case: arriving from a tile on the films page, where the catalog is
     /// already in memory. The page is Ready on its FIRST render, so FocusOnNavigate lands on a heading that
     /// already holds the film's name and a reader hears it from the focus move. Announcing as well would be
     /// the same words twice for one event -- rule R3, which forbids announcing the text of whatever focus
@@ -749,7 +749,7 @@ public class FilmDetailTests : BunitContext
         clock.Advance(Announcer.SettleDelay);
         Assert.Equal("Se7en", Spoken().StatusText);
 
-        // The catalogue is in memory now, so the second film arrives warm -- which is exactly the case the
+        // The catalog is in memory now, so the second film arrives warm -- which is exactly the case the
         // guard silences. What must NOT survive is the first film's name standing in the region over the
         // second film's page.
         Nav().NavigateTo("/movies/601-88");

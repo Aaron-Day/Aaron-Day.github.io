@@ -36,7 +36,7 @@ public class PreferenceInteropTests : BunitContext
     /// <remarks>
     /// The key is namespaced because <c>localStorage</c> is per ORIGIN and the site shares
     /// <c>aaron-day.github.io</c> with anything else the owner ever publishes there. Pinned as a value, not
-    /// just as a shape: a rename silently orphans every favourite already saved under the old name.
+    /// just as a shape: a rename silently orphans every favorite already saved under the old name.
     /// </remarks>
     [Fact]
     public void TheStorageKeyIsNamespacedAndVersioned()

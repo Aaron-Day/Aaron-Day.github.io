@@ -1,0 +1,18 @@
+/* THE SERIES WALL'S ONE PIECE OF LAYOUT: the space around the facet panel.
+
+   WHY A WRAPPER ELEMENT RATHER THAN A RULE ON THE PANEL ITSELF. FacetPanel.razor.css gives .facets
+   `margin: 0` on purpose -- on the films page the panel is a grid item and .movies-layout's own gap is
+   what separates it, so a margin there would double whichever of the two gaps the width happened to use.
+   This page has no grid round it, and Blazor's CSS isolation cannot reach a child component's root element
+   from here: ::deep needs an ancestor that carries THIS page's scope, which is exactly what the wrapper
+   is. One div, for one declaration, and the panel keeps one margin rule for both walls -- none.
+
+   NO TWO-COLUMN LAYOUT, which is the ruling Tv.razor records: two controls read better above the wall
+   they filter than as a column of two beside sixty tiles. So there is no breakpoint here, nothing to
+   reflow at 320px (SC 1.4.10) and no second track whose min-content could push the row past the viewport
+   -- the three things Movies.razor.css's own header is almost entirely about.
+
+   1.5rem to match .movies-layout's margin-top, so the gap under the heading is the same on both walls
+   (SC 3.2.3 Consistent Navigation is about the mechanisms, but a reader meeting the same two controls in
+   a visibly different place on the next page is the thing that rule is for). */
+.tv-filters { margin: 1.5rem 0; }

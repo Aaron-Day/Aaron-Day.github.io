@@ -11,7 +11,7 @@ public static class RuntimeParser
     public static int FilmMinutes(string raw)
     {
         var (a, b, c) = Split(raw, allowMinutesSeconds: false);
-        return (int)((a * 3600 + b * 60 + c) / 60);
+        return Minutes(a * 3600 + b * 60 + c, raw);
     }
 
     /// <summary>
@@ -54,7 +54,7 @@ public static class RuntimeParser
     public static int EpisodeMinutes(string raw)
     {
         var (a, b, c) = Split(raw, allowMinutesSeconds: true);
-        return a >= 10 ? (int)a : (int)((a * 3600 + b * 60 + c) / 60);
+        return a >= 10 ? Minutes(a * 60, raw) : Minutes(a * 3600 + b * 60 + c, raw);
     }
 
     private static (long h, long m, long s) Split(string raw, bool allowMinutesSeconds)
@@ -62,11 +62,34 @@ public static class RuntimeParser
         var parts = (raw ?? string.Empty).Split(':');
 
         // Two parts is a plain mm:ss the sheet never coerced (e.g. "23:04").
+        // Only the SECONDS field is bounded in the two-part form. The first field is minutes and a
+        // 90-minute episode written "90:00" is legible, not corrupt.
         if (allowMinutesSeconds && parts.Length == 2)
-            return (0, Num(parts[0], raw), Num(parts[1], raw));
+        {
+            var (m, s) = (Num(parts[0], raw), Num(parts[1], raw));
+            if (s > 59) throw Corrupt(raw, "seconds", s);
 
+            return (0, m, s);
+        }
+
+        // THE MINUTES AND SECONDS FIELDS ARE CHECKED, and "1:99:00" is the reason. It parsed as 159
+        // minutes, because nothing said a minutes field cannot be 99: the arithmetic is total seconds,
+        // and 99 minutes of them is perfectly good arithmetic over a value that is not a time. A row
+        // like that is corrupt, and quietly turning it into a plausible runtime puts a wrong number in
+        // the catalog AND in the film's identity key, where it decides which TMDB record the row matches.
         if (parts.Length == 3)
-            return (Num(parts[0], raw), Num(parts[1], raw), Num(parts[2], raw));
+        {
+            var (h, m, s) = (Num(parts[0], raw), Num(parts[1], raw), Num(parts[2], raw));
+
+            // The HOURS field is deliberately not bounded here. EpisodeMinutes reads a three-part value
+            // whose hours are really minutes ("45:37:00" is 45m37s, coerced by Sheets), so an hours
+            // field of 45 is ordinary; what cannot be ordinary is a minutes or seconds field of 60 or
+            // more. Minutes() catches an hours field large enough to matter.
+            if (m > 59) throw Corrupt(raw, "minutes", m);
+            if (s > 59) throw Corrupt(raw, "seconds", s);
+
+            return (h, m, s);
+        }
 
         // A two-part value is legible mm:ss, not gibberish. For a FILM that is corrupt data rather
         // than an unreadable string, and saying so points at the row instead of at this parser.
@@ -78,8 +101,42 @@ public static class RuntimeParser
         throw new FormatException($"Unparseable runtime: '{raw}'");
     }
 
+    /// <summary>
+    /// Whole minutes from a total in seconds, REJECTING what will not survive the cast to int.
+    /// </summary>
+    /// <remarks>
+    /// Without this, an hours field of ten digits wraps: the arithmetic is done in <see cref="long"/> and
+    /// the cast is not checked, so "9999999999:00:00" came out as a plausible-looking minute count with
+    /// no sign that anything had happened -- and for a film that number goes into the identity key. The
+    /// bound is int.MaxValue and NOT a runtime a film could have: the longest title in this library is
+    /// 1,353 minutes, a boxed set is longer still, and a parser is the wrong place to decide how long a
+    /// film is allowed to be. What it can say is that the value is not a number of minutes at all.
+    /// </remarks>
+    private static int Minutes(long totalSeconds, string? raw)
+    {
+        var minutes = totalSeconds / 60;
+
+        return minutes <= int.MaxValue
+            ? (int)minutes
+            : throw new FormatException(
+                $"Unreadable runtime '{raw}': it works out at {minutes} minutes, which is not a runtime.");
+    }
+
+    private static FormatException Corrupt(string? raw, string field, long value) =>
+        new($"Unreadable runtime '{raw}': the {field} field is {value}, and a {field} field cannot be 60 "
+            + "or more. Check that row on the sheet.");
+
+    /// <summary>
+    /// One field, as a non-negative whole number no larger than <see cref="int.MaxValue"/>.
+    /// </summary>
+    /// <remarks>
+    /// The ceiling is what keeps the arithmetic above honest: hours are multiplied by 3,600, and a field
+    /// of nineteen digits parses into a long and then OVERFLOWS that multiplication silently, which can
+    /// land back inside int range as a small or negative number. Bounding each field first means the
+    /// product cannot leave long, so the only check left is the one Minutes makes.
+    /// </remarks>
     private static long Num(string part, string? raw)
-        => long.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var v)
+        => long.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var v) && v <= int.MaxValue
             ? v
             : throw new FormatException($"Unparseable runtime: '{raw}'");
 }

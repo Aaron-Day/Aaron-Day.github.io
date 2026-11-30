@@ -11,7 +11,7 @@ namespace MovieLibrary.Core.Store;
 /// JSON bearable are on. Nothing else is relaxed: an unknown property is still an error, because a typed key
 /// is a correction that would otherwise be dropped in silence.</para>
 /// <para><b>Validation is not optional politeness.</b> Each rule below exists because the alternative is a
-/// published catalogue that is quietly wrong: a store entry that binds to nothing, two entries fighting over
+/// published catalog that is quietly wrong: a store entry that binds to nothing, two entries fighting over
 /// one row, an expanded row whose records all claim the bundle's runtime.</para>
 /// </remarks>
 public static class RecordStoreReader
@@ -33,7 +33,7 @@ public static class RecordStoreReader
     /// named a document that is not there, which is worse than naming nothing. This file is committed.
     /// <para>
     /// Nothing LOADS it: the build reads <see cref="DefaultFileName"/> by that exact name, so an example
-    /// carrying invented ids cannot reach a catalogue. <c>RepositoryFileTests</c> parses it through this
+    /// carrying invented ids cannot reach a catalog. <c>RepositoryFileTests</c> parses it through this
     /// reader, so it cannot drift away from what the reader accepts.
     /// </para>
     /// </remarks>
@@ -86,7 +86,7 @@ public static class RecordStoreReader
         return Read(json, path);
     }
 
-    /// <param name="whatItIs">The file's path, or any name the owner would recognise. Appears in every message.</param>
+    /// <param name="whatItIs">The file's path, or any name the owner would recognize. Appears in every message.</param>
     public static RecordStore Read(string json, string whatItIs)
     {
         try
@@ -228,7 +228,7 @@ public static class RecordStoreReader
                         $"same \"tmdbId\" ({repeated.Key.TmdbId?.ToString(CultureInfo.InvariantCulture)}) and " +
                         $"\"runtime\" ({repeated.Key.Runtime?.ToString(CultureInfo.InvariantCulture)}). A matched " +
                         "record's published key is its id and its runtime and nothing else, so those records would " +
-                        "publish ONE key, the catalogue would keep one of them, and the entry would publish fewer " +
+                        "publish ONE key, the catalog would keep one of them, and the entry would publish fewer " +
                         "films than it lists. Give each record the id and the runtime of the film it is, or delete " +
                         "the copy.");
             }
@@ -340,7 +340,7 @@ public static class RecordStoreReader
 
     /// <summary>
     /// The entry as a human knows it: its sheet title AND its key. The title alone cannot tell a remake pair
-    /// apart, and the key alone is not something a person recognises.
+    /// apart, and the key alone is not something a person recognizes.
     /// </summary>
     private static string Name(SheetEcho sheet, string key)
         => string.IsNullOrWhiteSpace(sheet.Title) ? $"'{key}'" : $"'{sheet.Title}' (key {key})";

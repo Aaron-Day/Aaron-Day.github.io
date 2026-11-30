@@ -49,8 +49,8 @@ public class SourceContractTests
     /// <para>
     /// T1: a glob that stopped matching would loop over nothing and pass, so the subject count has a floor
     /// and the newest files are named. Every hand-written .razor is failable here -- there is no
-    /// carve-out -- so the floor is the whole set: twenty today (sixteen in the web project, four in the
-    /// editor), and later tasks only add.
+    /// carve-out -- so the floor is the whole set: twenty-one today (seventeen in the web project, four
+    /// in the editor), and later tasks only add.
     /// </para>
     /// </remarks>
     [Fact]
@@ -59,22 +59,23 @@ public class SourceContractTests
         var files = WebRoot.FilesWithEditor("*.razor").ToList();
         var paths = files.Select(f => f.Path).ToList();
 
-        Assert.True(files.Count >= 20,
-            "This rule found " + files.Count + " components. There are twenty hand-written .razor files: "
-            + "sixteen under the web project and four under the editor project. Fewer means "
+        Assert.True(files.Count >= 21,
+            "This rule found " + files.Count + " components. There are twenty-one hand-written .razor "
+            + "files: seventeen under the web project and four under the editor project. Fewer means "
             + "WebRoot.FilesWithEditor stopped finding them, not that the app shrank -- and a rule with no "
             + "subjects passes over nothing.");
 
         // Named as well as counted, because a floor can be met by the wrong files. Three of these were
         // missing from the hand-maintained list this replaced, which is the whole reason it was replaced;
-        // the favourite control is the newest, and it is the first component in the app that WRITES
+        // the favorite control is the newest, and it is the first component in the app that WRITES
         // anything, so a navigation call appearing in it is the live risk rather than a theoretical one.
         Assert.Contains("Components/PosterTile.razor", paths);
         Assert.Contains("Components/PosterGrid.razor", paths);
         Assert.Contains("Components/FacetPanel.razor", paths);
-        Assert.Contains("Components/FavouriteButton.razor", paths);
+        Assert.Contains("Components/FavoriteButton.razor", paths);
         Assert.Contains("Components/RatingChoice.razor", paths);
         Assert.Contains("Components/ListChoices.razor", paths);
+        Assert.Contains("Pages/Lists.razor", paths);
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", paths);
         Assert.Contains(WebRoot.EditorPrefix + "Components/RecordForm.razor", paths);
 
@@ -118,7 +119,7 @@ public class SourceContractTests
     public void TheTileAndTheMarkControlsTakeNoAnnouncerAndSpeakNothing()
     {
         string[] subjects =
-            ["PosterTile.razor", "FavouriteButton.razor", "RatingChoice.razor", "ListChoices.razor"];
+            ["PosterTile.razor", "FavoriteButton.razor", "RatingChoice.razor", "ListChoices.razor"];
 
         foreach (var file in subjects)
         {
@@ -182,12 +183,40 @@ public class SourceContractTests
         // ProjectReference cheap: a PackageReference added to Core comes into the browser payload with it,
         // transitively and without anyone deciding to, and a ProjectReference brings a whole project.
         //
-        // What this cannot catch: a dependency arriving through Directory.Build.props, a central package
-        // management file, or an SDK that is not Microsoft.NET.Sdk. It pins the ordinary spelling.
-        var core = WebRoot.ReadSibling("MovieLibrary.Core", "MovieLibrary.Core.csproj");
+        // Directory.Build.props IS read here, and it is read because that file now exists: it governs every
+        // project in the repository, Core among them, so a PackageReference put there would arrive in the
+        // payload exactly as one put in Core's own file would, and the comment that used to sit here named
+        // that as the hole it could not see. Still not caught: a central package management file
+        // (Directory.Packages.props, which this repository does not have) or an SDK that is not
+        // Microsoft.NET.Sdk. It pins the ordinary spellings.
+        // READ AS XML, not scanned as text, and the reason is the sibling rule above: both of these files
+        // carry a comment explaining WHY they name no reference, so a substring match counts the explanation
+        // and fails on a file that is correct. An element is an element.
+        var files = new[]
+        {
+            ("src/MovieLibrary.Core/MovieLibrary.Core.csproj",
+             WebRoot.ReadSibling("MovieLibrary.Core", "MovieLibrary.Core.csproj")),
+            ("Directory.Build.props", File.ReadAllText(WebRoot.RepoPath("Directory.Build.props"))),
+        };
 
-        Assert.DoesNotContain("PackageReference", core, StringComparison.Ordinal);
-        Assert.DoesNotContain("ProjectReference", core, StringComparison.Ordinal);
+        foreach (var (name, text) in files)
+        {
+            var project = System.Xml.Linq.XDocument.Parse(text);
+
+            // T1: the file was really read and really parsed. An empty document has no root to ask about.
+            Assert.Equal("Project", project.Root!.Name.LocalName);
+
+            var referenced = project.Root
+                .Descendants()
+                .Select(e => e.Name.LocalName)
+                .Where(n => n is "PackageReference" or "ProjectReference")
+                .ToList();
+
+            Assert.True(referenced.Count == 0,
+                name + " names " + referenced.Count + " reference(s): " + string.Join(", ", referenced)
+                + ". Core is the only project the browser payload references, so anything named in either "
+                + "file is downloaded by every visitor, transitively and without anyone deciding to.");
+        }
     }
 
     [Fact]
@@ -195,7 +224,7 @@ public class SourceContractTests
     {
         // Source text, because bUnit cannot tell the wiring from its absence: its renderer commits in the same
         // clock instant as the call that asked for the render, so a re-armed timer and an un-armed one fall due
-        // together. AnnouncerTests drives RenderCommitted itself for the behaviour this line buys.
+        // together. AnnouncerTests drives RenderCommitted itself for the behavior this line buys.
         var razor = WebRoot.Read("Layout", "MainLayout.razor");
 
         Assert.Matches(@"OnAfterRender\(bool firstRender\)\s*=>\s*Announcer\.RenderCommitted\(\);", razor);
@@ -221,10 +250,13 @@ public class SourceContractTests
         // marker set. MainLayout is named because its branch is the POSITIVE one: it asserts the one
         // allowed role is present, so if the owner falls out of the walk the rule stops checking the only
         // thing it can observe being right.
-        Assert.True(files.Count >= 15,
-            "This rule found " + files.Count + " components. There are fifteen hand-written .razor files "
-            + "(eleven in the web project, four in the editor); fewer means WebRoot.FilesWithEditor stopped "
-            + "finding them.");
+        // RE-MEASURED on 2026-11-29: twenty-one, where this floor had stood at the fifteen that were
+        // here when it was written. A floor that lags the tree by six files is six files the glob could
+        // stop finding without this rule noticing, which is the one thing it exists to notice.
+        Assert.True(files.Count >= 21,
+            "This rule found " + files.Count + " components. There are twenty-one hand-written .razor "
+            + "files (seventeen in the web project, four in the editor); fewer means "
+            + "WebRoot.FilesWithEditor stopped finding them.");
         Assert.Contains("Layout/MainLayout.razor", files.Select(f => f.Path));
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", files.Select(f => f.Path));
 
@@ -256,9 +288,13 @@ public class SourceContractTests
         // over nothing. The two named files are the only two that mention Alert( today -- the service that
         // defines it and the two pages that raise it -- so they are the files the rule has to be able to
         // see for it to mean anything.
-        Assert.True(files.Count >= 36,
-            "This rule found " + files.Count + " files. There are thirty-six hand-written .razor and .cs "
-            + "files: twenty-two in the web project and fourteen in the editor project. Fewer means "
+        // RE-MEASURED on 2026-11-29: forty-eight, where this floor had stood at thirty-six. The same
+        // drift the .razor floor above had, for the same reason -- the tree grew and the floor did not.
+        // RE-MEASURED again the same day at forty-nine, for Models/FilterText.cs, and at fifty on
+        // 2026-11-30 for Models/Paging.cs.
+        Assert.True(files.Count >= 50,
+            "This rule found " + files.Count + " files. There are forty-nine hand-written .razor and .cs "
+            + "files: thirty-five in the web project and fourteen in the editor project. Fewer means "
             + "WebRoot.FilesWithEditor stopped finding them.");
 
         var paths = files.Select(f => f.Path).ToList();
@@ -317,7 +353,7 @@ public class SourceContractTests
     /// The INTERFACE is named in the pattern rather than just the concrete class: a registration of
     /// <c>LocalPreferenceStorage</c> as itself would resolve nothing, since the store asks for
     /// <c>IPreferenceStorage</c>. Anchored, and proven against the commented-out form, for the reason the
-    /// catalogue's own rule gives -- commenting a line out is exactly how a registration gets lost.
+    /// catalog's own rule gives -- commenting a line out is exactly how a registration gets lost.
     /// </para>
     /// </remarks>
     [Fact]
@@ -337,20 +373,23 @@ public class SourceContractTests
     }
 
     /// <remarks>
-    /// <b>R-K, and PageSize is still the whole point of it.</b> The grid's default is 60, and the page
-    /// passing PageSize="60" would be a second copy of the number that is one edit away from disagreeing
-    /// with the first. The list is pinned exactly rather than as "does not contain PageSize", so a parameter
-    /// added here has to be justified in this comment rather than appearing quietly.
+    /// <b>R-K, and the number is still the whole point of it.</b> The page now HANDS the grid a page size,
+    /// because the reader can choose one and the choice lives in the address -- but it hands it a FIELD. A
+    /// literal page size in this tag would be a second copy of a number <c>Paging.DefaultSize</c> already
+    /// owns, one edit away from disagreeing with the grid's own default, with the browser gate's page count
+    /// and with the tab walk's bound. That is what the last assertion here is for, and it is what the
+    /// earlier form of this contract ("and never a page size") was really protecting.
     /// <para>
-    /// It used to read "exactly three things" and match a SELF-CLOSING tag. The grid became generic when the
-    /// series list needed the same pager, the same clamp and the same announcement, so the page now also
-    /// names the type, the key and the tile -- and the tag has children, which is why the pattern no longer
-    /// ends at "/&gt;". Three more attributes is what NOT having a second copy of 200 lines of paging logic
-    /// costs, and the page still never says how big a page is.
+    /// The list is pinned exactly rather than as "does not contain X", so a parameter added here has to be
+    /// justified in this comment rather than appearing quietly. It used to read "exactly three things" and
+    /// match a SELF-CLOSING tag. The grid became generic when the series list needed the same pager, the
+    /// same clamp and the same announcement, so the page now also names the type, the key and the tile --
+    /// and the tag has children, which is why the pattern no longer ends at "/&gt;". Those attributes are
+    /// what NOT having a second copy of 200 lines of paging logic costs.
     /// </para>
     /// </remarks>
     [Fact]
-    public void TheFilmsPageHandsTheGridItsListItsPageItsCallbackAndATileAndNeverAPageSize()
+    public void TheFilmsPageHandsTheGridItsListItsPageItsSizeItsCallbacksAndATileButNeverANumber()
     {
         var tag = Regex.Match(WebRoot.Read("Pages", "Movies.razor"), @"<PosterGrid\b[^>]*>");
 
@@ -358,14 +397,19 @@ public class SourceContractTests
 
         var attributes = Regex.Matches(tag.Value, @"\b(?<name>[A-Z][A-Za-z]*)=""").Select(m => m.Groups["name"].Value);
 
-        Assert.Equal(new[] { "Context", "Items", "KeyOf", "Page", "PageChanged", "TItem" },
-                     attributes.OrderBy(a => a, StringComparer.Ordinal));
+        Assert.Equal(
+            new[] { "Context", "Items", "KeyOf", "Page", "PageChanged", "PageSize", "PageSizeChanged", "TItem" },
+            attributes.OrderBy(a => a, StringComparer.Ordinal));
+
+        // The size it hands over is a field and never a figure. ANY digit in the tag fails this, which is
+        // the point: there is no other reason for one to be in it.
+        Assert.DoesNotContain(tag.Value, (char c) => char.IsDigit(c));
     }
 
     [Fact]
     public void ProgramRegistersTheClockAndTheQueryStateBecauseTheTestsRegisterTheirOwn()
     {
-        // The same hole as the announcer's and the catalogue's: every bUnit test registers its own clock and
+        // The same hole as the announcer's and the catalog's: every bUnit test registers its own clock and
         // its own QueryState through AnnouncerTestExtensions.AddAnnouncerAndCatalog, so a missing line here would
         // pass the whole suite and then fail at boot with a DI error on the first render of the films page --
         // which is "/". Anchored, and proven below against the commented form.
@@ -401,8 +445,11 @@ public class SourceContractTests
         Assert.Contains("Services/QueryState.cs", files.Select(f => f.Path));
         Assert.Contains(WebRoot.EditorPrefix + "Store/EditorState.cs", files.Select(f => f.Path));
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", files.Select(f => f.Path));
-        Assert.True(files.Count >= 33,
-            "This rule walked " + files.Count + " source files for a NavigateTo( caller. thirty-three were counted "
+        // RE-MEASURED on 2026-11-29: forty-eight across the two projects, where this floor had stood at
+        // thirty-three, forty-nine later the same day for Models/FilterText.cs, and fifty on 2026-11-30
+        // for Models/Paging.cs.
+        Assert.True(files.Count >= 50,
+            "This rule walked " + files.Count + " source files for a NavigateTo( caller. forty-nine were counted "
             + "across the web and editor projects. Fewer means WebRoot.FilesWithEditor stopped finding "
             + "files, and a caller added in the missing ones would never be seen.");
 
@@ -477,11 +524,12 @@ public class SourceContractTests
         // T1: the count is of what the rule can actually fail on, which is every .razor file except the one
         // carve-out. A discovery walk that stopped matching would otherwise loop over nothing and pass.
         //
-        // NINETEEN, counted rather than guessed. Fifteen in the web project: App, Layout/NavMenu,
+        // TWENTY, counted rather than guessed. Sixteen in the web project: App, Layout/NavMenu,
         // Layout/RouteAnnouncer, Pages/Movies, Pages/FilmDetail, Pages/Tv, Pages/ShowDetail,
-        // Pages/NotFound, _Imports, Components/PosterTile, Components/PosterGrid, Components/FacetPanel,
-        // Components/FavouriteButton, Components/RatingChoice and Components/ListChoices. Four in the
-        // editor: Pages/RecordEditor, Components/RecordForm, Components/Worklist and _Imports.
+        // Pages/NotFound, Pages/Lists, _Imports, Components/PosterTile, Components/PosterGrid,
+        // Components/FacetPanel, Components/FavoriteButton, Components/RatingChoice and
+        // Components/ListChoices. Four in the editor: Pages/RecordEditor, Components/RecordForm,
+        // Components/Worklist and _Imports.
         // _Imports is in the count because the rule can genuinely fail on it -- this is a text scan, and a
         // status role typed into it would be found and reported like any other. The floor was 4 when there
         // were six, which let two components fall out of WebRoot.Files before the rule noticed: the T1
@@ -492,9 +540,9 @@ public class SourceContractTests
         // exactly the markup someone would reach for a polite region with, and they are plain text in both
         // components. Each of the two says so in its own comment, spelled in words, because this scan is a
         // substring match and a comment quoting a marker fails just as the attribute would.
-        Assert.True(failable.Count >= 19,
-            "This rule found " + failable.Count + " components it could fail on. There are nineteen "
-            + "hand-written .razor files outside the layout's own MainLayout: fifteen in the web project "
+        Assert.True(failable.Count >= 20,
+            "This rule found " + failable.Count + " components it could fail on. There are twenty "
+            + "hand-written .razor files outside the layout's own MainLayout: sixteen in the web project "
             + "and four in the editor. Fewer means WebRoot.FilesWithEditor stopped finding them, not that "
             + "the app shrank -- and a rule with no subjects passes over nothing.");
 
@@ -507,9 +555,10 @@ public class SourceContractTests
         Assert.Contains("Components/PosterTile.razor", paths);
         Assert.Contains("Components/PosterGrid.razor", paths);
         Assert.Contains("Components/FacetPanel.razor", paths);
-        Assert.Contains("Components/FavouriteButton.razor", paths);
+        Assert.Contains("Components/FavoriteButton.razor", paths);
         Assert.Contains("Components/RatingChoice.razor", paths);
         Assert.Contains("Components/ListChoices.razor", paths);
+        Assert.Contains("Pages/Lists.razor", paths);
         Assert.Contains("Pages/Movies.razor", paths);
         Assert.Contains("Pages/FilmDetail.razor", paths);
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", paths);
@@ -608,9 +657,11 @@ public class SourceContractTests
         Assert.Contains(files, f => f.Path == "Pages/Movies.razor");
         Assert.Contains(files, f => f.Path == WebRoot.EditorPrefix + "Store/LocalDirectory.cs");
 
-        Assert.True(files.Count >= 33,
-            $"This rule found {files.Count} hand-written source file(s). There are thirty-four - "
-            + "thirty-three .razor and .cs files across the web and editor projects, plus index.html - so "
+        // RE-MEASURED on 2026-11-29: forty-nine, where this floor had stood at thirty-three, fifty later
+        // the same day for Models/FilterText.cs, and fifty-one on 2026-11-30 for Models/Paging.cs.
+        Assert.True(files.Count >= 51,
+            $"This rule found {files.Count} hand-written source file(s). There are fifty - "
+            + "forty-nine .razor and .cs files across the web and editor projects, plus index.html - so "
             + "fewer means the glob stopped finding them and the loop below passes over nothing.");
 
         var hits = files
@@ -678,5 +729,131 @@ public class SourceContractTests
             + "map of a file that is. dotnet publish copies all of wwwroot and the deploy pushes it to "
             + "gh-pages, so each of these is deployed and never fetched. Delete them, or reference them: "
             + string.Join(", ", unused));
+    }
+
+    /// <summary>
+    /// A CLASS USED BY MORE THAN ONE PAGE IS STYLED IN app.css, never in one page's scoped sheet. Blazor
+    /// compiles a scoped selector with the owning component's attribute, so <c>.facts</c> in
+    /// FilmDetail.razor.css becomes <c>.facts[b-abc123]</c> and matches that page's markup alone. A second page
+    /// using the same class renders it unstyled, and nothing anywhere fails: a selector that matches nothing is
+    /// not an error, the page still renders, and the only symptom is a layout that silently lost its rules.
+    /// </summary>
+    /// <remarks>
+    /// This is a regression test with a date. The series page was built on 2026-11-24 rendering the same
+    /// sections and the same definition list as the film page, the two classes were renamed .film-section and
+    /// .film-facts to .page-section and .facts to say so, and the rules were left behind in the scoped sheet --
+    /// where the comment put in their place said they had moved to app.css, which they had not. Both pages lost
+    /// their section margins, their 68ch measure and the fact list's grid, including the overflow-wrap that
+    /// stops a long value scrolling the document at 320px (SC 1.4.10). Six days, every test green, and the
+    /// browser gate cannot see it: axe does not check whether a layout rule exists.
+    /// </remarks>
+    [Fact]
+    public void AClassSharedByTwoPagesIsStyledGloballyAndNotInOnePagesScopedSheet()
+    {
+        var pages = WebRoot.Files("*.razor")
+            .Where(f => f.Path.StartsWith("Pages/", StringComparison.Ordinal))
+            .ToList();
+
+        // T1: the pages were found. Six today, and a rule that reads none would pass over everything.
+        Assert.True(pages.Count >= 5, $"This rule found {pages.Count} page(s) under Pages/.");
+
+        // Only literal class attributes. An interpolated one (class="@Css") names a value this cannot know,
+        // and guessing at it would make the rule unreliable in the direction that matters least.
+        var owners = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var (path, text) in pages)
+            foreach (Match attribute in Regex.Matches(text, "class=\"([^\"{}@]+)\""))
+                foreach (var token in attribute.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                    (owners.TryGetValue(token, out var set) ? set : owners[token] = new(StringComparer.Ordinal))
+                        .Add(path);
+
+        var shared = owners.Where(kv => kv.Value.Count > 1).OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
+
+        // T2: there are shared classes to check. Five today (clear-filters, facts, no-match, page-section,
+        // try-again); zero would mean the attribute scan stopped working, not that the pages share nothing.
+        Assert.True(shared.Count >= 4,
+            $"This rule found {shared.Count} class(es) used by more than one page. There are five.");
+
+        // Comments stripped first, because app.css's own note names these classes in prose and a substring
+        // match would read the explanation as the rule.
+        var css = Regex.Replace(WebRoot.Read("wwwroot", "css", "app.css"), @"/\*.*?\*/", "", RegexOptions.Singleline);
+
+        foreach (var (token, where) in shared)
+        {
+            Assert.True(Regex.IsMatch(css, @"[.]" + Regex.Escape(token) + @"(?![-\w])"),
+                $"'{token}' is used by {where.Count} pages ({string.Join(", ", where.OrderBy(w => w, StringComparer.Ordinal))}) "
+                + "but has no rule in wwwroot/css/app.css. A scoped sheet cannot style it for both: Blazor compiles "
+                + "the selector with one component's attribute, so the other page renders it unstyled and nothing "
+                + "fails anywhere. Move the rules to app.css.");
+
+            // AND NOT ALSO IN A SCOPED SHEET, which the first assertion alone does not say: one rule left in
+            // app.css keeps the token present there while the rest sit scoped to a single page, which is the
+            // same defect in a shape the count cannot see.
+            // Styling a DESCENDANT through the hook is fine and is not this: Lists.razor.css reaches an
+            // InputFile's own <input> with `.page-section ::deep .import-file`, where the hook is a context and
+            // the thing being styled belongs to that page. So a selector counts only when the token is in its
+            // LAST compound - the element the rule actually styles.
+            foreach (var sheet in WebRoot.Files("*.razor.css").Where(f => f.Path.StartsWith("Pages/", StringComparison.Ordinal)))
+            {
+                var rules = Regex.Replace(sheet.Text, @"/[*].*?[*]/", "", RegexOptions.Singleline);
+
+                foreach (Match rule in Regex.Matches(rules, @"([^{}]+)[{][^{}]*[}]"))
+                    foreach (var selector in rule.Groups[1].Value.Split(','))
+                    {
+                        var parts = selector.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                        if (parts.Length == 0) continue;
+
+                        Assert.False(Regex.IsMatch(parts[^1], @"[.]" + Regex.Escape(token) + @"(?![-\w])"),
+                            $"{sheet.Path} styles '.{token}' itself, in the selector '{selector.Trim()}'. That class is "
+                            + $"used by {where.Count} pages, and a scoped selector compiles with this page's attribute "
+                            + "alone, so the rule reaches this page and silently misses the others. Styling a "
+                            + "descendant through it is fine; styling it is not. app.css is where it belongs.");
+                    }
+            }
+        }
+    }
+
+    /// <summary>
+    /// NO EM DASH IN THE WEB OR EDITOR SOURCE. FavoriteButton's accessible name settled this for one control:
+    /// a comma is a pause in every screen reader, and an em dash is read aloud as "em dash" by some and
+    /// swallowed by others. The reasoning was never applied anywhere else, and eighteen em dashes were sitting
+    /// in text people actually hear -- fourteen state sentences under the editor's fields, a radio option's
+    /// label, the worklist's counts sentence and two paragraphs of its help text.
+    /// </summary>
+    /// <remarks>
+    /// The rule is drawn WIDER than the reason: it covers comments too, where nothing is spoken. That is
+    /// deliberate and it is not style policing. Telling a string from a comment by scanning lines is guesswork
+    /// at the edges -- a trailing comment after code, a dash inside a verbatim string -- and a rule that is
+    /// sometimes wrong about which is which is worse than one that is always right about the character. These
+    /// two projects already write "--" everywhere, in prose and in code alike, so the wider rule costs nothing
+    /// and has no exceptions to remember.
+    /// <para>
+    /// MovieLibrary.Core is NOT covered and keeps its em dashes. Its prose is comments, and the two in strings
+    /// are exception messages that reach a console log, which no screen reader reads aloud. Extending this
+    /// there would be a rewrite with no reader on the other end of it.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void NoTextTheAppRendersUsesAnEmDash()
+    {
+        var files = WebRoot.FilesWithEditor("*.cs", "*.razor").ToList();
+
+        // T1: the scan read the tree. Fifty files today across the two projects.
+        Assert.True(files.Count >= 40, $"This rule read {files.Count} file(s); there are about fifty.");
+
+        // T2: and it reads their CONTENT. A rule that matched nothing because every file came back empty would
+        // pass silently. Non-empty is the honest check here: anything more specific is a guess about what every
+        // file in two projects contains, and the first version of this line guessed wrong.
+        Assert.All(files, f => Assert.NotEmpty(f.Text));
+
+        var offenders = files
+            .Where(f => f.Text.Contains('—'))
+            .Select(f => f.Path)
+            .ToList();
+
+        Assert.True(offenders.Count == 0,
+            "An em dash is in: " + string.Join(", ", offenders) + ". Write a comma, a colon or a full stop in "
+            + "text the app renders -- a comma is a pause in every screen reader, an em dash is read aloud as "
+            + "\"em dash\" by some and swallowed by others -- and \"--\" in a comment, as the rest of these "
+            + "two projects do.");
     }
 }

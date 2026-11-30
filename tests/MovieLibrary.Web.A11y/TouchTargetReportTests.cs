@@ -60,11 +60,14 @@ public class TouchTargetReportTests(BrowserGate gate, ITestOutputHelper output)
         var controls = await session.Page.EvaluateAsync<Control[]>(Scripts.Controls);
 
         // Rule T1. A report over an empty set reads exactly like a report of nothing to say. The films page
-        // at either viewport has at least the brand link, the Films link and the two pager buttons.
-        Assert.True(controls.Length >= 4,
+        // at either viewport has at least the brand link, the size picker and the two pagers' four buttons.
+        // The nav links are deliberately NOT counted: at 320px the drawer is display:none while collapsed
+        // and its links are not visible controls at all, so a floor that counted them would be a floor
+        // fitted to the wider viewport alone.
+        Assert.True(controls.Length >= 6,
             $"The touch-target report found {controls.Length} visible control(s) at {width}x{height}. The "
-            + "films page has at least four - the brand link, the Films link and the two pager buttons - so "
-            + "fewer means the enumeration is broken and the report below says nothing.");
+            + "films page has at least six - the brand link, the size picker and four pager buttons across "
+            + "the two pagers - so fewer means the enumeration is broken and the report below says nothing.");
 
         output.WriteLine($"=== controls at {width}x{height}: {controls.Length} ===");
 

@@ -36,7 +36,7 @@ The example was true on 16 November 2026 for the data the project had then; pick
 |---|---|---|
 | A. Ordinary | Poster, title, year, no badge | The normal case |
 | B. Needs review | Badge "Needs review", with a real poster | A badge over real artwork |
-| C. Not matched | Badge "Not matched", no poster (grey box), title, and maybe a runtime, no year | The degraded tile |
+| C. Not matched | Badge "Not matched", no poster (gray box), title, and maybe a runtime, no year | The degraded tile |
 | D. Not matched, long title | As C, with a title longer than two lines on a phone | The title must wrap or clamp and never be cut by code |
 
 Example as of 2026-11-16: B is a film in the library's review queue; C and D are rows with no TMDB match. The
@@ -140,10 +140,10 @@ Accessibility, Contrast themes), then open the page.
 
 Check every item in both parts:
 - Confidence badges ("Needs review", "Not matched") are readable and still look like a badge: a border or
-  system colours, not a blank gap.
+  system colors, not a blank gap.
 - The focus ring is visible on every control, summary included.
 - The pager's Previous on page 1 and Next on the last page are still readable and still reachable by Tab (they
-  are "greyed", not removed). The page's own design says the greying is colour alone and that "Page 1 of 25"
+  are "greyed", not removed). The page's own design says the greying is color alone and that "Page 1 of 25"
   between the buttons is what tells a sighted user which end they are at, so check that the text is there and
   the buttons stay legible. Whether the greyed button looks different from the live one in this mode is worth
   writing down either way.

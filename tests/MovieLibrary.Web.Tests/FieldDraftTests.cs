@@ -19,7 +19,7 @@ public sealed class FieldDraftTests
     private static readonly string Key = new('a', 40);
 
     private static MovieRecord Film(int id = 550, string title = "Fight Club", int runtime = 139) =>
-        EditorCatalogueTests.Film(id, title, runtime, 0.5, "David Fincher");
+        EditorCatalogTests.Film(id, title, runtime, 0.5, "David Fincher");
 
     /// <summary>What the reader says about a record, so a field message can be held against it.</summary>
     private static RecordStoreException Refused(RecordOverride record)
@@ -128,7 +128,7 @@ public sealed class FieldDraftTests
         // M3: the runtime is written whether the box is ticked or not, so the unset sentence says what will
         // actually be in the file rather than claiming the pipeline decides.
         Assert.Equal(
-            "Not overridden — saved as 139 minutes so this record can still be found after the next build.",
+            "Not overridden. Saved as 139 minutes so this record can still be found after the next build.",
             draft.Runtime.Describe());
         Assert.Equal(139, draft.Build(139, null).Runtime);
     }
@@ -416,7 +416,7 @@ public sealed class FieldDraftTests
     }
 
     /// <summary>
-    /// I4, at the layer that decides it. One build after a runtime-only correction the catalogue PUBLISHES
+    /// I4, at the layer that decides it. One build after a runtime-only correction the catalog PUBLISHES
     /// that runtime -- MoviePipeline writes <c>over?.Runtime ?? sheetRuntime</c> into <c>Rt</c> -- so the
     /// record's own published minutes are no longer an account of the row's own. Judged against them, the
     /// correction read as the value every save supplies: the box opened clear, the record was judged to
@@ -426,7 +426,7 @@ public sealed class FieldDraftTests
     [Fact]
     public void ASavedRuntimeIsJudgedAgainstTheRowsOwnMinutesAndNotTheOnesTheBuildNowPublishes()
     {
-        // The post-build state: the catalogue publishes 119, the echo beside the entry still says 139.
+        // The post-build state: the catalog publishes 119, the echo beside the entry still says 139.
         var draft = RecordDraft.For(Film(runtime: 119), new RecordOverride(Runtime: 119), rowMinutes: 139);
 
         Assert.True(draft.Runtime.Overridden);
@@ -440,5 +440,134 @@ public sealed class FieldDraftTests
         draft.Runtime.Typed = "139";
         Assert.True(draft.OverridesNothing);
         Assert.False(RecordDraft.For(Film(runtime: 119), draft.Build(119, null), rowMinutes: 139).Runtime.Overridden);
+    }
+
+    // ============================================================ the value a tick starts from
+
+    /// <summary>
+    /// Ticking an override fills an empty box with the value the site shows, so the value he means to change
+    /// is the one he starts from.
+    /// </summary>
+    /// <remarks>
+    /// The directors case is the one that drove it: correcting one name in "A &amp; B &amp; C" meant retyping
+    /// all three, and the separator the file wants is the ampersand the sentence shows -- MoviePipeline splits
+    /// a directors override on it -- so what the fill puts in the box round-trips.
+    /// </remarks>
+    [Fact]
+    public void TickingAnOverrideFillsTheBoxWithWhatTheSiteShows()
+    {
+        // TWO directors, because one would never show the separator, and the separator is the half that has
+        // to agree with the file: MoviePipeline splits a directors override on the ampersand.
+        var two = EditorCatalogTests.Film(550, "Fight Club", 139, 0.5, "David Fincher", "Jim Uhls");
+        Assert.Equal("David Fincher & Jim Uhls", RecordDraft.For(two).Directors.Resolved);
+
+        var draft = RecordDraft.For(Film());
+
+        foreach (var field in draft.Fields) field.Tick(true);
+
+        Assert.Equal("550", draft.TmdbId.Typed);
+        Assert.Equal("Fight Club", draft.DisplayTitle.Typed);
+        Assert.Equal("Fight Club", draft.SortTitle.Typed);
+        Assert.Equal("1995", draft.Year.Typed);
+        Assert.Equal("139", draft.Runtime.Typed);
+        Assert.Equal("David Fincher", draft.Directors.Typed);
+
+        // The shortlist has no resolved value to show: a record either has candidates kept for it, which
+        // pre-fill as themselves, or it has none and there is nothing a tick could put in the box.
+        Assert.Equal("", draft.Candidates.Typed);
+
+        // And the sentence beside each box named the same value all along, which is the half that would
+        // otherwise drift: a sentence saying one value over a box holding another.
+        foreach (var field in draft.Fields.Where(f => f.Resolved.Length > 0))
+            Assert.Contains(field.Resolved, field.Unset, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A field the site shows nothing for ticks to an empty box, which is the state A27's "nothing is entered
+    /// yet" sentence is for.
+    /// </summary>
+    [Fact]
+    public void AFieldWithNothingToShowTicksToAnEmptyBox()
+    {
+        var draft = RecordDraft.For(Film() with { Y = null, Dir = [], Ag = "", Own = null });
+
+        draft.Year.Tick(true);
+        draft.Directors.Tick(true);
+        draft.AppleGenre.Tick(true);
+
+        Assert.Equal("", draft.Year.Typed);
+        Assert.Equal(FieldDraft.NothingEntered, draft.Year.Describe());
+        Assert.Equal("", draft.Directors.Typed);
+        Assert.Equal("Overridden to empty.", draft.Directors.Describe());
+        Assert.Equal("", draft.AppleGenre.Typed);
+    }
+
+    /// <summary>
+    /// Re-ticking a box he has typed into hands back what HE typed, and clearing a box is still a value.
+    /// </summary>
+    /// <remarks>
+    /// The fill is for an empty box only. Replacing his text with the pipeline's on a second tick would throw
+    /// away the correction he was in the middle of making, and refilling a box he deliberately emptied would
+    /// make "Overridden to empty." -- which is the whole point of A27 for a text field -- unreachable.
+    /// </remarks>
+    [Fact]
+    public void TheFillIsForAnEmptyBoxAloneSoHisOwnTextAndHisOwnEmptySurvive()
+    {
+        var draft = RecordDraft.For(Film());
+
+        draft.DisplayTitle.Tick(true);
+        draft.DisplayTitle.Typed = "Fight Club (1999)";
+        draft.DisplayTitle.Tick(false);
+        draft.DisplayTitle.Tick(true);
+
+        Assert.Equal("Fight Club (1999)", draft.DisplayTitle.Typed);
+
+        draft.SortTitle.Tick(true);
+        draft.SortTitle.Typed = "";
+        Assert.Equal("Overridden to empty.", draft.SortTitle.Describe());
+        Assert.Equal("", draft.SortTitle.Typed);
+    }
+
+    /// <summary>
+    /// A draft is untouched until something in it changes, which is what lets the page rebuild one from the
+    /// file without asking.
+    /// </summary>
+    /// <remarks>
+    /// Compared rather than flagged: <see cref="RecordDraft.Choose"/> alone writes four properties across two
+    /// fields, and a handler nobody remembered to flag would make the page throw away typing it believed was
+    /// not there.
+    /// </remarks>
+    [Fact]
+    public void ADraftIsTouchedByAnythingASaveWouldRead()
+    {
+        var film = Film();
+
+        Assert.False(RecordDraft.For(film).Touched);
+
+        // Pre-filled from the file and still untouched: what it was BUILT with is the baseline.
+        var saved = RecordDraft.For(film, new RecordOverride(TmdbId: 807, Runtime: 139));
+        Assert.False(saved.Touched);
+
+        var ticked = RecordDraft.For(film);
+        ticked.Year.Tick(true);
+        Assert.True(ticked.Touched);
+
+        var typed = RecordDraft.For(film);
+        typed.DisplayTitle.Typed = "Se7en";
+        Assert.True(typed.Touched);
+
+        var chosen = RecordDraft.For(film, new RecordOverride(Candidates: [807, 808], Runtime: 139));
+        Assert.False(chosen.Touched);
+        chosen.Choose(807);
+        Assert.True(chosen.Touched);
+
+        var extra = RecordDraft.For(film);
+        extra.AddExtra();
+        Assert.True(extra.Touched);
+
+        // Being LEFT is not a change to what would be written: it is where an error is allowed to appear.
+        var left = RecordDraft.For(film);
+        left.Year.Left = true;
+        Assert.False(left.Touched);
     }
 }

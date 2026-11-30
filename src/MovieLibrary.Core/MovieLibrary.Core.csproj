@@ -1,10 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-  </PropertyGroup>
+  <!-- DELIBERATELY EMPTY, and it is the emptiness that matters. Core is the one project the browser payload
+       references, so anything named here is downloaded by every visitor: a PackageReference comes in with its
+       own transitive dependencies, and a ProjectReference brings a whole project. There is nothing to name.
+       The build settings come from the repository root's Directory.Build.props, and
+       SourceContractTests.TheCoreProjectCarriesNoReferencesOfItsOwn reads both this file and that one. -->
 
 </Project>

@@ -16,14 +16,14 @@ namespace MovieLibrary.Web.Tests;
 /// </summary>
 public sealed class EditorShellTests
 {
-    /// <summary>An empty, ready catalogue: the page has a source to ask, and nothing in it to list.</summary>
-    internal sealed class EmptySource : ICatalogueSource
+    /// <summary>An empty, ready catalog: the page has a source to ask, and nothing in it to list.</summary>
+    internal sealed class EmptySource : ICatalogSource
     {
-        public Task<(CatalogueState State, IReadOnlyList<MovieLibrary.Core.Models.MovieRecord> Movies)> MoviesAsync() =>
-            Task.FromResult((CatalogueState.Ready, (IReadOnlyList<MovieLibrary.Core.Models.MovieRecord>)[]));
+        public Task<(CatalogState State, IReadOnlyList<MovieLibrary.Core.Models.MovieRecord> Movies)> MoviesAsync() =>
+            Task.FromResult((CatalogState.Ready, (IReadOnlyList<MovieLibrary.Core.Models.MovieRecord>)[]));
 
-        public Task<(CatalogueState State, MovieLibrary.Core.Models.CatalogMeta? Meta)> MetaAsync() =>
-            Task.FromResult((CatalogueState.Ready, (MovieLibrary.Core.Models.CatalogMeta?)null));
+        public Task<(CatalogState State, MovieLibrary.Core.Models.CatalogMeta? Meta)> MetaAsync() =>
+            Task.FromResult((CatalogState.Ready, (MovieLibrary.Core.Models.CatalogMeta?)null));
     }
 
     internal sealed class SilentRegion : IStatusRegion

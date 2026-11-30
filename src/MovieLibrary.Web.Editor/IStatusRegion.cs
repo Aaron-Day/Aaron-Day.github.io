@@ -2,7 +2,7 @@ namespace MovieLibrary.Web.Editor;
 
 /// <summary>
 /// The page's one polite region, as the editor sees it. The announcer lives in <c>MovieLibrary.Web</c>, which
-/// this project cannot reference, so the dependency is inverted for the same reason <c>ICatalogueSource</c>
+/// this project cannot reference, so the dependency is inverted for the same reason <c>ICatalogSource</c>
 /// is: the web app implements this over its own announcer and there is still exactly one region.
 /// </summary>
 /// <remarks>

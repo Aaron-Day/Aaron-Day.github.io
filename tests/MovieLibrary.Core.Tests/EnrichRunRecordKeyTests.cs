@@ -2,12 +2,12 @@ namespace MovieLibrary.Core.Tests;
 
 /// <summary>
 /// The published file, end to end and offline: a real (non-fixture) run through stubbed Sheet and TMDB endpoints,
-/// read back from the movies.json it wrote. This is what a catalogue re-emit looks like to the browser.
+/// read back from the movies.json it wrote. This is what a catalog re-emit looks like to the browser.
 /// </summary>
 public class EnrichRunRecordKeyTests
 {
     [Fact]
-    public async Task APublishedCatalogueKeysEveryFilmAndGivesTheUnmatchedAHashKey()
+    public async Task APublishedCatalogKeysEveryFilmAndGivesTheUnmatchedAHashKey()
     {
         using var h = new RunHarness();
         h.MoviesCsv = RunLibrary.Movies(RunLibrary.Fargo,

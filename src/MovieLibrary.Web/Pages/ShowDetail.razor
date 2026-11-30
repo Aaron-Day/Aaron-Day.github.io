@@ -62,7 +62,7 @@
 
     @if (storageRefused)
     {
-        <p>@FavouriteButton.CouldNotSave</p>
+        <p>@FavoriteButton.CouldNotSave</p>
     }
 
     @if (series.State == CatalogState.Failed || retrying)
@@ -92,7 +92,7 @@
     <div class="page-section">
         <h2>Your library</h2>
 
-        <FavouriteButton Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Title="@s.T"
+        <FavoriteButton Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Title="@s.T"
                          Year="s.FirstYear" Refused="OnStorageRefused" />
 
         <RatingChoice Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Refused="OnStorageRefused" />
@@ -148,10 +148,10 @@
                            559 of them on one page, and a tab stop apiece would make the keyboard route
                            past this page longer than the page itself. A row is content.
 
-                           "Missing" IS VISIBLE TEXT AT THE END OF THE ROW, never a colour, an icon or an
+                           "Missing" IS VISIBLE TEXT AT THE END OF THE ROW, never a color, an icon or an
                            attribute. At the end because the number and the title are what a reader is
                            scanning for and the mark is the qualifier on them; as text because SC 1.4.1
-                           Use of Color forbids carrying it by colour alone and SC 1.1.1 forbids leaving
+                           Use of Color forbids carrying it by color alone and SC 1.1.1 forbids leaving
                            it to a glyph. It is absent entirely where the match is not trusted -- see
                            Episodes, which then lists nothing to mark. *@
                         <li @key="episode.E">
@@ -284,7 +284,7 @@
     internal const string UnavailableHeading = "Series unavailable";
 
     /// <summary>
-    /// The slug, from the route. A string, so a slug the catalogue does not carry is junk to look up and
+    /// The slug, from the route. A string, so a slug the catalog does not carry is junk to look up and
     /// not an unhandled exception. <c>CatalogService.GetShowAsync</c> never builds a request from it --
     /// it matches it against the index first and asks for the file by the slug the BUILD wrote -- so a
     /// slug with a path in it cannot become a request for something else.
@@ -378,7 +378,7 @@
 
     /// <remarks>
     /// <b>OnParametersSetAsync AND NOT OnInitializedAsync.</b> Blazor reuses this component when the router
-    /// moves from one series to another -- the route is the same template -- so initialisation would run
+    /// moves from one series to another -- the route is the same template -- so initialization would run
     /// once and the second series would render the first one's episodes under its own title. The guard is
     /// the slug actually fetched, so a re-render that changes nothing re-fetches nothing.
     /// <para>
@@ -489,7 +489,7 @@
         if (storageRefused) return;
 
         storageRefused = true;
-        Announcer.Alert(FavouriteButton.CouldNotSave);
+        Announcer.Alert(FavoriteButton.CouldNotSave);
     }
 
     private async Task TryAgain()

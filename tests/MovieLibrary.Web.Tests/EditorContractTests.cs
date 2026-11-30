@@ -31,24 +31,24 @@ public sealed class EditorContractTests
 {
     private sealed record Scope(string Where, IElement Root);
 
-    private sealed class Source : ICatalogueSource
+    private sealed class Source : ICatalogSource
     {
-        public CatalogueState State { get; init; } = CatalogueState.Ready;
+        public CatalogState State { get; init; } = CatalogState.Ready;
         public bool Fixtures { get; init; }
         public TaskCompletionSource? Hold { get; init; }
 
         // A film with a poster, so the worklist's thumbnail is in the markup: without one the image rules
         // would have no subject here at all.
         private static readonly MovieRecord Film =
-            EditorCatalogueTests.Film(550, "Fight Club", 139, 0.5, "David Fincher") with { P = "/fight-club.jpg" };
+            EditorCatalogTests.Film(550, "Fight Club", 139, 0.5, "David Fincher") with { P = "/fight-club.jpg" };
 
-        public async Task<(CatalogueState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync()
+        public async Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync()
         {
             if (Hold is { } h) await h.Task;
             return (State, [Film]);
         }
 
-        public Task<(CatalogueState State, CatalogMeta? Meta)> MetaAsync() =>
+        public Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync() =>
             Task.FromResult((State, (CatalogMeta?)(CatalogMeta.Empty with { Fixtures = Fixtures })));
     }
 
@@ -111,10 +111,10 @@ public sealed class EditorContractTests
             Says(RecordEditor.NotLocalSentence)),
         (Render("the editor while loading", source: new Source { Hold = new TaskCompletionSource() }, waitFor: ""),
             Says(RecordEditor.LoadingSentence)),
-        (Render("the editor with a failed fetch", source: new Source { State = CatalogueState.Failed },
+        (Render("the editor with a failed fetch", source: new Source { State = CatalogState.Failed },
                 waitFor: "button.try-again"),
-            Says(RecordEditor.CatalogueFailedSentence)),
-        (Render("the editor over a synthetic catalogue", source: new Source { Fixtures = true }),
+            Says(RecordEditor.CatalogFailedSentence)),
+        (Render("the editor over a synthetic catalog", source: new Source { Fixtures = true }),
             Says(RecordEditor.SyntheticSentence)),
         // The two grant scopes differ in exactly one observable way, the form's grant sentence, so the
         // proof IS that sentence: a row being open is true of both and would let either stand in for the other.

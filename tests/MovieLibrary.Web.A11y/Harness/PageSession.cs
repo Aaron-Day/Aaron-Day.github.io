@@ -21,8 +21,29 @@ public sealed class PageSession : IAsyncDisposable
     /// </summary>
     public const string BootedSelector = "#app main#main-content h1";
 
-    /// <summary>The catalogue address, as CatalogService requests it, matched for route interception.</summary>
-    public const string CataloguePattern = "**/data/movies.json";
+    /// <summary>
+    /// The two pagers, each by the NAME its landmark carries.
+    /// </summary>
+    /// <remarks>
+    /// <b>A wall has a pager above the tiles and another below them</b>, so a selector on
+    /// <c>nav.pager</c> alone matches two elements -- and a Playwright locator that resolves to two throws
+    /// a strict-mode violation rather than picking one. Every press and every reading in the gate says
+    /// WHICH pager, and the one above is the default because it is the one a reader meets first.
+    /// <para>
+    /// The names are the assertion as well as the address: two landmarks both reading "Pagination" would
+    /// be indistinguishable in a screen reader's landmark list, so a selector built from the name fails if
+    /// that ever regresses.
+    /// </para>
+    /// </remarks>
+    public const string AbovePager = "nav[aria-label='Pagination, above the titles']";
+
+    public const string BelowPager = "nav[aria-label='Pagination, below the titles']";
+
+    /// <summary>The size picker the walls offer, which is in the pager's own toolbar above the tiles.</summary>
+    public const string SizePicker = "#page-size";
+
+    /// <summary>The catalog address, as CatalogService requests it, matched for route interception.</summary>
+    public const string CatalogPattern = "**/data/movies.json";
 
     /// <summary>
     /// The series index, and every series' own file: what a scan of the SERIES pages' loading and failure
@@ -30,11 +51,11 @@ public sealed class PageSession : IAsyncDisposable
     /// </summary>
     /// <remarks>
     /// <b>These are why the methods below take a pattern.</b> They were hard-wired to
-    /// <see cref="CataloguePattern"/>, which is movies.json alone -- so there was no way to put the series
+    /// <see cref="CatalogPattern"/>, which is movies.json alone -- so there was no way to put the series
     /// list or a series' own page into its loading or failed state from here, and neither state was ever
     /// scanned in a browser although both render a container, a sentence and a Try again button of their
     /// own. A pattern that covered every data file instead would have been worse: the films page's own
-    /// failure scans assert the exact number of catalogue requests, and a wildcard would have counted the
+    /// failure scans assert the exact number of catalog requests, and a wildcard would have counted the
     /// series documents into them.
     /// </remarks>
     public const string ShowsPattern = "**/data/shows.json";
@@ -49,7 +70,7 @@ public sealed class PageSession : IAsyncDisposable
 
     private readonly IBrowserContext context;
     private readonly string baseUrl;
-    private int catalogueCalls;
+    private int catalogCalls;
 
     public PageSession(IPage page, IBrowserContext context, string baseUrl)
     {
@@ -60,8 +81,8 @@ public sealed class PageSession : IAsyncDisposable
 
     public IPage Page { get; }
 
-    /// <summary>How many times the page asked for the catalogue. A subject floor for the state drivers.</summary>
-    public int CatalogueCalls => catalogueCalls;
+    /// <summary>How many times the page asked for the catalog. A subject floor for the state drivers.</summary>
+    public int CatalogCalls => catalogCalls;
 
     /// <summary>The sentences the page renders, read from the page's own constants and never retyped.</summary>
     public static string CouldNotLoad => Movies.CouldNotLoad;
@@ -124,17 +145,17 @@ public sealed class PageSession : IAsyncDisposable
         Page.WaitForSelectorAsync(BootedSelector, new PageWaitForSelectorOptions { Timeout = BootTimeout });
 
     /// <summary>
-    /// Holds the catalogue fetch open for ever, which is the Loading state. The handler returns without
+    /// Holds the catalog fetch open for ever, which is the Loading state. The handler returns without
     /// resolving the route, so the request stays in flight exactly as a stalled download does.
     /// </summary>
-    public Task HangTheCatalogueAsync(string pattern = CataloguePattern) =>
-        context.RouteAsync(pattern, _ => Interlocked.Increment(ref catalogueCalls));
+    public Task HangTheCatalogAsync(string pattern = CatalogPattern) =>
+        context.RouteAsync(pattern, _ => Interlocked.Increment(ref catalogCalls));
 
-    /// <summary>Fails the catalogue fetch, which is the Failed state.</summary>
-    public Task FailTheCatalogueAsync(string pattern = CataloguePattern) =>
+    /// <summary>Fails the catalog fetch, which is the Failed state.</summary>
+    public Task FailTheCatalogAsync(string pattern = CatalogPattern) =>
         context.RouteAsync(pattern, async route =>
         {
-            Interlocked.Increment(ref catalogueCalls);
+            Interlocked.Increment(ref catalogCalls);
             await route.AbortAsync("connectionfailed");
         });
 
@@ -142,17 +163,17 @@ public sealed class PageSession : IAsyncDisposable
     /// Fails the FIRST fetch and holds every later one open: the Failed state, and then - after Try again -
     /// the retry-in-flight state, where the button carries aria-disabled and keeps its place.
     /// </summary>
-    public Task FailThenHangTheCatalogueAsync() =>
-        context.RouteAsync(CataloguePattern, async route =>
+    public Task FailThenHangTheCatalogAsync() =>
+        context.RouteAsync(CatalogPattern, async route =>
         {
-            if (Interlocked.Increment(ref catalogueCalls) == 1) await route.AbortAsync("connectionfailed");
+            if (Interlocked.Increment(ref catalogCalls) == 1) await route.AbortAsync("connectionfailed");
         });
 
-    /// <summary>Serves a catalogue body of this harness's choosing.</summary>
-    public Task ServeCatalogueAsync(string json) =>
-        context.RouteAsync(CataloguePattern, async route =>
+    /// <summary>Serves a catalog body of this harness's choosing.</summary>
+    public Task ServeCatalogAsync(string json) =>
+        context.RouteAsync(CatalogPattern, async route =>
         {
-            Interlocked.Increment(ref catalogueCalls);
+            Interlocked.Increment(ref catalogCalls);
             await route.FulfillAsync(new RouteFulfillOptions
             {
                 Status = 200,
@@ -161,8 +182,8 @@ public sealed class PageSession : IAsyncDisposable
             });
         });
 
-    /// <summary>Stops the catalogue being intercepted, so a retry reaches the served file and succeeds.</summary>
-    public Task ReleaseTheCatalogueAsync() => context.UnrouteAsync(CataloguePattern);
+    /// <summary>Stops the catalog being intercepted, so a retry reaches the served file and succeeds.</summary>
+    public Task ReleaseTheCatalogAsync() => context.UnrouteAsync(CatalogPattern);
 
     /// <summary>Waits for the one-sentence state paragraph to hold a sentence.</summary>
     public Task StateSentenceAsync(string sentence) => SentenceAsync(".catalog-state p", sentence);
@@ -177,7 +198,7 @@ public sealed class PageSession : IAsyncDisposable
     public Task TvSentenceAsync(string sentence) => SentenceAsync(".tv-state p", sentence);
 
     /// <summary>
-    /// One wait, parameterised by the container, because the three above differ in nothing else. The third
+    /// One wait, parameterized by the container, because the three above differ in nothing else. The third
     /// page is what moved it: each page has a state container of its own so the gate can tell which page it
     /// is looking at, and three copies of one Playwright wait is how that design turns into drift.
     /// </summary>
@@ -200,7 +221,7 @@ public sealed class PageSession : IAsyncDisposable
         Page.Locator("dl.facts").First.WaitForAsync(new LocatorWaitForOptions { Timeout = BootTimeout });
 
     /// <summary>Waits for the grid to hold a given number of tiles.</summary>
-    public Task GridAsync(int tiles = Catalogue.PageSize) =>
+    public Task GridAsync(int tiles = Catalog.PageSize) =>
         Page.WaitForFunctionAsync(Scripts.TileCountIs, tiles,
             new PageWaitForFunctionOptions { Timeout = BootTimeout });
 

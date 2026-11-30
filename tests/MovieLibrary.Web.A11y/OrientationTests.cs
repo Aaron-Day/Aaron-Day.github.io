@@ -74,7 +74,7 @@ public class OrientationTests(BrowserGate gate, ITestOutputHelper output)
         Assert.True(landscapeText == portraitText,
             "The text of main#main-content changes when the device is rotated, which is SC 1.3.4 "
             + "Orientation (Level AA): content must not restrict itself to one display orientation. "
-            + "Whitespace is already normalised, so this is words gained or lost and not a different "
+            + "Whitespace is already normalized, so this is words gained or lost and not a different "
             + $"wrap. At {LongSide}x{ShortSide}: \"{landscapeText}\". At {ShortSide}x{LongSide}: "
             + $"\"{portraitText}\"");
     }

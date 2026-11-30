@@ -1,5 +1,5 @@
 {
-  "fetchedUtc": "2026-11-25T03:35:44.7547177+00:00",
+  "fetchedUtc": "2026-11-30T18:08:28.464581+00:00",
   "movie": {
     "id": 1924,
     "title": "Superman",
@@ -7,7 +7,7 @@
     "tagline": "You\u0027ll believe a man can fly.",
     "runtime": 144,
     "release_date": "1978-12-14",
-    "vote_average": 7.165,
+    "vote_average": 7.167,
     "poster_path": "/d7px1FQxW4tngdACVRsCSaZq0Xl.jpg",
     "backdrop_path": "/5PfHGXosySGs0l1JfeREspy3v6G.jpg",
     "genres": [

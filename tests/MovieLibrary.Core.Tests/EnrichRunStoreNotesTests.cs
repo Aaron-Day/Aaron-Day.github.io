@@ -33,7 +33,7 @@ public class EnrichRunStoreNotesTests
         var result = await h.RunAsync();
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True(result.Deployable);                 // a bad entry is not a bad catalogue
+        Assert.True(result.Deployable);                 // a bad entry is not a bad catalog
         Assert.Contains("A Film I Sold", h.Summary, StringComparison.Ordinal);
         Assert.Contains("matches no film", h.Summary, StringComparison.OrdinalIgnoreCase);
     }

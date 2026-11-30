@@ -7,7 +7,7 @@ namespace MovieLibrary.Web.Tests;
 
 /// <summary>
 /// What each facet does to a list, with no component and no renderer in the way. The page tests prove the
-/// wiring; these prove the filtering, and they prove it over a catalogue where every facet can tell films apart,
+/// wiring; these prove the filtering, and they prove it over a catalog where every facet can tell films apart,
 /// because a filter exercised on records that all share one genre, one band and one decade filters nothing and
 /// passes anyway.
 /// </summary>
@@ -44,8 +44,15 @@ public class CatalogFilterTests
         Film("Iota", year: 2001, runtime: 95, id: 17, genres: []),
     ];
 
+    /// <summary>
+    /// A store with nothing in it: no star, no score, no list. What every contract in this file that is
+    /// about the CATALOG's facets is measured against, so the owner's own two cannot quietly take part
+    /// in a sort or a filter they are not the subject of. The ones that ARE about them seed their own.
+    /// </summary>
+    private static PreferenceStore NoMarks => new(new FakePreferenceStorage());
+
     private static string[] Titles(FilterState state) =>
-        CatalogFilter.Apply(Library, state).Select(m => m.T).ToArray();
+        CatalogFilter.Apply(Library, state, NoMarks).Select(m => m.T).ToArray();
 
     private static string[] Sorted(params string[] titles) =>
         titles.OrderBy(t => t, StringComparer.InvariantCultureIgnoreCase).ToArray();
@@ -128,7 +135,7 @@ public class CatalogFilterTests
     {
         var films = new[] { Film("Ghost", id: 0, mc: 0.99), Film("Plain", id: 5, mc: 0.99) };
 
-        var unmatched = CatalogFilter.Apply(films, FilterState.Default with { Band = Confidence.Unmatched });
+        var unmatched = CatalogFilter.Apply(films, FilterState.Default with { Band = Confidence.Unmatched }, NoMarks);
 
         Assert.Equal(new[] { "Ghost" }, unmatched.Select(m => m.T));
     }
@@ -269,7 +276,7 @@ public class CatalogFilterTests
     [Fact]
     public void TitleOrderIsTheSortTitleAndNotTheDisplayTitle()
     {
-        var shown = CatalogFilter.Apply(Articled, FilterState.Default).Select(m => m.T);
+        var shown = CatalogFilter.Apply(Articled, FilterState.Default, NoMarks).Select(m => m.T);
 
         Assert.Equal(BySortTitle, shown);
     }
@@ -285,7 +292,7 @@ public class CatalogFilterTests
     [InlineData(SortOrder.Runtime)]
     public void TheYearAndRuntimeOrdersBreakTheirTiesOnTheSortTitleToo(SortOrder sort)
     {
-        var shown = CatalogFilter.Apply(Articled, FilterState.Default with { Sort = sort }).Select(m => m.T);
+        var shown = CatalogFilter.Apply(Articled, FilterState.Default with { Sort = sort }, NoMarks).Select(m => m.T);
 
         Assert.Equal(BySortTitle, shown);
     }
@@ -316,7 +323,7 @@ public class CatalogFilterTests
 
         foreach (var sort in Enum.GetValues<SortOrder>())
         {
-            _ = CatalogFilter.Apply(source, FilterState.Default with { Sort = sort });
+            _ = CatalogFilter.Apply(source, FilterState.Default with { Sort = sort }, NoMarks);
 
             Assert.Equal(new[] { "Mid", "Zed", "Alpha" }, source.Select(m => m.T));
         }
@@ -330,8 +337,8 @@ public class CatalogFilterTests
 
         foreach (var sort in Enum.GetValues<SortOrder>())
         {
-            Assert.Equal(new[] { "a", "b" }, CatalogFilter.Apply([one, two], FilterState.Default with { Sort = sort }).Select(m => m.K));
-            Assert.Equal(new[] { "a", "b" }, CatalogFilter.Apply([two, one], FilterState.Default with { Sort = sort }).Select(m => m.K));
+            Assert.Equal(new[] { "a", "b" }, CatalogFilter.Apply([one, two], FilterState.Default with { Sort = sort }, NoMarks).Select(m => m.K));
+            Assert.Equal(new[] { "a", "b" }, CatalogFilter.Apply([two, one], FilterState.Default with { Sort = sort }, NoMarks).Select(m => m.K));
         }
     }
 
@@ -388,7 +395,7 @@ public class CatalogFilterTests
     [InlineData(1990, "1990s")]
     [InlineData(2000, "2000s")]
     [InlineData(1920, "1920s")]
-    public void ADecadeIsLabelledByItsFirstYear(int decade, string label)
+    public void ADecadeIsLabeledByItsFirstYear(int decade, string label)
     {
         Assert.Equal(label, CatalogFilter.DecadeLabel(decade));
     }
@@ -401,7 +408,7 @@ public class CatalogFilterTests
         var asked = FilterState.Default.WithGenre(18, true).WithGenre(999, true)
             .WithDecade(1990, true).WithDecade(1800, true) with { YearUnknown = true };
 
-        var shown = asked.Within(genres: [18, 28], decades: [1990, 2000], yearUnknownExists: false);
+        var shown = asked.Within(genres: [18, 28], decades: [1990, 2000], yearUnknownExists: false, lists: []);
 
         Assert.Equal(new[] { 18 }, shown.Genres);
         Assert.Equal(new[] { 1990 }, shown.Decades);
@@ -413,7 +420,7 @@ public class CatalogFilterTests
     {
         var asked = FilterState.Default with { YearUnknown = true };
 
-        Assert.True(asked.Within([], [], yearUnknownExists: true).YearUnknown);
+        Assert.True(asked.Within([], [], yearUnknownExists: true, lists: []).YearUnknown);
     }
 
     // ================================================================ the state itself
@@ -437,5 +444,260 @@ public class CatalogFilterTests
 
         Assert.Equal(new[] { 18, 35 }, state.WithGenre(28, false).Genres);
         Assert.Equal(new[] { 18, 28, 35 }, state.WithGenre(99, false).Genres);
+    }
+    // ================================================================ the owner's own two facets
+
+    /// <summary>The one list in the document below, and the id its entries point at.</summary>
+    private const string Rewatch = "L1";
+
+    /// <summary>
+    /// A document in the shape the browser really holds: one list, two starred films, two films in the
+    /// list, and four scores -- one of them a NOUGHT, because nought is a verdict on this scale and the
+    /// whole of the rating order turns on its not being read as "unscored".
+    /// </summary>
+    /// <remarks>
+    /// The keys are <see cref="Library"/>'s keys, which <see cref="Film"/> defaults to the title, and the
+    /// ids beside them are the fixture's ids: a document that carried the wrong id would still filter
+    /// correctly here, so these are right for the sake of the shape rather than for any assertion.
+    /// <para>
+    /// A SERIES entry is in it under a key that is also a FILM's ("Zeta") on purpose: the two maps are
+    /// separate spaces and nothing stops a slug reading like a key, so a films filter that reached the
+    /// series map would star Zeta and no test about series would notice.
+    /// </para>
+    /// </remarks>
+    private const string Document =
+        """
+        {"v":1,"lists":[{"id":"L1","name":"Rewatch"}],
+         "films":{"Alpha":{"i":11,"fav":true,"rate":10},
+                  "Gamma":{"i":13,"fav":true,"rate":7,"lists":["L1"]},
+                  "Theta":{"i":16,"rate":7,"lists":["L1"]},
+                  "Zeta":{"i":15,"rate":0}},
+         "series":{"Zeta":{"i":99,"fav":true},
+                   "the-bureau":{"i":2309,"fav":true},
+                   "a-bare-series":{"i":881,"lists":["L1"]}}}
+        """;
+
+    private static async Task<PreferenceStore> MarkedAsync(string document = Document)
+    {
+        var store = new PreferenceStore(new FakePreferenceStorage(document));
+        await store.LoadAsync();
+
+        return store;
+    }
+
+    private static async Task<string[]> MarkedTitlesAsync(FilterState state)
+    {
+        var marks = await MarkedAsync();
+        return CatalogFilter.Apply(Library, state, marks).Select(m => m.T).ToArray();
+    }
+
+    [Fact]
+    public async Task FavoritesOnlyShowsTheStarredFilmsAndNothingElse() =>
+        Assert.Equal(
+            new[] { "Alpha", "Gamma" },
+            await MarkedTitlesAsync(FilterState.Default with { FavoritesOnly = true }));
+
+    [Fact]
+    public async Task AListShowsWhatIsInThatList() =>
+        Assert.Equal(
+            new[] { "Gamma", "Theta" },
+            await MarkedTitlesAsync(FilterState.Default with { ListId = Rewatch }));
+
+    /// <remarks>
+    /// AND across the two, like every other pair of facets: Alpha is starred and not in the list, Theta is
+    /// in the list and not starred, and only Gamma is both. An OR here would have shown all three, and
+    /// "Favorites only" would have stopped narrowing anything the moment a list was chosen.
+    /// </remarks>
+    [Fact]
+    public async Task AStarAndAListTogetherShowOnlyWhatIsBoth() =>
+        Assert.Equal(
+            new[] { "Gamma" },
+            await MarkedTitlesAsync(FilterState.Default with { FavoritesOnly = true, ListId = Rewatch }));
+
+    /// <remarks>
+    /// The catalog's facets still apply on top: Gamma is genre 18 and Alpha is 18 and 28, so a starred
+    /// wall filtered to genre 28 is Alpha alone. A favorite that ignored the rest of the panel would be a
+    /// facet that quietly won.
+    /// </remarks>
+    [Fact]
+    public async Task FavoritesOnlyNarrowsWhatTheCatalogFacetsLeftRatherThanReplacingIt() =>
+        Assert.Equal(
+            new[] { "Alpha" },
+            await MarkedTitlesAsync(FilterState.Default.WithGenre(28, true) with { FavoritesOnly = true }));
+
+    [Fact]
+    public async Task AListNobodyHasPutAnythingInLeavesNothingRatherThanEverything()
+    {
+        var marks = await MarkedAsync();
+
+        Assert.Empty(CatalogFilter.Apply(Library, FilterState.Default with { ListId = "L9" }, marks));
+    }
+
+    /// <remarks>
+    /// <b>The films map and the series map are separate spaces.</b> "Zeta" is starred as a SERIES in the
+    /// document and is a film in the library; a films filter that read the wrong map would show it here.
+    /// </remarks>
+    [Fact]
+    public async Task AStarOnASeriesDoesNotStarTheFilmThatSharesItsKey() =>
+        Assert.DoesNotContain("Zeta", await MarkedTitlesAsync(FilterState.Default with { FavoritesOnly = true }));
+
+    // ================================================================ his own score, as an order
+
+    /// <remarks>
+    /// <b>NOUGHT IS A VERDICT AND UNSCORED IS NOT A NOUGHT.</b> Zeta is scored 0 and must come ahead of
+    /// every film with no score at all -- and it is ZETA that carries the nought rather than a film early
+    /// in the alphabet, which is the whole reason this list can tell the two readings apart: with
+    /// <c>?? 0</c> in the sort Zeta would tie with the five blanks and the title tiebreak would file it
+    /// LAST, where the rule puts it fourth. The tie at 7 goes to title order (Gamma before Theta), and the
+    /// unscored tail is the default view's order exactly, which is what makes the order usable on the
+    /// whole library rather than only on a filtered one.
+    /// </remarks>
+    [Fact]
+    public async Task TheRatingOrderIsHighestFirstThenTitleWithEverythingUnscoredAfterAllOfIt() =>
+        Assert.Equal(
+            new[] { "Alpha", "Gamma", "Theta", "Zeta", "beta", "Delta", "Epsilon", "Eta", "Iota" },
+            await MarkedTitlesAsync(FilterState.Default with { Sort = SortOrder.Rating }));
+
+    /// <remarks>
+    /// A library he has scored nothing in is the default view and not a shuffled one: every film is
+    /// unscored, so the whole list falls through to the title tiebreak.
+    /// </remarks>
+    [Fact]
+    public void TheRatingOrderOverAnUnscoredLibraryIsTitleOrder() =>
+        Assert.Equal(
+            Titles(FilterState.Default),
+            CatalogFilter.Apply(Library, FilterState.Default with { Sort = SortOrder.Rating }, NoMarks)
+                .Select(m => m.T));
+
+    /// <remarks>
+    /// TMDB's own <c>Vote</c> is not his score and may not stand in for it: every film in
+    /// <see cref="Library"/> carries <c>Vote: 0</c>, so an order that read the catalog's number instead
+    /// would have been title order and would have passed the two contracts above. This one cannot --
+    /// Alpha's 10 is in his document and nowhere in the record.
+    /// </remarks>
+    [Fact]
+    public async Task TheRatingOrderReadsHisScoreAndNotTheCatalogsVote()
+    {
+        var shown = await MarkedTitlesAsync(FilterState.Default with { Sort = SortOrder.Rating });
+
+        Assert.Equal("Alpha", shown[0]);
+        Assert.All(Library, m => Assert.Equal(0, m.Vote));
+    }
+
+    // ================================================================ the series wall
+
+    private static ShowSummary Show(string title, string slug) =>
+        new(I: 1, T: title, Slug: slug, P: null, FirstYear: 2001, Ag: "Drama",
+            SeasonCount: 1, OwnedEpisodes: 1, TotalEpisodes: 1, Mc: 1);
+
+    /// <summary>
+    /// Four series in the order the build wrote them, which is NOT title order: the file's order is what
+    /// this wall shows, so a fixture already in alphabetical order could not have caught a sort.
+    /// </summary>
+    private static readonly ShowSummary[] Series =
+    [
+        Show("The Bureau", "the-bureau"),
+        Show("A Doubtful Series", "a-doubtful-series"),
+        Show("An Unlisted Series", "an-unlisted-series"),
+        Show("A Bare Series", "a-bare-series"),
+    ];
+
+    private static async Task<string[]> SeriesTitlesAsync(FilterState state)
+    {
+        var marks = await MarkedAsync();
+        return CatalogFilter.ApplyToShows(Series, state, marks).Select(s => s.T).ToArray();
+    }
+
+    /// <remarks>
+    /// <b>The file's order, untouched.</b> Not a sort, not a stable sort, not a sort by slug: the same
+    /// sequence shows.json carried.
+    /// </remarks>
+    [Fact]
+    public async Task TheSeriesWallWithNoFacetOnIsTheFileInTheFilesOwnOrder() =>
+        Assert.Equal(Series.Select(s => s.T), await SeriesTitlesAsync(FilterState.Default));
+
+    /// <remarks>
+    /// And THE ORDER SURVIVES THE FACET, for the same reason: the two that pass stay in the file's order
+    /// rather than coming back in the order the document happens to list them in, which here is the
+    /// reverse of it.
+    /// </remarks>
+    [Fact]
+    public async Task TheSeriesWallKeepsTheFilesOrderUnderAFacet()
+    {
+        var marks = await MarkedAsync(
+            """
+            {"v":1,"lists":[],"films":{},
+             "series":{"a-bare-series":{"i":881,"fav":true},"the-bureau":{"i":2309,"fav":true}}}
+            """);
+
+        var shown = CatalogFilter.ApplyToShows(Series, FilterState.Default with { FavoritesOnly = true }, marks);
+
+        Assert.Equal(new[] { "The Bureau", "A Bare Series" }, shown.Select(s => s.T));
+    }
+
+    [Fact]
+    public async Task TheSeriesWallFiltersByTheStarUnderTheSlug() =>
+        Assert.Equal(
+            new[] { "The Bureau" },
+            await SeriesTitlesAsync(FilterState.Default with { FavoritesOnly = true }));
+
+    [Fact]
+    public async Task TheSeriesWallFiltersByTheList() =>
+        Assert.Equal(
+            new[] { "A Bare Series" },
+            await SeriesTitlesAsync(FilterState.Default with { ListId = Rewatch }));
+
+    /// <remarks>
+    /// <b>None of the catalog's facets reach this wall, and a sort does not either.</b> A state carrying
+    /// a query, a band, a genre, a decade and the rating order -- which is what an address copied from the
+    /// films wall would be -- leaves the series list exactly as it was. The series wall's own ruling, and
+    /// the shape that would break silently if <c>ApplyToShows</c> ever grew a call to <c>Order</c>.
+    /// </remarks>
+    [Fact]
+    public async Task NoCatalogFacetAndNoSortTouchesTheSeriesWall()
+    {
+        var everything = FilterState.Default.WithGenre(18, true).WithDecade(2000, true)
+            with { Query = "Bureau", Band = Confidence.Uncertain, YearUnknown = true, Sort = SortOrder.Rating };
+
+        Assert.Equal(Series.Select(s => s.T), await SeriesTitlesAsync(everything));
+    }
+
+    // ================================================================ what the panel can show
+
+    /// <remarks>
+    /// An address carrying a list id travels -- he sends himself a link, or deletes the list -- and the id
+    /// means nothing here. Dropped rather than left to match nothing: a filter that empties the wall and
+    /// offers no control to untick it is a wall that looks broken.
+    /// </remarks>
+    [Fact]
+    public void WithinDropsAListThisBrowserDoesNotHold()
+    {
+        var asked = FilterState.Default with { ListId = "L9", FavoritesOnly = true };
+
+        var shown = asked.Within([], [], yearUnknownExists: false, lists: ["L1", "L2"]);
+
+        Assert.Null(shown.ListId);
+        Assert.True(shown.FavoritesOnly);   // the star is this browser's own and is never dropped
+    }
+
+    [Fact]
+    public void WithinKeepsAListThisBrowserHolds() =>
+        Assert.Equal(
+            "L2",
+            (FilterState.Default with { ListId = "L2" })
+                .Within([], [], yearUnknownExists: false, lists: ["L1", "L2"]).ListId);
+
+    /// <remarks>Ordinal, as the document's own map is: two ids differing only in case are two lists.</remarks>
+    [Fact]
+    public void WithinComparesListIdsExactly() =>
+        Assert.Null((FilterState.Default with { ListId = "l1" })
+            .Within([], [], yearUnknownExists: false, lists: ["L1"]).ListId);
+
+    [Fact]
+    public void EitherOfTheOwnersOwnFacetsIsAFilterAndHisOrderIsNot()
+    {
+        Assert.True((FilterState.Default with { FavoritesOnly = true }).IsFiltering);
+        Assert.True((FilterState.Default with { ListId = "L1" }).IsFiltering);
+        Assert.False((FilterState.Default with { Sort = SortOrder.Rating }).IsFiltering);
     }
 }

@@ -20,7 +20,7 @@ public sealed class RecordFormTests
     private const string K = "550-139";
 
     private static readonly MovieLibrary.Core.Models.MovieRecord Movie =
-        EditorCatalogueTests.Film(550, "Fight Club", 139, 0.5, "David Fincher");
+        EditorCatalogTests.Film(550, "Fight Club", 139, 0.5, "David Fincher");
 
     private static string Id(string rest) => $"row-{K}-{rest}";
 
@@ -145,6 +145,14 @@ public sealed class RecordFormTests
 
         // It names the other control by its rendered label, so no reader has to resolve "the box above".
         Assert.Contains("\"Override TMDB id\"", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
+
+        // AND IT SAYS WHAT THE FIELD IS FOR, not only what it does. The owner read what it does, saved
+        // correctly with it, and still asked what it was even for -- because nothing said who would want a
+        // shortlist. Both halves of the answer are the ones the pipeline actually makes true: no search is
+        // made for a record with candidates, and the shortlist is written into the run's review notes.
+        Assert.Contains("more than one believable id", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
+        Assert.Contains("review notes", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
+        Assert.Contains("no TMDB request", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
 
         // STILL THERE ONCE TICKED. The state sentence is not, which is why this needed an id of its own.
         cut.Find($"[id='{Id("candidates-override")}']").Change(true);
@@ -435,7 +443,7 @@ public sealed class RecordFormTests
         Assert.Equal(3, radios.Count);
         Assert.All(radios, r => Assert.Equal($"row-{K}-candidate", r.GetAttribute("name")));
         Assert.Equal(
-            ["Use 807", "Use 808", "Keep all of these as candidates — undecided"],
+            ["Use 807", "Use 808", "Keep all of these as candidates, undecided"],
             radios.Select(r => r.Closest("label")!.TextContent.Trim()).ToList());
 
         // A31: the ids he already saw are pre-filled and offered as values. Nothing is retyped.
@@ -483,7 +491,16 @@ public sealed class RecordFormTests
 
         // A freshly ticked override is an error he has not made yet: nothing is entered, and saying so before
         // he has had the chance to type is noise he cannot stop (m7).
+        //
+        // THE BOX IS CLEARED TO REACH THAT STATE, because ticking now fills an empty box with the value the
+        // site shows (FieldDraft.Tick): a ticked year is 1995 and correct, and emptying it is how he gets to
+        // a ticked field with nothing in it. The fill itself is asserted in
+        // TickingAnOverrideFillsTheBoxWithWhatTheSiteShows.
         cut.Find($"[id='{Id("year-override")}']").Change(true);
+        Assert.Equal("1995", cut.Find($"[id='{Id("year")}']").GetAttribute("value"));
+        Assert.Null(draft.ProblemFor(draft.Year));
+
+        cut.Find($"[id='{Id("year")}']").Input("");
         Assert.Equal("Overridden, but no value is entered yet.", draft.ProblemFor(draft.Year));
         Assert.False(cut.Find($"[id='{Id("year")}']").HasAttribute("aria-invalid"));
         Assert.Empty(cut.FindAll($"[id='{Id("year-error")}']"));
@@ -595,7 +612,7 @@ public sealed class RecordFormTests
         // m8: one column from the start, and nothing may size a track from its content.
         Assert.Matches(@"min-width:\s*0", css);
 
-        // A27 and A33: an unset field is never shown by fading it. opacity turns axe's colour-contrast
+        // A27 and A33: an unset field is never shown by fading it. opacity turns axe's color-contrast
         // INCOMPLETE, which is configured here as a hard failure, and .text-muted ships !important.
         Assert.DoesNotContain("opacity", css, StringComparison.Ordinal);
         Assert.DoesNotContain("text-muted", css, StringComparison.Ordinal);
@@ -604,6 +621,73 @@ public sealed class RecordFormTests
         // A44 and the one permitted suppression: a programmatic focus move is the case where the ring is the
         // only thing telling a sighted keyboard user where focus went.
         Assert.DoesNotContain("outline", css, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The fields tile across the width, and the markup that lets them is asserted as well as the rule: a
+    /// grid on the fieldset itself is at the mercy of how the platform builds a fieldset's box around its
+    /// legend, and a grid that reached the chooser would put a radio group in a column.
+    /// </summary>
+    [Fact]
+    public async Task EveryValueFieldSitsInsideATilingContainerAndTheChooserDoesNot()
+    {
+        await using var h = new Harness();
+        var draft = Draft(new RecordOverride(Candidates: [807, 808], Runtime: 139));
+        draft.AddExtra();
+        var cut = h.Render(draft);
+
+        var fields = cut.FindAll("div.record-field");
+        Assert.Equal(11, fields.Count);                     // nine values, plus the extras row's name and value
+        Assert.All(fields, field =>
+            Assert.Contains("record-fields", field.ParentElement!.ClassName ?? ""));
+
+        // The container is never the fieldset, whose anonymous content box is the platform's to build.
+        Assert.All(cut.FindAll("div.record-fields"), box => Assert.Equal("div", box.LocalName));
+
+        // The chooser is a group of its own and takes the whole width: inside the Match fieldset, outside its
+        // tiling container. Same for the Remove control, which belongs to the extras row and not to a column.
+        var chooser = cut.Find("fieldset.record-chooser");
+        Assert.Null(chooser.Closest("div.record-fields"));
+        Assert.Equal("fieldset", chooser.ParentElement!.LocalName);
+        Assert.Null(cut.Find("button.record-remove").Closest("div.record-fields"));
+        Assert.Null(cut.Find("button.record-add").Closest("div.record-fields"));
+
+        // AND THE SENTENCES ARE STILL THERE. The point of tiling rather than hiding: every field keeps its
+        // state sentence, its format instruction and the described-by link to both.
+        Assert.Equal(fields.Count - 2, cut.FindAll("p.record-field-state").Count);
+        Assert.NotEmpty(cut.FindAll("p.record-field-format"));
+    }
+
+    /// <summary>
+    /// m8 again, from the other side. The floor in the track is the one thing that can break SC 1.4.10
+    /// Reflow at 320px, and a bare <c>minmax(16rem, 1fr)</c> is the shape that does it.
+    /// </summary>
+    [Fact]
+    public void TheTilingAsksTheContainerAndItsTrackFloorCannotOverflowANarrowOne()
+    {
+        var css = Stylesheet();
+
+        var rule = System.Text.RegularExpressions.Regex.Match(
+            css, @"\.record-fields\s*\{(?<body>[^}]*)\}");
+        Assert.True(rule.Success, "No .record-fields rule in the stylesheet.");
+        var body = rule.Groups["body"].Value;
+
+        Assert.Matches(@"display:\s*grid", body);
+        Assert.Contains("repeat(auto-fit, minmax(min(16rem, 100%), 1fr))", body, StringComparison.Ordinal);
+        Assert.Matches(@"min-width:\s*0", body);
+
+        // A ROW GAP OF ZERO, because .record-field already carries the margin between stacked fields and two
+        // sources of the same space is 1.5 times the gap a field sitting alone in its group gets.
+        Assert.Matches(@"gap:\s*0 1\.5rem", body);
+
+        // THE TRAP, pinned by its absence: a floor that cannot shrink overflows a 288px container, and
+        // ReflowTests measures every element's right edge rather than the document width alone.
+        Assert.DoesNotMatch(@"minmax\(\s*\d", body);
+
+        // auto-fit asks the CONTAINER. A width query would ask the viewport, which is neither the panel's
+        // width nor a question this component can answer from inside a worklist row. The sheet's own
+        // (hover: hover) query is left alone: what is forbidden is sizing this layout from the window.
+        Assert.DoesNotMatch(@"@media[^{]*width", css);
     }
 
     private static IReadOnlyList<Bunit.JSRuntimeInvocation> Focuses(Harness h) =>

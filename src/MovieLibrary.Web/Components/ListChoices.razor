@@ -65,14 +65,14 @@ else
     [Parameter] public int TmdbId { get; set; }
 
     /// <summary>
-    /// Called when the browser refused to save. The page renders <see cref="FavouriteButton.CouldNotSave"/>;
+    /// Called when the browser refused to save. The page renders <see cref="FavoriteButton.CouldNotSave"/>;
     /// the group has already put itself back to the memberships the browser actually holds.
     /// </summary>
     [Parameter] public EventCallback Refused { get; set; }
 
     /// <summary>
     /// Re-read on every parameter set rather than once, for the reason
-    /// <c>FavouriteButton.OnParametersSet</c> gives: a record page that routes from one title to another
+    /// <c>FavoriteButton.OnParametersSet</c> gives: a record page that routes from one title to another
     /// keeps its component instances, so memberships read once would be the previous title's.
     /// </summary>
     protected override void OnParametersSet()
@@ -84,7 +84,7 @@ else
 
     /// <summary>
     /// Adds or removes one membership, drawing it before the write and putting it back if the browser
-    /// refuses -- the same order <c>FavouriteButton</c> argues for.
+    /// refuses -- the same order <c>FavoriteButton</c> argues for.
     /// </summary>
     private async Task ToggleAsync(string listId, bool wanted)
     {

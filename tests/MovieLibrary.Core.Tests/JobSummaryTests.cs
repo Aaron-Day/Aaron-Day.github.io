@@ -389,7 +389,7 @@ public class JobSummaryTests
     }
 
     /// <remarks>
-    /// A fixture run bands its synthetic films too. The line is about the catalogue that was written, not about
+    /// A fixture run bands its synthetic films too. The line is about the catalog that was written, not about
     /// TMDB, so withholding it there would leave the fixture path untested on the one page that would show it.
     /// </remarks>
     [Fact]

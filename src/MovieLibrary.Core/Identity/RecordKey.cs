@@ -3,21 +3,21 @@ using System.Globalization;
 namespace MovieLibrary.Core.Identity;
 
 /// <summary>
-/// What identifies one catalogue record to the outside world: its URL segment, its <c>@key</c>, and the
+/// What identifies one catalog record to the outside world: its URL segment, its <c>@key</c>, and the
 /// key a visitor's saved state is filed under.
 /// </summary>
 /// <remarks>
 /// <para>A matched film is <c>{tmdbId}-{runtimeMinutes}</c>, for example <c>120-178</c>. The TMDB id alone is NOT
 /// unique: the owner owns more than one cut of some films, and every cut resolves to the same TMDB id (both
 /// Fellowship of the Ring cuts are 120, both Exorcist cuts 9552). Keyed on the bare id they would be one record,
-/// and the UI's <c>@key</c>, its <c>/movies/{k}</c> route and a visitor's saved favourites would merge them. The
+/// and the UI's <c>@key</c>, its <c>/movies/{k}</c> route and a visitor's saved favorites would merge them. The
 /// runtime is what separates the cuts (120-178 against 120-228). It is the field <c>IdentityKey</c> already uses to
 /// tell cuts apart, it keeps the TMDB id readable in the URL, and unlike a row number or a content hash it does
 /// not depend on where the row sits in the sheet or on any other column.</para>
 /// <para>Two rows that agree on id AND runtime still share a key. That is intended: nothing distinguishes them
 /// (the two Blade Runner rows are id 78 at 117 minutes with the same director), so they are one film listed twice.
-/// A key must be unique in the published catalogue, because a duplicate sibling <c>@key</c> throws in Blazor, so the
-/// pipeline collapses such rows into one record (<c>CatalogueReconciler</c>) rather than leaving the clash for the UI.</para>
+/// A key must be unique in the published catalog, because a duplicate sibling <c>@key</c> throws in Blazor, so the
+/// pipeline collapses such rows into one record (<c>CatalogReconciler</c>) rather than leaving the clash for the UI.</para>
 /// <para>A matched key is a function of the TMDB id and the sheet's runtime, so it is NOT permanent. It changes when:
 /// (1) the sheet's runtime shifts. Apple re-encodes and the runtime moves a minute or two, which is why
 /// <c>CacheStore</c> keeps a two-minute alias at all, and <c>RuntimeParser.FilmMinutes</c> truncates seconds, so even a
@@ -34,7 +34,7 @@ namespace MovieLibrary.Core.Identity;
 /// <para>The hash form is deliberately NOT stable across sheet edits: the identity key folds in title, runtime and
 /// directors, so correcting any of them re-keys the record. That is the right trade for an unmatched film, which
 /// exists only to be fixed, and it is why the owner chose this over slugs for everything (a slug would re-key
-/// MATCHED films on a title edit, silently breaking saved favourites).</para>
+/// MATCHED films on a title edit, silently breaking saved favorites).</para>
 /// <para>When one sheet row publishes several records (a bundle expanded in the record store), the first unmatched
 /// record keeps that form and the n-th, for n above 1, appends <c>-n</c>: <c>u-d2f1c6e2</c>, <c>u-d2f1c6e2-2</c>. The
 /// suffix cannot collide with another row's key, because a hash is exactly <see cref="HashLength"/> characters. The

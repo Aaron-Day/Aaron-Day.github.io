@@ -5,8 +5,8 @@ namespace MovieLibrary.Core.Tests;
 
 /// <summary>
 /// A seeding run is roughly 9,500 requests over 40 to 70 minutes, and it used to print nothing from the sheet counts
-/// until the catalogue was written. A healthy run and one stalled in a 60-second <c>Retry-After</c> loop looked
-/// identical from outside, and cancelling mid-enrich is precisely how a spent budget is wasted. Progress goes to stdout
+/// until the catalog was written. A healthy run and one stalled in a 60-second <c>Retry-After</c> loop looked
+/// identical from outside, and canceling mid-enrich is precisely how a spent budget is wasted. Progress goes to stdout
 /// only: the job summary is a page about the result, and these lines are about the wait.
 /// </summary>
 public class EnrichRunProgressTests

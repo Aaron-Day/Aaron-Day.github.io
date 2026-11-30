@@ -11,25 +11,25 @@ using MovieLibrary.Web.Editor.Store;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// The page's states: what it says when the catalogue fails, when no store was read, when the reader refuses
+/// The page's states: what it says when the catalog fails, when no store was read, when the reader refuses
 /// the file and when a correction belongs to nothing -- all in one container that is never swapped.
 /// </summary>
 public sealed class RecordEditorTests
 {
     /// <summary>A source whose first answer can be held, so the page can be read in the middle of a load.</summary>
-    private sealed class HeldSource : ICatalogueSource
+    private sealed class HeldSource : ICatalogSource
     {
-        public CatalogueState State { get; set; } = CatalogueState.Ready;
+        public CatalogState State { get; set; } = CatalogState.Ready;
         public IReadOnlyList<MovieRecord> Movies { get; set; } = [];
         public TaskCompletionSource? Hold { get; set; }
 
-        public async Task<(CatalogueState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync()
+        public async Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync()
         {
             if (Hold is { } h) await h.Task;
             return (State, Movies);
         }
 
-        public Task<(CatalogueState State, CatalogMeta? Meta)> MetaAsync() => Task.FromResult((State, (CatalogMeta?)null));
+        public Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync() => Task.FromResult((State, (CatalogMeta?)null));
     }
 
     private static (BunitContext Context, HeldSource Source) Page(string? storeText, string? folder = "MovieLibrary")
@@ -47,7 +47,7 @@ public sealed class RecordEditorTests
     private static string StoreOf(params FilmEntry[] films) =>
         RecordStoreReader.Write(RecordStore.Empty with { Films = films });
 
-    private static readonly MovieRecord Uncertain = EditorCatalogueTests.Film(807, "Se7en", 127, 0.5, "David Fincher");
+    private static readonly MovieRecord Uncertain = EditorCatalogTests.Film(807, "Se7en", 127, 0.5, "David Fincher");
 
     /// <summary>
     /// The container is one node through loading, failed and ready, and the proof is the focus call: the page
@@ -61,16 +61,16 @@ public sealed class RecordEditorTests
         var (context, source) = Page(storeText: null);
         await using var _ = context;
         source.Hold = new TaskCompletionSource();
-        source.State = CatalogueState.Failed;
+        source.State = CatalogState.Failed;
 
         var cut = EditorPage.Render(context);
         Assert.Equal(RecordEditor.LoadingSentence, cut.Find(".catalog-state p").TextContent.Trim());
 
         source.Hold.SetResult();
         cut.WaitForState(() => cut.Find(".catalog-state p").TextContent.Contains("could not be loaded"));
-        Assert.Equal(RecordEditor.CatalogueFailedSentence, cut.Find(".catalog-state p").TextContent.Trim());
+        Assert.Equal(RecordEditor.CatalogFailedSentence, cut.Find(".catalog-state p").TextContent.Trim());
 
-        source.State = CatalogueState.Ready;
+        source.State = CatalogState.Ready;
         source.Movies = [Uncertain];
         cut.Find("button.try-again").Click();
         cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
@@ -92,7 +92,7 @@ public sealed class RecordEditorTests
     {
         var (context, source) = Page(StoreOf());
         await using var _ = context;
-        source.State = CatalogueState.Failed;
+        source.State = CatalogState.Failed;
 
         var cut = EditorPage.Render(context);
         cut.WaitForState(() => cut.FindAll("button.try-again").Count == 1);
@@ -156,11 +156,11 @@ public sealed class RecordEditorTests
         context.JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
 
         // Fail first, so there is a retry to press at all.
-        source.State = CatalogueState.Failed;
+        source.State = CatalogState.Failed;
         var cut = EditorPage.Render(context);
         cut.WaitForState(() => cut.Find(".catalog-state p").TextContent.Contains("could not be loaded"));
 
-        source.State = CatalogueState.Ready;
+        source.State = CatalogState.Ready;
         source.Movies = [Uncertain];
         cut.Find("button.try-again").Click();
         cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
@@ -170,7 +170,7 @@ public sealed class RecordEditorTests
         Assert.Empty(cut.FindAll("button.try-again"));
 
         // THE LAST focus call, and not merely some call: focusIfUnmoved legitimately ran on the FIRST render,
-        // where the catalogue had failed and the retry button was still there to stand on. What this asserts is
+        // where the catalog had failed and the retry button was still there to stand on. What this asserts is
         // that the RETRY's move was the outright one -- the control that had focus no longer exists, so there is
         // nothing to ask the unmoved helper about.
         var focusCalls = context.JSInterop.Invocations
@@ -252,5 +252,56 @@ public sealed class RecordEditorTests
         Assert.Empty(container.QuerySelectorAll("[role], [aria-live]"));
         Assert.False(container.HasAttribute("role"));
         Assert.False(container.HasAttribute("aria-live"));
+    }
+
+    /// <summary>
+    /// The one question this screen cannot answer with a control is answered on it, in a disclosure that
+    /// starts closed and is there in the states with no rows too.
+    /// </summary>
+    /// <remarks>
+    /// <b>He went looking for a control to turn a film into a series and there was none to find</b>, which
+    /// is not a thing the editor can offer: the distinction is which tab of the sheet the row is on, and this
+    /// page reads the published films. An answer he cannot find is the same as no answer, so the summary is
+    /// the QUESTION rather than the subject, and the two paragraphs say where the distinction lives and what
+    /// moving a row costs.
+    /// <para>
+    /// Closed, with no ARIA of its own: nothing on the page changes when it opens, so a details element is
+    /// the whole of it. Open by default would put two paragraphs over 285 rows on every visit.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task TheQuestionWithNoControlIsAnsweredInAClosedDisclosureInEveryState()
+    {
+        var (context, source) = Page(storeText: null);
+        await using var _ = context;
+        source.Movies = [Uncertain];
+
+        var cut = EditorPage.Render(context);
+        cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
+
+        var help = Assert.Single(cut.FindAll("details.editor-help"));
+        Assert.False(help.HasAttribute("open"));
+        Assert.Equal(RecordEditor.HelpSummary, help.QuerySelector("summary")!.TextContent.Trim());
+
+        var said = help.QuerySelectorAll("p").Select(e => e.TextContent.Trim()).ToList();
+        Assert.Equal([RecordEditor.FilmOrSeriesIsTheSheetsTab, RecordEditor.MovingARowBetweenTabs], said);
+
+        // It names both tabs, because "the other tab" is not a thing he can click on in a spreadsheet.
+        Assert.Contains("Movies", RecordEditor.FilmOrSeriesIsTheSheetsTab, StringComparison.Ordinal);
+        Assert.Contains("Shows", RecordEditor.FilmOrSeriesIsTheSheetsTab, StringComparison.Ordinal);
+
+        // And it says the correction does not travel with the row, which is the part found the hard way.
+        Assert.Contains("stops matching", RecordEditor.MovingARowBetweenTabs, StringComparison.Ordinal);
+
+        // THE STATE WITH NO ROWS AT ALL still has it: "where is the control" is a question that state does
+        // not answer either, and the worklist it would otherwise hang under is not rendered.
+        var (second, empty) = Page(storeText: null);
+        await using var __ = second;
+        empty.State = CatalogState.Failed;
+
+        var failed = EditorPage.Render(second);
+        failed.WaitForState(() => failed.Find(".catalog-state p").TextContent.Contains("could not be loaded"));
+        Assert.Empty(failed.FindAll("ul.worklist"));
+        Assert.Single(failed.FindAll("details.editor-help"));
     }
 }

@@ -40,7 +40,7 @@ public class EnrichRunMetaTests
     }
 
     [Fact]
-    public async Task TheCountsAreTheCataloguesOwn_TotalAndOwnedEpisodesKeptApart()
+    public async Task TheCountsAreTheCatalogsOwn_TotalAndOwnedEpisodesKeptApart()
     {
         using var h = Library();
 
@@ -55,7 +55,7 @@ public class EnrichRunMetaTests
     }
 
     /// <summary>
-    /// <c>totalEpisodeCount</c> is not "what TMDB lists": it is what the catalogue carries, which includes season 0 -
+    /// <c>totalEpisodeCount</c> is not "what TMDB lists": it is what the catalog carries, which includes season 0 -
     /// the owned Apple rows TMDB did not list, which <c>TvPipeline</c> keeps rather than drops - and the synthetic
     /// numbered extras. The arithmetic is the right choice (owned must never exceed total, and a season-0 row is
     /// genuinely owned) and only the doc comment was ever wrong about it, so this pins the number, not the prose.
@@ -155,7 +155,7 @@ public class EnrichRunMetaTests
 
     /// <summary>
     /// The guard is on films TMDB matched, so it cannot fire on a first run that spent its budget before it resolved
-    /// anything: that catalogue has no genre ids either, and it is the normal development path.
+    /// anything: that catalog has no genre ids either, and it is the normal development path.
     /// </summary>
     [Fact]
     public async Task ARunThatMatchedNoFilmAtAllIsNotStoppedByItsEmptyGenreTable()

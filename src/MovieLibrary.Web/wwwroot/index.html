@@ -59,8 +59,8 @@
     </div>
     <!-- TMDB attribution. The sentence is fixed verbatim by TMDB's API terms and must match
          MovieLibrary.Core.Models.CatalogMeta.TmdbAttribution exactly. CatalogWriter enforces that
-         constant for the catalogue JSON, and TmdbAttributionTests enforces it for THIS copy, so a
-         reworded sentence here fails the build rather than quietly breaking the licence.
+         constant for the catalog JSON, and TmdbAttributionTests enforces it for THIS copy, so a
+         reworded sentence here fails the build rather than quietly breaking the license.
          Do not reword, truncate, split across elements, or insert <br>/<span> into it.
          This is the app's single contentinfo landmark: do not add a top-level <footer> inside #app
          or MainLayout. No heading here, by design. No ARIA here, by design: alt="" prunes the logo
@@ -82,7 +82,7 @@
         // would not fix iOS anyway, because it is the same live-region API failing for the same reason.
         //
         // WHY IT IS GUARDED. The move must not steal focus from a user who has moved it themselves -- someone
-        // who opened the nav drawer while the catalogue was still downloading. There is no way to read
+        // who opened the nav drawer while the catalog was still downloading. There is no way to read
         // document.activeElement from Blazor: ElementReference.FocusAsync() focuses unconditionally. So the
         // whole decision is made here, in one call, and the return value tells the caller whether the move
         // happened so it can leave its "already moved" flag alone if it did not.

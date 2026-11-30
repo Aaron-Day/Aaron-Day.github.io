@@ -13,8 +13,8 @@ namespace MovieLibrary.Core.Tests;
 /// </summary>
 /// <remarks>
 /// <para><b>What a failure here means.</b> Two rows that hash to one identity key are the quietest defect this
-/// tool has: one store entry covers both, <c>CatalogueReconciler</c> collapses them into one published record,
-/// one film leaves the catalogue, and nothing fails anywhere. Synthetic tests cannot find it, because the
+/// tool has: one store entry covers both, <c>CatalogReconciler</c> collapses them into one published record,
+/// one film leaves the catalog, and nothing fails anywhere. Synthetic tests cannot find it, because the
 /// collisions are properties of this library.</para>
 /// <para><b>Where the rows come from.</b> <c>enrich-cache/index.json</c>, which is committed. A real run
 /// records each film's <c>normalizedTitle</c>, <c>runtimeMinutes</c> and <c>normalizedDirectors</c> beside its
@@ -39,7 +39,7 @@ public class IdentityKeyRealLibraryTests
         => IdentityKey.ForFilm(TitleNormalizer.Normalize(f.Title), f.Minutes,
                                TitleNormalizer.NormalizeDirectors(f.Directors));
 
-    /// <summary>The same key with one field neutralised: what the shortcut would hash, not a second format.</summary>
+    /// <summary>The same key with one field neutralized: what the shortcut would hash, not a second format.</summary>
     private static string KeyWithoutDirectors(Film f)
         => IdentityKey.ForFilm(TitleNormalizer.Normalize(f.Title), f.Minutes, "");
 
@@ -170,7 +170,7 @@ public class IdentityKeyRealLibraryTests
     /// two rows: the data that would prove the collision is the data the collision destroyed. Asserted here
     /// from the raw rows instead. <c>FilmOverrideKeyTests</c> named the same single exception and accepted it
     /// (they are one film, so one TMDB id is right for both); what is NOT settled by that is the published
-    /// record, because <c>RecordKey</c> folds in the same minutes - which is <c>CatalogueReconciler</c>'s
+    /// record, because <c>RecordKey</c> folds in the same minutes - which is <c>CatalogReconciler</c>'s
     /// business and not this file's.
     /// </summary>
     [Fact]

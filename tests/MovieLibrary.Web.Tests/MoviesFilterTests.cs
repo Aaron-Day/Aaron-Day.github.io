@@ -3,6 +3,8 @@ using Bunit;
 using Bunit.TestDoubles;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using MovieLibrary.Web.Components;
+using MovieLibrary.Web.Models;
 using MovieLibrary.Web.Pages;
 using MovieLibrary.Web.Services;
 
@@ -61,12 +63,26 @@ public class MoviesFilterTests : BunitContext
     private sealed record Open(IRenderedComponent<MovieLibrary.Web.App> Cut, ManualTimeProvider Clock,
                                BunitNavigationManager Nav, StubCatalog Stub);
 
-    private Open Render(IEnumerable<Film> films, string address = "/movies", string? meta = Meta)
+    /// <param name="marks">
+    /// What this browser already holds, as the document a previous visit would have written. Set BEFORE the
+    /// first render, because the page reads his stars and his lists before it filters anything -- seeding
+    /// after the render would be a different test, about an edit arriving late.
+    /// </param>
+    /// <param name="cold">
+    /// Serve movies.json after a yield, so the page renders once while it is still loading and announces
+    /// the loading line. Every other test here is warm on purpose: a completed task means the page is
+    /// Ready on its first render, which is the path a return visit to a cached catalog really takes.
+    /// </param>
+    private Open Render(IEnumerable<Film> films, string address = "/movies", string? meta = Meta,
+                        string? marks = null, bool cold = false)
     {
-        var (clock, stub) = this.AddAnnouncerAndCatalog(StubCatalog.Json(Json(films)));
+        var (clock, stub) = this.AddAnnouncerAndCatalog(
+            cold ? StubCatalog.JsonAfterYielding(Json(films)) : StubCatalog.Json(Json(films)));
         stub.Serves(StubCatalog.Meta, meta is null
             ? StubCatalog.Throws(new HttpRequestException("meta is down"))
             : StubCatalog.Json(meta));
+
+        if (marks is not null) Services.GetRequiredService<FakePreferenceStorage>().Json = marks;
 
         var cut = this.RenderAppAt(address);
         return new Open(cut, clock, Services.GetRequiredService<BunitNavigationManager>(), stub);
@@ -97,7 +113,9 @@ public class MoviesFilterTests : BunitContext
         var order = root.QuerySelectorAll("h1, .catalog-state, search, p.count, nav.pager, ul.grid")
             .Select(e => e.LocalName + (e.ClassName is { Length: > 0 } c ? "." + c : ""));
 
-        Assert.Equal(new[] { "h1", "div.catalog-state", "search.facets", "p.count", "nav.pager", "ul.grid" }, order);
+        Assert.Equal(
+            new[] { "h1", "div.catalog-state", "search.facets", "p.count", "nav.pager", "ul.grid", "nav.pager" },
+            order);
         Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel" }, Titles(open.Cut));
         Assert.Equal("The library holds 8 films.", open.Cut.Find(".catalog-state p").TextContent.Trim());
     }
@@ -400,7 +418,7 @@ public class MoviesFilterTests : BunitContext
     }
 
     [Fact]
-    public void EveryParameterIsReadOnArrivalAndReachesItsControl()
+    public void EveryParameterizReadOnArrivalAndReachesItsControl()
     {
         // r: Bravo, Charlie, Foxtrot (by title). Drama or Comedy keeps all three; the 1990s or 2000s keeps all
         // three; year order, newest first, is what tells the sort parameter was read.
@@ -425,7 +443,7 @@ public class MoviesFilterTests : BunitContext
     }
 
     [Fact]
-    public void ARepeatedScalarParameterIsStillAFilterAndNotACrash()
+    public void ARepeatedScalarParameterizStillAFilterAndNotACrash()
     {
         var open = Render(Eight, "/movies?conf=unmatched&conf=uncertain&q=a&q=b&page=1&page=2&sort=year&sort=title");
 
@@ -433,7 +451,7 @@ public class MoviesFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// A genre id the catalogue's meta does not name has no control to untick it, and a filter nobody can see or
+    /// A genre id the catalog's meta does not name has no control to untick it, and a filter nobody can see or
     /// remove must not be silently emptying the list.
     /// </remarks>
     [Fact]
@@ -613,11 +631,18 @@ public class MoviesFilterTests : BunitContext
 
     // ================================================================ the page number
 
+    /// <summary>
+    /// The pager ABOVE the tiles, which is the one every press in this file uses. There are two of them
+    /// now; that the one below does the same thing is PosterGridTests' claim, over the component that
+    /// renders both from one fragment.
+    /// </summary>
+    private const string AbovePager = "nav[aria-label='Pagination, above the titles']";
+
     private static string PageLabel(IRenderedComponent<MovieLibrary.Web.App> cut) =>
-        cut.Find("nav.pager span").TextContent.Trim();
+        cut.Find(AbovePager + " span").TextContent.Trim();
 
     private static void Next(IRenderedComponent<MovieLibrary.Web.App> cut) =>
-        cut.FindAll("nav.pager button").Single(b => b.TextContent.Trim() == "Next").Click();
+        cut.FindAll(AbovePager + " button").Single(b => b.TextContent.Trim() == "Next").Click();
 
     [Fact]
     public void PagingIsWrittenToTheAddress()
@@ -706,6 +731,110 @@ public class MoviesFilterTests : BunitContext
         // Silent: the only thing ever said is the opening count, never a page the visitor did not ask for.
         Settle(open);
         Assert.Equal("The library holds 130 films.", Spoken().StatusText);
+    }
+
+    // ================================================================ how many to a page
+
+    private static AngleSharp.Dom.IElement Picker(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("#page-size");
+
+    private static string Relative(Open open) => open.Nav.ToBaseRelativePath(open.Nav.Uri);
+
+    /// <remarks>
+    /// The wall offers the picker because the PAGE owns the size: it reads it from the address and writes
+    /// it back. PosterGridTests owns what the control is; this is that this wall has one at all.
+    /// </remarks>
+    [Fact]
+    public void TheWallOffersThePicker()
+    {
+        var open = Render(Bulk(130));
+
+        Assert.Equal("60", Picker(open.Cut).GetAttribute("value"));
+        Assert.Equal("Titles per page", open.Cut.Find("label[for=page-size]").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// A size he chose on his phone arrives in the link he sends himself, which is the whole reason it is
+    /// in the address rather than in a field.
+    /// </remarks>
+    [Fact]
+    public void ASizeInTheAddressIsReadOnArrival()
+    {
+        var open = Render(Bulk(130), "/movies?size=20");
+
+        Assert.Equal(20, Titles(open.Cut).Length);
+        Assert.Equal("Page 1 of 7", PageLabel(open.Cut));
+        Assert.Equal("20", Picker(open.Cut).GetAttribute("value"));
+    }
+
+    /// <remarks>
+    /// A size nothing offers shows the default, and the picker shows the default with it: a control
+    /// reading 7 over a wall paged at 60 would deny what is on screen. The address keeps the junk until
+    /// the next write, exactly as a junk <c>conf</c> or <c>genre</c> does.
+    /// </remarks>
+    [Fact]
+    public void AnUnofferedSizeInTheAddressShowsTheDefault()
+    {
+        var open = Render(Bulk(130), "/movies?size=7");
+
+        Assert.Equal(60, Titles(open.Cut).Length);
+        Assert.Equal("60", Picker(open.Cut).GetAttribute("value"));
+    }
+
+    /// <remarks>
+    /// <b>The place is kept and the pair is written once.</b> Page 2 at sixty starts at film 61, and so
+    /// does page 4 at twenty -- so the reader is still looking at the title he was looking at. The address
+    /// carries both numbers, which is one navigation: two would leave the new size at the old page on the
+    /// history stack, and the wall would adopt that in between.
+    /// </remarks>
+    [Fact]
+    public void ChoosingASizeWritesBothNumbersAndKeepsThePlace()
+    {
+        var open = Render(Bulk(130));
+        Next(open.Cut);
+        Assert.Equal("Film 061", Titles(open.Cut)[0]);
+
+        Picker(open.Cut).Change("20");
+
+        Assert.Equal("movies?page=4&size=20", Relative(open));
+        Assert.Equal("Film 061", Titles(open.Cut)[0]);
+        Assert.Equal(20, Titles(open.Cut).Length);
+    }
+
+    /// <remarks>
+    /// Narrowing the list is not a change of mind about how much of it to show at once, so a filter change
+    /// keeps the size -- and still returns to page 1, which is the other half of the same write.
+    /// </remarks>
+    [Fact]
+    public void AFilterChangeKeepsTheSizeAndStillReturnsToPageOne()
+    {
+        var open = Render(Bulk(130), "/movies?size=20&page=4");
+
+        open.Cut.Find("#q").Input("Film 1");
+        open.Clock.Advance(TimeSpan.FromMilliseconds(Movies.FilterDebounceMs));
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(20, Titles(open.Cut).Length));
+
+        // The size keeps the place it already had in the address: GetUriWithQueryParameters rewrites a
+        // parameter where it stands and only appends the ones that were not there.
+        Assert.Equal("movies?size=20&q=Film%201", Relative(open));
+    }
+
+    /// <remarks>
+    /// <b>An address differing ONLY in its size is adopted</b>, which is the case the size being part of
+    /// the canonical signature exists for: without it this address compares equal to what the page last
+    /// wrote, reads as the page's own echo, and the wall stays at sixty while the address says twenty.
+    /// </remarks>
+    [Fact]
+    public void AnAddressThatChangesOnlyTheSizeIsAdoptedRatherThanReadAsAnEcho()
+    {
+        var open = Render(Bulk(130));
+        Assert.Equal(60, Titles(open.Cut).Length);
+
+        open.Nav.NavigateTo("/movies?size=20");
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(20, Titles(open.Cut).Length));
+        Assert.Equal("20", Picker(open.Cut).GetAttribute("value"));
     }
 
     // ================================================================ saying how many
@@ -1069,7 +1198,7 @@ public class MoviesFilterTests : BunitContext
         Type(open, "zzz");
 
         open.Cut.WaitForAssertion(() => Assert.Equal(Movies.NoMatch, open.Cut.Find(".no-match p").TextContent.Trim()));
-        Assert.Equal(Movies.NoMatch, Movies.CountSentence(0));
+        Assert.Equal(Movies.NoMatch, Movies.CountSentence(0, FilterState.Default));
     }
 
     /// <remarks>
@@ -1297,5 +1426,280 @@ public class MoviesFilterTests : BunitContext
 
         Tick(cut, "Match confidence", "Not matched", true);
         Assert.Equal(new[] { "Echo", "Golf" }, Titles(cut));
+    }
+
+    // ================================================================ the owner's own two facets
+
+    /// <summary>
+    /// Alpha and Charlie starred, Charlie and Hotel in the list, and three scores. The keys are
+    /// <see cref="Json"/>'s -- k0 for Alpha, k2 for Charlie, k7 for Hotel -- which is the published key the
+    /// tiles and the record pages write marks under.
+    /// </summary>
+    private const string Marks =
+        """
+        {"v":1,"lists":[{"id":"L1","name":"Rewatch"}],
+         "films":{"k0":{"i":11,"fav":true,"rate":9},
+                  "k2":{"i":13,"fav":true,"rate":4,"lists":["L1"]},
+                  "k7":{"i":16,"rate":10,"lists":["L1"]}},
+         "series":{}}
+        """;
+
+    /// <summary>A document with one list in it and nothing marked, for the list's own empty state.</summary>
+    private const string AnEmptyList =
+        """{"v":1,"lists":[{"id":"L1","name":"Rewatch"}],"films":{},"series":{}}""";
+
+    private static AngleSharp.Dom.IElement Star(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("label.facet-fav input");
+
+    /// <remarks>
+    /// A pair rather than one test with two renders: this class registers its services per instance, so a
+    /// second <see cref="Render"/> call in one test would be a second catalog over the first one's
+    /// registrations. The star is in both, which is the half that matters: the control he came for is on
+    /// the wall from the first visit, before he has made a list or starred anything.
+    /// </remarks>
+    [Fact]
+    public void ThePanelOffersTheStarWithNothingSavedAndNoListPicker()
+    {
+        var open = Render(Eight);
+
+        Assert.NotNull(Star(open.Cut));
+        Assert.Empty(open.Cut.FindAll("#list"));
+    }
+
+    [Fact]
+    public void ThePanelOffersTheListPickerOnceHeHasMadeOne()
+    {
+        var open = Render(Eight, marks: Marks);
+
+        Assert.NotNull(Star(open.Cut));
+        Assert.Equal(new[] { "Any list", "Rewatch" },
+                     open.Cut.FindAll("#list option").Select(o => o.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void TickingFavoritesOnlyNarrowsTheWallAndWritesTheAddress()
+    {
+        var open = Render(Eight, marks: Marks);
+
+        Star(open.Cut).Change(true);
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(new[] { "Alpha", "Charlie" }, Titles(open.Cut)));
+        Assert.Equal("movies?fav=only", open.Nav.ToBaseRelativePath(open.Nav.Uri));
+    }
+
+    [Fact]
+    public void ChoosingAListNarrowsTheWallAndWritesTheAddress()
+    {
+        var open = Render(Eight, marks: Marks);
+
+        open.Cut.Find("#list").Change("L1");
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(new[] { "Charlie", "Hotel" }, Titles(open.Cut)));
+        Assert.Equal("movies?list=L1", open.Nav.ToBaseRelativePath(open.Nav.Uri));
+    }
+
+    /// <remarks>
+    /// The address is the state, so a link into a starred wall arrives starred -- and the control SHOWS it,
+    /// because a filter in force with its own control unticked is a wall the reader cannot widen.
+    /// </remarks>
+    [Fact]
+    public void AnAddressAskingForFavoritesArrivesFilteredWithTheBoxTicked()
+    {
+        var open = Render(Eight, "/movies?fav=only", marks: Marks);
+
+        Assert.Equal(new[] { "Alpha", "Charlie" }, Titles(open.Cut));
+        Assert.True(((AngleSharp.Html.Dom.IHtmlInputElement)Star(open.Cut)).IsChecked);
+    }
+
+    [Fact]
+    public void AnAddressAskingForAListArrivesFilteredWithThatListChosen()
+    {
+        var open = Render(Eight, "/movies?list=L1", marks: Marks);
+
+        Assert.Equal(new[] { "Charlie", "Hotel" }, Titles(open.Cut));
+        Assert.Equal("L1", open.Cut.Find("#list").GetAttribute("value"));
+    }
+
+    /// <remarks>
+    /// <b>A list this browser does not hold is dropped rather than left to match nothing.</b> The id in an
+    /// address travels -- he sends himself a link, or deletes the list -- and a filter that empties the
+    /// wall with no control offering to undo it is a wall that looks broken. The picker is not drawn at
+    /// all here, because this browser has no list to put in it.
+    /// </remarks>
+    [Fact]
+    public void AListThisBrowserDoesNotHoldIsNotAppliedBecauseNobodyCouldUnchooseIt()
+    {
+        var open = Render(Eight, "/movies?list=L9");
+
+        Assert.Equal(8, Titles(open.Cut).Length);
+        Assert.Empty(open.Cut.FindAll(".no-match"));
+        Assert.Empty(open.Cut.FindAll("#list"));
+    }
+
+    /// <remarks>And one he DOES hold, under an id he does not: the picker is there and falls back to "Any list".</remarks>
+    [Fact]
+    public void AnUnknownListIdLeavesThePickerOnAnyList()
+    {
+        var open = Render(Eight, "/movies?list=L9", marks: Marks);
+
+        Assert.Equal(8, Titles(open.Cut).Length);
+        Assert.Equal(FacetPanel.AnyListValue, open.Cut.Find("#list").GetAttribute("value"));
+    }
+
+    /// <remarks>
+    /// His own order, over his own scores: Hotel 10, Alpha 9, Charlie 4, and then the five he has not
+    /// scored in title order. Nought is not in this fixture -- CatalogFilterTests owns that case -- and
+    /// what this one is about is that the PAGE reads the store at all, which an order computed from the
+    /// record alone would have passed without.
+    /// </remarks>
+    [Fact]
+    public void SortingByHisOwnScorePutsTheScoredFirstAndTheRestInTitleOrder()
+    {
+        var open = Render(Eight, marks: Marks);
+
+        open.Cut.Find("#sort").Change("rating");
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(
+            new[] { "Hotel", "Alpha", "Charlie", "Bravo", "Delta", "Echo", "Foxtrot", "Golf" },
+            Titles(open.Cut)));
+        Assert.Equal("movies?sort=rating", open.Nav.ToBaseRelativePath(open.Nav.Uri));
+    }
+
+    // ================================================================ which sentence an empty wall says
+
+    /// <summary>
+    /// Arriving at a filter that leaves the wall bare takes the loading line back out of the polite region.
+    /// </summary>
+    /// <remarks>
+    /// <b>MEASURED IN THE BROWSER GATE, which is where this was found:</b> arriving at <c>/?fav=only</c> on
+    /// an unstarred library left <c>#status-announcer</c> saying "Loading films" -- a page that had finished
+    /// loading, beside a sentence saying he has no favorites, with a region still claiming it was loading.
+    /// <para>
+    /// This is the ONE Ready path that puts nothing in the region's place: everywhere else the opening
+    /// sentence or the count supersedes the loading line, and here neither is spoken, because focus has
+    /// landed on the paragraph and a paragraph is read aloud as it takes focus. The Failed arm has always
+    /// cleared it for exactly this reason; the Ready arm now does too.
+    /// </para>
+    /// <para>
+    /// <c>cold: true</c> is what makes this test able to fail: with a completed fetch the page is Ready on
+    /// its first render, never announces the loading line at all, and an assertion about taking it back
+    /// passes over a region that was never armed. The focus helper is made to ANSWER TRUE, because the move
+    /// happening is the precondition -- a reader whose own focus is elsewhere hears the count instead, which
+    /// replaces the line on its own, and that is the test above.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void ArrivingAtAFilterThatLeavesNothingTakesBackTheLoadingLine()
+    {
+        JSInterop.Setup<bool>(FocusHelper, _ => true).SetResult(true);
+
+        var open = Render(Eight, "/movies?fav=only", cold: true);
+
+        open.Cut.WaitForAssertion(() =>
+            Assert.Equal(FilterText.NoFavorites, open.Cut.Find(".no-match p").TextContent.Trim()));
+
+        Settle(open);
+        open.Cut.WaitForAssertion(() => Assert.Equal(string.Empty, Status(open)));
+    }
+
+    /// <remarks>
+    /// <b>Not "No titles match these filters.", because he has not mis-filtered.</b> A library he has
+    /// starred nothing in has nothing to find, and the general sentence would send him to untick the only
+    /// thing he did. Seen and spoken are the same string, from <c>FilterText</c>.
+    /// </remarks>
+    [Fact]
+    public void FavoritesOnlyOverALibraryWithNoStarSaysSoRatherThanBlamingTheFilters()
+    {
+        JSInterop.Setup<bool>(FocusHelper, _ => true).SetResult(false);
+        var open = Render(Eight);
+        Opened(open);
+
+        Star(open.Cut).Change(true);
+        Settle(open);
+
+        open.Cut.WaitForAssertion(() =>
+            Assert.Equal(FilterText.NoFavorites, open.Cut.Find(".no-match p").TextContent.Trim()));
+        Assert.Equal(FilterText.NoFavorites, Status(open));
+        Assert.Empty(open.Cut.FindAll("ul.grid"));
+    }
+
+    [Fact]
+    public void AListWithNothingInItSaysSoRatherThanBlamingTheFilters()
+    {
+        JSInterop.Setup<bool>(FocusHelper, _ => true).SetResult(false);
+        var open = Render(Eight, marks: AnEmptyList);
+        Opened(open);
+
+        open.Cut.Find("#list").Change("L1");
+        Settle(open);
+
+        open.Cut.WaitForAssertion(() =>
+            Assert.Equal(FilterText.EmptyList, open.Cut.Find(".no-match p").TextContent.Trim()));
+        Assert.Equal(FilterText.EmptyList, Status(open));
+    }
+
+    /// <remarks>
+    /// <b>And with a catalog facet also on it IS the general sentence</b>: zero results under a search
+    /// does not mean he has no favorites, it means nothing starred matches the rest of what he asked for.
+    /// The pair of this and the contract above is what says the choice is made on the state rather than on
+    /// whichever control was touched last.
+    /// </remarks>
+    [Fact]
+    public void FavoritesOnlyWithASearchOnIsTheGeneralSentence()
+    {
+        var open = Render(Eight, "/movies?fav=only", marks: Marks);
+
+        Type(open, "zzz");
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(FilterText.NoMatch, open.Cut.Find(".no-match p").TextContent.Trim()));
+    }
+
+    /// <remarks>
+    /// The sentence a filtered wall speaks is the one it shows, and the page's own <c>CountSentence</c> is
+    /// where the two meet: a page that built the spoken zero from its own literal would be two answers to
+    /// one question, which is exactly the drift <c>FilterText</c> exists to stop.
+    /// </remarks>
+    [Fact]
+    public void TheSpokenZeroIsTheSameStringAsTheParagraphForEachOfHisFacets()
+    {
+        Assert.Equal(FilterText.NoFavorites,
+                     Movies.CountSentence(0, FilterState.Default with { FavoritesOnly = true }));
+        Assert.Equal(FilterText.EmptyList,
+                     Movies.CountSentence(0, FilterState.Default with { ListId = "L1" }));
+        Assert.Equal(FilterText.NoMatch, Movies.CountSentence(0, FilterState.Default));
+    }
+
+    /// <remarks>
+    /// "Clear all filters" clears HIS two as well as the catalog's, and leaves the address bare. A button
+    /// named "all" that left the wall starred would be the one control a reader trusts to get him out.
+    /// </remarks>
+    [Fact]
+    public void ClearAllFiltersClearsHisTwoFacetsToo()
+    {
+        var open = Render(Eight, "/movies?fav=only&list=L1&q=zzz", marks: Marks);
+
+        open.Cut.WaitForAssertion(() => Assert.Single(open.Cut.FindAll(".no-match button")));
+        open.Cut.Find(".no-match button").Click();
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(8, Titles(open.Cut).Length));
+        Assert.Equal("movies", open.Nav.ToBaseRelativePath(open.Nav.Uri));
+        Assert.False(((AngleSharp.Html.Dom.IHtmlInputElement)Star(open.Cut)).IsChecked);
+        Assert.Equal(FacetPanel.AnyListValue, open.Cut.Find("#list").GetAttribute("value"));
+    }
+
+    /// <remarks>
+    /// A count is spoken when a facet of his changes what is on the wall, exactly as one is for a search:
+    /// the reader has pressed a checkbox and nothing else on the page says how many are left.
+    /// </remarks>
+    [Fact]
+    public void TickingHisFacetSpeaksTheCountThatIsLeft()
+    {
+        var open = Render(Eight, marks: Marks);
+        Opened(open);
+
+        Star(open.Cut).Change(true);
+        Settle(open);
+
+        open.Cut.WaitForAssertion(() => Assert.Equal("2 titles match.", Status(open)));
     }
 }

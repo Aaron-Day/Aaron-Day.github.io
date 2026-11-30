@@ -6,7 +6,7 @@
 @inject IJSRuntime Js
 @inject PreferenceStore Preferences
 
-@* One film, everything the catalogue holds about it.
+@* One film, everything the catalog holds about it.
 
    THE PAGE TITLE AND THE h1 ARE IN THE FIRST RENDER AND OUTSIDE EVERY STATE BRANCH, for the reason
    Movies.razor records: App.razor's FocusOnNavigate fires once after the first render and never retries, and
@@ -63,7 +63,7 @@
 
     @if (storageRefused)
     {
-        <p>@FavouriteButton.CouldNotSave</p>
+        <p>@FavoriteButton.CouldNotSave</p>
     }
 
     @if (films.State == CatalogState.Failed || retrying)
@@ -127,14 +127,14 @@
                only things on the page that answer him. A plain div and an h2, never <section>, for the
                reason the next comment gives in full.
 
-               THE SAME FavouriteButton THE TILES CARRY, with the same name ("Favourite, Se7en, 1995") even
+               THE SAME FavoriteButton THE TILES CARRY, with the same name ("Favorite, Se7en, 1995") even
                though the page is already about one film. A second component would be a second set of rules
                to keep in step; the same one means the control a reader learned on the wall is the control
                they meet here, which is what SC 3.2.4 Consistent Identification asks. *@
             <div class="page-section">
                 <h2>Your library</h2>
 
-                <FavouriteButton Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I" Title="@f.T" Year="f.Y"
+                <FavoriteButton Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I" Title="@f.T" Year="f.Y"
                                  Refused="OnStorageRefused" />
 
                 <RatingChoice Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I"
@@ -213,7 +213,7 @@
        display: contents, which Chrome and Safari both used to drop from the accessibility tree.
 
        EVERY ROW IS GUARDED, and none of them is padded with a placeholder. "Unknown" in a dd is the page
-       stating that the library knows the answer is unknown, when what is true is that the catalogue has no
+       stating that the library knows the answer is unknown, when what is true is that the catalog has no
        field for it; an absent row says exactly that and says it shorter.
 
        THE MATCH QUALITY IS TEXT HERE AND NOT THE TILE'S BADGE, deliberately. The badge exists because a
@@ -259,7 +259,7 @@
             }
 
             @* "Bought as part of" AND NOT "How it was bought", which this said first. MovieRecord.Own is
-               the Apple library's bundle column, and in the live catalogue every one of its 721 distinct
+               the Apple library's bundle column, and in the live catalog every one of its 721 distinct
                values is the name of a set -- "Paramount Pictures 50-Movie Collection", "The James Bond
                Collection" -- and never a price, a date or a shop. A label that promises how and answers
                with what reads as a field that went wrong. *@
@@ -349,7 +349,7 @@
     private ElementReference stateContainer;
 
     // Loading with a NULL value, which is the one place a null value is legitimate: CatalogService.GetFilmAsync
-    // returns Ready with null for "the catalogue loaded and holds no film with that key", and this page's whole
+    // returns Ready with null for "the catalog loaded and holds no film with that key", and this page's whole
     // not-found branch rests on telling that apart from Failed. An empty value still never means a failure.
     private CatalogResult<MovieRecord?> films = new(CatalogState.Loading, null);
 
@@ -511,8 +511,8 @@
     /// not looked at: this page owns one failure sentence and a second voice for the same fetch would be two.
     /// </summary>
     /// <remarks>
-    /// The fetch is awaited and never cancelled. The task is shared and cached by the service, so cancelling
-    /// it would turn one navigation away into a Failed result for the next page that wanted the catalogue.
+    /// The fetch is awaited and never canceled. The task is shared and cached by the service, so canceling
+    /// it would turn one navigation away into a Failed result for the next page that wanted the catalog.
     /// </remarks>
     private async Task<CatalogResult<MovieRecord?>> FetchAsync()
     {
@@ -586,7 +586,7 @@
                 }
 
                 // THE NAME, ONCE, AND ONLY WHERE THE READER HAS NOT ALREADY HEARD IT. wasLoading is the whole
-                // guard and it is not a micro-optimisation: when the catalogue is already in memory -- which is
+                // guard and it is not a micro-optimization: when the catalog is already in memory -- which is
                 // every arrival from a tile on the films page, the common case -- this page is Ready on its
                 // FIRST render, so FocusOnNavigate lands on a heading that already holds the film's name and a
                 // reader hears it from the focus move. Announcing as well would be the same words twice for one
@@ -621,7 +621,7 @@
         if (storageRefused) return;
 
         storageRefused = true;
-        Announcer.Alert(FavouriteButton.CouldNotSave);
+        Announcer.Alert(FavoriteButton.CouldNotSave);
     }
 
     private async Task TryAgain()

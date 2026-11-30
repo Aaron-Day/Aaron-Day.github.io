@@ -9,7 +9,7 @@
 
    ONE ANCHOR, AND ITS BOUNDARY IS THE DESIGN. .tile-body -- the poster and the text block, and nothing
    else -- is the link. The confidence badge and ActionSlot are SIBLINGS of it, and each for its own
-   reason: a <button> inside an <a> is invalid and unusable, so the favourite control that goes in
+   reason: a <button> inside an <a> is invalid and unusable, so the favorite control that goes in
    ActionSlot could never be a descendant; and the badge's words would be swallowed into the link's
    accessible name, so "Se7en 1995 1h 50m 8.4/10" would become "Se7en 1995 1h 50m 8.4/10 Needs review" on
    every degraded tile. Part A built both slots in this position in advance so that this task moved no
@@ -112,7 +112,7 @@
     [Parameter, EditorRequired] public required TileView Tile { get; set; }
 
     /// <summary>
-    /// Part B's favourite or watched control. Empty in Part A, and kept as a parameter so that the slot it
+    /// Part B's favorite or watched control. Empty in Part A, and kept as a parameter so that the slot it
     /// occupies -- a sibling of <c>.tile-body</c> -- is fixed now rather than negotiated later.
     /// </summary>
     [Parameter] public RenderFragment? ActionSlot { get; set; }
@@ -126,7 +126,7 @@
     /// <c>DegradedRecordTests.EveryBadgeVariantTheTileRendersHasARuleAndEveryRuleHasAVariant</c>: a band
     /// renamed in Core cannot leave a styled class nothing renders, and a renamed rule in
     /// <c>PosterTile.razor.css</c> cannot leave a rendered class nothing styles. Either way round the
-    /// badge would still appear -- the shared <c>.badge</c> rule would draw it -- in the wrong colour and
+    /// badge would still appear -- the shared <c>.badge</c> rule would draw it -- in the wrong color and
     /// with nothing on screen to say so, which is why neither direction is left to a reader to notice.
     /// <c>Confidence.Confident</c> never reaches here, because <c>ConfidenceBand.BadgeFor</c> returns null
     /// for it and the badge is not rendered at all.

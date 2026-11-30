@@ -27,8 +27,8 @@ namespace MovieLibrary.Web.A11y;
 /// repository owns.
 /// </para>
 /// <para>
-/// <b>The token colour is read off the page, not retyped.</b> <see cref="Scripts.DecorationBorderedControls"/>
-/// gives a hidden probe <c>color: var(--line)</c> and compares against its computed colour, so retuning
+/// <b>The token color is read off the page, not retyped.</b> <see cref="Scripts.DecorationBorderedControls"/>
+/// gives a hidden probe <c>color: var(--line)</c> and compares against its computed color, so retuning
 /// the token moves this check with it rather than leaving a stale hex here. The hex figures in these
 /// remarks are quoted from app.css's own header, which is where the contrast ratios are recorded.
 /// </para>
@@ -37,7 +37,7 @@ namespace MovieLibrary.Web.A11y;
 /// open on a token rename.</b> Rename <c>--line</c> to <c>--edge</c> through the stylesheets and point a
 /// control's border at the renamed token: <c>color: var(--line)</c> becomes invalid at computed-value
 /// time, the inherited <c>color</c> declaration is dropped, the probe silently becomes the body text
-/// colour, and the bad-list comes back empty over a page carrying the exact 1.37:1 regression. That was
+/// color, and the bad-list comes back empty over a page carrying the exact 1.37:1 regression. That was
 /// measured, not reasoned about. The source half in <c>StyleContractTests</c> misses the same rename for
 /// a different reason - its predicate matches the literal string <c>var(--line)</c> - and carries a live
 /// positive witness for it.
@@ -47,11 +47,11 @@ namespace MovieLibrary.Web.A11y;
 public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
 {
     /// <summary>
-    /// The two widths that render different controls, each over the loaded and the failed catalogue.
+    /// The two widths that render different controls, each over the loaded and the failed catalog.
     /// </summary>
     /// <remarks>
     /// Below 48rem the nav collapses to <c>.nav-toggle</c> and the links are <c>display: none</c>; at or
-    /// above it the toggle is <c>display: none</c> and the links lay out. The failed catalogue is what
+    /// above it the toggle is <c>display: none</c> and the links lay out. The failed catalog is what
     /// renders <c>.try-again</c>. Across the four cases every control in Part A that carries a border is a
     /// subject at least once, and the three selected by class - which the source scan cannot see - are
     /// covered here and only here.
@@ -71,7 +71,7 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
         await using var session = await gate.OpenAsync(width, 812);
 
         if (failed)
-            await session.FailTheCatalogueAsync();
+            await session.FailTheCatalogAsync();
 
         await session.GotoAsync("/");
 
@@ -92,7 +92,7 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
 
         var bordered = await session.Page.EvaluateAsync<string[]>(Scripts.BorderedControls);
 
-        output.WriteLine($"=== bordered controls at {width}x812, catalogue "
+        output.WriteLine($"=== bordered controls at {width}x812, catalog "
                          + $"{(failed ? "failed" : "loaded")}: {bordered.Length} ===");
         foreach (var control in bordered.OrderBy(c => c, StringComparer.Ordinal))
             output.WriteLine("  " + control);
@@ -110,10 +110,11 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
         if (width < 768)
             Assert.Contains(bordered, c => c.Contains(".nav-toggle", StringComparison.Ordinal));
 
-        Assert.True(bordered.Length >= (failed ? 2 : 3),
-            $"Only {bordered.Length} visible control(s) paint a border at {width}x812 with the catalogue "
-            + $"{(failed ? "failed" : "loaded")}. The loaded page has the two pager buttons and Dismiss, "
-            + "and the failed page has Try again and Dismiss. Fewer means either the enumeration broke or "
+        Assert.True(bordered.Length >= (failed ? 2 : 6),
+            $"Only {bordered.Length} visible control(s) paint a border at {width}x812 with the catalog "
+            + $"{(failed ? "failed" : "loaded")}. The loaded page has four pager buttons across its two "
+            + "pagers, the size picker and Dismiss, and the failed page has Try again and Dismiss -- no "
+            + "wall there, so neither pager nor picker. Fewer means either the enumeration broke or "
             + "a control lost its border - and for .try-again and .nav-toggle, which both set "
             + "background: transparent, the border IS the control, so losing it is an SC 1.4.11 failure in "
             + "its own right rather than a broken test. Found: " + string.Join("; ", bordered));
@@ -125,10 +126,10 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
 
         // THE PROBE RESOLVED THE TOKEN, before a word is said about what it found - and this is the
         // assertion that stops the whole gate failing open. MEASURED: rename --line to --edge through the
-        // stylesheets, a behaviour-preserving refactor, and point .try-again's border at the renamed token.
+        // stylesheets, a behavior-preserving refactor, and point .try-again's border at the renamed token.
         // `color: var(--line)` is then invalid at computed-value time; color is inherited, so the
-        // declaration is dropped and the probe comes back as the colour it inherits from body - the body
-        // TEXT colour, which no border here uses. The bad-list below misses every border, returns empty,
+        // declaration is dropped and the probe comes back as the color it inherits from body - the body
+        // TEXT color, which no border here uses. The bad-list below misses every border, returns empty,
         // and the exact 1.37:1 regression this file exists to catch reads as a clean page. The source half
         // fails open the same way and on the same rename, which is why StyleContractTests now carries a
         // live positive witness beside its scan.
@@ -136,16 +137,16 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
         // It cannot mask the regression it guards: a border dropped to var(--line) leaves the token
         // defined, so the probe still resolves and the assertion below is the one that fires.
         Assert.True(boundary.Decoration != boundary.Inherited,
-            $"The probe given `color: var(--line)` resolved to {boundary.Decoration}, which is the colour "
+            $"The probe given `color: var(--line)` resolved to {boundary.Decoration}, which is the color "
             + "it inherits from <body> - so var(--line) did not resolve at all and this check has measured "
             + "nothing. An unresolved custom property in an inherited property is DROPPED, not defaulted, "
-            + "so the probe silently becomes the body text colour, which no border in this project uses, "
+            + "so the probe silently becomes the body text color, which no border in this project uses, "
             + "and every comparison below misses. The likeliest cause is that the token has been renamed: "
             + "find its new name and change it here and in StyleContractTests' witness together. Until "
             + "then the SC 1.4.11 Non-text Contrast (Level AA) gate is not running.");
 
         Assert.True(boundary.Bad.Length == 0,
-            $"At {width}x812 with the catalogue {(failed ? "failed" : "loaded")}, "
+            $"At {width}x812 with the catalog {(failed ? "failed" : "loaded")}, "
             + $"{boundary.Bad.Length} rendered control(s) draw a border in var(--line): "
             + string.Join("; ", boundary.Bad)
             + ". app.css measures that token at 1.37:1 against --bg and records it as FAILING SC 1.4.11 "
@@ -157,7 +158,7 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
 
     /// <summary>
     /// What <see cref="Scripts.DecorationBorderedControls"/> returns: the decoration token's resolved
-    /// colour, the colour an unresolved token would silently fall back to, and the controls drawn in it.
+    /// color, the color an unresolved token would silently fall back to, and the controls drawn in it.
     /// </summary>
     /// <remarks>
     /// A class with settable properties rather than a record, for the reason

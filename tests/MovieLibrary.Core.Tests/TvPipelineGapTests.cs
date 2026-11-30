@@ -342,7 +342,7 @@ public class TvPipelineGapTests
     }
 
     [Fact]
-    public async Task ACancelledRunThrowsBeforeTouchingTmdb()
+    public async Task ACanceledRunThrowsBeforeTouchingTmdb()
     {
         var h = Harness(Tmdb(Show(456, "Alias", (1, ["A"]))));
         using var cts = new CancellationTokenSource();

@@ -7,7 +7,7 @@ namespace MovieLibrary.Web.Editor.Store;
 /// <summary>One published record, with everything the worklist needs to show it and Task 5 needs to edit it.</summary>
 /// <param name="IdentityKey">
 /// The key of the store entry this record belongs to: the entry's own stored key when it has one, the recomputed
-/// one only when it has none. See <see cref="EditorCatalogue"/>.
+/// one only when it has none. See <see cref="EditorCatalog"/>.
 /// </param>
 /// <param name="Badge">The band's words from <c>ConfidenceBand.BadgeFor</c>; null for a confident record.</param>
 /// <param name="Entry">The record's existing store entry, or null when nobody has corrected it yet.</param>
@@ -50,7 +50,7 @@ public enum StoreReading
 
 /// <summary>Everything one load of the editor produced. Immutable: the page asks for a new one rather than editing this.</summary>
 public sealed record EditorState(
-    CatalogueState Catalogue,
+    CatalogState Catalog,
     IReadOnlyList<WorklistRow> Rows,
     StoreDraft Draft,
     StoreReading Store,
@@ -61,13 +61,25 @@ public sealed record EditorState(
     int Unmatched,
     int Uncertain,
     int Confident,
-    IReadOnlyList<FilmEntry> Unplaceable)
+    IReadOnlyList<FilmEntry> Unplaceable,
+
+    /// <summary>
+    /// The remembered folder's name while a renewal is worth offering: a handle is kept in this browser but
+    /// its permission has lapsed, which is what every fresh load finds after the browser was closed. Null
+    /// when the folder is granted, when none was ever chosen, and after a renewal the browser refused.
+    /// </summary>
+    /// <remarks>
+    /// Optional and last, because it is the only member that says something about the NEXT press rather than
+    /// about this load. <see cref="FolderName"/> and this are never both set: a granted folder needs no
+    /// renewing, and the page's own control reads one or the other to decide what it is called.
+    /// </remarks>
+    string? RenewableFolder = null)
 {
     /// <summary>
-    /// Whether a correction may be made at all. A failed catalogue has no records to correct, a refused store is a
-    /// file this tool could not read and must not write over, and a synthetic catalogue's ids do not exist.
+    /// Whether a correction may be made at all. A failed catalog has no records to correct, a refused store is a
+    /// file this tool could not read and must not write over, and a synthetic catalog's ids do not exist.
     /// </summary>
-    public bool Editable => Catalogue == CatalogueState.Ready && Store != StoreReading.Refused && !Synthetic;
+    public bool Editable => Catalog == CatalogState.Ready && Store != StoreReading.Refused && !Synthetic;
 
     /// <summary>Records that need a decision: every one the pipeline did not match with confidence.</summary>
     public int NeedAttention => Unmatched + Uncertain;

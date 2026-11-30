@@ -38,7 +38,7 @@ public sealed record SheetEcho(string Title = "", string Runtime = "", string Di
 /// <para><b>Why a derived key is not enough.</b> A matched record publishes <c>{id}-{minutes}</c>, which holds
 /// no part of its sheet row, so a key computed from what the store says NOW moves the instant a correction
 /// asserts an id -- and two rows that legitimately share an id at different runtimes (two cuts of one film,
-/// which <c>CatalogueReconciler.RejectConflictingIds</c> keeps apart on purpose) can be made to compute each
+/// which <c>CatalogReconciler.RejectConflictingIds</c> keeps apart on purpose) can be made to compute each
 /// other's key by correcting a runtime. The binding then takes the stranger.</para>
 /// <para><b>Null means "not recorded yet", not "no key".</b> A version 1 file predates this member and a
 /// hand-written entry may omit it, so the binding keeps its derived-key pass as well. The stored key matches

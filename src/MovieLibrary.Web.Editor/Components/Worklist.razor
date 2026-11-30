@@ -97,14 +97,14 @@
             @if (open)
             {
                 @* A GROUP, not a landmark and not a dialog, and the role is load-bearing rather than decoration:
-                   a bare div is role generic, ARIA PROHIBITS aria-labelledby on generic, and the name is
+                   a bare div is role generic, ARIA PROHIBITS aria-labeledby on generic, and the name is
                    therefore computed and then dropped -- so the record's title would never be spoken on arrival,
                    which is the one thing A24 moves focus here to provide. "group" is the only naming-capable
                    container role that is not a landmark; a landmark would put one per open row into the landmark
                    list, which the stylesheet refuses on the same ground. tabindex of minus one makes it a focus
                    TARGET and not a stop, which is what keeps a collapsed row at one stop; the name is the row's
                    title, so the reader speaks the record's name as focus arrives and nothing needs announcing. *@
-                <div id="@FieldsId(k)" class="worklist-panel" role="group" tabindex="-1" aria-labelledby="@TitleId(k)" @ref="panel">
+                <div id="@FieldsId(k)" class="worklist-panel" role="group" tabindex="-1" aria-labeledby="@TitleId(k)" @ref="panel">
                     @RowContent?.Invoke(row)
                     <button type="button" class="worklist-close" @onclick="() => CloseAsync(k)">Close this record</button>
                 </div>
@@ -121,7 +121,7 @@
     /// The third badge word, which is the editor's own and not one of Core's band words: a record whose store
     /// entry asserts an id has been decided, and nothing in Core has a word for "decided, waiting for the next
     /// build" -- BadgeFor returns null for the confident band. See WorklistRow.Corrected for why the band
-    /// itself cannot change until the catalogue is rebuilt.
+    /// itself cannot change until the catalog is rebuilt.
     /// </summary>
     internal const string CorrectedBadge = "Corrected";
 
@@ -278,7 +278,7 @@
     private int Attention(Func<WorklistRow, bool> which) => Rows.Count(r => !r.Corrected && which(r));
 
     private string CountsSentence =>
-        $"{Attention(r => r.Band != Confidence.Confident):N0} records need attention — "
+        $"{Attention(r => r.Band != Confidence.Confident):N0} records need attention: "
         + $"{Attention(r => r.Band == Confidence.Unmatched):N0} {ConfidenceBand.BadgeFor(Confidence.Unmatched)}, "
         + $"{Attention(r => r.Band == Confidence.Uncertain):N0} {ConfidenceBand.BadgeFor(Confidence.Uncertain)}";
 

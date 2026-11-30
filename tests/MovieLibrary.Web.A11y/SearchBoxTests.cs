@@ -143,7 +143,10 @@ public class SearchBoxTests(BrowserGate gate, ITestOutputHelper output)
         await session.GotoAsync("/movies");
         await session.GridAsync();
 
-        await session.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Next" }).FocusAsync();
+        // The pager ABOVE the tiles: there are two of them, and a locator resolving to both would be a
+        // strict-mode violation. This one is the pager a reader meets first.
+        await session.Page.Locator(PageSession.AbovePager)
+            .GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Next" }).FocusAsync();
         Assert.Contains("Next", await session.FocusedDescriptionAsync());
 
         await session.Page.EvaluateAsync("() => Blazor.navigateTo(\"/movies?q=zzzz\")");

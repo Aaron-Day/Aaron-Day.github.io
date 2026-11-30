@@ -68,7 +68,7 @@ public enum ImportMode
 }
 
 /// <summary>
-/// The owner's own state over the catalogue -- starred titles, his scores, his lists -- held in memory and
+/// The owner's own state over the catalog -- starred titles, his scores, his lists -- held in memory and
 /// written through to the browser behind it.
 /// </summary>
 /// <remarks>
@@ -123,7 +123,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// </summary>
     /// <remarks>
     /// A document this build cannot read is REPLACED rather than repaired, and that is a deliberate loss:
-    /// the alternative is guessing at a shape some other build wrote, and a wrong guess puts a favourite on
+    /// the alternative is guessing at a shape some other build wrote, and a wrong guess puts a favorite on
     /// the wrong film. A version NEWER than this build's is the case that will really happen -- the owner
     /// opens an older tab -- and it is the one case where keeping the file untouched matters most, so it is
     /// read as far as it parses and never written back by this build.
@@ -162,19 +162,42 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     public TitlePreference For(TitleKind kind, string key) =>
         Map(kind).TryGetValue(key, out var found) ? found : new TitlePreference();
 
-    public bool IsFavourite(TitleKind kind, string key) => For(kind, key).Favourite;
+    public bool IsFavorite(TitleKind kind, string key) => For(kind, key).Favorite;
 
     public int? RatingOf(TitleKind kind, string key) => For(kind, key).Rating;
 
     public bool IsInList(TitleKind kind, string key, string listId) =>
         For(kind, key).ListIds.Contains(listId, StringComparer.Ordinal);
 
+    /// <summary>How many titles are in one list, films and series together.</summary>
+    /// <remarks>
+    /// <b>For the deleting confirmation, and that is why it counts both halves.</b> SC 3.3.4 Error
+    /// Prevention asks that an action which destroys data be reversible, checked, or CONFIRMED -- and a
+    /// confirmation that says "delete this list?" without saying what is in it is not information the owner
+    /// can act on: the whole question is whether this is the list with forty films in it or the empty one he
+    /// made by mistake. Deleting a list takes every title out of it (<see cref="DeleteListAsync"/>), so the
+    /// count is the size of what he is about to lose.
+    /// <para>
+    /// A WALK of both maps rather than a counter kept on the list. Membership is stored on the title, which
+    /// is what makes "which lists is this in" cheap on a record page; the reverse question is asked once,
+    /// on one page, about a document of a few thousand entries at most, so it is counted when it is asked.
+    /// A cached count would be a second answer that could disagree with the first.
+    /// </para>
+    /// </remarks>
+    public int CountIn(string listId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(listId);
+
+        return document.Films.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal))
+             + document.Series.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal));
+    }
+
     private Dictionary<string, TitlePreference> Map(TitleKind kind) =>
         kind == TitleKind.Film ? document.Films : document.Series;
 
     /// <summary>Stars or unstars a title.</summary>
-    public Task SetFavouriteAsync(TitleKind kind, string key, int tmdbId, bool favourite) =>
-        EditAsync(kind, key, tmdbId, entry => entry with { Favourite = favourite });
+    public Task SetFavoriteAsync(TitleKind kind, string key, int tmdbId, bool favorite) =>
+        EditAsync(kind, key, tmdbId, entry => entry with { Favorite = favorite });
 
     /// <summary>Sets the owner's own score, or clears it with null. See <see cref="TitlePreference.Rating"/>.</summary>
     public Task SetRatingAsync(TitleKind kind, string key, int tmdbId, int? rating)
@@ -216,7 +239,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// <remarks>
     /// The TMDB id is recorded on every edit rather than only on the first, because the id a record carries
     /// can be corrected by the record store after an entry was saved -- and the fallback is worth nothing if
-    /// it holds the id the catalogue USED to think was right. 0 is written as 0: an unmatched record has no
+    /// it holds the id the catalog USED to think was right. 0 is written as 0: an unmatched record has no
     /// id, and pretending otherwise would hand the recovery walk a value it could match the wrong film on.
     /// </remarks>
     private async Task EditAsync(
@@ -237,7 +260,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         }
         catch (PreferenceStorageException)
         {
-            // PUT THE DOCUMENT BACK. The caller reverts what is on screen -- FavouriteButton un-presses
+            // PUT THE DOCUMENT BACK. The caller reverts what is on screen -- FavoriteButton un-presses
             // itself -- and a document that kept the change would make that revert a lie the moment
             // anything read the store again: a tile re-rendered by paging, the same title's record page,
             // or the next SUCCESSFUL write, which would persist the change the browser refused. The entry
@@ -268,7 +291,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
         var list = new TitleList(NewId(), trimmed);
         document.Lists.Add(list);
-        await SaveAsync();
+        await SaveOrUndoAsync(() => document.Lists.Remove(list));
 
         return (ListEdit.Done, list);
     }
@@ -286,8 +309,9 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         if (Named(trimmed) is { } clash && !string.Equals(clash.Id, listId, StringComparison.Ordinal))
             return ListEdit.DuplicateName;
 
-        document.Lists[index] = document.Lists[index] with { Name = trimmed };
-        await SaveAsync();
+        var before = document.Lists[index];
+        document.Lists[index] = before with { Name = trimmed };
+        await SaveOrUndoAsync(() => document.Lists[index] = before);
 
         return ListEdit.Done;
     }
@@ -306,7 +330,12 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         var index = document.Lists.FindIndex(l => string.Equals(l.Id, listId, StringComparison.Ordinal));
         if (index < 0) return ListEdit.NoSuchList;
 
+        var removed = document.Lists[index];
         document.Lists.RemoveAt(index);
+
+        // What this edit touched, so a refused write can be put back exactly: the map, the key, and the
+        // entry AS IT WAS. An entry that was dropped for being empty is restored by the same record.
+        var touched = new List<(Dictionary<string, TitlePreference> Map, string Key, TitlePreference Before)>();
 
         foreach (var map in new[] { document.Films, document.Series })
         {
@@ -319,23 +348,31 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
                     Lists = [.. entry.ListIds.Where(id => !string.Equals(id, listId, StringComparison.Ordinal))],
                 };
 
+                touched.Add((map, key, entry));
+
                 if (kept.IsEmpty) map.Remove(key);
                 else map[key] = kept;
             }
         }
 
-        await SaveAsync();
+        await SaveOrUndoAsync(() =>
+        {
+            document.Lists.Insert(index, removed);
+
+            foreach (var (map, key, before) in touched) map[key] = before;
+        });
+
         return ListEdit.Done;
     }
 
     /// <summary>
     /// Re-files entries whose published key has MOVED, using the TMDB id saved beside it. Returns how many.
     /// </summary>
-    /// <param name="known">Whether the catalogue still carries this key.</param>
-    /// <param name="keyOf">The key the catalogue files this TMDB id under now, or null if it carries none or several.</param>
+    /// <param name="known">Whether the catalog still carries this key.</param>
+    /// <param name="keyOf">The key the catalog files this TMDB id under now, or null if it carries none or several.</param>
     /// <remarks>
     /// <para>
-    /// <b>This is the method <c>RecordKey</c>'s remarks ask for, and without it a favourite rots.</b> A
+    /// <b>This is the method <c>RecordKey</c>'s remarks ask for, and without it a favorite rots.</b> A
     /// matched key is <c>{tmdbId}-{runtimeMinutes}</c>, so Apple re-encoding a file and the sheet's runtime
     /// moving one minute re-keys the record -- the match holds, the title is the same film on screen, and
     /// the entry saved under the old key belongs to nothing. Nothing on screen would say so: the star would
@@ -373,7 +410,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
                 if (string.Equals(fresh, key, StringComparison.Ordinal)) continue;
 
                 // The destination can already hold an entry -- two keys of one id, one of which the
-                // catalogue now agrees with -- so the two are merged on the import's own rules rather than
+                // catalog now agrees with -- so the two are merged on the import's own rules rather than
                 // one overwriting the other.
                 map[fresh] = map.TryGetValue(fresh, out var there) ? Union(there, entry) : entry;
                 map.Remove(key);
@@ -394,7 +431,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         return here with
         {
             TmdbId = here.TmdbId > 0 ? here.TmdbId : other.TmdbId,
-            Favourite = here.Favourite || other.Favourite,
+            Favorite = here.Favorite || other.Favorite,
             Rating = here.Rating ?? other.Rating,
             Lists = ids.Length == 0 ? null : ids,
         };
@@ -409,7 +446,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// <remarks>
     /// <para>
     /// <b>A file from a NEWER build is refused and nothing is touched.</b> This build cannot know what a
-    /// later shape means, and the failure mode of guessing is a favourite landing on the wrong title -- so
+    /// later shape means, and the failure mode of guessing is a favorite landing on the wrong title -- so
     /// the sentence on screen has to be "this file was written by a newer version of the site", which is
     /// something the owner can act on, and not a merge that half worked.
     /// </para>
@@ -422,17 +459,23 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// </remarks>
     public async Task<ImportReport> ImportAsync(string json, ImportMode mode)
     {
-        if (Parse(json) is not { } incoming) return new ImportReport(ImportOutcome.NotOurFile);
+        if (Inspect(json) is { Outcome: not ImportOutcome.Done } refused) return refused;
 
-        if (incoming.Version > PreferenceDocument.CurrentVersion)
-            return new ImportReport(ImportOutcome.NewerVersion);
-
+        var incoming = Parse(json)!;
         var dropped = Sanitise(incoming);
+
+        // THE WHOLE DOCUMENT, SERIALIZED, BEFORE ANYTHING IS TOUCHED. Every other edit can be undone by
+        // putting one entry back, but an import rewrites the document wholesale -- Replace swaps it and
+        // Merge mutates both maps and the list set in place -- so the only honest undo is the bytes the
+        // browser already holds. A refused write would otherwise leave this build holding the FILE while
+        // the browser held his library, and the next successful write would persist that swap: the one
+        // edit on the site where a refusal could lose everything.
+        var before = JsonSerializer.Serialize(document, Format);
 
         if (mode == ImportMode.Replace)
         {
             document = incoming;
-            await SaveAsync();
+            await SaveOrUndoAsync(() => document = Parse(before) ?? new PreferenceDocument());
 
             return new ImportReport(
                 ImportOutcome.Done, incoming.Films.Count, incoming.Series.Count, incoming.Lists.Count, dropped);
@@ -442,9 +485,41 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         var films = MergeTitles(document.Films, incoming.Films, lists);
         var series = MergeTitles(document.Series, incoming.Series, lists);
 
-        await SaveAsync();
+        await SaveOrUndoAsync(() => document = Parse(before) ?? new PreferenceDocument());
 
         return new ImportReport(ImportOutcome.Done, films, series, lists.Added, dropped);
+    }
+
+    /// <summary>
+    /// What a file WOULD bring, without touching anything: the same refusals, and the counts as the file
+    /// holds them.
+    /// </summary>
+    /// <remarks>
+    /// <b>The lists page shows this before it offers to import at all.</b> Merging and replacing are both
+    /// decisions the owner cannot take back, and he cannot take either one sensibly without knowing what
+    /// is in the file he picked -- the empty export from the device he never uses looks exactly like the
+    /// full one until something counts it. So Check this file runs this, the page says what it found, and
+    /// only then are the two buttons there to press (SC 3.3.4 Error Prevention, the same reason deleting a
+    /// list asks first).
+    /// <para>
+    /// The counts are the FILE's own and not what a merge would add, which is why the sentence the page
+    /// writes from them says "holds" rather than "will add": what a merge adds depends on what is already
+    /// here, and reporting a predicted delta that then differed would be worse than reporting nothing.
+    /// <see cref="ImportReport.DroppedRatings"/> is counted here as well, so a file with scores this build
+    /// would refuse can be named as such before he commits to it.
+    /// </para>
+    /// </remarks>
+    public ImportReport Inspect(string json)
+    {
+        if (Parse(json) is not { } incoming) return new ImportReport(ImportOutcome.NotOurFile);
+
+        if (incoming.Version > PreferenceDocument.CurrentVersion)
+            return new ImportReport(ImportOutcome.NewerVersion);
+
+        var dropped = Sanitise(incoming);
+
+        return new ImportReport(
+            ImportOutcome.Done, incoming.Films.Count, incoming.Series.Count, incoming.Lists.Count, dropped);
     }
 
     /// <summary>
@@ -554,7 +629,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
             {
                 // The id the FILE carries, where it has one: see EditAsync on why a corrected id must win.
                 TmdbId = incoming.TmdbId > 0 ? incoming.TmdbId : here.TmdbId,
-                Favourite = here.Favourite || incoming.Favourite,
+                Favorite = here.Favorite || incoming.Favorite,
                 Rating = incoming.Rating ?? here.Rating,
                 Lists = ids.Length == 0 ? null : ids,
             };
@@ -576,6 +651,36 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     }
 
     private Task SaveAsync() => storage.WriteAsync(JsonSerializer.Serialize(document, Format));
+
+    /// <summary>
+    /// Saves, and on a refusal puts the document back the way the browser has it before rethrowing.
+    /// </summary>
+    /// <remarks>
+    /// <b>Every edit goes through this, and the reason is the lie a kept change becomes.</b> The caller
+    /// reverts what is on screen -- the page un-ticks the box, the row goes back -- and a document that
+    /// kept the change would make that revert false the moment anything read the store again: another
+    /// page, a re-render, or the next SUCCESSFUL write, which would persist the very change the browser
+    /// refused. <c>EditAsync</c> argues the same thing for a title's entry and did it by hand first; the
+    /// three list edits had no rollback at all until a page test noticed a list still on screen after a
+    /// refused save.
+    /// <para>
+    /// The undo is passed in rather than computed here because only the caller knows what it changed, and
+    /// "put it back" is not the same as "remove it": a rename has to restore a name, a delete has to
+    /// restore a list AND every membership of it, at the index it came from.
+    /// </para>
+    /// </remarks>
+    private async Task SaveOrUndoAsync(Action undo)
+    {
+        try
+        {
+            await SaveAsync();
+        }
+        catch (PreferenceStorageException)
+        {
+            undo();
+            throw;
+        }
+    }
 
     private static PreferenceDocument? Parse(string? json)
     {

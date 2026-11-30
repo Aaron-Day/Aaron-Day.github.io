@@ -64,7 +64,7 @@ internal sealed class SiteServer : IAsyncDisposable
 
         if (file is null)
         {
-            // The deployed site's own deep-link behaviour, status included. See the remarks.
+            // The deployed site's own deep-link behavior, status included. See the remarks.
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             context.Response.ContentType = "text/html; charset=utf-8";
             await context.Response.SendFileAsync(Path.Combine(root, "index.html"));

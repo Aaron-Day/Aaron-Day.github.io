@@ -33,7 +33,7 @@ public class FixtureGeneratorRealismTests
         var rows = new List<SheetRow>();
         var owned = new List<OwnedRow>();
 
-        foreach (var series in FixtureGeneratorCatalogueTests.Library(count).Select(r => r.Title))
+        foreach (var series in FixtureGeneratorCatalogTests.Library(count).Select(r => r.Title))
         {
             var seasons = rng.Next(1, 5);
             var firstOwned = later.Next(6) == 0 && seasons >= 2 ? 2 : 1;
@@ -109,7 +109,7 @@ public class FixtureGeneratorRealismTests
     private static IReadOnlyList<ShowRecord> Shows() => FixtureGenerator.Build([], SeriesRows()).Item2;
 
     private static IReadOnlyList<MovieRecord> Films()
-        => FixtureGenerator.Build(FixtureGeneratorCatalogueTests.Library(), []).Item1;
+        => FixtureGenerator.Build(FixtureGeneratorCatalogTests.Library(), []).Item1;
 
     // ---- A. unowned episodes -----------------------------------------------------------------
 
@@ -182,7 +182,7 @@ public class FixtureGeneratorRealismTests
     /// <summary>600 series of three seasons, each season ten contiguous owned episodes, so Total - Owned is the padding alone.</summary>
     private static List<ShowRecord> TenEpisodeSeasons()
     {
-        var rows = FixtureGeneratorCatalogueTests.Library(600).SelectMany(r =>
+        var rows = FixtureGeneratorCatalogTests.Library(600).SelectMany(r =>
             Enumerable.Range(1, 3).SelectMany(season => Enumerable.Range(1, 10).Select(e =>
                 new SheetRow($"Season {season}, Episode {e}: Owned", "44:00:00", "", "", "Drama", r.Title)))).ToList();
 
@@ -404,7 +404,7 @@ public class FixtureGeneratorRealismTests
 
     // Half the titles start in lower case, where ordinal order (capitals first) differs from every other order.
     private static IReadOnlyList<MovieRecord> MixedCaseFilms()
-        => FixtureGenerator.Build(FixtureGeneratorCatalogueTests.Library()
+        => FixtureGenerator.Build(FixtureGeneratorCatalogTests.Library()
                .Select((r, i) => i % 2 == 0 ? r with { Title = char.ToLowerInvariant(r.Title[0]) + r.Title[1..] } : r)
                .ToList(), []).Item1;
 
@@ -439,7 +439,7 @@ public class FixtureGeneratorRealismTests
     {
         for (var count = 1; count <= 90; count++)
         {
-            var groups = Collections(FixtureGenerator.Build(FixtureGeneratorCatalogueTests.Library(count), []).Item1);
+            var groups = Collections(FixtureGenerator.Build(FixtureGeneratorCatalogTests.Library(count), []).Item1);
 
             Assert.All(groups, g => Assert.InRange(g.Count(), 2, 5));
         }

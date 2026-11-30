@@ -61,11 +61,11 @@ public sealed record IntegerRule(string NotAWholeNumber, int Least, int Most, st
 /// the input, and the sentence are a single state, and splitting them across the component is how two of them
 /// end up disagreeing. With CSS off the three states are still distinguishable, because the sentence says which
 /// one it is in words -- never a placeholder (not a value, no contrast guarantee, gone on the first keystroke)
-/// and never <c>opacity</c> or a muted class (opacity turns axe's colour-contrast INCOMPLETE).</para>
+/// and never <c>opacity</c> or a muted class (opacity turns axe's color-contrast INCOMPLETE).</para>
 /// <para><b>The unset sentence names the resolved value and is handed in</b> (M5). "The pipeline decides" says
 /// nothing about what it decided, and directors, Apple genre and purchase information appear nowhere else on
 /// this screen, so without the value he would be editing three fields blind. The caller composes it from
-/// <see cref="MovieRecord"/>, which keeps this type free of the catalogue.</para>
+/// <see cref="MovieRecord"/>, which keeps this type free of the catalog.</para>
 /// <para><b>Errors are computed, never stored.</b> <see cref="Problem"/> is a function of the state, so it can
 /// never be stale; whether it is SHOWN is the form's decision, and m7 makes that "once the field has been left,
 /// or once Save has been pressed" rather than per keystroke.</para>
@@ -113,18 +113,35 @@ public sealed class FieldDraft
     /// <summary>A27's checkbox label. "Override" first, so a reader hears what the box does before which field.</summary>
     public string OverrideLabel => $"Override {Name}";
 
-    public static FieldDraft Text(string name, string unset, string? saved = null, string? label = null)
+    /// <summary>
+    /// What the site shows for this field with no correction in it, as text, ready to be typed over. Empty
+    /// where the site shows nothing, and empty for a shortlist, which has no resolved value to show.
+    /// </summary>
+    /// <remarks>
+    /// The same value the <see cref="Unset"/> sentence quotes, which is what
+    /// <c>FieldDraftTests</c> holds it to: one of the two drifting from the other would put a sentence
+    /// naming one value beside a box filled with another.
+    /// </remarks>
+    public string Resolved { get; private init; } = "";
+
+    public static FieldDraft Text(
+        string name, string unset, string? saved = null, string? label = null, string resolved = "")
     {
-        var field = new FieldDraft(name, label, FieldShape.Text, unset, string.Empty, null);
+        var field = new FieldDraft(name, label, FieldShape.Text, unset, string.Empty, null) { Resolved = resolved };
         if (saved is not null) { field.Overridden = true; field.Typed = saved; }
         return field;
     }
 
     public static FieldDraft Integer(
-        string name, string unset, IntegerRule rule, int? saved = null, string unit = "", string? label = null)
+        string name, string unset, IntegerRule rule, int? saved = null, string unit = "", string? label = null,
+        int? resolved = null)
     {
-        var field = new FieldDraft(name, label, FieldShape.Integer, unset, unit, rule);
-        if (saved is { } number) { field.Overridden = true; field.Typed = Spell(number); }
+        var field = new FieldDraft(name, label, FieldShape.Integer, unset, unit, rule)
+        {
+            Resolved = resolved is { } number ? Spell(number) : "",
+        };
+
+        if (saved is { } value) { field.Overridden = true; field.Typed = Spell(value); }
         return field;
     }
 
@@ -133,6 +150,32 @@ public sealed class FieldDraft
         var field = new FieldDraft(name, label, FieldShape.Candidates, unset, string.Empty, null);
         if (saved is { Length: > 0 }) { field.Overridden = true; field.Typed = Join(saved); }
         return field;
+    }
+
+    /// <summary>
+    /// Ticks or clears the override box, and on the way IN fills an empty box with
+    /// <see cref="Resolved"/>.
+    /// </summary>
+    /// <remarks>
+    /// <b>Because the value he means to change is nearly always the one already there.</b> An empty box asked
+    /// him to retype a directors list to correct one name in it, and the value was only ever in a sentence
+    /// beside the box -- never a placeholder, which is not a value and vanishes on the first keystroke.
+    /// <para>
+    /// ONLY WHILE THE BOX IS EMPTY, so re-ticking a box he has typed into hands back what he typed rather than
+    /// the pipeline's value, and clearing it is still a value: "Overridden to empty." is what A27 is for, and
+    /// unticking leaves the text alone exactly as it did before.
+    /// </para>
+    /// <para>
+    /// A prefilled value that is never edited writes an override equal to what the site already shows, and the
+    /// save judges such a record to correct NOTHING and removes its entry, reporting that the file already
+    /// says this. That is the honest answer -- an entry that changes nothing is a line in a committed file
+    /// that says nothing -- and it is why the fill is the resolved value rather than a guess at one.
+    /// </para>
+    /// </remarks>
+    public void Tick(bool on)
+    {
+        Overridden = on;
+        if (on && Typed.Length == 0) Typed = Resolved;
     }
 
     // ============================================================ what the field contributes
@@ -187,7 +230,7 @@ public sealed class FieldDraft
 
     /// <summary>
     /// What is wrong with this field, or null. A42's shape throughout: what is wrong and what to do, never
-    /// "Invalid", and never carried by colour or an icon.
+    /// "Invalid", and never carried by color or an icon.
     /// </summary>
     public string? Problem
     {
@@ -240,15 +283,18 @@ public sealed class FieldDraft
     /// as an error is the wrong shape (A42).</para>
     /// <para><b>"publish this record with no TMDB match" is deliberately the clause the outcome sentence uses
     /// too</b> (RecordEditor.Written, n5), so what he reads before the press and what he reads after the save
-    /// are the same words and one is recognisable as the other's confirmation. It names "Override TMDB id"
+    /// are the same words and one is recognizable as the other's confirmation. It names "Override TMDB id"
     /// verbatim rather than positionally, and carries neither band literal (M13).</para>
     /// <para><b>Found by use, not by review.</b> The owner ticked this box meaning the one above it, on his
     /// first real correction, in about ninety seconds. Everything that followed was a valid save.</para>
     /// </remarks>
     internal const string DecidesNoMatch =
         "Ticking this box keeps a shortlist and decides nothing: the next build will publish this record with "
-        + "no TMDB match, and will not search for one. To decide the match instead, leave this box clear and "
-        + "enter the id under \"Override TMDB id\".";
+        + "no TMDB match, and will not search for one. It is for a record you have looked up and found more "
+        + "than one believable id for and do not want to decide between now: the build writes the shortlist "
+        + "into its review notes to come back to, and spends no TMDB request searching for what you have "
+        + "already seen. To decide the match instead, leave this box clear and enter the id under "
+        + "\"Override TMDB id\".";
 
     // NumberStyles.Integer allows surrounding space and a leading sign and nothing else, which is what is
     // wanted: " 550 " is 550 because ids get pasted out of a browser's address bar, while "1.5", "12a" and "-"
@@ -333,7 +379,7 @@ public sealed class ExtraRow(int id)
 /// runtime means no record can ever equal that -- hence <see cref="OverridesNothing"/> compares the built record
 /// with the runtime the SAVE supplied taken back out and the one he CHOSE left in. What the save supplies is
 /// the ROW's own minutes (<see cref="uncorrectedMinutes"/>), which after a build is no longer the same thing as
-/// what the catalogue publishes. It is <see cref="FieldDraft.AsNumber"/> that tells a typed runtime from an
+/// what the catalog publishes. It is <see cref="FieldDraft.AsNumber"/> that tells a typed runtime from an
 /// empty box: null exactly when the box is empty. Nulling the
 /// runtime unconditionally would read a runtime-only correction as no correction at all -- and the entry that
 /// already held one would be deleted, with the page calling it a success.</para>
@@ -348,66 +394,68 @@ public sealed class RecordDraft
         TmdbId = FieldDraft.Integer(
             "TMDB id",
             movie.I == 0
-                ? "Not overridden — the site has no TMDB match for this record."
-                : $"Not overridden — the site uses TMDB id {Spell(movie.I)}.",
-            IntegerRule.TmdbId, saved?.TmdbId);
+                ? "Not overridden. The site has no TMDB match for this record."
+                : $"Not overridden. The site uses TMDB id {Spell(movie.I)}.",
+            IntegerRule.TmdbId, saved?.TmdbId, resolved: movie.I == 0 ? null : movie.I);
 
         Candidates = FieldDraft.Candidates(
             "candidate ids",
-            "Not overridden — no candidate ids are kept for this record.",
+            "Not overridden. No candidate ids are kept for this record.",
             saved?.Candidates, label: "Candidate TMDB ids");
 
         DisplayTitle = FieldDraft.Text(
-            "display title", $"Not overridden — the site shows \"{movie.T}\".", titles?.Display);
+            "display title", $"Not overridden. The site shows \"{movie.T}\".", titles?.Display,
+            resolved: movie.T);
 
         SortTitle = FieldDraft.Text(
-            "sort title", $"Not overridden — the site sorts this under \"{movie.Srt ?? movie.T}\".", titles?.Sort);
+            "sort title", $"Not overridden. The site sorts this under \"{movie.Srt ?? movie.T}\".", titles?.Sort,
+            resolved: movie.Srt ?? movie.T);
 
         Year = FieldDraft.Integer(
             "release year",
             movie.Y is { } year
-                ? $"Not overridden — the site shows {Spell(year)}."
-                : "Not overridden — the site shows no year.",
-            IntegerRule.Year, saved?.Year);
+                ? $"Not overridden. The site shows {Spell(year)}."
+                : "Not overridden. The site shows no year.",
+            IntegerRule.Year, saved?.Year, resolved: movie.Y);
 
         // M3's exact sentence, because the unchecked state does NOT mean "the pipeline decides" here: the
         // record's own published runtime is written either way, and a sentence saying otherwise would be a lie
         // about the file. See the remarks above for why it has to be written.
         //
         // AND THE PRE-FILL TICKS THE BOX ONLY FOR A RUNTIME HE CHOSE, judged against the ROW's own minutes and
-        // never against what the catalogue publishes now (n3). Every record the editor writes carries a
+        // never against what the catalog publishes now (n3). Every record the editor writes carries a
         // runtime, so a saved runtime equal to the row's own is the one the save supplied and says nothing:
-        // ticking the box for it would show an override he never made. But one build later the catalogue
+        // ticking the box for it would show an override he never made. But one build later the catalog
         // PUBLISHES his correction -- MoviePipeline writes over?.Runtime ?? sheetRuntime into Rt and Apply
         // never touches it -- so judging against movie.Rt read his own correction back as the save's own
         // value, left the box clear, and let a bare Save delete the entry. See uncorrectedMinutes.
         Runtime = FieldDraft.Integer(
             "runtime",
-            $"Not overridden — saved as {Spell(movie.Rt)} minutes so this record can still be found after the "
+            $"Not overridden. Saved as {Spell(movie.Rt)} minutes so this record can still be found after the "
             + "next build.",
             IntegerRule.Runtime, saved?.Runtime == uncorrected ? null : saved?.Runtime,
-            unit: " minutes", label: "Runtime in minutes");
+            unit: " minutes", label: "Runtime in minutes", resolved: uncorrected);
 
         Directors = FieldDraft.Text(
             "directors",
             movie.Dir.Length == 0
-                ? "Not overridden — the site shows no directors."
-                : $"Not overridden — the site shows \"{string.Join(" & ", movie.Dir)}\".",
-            saved?.Directors);
+                ? "Not overridden. The site shows no directors."
+                : $"Not overridden. The site shows \"{string.Join(" & ", movie.Dir)}\".",
+            saved?.Directors, resolved: string.Join(" & ", movie.Dir));
 
         AppleGenre = FieldDraft.Text(
             "Apple genre",
             string.IsNullOrWhiteSpace(movie.Ag)
-                ? "Not overridden — the site shows no Apple genre."
-                : $"Not overridden — the site shows \"{movie.Ag}\".",
-            saved?.AppleGenre);
+                ? "Not overridden. The site shows no Apple genre."
+                : $"Not overridden. The site shows \"{movie.Ag}\".",
+            saved?.AppleGenre, resolved: string.IsNullOrWhiteSpace(movie.Ag) ? "" : movie.Ag);
 
         PurchaseInfo = FieldDraft.Text(
             "purchase information",
             string.IsNullOrWhiteSpace(movie.Own)
-                ? "Not overridden — the site shows no purchase information."
-                : $"Not overridden — the site shows \"{movie.Own}\".",
-            saved?.PurchaseInfo);
+                ? "Not overridden. The site shows no purchase information."
+                : $"Not overridden. The site shows \"{movie.Own}\".",
+            saved?.PurchaseInfo, resolved: string.IsNullOrWhiteSpace(movie.Own) ? "" : movie.Own);
 
         Offered = saved?.Candidates is { Length: > 0 } offered ? [.. offered] : [];
 
@@ -420,7 +468,37 @@ public sealed class RecordDraft
         Fields = [TmdbId, Candidates, DisplayTitle, SortTitle, Year, Runtime, Directors, AppleGenre, PurchaseInfo];
 
         uncorrectedMinutes = uncorrected;
+        loaded = Snapshot();
     }
+
+    /// <summary>What this draft held when it was built, which is what <see cref="Touched"/> compares against.</summary>
+    private readonly string loaded;
+
+    /// <summary>
+    /// Whether anything in this draft differs from what it was built with: a box ticked or cleared, a
+    /// character typed, a candidate chosen, an extras row added, removed or filled in.
+    /// </summary>
+    /// <remarks>
+    /// <b>Compared rather than flagged, and that is the whole reason it is trustworthy.</b> A flag set from the
+    /// form's own handlers is only ever as complete as the list of handlers someone remembered to touch, and
+    /// <see cref="Choose"/> alone writes four properties across two fields. What this answers is used to
+    /// decide whether the page may REBUILD the drafts behind an open row, so a path it failed to notice would
+    /// throw away typing that was never on a screen anywhere else.
+    /// <para>
+    /// <see cref="FieldDraft.Left"/> is deliberately not in it: being left is where an error is allowed to
+    /// appear, not a change to what would be written.
+    /// </para>
+    /// </remarks>
+    public bool Touched => !string.Equals(Snapshot(), loaded, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Every value a save would read, in one string. The separators are control characters so no name or
+    /// typed value can spell one and make two different drafts look alike.
+    /// </summary>
+    private string Snapshot() => string.Join(
+        '\u001f',
+        Fields.Select(f => (f.Overridden ? "1" : "0") + f.Typed)
+            .Concat(Extras.Select(r => r.Name + '\u001e' + r.Value)));
 
     /// <summary>
     /// The runtime this record has with NO correction in it: the row's own minutes, taken from the entry's
@@ -634,7 +712,7 @@ public sealed class RecordDraft
     /// minutes, so a value equal to those says the same nothing however it got into the box -- and
     /// <see cref="For"/> refuses to tick the box for it when it comes back out of the file. The two halves
     /// judge one value and must judge it alike, and that value is <see cref="uncorrectedMinutes"/> and not
-    /// what the catalogue publishes today: a build publishes a runtime correction into <c>Rt</c>, after which
+    /// what the catalog publishes today: a build publishes a runtime correction into <c>Rt</c>, after which
     /// measuring against <c>Rt</c> deletes the very entry that holds it.
     /// </remarks>
     public bool OverridesNothing =>

@@ -75,8 +75,9 @@ public sealed record StoredSeason(DateTimeOffset FetchedUtc, TmdbSeason? Season)
 /// A series payload has no by-id endpoint, so refreshing it repeats the search and details calls.</para>
 /// <para><b>Failures.</b> None of these are caught here. Transport faults, a bad status and a body that is not JSON
 /// arrive as <see cref="HttpRequestException"/>. A series or season body that parses but whose typed members have
-/// the wrong shape throws <see cref="System.Text.Json.JsonException"/> out of <c>Deserialize</c>, unwrapped, because
-/// that happens after the request layer has returned. This pipeline reads no credits, so the credits-shape
+/// the wrong shape, a search response with no <c>results</c> array, and a first search hit with no integer <c>id</c>,
+/// all arrive as <see cref="Tmdb.TmdbShapeException"/>: the request succeeded and the body parsed, so it is neither a
+/// request failure nor retryable. This pipeline reads no credits, so the credits-shape
 /// <see cref="InvalidDataException"/> that films can raise does not arise here. The cache
 /// index lives in memory until the caller saves it, so a caller that wants the work kept across a failure must
 /// call <see cref="CacheStore.SaveAsync"/> in a <c>finally</c>.</para>

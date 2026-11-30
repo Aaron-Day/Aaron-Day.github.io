@@ -124,7 +124,7 @@ internal sealed class StubCatalog : HttpMessageHandler
     /// <remarks>
     /// <b>The difference from <see cref="Json"/> is observable and is the whole reason this exists.</b> A
     /// completed task means <c>ComponentBase</c> never renders between a page's first lifecycle call and its
-    /// result, so a page whose behaviour depends on having rendered while it was still loading -- the detail
+    /// result, so a page whose behavior depends on having rendered while it was still loading -- the detail
     /// page announces the film's name only then, because otherwise the focus move already read it -- takes
     /// the warm path and the cold branch is never reached.
     /// <para>

@@ -61,7 +61,7 @@ public class MarkupContractTests
     /// not react to each other's navigation, and the markup is re-parsed into a standalone document so
     /// nothing here outlives the context it came from.
     /// <para>
-    /// There is a sixth scope: the films page with a FAILED catalogue fetch. Since Task 5 the app's markup
+    /// There is a sixth scope: the films page with a FAILED catalog fetch. Since Task 5 the app's markup
     /// depends on a fetch outcome, and the Try again button exists in no other render -- so without this
     /// scope every rule below would be checking a control that only ever appears in the one state nothing
     /// looks at. The loading state adds no element these rules can fail on, so it has no scope of its own.
@@ -69,7 +69,7 @@ public class MarkupContractTests
     /// <para>
     /// AND A SEVENTH, WHICH IS THE WHOLE OF THE DETAIL PAGE'S COVERAGE HERE. The discovered address for
     /// <c>/movies/{Key}</c> is <c>AddressOf</c>'s <c>/movies/1</c>, and "1" is not a key in
-    /// <c>AnnouncerTestExtensions</c>'s catalogue -- so that scope renders the NOT-FOUND state, which has no
+    /// <c>AnnouncerTestExtensions</c>'s catalog -- so that scope renders the NOT-FOUND state, which has no
     /// image, no description list and no heading below the first in it. Left at that, every rule below would
     /// have read as covering the detail page while covering the one state that has almost no markup. This
     /// scope renders the page at a real key, on the one fixture film that carries a backdrop, a poster, an
@@ -81,7 +81,7 @@ public class MarkupContractTests
         AppUnderTest.Addresses()
             .Select(address => Rendered(address, CatalogOutcome.Ready, "the app at " + address))
             .Append(Rendered("/movies", CatalogOutcome.Failed,
-                             "the app at /movies with a failed catalogue fetch"))
+                             "the app at /movies with a failed catalog fetch"))
             .Append(Rendered(AnnouncerTestExtensions.FilmAddress, CatalogOutcome.Ready,
                              "the app at " + AnnouncerTestExtensions.FilmAddress + ", on a film that "
                              + "carries every field a detail page can render"))
@@ -123,17 +123,22 @@ public class MarkupContractTests
         // walk that stopped matching -- and behind the exact-array comparison its message was unreachable,
         // because any shortfall failed the equality a line earlier. The equality still follows, and still
         // pins identity and order rather than merely the number.
-        Assert.True(addresses.Count >= 7,
-            "The contracts discovered " + addresses.Count + " addresses. Seven exist: \"/\" and "
-            + "\"/movies\" (both Movies.razor), \"/movies/1\" (FilmDetail.razor), \"/not-found\", "
-            + "\"/tv\" (Tv.razor), \"/tv/1\" (ShowDetail.razor), and an unmatched URL, which reaches "
-            + "NotFound by the router's NotFoundPage path rather than by its route. AddressOf fills both "
-            + "route parameters with \"1\", so the two detail pages are scanned in their not-found state "
-            + "here -- their loaded states are covered by their own test files. Fewer than seven means the "
-            + "reflection walk in AppUnderTest stopped finding routes, not that the site shrank.");
+        Assert.True(addresses.Count >= 8,
+            "The contracts discovered " + addresses.Count + " addresses. Eight exist: \"/\" and "
+            + "\"/movies\" (both Movies.razor), \"/movies/1\" (FilmDetail.razor), \"/lists\" "
+            + "(Lists.razor), \"/not-found\", \"/tv\" (Tv.razor), \"/tv/1\" (ShowDetail.razor), and "
+            + "an unmatched URL, which reaches NotFound by the router's NotFoundPage path rather than by "
+            + "its route. AddressOf fills both route parameters with \"1\", so the two detail pages are "
+            + "scanned in their not-found state here -- their loaded states are covered by their own test "
+            + "files. Fewer than eight means the reflection walk in AppUnderTest stopped finding routes, "
+            + "not that the site shrank.");
 
         Assert.Equal(
-            new[] { "/", "/movies", "/movies/1", "/not-found", "/tv", "/tv/1", AppUnderTest.UnmatchedUrl },
+            new[]
+            {
+                "/", "/lists", "/movies", "/movies/1", "/not-found", "/tv", "/tv/1",
+                AppUnderTest.UnmatchedUrl,
+            },
             addresses);
     }
 
@@ -283,7 +288,7 @@ public class MarkupContractTests
     /// TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup is where that number is measured and where a
     /// shortfall is explained, and it is the test to read before trusting this one -- until Task 6 landed
     /// the logo was the only subject here, and this remark claimed the posters as future work while the
-    /// stub catalogue carried no poster path for them to come from.
+    /// stub catalog carried no poster path for them to come from.
     /// alt="" is correct on all three and is what the rule accepts -- it prunes a
     /// decorative image from the accessibility tree, which is right because the sentence beside the logo
     /// already names TMDB and the tile's own title is visible text beside the poster. A MISSING alt is the
@@ -381,8 +386,8 @@ public class MarkupContractTests
     /// button's only content is an aria-hidden glyph, and the Menu toggle's is a visually-hidden span, so
     /// both are outside 2.5.3 rather than passing it.
     /// TASK 8 DID NOT CHANGE THAT, and the reason is worth keeping. Its filter controls are the first that are
-    /// labelled and visibly captioned at once, but they are named by a native label -- a label[for] or a
-    /// wrapping label -- and carry no aria-label or aria-labelledby, so ElementsWhoseLabelReplacesVisibleText
+    /// labeled and visibly captioned at once, but they are named by a native label -- a label[for] or a
+    /// wrapping label -- and carry no aria-label or aria-labeledby, so ElementsWhoseLabelReplacesVisibleText
     /// does not collect them. They would not be subjects if it did: the rule asks what text the CONTROL shows,
     /// an input has none, and the caption sits in the label beside it. The skip therefore stands, and the day
     /// a control is given an author label over visible text of its own is the day it ends.
@@ -506,14 +511,14 @@ public class MarkupContractTests
     /// WHETHER THE CONTRACTS ABOVE ACTUALLY SEE THE FILMS PAGE, measured rather than assumed. Every rule in
     /// this class renders the app through <c>AnnouncerTestExtensions.AddAnnouncer</c>, so whether the films
     /// page reaches READY inside these scopes depends entirely on what that helper registers. If it ever
-    /// stops producing a catalogue, every route scope renders the FAILED state instead, no tile and no pager
+    /// stops producing a catalog, every route scope renders the FAILED state instead, no tile and no pager
     /// appears anywhere, <c>EveryImgHasAnAltAttributeEvenIfEmpty</c> falls back to its one subject -- the
     /// TMDB logo in index.html -- and it stays green while reading as though it covered sixty posters. That
     /// is T1 vacuity one level up from the one T1 was written for, and no assertion in this file would say
     /// so.
     /// <para>
     /// MEASURED, before and after this task. The Ready scopes did reach Ready: Task 5's CatalogOutcome
-    /// machinery works. But the stub catalogue carried no poster path on any film, so the films page
+    /// machinery works. But the stub catalog carried no poster path on any film, so the films page
     /// emitted no image at all and the img contracts' subject count really was 1 for the whole app. One
     /// poster on one of the fixture films took it to 3, and the films without one keep the placeholder
     /// branch in the same scopes. The accessible-name and nested-widget contracts went from 25 subjects to
@@ -584,45 +589,71 @@ public class MarkupContractTests
             + "not reaching its Ready state in these scopes, or a stub fixture has lost its poster path -- "
             + "in either case the poster contracts are checking nothing while reading as covered.");
 
-        // MEASURED on 2026-11-24, per scope, rather than reasoned from the pages: 26 on each of the two
-        // films scopes, 22 on the series page, 19 on the film page, 15 on the series wall, 6 on each of
-        // the three scopes with a Try again or an in-prose link, 5 on each of the two scopes whose record
-        // is missing, and 2 on the host page. A FLOOR and not an equality, because every later task adds
+        // MEASURED on 2026-11-29, per scope, rather than reasoned from the pages: 27 on each of the two
+        // films scopes, 23 on the series page, 20 on the film page, 16 on the series wall, 11 on the lists
+        // page, 7 on each of the three scopes with a Try again or an in-prose link, 6 on each of the two
+        // scopes whose record is missing, and 2 on the host page. A FLOOR and not an equality, because every later task adds
         // controls; the number matters in the other direction, where a shortfall means a scope stopped
         // reaching the state it used to render and the contracts above went quiet about it.
         //
         // THE OWNER'S OWN MARKS MOVED THIS NUMBER TWICE, WHICH IS WHY THE BREAKDOWN IS WRITTEN OUT.
-        // First the tiles: each one carries a favourite button of its own, so the grid scopes grew by
+        // First the tiles: each one carries a favorite button of its own, so the grid scopes grew by
         // exactly one per tile -- 23 to 26 on the two films scopes, whose fixture holds three films, and
         // 11 to 15 on the series wall, whose fixture holds four series -- and the total went from 100 to
-        // 110. Then the record pages: a Your library section with one favourite button and a twelve-option
+        // 110. Then the record pages: a Your library section with one favorite button and a twelve-option
         // rating group is thirteen more controls on each, so the film page went 5 to 18 and the series
         // page 8 to 21, and the total 110 to 136. Then the LISTS section on those same two pages, which
         // in these scopes holds no group at all: the fixture document has no lists in it, so what renders
         // is the sentence saying where lists are made, and its link is the one control it adds -- 19 and
         // 22, and the total 138. A scope with lists in it would count one checkbox per list instead, so
         // this floor is measured on the page a FIRST visit sees. The two scopes still on 5 are the ones
-        // whose record is not in the stub catalogue: they render the missing-record state and no marks.
+        // whose record is not in the stub catalog: they render the missing-record state and no marks.
+        //
+        // THEN THE LISTS PAGE, which moved the number twice over in one task. Its own scope was 8 -- six
+        // in the shell and the two controls that make a list, since the fixture document holds no lists to
+        // put rows under -- and the NAV LINK that leads to it is a control on EVERY scope, so each page
+        // scope rose by one as well. 138 to 156, measured, not reasoned: a third nav link is exactly the
+        // kind of change that is easy to leave out of a sum written by hand.
+        //
+        // AND THEN THE FILE, which is three more on that one scope and nothing anywhere else: the button
+        // that saves a copy, the file input, and the button that checks what was chosen. 8 to 11, and the
+        // total 156 to 159. The two import answers are NOT in it, and that is the two-step import rather
+        // than an omission -- they exist only after a file has been read, which no scope here does.
+        //
+        // AND THEN THE FACETS THAT ARE ABOUT HIM, which is one control on each of the three WALL scopes
+        // and nothing anywhere else: "Favorites only", on the films wall and now on the series wall too.
+        // 159 to 162. The LIST picker is not in it, and that is these scopes rather than the panel: the
+        // fixture document holds no list, and a select whose only option is "Any list" is a control whose
+        // every use is a no-op, so the panel does not draw one. A scope with a list in it would count one
+        // more per wall, which is the same reason the record pages' floor is measured on a first visit.
+        //
+        // AND THEN THE PAGING CONTROLS, which is THREE more on each of the same three wall scopes and
+        // nothing anywhere else: the "Titles per page" picker, and the Previous and Next of the second
+        // pager -- the one under the tiles, which the owner asked for because the pager above is no use to
+        // a reader who has just read to the end of sixty of them. 162 to 171, measured: three scopes times
+        // three controls, which is the arithmetic the number agrees with rather than the reason for it.
         //
         // A control on a tile is the first subject these contracts have had sixty copies of in the real
         // library, which is why the name rule above matters more than the count: sixty controls that
         // passed by sharing one name would be this floor met and the page unusable. The rating group is
         // the mirror image -- twelve radios that SHARE one name on purpose, each named by its own label --
         // and the accessible-name contract is what keeps those labels from going missing.
-        Assert.True(controls >= 138,
+        Assert.True(controls >= 171,
             "The accessible-name and nested-widget contracts have " + controls + " subjects across "
-            + EveryScope().Count + " scopes, against the 138 measured on 2026-11-24. Fewer means a scope "
+            + EveryScope().Count + " scopes, against the 171 measured on 2026-11-30. Fewer means a scope "
             + "stopped rendering what it used to -- most likely a page that is no longer reaching its "
-            + "Ready state in these scopes, a wall that has stopped putting a favourite control on each "
-            + "of its tiles, or a record page that has lost its Your library section.");
+            + "Ready state in these scopes, a wall that has stopped putting a favorite control on each "
+            + "of its tiles or a Favorites only box on its panel, or a record page that has lost its "
+            + "Your library section.");
 
         // And the filter controls are NAMED in the subject set, not just counted: a floor survives one
         // control being swapped for another, and the panel is the first thing a refactor of the films page
         // would reshuffle.
         //
-        // THE FILMS SCOPES ONLY, found by the films page's own state container. The series wall has a grid
-        // and a pager and no facet panel at all -- filtering series is a later task -- so running these
-        // three over every grid scope would fail on a page that is behaving correctly.
+        // THE CATALOG'S FACETS ARE THE FILMS SCOPES ONLY, found by the films page's own state container.
+        // The series wall draws the panel too now, but only the half of it that is about HIM: there is no
+        // director to search in shows.json, no confidence on a series tile and no sort on that wall, so
+        // running these three over every grid scope would fail on a page that is behaving correctly.
         var filtered = ready.Where(s => s.Root.QuerySelector(".catalog-state") is not null).ToList();
         Assert.Equal(2, filtered.Count);
 
@@ -633,6 +664,20 @@ public class MarkupContractTests
             Assert.Contains(interactive, e => e.Id == "q");
             Assert.Contains(interactive, e => e.Id == "sort");
             Assert.Equal(3, interactive.Count(e => e.GetAttribute("name") == "conf"));
+        }
+
+        // AND HIS OWN FACET IS NAMED ON EVERY WALL, which is the claim SC 3.2.4 Consistent Identification
+        // makes about two pages at once: the same control, with the same accessible name, wherever a wall
+        // of titles is. A floor over the total would have been met by one wall carrying two of them.
+        var walls = ready.Where(s => s.Root.QuerySelector("ul.grid") is not null).ToList();
+        Assert.Equal(3, walls.Count);
+
+        foreach (var scope in walls)
+        {
+            var star = scope.Root.QuerySelector("label.facet-fav input");
+
+            Assert.NotNull(star);
+            Assert.Equal("Favorites only", MarkupRules.AccessibleName(star));
         }
     }
 }

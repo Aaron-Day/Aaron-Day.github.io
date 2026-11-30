@@ -70,7 +70,7 @@ public sealed record EnrichOptions(
     /// first two of those walked it positionally: <c>Switch</c> scanned every argument by name wherever it
     /// sat. So <c>--out --fixtures</c> passed the guard, the word being consumed as the value of
     /// <c>--out</c>, and then <c>Switch</c> found <c>--fixtures</c> anyway and turned a run the owner wrote
-    /// as live into a synthesised catalogue without a word. <c>--out --force-refresh</c> was loud only
+    /// as live into a synthesized catalog without a word. <c>--out --force-refresh</c> was loud only
     /// because the budget refusal happens to fire on it. Reading one walk is what makes the guard's promise
     /// - that a known flag's value is not an argument - true of every reader rather than of two of them.</para>
     /// </remarks>
@@ -132,7 +132,7 @@ public sealed record EnrichOptions(
 
         if (unknown.Count > 0)
             throw new ArgumentException(
-                $"Unrecognised argument(s): {string.Join(", ", unknown.Select(a => $"'{a}'"))}. This tool takes " +
+                $"Unrecognized argument(s): {string.Join(", ", unknown.Select(a => $"'{a}'"))}. This tool takes " +
                 $"{string.Join(", ", AllFlags)} and nothing " +
                 "else. These used to be ignored, which made a near-miss on a flag's spelling - '--fixture' for " +
                 "'--fixtures', '--printkeys' for '--print-keys' - an ordinary live run against the TMDB budget. " +
@@ -244,7 +244,7 @@ public sealed record EnrichOptions(
     /// </summary>
     /// <remarks>
     /// A nonsense value is never guessed at. Read as true, <c>--fixtures=0</c> writes synthetic data where the real
-    /// catalogue goes; read as false, it spends the budget on a live run. Neither reading is safe enough to pick
+    /// catalog goes; read as false, it spends the budget on a live run. Neither reading is safe enough to pick
     /// silently, and the cost of being loud is a run that exits before it fetches anything. An absent or blank value is
     /// not a value and never reaches here: it means false.
     /// </remarks>

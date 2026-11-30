@@ -2,12 +2,14 @@
 @implements IDisposable
 @inject CatalogService Catalog
 @inject Announcer Announcer
+@inject QueryState Address
 @inject IJSRuntime Js
 @inject PreferenceStore Preferences
 
-@* The series list. The same wall as the films page, over shows.json rather than movies.json, and with no
-   facet panel: 122 series is three pages, and a filter over them would be a second copy of Movies.razor's
-   query state for a list a reader can take in by scrolling.
+@* The series list. The same wall as the films page, over shows.json rather than movies.json, and with the
+   owner's own two facets on it -- his stars and his lists -- and none of the catalog's. 122 series is
+   three pages a reader can take in by scrolling, so there is nothing here to search and nothing to sort;
+   what there is is a reason to come to this page with ONE list in mind, and that is what the panel offers.
 
    The PageTitle and the h1 are in the first render and outside every state branch: FocusOnNavigate fires
    once after the first render and never retries, and shows.json arrives long after that. *@
@@ -36,11 +38,11 @@
     <p>@Sentence</p>
 
     @* The same sentence in the same place as the films page's, for the same reason and from the same
-       constant: a browser refusing to keep a favourite is a fact about this device, not about one series.
-       See Movies.razor and FavouriteButton.CouldNotSave. *@
+       constant: a browser refusing to keep a favorite is a fact about this device, not about one series.
+       See Movies.razor and FavoriteButton.CouldNotSave. *@
     @if (storageRefused)
     {
-        <p>@FavouriteButton.CouldNotSave</p>
+        <p>@FavoriteButton.CouldNotSave</p>
     }
 
     @if (ShowTryAgain)
@@ -64,17 +66,51 @@
    A METHOD GROUP AND NOT A LAMBDA for KeyOf, for the reason Movies.razor records: a lambda would put a >
    inside an attribute value, and SourceContractTests reads this tag with a regex that stops at the first
    one. It also says in one place what identifies a series, which is the slug the build wrote. *@
-@if (HasSeries)
+@* THE OWNER'S OWN FACETS, and the same component the films wall draws them with: CatalogFacets="false"
+   is what leaves the search box, the confidence radios and the sort behind. Not offered over an empty
+   library -- there is nothing to filter, and the sentence above has already said so.
+
+   A PLAIN STACK AND NO TWO-COLUMN WRAPPER. The films page puts its panel beside the grid because it holds
+   a search box, three radios and two disclosures; two controls read better above the wall they filter, and
+   a column of two beside 60 tiles would be mostly empty space. *@
+@* The wrapper is this page's only layout element and exists for one declaration: see Tv.razor.css,
+   which cannot reach the panel's own root element from here. *@
+@if (ShowFilters)
 {
-    <PosterGrid TItem="ShowSummary" Items="shows.Value" KeyOf="PublishedSlug"
-                Page="page" PageChanged="OnPageChanged" Context="show">
+    <div class="tv-filters">
+        <FacetPanel @ref="panel" State="Effective" CatalogFacets="false" Lists="Preferences.Lists"
+                    StateChanged="OnFacetChanged" />
+    </div>
+}
+
+@* Zero results is TEXT and never an empty grid, exactly as on the films wall: the grid's whole head --
+   count, pager and tiles -- is gated on having series, so filtering to nothing removes the pager from the
+   DOM and a pager button that held focus takes it with it. This paragraph is where focus goes when that
+   happens, and tabindex="-1" is a feature dependency: the focus call does not add it and fails silently on
+   an element that cannot take focus.
+
+   WHICH SENTENCE IT IS depends on the filter, and FilterText decides: a reader who ticks Favorites only
+   on a library he has starred nothing in has not mis-filtered, and "No titles match these filters." would
+   send him to untick the one thing he did. *@
+@if (ShowFilters && shown.Count == 0)
+{
+    <div class="no-match">
+        <p tabindex="-1" @ref="emptyMessage">@FilterText.NothingShown(Effective)</p>
+        <button type="button" class="clear-filters" @onclick="ClearAll">Clear all filters</button>
+    </div>
+}
+else if (HasSeries)
+{
+    <PosterGrid TItem="ShowSummary" Items="shown" KeyOf="PublishedSlug"
+                Page="page" PageChanged="OnPageChanged"
+                PageSize="size" PageSizeChanged="OnSizeChanged" Context="show">
         @* The star, in the slot PosterTile has had since Task 7, and the same component the films wall
            uses -- which is what makes the control identical on both walls (SC 3.2.4 Consistent
            Identification) rather than merely similar. A series is keyed by its SLUG, which is what the
            build wrote and what the show page reads. *@
         <PosterTile Tile="TileView.ForShow(show)">
             <ActionSlot>
-                <FavouriteButton Kind="TitleKind.Series" Key="@show.Slug" TmdbId="show.I"
+                <FavoriteButton Kind="TitleKind.Series" Key="@show.Slug" TmdbId="show.I"
                                  Title="@show.T" Year="show.FirstYear" Refused="OnStorageRefused" />
             </ActionSlot>
         </PosterTile>
@@ -102,8 +138,61 @@
     /// <summary>The empty-library sentence.</summary>
     internal const string EmptyLibrary = "The library holds no series.";
 
+    /// <summary>
+    /// What is said when a facet changes what is on the wall: how many series match, or which of the
+    /// empty states it is.
+    /// </summary>
+    /// <remarks>
+    /// "series" is its own plural, so the only form to get right is the SINGULAR verb -- "1 series
+    /// matches." -- and the number follows the browser's culture exactly as the grid's own head does. At
+    /// zero the sentence is <c>FilterText</c>'s, which is the same string the paragraph on screen shows:
+    /// one answer to one question, whichever channel the reader has.
+    /// </remarks>
+    internal static string CountSentence(int count, FilterState state) => count switch
+    {
+        0 => FilterText.NothingShown(state),
+        1 => "1 series matches.",
+        var n => $"{n.ToString("N0")} series match.",
+    };
+
+    /// <summary>
+    /// The owner's own two facets, from the address, and the page with them.
+    /// </summary>
+    /// <remarks>
+    /// Strings and never ints, for the reason <c>QueryState</c> gives: the router's own conversion THROWS
+    /// on a value it cannot parse, so <c>?page=99999999999</c> in an address bar would be the error bar
+    /// rather than page 1. The catalog's parameters are not declared here at all -- this wall has no
+    /// control for any of them, <c>QueryState.ReadMine</c> reads none, and the next write removes them.
+    /// </remarks>
+    [SupplyParameterFromQuery(Name = QueryState.FavoriteKey)] public string? FavParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.ListKey)] public string? ListParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.PageKey)] public string? PageParam { get; set; }
+
+    /// <summary>How many titles a page holds, from the address. A string for the same reason as the rest.</summary>
+    [SupplyParameterFromQuery(Name = QueryState.SizeKey)] public string? SizeParam { get; set; }
+
     private ElementReference heading;
     private ElementReference stateContainer;
+    private ElementReference emptyMessage;
+
+    private FacetPanel? panel;
+
+    /// <summary>The filter in force, as the address asked for it.</summary>
+    private FilterState filter = FilterState.Default;
+
+    /// <summary>The series that pass it, in the file's own order. What the grid is given.</summary>
+    private IReadOnlyList<ShowSummary> shown = [];
+
+    /// <summary>The canonical text of the last address this page wrote, to tell its own echo from a link.</summary>
+    private string? syncedWith;
+
+    /// <summary>True once focus has been dealt with for THIS run of zero results.</summary>
+    private bool emptyHandled;
+
+    /// <summary>A count is owed to the reader, because the filter changed under him.</summary>
+    private bool countOwed;
 
     private CatalogResult<IReadOnlyList<ShowSummary>> shows = new(CatalogState.Loading, []);
 
@@ -123,10 +212,35 @@
 
     private int page = 1;
 
+    /// <summary>
+    /// How many tiles a page holds, owned by this page as <see cref="page"/> is and for the same reason:
+    /// it lives in the address, it is read back from there, and the grid is handed it.
+    /// </summary>
+    private int size = Paging.DefaultSize;
+
     /// <summary>The slug the build wrote, which is also the only string <c>GetShowAsync</c> will accept.</summary>
     private static string PublishedSlug(ShowSummary show) => show.Slug;
 
-    private bool HasSeries => shows.State == CatalogState.Ready && shows.Value.Count > 0;
+    /// <summary>The library holds series, so there is something to filter and a panel to offer.</summary>
+    private bool ShowFilters => shows.State == CatalogState.Ready && shows.Value.Count > 0;
+
+    /// <summary>Series to put on the wall AFTER the filter, which is what the grid is gated on.</summary>
+    private bool HasSeries => shows.State == CatalogState.Ready && shown.Count > 0;
+
+    /// <summary>
+    /// The filter as the panel can show it: a list this browser does not hold is dropped.
+    /// </summary>
+    /// <remarks>
+    /// The three catalog arguments are empty and false because this wall offers none of those facets --
+    /// <c>Within</c> is then what drops a genre or a decade that arrived in the address anyway, and
+    /// <c>ReadMine</c> has already left them out. The lists are the owner's own, so an address carrying a
+    /// list id from his laptop means nothing on his phone and is dropped rather than left to empty the
+    /// wall with no control to undo it.
+    /// </remarks>
+    private FilterState Effective =>
+        filter.Within([], [], yearUnknownExists: false, Preferences.Lists.Select(l => l.Id));
+
+    private void Refilter() => shown = CatalogFilter.ApplyToShows(shows.Value, Effective, Preferences);
 
     /// <remarks>Shown while the fetch is in flight too, so a retry that is still running keeps its button.</remarks>
     private bool ShowTryAgain => shows.State == CatalogState.Failed || retrying;
@@ -152,8 +266,8 @@
     /// collapses on exactly the slow devices the gap exists for. Everything this page says it says from
     /// <see cref="OnAfterRenderAsync"/>.
     /// <para>
-    /// The fetch is awaited and never cancelled, here or on dispose. The task is shared and cached by the
-    /// service, so cancelling it would turn one reader's navigation away into a Failed result for the next
+    /// The fetch is awaited and never canceled, here or on dispose. The task is shared and cached by the
+    /// service, so canceling it would turn one reader's navigation away into a Failed result for the next
     /// visit to this page.
     /// </para>
     /// </remarks>
@@ -161,17 +275,32 @@
     /// BEFORE THE FIRST RENDER, so the wall's stars are right on its first paint rather than flipping
     /// after it. The films page's own <c>OnInitialized</c> carries the argument in full.
     /// </remarks>
-    protected override void OnInitialized() => Preferences.LoadNow();
+    protected override void OnInitialized()
+    {
+        Preferences.LoadNow();
+
+        // Before the first render, so the wall the reader first sees is the filtered one rather than the
+        // whole library for a frame. The films page's own OnInitialized carries the argument in full.
+        AdoptAddress();
+    }
+
+    /// <remarks>
+    /// Runs on EVERY set of parameters, which includes the router handing this page back the address it
+    /// just wrote. <see cref="AdoptAddress"/> is where that echo is recognized.
+    /// </remarks>
+    protected override void OnParametersSet() => AdoptAddress();
 
     protected override async Task OnInitializedAsync()
     {
-        // The fallback for a host where LoadNow could not read synchronously. A no-op when it did.
+        // The fallback for a host where LoadNow could not read synchronously. A no-op when it did. Awaited
+        // BEFORE the fetch, so his stars and his lists are in place before anything is filtered by them.
         await Preferences.LoadAsync();
 
         var result = await Catalog.GetShowsAsync();
         if (disposed) return;
 
         shows = result;
+        Refilter();
     }
 
     /// <remarks>
@@ -189,7 +318,7 @@
         {
             case CatalogState.Loading:
                 // Only because the page is STILL loading after a render, and at most once a visit. On a
-                // return visit the catalogue is cached, the task is already complete, ComponentBase
+                // return visit the catalog is cached, the task is already complete, ComponentBase
                 // produces no intermediate render and the page is Ready on the first render -- so this
                 // never runs, and nothing is ever said about a page that had already loaded.
                 if (!loadingAnnounced)
@@ -240,14 +369,51 @@
                 break;
 
             case CatalogState.Ready:
-                // The successful retry, and the only focus move on a working page. The button the reader
-                // was standing on has gone with the failed state, so focus would otherwise drop to <body>.
-                // Landing on the h1 announces "TV, heading level 1", which is how the reader learns the
-                // retry worked without a second assertive message saying so.
+                // The successful retry, and the one focus move that overrides everything below. The button
+                // the reader was standing on has gone with the failed state, so focus would otherwise drop
+                // to <body>. Landing on the h1 announces "TV, heading level 1", which is how the reader
+                // learns the retry worked without a second assertive message saying so.
                 if (focusHeadingAfterRetry)
                 {
                     focusHeadingAfterRetry = false;
                     await PageFocus.Outright(heading);
+                    break;
+                }
+
+                // THE FILTER LEFT NOTHING, so the pager and the tiles have gone from the DOM and a reader
+                // who was standing in them is now on a removed node -- which browsers resolve to the body,
+                // from where the next Tab restarts above the skip link. IfUnmoved is what makes this safe
+                // to do at all: a reader whose focus is still on the checkbox he just ticked keeps it, and
+                // only focus that has fallen to the body (or sits on a keeper) is taken. Once per run of
+                // zero results, so a second render does not move it again.
+                var movedToEmpty = false;
+                if (ShowFilters && shown.Count == 0)
+                {
+                    if (!emptyHandled)
+                    {
+                        emptyHandled = true;
+                        movedToEmpty = await PageFocus.IfUnmoved(Js, emptyMessage);
+
+                        // The loading line this page armed the region with, cleared for the same reason the
+                        // Failed branch clears it: the count below is the only thing that would replace it
+                        // and it is deliberately not said on this path, so without this the region keeps
+                        // saying "Loading series" beside a wall that says the list is empty.
+                        if (movedToEmpty) Announcer.Status("");
+                    }
+                }
+                else
+                {
+                    emptyHandled = false;
+                }
+
+                // THE COUNT, ONCE, AFTER THE RENDER THAT CHANGED IT. A filter changes which series are on
+                // the wall with nothing else to say so, which is the case SC 4.1.3 Status Messages is
+                // about -- and it is NOT said when focus has just landed on the empty paragraph, because a
+                // paragraph is read aloud as it takes focus and the words would be the same words twice.
+                if (countOwed)
+                {
+                    countOwed = false;
+                    if (!movedToEmpty) Announcer.Status(CountSentence(shown.Count, Effective));
                 }
 
                 break;
@@ -281,6 +447,7 @@
 
         retrying = false;
         shows = result;
+        Refilter();
         focusHeadingAfterRetry = result.State == CatalogState.Ready;
     }
 
@@ -292,12 +459,116 @@
     /// correction as well as for a button press.
     /// <para>
     /// The number is adopted EXACTLY as given. The grid builds its announcement from it, and a page that
-    /// clamped, ignored or overrode it would have the grid state a page the reader is not on. Unlike the
-    /// films page it is NOT written to the address: there is no query state on this route yet, so a deep
-    /// link to a page of series is a thing this page cannot offer and does not pretend to.
+    /// clamped, ignored or overrode it would have the grid state a page the reader is not on. It IS now
+    /// written to the address, as the films page writes its own: this route gained query state with the
+    /// owner's facets, and a page of series he can link to or reload onto is the rest of that.
     /// </para>
     /// </remarks>
-    private void OnPageChanged(int value) => page = value;
+    private void OnPageChanged(int value)
+    {
+        page = value;
+        syncedWith = QueryState.Canonical(filter, page, size);
+        Address.WritePage(value);
+    }
+
+    /// <summary>Adopts the size the reader picked, and the page that keeps him where he was.</summary>
+    /// <remarks>
+    /// The films wall's own handler, for the reasons recorded there: the page comes from
+    /// <see cref="Paging.PageHolding"/> so the title that was first on screen stays on screen, it is
+    /// computed before the size is adopted because it is an answer about the old pair, and both numbers go
+    /// out in ONE write. No count is owed: a size change does not change which series match.
+    /// </remarks>
+    private void OnSizeChanged(int value)
+    {
+        page = Paging.PageHolding(page, size, value);
+        size = value;
+        syncedWith = QueryState.Canonical(filter, page, size);
+        Address.WriteView(page, size);
+    }
+
+    /// <summary>
+    /// Takes the address as the state, unless it is only the echo of a state this page wrote itself.
+    /// </summary>
+    /// <remarks>
+    /// The same mechanism the films page uses and for the same reason: the router calls back with the
+    /// address for EVERY navigation, including the ones this page started, and adopting its own echo would
+    /// fight the reader's next press. A mismatch is a link followed or the Back button, and then the
+    /// address wins outright.
+    /// </remarks>
+    private void AdoptAddress()
+    {
+        var fromAddress = QueryState.ReadMine(FavParam, ListParam);
+        var addressPage = QueryState.ReadPage(PageParam);
+        var addressSize = QueryState.ReadSize(SizeParam);
+
+        // The size is in the signature, so an address differing only in its size is adopted rather than
+        // dropped as this page's own echo. See Movies.AdoptAddress.
+        var signature = QueryState.Canonical(fromAddress, addressPage, addressSize);
+        if (signature == syncedWith) return;
+
+        var narrowedDifferently = Selection(fromAddress) != Selection(filter);
+
+        syncedWith = signature;
+        filter = fromAddress;
+        page = addressPage;
+        size = addressSize;
+
+        if (shows.State != CatalogState.Ready) return;
+
+        Refilter();
+
+        // A count is owed only where WHICH series are shown has changed. Following a link into a filtered
+        // wall is such a change; the echo of this page's own write never reaches here.
+        if (narrowedDifferently) countOwed = true;
+    }
+
+    /// <summary>
+    /// The one way a facet changes: the new state goes into the address, the wall is refiltered, and the
+    /// reader is owed a count.
+    /// </summary>
+    /// <remarks>
+    /// Back to page 1, because a filter that left the reader on page 3 would show him a different 60
+    /// series with nothing saying why. No debounce anywhere here, unlike the films page: there is no
+    /// search box on this wall, so every change is one deliberate press rather than a keystroke in a
+    /// stream, and the announcer's own settle delay is the only wait there is.
+    /// </remarks>
+    private void OnFacetChanged(FilterState next)
+    {
+        if (QueryState.Canonical(next, 1) == QueryState.Canonical(filter, 1)) return;
+
+        filter = next;
+        page = 1;
+        syncedWith = QueryState.Canonical(filter, page, size);
+        Address.WriteFilters(filter, size);   // carried through: a narrower list is not a smaller page
+
+        Refilter();
+        countOwed = true;
+    }
+
+    /// <summary>
+    /// Clears both facets and puts focus on the first control in the panel.
+    /// </summary>
+    /// <remarks>
+    /// The button that was pressed is removed by the very change it makes, and focus on a removed element
+    /// falls to the body: the next Tab would restart above the skip link. On this wall the panel's first
+    /// control is the Favorites only checkbox, which is always there -- the films page's search box plays
+    /// the same part, and <c>FacetPanel.FocusFirstAsync</c> is the one method that knows which it is.
+    /// </remarks>
+    private async Task ClearAll()
+    {
+        OnFacetChanged(FilterState.Default);
+
+        if (panel is not null) await panel.FocusFirstAsync();
+    }
+
+    /// <summary>The narrowing part of a state, so a re-sort is not read as a change of which series show.</summary>
+    /// <remarks>
+    /// There is no sort on this wall, so this is the whole state today -- and it is written this way
+    /// anyway, because the films page's own Selection is this expression and a second spelling of "what
+    /// narrows the list" is the thing that drifts.
+    /// </remarks>
+    private static string Selection(FilterState state) =>
+        QueryState.Canonical(state with { Sort = SortOrder.Title }, 1);
 
     /// <summary>
     /// A tile's star could not be saved. Says so once, in both channels, and never takes it back. The
@@ -308,7 +579,7 @@
         if (storageRefused) return;
 
         storageRefused = true;
-        Announcer.Alert(FavouriteButton.CouldNotSave);
+        Announcer.Alert(FavoriteButton.CouldNotSave);
     }
 
     /// <remarks>

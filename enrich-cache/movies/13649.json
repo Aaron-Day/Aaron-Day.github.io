@@ -1,5 +1,5 @@
 {
-  "fetchedUtc": "2026-11-25T03:35:44.7547177+00:00",
+  "fetchedUtc": "2026-11-30T18:08:28.464581+00:00",
   "movie": {
     "id": 13649,
     "title": "High School Musical 2",
@@ -7,7 +7,7 @@
     "tagline": "Are you ready for the start of something new?",
     "runtime": 111,
     "release_date": "2007-08-17",
-    "vote_average": 6.501,
+    "vote_average": 6.5,
     "poster_path": "/kqImEYXsDIlzPpu0KxyTXIx7smW.jpg",
     "backdrop_path": "/aS7M839gMmcokvUwNM3DFqOLqzu.jpg",
     "genres": [

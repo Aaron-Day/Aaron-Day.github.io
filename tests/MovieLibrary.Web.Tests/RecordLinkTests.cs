@@ -25,7 +25,7 @@ public sealed class RecordLinkTests
                             TitleNormalizer.NormalizeDirectors(string.Join(" & ", directors)));
 
     /// <summary>
-    /// Pins the composition order of <see cref="RecordLink.IdentityKeyOf"/> (normalised title, runtime, normalised
+    /// Pins the composition order of <see cref="RecordLink.IdentityKeyOf"/> (normalized title, runtime, normalized
     /// directors joined with " &amp; ") against this file's own copy of that expression. It touches no pipeline code
     /// and cannot fail if the pipeline changed; see the Core.Tests fact named on <see cref="Published"/> for that.
     /// </summary>

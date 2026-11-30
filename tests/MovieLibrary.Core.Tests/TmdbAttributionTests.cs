@@ -3,10 +3,10 @@ using MovieLibrary.Core.Models;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// TMDB's API terms fix the attribution sentence verbatim, and the project keeps it in two places: the catalogue JSON,
+/// TMDB's API terms fix the attribution sentence verbatim, and the project keeps it in two places: the catalog JSON,
 /// where <c>CatalogWriter</c> refuses to publish anything whose attribution is not ordinal-equal to
 /// <see cref="CatalogMeta.TmdbAttribution"/>, and the site's host page, which is hand-maintained HTML. The JSON copy is
-/// tightly guarded and the HTML copy was not guarded at all, so a typo or a well-meaning rewording there was a licence
+/// tightly guarded and the HTML copy was not guarded at all, so a typo or a well-meaning rewording there was a license
 /// problem nothing in the build would catch. These tests close that asymmetry.
 /// </summary>
 public class TmdbAttributionTests
@@ -55,7 +55,7 @@ public class TmdbAttributionTests
     }
 
     /// <summary>
-    /// The terms require the logo to be displayed, so a reference to a file that is not there is as much a licence
+    /// The terms require the logo to be displayed, so a reference to a file that is not there is as much a license
     /// problem as a reworded sentence - and it is the kind that only shows up as a broken image on the live site.
     /// </summary>
     [Fact]

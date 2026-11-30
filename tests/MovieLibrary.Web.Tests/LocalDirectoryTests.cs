@@ -27,6 +27,7 @@ public sealed class LocalDirectoryTests
         Assert.Null(await directory.GrantAsync());
         Assert.Null(await directory.StatusAsync());
         Assert.Null(await directory.ReconfirmAsync());
+        Assert.Null(await directory.RememberedAsync());
         Assert.Null(await directory.ReadTextAsync("x"));
     }
 
@@ -97,6 +98,25 @@ public sealed class LocalDirectoryTests
         var directory = new LocalDirectory(context.JSInterop.JSRuntime);
 
         Assert.Equal(supported, await directory.SupportedAsync());
+    }
+
+    /// <summary>
+    /// The remembered name is whatever the module says, and it is a SEPARATE question from the granted one:
+    /// a browser keeps the directory handle and not the permission, so the state every session after the
+    /// first starts in is status() null with remembered() naming the folder. The page offers a renewal on
+    /// exactly that pair.
+    /// </summary>
+    [Fact]
+    public async Task TheRememberedFolderIsAnsweredEvenWhereNoneIsGranted()
+    {
+        using var context = Context();
+        var module = context.JSInterop.SetupModule(LocalDirectory.ModulePath);
+        module.Setup<string?>("status").SetResult(null);
+        module.Setup<string?>("remembered").SetResult("MovieLibrary");
+        var directory = new LocalDirectory(context.JSInterop.JSRuntime);
+
+        Assert.Null(await directory.StatusAsync());
+        Assert.Equal("MovieLibrary", await directory.RememberedAsync());
     }
 
     [Fact]

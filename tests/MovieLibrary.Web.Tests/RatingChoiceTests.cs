@@ -151,7 +151,7 @@ public class RatingChoiceTests : BunitContext
     }
 
     /// <remarks>
-    /// The saved score is on the FIRST render, for the reason <c>FavouriteButtonTests</c> gives about sixty
+    /// The saved score is on the FIRST render, for the reason <c>FavoriteButtonTests</c> gives about sixty
     /// stars: a control that read storage after its first paint would change state with nothing the reader
     /// did behind it.
     /// </remarks>

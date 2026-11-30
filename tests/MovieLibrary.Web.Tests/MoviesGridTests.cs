@@ -15,22 +15,31 @@ public class MoviesGridTests : BunitContext
     public MoviesGridTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
     /// <summary>
-    /// A published catalogue of <paramref name="count"/> films, in the real wire shape. The titles are zero-padded
+    /// A published catalog of <paramref name="count"/> films, in the real wire shape. The titles are zero-padded
     /// because the page sorts by title: "Film 2" sorts after "Film 19", so unpadded numbers would put the 61st film
     /// somewhere in the middle of page one and every assertion about which film is where would be about the sort.
     /// </summary>
-    private static string Catalogue(int count) =>
+    private static string Catalog(int count) =>
         "[" + string.Join(",", Enumerable.Range(1, count).Select(i =>
             $"{{\"i\":{i},\"k\":\"k{i}\",\"t\":\"Film {i:D4}\",\"y\":1990,\"rt\":100,\"p\":\"/p{i}.jpg\","
             + "\"g\":[],\"ag\":\"Drama\",\"vote\":0,\"dir\":[],\"cast\":[],\"mc\":1}")) + "]";
 
     private (IRenderedComponent<MovieLibrary.Web.App> Cut, ManualTimeProvider Clock) RenderWith(int films)
     {
-        var (clock, _) = this.AddAnnouncerAndCatalog(StubCatalog.Json(Catalogue(films)));
+        var (clock, _) = this.AddAnnouncerAndCatalog(StubCatalog.Json(Catalog(films)));
         return (this.RenderAppAt("/movies"), clock);
     }
 
     private Announcer Spoken() => Services.GetRequiredService<Announcer>();
+
+    /// <summary>
+    /// The Next button in the pager ABOVE the tiles. There are two pagers now, so every press in this file
+    /// says which; that the one below does the same thing is PosterGridTests' claim, over the component
+    /// that renders both from one fragment.
+    /// </summary>
+    private static AngleSharp.Dom.IElement Next(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.FindAll("nav[aria-label='Pagination, above the titles'] button")
+            .Single(b => b.TextContent.Trim() == "Next");
 
     [Theory]
     [InlineData(CatalogOutcome.Failed)]
@@ -55,7 +64,8 @@ public class MoviesGridTests : BunitContext
         var (cut, _) = RenderWith(61);
 
         Assert.Single(cut.FindAll("ul.grid"));
-        Assert.Single(cut.FindAll("nav.pager"));
+        Assert.Equal(2, cut.FindAll("nav.pager").Count);   // one above the tiles and one below them
+        Assert.Single(cut.FindAll("p.count"));             // and ONE sentence, which is not duplicated
         Assert.Equal(60, cut.FindAll("ul.grid > li").Count);
 
         // Task 5's one stable container, its one paragraph, and the one heading: all still exactly one.
@@ -80,7 +90,7 @@ public class MoviesGridTests : BunitContext
             .ToList();
 
         Assert.Equal(
-            new[] { "h1", "div.catalog-state", "p.count", "nav.pager", "ul.grid" },
+            new[] { "h1", "div.catalog-state", "p.count", "nav.pager", "ul.grid", "nav.pager" },
             order);
     }
 
@@ -98,7 +108,7 @@ public class MoviesGridTests : BunitContext
         clock.Advance(TimeSpan.FromHours(1));
         Assert.Equal("The library holds 61 films.", cut.Find("#status-announcer").TextContent);
 
-        cut.FindAll("nav.pager button").Single(b => b.TextContent.Trim() == "Next").Click();
+        Next(cut).Click();
         clock.Advance(TimeSpan.FromHours(1));
 
         cut.WaitForAssertion(() =>
@@ -119,7 +129,7 @@ public class MoviesGridTests : BunitContext
 
         Assert.Equal("Film 0001", cut.FindAll("ul.grid > li .tile-title")[0].TextContent);
 
-        cut.FindAll("nav.pager button").Single(b => b.TextContent.Trim() == "Next").Click();
+        Next(cut).Click();
 
         Assert.Equal("Page 2 of 2", cut.Find("nav.pager span").TextContent);
         Assert.Equal("Film 0061", Assert.Single(cut.FindAll("ul.grid > li .tile-title")).TextContent);
@@ -137,7 +147,7 @@ public class MoviesGridTests : BunitContext
     {
         var (cut, clock) = RenderWith(61);
 
-        cut.FindAll("nav.pager button").Single(b => b.TextContent.Trim() == "Next").Click();
+        Next(cut).Click();
         clock.Advance(TimeSpan.FromHours(1));
         Assert.StartsWith("Page 2 of 2.", Spoken().StatusText);
 
@@ -152,13 +162,13 @@ public class MoviesGridTests : BunitContext
     /// ONE NUMBER, ONE GROUPING, read off the page as a visitor sees it. Movies.razor built its Ready
     /// sentence with CultureInfo.InvariantCulture while PosterGrid's head follows the browser, so a de-DE
     /// visitor read "The library holds 1,456 films." two lines above "Showing 1-60 of 1.456 titles." The
-    /// brief's M6 ruled that taking the culture from the browser is correct behaviour rather than a bug,
+    /// brief's M6 ruled that taking the culture from the browser is correct behavior rather than a bug,
     /// and acceptance criterion 11 requires 1.456 under de-DE with a test behind it, so the invariant half
     /// was the half to drop.
     /// <para>
     /// THIS TEST IS THE POINT OF THE FIX. Every other page-sentence assertion in the suite sits at 1, 2 or
     /// 61 films and sets no culture, so dropping the argument was test-neutral in both directions: nothing
-    /// went red, and nothing pinned the new behaviour either. 1,456 is the measured catalogue and the
+    /// went red, and nothing pinned the new behavior either. 1,456 is the measured catalog and the
     /// smallest total in this project that has a group separator at all, and the two sentences are
     /// asserted TOGETHER, because the defect was never in either number on its own.
     /// </para>

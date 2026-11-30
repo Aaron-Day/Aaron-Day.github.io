@@ -15,7 +15,7 @@ namespace MovieLibrary.Enrich.Emit;
 /// </summary>
 /// <remarks>
 /// <para>Real from the Sheet: title, runtime, directors, the Apple genre (<c>Ag</c>) and purchase bundle. Everything
-/// else is synthesised, including the cast row, the genre facet ids and the collection, because a UI built
+/// else is synthesized, including the cast row, the genre facet ids and the collection, because a UI built
 /// against empty values could not exercise them before a real run (about 5,600 requests).</para>
 /// <para><b>Owned versus total.</b> As in a real run, the Sheet's episode rows are the owned episodes. A real run takes
 /// the total from TMDB's season counts; a fixture has no TMDB, so it invents the episodes TMDB would list that the
@@ -50,7 +50,7 @@ namespace MovieLibrary.Enrich.Emit;
 /// match can score is 0.95, so <c>Mc == 1.0</c> means only "a human confirmed this in the record store", and
 /// fixtures must never claim it. All three of <c>ConfidenceBand</c>'s bands therefore occur in a fixture run: until
 /// they did, <c>Mc</c> was only ever 0 or 0.95 and the "Needs review" badge -- the LARGER of the two degraded bands
-/// in the real catalogue -- could not appear anywhere on a fixture-built site, which is the only way the owner can
+/// in the real catalog -- could not appear anywhere on a fixture-built site, which is the only way the owner can
 /// look at the page without a real TMDB run.
 /// A series is <c>1.0</c>: <c>TvPipeline</c> gives an exact name match 1.0, and a fixture series carries the name
 /// from the Sheet itself, so it matches exactly by construction.</para>
@@ -201,7 +201,7 @@ public static class FixtureGenerator
     }
 
     // How often each degraded band is drawn, chosen to put about as many badges on a fixture-built page as the
-    // shipped one carries. The real catalogue measured 20 unmatched and 171 uncertain of 1,456 -- 1.4% and
+    // shipped one carries. The real catalog measured 20 unmatched and 171 uncertain of 1,456 -- 1.4% and
     // 11.8%; over the 1,457-row library the Core tests use these draws give 17 and 202, so 1.2% and 13.9%.
     // Neither figure is asserted anywhere: both move with the Sheet, and the real one with the TMDB cache too.
     private const int UnmatchedInEvery = 80, UncertainInEvery = 8;
@@ -255,7 +255,7 @@ public static class FixtureGenerator
         return [.. Enumerable.Range(0, 4).Select(k => pool[(start + k * stride) % pool.Length])];
     }
 
-    /// <summary>An id must be unique within its list (favourites are keyed by it), so step past any taken one.</summary>
+    /// <summary>An id must be unique within its list (favorites are keyed by it), so step past any taken one.</summary>
     private static int ClaimId(HashSet<int> taken, int first)
     {
         var id = first;

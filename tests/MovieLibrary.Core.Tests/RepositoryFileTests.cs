@@ -216,7 +216,7 @@ public class RepositoryFileTests
     }
 
     /// <summary>
-    /// Every argument the workflows hand the enrich tool is one the tool still recognises. An unrecognised
+    /// Every argument the workflows hand the enrich tool is one the tool still recognizes. An unrecognized
     /// argument used to be ignored and is now fatal, which closed a way to spend the TMDB budget by typo and
     /// opened the one failure mode that costs more than that bug: a deploy that exits on an argument it used
     /// to tolerate. Nothing in the build reads these files, so nothing else can catch it.
@@ -230,7 +230,7 @@ public class RepositoryFileTests
     /// than passing over an empty set.
     /// </remarks>
     [Fact]
-    public void EveryArgumentTheWorkflowsHandTheEnrichToolIsOneItStillRecognises()
+    public void EveryArgumentTheWorkflowsHandTheEnrichToolIsOneItStillRecognizes()
     {
         var invocations = WorkflowFiles()
             .SelectMany(file => File.ReadAllText(file).ReplaceLineEndings().Split(Environment.NewLine))
@@ -247,9 +247,246 @@ public class RepositoryFileTests
             var halves = line.Split(" -- ", 2);
             string[] args = halves.Length == 2 ? halves[1].Split(' ', StringSplitOptions.RemoveEmptyEntries) : [];
 
-            // Throws ArgumentException on an argument Load does not recognise, which is the whole point.
+            // Throws ArgumentException on an argument Load does not recognize, which is the whole point.
             Assert.Equal(args.Contains("--fixtures"),
                          EnrichOptions.Load(args, new Dictionary<string, string>()).Fixtures);
         });
+    }
+
+    /// <summary>
+    /// NO WORKFLOW COMMITS THE CATALOG BACK, and with the data folder tracked this is the rule that keeps
+    /// it safe to track. The catalog has exactly one writer -- a local run of scripts/enrich-local.ps1,
+    /// committed by hand -- and the deploy's own enrich step is a backstop whose output is published and
+    /// then discarded with the runner. A second writer would mean a merge conflict on a 1.4 MB movies.json,
+    /// which cannot be resolved by reading it.
+    /// </summary>
+    /// <remarks>
+    /// <b>The wide forms are what this is really for.</b> While the folder was gitignored, a `git add -A`
+    /// in a workflow swept up nothing; now it would commit the whole catalog on every deploy, silently
+    /// and correctly as far as git is concerned. So the scan is for the shape of the add, not for the word
+    /// "data": every add in every workflow must name its path after a `--` separator, which is also what
+    /// stops a path that begins with a dash being read as an option.
+    /// </remarks>
+    [Fact]
+    public void NoWorkflowAddsTheCatalogToACommit()
+    {
+        var adds = WorkflowFiles()
+            .SelectMany(file => File.ReadAllText(file).ReplaceLineEndings().Split(Environment.NewLine)
+                .Select(l => l.Trim())
+                .Where(l => l.StartsWith("git add", StringComparison.Ordinal)))
+            .ToArray();
+
+        // The floor: the cache commit is the one add this repository has, so zero means the scan broke
+        // rather than that the rule holds.
+        Assert.NotEmpty(adds);
+
+        Assert.All(adds, line =>
+        {
+            Assert.Contains(" -- ", line, StringComparison.Ordinal);
+
+            var paths = line.Split(" -- ", 2)[1]
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            Assert.NotEmpty(paths);
+            Assert.All(paths, path =>
+            {
+                Assert.Equal("enrich-cache", path);
+                Assert.DoesNotContain("wwwroot", path, StringComparison.Ordinal);
+            });
+        });
+    }
+
+    /// <summary>
+    /// The script that IS the catalog's writer exists and is the one the documentation sends him to. A
+    /// path in prose is the kind of thing that rots quietly: .gitignore, the deploy workflow and
+    /// scripts/README.md all name this file, and none of them is executed by anything that would notice.
+    /// </summary>
+    [Fact]
+    public void TheLocalEnrichScriptExistsWhereEverythingSaysItIs()
+    {
+        var root = RepoRoot();
+        var script = Path.Combine(root, "scripts", "enrich-local.ps1");
+
+        Assert.True(File.Exists(script), script + " is named by .gitignore, main.yml and scripts/README.md.");
+
+        var text = File.ReadAllText(script);
+
+        // It runs the real tool, and it never takes the token -- a command line is readable by every
+        // process on the machine and is kept in the shell history.
+        Assert.Contains("dotnet run --project src/MovieLibrary.Enrich", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("TMDB_TOKEN=", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("--token", text, StringComparison.Ordinal);
+
+        foreach (var named in new[] { "scripts/enrich-local.ps1" })
+        {
+            Assert.Contains(named, File.ReadAllText(Path.Combine(root, ".gitignore")), StringComparison.Ordinal);
+            Assert.Contains(named, File.ReadAllText(Path.Combine(root, ".github", "workflows", "main.yml")),
+                            StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// NO TEST READS THE REAL CATALOG, and this guard exists because tracking the data folder took away
+    /// the thing that used to enforce it by accident. While it was gitignored, a test that read
+    /// <c>src/MovieLibrary.Web/wwwroot/data/</c> found no file in CI and failed there loudly. Now the file
+    /// IS in CI, so the same test would pass -- over the owner's own library -- and then go red the next
+    /// time he buys a film. Rule T3 rules out the usual escape: there is no runtime skip on xunit 2.9.3.
+    /// </summary>
+    /// <remarks>
+    /// <b>The pair on one line, not the path alone.</b> EnrichOptionsTests asserts that the output root IS
+    /// that path, five times, and must go on doing so: naming a path is not reading it. What no test may do
+    /// is hand the path to the file system, so the scan is for a line that carries both the path and a
+    /// <c>File.</c> or <c>Directory.</c> call. <c>dev-data/</c> is in the same scan and is still gitignored,
+    /// where the old accident still applies -- it is here so that tracking it later cannot reopen this.
+    /// </remarks>
+    [Fact]
+    public void NoTestReadsTheOwnersOwnCatalog()
+    {
+        var tests = Directory
+            .EnumerateFiles(Path.Combine(RepoRoot(), "tests"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}",
+                                    StringComparison.Ordinal))
+            .ToArray();
+
+        // The floor: this file is one of them, so a glob that found nothing fails here rather than passing.
+        Assert.True(tests.Length > 20, $"Only {tests.Length} test sources found; the glob is wrong.");
+
+        foreach (var file in tests)
+        {
+            var lines = File.ReadAllText(file).ReplaceLineEndings().Split(Environment.NewLine);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var line = lines[i];
+                if (line.TrimStart().StartsWith("///", StringComparison.Ordinal)) continue;
+
+                var names = line.Contains("wwwroot/data", StringComparison.Ordinal)
+                            || line.Contains("dev-data", StringComparison.Ordinal);
+
+                var reads = line.Contains("File.", StringComparison.Ordinal)
+                            || line.Contains("Directory.", StringComparison.Ordinal);
+
+                Assert.False(names && reads,
+                    $"{Path.GetFileName(file)}:{i + 1} reads the owner's own catalog: {line.Trim()}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// GITHUB'S OWN FUNCTION IS <c>cancelled()</c>, WITH TWO Ls, and there is no <c>canceled()</c> alias.
+    /// This repository spells everything else the American way, which is exactly what makes this one
+    /// dangerous: a find-and-replace over the tree takes it out silently, the YAML still parses, and the
+    /// failure is an "Unrecognized function" raised by Actions on the deploy and nowhere else -- not in a
+    /// build, not in a test run, not in the accessibility gate. It has happened once already.
+    /// </summary>
+    [Fact]
+    public void NoWorkflowAmericanizesGitHubsOwnCancelledFunction()
+    {
+        var found = 0;
+
+        foreach (var file in WorkflowFiles())
+        {
+            var text = File.ReadAllText(file);
+
+            // "canceled(" is not a substring of "cancelled(", so this catches the Americanized spelling
+            // alone -- including inside a comment, where a reader would copy it from.
+            Assert.DoesNotContain("canceled(", text, StringComparison.OrdinalIgnoreCase);
+
+            found += text.Split("cancelled()", StringSplitOptions.None).Length - 1;
+        }
+
+        // The floor. Without it this test passes on a workflow that stopped using the function at all, and
+        // the next person to reintroduce it gets no warning.
+        Assert.True(found > 0, "No workflow calls cancelled(); this guard is now vacuous.");
+    }
+
+    /// <summary>
+    /// THE SHARED BUILD SETTINGS REACH EVERY PROJECT. The four settings every project needs -- the target
+    /// framework, implicit usings, nullable and TreatWarningsAsErrors -- were written out in all seven
+    /// project files, and seven copies of a setting are seven chances for one to drift. They live in one file
+    /// now, and that trades the drift for a different failure: a project that stops being governed by it.
+    /// </summary>
+    /// <remarks>
+    /// MSBuild imports the NEAREST Directory.Build.props walking up from a project and then STOPS, so
+    /// tests/Directory.Build.props replaces the root file for all three test projects rather than adding to
+    /// it, and the explicit import it carries is the only reason the root's settings reach them.
+    /// <para>
+    /// What each assertion below is worth, measured rather than assumed. The import is the one the BUILD
+    /// already defends, both ways: delete it and TargetFramework goes empty (NETSDK1013); put TargetFramework
+    /// back in this file to clear that and the next failure is implicit usings (hundreds of CS0246). There is
+    /// no arrangement that loses the import quietly, so that assertion is kept for its failure message, which
+    /// names the one line to restore instead of burying it under compiler output, and it claims nothing more.
+    /// </para>
+    /// <para>
+    /// The rest is this rule's own work, because the build is happy either way and these are the silent ones:
+    /// a setting dropped from the root file, where every project then compiles with warnings as warnings, and
+    /// a project that sets TreatWarningsAsErrors false for itself. Both were mutated and both fail here.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheSharedBuildSettingsGovernEveryProject()
+    {
+        var root = RepoRoot();
+        var projects = Directory
+            .EnumerateFiles(root, "*.csproj", SearchOption.AllDirectories)
+            .Where(f => !f.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                          .Any(s => s is "obj" or "bin"))
+            .ToList();
+
+        // T1: a scan that found no project would pass every assertion below. There are seven.
+        Assert.True(projects.Count >= 7,
+            $"This rule found {projects.Count} project file(s) under {root}. There are seven, four under "
+            + "src and three under tests. Fewer means the walk is not seeing the repository.");
+
+        var shared = File.ReadAllText(Path.Combine(root, "Directory.Build.props"));
+        foreach (var setting in new[] { "TargetFramework", "ImplicitUsings", "Nullable", "TreatWarningsAsErrors" })
+            Assert.Contains($"<{setting}>", shared, StringComparison.Ordinal);
+
+        // The import, without which the test projects are governed by nothing. Matched on the function name
+        // rather than on the whole line: the path expression may be spelled differently and still work, but
+        // there is no reaching a file above without asking for one.
+        var tests = File.ReadAllText(Path.Combine(root, "tests", "Directory.Build.props"));
+        Assert.Contains("<Import", tests, StringComparison.Ordinal);
+        Assert.Contains("GetPathOfFileAbove", tests, StringComparison.Ordinal);
+
+        // And no project quietly opts out of the one that cannot be allowed to lapse. A project may override
+        // a shared setting -- that is what makes sharing them safe -- but turning warnings back into warnings
+        // means the next one goes unread.
+        foreach (var project in projects)
+            Assert.DoesNotContain("<TreatWarningsAsErrors>false<", File.ReadAllText(project), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// THE WEB TEST STEP STAYS IN DEBUG. Three of that project's tests exist only in Debug, because the
+    /// editor they cover is referenced from MovieLibrary.Web in Debug alone: the two EditorStatusRegionTests
+    /// and RouteAnnouncerTests.TheEditorIsAnnouncedByTheNameOfItsHeadingCharacterForCharacter. Add
+    /// <c>-c Release</c> to that command to match the Core one beside it and those three are not compiled:
+    /// the suite still reports success, three tests lighter, and the only trace is a total nobody reads.
+    /// </summary>
+    /// <remarks>
+    /// Core's own step DOES run Release, so that the publish step reuses its Release build rather than
+    /// compiling Core twice, and Core has no conditional compilation, so its count is the same either way.
+    /// The two commands therefore disagree on
+    /// purpose, which is exactly the shape a later tidy-up would "fix". This rule is the note that says not to.
+    /// </remarks>
+    [Fact]
+    public void TheWebTestCommandIsNotReleaseBuiltAndTheCoreOneIs()
+    {
+        var text = File.ReadAllText(Path.Combine(RepoRoot(), ".github", "workflows", "main.yml"));
+
+        var commands = text
+            .Split('\n')
+            .Select(l => l.Trim())
+            .Where(l => l.StartsWith("dotnet test ", StringComparison.Ordinal))
+            .ToList();
+
+        // T1: both commands were found. A rule that reads no command passes over nothing.
+        Assert.Equal(2, commands.Count);
+
+        var core = Assert.Single(commands, c => c.Contains("MovieLibrary.Core.Tests", StringComparison.Ordinal));
+        var web = Assert.Single(commands, c => c.Contains("MovieLibrary.Web.Tests", StringComparison.Ordinal));
+
+        Assert.Contains("-c Release", core, StringComparison.Ordinal);
+        Assert.DoesNotContain("-c Release", web, StringComparison.Ordinal);
+        Assert.DoesNotContain("--configuration Release", web, StringComparison.Ordinal);
     }
 }

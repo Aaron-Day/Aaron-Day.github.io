@@ -3,7 +3,7 @@
 @using System.Globalization
 @using MovieLibrary.Core.Parsing
 @using MovieLibrary.Core.Store
-@inject EditorCatalogue Catalogue
+@inject EditorCatalog Catalog
 @inject LocalDirectory Folder
 @inject IStatusRegion Region
 @inject IJSRuntime Js
@@ -28,6 +28,21 @@
     }
 </div>
 
+@* THE ONE QUESTION THIS SCREEN CANNOT ANSWER WITH A CONTROL, answered in a disclosure rather than in prose
+   above the list: it is read once and then never again, and 285 rows do not need a paragraph over them every
+   visit. Closed, and it is NOT a control for a state -- nothing on the page changes when it opens -- so a
+   details element is exactly the right element and needs no ARIA of its own.
+   It is rendered wherever the editor itself is, including the states with no rows, because "I cannot find the
+   control" is a question those states do not answer either. *@
+@if (Local)
+{
+    <details class="editor-help">
+        <summary>@HelpSummary</summary>
+        <p>@FilmOrSeriesIsTheSheetsTab</p>
+        <p>@MovingARowBetweenTabs</p>
+    </details>
+}
+
 @if (Local && state is { Rows.Count: > 0 } ready)
 {
     <Worklist Rows="ready.Rows" OpenKey="@openKey" Opened="OnOpened" Closed="OnClosed">
@@ -40,7 +55,8 @@
         <RowContent Context="row">
             <RecordForm @ref="form" @key="row.Movie.K" Row="row" Draft="DraftFor(row)"
                         Editable="ready.Editable" ApiSupported="ready.ApiSupported"
-                        FolderName="@ready.FolderName" Store="ready.Store" Saving="saving"
+                        FolderName="@ready.FolderName" RenewableFolder="@ready.RenewableFolder"
+                        Store="ready.Store" Saving="saving"
                         Outcome="@outcome" Save="SaveAsync" ChooseFolder="GrantAsync" />
         </RowContent>
     </Worklist>
@@ -59,8 +75,31 @@
 
     internal const string LoadingSentence = "Loading the records…";
 
-    internal const string CatalogueFailedSentence =
-        "The published catalogue could not be loaded, so there are no records to edit. "
+    /// <summary>
+    /// The disclosure's own name, and it is the question rather than the subject: he came looking for a
+    /// control, and a summary reading "Films and series" would not be the thing he is looking for.
+    /// </summary>
+    internal const string HelpSummary = "Why there is no film or series control";
+
+    /// <summary>Where the distinction actually lives, and why this screen cannot hold it.</summary>
+    internal const string FilmOrSeriesIsTheSheetsTab =
+        "Whether a title is a film or a series is decided by which tab of the sheet its row is on: Movies or "
+        + "Shows. This editor lists films only, because it reads the published movies.json, so a series whose row "
+        + "is on the Movies tab appears here as a film, and nothing on this screen can move it.";
+
+    /// <summary>
+    /// What to do instead, and the consequence that is otherwise found the hard way: the correction is
+    /// filed under a key the move changes, so it stops matching and has to be made again.
+    /// </summary>
+    internal const string MovingARowBetweenTabs =
+        "Move the row itself: cut it from the Movies tab, paste it onto Shows, or the other way, and run "
+        + "the build. A correction is filed under a key built from different fields on each tab (a film's "
+        + "title, runtime and directors; a series' title alone), so an existing correction stops matching the "
+        + "moment the row moves. This page then lists it above by key as a correction that matches no "
+        + "published record, and it has to be made again on the record that comes back.";
+
+    internal const string CatalogFailedSentence =
+        "The published catalog could not be loaded, so there are no records to edit. "
         + "Check that the site has data, then try again.";
 
     // THREE ARMS, and the reason is that the one sentence this replaced named a precondition that no control in
@@ -79,10 +118,25 @@
     //
     // THE QUOTED BUTTON NAME LIVES IN TWO FILES. It is RecordForm's folder button, A53's exact name. Move them
     // together, the way Heading is kept in step with the route announcer.
-    internal const string NoStoreReadNoFolderSentence =
+    internal static readonly string NoStoreReadNoFolderSentence =
         "No record store was read, so no existing corrections are shown. No repository folder has been granted "
-        + "to this page yet, and the store cannot be read without one: open any record below, press \"Choose "
-        + "the folder to save corrections to\", then come back here and press Try again.";
+        + "to this page yet, and the store cannot be read without one: open any record below and press \""
+        + RecordForm.ChooseFolderName + "\". The store is read as soon as the folder is granted.";
+
+    /// <summary>
+    /// The same state where this browser REMEMBERS the folder, which is what every session after the first
+    /// finds and is the state that cost him three presses: the picker, the retry, and the typing he had to put
+    /// back because the draft was built before the file was read.
+    /// </summary>
+    /// <remarks>
+    /// The quoted name is <see cref="RecordForm.RenewFolderName"/>'s own output, so the sentence and the
+    /// control cannot drift; the folder is named twice on purpose, because the first mention is what makes
+    /// the second one a name he recognizes rather than a label.
+    /// </remarks>
+    internal static string NoStoreReadRenewable(string folder) =>
+        "No record store was read, so no existing corrections are shown. " + folder + " is remembered in this "
+        + "browser, but a browser keeps the folder and not the permission: open any record below and press \""
+        + RecordForm.RenewFolderName(folder) + "\". The store is read as soon as permission is given.";
 
     // The same state once a folder HAS been granted, where the retry can now actually succeed, so the retry is
     // the whole instruction.
@@ -100,8 +154,8 @@
         + "no record store can be read here and corrections saved earlier will not appear.";
 
     internal const string SyntheticSentence =
-        "This catalogue was generated for testing and its TMDB ids are invented, so a correction made against "
-        + "it would mean nothing. Rebuild the catalogue from the real sheet to edit.";
+        "This catalog was generated for testing and its TMDB ids are invented, so a correction made against "
+        + "it would mean nothing. Rebuild the catalog from the real sheet to edit.";
 
     // The store is sparse by design: an entry that corrects nothing is a line in a committed file that says
     // nothing, and the reader refuses one. Said rather than written, because the script copies the current file
@@ -140,6 +194,16 @@
         "No folder was chosen, so nothing can be saved yet. Press the folder button again and choose the "
         + "folder this repository is checked out in.";
 
+    /// <summary>The same failure for the renewal, which has a different next step: the picker.</summary>
+    /// <remarks>
+    /// It may not say "press it again", because the control has changed its own name by the time this is read:
+    /// the offer is withdrawn on a refusal, so the next press is the picker and the button says so.
+    /// </remarks>
+    internal const string RenewalRefusedSentence =
+        "Permission for the remembered folder was not given, so nothing can be saved yet. The folder button "
+        + "now offers the folder picker instead: press it and choose the folder this repository is checked "
+        + "out in.";
+
     /// <summary>What the download route can claim, which is less than the folder route: it is a different file.</summary>
     internal static string Downloaded(string name) =>
         $"{name} was handed to the browser's downloads. Nothing was written to the repository folder, so move "
@@ -156,7 +220,7 @@
             return $"Saved. The correction was removed from {name} in {folder}, and the next build will "
                    + "publish this record as the sheet has it.";
 
-        // THE DISTINCTION THIS SENTENCE USED TO MISS, which EditorCatalogue.IsCorrected states one file away
+        // THE DISTINCTION THIS SENTENCE USED TO MISS, which EditorCatalog.IsCorrected states one file away
         // and the worklist badge has always obeyed. Candidates are ids he SAW and did not choose between, so
         // MoviePipeline asserts no id for them AND makes no search, because a search returns the same ones --
         // and that arm comes BEFORE the cache, so a record matched today publishes with no id at all after
@@ -219,7 +283,7 @@
         {
             if (!Local) return NotLocalSentence;
             if (state is null) return LoadingSentence;
-            if (state.Catalogue == CatalogueState.Failed) return CatalogueFailedSentence;
+            if (state.Catalog == CatalogState.Failed) return CatalogFailedSentence;
             if (state.Store == StoreReading.Refused)
                 return $"The record store could not be read, so nothing can be edited: {state.StoreProblem} "
                        + "Fix the file by hand, then try again.";
@@ -228,6 +292,7 @@
             if (state.Store == StoreReading.NotRead)
                 return !state.ApiSupported ? NoStoreReadNoApiSentence
                     : state.FolderName is { } granted ? NoStoreReadWithFolder(granted)
+                    : state.RenewableFolder is { } remembered ? NoStoreReadRenewable(remembered)
                     : NoStoreReadNoFolderSentence;
 
             return $"The library holds {state.Rows.Count:N0} records.";
@@ -252,7 +317,7 @@
     /// API, so splitting "not Read" into these two arms loses no reachable state.
     /// </remarks>
     private bool ShowTryAgain => Local && (loading || state is not null && (
-        state.Catalogue == CatalogueState.Failed
+        state.Catalog == CatalogState.Failed
         || state.Store == StoreReading.Refused
         || (state.Store == StoreReading.NotRead && state.ApiSupported)));
 
@@ -261,7 +326,7 @@
         if (!Local) return;
 
         loading = state is null;
-        state = await Catalogue.LoadAsync();
+        state = await Catalog.LoadAsync();
         loading = false;
         focusPending = NeedsAttention;
     }
@@ -281,7 +346,7 @@
         // is the cost of asking; the row is closed by the same press, so nothing on screen changes under him.
         drafts.Clear();
 
-        var next = await Catalogue.LoadAsync();
+        var next = await Catalog.LoadAsync();
         if (disposed) return;
 
         state = next;
@@ -311,7 +376,7 @@
 
     /// <summary>A state the owner must be told about, as opposed to one that is simply how the library is.</summary>
     private bool NeedsAttention => state is not null
-        && (state.Catalogue == CatalogueState.Failed || state.Store != StoreReading.Read
+        && (state.Catalog == CatalogState.Failed || state.Store != StoreReading.Read
             || state.Unplaceable.Count > 0 || state.Synthetic);
 
     /// <remarks>
@@ -454,10 +519,10 @@
     /// <para><b>row.Movie.K, and nothing derived.</b> row.Movie came out of movies.json, which is the previous
     /// build's output, so its key is what WAS published. A key computed from the entry is what will be
     /// published if the next build agrees -- and it stops agreeing the moment a save asserts an id, which is
-    /// the defect this member exists to close. EditorCatalogue.RecordsByPublishedKey prefers what is recorded
+    /// the defect this member exists to close. EditorCatalog.RecordsByPublishedKey prefers what is recorded
     /// here over what it can derive, for exactly that reason.</para>
     /// <para><b>Null for an unchanged key as well as for an impossible position.</b> Returning the entry
-    /// unchanged would make the caller re-serialise and re-validate the whole store to learn nothing, on every
+    /// unchanged would make the caller re-serialize and re-validate the whole store to learn nothing, on every
     /// save after the first.</para>
     /// <para><b>Not folded into Place.</b> Place runs before A58's byte comparison, and this member is the one
     /// a save would change on its own -- see the comment on Place's Build call.</para>
@@ -481,7 +546,7 @@
     /// <para><b>Why the echo, and why a single-record entry only.</b> <see cref="EchoOf"/> writes it from the
     /// minutes the row published when the entry was created, and <see cref="Place"/> never rewrites an
     /// existing entry's, so it still states the ROW's own runtime one build after a correction moved what the
-    /// catalogue publishes -- which is exactly when <c>movie.Rt</c> stops being able to tell a correction from
+    /// catalog publishes -- which is exactly when <c>movie.Rt</c> stops being able to tell a correction from
     /// the value every save supplies. For an entry of SEVERAL records the echo is the Apple row's one runtime
     /// and describes none of its films, so it says nothing about any one record and is not used: the published
     /// minutes are the right reference there, and an entry with siblings is never one the removal arm can
@@ -735,11 +800,11 @@
     /// </remarks>
     internal static string NotRepresentableSentence(string identityKey, bool expanded) =>
         $"Nothing was written. The record store already holds the entry {identityKey}, which is the key this "
-        + "record computes for itself, and nothing in the published catalogue says which of that entry's "
+        + "record computes for itself, and nothing in the published catalog says which of that entry's "
         + "records this one is -- so saving here would write over a correction that belongs to another film. "
         + (expanded
             ? $"Open {RecordStoreReader.DefaultFileName} and give that entry's records runtimes that tell them "
-              + "apart, or rebuild the catalogue so this correction can be found again."
+              + "apart, or rebuild the catalog so this correction can be found again."
             : "That entry holds one record and another published record already holds it: as far as the "
               + "sheet's title, runtime and directors can tell, this is the same film twice, so a rebuild "
               + "makes the same collision again. Give the two rows something that tells them apart -- the "
@@ -778,36 +843,56 @@
             Draft = next,
             Rows = s.Rows
                 .Select(r => ReferenceEquals(r, row)
-                    ? r with { Entry = entry, Corrected = EditorCatalogue.IsCorrected(entry, r.Position) }
+                    ? r with { Entry = entry, Corrected = EditorCatalog.IsCorrected(entry, r.Position) }
                     : r)
                 .ToList(),
         };
 
     /// <remarks>
     /// A52: the prompt is a button activation and never a load, a focus or a change event. The grant's own
-    /// answer is what updates the folder, and the store is deliberately NOT re-read here: the page already
-    /// carries a Try again control for that, and re-reading would also overwrite what he has typed into the
-    /// open form with what the file says.
+    /// answer is what updates the folder.
+    /// <para>
+    /// <b>THE RENEWAL RATHER THAN THE PICKER WHERE ONE IS ON OFFER, and never both in one press.</b> A browser
+    /// keeps the directory handle and not the permission, so every session after the first starts with the
+    /// folder remembered and unusable. Asking for it again is one browser prompt over a folder he already
+    /// chose; the picker is a file dialog he has to walk back to the same folder. The control is NAMED for
+    /// whichever of the two it will do, so a refused renewal withdraws the offer rather than opening the
+    /// picker he was not promised: the name is then the picker's, and the next press is the press he can see.
+    /// </para>
     /// </remarks>
     private async Task GrantAsync()
     {
         if (saving || state is not { } s || !s.ApiSupported) return;
 
+        var renewing = s.RenewableFolder is not null;
+
         try
         {
-            var chosen = await Folder.GrantAsync();
+            var chosen = renewing ? await Folder.ReconfirmAsync() : await Folder.GrantAsync();
             if (disposed) return;
 
-            if (chosen is null) outcome = NoFolderChosenSentence;
+            var landed = true;
+
+            if (chosen is null)
+            {
+                outcome = renewing ? RenewalRefusedSentence : NoFolderChosenSentence;
+
+                // The offer is withdrawn on a refusal, so this control stops claiming a renewal it has just
+                // been denied and names the picker instead.
+                if (renewing) state = s with { RenewableFolder = null };
+            }
             else
             {
-                state = s with { FolderName = chosen };
+                state = s with { FolderName = chosen, RenewableFolder = null };
                 outcome = "";
+                landed = await ReadNowThatThereIsAFolderAsync(chosen);
             }
 
             // A54, and only on the arms where the prompt actually ended: the button's own description IS the
-            // granted state, so the arrival states it and states it once.
-            grantPending = true;
+            // granted state, so the arrival states it and states it once. Unless the read that followed took
+            // this very button off the screen, in which case the container's own new sentence is the arrival.
+            if (landed) grantPending = true;
+            else retryLanded = true;
         }
         catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException)
         {
@@ -819,6 +904,57 @@
             // forbids. The message is the script's own: a sentence of mine would be guessing which it was.
             Report(ex.Message);
         }
+    }
+
+    /// <summary>
+    /// The read the grant was for. True when the form the press came from is still on the screen.
+    /// </summary>
+    /// <remarks>
+    /// <b>WHY THIS EXISTS.</b> Every session starts in <see cref="StoreReading.NotRead"/> -- a stored handle is
+    /// not a stored grant, so the load's query-only status() answers null and readText has no root -- and the
+    /// store cannot be read until a folder is granted. Leaving the read to the Try again control cost two
+    /// presses and, worse, cost the VALUES: a draft is pre-filled from the entry it was built against, so a row
+    /// opened before the read holds none of the corrections the file already has, and correcting one field
+    /// meant typing every other field back in.
+    /// <para>
+    /// <b>WHAT IT WILL NOT DO.</b> Re-reading replaces every draft, so it runs only while no draft has been
+    /// touched: rebuilding an untouched draft from the file is the whole point, and rebuilding a touched one is
+    /// the silent loss that Try again charges a deliberate press for. A catalog that has since failed to load
+    /// is not adopted either -- that would take the rows, and with them the row he is standing in, off the
+    /// screen in answer to a folder grant.
+    /// </para>
+    /// <para>
+    /// The row stays open, because the key it is keyed on is the published record's and the catalog behind it
+    /// is the same one. Where that key is gone from the new rows the row closes itself, and the answer is false
+    /// so the arrival is the container's rather than a button that is no longer there.
+    /// </para>
+    /// </remarks>
+    private async Task<bool> ReadNowThatThereIsAFolderAsync(string granted)
+    {
+        if (state is not { Store: StoreReading.NotRead } || drafts.Values.Any(d => d.Touched)) return true;
+
+        var next = await Catalog.LoadAsync();
+
+        // NOTHING IS ADOPTED THAT DID NOT READ SOMETHING. A reading that is still NotRead has no values to
+        // show and no problem to report, so replacing the state with it would clear every draft, and a failed
+        // catalog would take the rows -- and the row he is standing in -- off the screen, both in answer to
+        // a folder grant. Refused IS adopted: a file this tool cannot read is the thing he most needs told.
+        if (disposed || next.Catalog == CatalogState.Failed || next.Store == StoreReading.NotRead)
+            return true;
+
+        // AND THE GRANT THE PRESS JUST PRODUCED SURVIVES THE READ. The new reading asks status() for the
+        // folder again, and anything that answers null there -- a browser that does not keep the handle, a
+        // test double, a revoked permission -- would silently undo the grant and disable the save control the
+        // press had just enabled.
+        state = next with { FolderName = next.FolderName ?? granted, RenewableFolder = null };
+        drafts.Clear();
+
+        if (openKey is not { } open) return false;
+        if (next.Rows.Any(r => string.Equals(r.Movie.K, open, StringComparison.Ordinal))) return true;
+
+        openKey = null;
+        form = null;
+        return false;
     }
 
     public void Dispose()

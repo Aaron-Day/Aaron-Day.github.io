@@ -17,7 +17,7 @@ public class HostPageTests
     }
 
     [Fact]
-    public void TheColourSchemeIsDeclaredSoPhonesDoNotReInvertTheDarkPage()
+    public void TheColorSchemeIsDeclaredSoPhonesDoNotReInvertTheDarkPage()
     {
         Assert.Equal("dark", Doc.QuerySelector("meta[name='color-scheme']")?.GetAttribute("content"));
     }
@@ -27,7 +27,16 @@ public class HostPageTests
     {
         Assert.Equal("/", Doc.QuerySelector("base")?.GetAttribute("href"));
         Assert.Equal("noindex", Doc.QuerySelector("meta[name='robots']")?.GetAttribute("content"));
-        // No maximum-scale, user-scalable=no or viewport-fit=cover: they break zoom and reflow.
+        // No maximum-scale and no user-scalable=no: both take pinch zoom away, which is SC 1.4.4 Resize
+        // Text at its most basic.
+        // AND NO viewport-fit=cover, WHICH IS A DEVICE DECISION RATHER THAN AN OMISSION. Left at the
+        // default the platform insets the viewport to the SAFE AREA itself, so a notch, a rounded corner
+        // and the home indicator are the browser's problem and every safe-area-inset-* resolves to 0.
+        // Opting into cover hands that problem to this stylesheet: every edge-anchored rule -- the header
+        // bar, .content, .skip-link:focus and the fixed error bar -- would then owe a
+        // max(gutter, env(safe-area-inset-*, 0px)), and nothing in the browser gate can measure one,
+        // because a desktop Chromium has no insets and Playwright cannot emulate them. The gain would be a
+        // background that bleeds under a notch; the risk is a control under one.
         Assert.Equal("width=device-width, initial-scale=1.0", Doc.QuerySelector("meta[name='viewport']")?.GetAttribute("content"));
     }
 

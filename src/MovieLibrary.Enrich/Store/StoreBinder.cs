@@ -109,7 +109,7 @@ public static class StoreBinder
         // entry was written and bound exactly: Apple re-encodes one of two cuts by a minute, both rows then
         // truncate to the same minutes, and the entry that addressed one of them now addresses both. The
         // binder cannot see that in `hits` -- two rows sharing a key produce ONE slot, so the claim looks
-        // exact and single -- and the only other symptom is CatalogueReconciler's duplicate-key line, which
+        // exact and single -- and the only other symptom is CatalogReconciler's duplicate-key line, which
         // names neither this file nor this entry.
         foreach (var (rowKey, entry) in bound.OrderBy(b => b.Key, StringComparer.Ordinal))
         {

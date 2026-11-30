@@ -91,14 +91,15 @@ public class ObscuredFocusTests(BrowserGate gate, ITestOutputHelper output)
         var stops = await WalkAsync(session, width, height, barUp);
 
         // Rule T1, and the floor that matters most here: a hit test over an empty walk is precisely the
-        // trivially-passing assertion this project keeps catching. Every booted page offers the skip link,
-        // the brand link, one nav control and the two pager buttons; the revealed bar adds Reload and
-        // Dismiss, which are the two stops that only exist in the state under test.
-        Assert.True(stops.Count >= (barUp ? 7 : 5),
+        // trivially-passing assertion this project keeps catching. Every booted films page offers the skip
+        // link, the brand link, one nav control, the "Titles per page" picker and FOUR pager buttons -- two
+        // pagers, above the tiles and below them; the revealed bar adds Reload and Dismiss, which are the
+        // two stops that only exist in the state under test.
+        Assert.True(stops.Count >= (barUp ? 9 : 7),
             $"The tab walk at {width}x{height} found {stops.Count} focusable stop(s). The films page offers "
-            + "the skip link, the brand link, one nav control and two pager buttons, and the revealed bar "
-            + "adds Reload and Dismiss. Fewer means the walk stopped early and every assertion below passed "
-            + "over nothing. Stops: " + string.Join(", ", stops.Select(s => s.What)));
+            + "the skip link, the brand link, one nav control, the size picker and four pager buttons, and "
+            + "the revealed bar adds Reload and Dismiss. Fewer means the walk stopped early and every "
+            + "assertion below passed over nothing. Stops: " + string.Join(", ", stops.Select(s => s.What)));
 
         foreach (var stop in stops)
         {

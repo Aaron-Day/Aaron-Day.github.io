@@ -2,7 +2,7 @@ namespace MovieLibrary.Core.Tests;
 
 /// <summary>
 /// The job summary and the outputs file are advice to other tools and to the owner. A run that has already written a good
-/// catalogue is not failed because one of them could not be written, and a run outside Actions has neither.
+/// catalog is not failed because one of them could not be written, and a run outside Actions has neither.
 /// </summary>
 public class EnrichRunReportingTests
 {
@@ -14,7 +14,7 @@ public class EnrichRunReportingTests
     }
 
     [Fact]
-    public async Task AnUnwritableSummaryFileIsAWarningAndTheCatalogueStillCounts()
+    public async Task AnUnwritableSummaryFileIsAWarningAndTheCatalogStillCounts()
     {
         using var h = Fargo();
         var services = h.Services() with { StepSummaryPath = Path.Combine(h.Root, "no-such-folder", "summary.md") };
@@ -65,7 +65,7 @@ public class EnrichRunReportingTests
         Assert.Equal(string.Empty, h.Err.ToString());
     }
 
-    /// <summary>A console that fails the moment the summary is printed. By then the catalogue is already on disk.</summary>
+    /// <summary>A console that fails the moment the summary is printed. By then the catalog is already on disk.</summary>
     private sealed class FailsOnTheSummary : StringWriter
     {
         public override void WriteLine(string? value)
@@ -78,11 +78,11 @@ public class EnrichRunReportingTests
 
     /// <summary>
     /// Writing the summary is caught whatever it throws, not only for the two file exceptions. Anything that escapes
-    /// reaches the catch-all, which exits 1 saying "Nothing was written." - after a catalogue that was published in
+    /// reaches the catch-all, which exits 1 saying "Nothing was written." - after a catalog that was published in
     /// full, and with deployable=false already on the outputs file.
     /// </summary>
     [Fact]
-    public async Task AnUnexpectedFailureWritingTheSummaryDoesNotChangeTheVerdictOnAPublishedCatalogue()
+    public async Task AnUnexpectedFailureWritingTheSummaryDoesNotChangeTheVerdictOnAPublishedCatalog()
     {
         using var h = Fargo();
         var services = h.Services() with { Out = new FailsOnTheSummary() };
@@ -100,7 +100,7 @@ public class EnrichRunReportingTests
     /// <remarks>
     /// The match-confidence line, end to end through a real run rather than through a hand-built report, and the
     /// one thing only an end-to-end run can pin: WHICH films are banded. Banding the matched films instead of the
-    /// catalogue would compile, would keep every other test on this page green, and would silently drop every
+    /// catalog would compile, would keep every other test on this page green, and would silently drop every
     /// unmatched row from the tally -- leaving the owner reading a confidence line about a subset of his library
     /// and no way to tell. This run has one film TMDB knows and one it does not, so that mistake prints a total
     /// of one against two films.

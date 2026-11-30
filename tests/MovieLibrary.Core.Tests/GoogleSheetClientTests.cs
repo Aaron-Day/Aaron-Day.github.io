@@ -5,7 +5,7 @@ using MovieLibrary.Enrich.Sheets;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// <see cref="GoogleSheetClient"/>: the Movies and Shows tabs, and the HTTP behaviour both share. The
+/// <see cref="GoogleSheetClient"/>: the Movies and Shows tabs, and the HTTP behavior both share. The
 /// Overrides tab these tests covered as well was retired, so every fetch here is one of the two that remain.
 /// </summary>
 public class GoogleSheetClientTests
@@ -195,7 +195,7 @@ public class GoogleSheetClientTests
     }
 
     [Fact]
-    public async Task ACancelledTokenStopsEveryFetch()
+    public async Task ACanceledTokenStopsEveryFetch()
     {
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();

@@ -100,7 +100,7 @@ public class EnrichRunStoreWiringTests
 
     /// <summary>
     /// The sheet says 171 minutes and the entry was written against 167, which is past the binder's two-minute
-    /// drift window, so the entry matches no row at all. 949 must therefore never reach the catalogue.
+    /// drift window, so the entry matches no row at all. 949 must therefore never reach the catalog.
     /// </summary>
     private static RunHarness Orphaned()
     {

@@ -63,14 +63,14 @@ public class RecordPageMarksTests : BunitContext
     /// <remarks>
     /// The star's name is the control's name wherever it appears, including on a page that is already about
     /// one title: the same words on the wall and on the page is what makes it one control to a reader, and
-    /// a name that shrank to "Favourite" here would be a second control that happens to look the same.
+    /// a name that shrank to "Favorite" here would be a second control that happens to look the same.
     /// </remarks>
     [Fact]
     public void TheStarOnAFilmPageIsNamedTheWayTheWallNamesIt()
     {
         var (cut, _) = At(AnnouncerTestExtensions.FilmAddress);
 
-        Assert.Equal("Favourite, Se7en, 1995", cut.Find("button.tile-fav").TextContent.Trim());
+        Assert.Equal("Favorite, Se7en, 1995", cut.Find("button.tile-fav").TextContent.Trim());
         Assert.Equal("false", cut.Find("button.tile-fav").GetAttribute("aria-pressed"));
     }
 
@@ -81,7 +81,7 @@ public class RecordPageMarksTests : BunitContext
 
         await cut.Find("button.tile-fav").ClickAsync();
 
-        Assert.True(Store.IsFavourite(TitleKind.Film, AnnouncerTestExtensions.FilmKey));
+        Assert.True(Store.IsFavorite(TitleKind.Film, AnnouncerTestExtensions.FilmKey));
         Assert.Equal("true", cut.Find("button.tile-fav").GetAttribute("aria-pressed"));
     }
 
@@ -92,8 +92,8 @@ public class RecordPageMarksTests : BunitContext
 
         await cut.Find("button.tile-fav").ClickAsync();
 
-        Assert.True(Store.IsFavourite(TitleKind.Series, AnnouncerTestExtensions.ShowSlug));
-        Assert.False(Store.IsFavourite(TitleKind.Film, AnnouncerTestExtensions.ShowSlug));
+        Assert.True(Store.IsFavorite(TitleKind.Series, AnnouncerTestExtensions.ShowSlug));
+        Assert.False(Store.IsFavorite(TitleKind.Film, AnnouncerTestExtensions.ShowSlug));
     }
 
     [Theory]
@@ -127,9 +127,9 @@ public class RecordPageMarksTests : BunitContext
 
         Assert.Equal("false", cut.Find("button.tile-fav").GetAttribute("aria-pressed"));
         Assert.Contains(
-            FavouriteButton.CouldNotSave,
+            FavoriteButton.CouldNotSave,
             cut.FindAll(paragraphs).Select(p => p.TextContent.Trim()));
-        Assert.Equal(FavouriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
     }
 
     /// <remarks>
@@ -147,8 +147,8 @@ public class RecordPageMarksTests : BunitContext
         await cut.FindAll("fieldset input[type=radio]")[8].ChangeAsync(new ChangeEventArgs());
         clock.Advance(Announcer.SettleDelay);
 
-        Assert.Equal(FavouriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
-        Assert.Single(cut.FindAll(".film-state p"), p => p.TextContent.Trim() == FavouriteButton.CouldNotSave);
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Single(cut.FindAll(".film-state p"), p => p.TextContent.Trim() == FavoriteButton.CouldNotSave);
     }
 
     /// <remarks>
@@ -168,8 +168,8 @@ public class RecordPageMarksTests : BunitContext
         Services.GetRequiredService<NavigationManager>().NavigateTo("/movies/601-88");
 
         Assert.Equal("false", cut.Find("button.tile-fav").GetAttribute("aria-pressed"));
-        Assert.Equal("Favourite, The Peeled Edition, 1982", cut.Find("button.tile-fav").TextContent.Trim());
-        Assert.True(Store.IsFavourite(TitleKind.Film, AnnouncerTestExtensions.FilmKey));   // still starred
+        Assert.Equal("Favorite, The Peeled Edition, 1982", cut.Find("button.tile-fav").TextContent.Trim());
+        Assert.True(Store.IsFavorite(TitleKind.Film, AnnouncerTestExtensions.FilmKey));   // still starred
     }
 
     // ============================================================ the lists
@@ -253,7 +253,7 @@ public class RecordPageMarksTests : BunitContext
         clock.Advance(Announcer.SettleDelay);
 
         Assert.False(cut.FindAll("fieldset input[type=checkbox]")[0].HasAttribute("checked"));
-        Assert.Equal(FavouriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
-        Assert.Single(cut.FindAll(".film-state p"), p => p.TextContent.Trim() == FavouriteButton.CouldNotSave);
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Single(cut.FindAll(".film-state p"), p => p.TextContent.Trim() == FavoriteButton.CouldNotSave);
     }
 }

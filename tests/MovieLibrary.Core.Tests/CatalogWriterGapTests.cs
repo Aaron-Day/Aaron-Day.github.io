@@ -268,7 +268,7 @@ public class CatalogWriterGapTests : IDisposable
     }
 
     [Fact]
-    public async Task ACancelledTokenStopsTheWrite()
+    public async Task ACanceledTokenStopsTheWrite()
     {
         using var cts = new CancellationTokenSource();
         cts.Cancel();

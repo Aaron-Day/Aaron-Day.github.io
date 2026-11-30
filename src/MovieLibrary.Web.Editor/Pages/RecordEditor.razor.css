@@ -1,0 +1,28 @@
+/* THE PAGE'S ONE DISCLOSURE, and the only rule this page has: everything else on it is a site element the
+   site's own stylesheet already styles (.catalog-state, .try-again), which is why this file did not exist
+   until there was a details element to make --touch tall.
+
+   THE SUMMARY KEEPS THE BROWSER'S OWN MARKER, so display stays list-item: forced colors repaints a native
+   marker for free and an ::before glyph of mine would be a decoration nothing repaints. The block padding is
+   what makes the row --touch tall -- 1.5 unitless line-height at 1rem is 1.5rem of text and the padding makes
+   up the rest -- in em so that a reader's larger text only makes the row taller, which SC 1.4.12 Text Spacing
+   cannot clip. FacetPanel.razor.css's .facet-group > summary is the same rule for the same reason; the two
+   cannot be shared, because scoped CSS is scoped to one component.
+
+   NO MOTION: a browser opens and closes a details instantly, so there is nothing for a
+   prefers-reduced-motion block to turn off. NO FOCUS RULE either: app.css's `:root :focus-visible` paints one
+   ring for every focusable element in the app, a summary included. */
+.editor-help > summary {
+  padding-block: max(.25rem, calc((var(--touch) - 1.5rem) / 2));
+  font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
+}
+
+/* Bootstrap's reboot removes the tap highlight, so a pressed summary needs its own :active. */
+.editor-help > summary:active { background-color: var(--line); }
+
+/* The prose inside, at the body's own color rather than --dim: this is the answer to a question he asked,
+   not a caption. The measure is capped so two paragraphs read as text and not as a wall the width of a
+   1440px shell; in ch so it scales with the text itself. */
+.editor-help p { max-width: 80ch; line-height: 1.5; margin: .75rem 0 0; }
+
+.editor-help { margin-top: 1rem; }

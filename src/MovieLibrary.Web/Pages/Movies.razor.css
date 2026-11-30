@@ -57,3 +57,29 @@
 @media (min-width: 64rem) {
   .movies-layout { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); }
 }
+
+/* ONE COLUMN PER SCREEN WHEN A DUAL-SCREEN PHONE HAS THIS PAGE SPANNED ACROSS BOTH OF THEM. The panel
+   takes the first screen and the tile wall the second, with the hinge itself as the gap between them --
+   so no tile is cut in half by the physical gap, which is what the 17rem rule above would leave on a
+   Surface Duo. app.css owns the arithmetic and the reasoning; --seam is the hinge's width.
+
+   WHY TWO EQUAL TRACKS LAND ON THE HINGE. .content is centered with the same gutter on both sides, so the
+   middle of its content box is the middle of the viewport, which is the middle of the hinge; two equal
+   tracks separated by exactly the seam put one track boundary against each edge of the gap. The cap in
+   --shell does not disturb that, because a centered cap keeps the same midpoint. This assumes the two
+   screens are the same size, which every shipping dual-screen phone's are; on a device whose segments
+   differ the division lands near the hinge rather than on it, and nothing breaks.
+   MEASURED at 1114x705 with the rule forced on and a 28px gap: the panel ended at 536 and the wall began
+   at 564, centre 550, against a content box of 16..1083 whose midpoint is 549.5. The 7px it sits from the
+   window's own midpoint is HALF A CLASSIC SCROLLBAR, which is desktop-only furniture: a phone's scrollbar
+   is an overlay with no width, so on the device this rule is for the two agree.
+
+   THIS RULE COMES LAST so it wins over the 64rem rule above at the same specificity, and that order is
+   deliberate: a spanned dual screen is usually wider than 64rem and would otherwise get the 17rem rail.
+   var(--seam, 1.5rem) keeps the gap the layout already had wherever the token is not defined. */
+@media (horizontal-viewport-segments: 2) {
+  .movies-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}

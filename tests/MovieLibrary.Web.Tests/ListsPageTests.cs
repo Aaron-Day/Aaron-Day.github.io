@@ -1,0 +1,797 @@
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using MovieLibrary.Web.Components;
+using MovieLibrary.Web.Pages;
+using MovieLibrary.Web.Services;
+
+namespace MovieLibrary.Web.Tests;
+
+/// <summary>
+/// The lists page: making one, renaming one, and deleting one with the question that has to come first.
+/// </summary>
+/// <remarks>
+/// <b>Three shapes were refused and this file is where that stays refused.</b> There is no
+/// <c>&lt;form&gt;</c> and no <c>EditForm</c> -- there is no server and nothing to post, and a form would
+/// give Enter a submit this page would then have to intercept; there is no DIALOG for any of the three
+/// actions, because a modal has to trap focus, restore it, handle Escape and be announced, and each of
+/// those is a way to lose a reader inside a layer; and there is no live region of the page's own, because
+/// the layout owns the one speaking channel.
+/// <para>
+/// Focus is NOT asserted here. <c>ElementReference.FocusAsync</c> is interop, which bUnit answers with a
+/// no-op, so the focus moves this page makes are pinned in the browser gate where a real browser can be
+/// asked what holds focus. What is asserted here is everything that is in the markup and in the document.
+/// </para>
+/// </remarks>
+public class ListsPageTests : BunitContext
+{
+    public ListsPageTests() => JSInterop.Mode = JSRuntimeMode.Loose;
+
+    private PreferenceStore Store => Services.GetRequiredService<PreferenceStore>();
+
+    private FakePreferenceStorage Storage => Services.GetRequiredService<FakePreferenceStorage>();
+
+    private (IRenderedComponent<MovieLibrary.Web.App> Cut, ManualTimeProvider Clock) At(string? document = null)
+    {
+        var clock = this.AddAnnouncer();
+
+        if (document is not null) Storage.Json = document;
+
+        return (this.RenderAppAt("/lists"), clock);
+    }
+
+    /// <summary>Types a name into the make box and presses the button.</summary>
+    private static async Task MakeAsync(IRenderedComponent<MovieLibrary.Web.App> cut, string name)
+    {
+        await cut.Find("#new-list-name").InputAsync(new ChangeEventArgs { Value = name });
+        await cut.Find("button.list-make-go").ClickAsync();
+    }
+
+    /// <summary>One row's controls by their accessible names, in document order.</summary>
+    private static IReadOnlyList<string> RowControls(IRenderedComponent<MovieLibrary.Web.App> cut, int row) =>
+        [.. cut.FindAll("ul.list-rows > li")[row].QuerySelectorAll("button")
+            .Select(b => b.TextContent.Trim())];
+
+    // ============================================================ the page itself
+
+    /// <remarks>
+    /// The heading is the nav link's word (SC 2.4.4, SC 3.2.4), and <c>MarkupContractTests</c> pins the two
+    /// against each other for every route. Here it is pinned as the exact string, because this page's
+    /// heading is also what the route announcer says when the owner navigates to it.
+    /// </remarks>
+    [Fact]
+    public void TheHeadingIsTheOneWordTheNavLinkUses()
+    {
+        var (cut, _) = At();
+
+        Assert.Equal("Lists", cut.Find("main h1").TextContent.Trim());
+        Assert.Equal("-1", cut.Find("main h1").GetAttribute("tabindex"));
+    }
+
+    /// <remarks>
+    /// <b>Where this is kept, said before anything can be made.</b> It is the one fact about the page a
+    /// reader cannot see for himself -- the lists are in this browser on this device and travel nowhere --
+    /// and it is in the page's own state container, which comes before both sections, so it is read before
+    /// the first control rather than after the last.
+    /// </remarks>
+    [Fact]
+    public void ItSaysWhereTheListsAreKeptBeforeAnythingCanBeMade()
+    {
+        var (cut, _) = At();
+
+        Assert.Equal(Lists.WhereItLives, cut.Find(".lists-state p").TextContent.Trim());
+
+        // Before, in the document: the state container precedes the first section's heading.
+        var order = cut.FindAll(".lists-state, .page-section").Select(e => e.ClassName!).ToList();
+        Assert.StartsWith("lists-state", order[0], StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// No form, no dialog, and no live region of this page's own: the three shapes the class remarks refuse.
+    /// Asserted over the rendered page rather than over the source, so a Bootstrap class or a component
+    /// that brought one in would be caught as well.
+    /// </remarks>
+    [Fact]
+    public void ThereIsNoFormNoDialogAndNoLiveRegionOfItsOwn()
+    {
+        var (cut, _) = At();
+        var main = cut.Find("main");
+
+        Assert.Empty(main.QuerySelectorAll("form, dialog"));
+        Assert.Empty(main.QuerySelectorAll("[aria-live], [role=alert], [role=status], [role=log]"));
+        Assert.Empty(main.QuerySelectorAll("[aria-modal]"));
+    }
+
+    [Fact]
+    public void WithNoListsItSaysSoAndOffersNoRows()
+    {
+        var (cut, _) = At();
+
+        Assert.Contains(Lists.NothingYet, cut.FindAll("main p").Select(p => p.TextContent.Trim()));
+        Assert.Empty(cut.FindAll("ul.list-rows"));
+    }
+
+    // ============================================================ making one
+
+    /// <remarks>
+    /// The write is asserted in the document the browser holds, not in the page's own state: a page that
+    /// kept the list in a field would show the row and lose it on reload. The box is cleared so that the
+    /// next name is typed into an empty field rather than over the last one, and what happened is announced
+    /// -- a row appearing at the other end of the page is not something a screen reader reports by itself.
+    /// </remarks>
+    [Fact]
+    public async Task MakingAListSavesItClearsTheBoxAndSaysWhatHappened()
+    {
+        var (cut, clock) = At();
+
+        await MakeAsync(cut, "Christmas");
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(["Christmas"], Store.Lists.Select(l => l.Name));
+        Assert.Contains("\"name\":\"Christmas\"", Storage.Json!, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, cut.Find("#new-list-name").GetAttribute("value"));
+        Assert.Equal(Lists.Made("Christmas"), cut.Find("#status-announcer").TextContent);
+        Assert.Single(cut.FindAll("ul.list-rows > li"));
+    }
+
+    /// <remarks>
+    /// SC 3.3.1 Error Identification: the problem is in TEXT beside the field, and the field POINTS at it
+    /// with aria-describedby so a reader who comes back to the box is told what is wrong with it. The
+    /// reference only exists while the paragraph does -- a dangling idref resolves to nothing -- which is
+    /// what <c>MarkupContractTests.EveryIdReferenceResolvesToAnIdInTheSameRender</c> checks for the page
+    /// at rest.
+    /// </remarks>
+    [Fact]
+    public async Task AnEmptyNameIsRefusedInTextAndTheBoxPointsAtTheReason()
+    {
+        var (cut, clock) = At();
+
+        Assert.Null(cut.Find("#new-list-name").GetAttribute("aria-describedby"));
+
+        await cut.Find("button.list-make-go").ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(Lists.NeedsAName, cut.Find("#new-list-problem").TextContent.Trim());
+        Assert.Equal("new-list-problem", cut.Find("#new-list-name").GetAttribute("aria-describedby"));
+        Assert.Equal(Lists.NeedsAName, cut.Find("#alert-region").TextContent);
+        Assert.Empty(Store.Lists);
+        Assert.Equal(0, Storage.Writes);
+    }
+
+    /// <remarks>
+    /// A name already used is refused, ignoring case, and the sentence NAMES the list he already has -- the
+    /// reason being that the names become checkboxes on every record page, where two called Christmas are
+    /// two controls a screen-reader reader cannot tell apart.
+    /// </remarks>
+    [Fact]
+    public async Task ANameAlreadyUsedIsRefusedWhateverItsCapitals()
+    {
+        var (cut, clock) = At();
+
+        await MakeAsync(cut, "Christmas");
+        await MakeAsync(cut, "christmas");
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(Lists.AlreadyCalled("christmas"), cut.Find("#new-list-problem").TextContent.Trim());
+        Assert.Contains("christmas", cut.Find("#alert-region").TextContent, StringComparison.Ordinal);
+        Assert.Single(Store.Lists);
+    }
+
+    /// <remarks>
+    /// Typing clears the problem, because the sentence described the box as it WAS: a screen reader reads a
+    /// description on the next focus, and a stale one is read as though it still applied.
+    /// </remarks>
+    [Fact]
+    public async Task TypingAgainClearsTheProblemAndTheReferenceToIt()
+    {
+        var (cut, _) = At();
+
+        await cut.Find("button.list-make-go").ClickAsync();
+        Assert.NotEmpty(cut.FindAll("#new-list-problem"));
+
+        await cut.Find("#new-list-name").InputAsync(new ChangeEventArgs { Value = "C" });
+
+        Assert.Empty(cut.FindAll("#new-list-problem"));
+        Assert.Null(cut.Find("#new-list-name").GetAttribute("aria-describedby"));
+    }
+
+    // ============================================================ renaming one
+
+    /// <remarks>
+    /// <b>Every control in a row names the list it acts on, with the visible word first.</b> Five rows of a
+    /// bare "Rename" are five controls a screen-reader reader hears identically and has nothing to choose
+    /// between (SC 4.1.2), and the visible label being contained in the accessible name is what SC 2.5.3
+    /// Label in Name asks -- so "Rename" plus a hidden " Christmas" is right where "Christmas rename"
+    /// would not be. The name box is labeled the same way, by a wrapping label with hidden words.
+    /// </remarks>
+    [Fact]
+    public async Task EveryControlInARowSaysWhichListItActsOn()
+    {
+        var (cut, _) = At();
+        await MakeAsync(cut, "Christmas");
+
+        Assert.Equal(["Rename Christmas", "Delete Christmas"], RowControls(cut, 0));
+
+        var row = cut.FindAll("ul.list-rows > li")[0];
+        Assert.Equal("New name for Christmas", row.QuerySelector("label span")!.TextContent.Trim());
+        Assert.Null(row.QuerySelector("label")!.GetAttribute("for"));
+        Assert.Null(row.QuerySelector("input")!.GetAttribute("id"));
+    }
+
+    /// <remarks>
+    /// The box starts at the saved name, so a rename is an edit and not a retype, and after a successful
+    /// one the row draws the SAVED name again -- which is what makes a second edit start from what is
+    /// really stored rather than from what was typed last time.
+    /// </remarks>
+    [Fact]
+    public async Task RenamingSavesTheNewNameAndSaysSo()
+    {
+        var (cut, clock) = At();
+        await MakeAsync(cut, "Christmas");
+
+        Assert.Equal("Christmas", cut.Find("ul.list-rows input").GetAttribute("value"));
+
+        await cut.Find("ul.list-rows input").InputAsync(new ChangeEventArgs { Value = "  Yule  " });
+        await cut.Find("ul.list-rows button").ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(["Yule"], Store.Lists.Select(l => l.Name));
+        Assert.Equal("Yule", cut.Find("ul.list-rows input").GetAttribute("value"));
+        Assert.Equal(Lists.Renamed("Yule"), cut.Find("#status-announcer").TextContent);
+    }
+
+    /// <remarks>
+    /// A blank rename is refused in text IN THE ROW it was refused in, which is the reason the refusal
+    /// carries the row's id: one sentence held for the whole page would appear under every list and five
+    /// rows would each report a refusal that happened to one of them.
+    /// </remarks>
+    [Fact]
+    public async Task ABlankRenameIsRefusedInTheRowThatRefusedItAndNowhereElse()
+    {
+        var (cut, clock) = At();
+        await MakeAsync(cut, "Christmas");
+        await MakeAsync(cut, "Rainy Sunday");
+
+        await cut.FindAll("ul.list-rows input")[0].InputAsync(new ChangeEventArgs { Value = "   " });
+        await cut.FindAll("ul.list-rows > li")[0].QuerySelector("button")!.ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Single(cut.FindAll("p.list-problem"));
+        Assert.Equal(
+            Lists.RenameNeedsAName,
+            cut.FindAll("ul.list-rows > li")[0].QuerySelector("p.list-problem")!.TextContent.Trim());
+        Assert.Null(cut.FindAll("ul.list-rows > li")[1].QuerySelector("p.list-problem"));
+        Assert.Equal(["Christmas", "Rainy Sunday"], Store.Lists.Select(l => l.Name));
+    }
+
+    /// <remarks>
+    /// A list's own name is not a duplicate of itself, which is the store's rule: correcting the capitals
+    /// of a name is a rename and not a refusal, where taking another list's name is refused.
+    /// </remarks>
+    [Fact]
+    public async Task ARenameToAnotherListsNameIsRefusedButToItsOwnNameIsNot()
+    {
+        var (cut, _) = At();
+        await MakeAsync(cut, "Christmas");
+        await MakeAsync(cut, "Rainy Sunday");
+
+        await cut.FindAll("ul.list-rows input")[0].InputAsync(new ChangeEventArgs { Value = "Rainy Sunday" });
+        await cut.FindAll("ul.list-rows > li")[0].QuerySelector("button")!.ClickAsync();
+
+        Assert.Equal(["Christmas", "Rainy Sunday"], Store.Lists.Select(l => l.Name));
+
+        await cut.FindAll("ul.list-rows input")[0].InputAsync(new ChangeEventArgs { Value = "CHRISTMAS" });
+        await cut.FindAll("ul.list-rows > li")[0].QuerySelector("button")!.ClickAsync();
+
+        Assert.Equal(["CHRISTMAS", "Rainy Sunday"], Store.Lists.Select(l => l.Name));
+    }
+
+    // ============================================================ deleting one
+
+    /// <summary>The document a delete is worth asking about: one list with two titles in it.</summary>
+    private const string ListWithTwoTitles =
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\"]}},"
+        + "\"series\":{\"the-bureau\":{\"i\":60000,\"lists\":[\"l1\"]}}}";
+
+    /// <remarks>
+    /// <b>SC 3.3.4 Error Prevention, Level AA.</b> Deleting a list cannot be undone and cannot be checked,
+    /// so it has to be confirmed -- and the question carries what he is deciding about: the list's name,
+    /// how many titles come out of it, and that there is no way back. Pressing Delete deletes NOTHING by
+    /// itself, which is the half of this a confirmation that only looked right would miss.
+    /// </remarks>
+    [Fact]
+    public async Task DeleteAsksFirstAndTheQuestionSaysWhatIsInTheListAndThatThereIsNoWayBack()
+    {
+        var (cut, _) = At(ListWithTwoTitles);
+
+        await cut.FindAll("ul.list-rows button")[1].ClickAsync();
+
+        Assert.Equal(Lists.ConfirmFor("Christmas", 2), cut.Find("p.list-confirm").TextContent.Trim());
+        Assert.Contains("2 titles", cut.Find("p.list-confirm").TextContent, StringComparison.Ordinal);
+        Assert.Contains("cannot be undone", cut.Find("p.list-confirm").TextContent, StringComparison.Ordinal);
+
+        // Nothing has happened yet, and both answers are offered.
+        Assert.Single(Store.Lists);
+        Assert.Equal(0, Storage.Writes);
+        Assert.Equal(
+            ["Rename Christmas", "Yes, delete it - Christmas", "No, keep it - Christmas"],
+            RowControls(cut, 0));
+    }
+
+    /// <remarks>
+    /// The count is counted, not guessed: a list with one title says "One title" and an empty one says
+    /// "Nothing is in it", because "1 titles" and "0 titles" are both wrong and the sentence is read aloud.
+    /// </remarks>
+    [Theory]
+    [InlineData(0, "Nothing is in it")]
+    [InlineData(1, "One title comes out of it")]
+    [InlineData(7, "7 titles come out of it")]
+    public void TheQuestionCountsWhatIsInTheList(int titles, string expected)
+    {
+        Assert.Contains(expected, Lists.ConfirmFor("Christmas", titles), StringComparison.Ordinal);
+        Assert.StartsWith("Delete Christmas?", Lists.ConfirmFor("Christmas", titles), StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// Keeping it puts the row back as it was and writes nothing. The question is gone, which matters: left
+    /// on screen it would be a decision the owner has already made, offered again.
+    /// </remarks>
+    [Fact]
+    public async Task KeepingItDeletesNothingAndTakesTheQuestionAway()
+    {
+        var (cut, _) = At(ListWithTwoTitles);
+
+        await cut.FindAll("ul.list-rows button")[1].ClickAsync();
+        await cut.FindAll("ul.list-rows button")[2].ClickAsync();
+
+        Assert.Empty(cut.FindAll("p.list-confirm"));
+        Assert.Equal(["Rename Christmas", "Delete Christmas"], RowControls(cut, 0));
+        Assert.Single(Store.Lists);
+        Assert.Equal(0, Storage.Writes);
+    }
+
+    /// <remarks>
+    /// Deleting takes the list AND every title's membership of it, in one write: memberships left behind
+    /// would be a dangling id on every title that was in it, invisible because nothing names that list any
+    /// more. What happened is announced, because a vanished row is not something a screen reader reports.
+    /// </remarks>
+    [Fact]
+    public async Task DeletingItTakesTheListAndEveryMembershipOfIt()
+    {
+        var (cut, clock) = At(ListWithTwoTitles);
+
+        await cut.FindAll("ul.list-rows button")[1].ClickAsync();
+        await cut.FindAll("ul.list-rows button")[1].ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Empty(Store.Lists);
+        Assert.False(Store.IsInList(TitleKind.Film, "807-110", "l1"));
+        Assert.False(Store.IsInList(TitleKind.Series, "the-bureau", "l1"));
+        Assert.DoesNotContain("l1", Storage.Json!, StringComparison.Ordinal);
+        Assert.Equal(Lists.Deleted("Christmas"), cut.Find("#status-announcer").TextContent);
+        Assert.Contains(Lists.NothingYet, cut.FindAll("main p").Select(p => p.TextContent.Trim()));
+    }
+
+    /// <remarks>
+    /// The refusal sentence is the same constant the walls and the record pages use -- one cause, one
+    /// sentence, wherever the owner met it -- and it is said once however many writes are refused, because
+    /// the alert region accumulates and a full storage refuses every one of them.
+    /// </remarks>
+    [Fact]
+    public async Task ABrowserThatWillNotSaveIsReportedOnceAndNothingIsLostSilently()
+    {
+        var (cut, clock) = At();
+        Storage.Refuse = true;
+
+        await MakeAsync(cut, "Christmas");
+        await MakeAsync(cut, "Rainy Sunday");
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Single(cut.FindAll(".lists-state p"), p => p.TextContent.Trim() == FavoriteButton.CouldNotSave);
+        Assert.Empty(cut.FindAll("ul.list-rows"));
+    }
+
+    // ============================================================ saving a copy
+
+    /// <summary>A browser that already holds a star, a score and a list, for the export to carry.</summary>
+    private const string SomethingToSave =
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":7,\"lists\":[\"l1\"]}}}";
+
+    /// <summary>The name today's export gets, with the test clock's own date spelled into it.</summary>
+    private const string TodaysFile = "film-and-tv-library-2026-11-04.json";
+
+    private FakePreferenceFile Files => Services.GetRequiredService<FakePreferenceFile>();
+
+    /// <remarks>
+    /// <b>The two things a reader cannot see are the two things the description says.</b> What the file
+    /// will be called is how he finds it afterwards, and that nothing leaves the device is the fact this
+    /// whole page exists to make good on -- neither is visible in a button that says "Save a copy". The
+    /// note is a real paragraph as well as the button's description, because a sentence only a screen
+    /// reader hears is a fact a sighted reader is denied.
+    /// </remarks>
+    [Fact]
+    public void TheSaveButtonsDescriptionNamesTheFileAndSaysNothingIsSent()
+    {
+        var (cut, _) = At();
+
+        Assert.Equal("export-note", cut.Find("button.export-go").GetAttribute("aria-describedby"));
+
+        var note = cut.Find("#export-note").TextContent.Trim();
+
+        Assert.Equal(Lists.ExportNoteFor(TodaysFile), note);
+        Assert.Contains(TodaysFile, note, StringComparison.Ordinal);
+        Assert.Contains("nothing is sent anywhere", note, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <remarks>
+    /// The bytes are the STORE's own export and not a copy assembled by the page, which is what makes the
+    /// file importable by the same store on another device; the name carries the date, so two of them sit
+    /// in one folder without either being guessed at. The seeded star, score and membership are in the
+    /// file, which is the whole of what an export is for.
+    /// </remarks>
+    [Fact]
+    public async Task SavingACopyHandsTheBrowserTodaysNameAndEverythingTheStoreHolds()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        await cut.Find("button.export-go").ClickAsync();
+
+        var (name, json) = Assert.Single(Files.Saved);
+
+        Assert.Equal(TodaysFile, name);
+        Assert.Equal(Store.Export(), json);
+        Assert.Contains("Christmas", json, StringComparison.Ordinal);
+        Assert.Contains("\"rate\":7", json, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>A blocked download is silent</b>, which is why this one outcome is announced at all: a saved file
+    /// is reported by the browser's own download UI, outside this page and in a place a screen reader
+    /// already speaks, so success says nothing here. A refusal has nothing else to say it.
+    /// </remarks>
+    [Fact]
+    public async Task ABrowserThatBlocksTheDownloadSaysSoOnScreenAndOutLoud()
+    {
+        var (cut, clock) = At();
+        Files.Refuse = true;
+
+        await cut.Find("button.export-go").ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Single(cut.FindAll("main p"), p => p.TextContent.Trim() == Lists.CouldNotSaveTheFile);
+        Assert.Equal(Lists.CouldNotSaveTheFile, cut.Find("#alert-region").TextContent);
+    }
+
+    // ============================================================ reading a copy back
+
+    /// <summary>A file with two films, one series, one list and one membership in it.</summary>
+    private const string AFileToRead =
+        "{\"v\":1,\"lists\":[{\"id\":\"f1\",\"name\":\"Imported\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":9,\"lists\":[\"f1\"]},"
+        + "\"601-88\":{\"i\":601,\"rate\":3}},"
+        + "\"series\":{\"the-bureau\":{\"i\":2309,\"fav\":true}}}";
+
+    /// <summary>Chooses a file, which on this page is deliberately not the same as reading one.</summary>
+    private static void Choose(
+        IRenderedComponent<MovieLibrary.Web.App> cut, string text, string name = "library.json") =>
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(text, name));
+
+    private static Task CheckAsync(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("button.import-check").ClickAsync();
+
+    /// <summary>The two answers, by their accessible names, or nothing where they are not offered.</summary>
+    private static IReadOnlyList<string> Answers(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        [.. cut.FindAll(".import-answers button").Select(b => b.TextContent.Trim())];
+
+    private static string Outcome(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("#import-state").TextContent.Trim();
+
+    /// <remarks>
+    /// <b>The outcome is ONE element that is always there</b>, which is what makes it something focus can
+    /// be moved to: a paragraph that only existed after the press would not be there for the move, and
+    /// replacing the node would destroy the node a screen reader's cursor may be sitting in. It carries no
+    /// live-region attribute of any kind -- the layout owns the one speaking channel, and a region here
+    /// would read the same sentence twice.
+    /// </remarks>
+    [Fact]
+    public void TheOutcomeIsOneStableParagraphFocusCanReachAndNotALiveRegion()
+    {
+        var (cut, _) = At();
+        var state = cut.Find("#import-state");
+
+        Assert.Equal("P", state.TagName);
+        Assert.Equal("-1", state.GetAttribute("tabindex"));
+        Assert.Equal(string.Empty, state.TextContent.Trim());
+        Assert.Null(state.GetAttribute("aria-live"));
+        Assert.Null(state.GetAttribute("role"));
+    }
+
+    /// <remarks>
+    /// <b>The one other visible label on this page, and the id has to actually land on the input.</b>
+    /// <c>InputFile</c> is a component, so the <c>id</c> written in the markup reaches the real
+    /// <c>&lt;input&gt;</c> only through its attribute splat -- and a label whose <c>for</c> names nothing
+    /// is a control with no accessible name at all (SC 4.1.2, SC 3.3.2). The house pattern everywhere else
+    /// is a WRAPPING label with no id: a file input is the exception, because the browser draws it with a
+    /// button and text of its own, which a wrapping label would read as part of.
+    /// </remarks>
+    [Fact]
+    public void TheFileInputCarriesTheIdItsVisibleLabelNames()
+    {
+        var (cut, _) = At();
+
+        var label = cut.Find("main label[for=\"import-file\"]");
+        var input = cut.Find("main #import-file");
+
+        Assert.Equal("Choose the file you saved", label.TextContent.Trim());
+        Assert.Equal("INPUT", input.TagName);
+        Assert.Equal("file", input.GetAttribute("type"));
+    }
+
+    /// <remarks>
+    /// Choosing a file is INERT, and that is the design rather than an omission: reading on change would
+    /// make picking a file an action with an outcome, which is the single-step import this page does not
+    /// have. Nothing is said, nothing is counted and neither button exists yet.
+    /// </remarks>
+    [Fact]
+    public void ChoosingAFileReadsNothingAndChangesNothing()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, AFileToRead);
+
+        Assert.Equal(string.Empty, Outcome(cut));
+        Assert.Empty(Answers(cut));
+        Assert.Equal(0, Storage.Writes);
+        Assert.Equal(SomethingToSave, Storage.Json);
+    }
+
+    /// <remarks>
+    /// The sentence says what to do rather than what went wrong, because nothing has: the reader pressed
+    /// the second step first (SC 3.3.3 Error Suggestion).
+    /// </remarks>
+    [Fact]
+    public async Task CheckingWithNoFileChosenSaysWhichStepIsMissing()
+    {
+        var (cut, _) = At();
+
+        await CheckAsync(cut);
+
+        Assert.Equal(Lists.ChooseAFileFirst, Outcome(cut));
+        Assert.Empty(Answers(cut));
+    }
+
+    /// <remarks>
+    /// <b>This is the step the whole two-step import exists for.</b> Both modes are decisions the owner
+    /// cannot take back, and neither can be taken sensibly without knowing what is in the file he picked:
+    /// the empty export from the device he never uses looks exactly like the full one until something
+    /// counts it (SC 3.3.4 Error Prevention). So the counts come first and the buttons only exist after
+    /// them -- and the counts are the FILE's own, which is what the sentence's "holds" claims.
+    /// </remarks>
+    [Fact]
+    public async Task CheckingAFileSaysWhatIsInItAndOnlyThenOffersTheTwoButtons()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+
+        Assert.Equal("This file holds 2 films, 1 series and 1 list. Press one of the two buttons below, "
+            + "or choose a different file.", Outcome(cut));
+
+        Assert.Equal(
+            ["Add these to what is on this device", "Replace everything on this device with this file"],
+            Answers(cut));
+
+        // Counted, not imported: the device still holds exactly what it held.
+        Assert.Equal(0, Storage.Writes);
+        Assert.Equal(SomethingToSave, Storage.Json);
+    }
+
+    /// <remarks>
+    /// Scores this build will not keep are named BEFORE the import rather than after it, because they are
+    /// dropped whichever button he presses and finding out afterwards is finding out too late. Said in the
+    /// singular for one, because "1 scores are" is wrong twice over.
+    /// </remarks>
+    [Fact]
+    public async Task AFileWithAScoreOffTheScaleSaysItWillBeLeftOut()
+    {
+        var (cut, _) = At();
+
+        // STARRED as well as badly scored, so the entry survives the sanitise and is counted. With the
+        // score as its only content the store prunes the entry altogether -- the file would then hold
+        // nothing at all, which is a true sentence about a different file.
+        Choose(cut, "{\"v\":1,\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":11}}}");
+        await CheckAsync(cut);
+
+        Assert.Equal("This file holds 1 film, 0 series and 0 lists. 1 score in it is not on the 0 to 10 "
+            + "scale and will be left out. Press one of the two buttons below, or choose a different file.",
+            Outcome(cut));
+    }
+
+    /// <remarks>
+    /// The three refusals are three different sentences on purpose: a file from another program, a file
+    /// from a newer build and a file too big to be an export of this site are three different things for
+    /// the reader to do next, and only the middle one means he needs this site updated before the file is
+    /// any use to him (SC 3.3.1 Error Identification). Each one says that nothing changed, because the
+    /// absence of a change is not something a reader can see.
+    /// </remarks>
+    [Theory]
+    [InlineData("this is not json at all")]
+    [InlineData("{\"films\":[]}")]
+    public async Task AFileThisPageDidNotWriteIsRefusedAndNothingChanges(string text)
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, text, "holiday-photo.json");
+        await CheckAsync(cut);
+
+        Assert.Equal(Lists.NotOurFile, Outcome(cut));
+        Assert.Empty(Answers(cut));
+        Assert.Equal(SomethingToSave, Storage.Json);
+    }
+
+    [Fact]
+    public async Task AFileFromANewerVersionOfTheSiteIsRefusedAndSaysWhy()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, "{\"v\":99,\"films\":{\"807-110\":{\"i\":807,\"fav\":true}}}");
+        await CheckAsync(cut);
+
+        Assert.Equal(Lists.NewerVersion, Outcome(cut));
+        Assert.Empty(Answers(cut));
+        Assert.Equal(SomethingToSave, Storage.Json);
+    }
+
+    /// <remarks>
+    /// The cap is <c>OpenReadStream</c>'s, and it is here so that a reader who picks a video rather than
+    /// his export is told that nothing was read instead of watching the tab die pulling it into memory.
+    /// The sentence names the size, because "too big" without a number is not something he can act on.
+    /// </remarks>
+    [Fact]
+    public async Task AFileBiggerThanThisPageCouldHaveWrittenIsNotRead()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, new string('x', (int)Lists.MaxImportBytes + 1), "a-video.json");
+        await CheckAsync(cut);
+
+        Assert.Equal(Lists.TooBig, Outcome(cut));
+        Assert.Contains("2 MB", Outcome(cut), StringComparison.Ordinal);
+        Assert.Empty(Answers(cut));
+        Assert.Equal(SomethingToSave, Storage.Json);
+    }
+
+    /// <summary>Presses one of the two answers by its own accessible name.</summary>
+    private static Task AnswerAsync(IRenderedComponent<MovieLibrary.Web.App> cut, bool replace) =>
+        cut.FindAll(".import-answers button")[replace ? 1 : 0].ClickAsync();
+
+    /// <remarks>
+    /// <b>Adding keeps both sides</b>, which is what the button's own name promises: the score that was
+    /// here survives, the file's star arrives, and the list the file carried is made. The sentence says
+    /// what the file brought rather than a predicted total, because what a merge adds depends on what was
+    /// already here and a reported delta that then differed would be worse than no sentence at all.
+    /// </remarks>
+    [Fact]
+    public async Task AddingPutsTheFilesTitlesBesideWhatIsAlreadyHere()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        await AnswerAsync(cut, replace: false);
+
+        Assert.Equal("Done. The file's 2 films and 1 series are now on this device, with 1 new list.",
+            Outcome(cut));
+
+        // Both lists, and the film is in both of them: the one that was here and the one that arrived.
+        Assert.Equal(["Christmas", "Imported"], Store.Lists.Select(l => l.Name));
+        Assert.Equal(1, Storage.Writes);
+        Assert.Contains("\"601-88\"", Storage.Json!, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// Replacing is the destructive mode and the sentence says so in its last three words: a reader who
+    /// pressed the wrong one of the two buttons finds out from the outcome rather than from a list that is
+    /// quietly shorter. The list that was here is gone with everything else.
+    /// </remarks>
+    [Fact]
+    public async Task ReplacingPutsTheFileInPlaceOfEverythingThatWasHere()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        await AnswerAsync(cut, replace: true);
+
+        Assert.Equal("Done. This device now holds 2 films, 1 series and 1 list, and nothing else.",
+            Outcome(cut));
+
+        Assert.Equal(["Imported"], Store.Lists.Select(l => l.Name));
+        Assert.DoesNotContain("Christmas", Storage.Json!, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// The buttons go with the file they were offered for. A second press would import the same file on
+    /// top of itself -- harmless for Replace, and for Add a second union reported as though titles had
+    /// arrived that arrived a moment ago -- and the outcome paragraph is what stays on screen, so there is
+    /// still a sentence saying what happened.
+    /// </remarks>
+    [Fact]
+    public async Task TheTwoButtonsGoAwayOnceTheFileHasBeenRead()
+    {
+        var (cut, _) = At();
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        await AnswerAsync(cut, replace: false);
+
+        Assert.Empty(Answers(cut));
+        Assert.StartsWith("Done.", Outcome(cut), StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>The file stays chosen, because the browser's own input still shows its name.</b> Forgetting it
+    /// would mean a reader who presses Check again is told no file is chosen while looking at the one he
+    /// picked. Counting it again is the honest answer and costs nothing: importing the same file twice
+    /// changes nothing the second time, which <c>PreferenceStoreTests</c> pins on the store.
+    /// </remarks>
+    [Fact]
+    public async Task TheFileStaysChosenAfterAnImportSoCheckingAgainCountsItAgain()
+    {
+        var (cut, _) = At();
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        await AnswerAsync(cut, replace: false);
+        await CheckAsync(cut);
+
+        Assert.StartsWith("This file holds 2 films", Outcome(cut), StringComparison.Ordinal);
+        Assert.Equal(2, Answers(cut).Count);
+    }
+
+    /// <remarks>
+    /// Choosing a second file drops the first one's count AND its buttons. Keeping either beside a new
+    /// file is how a reader imports one file on the strength of what a different file held.
+    /// </remarks>
+    [Fact]
+    public async Task ChoosingAnotherFileDropsWhatTheLastCheckSaid()
+    {
+        var (cut, _) = At();
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        Choose(cut, "{\"v\":1,\"films\":{}}", "another.json");
+
+        Assert.Equal(string.Empty, Outcome(cut));
+        Assert.Empty(Answers(cut));
+    }
+
+    /// <remarks>
+    /// <b>An import is the one edit on this site where a refused write could lose everything</b>: the
+    /// document is rewritten wholesale, so a build that kept the file in memory after the browser refused
+    /// it would be holding the file while the browser held his library -- and the next successful write
+    /// would persist that swap. The store rolls back to the bytes the browser has, and what the page does
+    /// is say so, once, in the sentence every refusal on this site uses.
+    /// </remarks>
+    [Fact]
+    public async Task AnImportTheBrowserRefusesToSaveLeavesTheLibraryAsItWas()
+    {
+        var (cut, clock) = At(SomethingToSave);
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        Storage.Refuse = true;
+        await AnswerAsync(cut, replace: true);
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Equal(SomethingToSave, Storage.Json);
+        Assert.Equal(["Christmas"], Store.Lists.Select(l => l.Name));
+    }
+}

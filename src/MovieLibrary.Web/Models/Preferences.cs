@@ -21,13 +21,13 @@ namespace MovieLibrary.Web.Models;
 /// "anything saved per film should store <c>I</c> beside <c>K</c>".</b> A published key is a function of the
 /// TMDB id and the sheet's runtime, so it MOVES -- Apple re-encodes a file and the runtime shifts a minute,
 /// or the title is edited and the match lands on the same id by a different route. Without the id beside it,
-/// every favourite on that title would silently become a favourite of nothing, and nothing on screen would
+/// every favorite on that title would silently become a favorite of nothing, and nothing on screen would
 /// say so. 0 means there is no fallback: an unmatched record, whose key is a content hash.
 /// </para>
 /// </remarks>
 public sealed record TitlePreference(
     [property: JsonPropertyName("i")] int TmdbId = 0,
-    [property: JsonPropertyName("fav")] bool Favourite = false,
+    [property: JsonPropertyName("fav")] bool Favorite = false,
     [property: JsonPropertyName("rate")] int? Rating = null,
     [property: JsonPropertyName("lists")] string[]? Lists = null)
 {
@@ -45,7 +45,7 @@ public sealed record TitlePreference(
     /// so unstarring the last title leaves no record of it instead of a file full of empty objects.
     /// </summary>
     [JsonIgnore]
-    public bool IsEmpty => !Favourite && Rating is null && ListIds.Count == 0;
+    public bool IsEmpty => !Favorite && Rating is null && ListIds.Count == 0;
 }
 
 /// <summary>One of the owner's named lists. The <see cref="Id"/> is what entries point at; the name is his.</summary>
@@ -65,7 +65,7 @@ public sealed record TitleList(
 /// <para>
 /// <b>Two maps and not one.</b> A film is keyed by its published key (<c>RecordKey</c>) and a series by its
 /// slug, and the two spaces are not disjoint -- nothing stops a slug reading like a key. One map would make
-/// a collision between them silent, and the collision would move a favourite from a film to a series.
+/// a collision between them silent, and the collision would move a favorite from a film to a series.
 /// </para>
 /// <para>
 /// <b><see cref="Version"/> is written and read.</b> This document lives in a visitor's own browser for
@@ -74,7 +74,7 @@ public sealed record TitleList(
 /// clearing site data, which destroys exactly what this file exists to keep.
 /// </para>
 /// <para>
-/// A plain mutable dictionary, deliberately: this is the document shape, serialised straight to JSON, and
+/// A plain mutable dictionary, deliberately: this is the document shape, serialized straight to JSON, and
 /// the store above it owns every change to it.
 /// </para>
 /// </remarks>

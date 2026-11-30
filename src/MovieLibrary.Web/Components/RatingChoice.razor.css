@@ -27,8 +27,8 @@
 /* The one option whose words are longer than a digit, so it is allowed its own width. */
 .rating-clear { white-space: nowrap; }
 
-/* NO :checked RULE AND NO COLOUR CUE. The radio itself is the state, drawn by the browser in the user's
-   own accent colour, and it survives forced colors because the platform paints it. A tinted label behind
-   it would be a second indicator in a colour this file would then have to measure, for a fact the control
+/* NO :checked RULE AND NO COLOR CUE. The radio itself is the state, drawn by the browser in the user's
+   own accent color, and it survives forced colors because the platform paints it. A tinted label behind
+   it would be a second indicator in a color this file would then have to measure, for a fact the control
    already carries -- and under forced-colors mode the tint would be replaced anyway. No transition and no
    animation either, so no prefers-reduced-motion block: StyleContractTests reads this file by glob. */

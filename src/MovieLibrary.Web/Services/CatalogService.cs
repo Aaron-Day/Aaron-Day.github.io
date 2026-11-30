@@ -5,7 +5,7 @@ using MovieLibrary.Web.Models;
 
 namespace MovieLibrary.Web.Services;
 
-/// <summary>Fetches the published catalogue once and holds it for the session.</summary>
+/// <summary>Fetches the published catalog once and holds it for the session.</summary>
 /// <remarks>
 /// <para>
 /// <b>The TASK is cached, not the result.</b> movies.json is about 800 KB on disk, so two components rendering
@@ -82,12 +82,12 @@ public sealed class CatalogService(HttpClient http)
     }
 
     /// <summary>
-    /// One film by its published key, from the same cached catalogue the grid reads, so a detail page costs
+    /// One film by its published key, from the same cached catalog the grid reads, so a detail page costs
     /// no request of its own once the library is in memory.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Ready with a null value means "the catalogue loaded and holds no film with that key".</b> It is the
+    /// <b>Ready with a null value means "the catalog loaded and holds no film with that key".</b> It is the
     /// one place in this service where a null value carries meaning, and it is not the thing
     /// <see cref="CatalogResult{T}"/> forbids: an empty value still never stands for a FAILURE. Failed says
     /// nothing at all about whether the film exists, and a caller that could not tell the two apart would
@@ -179,13 +179,13 @@ public sealed class CatalogService(HttpClient http)
 
             if (value is not null) return new(CatalogState.Ready, value);
 
-            // A null value means a literal JSON `null` body, which is a broken or half-deployed catalogue and
+            // A null value means a literal JSON `null` body, which is a broken or half-deployed catalog and
             // NOT an empty library. Reporting it Ready would show "0 films" and let a grid render "No titles
             // match these filters." over a broken deployment -- word for word the false statement this type
             // exists to prevent. A genuinely empty ARRAY still arrives as Ready, with no records in it, and the
             // page has its own sentence for that. A 204 was measured NOT to reach here: the empty body throws
             // JsonException and is caught below, which is the same Failed outcome by a different route.
-            Report(path, "the body was JSON null, which is not a catalogue");
+            Report(path, "the body was JSON null, which is not a catalog");
             return new(CatalogState.Failed, empty);
         }
         catch (Exception ex)
@@ -215,7 +215,7 @@ public sealed class CatalogService(HttpClient http)
     /// </para>
     /// <para>
     /// MEASURED, and worth knowing: on this stack (.NET 10, <c>System.Net.Http.Json</c>) a <c>text/html</c>
-    /// body does not produce <see cref="NotSupportedException"/> at all. It reaches the deserialiser and throws
+    /// body does not produce <see cref="NotSupportedException"/> at all. It reaches the deserializer and throws
     /// <see cref="JsonException"/>, so a captive portal is indistinguishable from a truncated file -- which is
     /// fine, because both are the network rather than this code. <see cref="NotSupportedException"/> stays in
     /// the list because the type is documented for exactly that case and a runtime that starts throwing it
@@ -242,5 +242,5 @@ public sealed class CatalogService(HttpClient http)
         or NotSupportedException;       // the content type was not JSON: a captive portal serving text/html
 
     private void Report(string path, string what) =>
-        log.WriteLine($"CatalogService: {path} did not yield a catalogue. {what}");
+        log.WriteLine($"CatalogService: {path} did not yield a catalog. {what}");
 }

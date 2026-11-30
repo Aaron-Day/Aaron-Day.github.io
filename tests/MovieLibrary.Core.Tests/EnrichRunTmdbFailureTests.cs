@@ -128,17 +128,27 @@ public class EnrichRunTmdbFailureTests
         Assert.Contains("kaboom", h.Summary);
     }
 
+    /// <summary>
+    /// A mistyped <c>genres</c> is wrong for every film, so it aborts the run - decided in Task 14 - and the run
+    /// now SAYS which endpoint sent it. It used to reach the catch-all, where the owner got a stack trace through
+    /// Deserialize and had to work out that TMDB's response had changed; the stack trace is what this asserts the
+    /// absence of, against AnUnexpectedExceptionIsNamedAndStillSavesTheCache above, which asserts its presence.
+    /// </summary>
     [Fact]
     public async Task ADetailsBodyWhoseGenresChangedShapeStopsTheRunLoudly_NotSilently()
     {
-        // Task 14 decided this on purpose: a mistyped genres field is wrong for every film, so it aborts the run.
         using var h = Fargo();
         h.Tmdb = RunLibrary.FargoOnly(details: """{"id":275,"title":"Fargo","runtime":98,"genres":"Crime"}""");
 
         var result = await h.RunAsync();
+        var err = h.Err.ToString();
 
         Assert.Equal(1, result.ExitCode);
-        Assert.Contains("Enrichment failed", h.Err.ToString());
+        Assert.Contains("FATAL", err);
+        Assert.Contains("3/movie/275", err);                      // the endpoint, so the response can be looked at
+        Assert.Contains("does not have the shape", err);
+        Assert.Contains("src/MovieLibrary.Enrich/Tmdb", err);      // and where the fix goes
+        Assert.DoesNotContain("   at ", err);                      // not a bug in this tool, so not a stack trace
         Assert.False(h.Wrote("movies.json"));
         Assert.Contains("deployable=false", h.GitHubOutput);
     }

@@ -185,7 +185,7 @@ public class MarkupRuleTests
     [InlineData("<a href=\"/x\"><img src=\"i.png\" alt=\"Open the film\" width=\"1\" height=\"1\"></a>")]
     [InlineData("<label for=\"q\">Search</label><input type=\"text\" id=\"q\">")]
     [InlineData("<label>Search <input type=\"text\"></label>")]
-    [InlineData("<span id=\"lbl\">Search</span><input type=\"text\" aria-labelledby=\"lbl\">")]
+    [InlineData("<span id=\"lbl\">Search</span><input type=\"text\" aria-labeledby=\"lbl\">")]
     [InlineData("<input type=\"submit\" value=\"Apply\">")]
     [InlineData("<input type=\"submit\">")]
     [InlineData("<button type=\"button\" title=\"Dismiss\"></button>")]
@@ -206,10 +206,10 @@ public class MarkupRuleTests
     }
 
     [Fact]
-    public void TheAccessibleNameRulePrefersAriaLabelledByOverEverythingElse()
+    public void TheAccessibleNameRulePrefersAriaLabeledByOverEverythingElse()
     {
         var control = Markup("<span id=\"real\">Director</span>"
-                             + "<input type=\"text\" id=\"q\" aria-labelledby=\"real\" aria-label=\"ignored\" "
+                             + "<input type=\"text\" id=\"q\" aria-labeledby=\"real\" aria-label=\"ignored\" "
                              + "placeholder=\"also ignored\">")
             .QuerySelector("input")!;
 
@@ -244,7 +244,7 @@ public class MarkupRuleTests
     [InlineData("<button type=\"button\" aria-label=\"apply filters\">Apply filters</button>")]
     [InlineData("<button type=\"button\" aria-label=\"Apply filters now\">Apply filters:</button>")]
     [InlineData("<button type=\"button\" aria-label=\"Apply  filters\">Apply\n filters</button>")]
-    public void TheLabelInNameRuleNormalisesCasePunctuationAndWhitespace(string html) =>
+    public void TheLabelInNameRuleNormalizesCasePunctuationAndWhitespace(string html) =>
         Allows(MarkupRules.AnAriaLabelContainsTheVisibleTextItReplaces(Markup(html)));
 
     [Fact]
@@ -254,7 +254,7 @@ public class MarkupRuleTests
         // case that proves the COMPARISON has to use the visible half and not merely the subject filter.
         // The accessible name contains the words on the screen; it does not contain the hidden ones and is
         // not required to. Without this test, changing visibleOnly to false in the comparison survives,
-        // because every other labelled control in the suite has no visible text at all and so never
+        // because every other labeled control in the suite has no visible text at all and so never
         // reaches the comparison. Found by mutating the rule, which is the only way it could be found.
         Allows(MarkupRules.AnAriaLabelContainsTheVisibleTextItReplaces(MarkupRules.Parse(
             "<button type=\"button\" aria-label=\"Apply filters\">Apply filters"
@@ -317,7 +317,7 @@ public class MarkupRuleTests
     // ------------------------------------------------------------------ id references
 
     [Theory]
-    [InlineData("<input type=\"text\" aria-labelledby=\"gone\">")]
+    [InlineData("<input type=\"text\" aria-labeledby=\"gone\">")]
     [InlineData("<input type=\"text\" aria-describedby=\"gone\">")]
     [InlineData("<div role=\"group\" aria-owns=\"gone\"></div>")]
     [InlineData("<label for=\"gone\">Search</label>")]
@@ -332,10 +332,10 @@ public class MarkupRuleTests
         // and would also miss the real case below, where only the second id is missing.
         Allows(MarkupRules.EveryIdReferenceResolves(Markup(
             "<span id=\"a\">Title</span><span id=\"b\">required</span>"
-            + "<input type=\"text\" aria-labelledby=\"a b\">")));
+            + "<input type=\"text\" aria-labeledby=\"a b\">")));
 
         Flags(MarkupRules.EveryIdReferenceResolves(Markup(
-                  "<span id=\"a\">Title</span><input type=\"text\" aria-labelledby=\"a gone\">")),
+                  "<span id=\"a\">Title</span><input type=\"text\" aria-labeledby=\"a gone\">")),
               "gone");
     }
 

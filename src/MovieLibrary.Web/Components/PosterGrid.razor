@@ -1,5 +1,6 @@
 @typeparam TItem
 @implements IDisposable
+@using System.Globalization
 @inject Announcer Announcer
 
 @* The tile wall and the controls that page it.
@@ -35,11 +36,29 @@
            No aria-label on either button. "Previous" and "Next" inside a landmark named Pagination are
            sufficient names in context, and adding a label would manufacture an SC 2.5.3 Label in Name
            subject for no user benefit. *@
-        <nav class="pager" aria-label="Pagination">
-            <button type="button" aria-disabled="@AtFirstPage" @onclick="() => Go(CurrentPage - 1)">Previous</button>
-            <span>@PageLabelFor(CurrentPage)</span>
-            <button type="button" aria-disabled="@AtLastPage" @onclick="() => Go(CurrentPage + 1)">Next</button>
-        </nav>
+        @* THE SIZE PICKER SITS WITH THE SENTENCE IT CHANGES, and only at the top: it is one control that
+           writes the address, and a second copy of it would be a second control with the same name,
+           another tab stop, and two places showing a value that must agree. The pager is duplicated
+           because pressing it is where the reader already is; the picker is not, because choosing a size
+           is something done once and then left alone.
+
+           Offered only where the parent owns the size. A select whose change went nowhere would be a
+           control that reads as working and is not -- the same rule that keeps the list picker off a wall
+           with no list on it. *@
+        @if (PageSizeChanged.HasDelegate)
+        {
+            <div class="page-size">
+                <label for="page-size">Titles per page</label>
+                <select id="page-size" value="@PageSize" @onchange="OnSizeChosen">
+                    @foreach (var size in Paging.Sizes)
+                    {
+                        <option value="@size">@Number(size)</option>
+                    }
+                </select>
+            </div>
+        }
+
+        @Pager(Above)
     </div>
 
     @* role="list" is explicit and required. WebKit drops list semantics from a ul whose list-style is
@@ -51,8 +70,8 @@
        not exist. If an li ever takes display: flex or display: contents, give it role="listitem". *@
     <ul class="grid" role="list">
         @* @key is on K and never on I. I is 0 for all 20 unmatched films, and a duplicate key within one
-           collection fails the render. K's distinctness across the whole catalogue is pinned by
-           CatalogueReconcilerTests.EveryKeyIsDistinctAfterTheRulesHaveRun,
+           collection fails the render. K's distinctness across the whole catalog is pinned by
+           CatalogReconcilerTests.EveryKeyIsDistinctAfterTheRulesHaveRun,
            DuplicateKeyCollapseTests.EveryKeyIsDistinctAfterwards and EnrichRunCrossRowTests -- the last of
            which asserts it on the PUBLISHED json's k field, which is the artifact the browser actually
            reads. Hence no defensive de-duplication pass here. *@
@@ -61,6 +80,18 @@
             <li @key="KeyOf(m)">@ChildContent(m)</li>
         }
     </ul>
+
+    @* AND AGAIN UNDERNEATH, which is what the owner asked for and what the comment above was half of: the
+       pager at the top is right for the reader who has not scrolled, and useless to the one who has just
+       read to the end of sixty tiles and is three screens below it. Both, and the keyboard reader's tab
+       order now holds Previous and Next twice -- which is the cost, and it is smaller than the scroll
+       back. The count sentence is NOT repeated here: it is the same string, and a second copy would be
+       read twice by a reader walking the page. The page label is, because it is inside the pager it names
+       and is the non-color cue for which bound each button is at.
+
+       The two landmarks have DIFFERENT NAMES. A screen reader's landmark list would otherwise hold two
+       entries reading "Pagination" with nothing to choose between them, which is worse than one. *@
+    @Pager(Below)
 }
 
 @code {
@@ -69,6 +100,29 @@
     /// reader pronounces a dash between two numbers is not something this page can decide.
     /// </summary>
     private const string EnDash = "–";
+
+    /// <summary>Where a pager is, which is the only thing that differs between the two of them.</summary>
+    /// <remarks>
+    /// The words are in the NAME the reader hears -- "Pagination, above the titles" -- and not only in a
+    /// class, because the name is what distinguishes the two landmarks in a landmark list. "the titles" and
+    /// not "the grid" or "the list": the reader is looking at titles, and the sentence beside it counts
+    /// them in the same noun.
+    /// </remarks>
+    private const string Above = "above";
+
+    private const string Below = "below";
+
+    /// <summary>
+    /// ONE pager, rendered twice. Two copies of three controls is the thing most likely to drift: a fix to
+    /// the aria-disabled rule or to the click guard applied to one of them would leave the other wrong in
+    /// a way nothing on screen shows.
+    /// </summary>
+    private RenderFragment Pager(string where) =>
+        @<nav class="pager" aria-label="Pagination, @where the titles">
+            <button type="button" aria-disabled="@AtFirstPage" @onclick="() => Go(CurrentPage - 1)">Previous</button>
+            <span>@PageLabelFor(CurrentPage)</span>
+            <button type="button" aria-disabled="@AtLastPage" @onclick="() => Go(CurrentPage + 1)">Next</button>
+        </nav>;
 
     /// <summary>The whole list this grid pages through.</summary>
     [Parameter, EditorRequired] public required IReadOnlyList<TItem> Items { get; set; }
@@ -95,7 +149,7 @@
     /// </summary>
     /// <remarks>
     /// A delegate rather than an interface the records would implement: MovieRecord and ShowRecord are
-    /// Core's serialisation shapes, read straight out of the published JSON, and giving them an interface so
+    /// Core's serialization shapes, read straight out of the published JSON, and giving them an interface so
     /// that a web component can page them would be the UI reaching back into the data contract. A duplicate
     /// key within one collection fails the render, so this must be distinct across <see cref="Items"/>.
     /// </remarks>
@@ -141,6 +195,19 @@
     [Parameter] public EventCallback<int> PageChanged { get; set; }
 
     /// <summary>
+    /// Raised with the size the reader chose from the picker. Unset means no picker: see the markup.
+    /// </summary>
+    /// <remarks>
+    /// <b>The size alone, and the page it lands on is the parent's to work out.</b> The parent holds both
+    /// numbers already -- it is where they come from and where they are written -- and
+    /// <see cref="Paging.PageHolding"/> is the one line that turns the old pair plus the new size into the
+    /// page that keeps the reader's place. Raising the page from here as well would be two callbacks for
+    /// one event, so two writes to the address, so one intermediate state on the history stack that the
+    /// reader never chose.
+    /// </remarks>
+    [Parameter] public EventCallback<int> PageSizeChanged { get; set; }
+
+    /// <summary>
     /// The out-of-range <see cref="Page"/> whose correction has already been raised, so the raise happens
     /// at most once per distinct bad value. Raising an <see cref="EventCallback"/> from a parameter hook
     /// loops for ever against a parent that recomputes <c>Page</c> rather than adopting what it is given,
@@ -157,6 +224,12 @@
     /// supposed to be the region's cleaner.
     /// </summary>
     private bool disposed;
+
+    /// <summary>
+    /// The <see cref="PageSize"/> this grid has already rendered, so a change of it can be told from the
+    /// first pass. Null until the first pass has been through <see cref="OnParametersSetAsync"/>.
+    /// </summary>
+    private int? sizeSpoken;
 
     /// <summary>
     /// Never 0. A naive ceiling division over an empty list yields 0 and the pager then reads "Page 1 of
@@ -184,7 +257,7 @@
 
     /// <summary>Every number on screen and every number spoken, through one format call.</summary>
     /// <remarks>
-    /// Culture comes from the browser, which is correct behaviour and not a bug to stamp out: the project
+    /// Culture comes from the browser, which is correct behavior and not a bug to stamp out: the project
     /// does not set InvariantGlobalization. All of the numbers are formatted or none of them are -- a
     /// formatted total beside an unformatted range reads "Showing 1381-1440 of 1.456 titles." under de-DE.
     /// </remarks>
@@ -210,11 +283,13 @@
     private int LastShownOn(int page) => Math.Min(page * PageSize, Items.Count);
 
     /// <summary>
-    /// The pager's own visible page indicator. It is the ONLY place the page number appears: the count
-    /// sentence deliberately does not repeat it, or it would be on screen twice and read twice. It is also
-    /// the non-colour cue for which bound the user is at, which is what keeps the greyed button clear of
+    /// The pager's own visible page indicator. It appears once per pager and NOWHERE ELSE: the count
+    /// sentence deliberately does not repeat it, or the same fact would be on screen in two different
+    /// shapes. (The two pagers show it twice, which is not a repetition of one statement but the same
+    /// control in two places, and each needs its own.) It is also
+    /// the non-color cue for which bound the user is at, which is what keeps the greyed button clear of
     /// SC 1.4.1 Use of Color -- aria-disabled cannot do that job, because it does nothing at all for a
-    /// sighted user with low vision or a colour-vision deficiency.
+    /// sighted user with low vision or a color-vision deficiency.
     /// </summary>
     private string PageLabelFor(int page) => $"Page {Number(page)} of {Number(PageCount)}";
 
@@ -244,6 +319,20 @@
     protected override async Task OnParametersSetAsync()
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(PageSize, 1);
+
+        // THE SIZE CHANGING IS SAID ONCE, HERE, and not from the picker's own handler. The reader has just
+        // changed how much of the list is on screen: the range sentence and both page labels are different,
+        // the tiles under them are different, and nothing else announces any of it (SC 4.1.3 Status
+        // Messages). It cannot be said from the handler, because the handler knows the chosen size and NOT
+        // the page the parent will put it on -- by the time the parameters arrive here both are settled and
+        // the existing sentence is already true.
+        //
+        // NOTHING ON THE FIRST PASS, however the size got there: arriving at ?size=20 is not a change the
+        // reader made while reading, and the route name and the page title already cover arrival. That is
+        // the same rule the clamp correction below follows.
+        if (sizeSpoken is { } was && was != PageSize) Announcer.Status(Announcement(CurrentPage));
+
+        sizeSpoken = PageSize;
 
         if (Page == CurrentPage)
         {
@@ -304,6 +393,35 @@
         Announcer.Status(Announcement(target));
     }
 
+    /// <summary>Raises the size the reader picked, if it is one this component offers.</summary>
+    /// <remarks>
+    /// <b>Validated here as well as in the address reader, and neither is the other's belt and braces.</b>
+    /// A <c>select</c>'s value arrives as a string from the DOM, so this is the boundary where it stops
+    /// being one; <c>QueryState.ReadSize</c> guards a hand-typed address, which never comes through here.
+    /// An unoffered value is ignored rather than clamped, for the reason <see cref="PageSize"/> gives: a
+    /// size nothing offers cannot be shown back in the control that is supposed to say what the page is
+    /// doing.
+    /// <para>
+    /// The same size again raises nothing. Blazor re-renders the select from <see cref="PageSize"/>, so
+    /// the control cannot drift out of step with the page, and a write that changes nothing would still
+    /// push an address and be adopted back.
+    /// </para>
+    /// <para>
+    /// It does not announce: see <see cref="OnParametersSetAsync"/> for where that happens and why it
+    /// cannot happen here.
+    /// </para>
+    /// </remarks>
+    private async Task OnSizeChosen(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value as string, NumberStyles.None, CultureInfo.InvariantCulture, out var chosen)
+            || !Paging.IsOffered(chosen) || chosen == PageSize)
+        {
+            return;
+        }
+
+        await PageSizeChanged.InvokeAsync(chosen);
+    }
+
     /// <remarks>
     /// Rule R7: whoever writes a standing statement clears it. The announce and this clear are in the SAME
     /// component on purpose -- putting the clear on the page would leave the grid's sentence standing in
@@ -313,7 +431,7 @@
     /// <para>
     /// The flag is set before the clear and not after, because <see cref="Go"/> reads it: a grid unmounted
     /// from inside the parent's own PageChanged handler would otherwise have its announcement land after
-    /// this clear and stand there uncancelled.
+    /// this clear and stand there uncanceled.
     /// </para>
     /// </remarks>
     public void Dispose()

@@ -1,0 +1,27 @@
+<Project>
+
+  <!-- MSBuild stops at the NEAREST Directory.Build.props walking up, so this file replaces the repository
+       root's rather than adding to it. The import is how the four shared properties still arrive here; drop
+       it and every test project silently loses TreatWarningsAsErrors. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove($(MSBuildThisFile), $(MSBuildThisFileDirectory)..))" />
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- The runner, shared by all three test projects at ONE version each. A test project running a different
+       xunit from its neighbours is a difference that shows up as an unexplained failure in one suite.
+       coverlet.collector is deliberately NOT here: the browser gate does not collect coverage, and the two
+       projects that do name it themselves. Nothing in here reaches a shipped project - no src project imports
+       this file - which is what makes a PackageReference acceptable at this level and not at the root. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

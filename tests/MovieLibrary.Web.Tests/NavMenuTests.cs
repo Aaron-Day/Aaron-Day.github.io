@@ -24,14 +24,14 @@ public class NavMenuTests : BunitContext
     {
         var cut = Render<NavMenu>();
 
-        // Both routes exist now. A link to a route that does not exist would be a dead link, which is why
-        // this stood at one for as long as /tv did not answer -- and why it is read off NavMenu.Items
-        // rather than typed again: the labels are pinned against each page's own h1 elsewhere, so a label
-        // changed in one place and not the other fails there instead of silently passing here.
+        // All three routes exist now. A link to a route that does not exist would be a dead link, which
+        // is why this stood at one for as long as /tv did not answer -- and why the labels are pinned
+        // against each page's own h1 elsewhere, so a label changed in one place and not the other fails
+        // there instead of silently passing here.
         var links = cut.FindAll("#nav-links a");
 
-        Assert.Equal(new[] { "Films", "TV" }, links.Select(a => a.TextContent.Trim()));
-        Assert.Equal(new[] { "movies", "tv" }, links.Select(a => a.GetAttribute("href")));
+        Assert.Equal(new[] { "Films", "TV", "Lists" }, links.Select(a => a.TextContent.Trim()));
+        Assert.Equal(new[] { "movies", "tv", "lists" }, links.Select(a => a.GetAttribute("href")));
     }
 
     /// <summary>

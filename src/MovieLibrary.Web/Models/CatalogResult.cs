@@ -1,6 +1,6 @@
 namespace MovieLibrary.Web.Models;
 
-/// <summary>What has happened to one fetch of the published catalogue.</summary>
+/// <summary>What has happened to one fetch of the published catalog.</summary>
 public enum CatalogState
 {
     /// <summary>
@@ -13,11 +13,11 @@ public enum CatalogState
     /// </summary>
     Loading,
 
-    /// <summary>The fetch produced a catalogue. <c>Value</c> is what was published, which may be legitimately empty.</summary>
+    /// <summary>The fetch produced a catalog. <c>Value</c> is what was published, which may be legitimately empty.</summary>
     Ready,
 
     /// <summary>
-    /// The fetch did not produce a catalogue: the network, the server, or a body that was not a catalogue at all.
+    /// The fetch did not produce a catalog: the network, the server, or a body that was not a catalog at all.
     /// <c>Value</c> is a safe default and says nothing about the library.
     /// </summary>
     Failed,
@@ -35,7 +35,7 @@ public enum CatalogState
 /// <para>
 /// <b>Do not use <c>default(CatalogResult&lt;T&gt;)</c>.</b> It is <see cref="CatalogState.Loading"/> -- which is
 /// the right starting state -- paired with a NULL value, which contradicts everything above: a page field left
-/// at the default throws on <c>Value.Count</c> on its very first render. Initialise the field explicitly with
+/// at the default throws on <c>Value.Count</c> on its very first render. Initialize the field explicitly with
 /// the same empty value the service would hand back, e.g.
 /// <c>new(CatalogState.Loading, Array.Empty&lt;MovieRecord&gt;())</c>. There is no parameterless shape of this
 /// type that could be made safe, because only the caller knows what empty means for its own <c>T</c>.

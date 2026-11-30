@@ -7,7 +7,7 @@ name: Accessibility gate
 #
 # NO SECRET IS IN SCOPE HERE AND NONE MAY BE ADDED. Nothing in this job reads TMDB_TOKEN, nothing calls TMDB,
 # nothing calls the Google Sheet, nothing pushes, and nothing reaches any network host but the package feeds
-# and the Playwright download. The catalogue under test is synthetic and is written by the test project itself.
+# and the Playwright download. The catalog under test is synthetic and is written by the test project itself.
 #
 # FOR A FAILURE HERE TO BLOCK A DEPLOY RATHER THAN ANNOTATE ONE, this job has to be a required status check on
 # master in the repository's branch protection AND DIRECT PUSHES TO MASTER HAVE TO BE BLOCKED - both, not
@@ -25,7 +25,7 @@ on:
 permissions:
   contents: read
 
-# Unlike the deploy workflow, cancelling a run here throws nothing away: no request budget is spent and no
+# Unlike the deploy workflow, canceling a run here throws nothing away: no request budget is spent and no
 # cache is written, so a superseded commit's run is pure cost.
 concurrency:
   group: a11y-${{ github.ref }}
@@ -39,10 +39,10 @@ jobs:
       # for the same reason: a vN tag can be repointed at new code by whoever owns the action.
       # MovieLibrary.Core.Tests.RepositoryFileTests checks every workflow in this directory, this one
       # included, so an unpinned action fails the unit tests before it ever runs here.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
 
@@ -69,9 +69,9 @@ jobs:
       # and makes no TMDB request. But EnrichRun.RunCoreAsync fetches the Google Sheet BEFORE it reaches the
       # fixture branch, so that command would have had every pull request on a public repository pull the
       # owner's live sheet - a real external dependency, and a flaky one, in a job whose whole point is that
-      # it depends on nothing. MovieLibrary.Web.A11y writes its own catalogue instead: 1,456 synthetic
-      # records, serialised through MovieRecord with CatalogWriter's own options so a change to the published
-      # shape still breaks the gate. See its Harness/Catalogue.cs.
+      # it depends on nothing. MovieLibrary.Web.A11y writes its own catalog instead: 1,456 synthetic
+      # records, serialized through MovieRecord with CatalogWriter's own options so a change to the published
+      # shape still breaks the gate. See its Harness/Catalog.cs.
       #
       # Release, and BEFORE the browser install, because the install script is in the Release output and
       # `dotnet test -c Release` below has to find the browser it installs.
@@ -115,7 +115,7 @@ jobs:
           # scans today; adding one means raising this, which is the point.
           scans=$(grep -c '=== axe:' a11y.log || true)
 
-          # NORMALISE THE COUNT BEFORE COMPARING IT. A guard whose whole purpose is to be un-bypassable
+          # NORMALIZE THE COUNT BEFORE COMPARING IT. A guard whose whole purpose is to be un-bypassable
           # cannot be left to fail open on input it did not expect, and this one could: `|| true` is there
           # so that grep's exit 1 (no match) does not stop the step, but it also turns grep's exit 2 (the
           # log is missing or unreadable) into an EMPTY string. `[ "" -lt 15 ]` is then not false, it is

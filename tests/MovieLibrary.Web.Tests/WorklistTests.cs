@@ -56,7 +56,7 @@ public sealed class WorklistTests
     }
 
     private static MovieRecord Film(int id, string title, int runtime, double mc, string? poster = null) =>
-        EditorCatalogueTests.Film(id, title, runtime, mc, "A. Director") with { P = poster };
+        EditorCatalogTests.Film(id, title, runtime, mc, "A. Director") with { P = poster };
 
     // A matched key begins with a digit ("550-139"), which is the common case: 255 of the 285 worklist rows.
     private static readonly WorklistRow Uncertain = Row(Film(550, "Fight Club", 139, 0.5));
@@ -104,7 +104,7 @@ public sealed class WorklistTests
         Assert.All(cut.FindAll("button.worklist-row"), toggle =>
         {
             Assert.False(toggle.HasAttribute("aria-label"));
-            Assert.False(toggle.HasAttribute("aria-labelledby"));
+            Assert.False(toggle.HasAttribute("aria-labeledby"));
         });
     }
 
@@ -130,7 +130,7 @@ public sealed class WorklistTests
             Assert.Equal("button", toggle.GetAttribute("type"));
             Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
             Assert.False(toggle.HasAttribute("aria-label"));
-            Assert.False(toggle.HasAttribute("aria-labelledby"));
+            Assert.False(toggle.HasAttribute("aria-labeledby"));
             Assert.StartsWith("row-", toggle.GetAttribute("aria-controls"), StringComparison.Ordinal);
         });
         Assert.All(cut.FindAll("ul.worklist > li"), li => Assert.Equal("button", Assert.Single(TabStops.Stops(li)).LocalName));
@@ -272,7 +272,7 @@ public sealed class WorklistTests
         Assert.False(input.HasAttribute("placeholder"));
         Assert.Single(cut.FindAll("search"));
         Assert.False(cut.Find("search").HasAttribute("aria-label"));
-        Assert.False(cut.Find("search").HasAttribute("aria-labelledby"));
+        Assert.False(cut.Find("search").HasAttribute("aria-labeledby"));
     }
 
     [Fact]
@@ -309,14 +309,14 @@ public sealed class WorklistTests
 
         Assert.Equal("div", panel.LocalName);
 
-        // NOT a bare generic, and the distinction is the whole point: ARIA prohibits aria-labelledby on role
+        // NOT a bare generic, and the distinction is the whole point: ARIA prohibits aria-labeledby on role
         // generic, so the name asserted below would be computed and then dropped, and the confirmation A24
         // moves focus here to give -- "you opened the record you meant to", on a 285-row list -- would never
         // be spoken. "group" names without being a landmark, and it is outside MarkupRules.LeafWidgetRoles,
         // so the panel is still neither a leaf widget nor a nested-widget outer element.
         Assert.Equal("group", panel.GetAttribute("role"));
         Assert.Equal("-1", panel.GetAttribute("tabindex"));
-        var named = cut.Find($"[id='{panel.GetAttribute("aria-labelledby")}']");
+        var named = cut.Find($"[id='{panel.GetAttribute("aria-labeledby")}']");
         Assert.Equal("Fight Club", named.TextContent.Trim());
         Assert.Equal(1, h.Context.JSInterop.Invocations.Count(i => i.Identifier.EndsWith("focus", StringComparison.Ordinal)));
     }

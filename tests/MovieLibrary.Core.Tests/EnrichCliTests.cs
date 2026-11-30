@@ -158,7 +158,7 @@ public class EnrichCliTests
     }
 
     [Fact]
-    public async Task AFixtureRunThroughMainWritesTheCatalogueAndExitsZero()
+    public async Task AFixtureRunThroughMainWritesTheCatalogAndExitsZero()
     {
         var outDir = TempDir();
         var handler = new StubHandler(req => req.RequestUri!.Host == "docs.google.com"

@@ -15,8 +15,8 @@
    win. The state is carried by the SENTENCE under the field, in --dim, which is a measured token on an opaque
    measured surface.
 
-   AN ERROR IS CARRIED BY ITS PROSE AND NOT BY A COLOUR. The message is --txt at weight 600: a tint would be
-   information conveyed by colour, and no token is measured for an error colour on --panel, so there is
+   AN ERROR IS CARRIED BY ITS PROSE AND NOT BY A COLOR. The message is --txt at weight 600: a tint would be
+   information conveyed by color, and no token is measured for an error color on --panel, so there is
    nothing here to measure wrongly.
 
    REFLOW: one column from the start. No label-and-input track that could size itself from its content, and
@@ -78,7 +78,7 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
 
 .record-grant, .record-backup { margin: 0; max-width: 68ch; color: var(--txt); line-height: 1.5; }
 
-/* A border and a transparent background, not a painted one: under forced colors a border is re-coloured to
+/* A border and a transparent background, not a painted one: under forced colors a border is re-colored to
    CanvasText and survives, while a background tint flattens to Canvas and the control loses its only edge.
    There is deliberately NO rule for the unavailable state: the boundary stays --line-strong in every state,
    because an aria-disabled control that is still focusable is outside the inactive-component exemption and
@@ -100,3 +100,43 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
 }
 
 /* NO MOTION: no transition and no animation, so no reduced-motion block is needed. */
+
+/* THE FIELDS TILE ACROSS THE WIDTH. Ten fields in one column, each carrying a checkbox, a label, a box and
+   two or three sentences, is about 1,300px of form inside a list row: the Save control was below the fold on
+   every record and so was whichever field he opened the row for, while the shell is capped at 90rem and most
+   of that width went unused. Two or three fields to a row is a third to a half of the height, and every
+   sentence stays exactly where it was and stays visible.
+
+   auto-fit AND NOT A MEDIA QUERY, deliberately. This component renders inside a worklist row inside a page
+   whose width this sheet cannot know -- a media query asks the VIEWPORT, which is the wrong question twice
+   over: the panel is narrower than the window, and a group holds two fields or three. auto-fit asks the
+   container, so each group fits as many columns as ITS width allows and collapses to one when it cannot.
+
+   minmax(min(16rem, 100%), 1fr) AND NEVER minmax(16rem, 1fr). A bare 16rem floor is a track that refuses to
+   shrink below 256px, so at 320px the row overflows the viewport and SC 1.4.10 Reflow fails -- ReflowTests
+   measures every element's right edge, not just the document width. min(…, 100%) caps the floor at the
+   container's own width, which is the one idiom that keeps a tiled grid honest at 320px. It also answers SC
+   1.4.4 Resize Text for free: at 200% the root font doubles, 16rem becomes 512px, and the grid is one column.
+
+   ROW GAP ZERO, column gap 1.5rem. .record-field already carries `margin: 0 0 1rem`, and a row gap on top of
+   it would be 1.5 times the space between rows that fields sitting alone in a group get.
+
+   align-items: start so a field with no format sentence is not stretched to the height of one that has two,
+   which would put its box and its neighbour's box on different lines for no reason.
+
+   min-width: 0 on the container AND the minmax floor on the tracks: a grid item's automatic minimum size is
+   its content, and the directors field's intrinsic width is a long name that does not wrap.
+
+   MEASURED, against the real app.css and this sheet, with the Facts group (three fields) and the Titles
+   group (two) inside a worklist panel:
+     1114x705  3 columns and 2; the two groups together 447px tall against 988px stacked, 55% saved
+     1280x800  the same, 3 and 2
+     768x1024  2 columns and 2; at 200% text, 1 and 1
+     320x640   1 column, and 1 at 200% text
+   scrollWidth equalled clientWidth at every width, and no element's right edge passed the viewport at 320
+   either way -- which is the pair of readings SC 1.4.10 Reflow and SC 1.4.4 Resize Text turn on. */
+.record-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+    gap: 0 1.5rem; align-items: start; min-width: 0;
+}

@@ -10,7 +10,7 @@ namespace MovieLibrary.Core.Tests;
 /// <remarks>
 /// Everything that reaches the guard, enumerated, because three guards in this project have been found firing where
 /// their own reason did not reach: a <b>fixture</b> run cannot reach it at all (the fixture branch returns first, and a
-/// synthetic catalogue is never deployed); a <b>budget-stopped</b> run cannot fire it, because every Sheet row is
+/// synthetic catalog is never deployed); a <b>budget-stopped</b> run cannot fire it, because every Sheet row is
 /// emitted whether or not it was resolved, so a spent budget cannot turn a real library into zero films - and in any
 /// case the guard runs before the first request; a <b>small</b> library passes, because the test is zero and not a
 /// percentage; and an empty <b>Shows</b> tab is not its business, because a library of films alone is legitimate.
@@ -58,7 +58,7 @@ public class EnrichRunEmptyLibraryTests
     }
 
     /// <summary>
-    /// A fixture run is synthesised from the Sheet and is never deployed, so an empty Sheet is an empty fixture and
+    /// A fixture run is synthesized from the Sheet and is never deployed, so an empty Sheet is an empty fixture and
     /// that is all. The guard sits after the fixture branch has returned, so this is structural, not a flag check.
     /// </summary>
     [Fact]

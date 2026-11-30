@@ -55,6 +55,14 @@
             <fieldset>
                 <legend>@group.Legend</legend>
 
+                @* THE FIELDS TILE ACROSS THE WIDTH, two or three to a row where there is room for them, and
+                   this wrapper is why: the grid cannot go on the fieldset itself, whose box the platform
+                   builds around the legend, and it must not reach the chooser below, which is a group of its
+                   own and wants the whole width. Every sentence a field carries stays exactly where it was
+                   and stays visible -- what changes is that ten fields' worth of them no longer run in one
+                   column 1,300px long, with the Save control and whichever field he opened the row for
+                   below the fold. app.css owns no rule for this; the sheet beside this file does. *@
+                <div class="record-fields">
                 @foreach (var (slug, field) in group.Fields)
                 {
                     <div class="record-field">
@@ -110,6 +118,7 @@
                         }
                     </div>
                 }
+                </div>
 
                 @if (group.Chooser && Draft.Offered.Count > 0)
                 {
@@ -135,7 +144,7 @@
                             <label>
                                 <input type="radio" id="@IdFor("candidate-undecided")" name="@IdFor("candidate")"
                                        checked="@Draft.Undecided" @onchange="() => Draft.Choose(null)" />
-                                Keep all of these as candidates — undecided
+                                Keep all of these as candidates, undecided
                             </label>
                         </div>
                     </fieldset>
@@ -161,6 +170,7 @@
                 <fieldset class="record-extra" @key="row.Id">
                     <legend>Extra field @position</legend>
 
+                    <div class="record-fields">
                     <div class="record-field">
                         <label for="@nameId">Field @position name</label>
                         <input id="@nameId" type="text" value="@row.Name" autocomplete="off"
@@ -180,6 +190,7 @@
                         <input id="@valueId" type="text" value="@row.Value" autocomplete="off"
                                @oninput="e => Value(row, e)" />
                     </div>
+                    </div>
 
                     @* The position comes first, so the name is stable while he types the key and still unique
                        when two rows hold the same text, and the name CONTAINS the visible word verbatim. *@
@@ -192,7 +203,7 @@
         </fieldset>
 
         @* WHICH MECHANISM WILL BE USED IS SAID IN TEXT BEFORE HE PRESSES ANYTHING, and when the mechanism
-           differs the control's NAME differs: one name for two behaviours tells him one thing and gives him
+           differs the control's NAME differs: one name for two behaviors tells him one thing and gives him
            another. The folder button stays in the DOM once a folder is granted, because the refusal message
            ends "Choose the folder again, then retry" and hiding the control points that instruction at
            nothing; it is not rendered at all where there is no folder API to ask, because then it is an
@@ -204,9 +215,7 @@
                    button's own description -- so the arrival speaks "Saving to: MovieLibrary" or "No folder
                    chosen yet", with no live region and nothing announced twice. *@
                 <button type="button" class="record-folder" aria-describedby="@IdFor("grant")"
-                        @onclick="ChooseFolder" @ref="folderButton">
-                    Choose the folder to save corrections to
-                </button>
+                        @onclick="ChooseFolder" @ref="folderButton">@FolderButtonName</button>
             }
 
             <p id="@IdFor("grant")" class="record-grant">@GrantSentence</p>
@@ -244,6 +253,38 @@
 
     /// <summary>A53. Deliberately NOT rendered where there is no folder API: it would be unfollowable.</summary>
     internal const string NoFolderSentence = "No folder chosen yet. Choose a folder before saving.";
+
+    /// <summary>
+    /// The folder button's name where no folder is granted and none is remembered: the picker's press.
+    /// </summary>
+    /// <remarks>
+    /// A CONSTANT BECAUSE THE PAGE QUOTES IT. RecordEditor's no-store sentences send him to this control by
+    /// name, and a name in two files drifts; both names are now taken from here.
+    /// </remarks>
+    internal const string ChooseFolderName = "Choose the folder to save corrections to";
+
+    /// <summary>
+    /// The same button's name where this browser remembers the folder and only its permission has lapsed.
+    /// </summary>
+    /// <remarks>
+    /// <b>A DIFFERENT NAME BECAUSE IT IS A DIFFERENT MECHANISM</b>, which is the rule the save control already
+    /// follows: the picker makes him walk a file dialog back to the same folder, while this is one browser
+    /// prompt over a folder he has already chosen. A single name for the two would tell him one thing and give
+    /// him the other. It names the FOLDER, so the control says which one it is about to ask for.
+    /// </remarks>
+    internal static string RenewFolderName(string folder) => $"Allow saving to {folder} again";
+
+    /// <summary>
+    /// A53 for the remembered-but-lapsed state: what the press will do, and why it is being asked at all.
+    /// </summary>
+    /// <remarks>
+    /// The last clause is the one he asked for twice over: the grant and the READ were two presses, and a
+    /// draft built before the read shows none of the corrections the file holds.
+    /// </remarks>
+    internal static string RenewableFolderSentence(string folder) =>
+        $"{folder} is remembered in this browser, but a browser keeps the folder and not the permission, so it "
+        + "has to be allowed again once per visit. The button above asks for that, and the corrections already "
+        + "in the record store are read as soon as it is given.";
 
     /// <summary>A58, in the one state where the file can keep the promise: the previous version, never the original.</summary>
     internal const string BackupPromise =
@@ -288,6 +329,12 @@
 
     /// <summary>The granted folder's name, or null when none has been granted in this browser.</summary>
     [Parameter] public string? FolderName { get; set; }
+
+    /// <summary>
+    /// The remembered folder's name while a renewal is on offer, which changes what this form's folder button
+    /// is CALLED and what its paragraph says. Null where the folder is granted or none is remembered.
+    /// </summary>
+    [Parameter] public string? RenewableFolder { get; set; }
 
     /// <summary>What reading the store produced, which decides whether a backup can be promised.</summary>
     [Parameter] public StoreReading Store { get; set; }
@@ -359,7 +406,12 @@
     /// <summary>A53 and A56: what will happen, in visible text, and part of the Save control's description.</summary>
     private string GrantSentence => !ApiSupported
         ? DownloadMechanismSentence
-        : FolderName is { } folder ? $"Saving to: {folder}" : NoFolderSentence;
+        : FolderName is { } folder ? $"Saving to: {folder}"
+        : RenewableFolder is { } remembered ? RenewableFolderSentence(remembered)
+        : NoFolderSentence;
+
+    private string FolderButtonName =>
+        FolderName is null && RenewableFolder is { } folder ? RenewFolderName(folder) : ChooseFolderName;
 
     private string BackupSentence => !ApiSupported
         ? DownloadNoBackupSentence
@@ -399,7 +451,9 @@
 
     // ============================================================ the edits
 
-    private static void Toggle(FieldDraft field, ChangeEventArgs e) => field.Overridden = e.Value is true;
+    // The fill on the way in is the field's own (FieldDraft.Tick), so the page's tests and the form's see one
+    // behavior: ticking a box puts the value the site shows in it, ready to be typed over.
+    private static void Toggle(FieldDraft field, ChangeEventArgs e) => field.Tick(e.Value is true);
 
     private static void Type(FieldDraft field, ChangeEventArgs e) => field.Typed = e.Value as string ?? "";
 

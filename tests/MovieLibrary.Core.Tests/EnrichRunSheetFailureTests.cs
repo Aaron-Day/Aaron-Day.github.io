@@ -134,7 +134,7 @@ public class EnrichRunSheetFailureTests
     /// <summary>
     /// Neither <c>HttpClient</c> sets a <c>Timeout</c>, so both carry the 100-second default, and a timeout surfaces
     /// as <c>TaskCanceledException</c> on the client's own token rather than as a failed request. <c>TmdbClient</c>
-    /// normalises its own; the Sheet client does not, so without an arm of its own a Sheet that is merely slow lands
+    /// normalizes its own; the Sheet client does not, so without an arm of its own a Sheet that is merely slow lands
     /// in the catch-all and the owner reads a stack trace instead of where to look.
     /// </summary>
     [Fact]
@@ -153,7 +153,7 @@ public class EnrichRunSheetFailureTests
         Assert.Contains("Google Sheets", err);
         Assert.Contains("SHEET_ID", err);
         Assert.Contains("link can view", err);
-        Assert.DoesNotContain("Cancelled.", err);                  // not the caller stopping the run
+        Assert.DoesNotContain("Canceled.", err);                  // not the caller stopping the run
         Assert.DoesNotContain("   at ", err);                      // not a stack trace
         Assert.DoesNotContain("TaskCanceledException", err);
         AssertNothingSpentOrWritten(h);
@@ -165,7 +165,7 @@ public class EnrichRunSheetFailureTests
     /// Sheet that is fine.
     /// </summary>
     [Fact]
-    public async Task ACallerCancellationDuringTheSheetFetchIsStillReportedAsCancelled()
+    public async Task ACallerCancellationDuringTheSheetFetchIsStillReportedAsCanceled()
     {
         using var h = new RunHarness();
         using var cts = new CancellationTokenSource();
@@ -174,7 +174,7 @@ public class EnrichRunSheetFailureTests
         var result = await h.RunAsync(cts.Token);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.Contains("Cancelled.", h.Err.ToString());
+        Assert.Contains("Canceled.", h.Err.ToString());
         Assert.DoesNotContain("timed out", h.Err.ToString());
     }
 
