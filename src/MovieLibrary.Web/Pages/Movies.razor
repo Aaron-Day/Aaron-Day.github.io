@@ -87,7 +87,7 @@
        pager-above-tiles argument all depend on this order too. *@
     <div class="movies-layout">
         <FacetPanel @ref="panel" State="Effective" TypedQuery="@typedQuery" Genres="genreOptions"
-                    Decades="decadeOptions" HasUnknownYear="anyYearUnknown"
+                    Decades="decadeOptions" HasUnknownYear="anyYearUnknown" Lists="Preferences.Lists"
                     QueryInput="OnQueryInput" StateChanged="OnFacetChanged" />
 
         <div class="movies-results">
@@ -100,7 +100,7 @@
         @if (shown.Count == 0)
         {
             <div class="no-match">
-                <p tabindex="-1" @ref="emptyMessage">@NoMatch</p>
+                <p tabindex="-1" @ref="emptyMessage">@FilterText.NothingShown(Effective)</p>
                 <button type="button" class="clear-filters" @onclick="ClearAll">Clear all filters</button>
         </div>
     }
@@ -163,8 +163,17 @@
     /// </summary>
     internal const string EmptyLibrary = "The library is empty.";
 
-    /// <summary>What the page says, seen and spoken, when the filters leave nothing. One constant for both copies.</summary>
-    internal const string NoMatch = "No titles match these filters.";
+    /// <summary>
+    /// What the page says, seen and spoken, when the filters leave nothing. One constant for both copies.
+    /// </summary>
+    /// <remarks>
+    /// An ALIAS of <see cref="FilterText.NoMatch"/> and not a second literal: the sentence moved to
+    /// <c>FilterText</c> the day the series wall needed it too, and the owner's own facets have two
+    /// sentences of their own there. This name stays because the page's count sentence at zero IS this
+    /// sentence, and because what is on screen is chosen by <c>FilterText.NothingShown</c>, which answers
+    /// this for every state the catalogue's facets are in.
+    /// </remarks>
+    internal const string NoMatch = FilterText.NoMatch;
 
     // Filter at ~150ms so the grid feels immediate; announce at ~750ms so a screen reader user hears
     // "174 titles match." once rather than a stream of interruptions per keystroke. The gap between the two is
@@ -186,6 +195,15 @@
     [SupplyParameterFromQuery(Name = QueryState.SortKey)] public string? SortParam { get; set; }
 
     [SupplyParameterFromQuery(Name = QueryState.PageKey)] public string? PageParam { get; set; }
+
+    /// <summary>
+    /// The owner's own two facets, from the address. Strings like every other parameter here, for the
+    /// reason QueryState records: the router's own conversion THROWS on a value it cannot parse, so
+    /// <c>?fav=yes</c> typed into an address bar would be the error bar rather than no filter.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = QueryState.FavouriteKey)] public string? FavParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.ListKey)] public string? ListParam { get; set; }
 
     private ElementReference heading;
     private ElementReference stateContainer;
@@ -286,7 +304,8 @@
     /// not name, a decade nobody is in -- are dropped, so a filter the visitor can neither see nor untick is not
     /// silently narrowing the list.
     /// </summary>
-    private FilterState Effective => filter.Within(genreOptions.Select(g => g.Id), decadeOptions, anyYearUnknown);
+    private FilterState Effective => filter.Within(
+        genreOptions.Select(g => g.Id), decadeOptions, anyYearUnknown, Preferences.Lists.Select(l => l.Id));
 
     private bool ShowFilters => films.State == CatalogState.Ready && films.Value.Count > 0;
 
@@ -301,7 +320,8 @@
     /// arrived with a filter already in it, when the library's total is not what the visitor is looking at and
     /// the count of what they are looking at is.
     /// </summary>
-    private string OpeningSentence => ShowFilters && Effective.IsFiltering ? CountSentence(shown.Count) : Sentence;
+    private string OpeningSentence =>
+        ShowFilters && Effective.IsFiltering ? CountSentence(shown.Count, Effective) : Sentence;
 
     /// <summary>
     /// The one sentence on screen, per state. No count while Loading or Failed: a count is a claim about the
@@ -404,7 +424,7 @@
         Refilter();
     }
 
-    private void Refilter() => shown = CatalogFilter.Apply(films.Value, Effective);
+    private void Refilter() => shown = CatalogFilter.Apply(films.Value, Effective, Preferences);
 
     /// <remarks>
     /// Every announcement and every focus move, after the render that carries the new state.
@@ -509,7 +529,17 @@
 
                         // R3: the paragraph focus landed on is read aloud as it takes focus, so announcing
                         // the same words as well would be two statements for one event.
-                        if (movedToEmpty) Stop(announceTimer);
+                        //
+                        // AND THE REGION IS CLEARED, for the reason the Failed branch above clears it: this
+                        // page armed it with the loading line, this is the one Ready path that puts nothing
+                        // in its place, and "Loading films" left sitting beside a wall that says he has no
+                        // favourites is a statement that is no longer true. MEASURED in the browser gate --
+                        // arriving at /?fav=only on an unstarred library left "Loading films" in the region.
+                        if (movedToEmpty)
+                        {
+                            Stop(announceTimer);
+                            Announcer.Status("");
+                        }
                     }
                 }
                 else
@@ -584,7 +614,7 @@
         // would be false: Task 5's sentence says it, once.
         if (disposed || !ShowFilters) return;
 
-        var sentence = CountSentence(shown.Count);
+        var sentence = CountSentence(shown.Count, Effective);
         Announcer.Status(sentence);
     }
 
@@ -593,9 +623,16 @@
     /// The number follows the BROWSER'S culture, exactly as the grid's head does -- one number, one grouping, in
     /// one block of text -- and is never formatted invariantly.
     /// </summary>
-    internal static string CountSentence(int count) => count switch
+    /// <remarks>
+    /// <b>The state is here for the zero case alone</b>, and it is what keeps the spoken sentence and the
+    /// one on screen the same string: with Favourites only ticked over a library he has starred nothing
+    /// in, the paragraph says so, and an announcement of "No titles match these filters." would be a
+    /// second, different and less true answer to the same question. <c>FilterText.NothingShown</c> decides
+    /// it once for both.
+    /// </remarks>
+    internal static string CountSentence(int count, FilterState state) => count switch
     {
-        0 => NoMatch,
+        0 => FilterText.NothingShown(state),
         1 => "1 title matches.",
         var n => $"{n.ToString("N0")} titles match.",
     };
@@ -669,7 +706,7 @@
     /// </remarks>
     private void AdoptAddress()
     {
-        var fromAddress = QueryState.Read(Q, Conf, Genre, Decade, SortParam);
+        var fromAddress = QueryState.Read(Q, Conf, Genre, Decade, SortParam, FavParam, ListParam);
         var addressPage = QueryState.ReadPage(PageParam);
 
         var signature = QueryState.Canonical(fromAddress, addressPage);
@@ -751,7 +788,7 @@
         // The button that was pressed is removed by the very change it made, and focus on a removed element
         // falls to the body: the next Tab would restart above the skip link. The search box is where the visitor
         // starts again, and it is always there.
-        if (panel is not null) await panel.FocusSearchAsync();
+        if (panel is not null) await panel.FocusFirstAsync();
     }
 
     /// <summary>

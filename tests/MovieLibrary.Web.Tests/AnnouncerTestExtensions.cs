@@ -382,6 +382,18 @@ internal static class AnnouncerTestExtensions
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "no responder for this outcome"),
     };
 
+    /// <summary>
+    /// The Ready shows document, served after a yield, so the series wall renders ONCE WHILE LOADING and
+    /// takes its cold path -- which is the only path that arms the polite region with the loading line.
+    /// </summary>
+    /// <remarks>
+    /// See <c>StubCatalog.JsonAfterYielding</c> for why a completed task is a different test: with one, a
+    /// page's loading branch never runs at all, and a contract about what happens to the loading line goes
+    /// green over a region that was never armed.
+    /// </remarks>
+    public static Func<Task<HttpResponseMessage>> ShowsAfterYielding() =>
+        StubCatalog.JsonAfterYielding(FourSeries);
+
     /// <summary>One series file's response for an outcome.</summary>
     public static Func<Task<HttpResponseMessage>> SeriesResponder(string slug, CatalogOutcome outcome) => outcome switch
     {

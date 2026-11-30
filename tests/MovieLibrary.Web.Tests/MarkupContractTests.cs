@@ -620,25 +620,34 @@ public class MarkupContractTests
         // total 156 to 159. The two import answers are NOT in it, and that is the two-step import rather
         // than an omission -- they exist only after a file has been read, which no scope here does.
         //
+        // AND THEN THE FACETS THAT ARE ABOUT HIM, which is one control on each of the three WALL scopes
+        // and nothing anywhere else: "Favourites only", on the films wall and now on the series wall too.
+        // 159 to 162. The LIST picker is not in it, and that is these scopes rather than the panel: the
+        // fixture document holds no list, and a select whose only option is "Any list" is a control whose
+        // every use is a no-op, so the panel does not draw one. A scope with a list in it would count one
+        // more per wall, which is the same reason the record pages' floor is measured on a first visit.
+        //
         // A control on a tile is the first subject these contracts have had sixty copies of in the real
         // library, which is why the name rule above matters more than the count: sixty controls that
         // passed by sharing one name would be this floor met and the page unusable. The rating group is
         // the mirror image -- twelve radios that SHARE one name on purpose, each named by its own label --
         // and the accessible-name contract is what keeps those labels from going missing.
-        Assert.True(controls >= 159,
+        Assert.True(controls >= 162,
             "The accessible-name and nested-widget contracts have " + controls + " subjects across "
-            + EveryScope().Count + " scopes, against the 159 measured on 2026-11-29. Fewer means a scope "
+            + EveryScope().Count + " scopes, against the 162 measured on 2026-11-29. Fewer means a scope "
             + "stopped rendering what it used to -- most likely a page that is no longer reaching its "
             + "Ready state in these scopes, a wall that has stopped putting a favourite control on each "
-            + "of its tiles, or a record page that has lost its Your library section.");
+            + "of its tiles or a Favourites only box on its panel, or a record page that has lost its "
+            + "Your library section.");
 
         // And the filter controls are NAMED in the subject set, not just counted: a floor survives one
         // control being swapped for another, and the panel is the first thing a refactor of the films page
         // would reshuffle.
         //
-        // THE FILMS SCOPES ONLY, found by the films page's own state container. The series wall has a grid
-        // and a pager and no facet panel at all -- filtering series is a later task -- so running these
-        // three over every grid scope would fail on a page that is behaving correctly.
+        // THE CATALOGUE'S FACETS ARE THE FILMS SCOPES ONLY, found by the films page's own state container.
+        // The series wall draws the panel too now, but only the half of it that is about HIM: there is no
+        // director to search in shows.json, no confidence on a series tile and no sort on that wall, so
+        // running these three over every grid scope would fail on a page that is behaving correctly.
         var filtered = ready.Where(s => s.Root.QuerySelector(".catalog-state") is not null).ToList();
         Assert.Equal(2, filtered.Count);
 
@@ -649,6 +658,20 @@ public class MarkupContractTests
             Assert.Contains(interactive, e => e.Id == "q");
             Assert.Contains(interactive, e => e.Id == "sort");
             Assert.Equal(3, interactive.Count(e => e.GetAttribute("name") == "conf"));
+        }
+
+        // AND HIS OWN FACET IS NAMED ON EVERY WALL, which is the claim SC 3.2.4 Consistent Identification
+        // makes about two pages at once: the same control, with the same accessible name, wherever a wall
+        // of titles is. A floor over the total would have been met by one wall carrying two of them.
+        var walls = ready.Where(s => s.Root.QuerySelector("ul.grid") is not null).ToList();
+        Assert.Equal(3, walls.Count);
+
+        foreach (var scope in walls)
+        {
+            var star = scope.Root.QuerySelector("label.facet-fav input");
+
+            Assert.NotNull(star);
+            Assert.Equal("Favourites only", MarkupRules.AccessibleName(star));
         }
     }
 }

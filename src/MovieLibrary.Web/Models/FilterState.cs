@@ -13,6 +13,18 @@ public enum SortOrder
 
     /// <summary>Longest first.</summary>
     Runtime,
+
+    /// <summary>
+    /// The owner's own score, highest first, with everything he has not scored after all of it.
+    /// </summary>
+    /// <remarks>
+    /// <b>Unscored last, never zero.</b> "I have not scored this" is not a score of nought -- nought is a
+    /// verdict he can give a film, and the ten-point scale starts there -- so an unscored title cannot be
+    /// mixed in among the ones he rated badly. It also makes this order usable on the whole library rather
+    /// than only on a filtered one: the titles he has scored come first and the rest follow in title
+    /// order, where sorting unscored titles as zero would bury his worst films among thousands of blanks.
+    /// </remarks>
+    Rating,
 }
 
 /// <summary>One genre the facet offers: TMDB's id and the name the visitor reads.</summary>
@@ -44,7 +56,9 @@ public sealed record FilterState(
     IReadOnlyList<int> Genres,
     IReadOnlyList<int> Decades,
     bool YearUnknown,
-    SortOrder Sort)
+    SortOrder Sort,
+    bool FavouritesOnly = false,
+    string? ListId = null)
 {
     /// <summary>No filter at all, ordered by title: what the page shows with an empty address.</summary>
     public static FilterState Default { get; } = new("", null, [], [], false, SortOrder.Title);
@@ -55,7 +69,8 @@ public sealed record FilterState(
     /// count merely because the visitor chose a different order.
     /// </summary>
     public bool IsFiltering =>
-        Query.Length > 0 || Band is not null || Genres.Count > 0 || Decades.Count > 0 || YearUnknown;
+        Query.Length > 0 || Band is not null || Genres.Count > 0 || Decades.Count > 0 || YearUnknown
+        || FavouritesOnly || ListId is not null;
 
     /// <summary>This state with one genre ticked or unticked.</summary>
     public FilterState WithGenre(int id, bool on) => this with { Genres = Toggle(Genres, id, on) };
@@ -72,16 +87,24 @@ public sealed record FilterState(
     /// all things an address can ask for and the panel cannot display, and a filter the visitor can neither see
     /// nor untick must not be silently narrowing the list.
     /// </summary>
-    public FilterState Within(IEnumerable<int> genres, IEnumerable<int> decades, bool yearUnknownExists)
+    public FilterState Within(
+        IEnumerable<int> genres, IEnumerable<int> decades, bool yearUnknownExists, IEnumerable<string> lists)
     {
         var knownGenres = genres.ToHashSet();
         var knownDecades = decades.ToHashSet();
+        var knownLists = lists.ToHashSet(StringComparer.Ordinal);
 
         return this with
         {
             Genres = [.. Genres.Where(knownGenres.Contains)],
             Decades = [.. Decades.Where(knownDecades.Contains)],
             YearUnknown = YearUnknown && yearUnknownExists,
+
+            // A LIST THIS BROWSER DOES NOT HAVE, which is a shape the others are not: an address carrying
+            // ?list= travels, and the id in it means nothing on another device or after the list is
+            // deleted. Dropped rather than left to match nothing, because a filter that empties the wall
+            // and offers no control to undo it is a wall that looks broken.
+            ListId = ListId is { } id && knownLists.Contains(id) ? id : null,
         };
     }
 }

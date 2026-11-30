@@ -40,6 +40,22 @@ public sealed class QueryState(NavigationManager nav)
     public const string SortKey = "sort";
     public const string PageKey = "page";
 
+    /// <summary>The owner's own facets. Both walls use these two names, because both walls offer them.</summary>
+    public const string FavouriteKey = "fav";
+
+    public const string ListKey = "list";
+
+    /// <summary>
+    /// The spelling of the favourites facet in a <c>fav</c> parameter.
+    /// </summary>
+    /// <remarks>
+    /// A WORD and not a 1, matching <see cref="UnknownYear"/>: these addresses are meant to be sent to
+    /// himself on another device, where <c>?fav=only</c> says what it filters and <c>?fav=1</c> has to be
+    /// guessed at. Anything else in the parameter means no filter, which is the rule every value here
+    /// follows.
+    /// </remarks>
+    internal const string FavouritesOnly = "only";
+
     /// <summary>The spelling of the "Year unknown" bucket in a <c>decade</c> parameter.</summary>
     internal const string UnknownYear = "unknown";
 
@@ -52,7 +68,8 @@ public sealed class QueryState(NavigationManager nav)
     // ================================================================ reading
 
     /// <summary>The filter an address asks for. Total: no input throws, and an unreadable value means none.</summary>
-    public static FilterState Read(string? q, string? conf, string[]? genre, string[]? decade, string? sort)
+    public static FilterState Read(
+        string? q, string? conf, string[]? genre, string[]? decade, string? sort, string? fav, string? list)
     {
         var decades = new List<int>();
         var unknown = false;
@@ -73,8 +90,28 @@ public sealed class QueryState(NavigationManager nav)
             Genres: [.. genres.Distinct().Order()],
             Decades: [.. decades.Distinct().Order()],
             YearUnknown: unknown,
-            Sort: ReadSort(sort));
+            Sort: ReadSort(sort),
+            FavouritesOnly: string.Equals(fav, FavouritesOnly, StringComparison.OrdinalIgnoreCase),
+
+            // The id is taken as it is written, with no validation here: this class cannot know which
+            // lists a browser holds, and FilterState.Within is where an id nothing names is dropped. Blank
+            // is nothing rather than a list called "".
+            ListId: string.IsNullOrWhiteSpace(list) ? null : list.Trim());
     }
+
+    /// <summary>
+    /// The owner's own two facets alone, for a wall that offers only those.
+    /// </summary>
+    /// <remarks>
+    /// <b>The series wall, and the nulls are the point.</b> A state read this way carries no query, no
+    /// band, no genre, no decade and the default sort, so an address that arrives at /tv carrying
+    /// <c>?genre=18&amp;sort=year</c> -- a link copied from the films wall, or a hand-typed guess -- asks
+    /// for filters that wall has no control for and gets none of them. The same parameters are then
+    /// REMOVED from the address by the next write, because <see cref="ParametersFor"/> spells every key it
+    /// knows and a default is written as absent.
+    /// </remarks>
+    public static FilterState ReadMine(string? fav, string? list) =>
+        Read(null, null, null, null, null, fav, list);
 
     private static Confidence? ReadBand(string? conf)
     {
@@ -121,6 +158,8 @@ public sealed class QueryState(NavigationManager nav)
             [DecadeKey] = state.Decades.Select(d => d.ToString(CultureInfo.InvariantCulture))
                                .Concat(state.YearUnknown ? [UnknownYear] : []).ToArray(),
             [SortKey] = state.Sort == SortOrder.Title ? null : SortToken(state.Sort),
+            [FavouriteKey] = state.FavouritesOnly ? FavouritesOnly : null,
+            [ListKey] = state.ListId,
             [PageKey] = page > 1 ? page : null,
         };
 

@@ -33,9 +33,10 @@ public static class CatalogFilter
     /// default view and under T in the year view would be the worse outcome. There is one title order here.
     /// </para>
     /// </remarks>
-    public static IReadOnlyList<MovieRecord> Apply(IReadOnlyList<MovieRecord> films, FilterState state)
+    public static IReadOnlyList<MovieRecord> Apply(
+        IReadOnlyList<MovieRecord> films, FilterState state, PreferenceStore marks)
     {
-        IEnumerable<MovieRecord> shown = films;
+        IEnumerable<MovieRecord> shown = Marked(films, state, marks, TitleKind.Film, m => m.K);
 
         if (state.Query.Length > 0)
             shown = shown.Where(m => Mentions(m, state.Query));
@@ -49,15 +50,65 @@ public static class CatalogFilter
         if (state.Decades.Count > 0 || state.YearUnknown)
             shown = shown.Where(m => m.Y is { } year ? state.Decades.Contains(DecadeOf(year)) : state.YearUnknown);
 
-        return [.. Order(shown, state.Sort)];
+        return [.. Order(shown, state.Sort, marks)];
+    }
+
+    /// <summary>
+    /// The series that pass the owner's own facets, in the order the file puts them in.
+    /// </summary>
+    /// <remarks>
+    /// <b>No search, no band, no genre, no decade and NO SORT, which is the series wall's own ruling and
+    /// not an omission here.</b> The build writes shows.json in the order the owner's sheet puts the
+    /// series in, and a page that re-sorted would disagree with the file for no reason a reader could see
+    /// (<c>Tv.razor</c> records that). What this wall does offer is the two facets that are about HIM
+    /// rather than about the catalogue -- his stars and his lists -- and those are the same two controls,
+    /// with the same names and the same addresses, as the films wall's: SC 3.2.4 Consistent Identification
+    /// asks for that, and sharing <see cref="Marked"/> is what makes it identical rather than similar.
+    /// </remarks>
+    public static IReadOnlyList<ShowSummary> ApplyToShows(
+        IReadOnlyList<ShowSummary> shows, FilterState state, PreferenceStore marks) =>
+        [.. Marked(shows, state, marks, TitleKind.Series, s => s.Slug)];
+
+    /// <summary>
+    /// What the owner has marked, over either wall: the star and the list, by the key the build wrote.
+    /// </summary>
+    /// <remarks>
+    /// <b>ONE implementation for both walls, which is the point of the generic.</b> A film is keyed by its
+    /// published key and a series by its slug -- the same two keys the record pages and the tiles write
+    /// marks under -- and everything else about the two facets is identical, so a second copy here would
+    /// be the place where the series wall quietly started answering "favourites only" differently.
+    /// <para>
+    /// A list the browser does not hold is NOT handled here: <see cref="FilterState.Within"/> drops that
+    /// id before a wall ever asks, so a filter nothing can untick never reaches this method.
+    /// </para>
+    /// </remarks>
+    private static IEnumerable<T> Marked<T>(
+        IReadOnlyList<T> items, FilterState state, PreferenceStore marks, TitleKind kind, Func<T, string> keyOf)
+    {
+        IEnumerable<T> shown = items;
+
+        if (state.FavouritesOnly) shown = shown.Where(item => marks.IsFavourite(kind, keyOf(item)));
+
+        if (state.ListId is { } list) shown = shown.Where(item => marks.IsInList(kind, keyOf(item), list));
+
+        return shown;
     }
 
     private static bool Mentions(MovieRecord film, string query) =>
         film.T.Contains(query, StringComparison.OrdinalIgnoreCase)
         || (film.Dir is { } directors && directors.Any(d => d.Contains(query, StringComparison.OrdinalIgnoreCase)));
 
-    private static IEnumerable<MovieRecord> Order(IEnumerable<MovieRecord> films, SortOrder sort) => sort switch
+    private static IEnumerable<MovieRecord> Order(
+        IEnumerable<MovieRecord> films, SortOrder sort, PreferenceStore marks) => sort switch
     {
+        // HIS OWN SCORE, HIGHEST FIRST, AND EVERYTHING UNSCORED AFTER ALL OF IT. int.MinValue rather than
+        // -1 or 0 for "not scored": nought is a verdict on this scale, so an unscored film may not sort
+        // among the ones he gave nought to. The tiebreak is the same title-then-key pair the other orders
+        // use, so the hundred films he gave 8 are in title order inside that block -- and the unscored
+        // tail is the default view's order exactly.
+        SortOrder.Rating => films
+            .OrderByDescending(m => marks.RatingOf(TitleKind.Film, m.K) ?? int.MinValue)
+            .ThenBy(SortTitleOf, Titles).ThenBy(m => m.K, StringComparer.Ordinal),
         SortOrder.Year => films
             .OrderByDescending(m => m.Y ?? int.MinValue)   // newest first, and a film with no year after them all
             .ThenBy(SortTitleOf, Titles).ThenBy(m => m.K, StringComparer.Ordinal),

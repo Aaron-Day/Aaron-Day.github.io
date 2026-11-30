@@ -35,15 +35,62 @@
    from a second source. *@
 
 <search class="facets">
-    <div class="facet-search">
-        <label for="q">Search titles and directors</label>
-        <input id="q" type="search" enterkeyhint="search" value="@TypedQuery" @oninput="OnQueryInput" @ref="search" />
+    @* THE CATALOGUE'S FACETS ARE SWITCHED OFF ON THE SERIES WALL, and the switch is one parameter rather
+       than a second component. What that wall offers is the two facets below -- his stars and his lists --
+       and the rest of this panel is about things shows.json does not carry or the series wall has ruled
+       out: there is no director to search, no match confidence shown on a series tile, and no sort, because
+       the build writes shows.json in the order the owner's sheet puts the series in. A SECOND component
+       would be the place where the two walls' Favourites only drifted apart (SC 3.2.4). *@
+    @if (CatalogueFacets)
+    {
+        <div class="facet-search">
+            <label for="q">Search titles and directors</label>
+            <input id="q" type="search" enterkeyhint="search" value="@TypedQuery" @oninput="OnQueryInput" @ref="search" />
+        </div>
+    }
+
+    @* THE OWNER'S OWN TWO FACETS, FIRST, and ahead of the catalogue's because they are the ones he came
+       for: a star he put on a film is a shorter path to it than any genre. They are the only facets the
+       series wall offers, which is why they are drawn here rather than twice (SC 3.2.4 Consistent
+       Identification: one control, one name, both walls).
+
+       NO FIELDSET ROUND THE CHECKBOX. A group of one is not a group, and a legend would be a second
+       reading of the words the label already carries. The wrapping label is the house pattern: no id, no
+       for=, the label IS the target.
+
+       THE LIST PICKER IS A select AND NOT A SECOND GROUP OF CHECKBOXES, because a title can be in several
+       lists but the wall shows ONE at a time: two ticked lists would have to mean either union or
+       intersection, and neither is guessable from two checkboxes. "Any list" is first and is the state
+       with no list chosen -- never an empty option, which reads as a list with no name. *@
+    <div class="facet-mine">
+        <label class="facet-fav">
+            <input type="checkbox" @ref="favourites" checked="@State.FavouritesOnly"
+                   @onchange="e => SetFavourites((bool)e.Value!)" /> Favourites only
+        </label>
+
+        @* Offered only where there is a list to pick. With none made, a select holding nothing but "Any
+           list" is a control whose every use is a no-op, and the Lists page is where lists come from. *@
+        @if (Lists.Count > 0)
+        {
+            <div class="facet-list">
+                <label for="list">List</label>
+                <select id="list" value="@(State.ListId ?? AnyListValue)" @onchange="OnList">
+                    <option value="@AnyListValue">Any list</option>
+                    @foreach (var list in Lists)
+                    {
+                        <option value="@list.Id">@list.Name</option>
+                    }
+                </select>
+            </div>
+        }
     </div>
 
     @* The two band words are ConfidenceBand's, the same call PosterTile makes, and are never spelled here. A tile
        badged "Needs review" under a filter that offered "Uncertain matches" would be two names for one band, and
        BadgeFor's remarks explain why "Uncertain" is not the name: it is jargon from a pipeline the reader does not
        know exists. *@
+    @if (CatalogueFacets)
+    {
     <fieldset>
         <legend>Match confidence</legend>
         <div class="options">
@@ -55,10 +102,17 @@
                           @onchange="() => SetBand(Confidence.Unmatched)" /> @ConfidenceBand.BadgeFor(Confidence.Unmatched)</label>
         </div>
     </fieldset>
+    }
 
     @* An empty map is the fetch having failed, and the panel then offers no genre control at all: not a bare
-       id, not an empty fieldset with a dangling legend, and not an error. The other facets still work. *@
-    @if (Genres.Count > 0)
+       id, not an empty fieldset with a dangling legend, and not an error. The other facets still work.
+
+       AND NOT ON THE SERIES WALL, for the reason the switch exists: a genre is a catalogue facet, so one
+       parameter turns off ALL of them rather than three of five. shows.json carries no genre id, so the
+       wall passes no genres and this group would not be drawn today either -- the condition is here so
+       that a future caller who hands this panel a genre list cannot grow a group on a wall whose
+       CatalogFilter.ApplyToShows would ignore every box in it. *@
+    @if (CatalogueFacets && Genres.Count > 0)
     {
         <details class="facet-group" open="@genreOpen">
             <summary>@GroupName("Genre", State.Genres.Count)</summary>
@@ -80,7 +134,7 @@
        formatted with a group separator. "Year unknown" is a bucket of its own because a film with no year
        (every unmatched one) is in no decade, and without it those films would drop out of the UI while still
        counting in the totals. It is offered only when some film really has no year. *@
-    @if (Decades.Count > 0 || HasUnknownYear)
+    @if (CatalogueFacets && (Decades.Count > 0 || HasUnknownYear))
     {
         <details class="facet-group" open="@decadeOpen">
             <summary>@GroupName("Decade", State.Decades.Count + (State.YearUnknown ? 1 : 0))</summary>
@@ -103,18 +157,27 @@
         </details>
     }
 
+    @if (CatalogueFacets)
+    {
     <div class="facet-sort">
         <label for="sort">Sort by</label>
         <select id="sort" value="@QueryState.SortToken(State.Sort)" @onchange="OnSort">
             <option value="@QueryState.SortToken(SortOrder.Title)">Title</option>
             <option value="@QueryState.SortToken(SortOrder.Year)">Year, newest first</option>
             <option value="@QueryState.SortToken(SortOrder.Runtime)">Runtime, longest first</option>
+
+            @* HIS OWN SCORE. "Your rating" and not "Rating", because the catalogue carries TMDB's vote as
+               well and the two are different numbers about the same film. Unscored titles sort last,
+               which SortOrder.Rating's own remarks argue. *@
+            <option value="@QueryState.SortToken(SortOrder.Rating)">Your rating, highest first</option>
         </select>
     </div>
+    }
 </search>
 
 @code {
     private ElementReference search;
+    private ElementReference favourites;
     private bool genreOpen;
     private bool decadeOpen;
 
@@ -126,6 +189,16 @@
 
     private static string GroupName(string name, int selected) => selected > 0 ? $"{name} ({selected})" : name;
 
+    /// <summary>
+    /// The value of the "Any list" option, and it is a WORD rather than the empty string.
+    /// </summary>
+    /// <remarks>
+    /// An <c>&lt;option value=""&gt;</c> is how a select ends up with a blank value that round-trips
+    /// through the address as <c>?list=</c>, and the reader of that address cannot tell a list whose id is
+    /// empty from no list at all. This token can never be an id: ids are hex.
+    /// </remarks>
+    internal const string AnyListValue = "any";
+
     /// <summary>The filter in force: the radios, the checkboxes and the select all render from this.</summary>
     [Parameter, EditorRequired] public required FilterState State { get; set; }
 
@@ -135,6 +208,27 @@
     /// finds the page's older text and the caret goes with it.
     /// </summary>
     [Parameter] public string TypedQuery { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Whether to offer the facets that are about the CATALOGUE: the search box, the match-confidence
+    /// radios and the sort. False leaves the owner's own two, which is the series wall.
+    /// </summary>
+    /// <remarks>
+    /// The genre and decade groups need no switch: they are already drawn only where there is something to
+    /// put in them, and a wall that passes no genres and no decades gets neither.
+    /// </remarks>
+    [Parameter] public bool CatalogueFacets { get; set; } = true;
+
+    /// <summary>
+    /// The owner's lists, for the picker. Empty offers no picker at all.
+    /// </summary>
+    /// <remarks>
+    /// Passed in rather than read from the store here: this component takes no services -- it renders what
+    /// it is handed and reports what was pressed -- which is the same ruling <c>PosterTile</c> follows,
+    /// and it is what lets both walls hand it their own two sources without this file knowing there are
+    /// two walls.
+    /// </remarks>
+    [Parameter] public IReadOnlyList<TitleList> Lists { get; set; } = [];
 
     /// <summary>The genres on offer. Empty renders no genre fieldset at all.</summary>
     [Parameter] public IReadOnlyList<GenreOption> Genres { get; set; } = [];
@@ -155,6 +249,23 @@
 
     private Task SetBand(Confidence? band) => StateChanged.InvokeAsync(State with { Band = band });
 
+    private Task SetFavourites(bool on) => StateChanged.InvokeAsync(State with { FavouritesOnly = on });
+
+    /// <summary>
+    /// The chosen list, or none. An id this browser does not hold cannot arrive here -- the options ARE
+    /// the lists -- so there is no validation, and <see cref="AnyListValue"/> is the one value that means
+    /// no list.
+    /// </summary>
+    private Task OnList(ChangeEventArgs e)
+    {
+        var chosen = e.Value as string;
+
+        return StateChanged.InvokeAsync(State with
+        {
+            ListId = string.Equals(chosen, AnyListValue, StringComparison.Ordinal) ? null : chosen,
+        });
+    }
+
     private Task SetGenre(int id, bool on) => StateChanged.InvokeAsync(State.WithGenre(id, on));
 
     private Task SetDecade(int decade, bool on) => StateChanged.InvokeAsync(State.WithDecade(decade, on));
@@ -165,18 +276,25 @@
         StateChanged.InvokeAsync(State with { Sort = QueryState.ReadSort(e.Value as string) });
 
     /// <summary>
-    /// Puts focus in the search box. For the page, after "Clear all filters": that button is removed by the very
-    /// action it performs, and focus on a removed element falls to the body.
+    /// Puts focus on the first control in the panel: the search box where there is one, and the Favourites
+    /// only checkbox on a wall that offers no search.
     /// </summary>
     /// <remarks>
+    /// <b>For the page, after "Clear all filters"</b>: that button is removed by the very action it
+    /// performs, and focus on a removed element falls to the body, from where the next Tab restarts above
+    /// the skip link. The target has to be a control that is ALWAYS there, which is why it depends on
+    /// <see cref="CatalogueFacets"/> -- a page with no search box would otherwise focus a default
+    /// <c>ElementReference</c>, and that throws rather than failing quietly.
+    /// <para>
     /// Swallows the ways interop can fail, as the page's own focus moves do: an escape from here would reveal the
     /// host page's error bar, which is an assertive source of its own, for something the visitor can live without.
+    /// </para>
     /// </remarks>
-    public async Task FocusSearchAsync()
+    public async Task FocusFirstAsync()
     {
         try
         {
-            await search.FocusAsync();
+            await (CatalogueFacets ? search : favourites).FocusAsync();
         }
         catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException)
         {

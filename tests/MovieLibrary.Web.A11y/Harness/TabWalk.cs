@@ -14,18 +14,18 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// <b>To re-derive it,</b> count the stops the filter panel adds on the real library: one per genre the library
 /// carries and one per decade it spans, on top of <see cref="ShellStops"/>. Measured on 10 November 2026 from
 /// <c>enrich-cache/movies</c> (1,425 films with a cached TMDB record): all 19 genres and 10 decades (the 1930s to
-/// the 2020s), so 12 + 19 + 10 = 41 stops, and 42 presses to leave. The sheet's own years may add a decade or an
+/// the 2020s), so 13 + 19 + 10 = 42 stops, and 43 presses to leave. The sheet's own years may add a decade or an
 /// unknown-year film, which is why the headroom below is computed from the CEILING and not from that measurement:
 /// TMDB names 19 movie genres in all, and the whole of cinema is 14 decades (the 1890s to the 2020s), so the shell
-/// and the panel together cannot exceed 45 stops. <b>On top of that come the tiles</b> - each one a link to its
+/// and the panel together cannot exceed 46 stops. <b>On top of that come the tiles</b> - each one a link to its
 /// film since the film page shipped, and each one a favourite button as well since the star shipped - which is
 /// <see cref="StopsFromAFullPageOfTiles"/> = 120 more and by far the largest term in the sum, so no library can
-/// have more than <see cref="MostStopsTheRealPageCanHave"/> = 165 stops. It needs one press more than that to
+/// have more than <see cref="MostStopsTheRealPageCanHave"/> = 166 stops. It needs one press more than that to
 /// leave, and <see cref="SpareForNewControls"/> is room for a control someone adds to the shell later.
 /// </para>
 /// <para>
 /// The genre and decade groups are <c>details</c> disclosures that start closed, so a walk that opens none of them
-/// makes about 5 stops in the panel and not 29 to 33 (FacetPanelTests counts it). The ceiling above is left as it
+/// makes 6 stops in the panel and not 30 to 34 (FacetPanelTests counts it exactly). The ceiling above is left as it
 /// is on purpose: it is still the right bound for a walk that has opened every group, and lowering it would make
 /// the gate fail the day someone opens them.
 /// </para>
@@ -34,17 +34,24 @@ internal static class TabWalk
 {
     /// <summary>
     /// Stops that are there whatever the catalogue holds, with the error bar up: the skip link, the brand, the
-    /// Menu button and the drawer's THREE links (Films, TV, Lists), the search box, the confidence group,
-    /// Year unknown, the sort, the pager's two buttons and the error bar's two.
+    /// Menu button and the drawer's THREE links (Films, TV, Lists), the search box, "Favourites only", the
+    /// confidence group, Year unknown, the sort, the pager's two buttons and the error bar's two.
     /// </summary>
     /// <remarks>
-    /// <b>It moves when the nav does, which is why the links are listed.</b> The Lists page added a third
-    /// one and this number was 11 while the drawer had two; the spare below would have absorbed it
-    /// silently, which is exactly how a bound comes to be fitted to the page as it was rather than as it
-    /// is. At 320px the drawer is <c>display: none</c> while collapsed and its links are not stops at all
-    /// (NavDrawerTests pins that), so this is the count at a width where the drawer is laid out.
+    /// <b>It moves when the nav or the panel does, which is why both are listed.</b> The Lists page added a
+    /// third link and this number was 11 while the drawer had two; the favourites facet added a checkbox
+    /// and made it 13. Either time the spare below would have absorbed it silently, which is exactly how a
+    /// bound comes to be fitted to the page as it was rather than as it is. At 320px the drawer is
+    /// <c>display: none</c> while collapsed and its links are not stops at all (NavDrawerTests pins that),
+    /// so this is the count at a width where the drawer is laid out.
+    /// <para>
+    /// <b>The LIST picker is not in it, and that is the gate's browser rather than the page.</b> The select
+    /// is drawn only where this browser holds a list, and the gate starts every scan on an empty
+    /// <c>localStorage</c> -- so a scan never meets it, and a number that counted it would be a bound
+    /// fitted to a page the gate cannot reach. The owner's own browser has one more stop here than this.
+    /// </para>
     /// </remarks>
-    public const int ShellStops = 12;
+    public const int ShellStops = 13;
 
     /// <summary>The length of TMDB's movie genre list. A library cannot carry more genres than TMDB names.</summary>
     public const int GenresInTmdb = 19;

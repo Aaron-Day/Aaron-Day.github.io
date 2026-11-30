@@ -262,9 +262,10 @@ public class SourceContractTests
         // see for it to mean anything.
         // RE-MEASURED on 2026-11-29: forty-eight, where this floor had stood at thirty-six. The same
         // drift the .razor floor above had, for the same reason -- the tree grew and the floor did not.
-        Assert.True(files.Count >= 48,
-            "This rule found " + files.Count + " files. There are forty-eight hand-written .razor and .cs "
-            + "files: thirty-four in the web project and fourteen in the editor project. Fewer means "
+        // RE-MEASURED again the same day at forty-nine, for Models/FilterText.cs.
+        Assert.True(files.Count >= 49,
+            "This rule found " + files.Count + " files. There are forty-nine hand-written .razor and .cs "
+            + "files: thirty-five in the web project and fourteen in the editor project. Fewer means "
             + "WebRoot.FilesWithEditor stopped finding them.");
 
         var paths = files.Select(f => f.Path).ToList();
@@ -408,9 +409,9 @@ public class SourceContractTests
         Assert.Contains(WebRoot.EditorPrefix + "Store/EditorState.cs", files.Select(f => f.Path));
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", files.Select(f => f.Path));
         // RE-MEASURED on 2026-11-29: forty-eight across the two projects, where this floor had stood at
-        // thirty-three.
-        Assert.True(files.Count >= 48,
-            "This rule walked " + files.Count + " source files for a NavigateTo( caller. forty-eight were counted "
+        // thirty-three, and forty-nine later the same day for Models/FilterText.cs.
+        Assert.True(files.Count >= 49,
+            "This rule walked " + files.Count + " source files for a NavigateTo( caller. forty-nine were counted "
             + "across the web and editor projects. Fewer means WebRoot.FilesWithEditor stopped finding "
             + "files, and a caller added in the missing ones would never be seen.");
 
@@ -618,10 +619,11 @@ public class SourceContractTests
         Assert.Contains(files, f => f.Path == "Pages/Movies.razor");
         Assert.Contains(files, f => f.Path == WebRoot.EditorPrefix + "Store/LocalDirectory.cs");
 
-        // RE-MEASURED on 2026-11-29: forty-nine, where this floor had stood at thirty-three.
-        Assert.True(files.Count >= 49,
-            $"This rule found {files.Count} hand-written source file(s). There are forty-nine - "
-            + "forty-eight .razor and .cs files across the web and editor projects, plus index.html - so "
+        // RE-MEASURED on 2026-11-29: forty-nine, where this floor had stood at thirty-three, and fifty
+        // later the same day for Models/FilterText.cs.
+        Assert.True(files.Count >= 50,
+            $"This rule found {files.Count} hand-written source file(s). There are fifty - "
+            + "forty-nine .razor and .cs files across the web and editor projects, plus index.html - so "
             + "fewer means the glob stopped finding them and the loop below passes over nothing.");
 
         var hits = files

@@ -30,7 +30,25 @@
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
 }
 
-.facet-search, .facet-sort { display: flex; flex-direction: column; gap: .25rem; }
+.facet-search, .facet-sort, .facet-list { display: flex; flex-direction: column; gap: .25rem; }
+
+/* THE OWNER'S OWN TWO FACETS. A column, like every other block here, so the checkbox and the picker read
+   as one group without a fieldset round them -- which a group of one control would not earn, and which
+   would give the checkbox's own words a second reading as a legend. */
+.facet-mine { display: flex; flex-direction: column; gap: .5rem; }
+
+/* The same target as every option in a group, and for the same reason: the label IS the control's target,
+   so it carries --touch on both axes rather than leaving the browser's 13px box to be hit. It is not
+   inside .options, so it cannot inherit that rule -- there is one checkbox here and no group to be in. */
+.facet-fav {
+  display: inline-flex; align-items: center; gap: .5rem;
+  min-width: var(--touch); min-height: var(--touch);
+  padding-right: .5rem; line-height: 1.5; cursor: pointer;
+}
+
+/* NO WEIGHT ON THE LIST'S LABEL, because Search titles and Sort by have none either: the field labels in
+   this panel are plain and the GROUP labels (legend, summary) are the bold ones, and a third weight would
+   read as a third kind of thing. */
 
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 

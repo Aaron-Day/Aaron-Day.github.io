@@ -976,8 +976,17 @@ public class MoviesStateTests : BunitContext
 
         Assert.Equal(
             ["Announcer.Status(LoadingSpoken)", "Announcer.Status(\"\")", "Announcer.Alert(CouldNotLoad)",
+             "Announcer.Status(\"\")",                 // and the Ready arm has the same duty: see below
              "Announcer.Status(OpeningSentence)"],   // the clear is the Failed arm's R7 duty
             AnnouncerCalls(after));
+
+        // TWO CLEARS, one per arm, and the second is not a duplicate of the first. Both discharge the same
+        // obligation -- this page armed the polite region with the loading line, so this page takes it back
+        // when it stops being true -- but they are reached by different states: the fetch failing, and the
+        // fetch succeeding onto a wall the filters leave bare, where focus moves to the paragraph and the
+        // count is deliberately not spoken. That Ready path is the only one that would otherwise leave
+        // "Loading films" standing beside a sentence saying he has no favourites.
+        Assert.Equal(2, AnnouncerCalls(after).Count(c => c == "Announcer.Status(\"\")"));
 
         // Task 8 adds ONE more place that speaks: the count after a filter change. It is not a second way to
         // skip the render, it is later than one by construction -- it runs from a timer armed by the change
