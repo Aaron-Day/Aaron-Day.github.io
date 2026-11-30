@@ -252,4 +252,122 @@ public class RepositoryFileTests
                          EnrichOptions.Load(args, new Dictionary<string, string>()).Fixtures);
         });
     }
+
+    /// <summary>
+    /// NO WORKFLOW COMMITS THE CATALOGUE BACK, and with the data folder tracked this is the rule that keeps
+    /// it safe to track. The catalogue has exactly one writer -- a local run of scripts/enrich-local.ps1,
+    /// committed by hand -- and the deploy's own enrich step is a backstop whose output is published and
+    /// then discarded with the runner. A second writer would mean a merge conflict on a 1.4 MB movies.json,
+    /// which cannot be resolved by reading it.
+    /// </summary>
+    /// <remarks>
+    /// <b>The wide forms are what this is really for.</b> While the folder was gitignored, a `git add -A`
+    /// in a workflow swept up nothing; now it would commit the whole catalogue on every deploy, silently
+    /// and correctly as far as git is concerned. So the scan is for the shape of the add, not for the word
+    /// "data": every add in every workflow must name its path after a `--` separator, which is also what
+    /// stops a path that begins with a dash being read as an option.
+    /// </remarks>
+    [Fact]
+    public void NoWorkflowAddsTheCatalogueToACommit()
+    {
+        var adds = WorkflowFiles()
+            .SelectMany(file => File.ReadAllText(file).ReplaceLineEndings().Split(Environment.NewLine)
+                .Select(l => l.Trim())
+                .Where(l => l.StartsWith("git add", StringComparison.Ordinal)))
+            .ToArray();
+
+        // The floor: the cache commit is the one add this repository has, so zero means the scan broke
+        // rather than that the rule holds.
+        Assert.NotEmpty(adds);
+
+        Assert.All(adds, line =>
+        {
+            Assert.Contains(" -- ", line, StringComparison.Ordinal);
+
+            var paths = line.Split(" -- ", 2)[1]
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            Assert.NotEmpty(paths);
+            Assert.All(paths, path =>
+            {
+                Assert.Equal("enrich-cache", path);
+                Assert.DoesNotContain("wwwroot", path, StringComparison.Ordinal);
+            });
+        });
+    }
+
+    /// <summary>
+    /// The script that IS the catalogue's writer exists and is the one the documentation sends him to. A
+    /// path in prose is the kind of thing that rots quietly: .gitignore, the deploy workflow and
+    /// scripts/README.md all name this file, and none of them is executed by anything that would notice.
+    /// </summary>
+    [Fact]
+    public void TheLocalEnrichScriptExistsWhereEverythingSaysItIs()
+    {
+        var root = RepoRoot();
+        var script = Path.Combine(root, "scripts", "enrich-local.ps1");
+
+        Assert.True(File.Exists(script), script + " is named by .gitignore, main.yml and scripts/README.md.");
+
+        var text = File.ReadAllText(script);
+
+        // It runs the real tool, and it never takes the token -- a command line is readable by every
+        // process on the machine and is kept in the shell history.
+        Assert.Contains("dotnet run --project src/MovieLibrary.Enrich", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("TMDB_TOKEN=", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("--token", text, StringComparison.Ordinal);
+
+        foreach (var named in new[] { "scripts/enrich-local.ps1" })
+        {
+            Assert.Contains(named, File.ReadAllText(Path.Combine(root, ".gitignore")), StringComparison.Ordinal);
+            Assert.Contains(named, File.ReadAllText(Path.Combine(root, ".github", "workflows", "main.yml")),
+                            StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// NO TEST READS THE REAL CATALOGUE, and this guard exists because tracking the data folder took away
+    /// the thing that used to enforce it by accident. While it was gitignored, a test that read
+    /// <c>src/MovieLibrary.Web/wwwroot/data/</c> found no file in CI and failed there loudly. Now the file
+    /// IS in CI, so the same test would pass -- over the owner's own library -- and then go red the next
+    /// time he buys a film. Rule T3 rules out the usual escape: there is no runtime skip on xunit 2.9.3.
+    /// </summary>
+    /// <remarks>
+    /// <b>The pair on one line, not the path alone.</b> EnrichOptionsTests asserts that the output root IS
+    /// that path, five times, and must go on doing so: naming a path is not reading it. What no test may do
+    /// is hand the path to the file system, so the scan is for a line that carries both the path and a
+    /// <c>File.</c> or <c>Directory.</c> call. <c>dev-data/</c> is in the same scan and is still gitignored,
+    /// where the old accident still applies -- it is here so that tracking it later cannot reopen this.
+    /// </remarks>
+    [Fact]
+    public void NoTestReadsTheOwnersOwnCatalogue()
+    {
+        var tests = Directory
+            .EnumerateFiles(Path.Combine(RepoRoot(), "tests"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}",
+                                    StringComparison.Ordinal))
+            .ToArray();
+
+        // The floor: this file is one of them, so a glob that found nothing fails here rather than passing.
+        Assert.True(tests.Length > 20, $"Only {tests.Length} test sources found; the glob is wrong.");
+
+        foreach (var file in tests)
+        {
+            var lines = File.ReadAllText(file).ReplaceLineEndings().Split(Environment.NewLine);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var line = lines[i];
+                if (line.TrimStart().StartsWith("///", StringComparison.Ordinal)) continue;
+
+                var names = line.Contains("wwwroot/data", StringComparison.Ordinal)
+                            || line.Contains("dev-data", StringComparison.Ordinal);
+
+                var reads = line.Contains("File.", StringComparison.Ordinal)
+                            || line.Contains("Directory.", StringComparison.Ordinal);
+
+                Assert.False(names && reads,
+                    $"{Path.GetFileName(file)}:{i + 1} reads the owner's own catalogue: {line.Trim()}");
+            }
+        }
+    }
 }

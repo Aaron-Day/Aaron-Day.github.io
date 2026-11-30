@@ -63,8 +63,12 @@ jobs:
           dotnet test tests/MovieLibrary.Core.Tests --nologo --verbosity normal
           dotnet test tests/MovieLibrary.Web.Tests  --nologo --verbosity normal
 
-      # Writes the catalogue to src/MovieLibrary.Web/wwwroot/data/ (gitignored; the publish below picks it
-      # up from the working tree) and grows enrich-cache/ (committed). It exits 0 whenever a catalogue was
+      # Writes the catalogue to src/MovieLibrary.Web/wwwroot/data/ (tracked, and the publish below picks it
+      # up from the working tree) and grows enrich-cache/ (committed). THIS STEP IS A BACKSTOP: the
+      # catalogue is normally rebuilt and committed locally, by scripts/enrich-local.ps1, and this run
+      # catches whatever was missed. Its own output is NEVER committed back -- the commit step below is
+      # scoped to enrich-cache alone, so there is exactly one writer of the catalogue and no conflict on a
+      # 1.4 MB movies.json. What this run newly learns reaches the next local run through the cache. It exits 0 whenever a catalogue was
       # written, a spent request budget included, so the exit code cannot be the deploy gate: the gate is
       # the `deployable` output this step appends to $GITHUB_OUTPUT on every outcome. The step also writes
       # its own Markdown job summary.

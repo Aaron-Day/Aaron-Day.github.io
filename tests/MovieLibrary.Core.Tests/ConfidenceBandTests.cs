@@ -8,9 +8,11 @@ namespace MovieLibrary.Core.Tests;
 /// <para>
 /// The plan asked for these to be measured against the REAL catalogue -- 1,456 records, 1,265 confident, 171
 /// uncertain, 20 unmatched. Those numbers are real, and they are deliberately not asserted anywhere. The
-/// catalogue is gitignored (<c>src/MovieLibrary.Web/wwwroot/data/</c> and <c>dev-data/</c> both), so a test
-/// pinning them would pass on the author's machine, find no file in CI, and then either fail there or -- far
-/// worse -- pass over nothing. Rule T3 rules out the obvious escape: there is no runtime skip on xunit 2.9.3.
+/// catalogue is the owner's own library, and no test may read it -- <c>src/MovieLibrary.Web/wwwroot/data/</c>
+/// is now tracked, so a test pinning those numbers would no longer fail in CI for want of a file; it would
+/// pass over his library and go red the next time he buys a film.
+/// <c>RepositoryFileTests.NoTestReadsTheOwnersOwnCatalogue</c> is what enforces that, and rule T3 rules out
+/// the obvious escape: there is no runtime skip on xunit 2.9.3.
 /// And they are a property of the owner's SHEET rather than of this code: he has 17 override rows to paste and 7
 /// rows to move between tabs, each of which moves the figures, so a test pinning 1,265 would go red for a reason
 /// that is not a regression. The counts are reported from <c>JobSummary</c> instead, where the catalogue

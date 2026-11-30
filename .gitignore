@@ -464,9 +464,12 @@ $RECYCLE.BIN/
 # Design docs, specs and mockups (kept locally, not in the repo)
 docs/
 
-# Generated catalog data — rebuilt by MovieLibrary.Enrich on every deploy.
-# The TMDB match cache in enrich-cache/ IS committed and must not be ignored.
-src/MovieLibrary.Web/wwwroot/data/
+# Generated catalog data — rebuilt by MovieLibrary.Enrich. COMMITTED DELIBERATELY,
+# like the TMDB match cache in enrich-cache/, and the reason is the same: a clone
+# that cannot see the catalogue has to rebuild it to look at the site, and a local
+# catalogue older than record-store.json shows every corrected record as unmatched.
+# Rebuild it with scripts/enrich-local.ps1 and commit what changed. CI rebuilds it
+# too, as a backstop, but never commits it back: see scripts/README.md.
 
 # Synthetic fixtures for UI development: full-size catalogs built from the
 # Sheet alone, no TMDB calls. Regenerate with `dotnet run --project
