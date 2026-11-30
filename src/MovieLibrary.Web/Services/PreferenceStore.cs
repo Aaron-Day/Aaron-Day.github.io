@@ -169,6 +169,29 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     public bool IsInList(TitleKind kind, string key, string listId) =>
         For(kind, key).ListIds.Contains(listId, StringComparer.Ordinal);
 
+    /// <summary>How many titles are in one list, films and series together.</summary>
+    /// <remarks>
+    /// <b>For the deleting confirmation, and that is why it counts both halves.</b> SC 3.3.4 Error
+    /// Prevention asks that an action which destroys data be reversible, checked, or CONFIRMED -- and a
+    /// confirmation that says "delete this list?" without saying what is in it is not information the owner
+    /// can act on: the whole question is whether this is the list with forty films in it or the empty one he
+    /// made by mistake. Deleting a list takes every title out of it (<see cref="DeleteListAsync"/>), so the
+    /// count is the size of what he is about to lose.
+    /// <para>
+    /// A WALK of both maps rather than a counter kept on the list. Membership is stored on the title, which
+    /// is what makes "which lists is this in" cheap on a record page; the reverse question is asked once,
+    /// on one page, about a document of a few thousand entries at most, so it is counted when it is asked.
+    /// A cached count would be a second answer that could disagree with the first.
+    /// </para>
+    /// </remarks>
+    public int CountIn(string listId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(listId);
+
+        return document.Films.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal))
+             + document.Series.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal));
+    }
+
     private Dictionary<string, TitlePreference> Map(TitleKind kind) =>
         kind == TitleKind.Film ? document.Films : document.Series;
 
@@ -268,7 +291,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
         var list = new TitleList(NewId(), trimmed);
         document.Lists.Add(list);
-        await SaveAsync();
+        await SaveOrUndoAsync(() => document.Lists.Remove(list));
 
         return (ListEdit.Done, list);
     }
@@ -286,8 +309,9 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         if (Named(trimmed) is { } clash && !string.Equals(clash.Id, listId, StringComparison.Ordinal))
             return ListEdit.DuplicateName;
 
-        document.Lists[index] = document.Lists[index] with { Name = trimmed };
-        await SaveAsync();
+        var before = document.Lists[index];
+        document.Lists[index] = before with { Name = trimmed };
+        await SaveOrUndoAsync(() => document.Lists[index] = before);
 
         return ListEdit.Done;
     }
@@ -306,7 +330,12 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         var index = document.Lists.FindIndex(l => string.Equals(l.Id, listId, StringComparison.Ordinal));
         if (index < 0) return ListEdit.NoSuchList;
 
+        var removed = document.Lists[index];
         document.Lists.RemoveAt(index);
+
+        // What this edit touched, so a refused write can be put back exactly: the map, the key, and the
+        // entry AS IT WAS. An entry that was dropped for being empty is restored by the same record.
+        var touched = new List<(Dictionary<string, TitlePreference> Map, string Key, TitlePreference Before)>();
 
         foreach (var map in new[] { document.Films, document.Series })
         {
@@ -319,12 +348,20 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
                     Lists = [.. entry.ListIds.Where(id => !string.Equals(id, listId, StringComparison.Ordinal))],
                 };
 
+                touched.Add((map, key, entry));
+
                 if (kept.IsEmpty) map.Remove(key);
                 else map[key] = kept;
             }
         }
 
-        await SaveAsync();
+        await SaveOrUndoAsync(() =>
+        {
+            document.Lists.Insert(index, removed);
+
+            foreach (var (map, key, before) in touched) map[key] = before;
+        });
+
         return ListEdit.Done;
     }
 
@@ -576,6 +613,36 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     }
 
     private Task SaveAsync() => storage.WriteAsync(JsonSerializer.Serialize(document, Format));
+
+    /// <summary>
+    /// Saves, and on a refusal puts the document back the way the browser has it before rethrowing.
+    /// </summary>
+    /// <remarks>
+    /// <b>Every edit goes through this, and the reason is the lie a kept change becomes.</b> The caller
+    /// reverts what is on screen -- the page un-ticks the box, the row goes back -- and a document that
+    /// kept the change would make that revert false the moment anything read the store again: another
+    /// page, a re-render, or the next SUCCESSFUL write, which would persist the very change the browser
+    /// refused. <c>EditAsync</c> argues the same thing for a title's entry and did it by hand first; the
+    /// three list edits had no rollback at all until a page test noticed a list still on screen after a
+    /// refused save.
+    /// <para>
+    /// The undo is passed in rather than computed here because only the caller knows what it changed, and
+    /// "put it back" is not the same as "remove it": a rename has to restore a name, a delete has to
+    /// restore a list AND every membership of it, at the index it came from.
+    /// </para>
+    /// </remarks>
+    private async Task SaveOrUndoAsync(Action undo)
+    {
+        try
+        {
+            await SaveAsync();
+        }
+        catch (PreferenceStorageException)
+        {
+            undo();
+            throw;
+        }
+    }
 
     private static PreferenceDocument? Parse(string? json)
     {

@@ -1,0 +1,46 @@
+/* The lists page. Three shapes: the make row, the list of lists, and the message paragraphs.
+
+   EVERY ROW WRAPS RATHER THAN SHRINKS. A list row holds a text box and two or three buttons, which do not
+   fit 320px in one line; a flex row that squashed them would take a correct 44x44 target down to whatever
+   was left over (SC 2.5.8 asks 24x24 and this project's own token asks 44), and the browser gate measures
+   both the targets and the document's horizontal scroll. */
+.list-make, .list-rows li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+}
+
+.list-make label { font-weight: 600; }
+
+/* The name boxes, on the make row and in every list row. A min-height of --touch rather than a padding
+   guess, so the box itself is a target the size the rest of the site uses. flex-basis keeps it from
+   collapsing to its content width when the row wraps, and the max keeps it inside a narrow viewport. */
+.list-name {
+  flex: 1 1 12rem; max-inline-size: 100%;
+  min-height: var(--touch);
+  padding: .25rem .5rem;
+  border: 2px solid var(--line-strong); border-radius: 6px;
+  font: inherit; color: var(--txt); background: var(--panel2);
+}
+
+.list-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+
+/* A row is a card so that the controls in it read as belonging to one list rather than to the page: five
+   lists in a column with no boundary is five rows of buttons a reader has to count to pair up. */
+.list-rows li { padding: .5rem; border: 2px solid var(--line-strong); border-radius: 8px; }
+
+/* THE DELETE QUESTION AND THE REFUSAL SENTENCES TAKE THE WHOLE WIDTH of their row, so they are read
+   between the row's name and its answers rather than squeezed beside them. Prose measure, not the row's
+   layout. */
+.list-confirm, .list-problem { flex: 1 1 100%; margin: 0; max-width: 60ch; }
+
+/* NO COLOUR-ONLY CUE ON EITHER MESSAGE. A red problem sentence and a black one differ in colour alone
+   (SC 1.4.1), so the weight is what carries it -- and the sentence itself says what is wrong, which is
+   what SC 3.3.1 asks for in the first place. The question is bold for the same reason: it is the thing to
+   read before pressing either answer. */
+.list-confirm, .list-problem { font-weight: 600; }
+
+/* The destructive answer carries no red either, for the same reason, and no :hover-only distinction: its
+   accessible name says what it does and names the list it does it to. */
+.list-delete { font-weight: 600; }
+
+/* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
+   rule in StyleContractTests reads this file by glob and will say so if that stops being true. */

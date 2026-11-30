@@ -40,6 +40,10 @@
     {
         "" or "movies" => "Films",
         "tv" => "TV",
+
+        // The owner's own lists. It names itself from the address, unlike a film or a series: the page is
+        // about the set of lists and its heading is the one word, whatever is in them.
+        "lists" => "Lists",
         var p when p.StartsWith("movies/", StringComparison.Ordinal) => null,
 
         // A SERIES NAMES ITSELF, for the same reason a film does: the series is in the catalogue and not

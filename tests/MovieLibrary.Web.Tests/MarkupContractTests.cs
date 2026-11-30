@@ -123,17 +123,22 @@ public class MarkupContractTests
         // walk that stopped matching -- and behind the exact-array comparison its message was unreachable,
         // because any shortfall failed the equality a line earlier. The equality still follows, and still
         // pins identity and order rather than merely the number.
-        Assert.True(addresses.Count >= 7,
-            "The contracts discovered " + addresses.Count + " addresses. Seven exist: \"/\" and "
-            + "\"/movies\" (both Movies.razor), \"/movies/1\" (FilmDetail.razor), \"/not-found\", "
-            + "\"/tv\" (Tv.razor), \"/tv/1\" (ShowDetail.razor), and an unmatched URL, which reaches "
-            + "NotFound by the router's NotFoundPage path rather than by its route. AddressOf fills both "
-            + "route parameters with \"1\", so the two detail pages are scanned in their not-found state "
-            + "here -- their loaded states are covered by their own test files. Fewer than seven means the "
-            + "reflection walk in AppUnderTest stopped finding routes, not that the site shrank.");
+        Assert.True(addresses.Count >= 8,
+            "The contracts discovered " + addresses.Count + " addresses. Eight exist: \"/\" and "
+            + "\"/movies\" (both Movies.razor), \"/movies/1\" (FilmDetail.razor), \"/lists\" "
+            + "(Lists.razor), \"/not-found\", \"/tv\" (Tv.razor), \"/tv/1\" (ShowDetail.razor), and "
+            + "an unmatched URL, which reaches NotFound by the router's NotFoundPage path rather than by "
+            + "its route. AddressOf fills both route parameters with \"1\", so the two detail pages are "
+            + "scanned in their not-found state here -- their loaded states are covered by their own test "
+            + "files. Fewer than eight means the reflection walk in AppUnderTest stopped finding routes, "
+            + "not that the site shrank.");
 
         Assert.Equal(
-            new[] { "/", "/movies", "/movies/1", "/not-found", "/tv", "/tv/1", AppUnderTest.UnmatchedUrl },
+            new[]
+            {
+                "/", "/lists", "/movies", "/movies/1", "/not-found", "/tv", "/tv/1",
+                AppUnderTest.UnmatchedUrl,
+            },
             addresses);
     }
 
@@ -584,10 +589,10 @@ public class MarkupContractTests
             + "not reaching its Ready state in these scopes, or a stub fixture has lost its poster path -- "
             + "in either case the poster contracts are checking nothing while reading as covered.");
 
-        // MEASURED on 2026-11-24, per scope, rather than reasoned from the pages: 26 on each of the two
-        // films scopes, 22 on the series page, 19 on the film page, 15 on the series wall, 6 on each of
-        // the three scopes with a Try again or an in-prose link, 5 on each of the two scopes whose record
-        // is missing, and 2 on the host page. A FLOOR and not an equality, because every later task adds
+        // MEASURED on 2026-11-29, per scope, rather than reasoned from the pages: 27 on each of the two
+        // films scopes, 23 on the series page, 20 on the film page, 16 on the series wall, 8 on the lists
+        // page, 7 on each of the three scopes with a Try again or an in-prose link, 6 on each of the two
+        // scopes whose record is missing, and 2 on the host page. A FLOOR and not an equality, because every later task adds
         // controls; the number matters in the other direction, where a shortfall means a scope stopped
         // reaching the state it used to render and the contracts above went quiet about it.
         //
@@ -604,14 +609,20 @@ public class MarkupContractTests
         // this floor is measured on the page a FIRST visit sees. The two scopes still on 5 are the ones
         // whose record is not in the stub catalogue: they render the missing-record state and no marks.
         //
+        // THEN THE LISTS PAGE, which moved the number twice over in one task. Its own scope is 8 -- six in
+        // the shell and the two controls that make a list, since the fixture document holds no lists to
+        // put rows under -- and the NAV LINK that leads to it is a control on EVERY scope, so each page
+        // scope rose by one as well. 138 to 156, measured, not reasoned: a third nav link is exactly the
+        // kind of change that is easy to leave out of a sum written by hand.
+        //
         // A control on a tile is the first subject these contracts have had sixty copies of in the real
         // library, which is why the name rule above matters more than the count: sixty controls that
         // passed by sharing one name would be this floor met and the page unusable. The rating group is
         // the mirror image -- twelve radios that SHARE one name on purpose, each named by its own label --
         // and the accessible-name contract is what keeps those labels from going missing.
-        Assert.True(controls >= 138,
+        Assert.True(controls >= 156,
             "The accessible-name and nested-widget contracts have " + controls + " subjects across "
-            + EveryScope().Count + " scopes, against the 138 measured on 2026-11-24. Fewer means a scope "
+            + EveryScope().Count + " scopes, against the 156 measured on 2026-11-29. Fewer means a scope "
             + "stopped rendering what it used to -- most likely a page that is no longer reaching its "
             + "Ready state in these scopes, a wall that has stopped putting a favourite control on each "
             + "of its tiles, or a record page that has lost its Your library section.");

@@ -101,7 +101,7 @@ public class PageTests : BunitContext
             .OrderBy(t => t, StringComparer.Ordinal);
 
         Assert.Equal(
-            new[] { "/", "/movies", "/movies/{Key}", "/not-found", "/tv", "/tv/{Slug}" },
+            new[] { "/", "/lists", "/movies", "/movies/{Key}", "/not-found", "/tv", "/tv/{Slug}" },
             templates);
     }
 }

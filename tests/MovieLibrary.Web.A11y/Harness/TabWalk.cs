@@ -14,13 +14,13 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// <b>To re-derive it,</b> count the stops the filter panel adds on the real library: one per genre the library
 /// carries and one per decade it spans, on top of <see cref="ShellStops"/>. Measured on 10 November 2026 from
 /// <c>enrich-cache/movies</c> (1,425 films with a cached TMDB record): all 19 genres and 10 decades (the 1930s to
-/// the 2020s), so 11 + 19 + 10 = 40 stops, and 41 presses to leave. The sheet's own years may add a decade or an
+/// the 2020s), so 12 + 19 + 10 = 41 stops, and 42 presses to leave. The sheet's own years may add a decade or an
 /// unknown-year film, which is why the headroom below is computed from the CEILING and not from that measurement:
 /// TMDB names 19 movie genres in all, and the whole of cinema is 14 decades (the 1890s to the 2020s), so the shell
-/// and the panel together cannot exceed 44 stops. <b>On top of that come the tiles</b> - each one a link to its
+/// and the panel together cannot exceed 45 stops. <b>On top of that come the tiles</b> - each one a link to its
 /// film since the film page shipped, and each one a favourite button as well since the star shipped - which is
 /// <see cref="StopsFromAFullPageOfTiles"/> = 120 more and by far the largest term in the sum, so no library can
-/// have more than <see cref="MostStopsTheRealPageCanHave"/> = 164 stops. It needs one press more than that to
+/// have more than <see cref="MostStopsTheRealPageCanHave"/> = 165 stops. It needs one press more than that to
 /// leave, and <see cref="SpareForNewControls"/> is room for a control someone adds to the shell later.
 /// </para>
 /// <para>
@@ -33,11 +33,18 @@ namespace MovieLibrary.Web.A11y.Harness;
 internal static class TabWalk
 {
     /// <summary>
-    /// Stops that are there whatever the catalogue holds, with the error bar up: the skip link, the brand and the
-    /// nav, the search box, the confidence group, Year unknown, the sort, the pager's two buttons and the error
-    /// bar's two.
+    /// Stops that are there whatever the catalogue holds, with the error bar up: the skip link, the brand, the
+    /// Menu button and the drawer's THREE links (Films, TV, Lists), the search box, the confidence group,
+    /// Year unknown, the sort, the pager's two buttons and the error bar's two.
     /// </summary>
-    public const int ShellStops = 11;
+    /// <remarks>
+    /// <b>It moves when the nav does, which is why the links are listed.</b> The Lists page added a third
+    /// one and this number was 11 while the drawer had two; the spare below would have absorbed it
+    /// silently, which is exactly how a bound comes to be fitted to the page as it was rather than as it
+    /// is. At 320px the drawer is <c>display: none</c> while collapsed and its links are not stops at all
+    /// (NavDrawerTests pins that), so this is the count at a width where the drawer is laid out.
+    /// </remarks>
+    public const int ShellStops = 12;
 
     /// <summary>The length of TMDB's movie genre list. A library cannot carry more genres than TMDB names.</summary>
     public const int GenresInTmdb = 19;

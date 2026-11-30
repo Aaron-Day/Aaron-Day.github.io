@@ -1,0 +1,463 @@
+@page "/lists"
+@using System.Globalization
+@inject PreferenceStore Preferences
+@inject Announcer Announcer
+
+@* THE OWNER'S LISTS, MADE AND UNMADE HERE. Everything on this page is about the SET of lists; which
+   titles are in them is on each record's own page, where the title is in front of him.
+
+   NO <form> AND NO EditForm ANYWHERE. There is no server and nothing to post: a form here would give
+   Enter a default submit the page then has to intercept, and an EditForm would bring a model, a validator
+   and a validation summary for one text field whose only rules are "not blank" and "not a name you
+   already used". Both rules are the store's, which answers them the same way whoever asks.
+
+   NO DIALOG EITHER, for making, renaming or deleting. A modal has to trap focus, restore it, handle Escape
+   and be announced, and every one of those is a way to lose a reader inside a layer; all three actions
+   here fit in the flow of the page, where the reader already is.
+
+   The PageTitle and the h1 are outside every branch: FocusOnNavigate fires once after the first render
+   and never retries, and this page's own read of storage can land after it. *@
+<PageTitle>Lists - Film and TV library</PageTitle>
+
+@* "Lists", the same word as the nav link that leads here (SC 2.4.4, SC 3.2.4). NavMenu holds the link's
+   word and MarkupContractTests pins the two against each other, so the pair cannot drift.
+
+   tabindex="-1" is for ElementReference.FocusAsync(), which does not add it and fails silently without it. *@
+<h1 tabindex="-1" @ref="heading">Lists</h1>
+
+@* ONE stable container, as every other page has: the same element in every state, only its text changing.
+   No live region of any kind in here -- no alert role, no status role, no log role, no live-region
+   attribute (spelled in words, because SourceContractTests scans this file for the literal markers and a
+   comment quoting one would fail exactly as the attribute would). The announcer the layout owns is the
+   only speaking channel on the site. *@
+<div class="lists-state" tabindex="-1" @ref="stateContainer">
+    @* WHERE THIS IS KEPT, said before anything can be made, because it is the one thing about this page a
+       reader cannot see for himself: the lists are in this browser on this device, and a phone will not
+       have them. Not a warning and not an error -- a plain statement of where his work lives. *@
+    <p>@WhereItLives</p>
+
+    @if (storageRefused)
+    {
+        <p>@FavouriteButton.CouldNotSave</p>
+    }
+</div>
+
+@* MAKING ONE. A label, a text box and a button, and the button is type="button" like every other button
+   on this site: there is no form to submit. The label is VISIBLE and uses for=/id, which is the one place
+   on the site that pattern is right -- there is a single field of its own on the page, so the id cannot
+   clash with anything generated, and a wrapping label would put the words inside the control for a field
+   whose text a sighted reader needs beside it. *@
+<div class="page-section">
+    <h2>Make a list</h2>
+
+    <div class="list-make">
+        <label for="new-list-name">Name</label>
+
+        @* aria-describedby is set ONLY when there is a problem to describe. A reference to an element that
+           is not rendered is a dangling idref, which a screen reader resolves to nothing -- so the
+           attribute comes and goes with the paragraph it names. *@
+        <input id="new-list-name" type="text" class="list-name" autocomplete="off"
+               aria-describedby="@(problem is null ? null : "new-list-problem")"
+               value="@typed" @oninput="OnTyped" @ref="nameBox" />
+
+        <button type="button" class="list-make-go" @onclick="CreateAsync">Make this list</button>
+    </div>
+
+    @* SC 3.3.1 Error Identification: the problem is said in TEXT, beside the field, and names the field's
+       own rule rather than reporting that something failed. It is also spoken, because a reader whose
+       focus is already in the box would not hear a description that changed under him. *@
+    @if (problem is { } sentence)
+    {
+        <p id="new-list-problem" class="list-problem">@sentence</p>
+    }
+</div>
+
+@* WHAT HE HAS. A list of lists, role="list" declared by hand because the markers are removed in CSS and
+   Safari with VoiceOver strips list semantics from a list whose markers are gone -- the same reason
+   PosterGrid declares it. Without it a reader is not told how many lists there are or where in them he is.
+
+   EVERY CONTROL IN A ROW CARRIES THE LIST'S NAME in its accessible name, with the visible word first:
+   "Rename" plus a hidden " Christmas" is a control whose visible label is contained in its name, which is
+   what SC 2.5.3 Label in Name asks, and five rows of a bare "Rename" would be five controls a reader
+   cannot tell apart (SC 4.1.2). *@
+<div class="page-section">
+    @* tabindex="-1" so that a deleted row's focus has somewhere to land: see DeleteAsync. *@
+    <h2 tabindex="-1" @ref="listsHeading">Your lists</h2>
+
+    @if (Preferences.Lists.Count == 0)
+    {
+        <p>@NothingYet</p>
+    }
+    else
+    {
+        <ul class="list-rows" role="list">
+            @foreach (var list in Preferences.Lists)
+            {
+                var id = list.Id;
+                var name = list.Name;
+
+                <li>
+                    @* THE SPACE IN EVERY HIDDEN SUFFIX IS WRITTEN AS PART OF THE EXPRESSION, not left as
+                       whitespace in the markup: Razor drops the whitespace between a text run and the
+                       element after it, and "RenameChristmas" is one word to a screen reader. The visible
+                       word still comes first, which is what SC 2.5.3 Label in Name asks for. *@
+                    @* The row's own name field. WRAPPING label with hidden words here, unlike the one
+                       field above: there is one of these per list, so an id would have to be generated
+                       per row and kept unique, and the list's name is already beside it on screen. *@
+                    <label>
+                        <span class="visually-hidden">New name for @name</span>
+                        <input type="text" class="list-name" autocomplete="off" value="@NameShown(id, name)"
+                               @oninput="e => OnRenameTyped(id, e)" />
+                    </label>
+
+                    <button type="button" @onclick="() => RenameAsync(id)">
+                        Rename<span class="visually-hidden">@(" " + name)</span>
+                    </button>
+
+                    @* A rename that was refused, said in text beside the row that refused it. It is
+                       spoken as well, for the reason CreateAsync gives: focus is on the button the owner
+                       just pressed, and nothing would read a sentence that appeared beside it. *@
+                    @if (rowProblem is { } refused && refused.Id == id && confirming != id)
+                    {
+                        <p class="list-problem">@refused.Sentence</p>
+                    }
+
+                    @if (confirming == id)
+                    {
+                        @* SC 3.3.4 Error Prevention. The question names the list AND the number of titles
+                           that come out of it, because that is the whole of what he is deciding, and it
+                           says the deletion cannot be undone -- there is no bin to recover from. Focus
+                           moves to the question, so the reader hears it before reaching either answer. *@
+                        <p class="list-confirm" tabindex="-1" @ref="confirmText">@ConfirmSentence(id, name)</p>
+
+                        <button type="button" class="list-delete" @onclick="() => DeleteAsync(id)">
+                            Yes, delete it<span class="visually-hidden">@(" - " + name)</span>
+                        </button>
+
+                        <button type="button" @onclick="StopConfirming">
+                            No, keep it<span class="visually-hidden">@(" - " + name)</span>
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button" @ref="deleteButton" @onclick="() => AskToDeleteAsync(id)">
+                            Delete<span class="visually-hidden">@(" " + name)</span>
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    /// <summary>
+    /// Where the owner's own state lives, said on the page that makes the most of it.
+    /// </summary>
+    /// <remarks>
+    /// <b>It is the one fact about this page a reader cannot see.</b> Everything here is saved in this
+    /// browser's localStorage: it survives closing the tab and it does not travel, so the lists he makes on
+    /// a laptop are not on his phone. The export file below is the way across, and the sentence that names
+    /// the file says that too. Phrased as a statement and not a warning -- nothing has gone wrong.
+    /// </remarks>
+    internal const string WhereItLives =
+        "Your lists, your favourites and your scores are saved in this browser, on this device. Nothing is "
+        + "sent anywhere, so another browser or another device will not have them.";
+
+    /// <summary>The state the owner reaches by pressing Make this list with an empty box.</summary>
+    internal const string NeedsAName = "A list needs a name. Type a name and press Make this list.";
+
+    /// <summary>There are no lists yet, which is what every browser starts with.</summary>
+    internal const string NothingYet = "You have not made any lists yet.";
+
+    /// <summary>
+    /// Why a second list may not share a name, said as the reason rather than as a rule.
+    /// </summary>
+    /// <remarks>
+    /// The names become CHECKBOXES on every record page, so two lists called Christmas are two controls a
+    /// screen-reader reader hears identically and has nothing to choose between (SC 4.1.2 asks for a name;
+    /// it does not help if two controls share one). The store refuses the duplicate, ignoring case, and
+    /// this is the sentence that explains the refusal.
+    /// </remarks>
+    internal static string AlreadyCalled(string name) =>
+        $"You already have a list called {name}. Each list needs its own name, because the names are the "
+        + "checkboxes on a film or a series.";
+
+    /// <summary>What a rename with an empty box says, which is the same rule as making one.</summary>
+    internal const string RenameNeedsAName = "A list needs a name. The name cannot be blank.";
+
+    /// <summary>What was just done, for the announcer. Said once, after the write.</summary>
+    internal static string Made(string name) => $"{name} made.";
+
+    internal static string Renamed(string name) => $"Renamed to {name}.";
+
+    internal static string Deleted(string name) => $"{name} deleted.";
+
+    /// <summary>
+    /// The deleting question: the list, what comes out of it, and that there is no way back.
+    /// </summary>
+    /// <remarks>
+    /// <b>SC 3.3.4 Error Prevention, Level AA.</b> Deleting a list is not reversible and is not checkable,
+    /// so it has to be CONFIRMED -- and a confirmation has to carry what he is deciding about. The count is
+    /// the whole of that: "delete Christmas?" cannot tell the list with forty films in it from the empty
+    /// one he made by mistake, and the deletion takes every title out of the list as well as the list
+    /// itself. Said in words for nought and one, because "0 titles" and "1 titles" are both wrong.
+    /// <para>
+    /// Formatted in the invariant culture, which is what every other number on this site uses: the build
+    /// runs under one culture and the browser another, and a thousands separator that differed between
+    /// them would be a sentence that reads wrongly on one of the two.
+    /// </para>
+    /// </remarks>
+    internal static string ConfirmFor(string name, int titles) => titles switch
+    {
+        0 => $"Delete {name}? Nothing is in it, and this cannot be undone.",
+        1 => $"Delete {name}? One title comes out of it, and this cannot be undone.",
+        _ => string.Create(
+            CultureInfo.InvariantCulture,
+            $"Delete {name}? {titles} titles come out of it, and this cannot be undone."),
+    };
+
+    private string typed = string.Empty;
+    private string? problem;
+
+    /// <summary>
+    /// A refused rename and the row it belongs to. The ID IS PART OF IT, because without it the sentence
+    /// renders in every row and five lists would each report a refusal that happened to one of them.
+    /// </summary>
+    private (string Id, string Sentence)? rowProblem;
+    private string? confirming;
+    private bool storageRefused;
+
+    /// <summary>What has been typed over a list's name, by list id, until Rename is pressed.</summary>
+    /// <remarks>
+    /// Held per row rather than in one field, so that typing in one row cannot change what another row
+    /// shows -- and dropped on a successful rename, after which the row draws the SAVED name again.
+    /// </remarks>
+    private readonly Dictionary<string, string> renames = new(StringComparer.Ordinal);
+
+    private ElementReference heading;
+    private ElementReference stateContainer;
+    private ElementReference nameBox;
+    private ElementReference confirmText;
+    private ElementReference listsHeading;
+    private ElementReference deleteButton;
+
+    /// <summary>Which element the next render has to put focus on, if any.</summary>
+    /// <remarks>
+    /// A FLAG READ IN OnAfterRenderAsync, because focus can only move to an element that exists: the
+    /// confirmation's paragraph, the Delete button that comes back when the question is dismissed, and the
+    /// heading a deleted row's focus falls back to are all rendered by the same render that needs to be
+    /// finished before FocusAsync can find them.
+    /// </remarks>
+    private Focus moveFocus;
+
+    private enum Focus { None, Confirmation, DeleteButton, ListsHeading }
+
+    /// <summary>
+    /// Reads what this browser holds before the first paint where the runtime allows it, exactly as the
+    /// walls and the record pages do: a page that drew "no lists yet" and then filled in would change
+    /// under a reader who did nothing.
+    /// </summary>
+    protected override void OnInitialized() => Preferences.LoadNow();
+
+    /// <summary>The fallback for a runtime that cannot read synchronously. A second call is a no-op.</summary>
+    protected override Task OnInitializedAsync() => Preferences.LoadAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var wanted = moveFocus;
+        moveFocus = Focus.None;
+
+        switch (wanted)
+        {
+            case Focus.Confirmation: await confirmText.FocusAsync(); break;
+            case Focus.DeleteButton: await deleteButton.FocusAsync(); break;
+            case Focus.ListsHeading: await listsHeading.FocusAsync(); break;
+        }
+    }
+
+    private void OnTyped(ChangeEventArgs e)
+    {
+        typed = e.Value as string ?? string.Empty;
+
+        // The problem described the box as it WAS. Typing in it makes the sentence stale, and a stale
+        // description is worse than none: a screen reader reads it on the next focus as though it still
+        // applied.
+        problem = null;
+    }
+
+    /// <summary>
+    /// Makes the list, or says why it cannot be made.
+    /// </summary>
+    /// <remarks>
+    /// <b>The rules are the STORE's and are not repeated here.</b> Blank and duplicate are refused by
+    /// <c>CreateListAsync</c>, which the record pages and the import path go through as well; this method
+    /// turns its answer into a sentence. A copy of the comparison here -- trimmed, case-insensitive --
+    /// would be a second answer to the same question, and the one that lost would be invisible.
+    /// <para>
+    /// The problem is SPOKEN as well as rendered, and unguarded: the owner's focus is in the box when he
+    /// presses the button, so a description that changed under him may never be read, and a second press
+    /// with the same empty box is a second refusal he has to hear. The announcer's alert region is the
+    /// layout's one speaking channel, which is why this page declares no region of its own.
+    /// </para>
+    /// </remarks>
+    private async Task CreateAsync()
+    {
+        ListEdit result;
+        TitleList? made;
+
+        try
+        {
+            (result, made) = await Preferences.CreateListAsync(typed);
+        }
+        catch (PreferenceStorageException)
+        {
+            OnStorageRefused();
+            return;
+        }
+
+        switch (result)
+        {
+            case ListEdit.EmptyName:
+                problem = NeedsAName;
+                Announcer.Alert(problem);
+                break;
+
+            case ListEdit.DuplicateName:
+                problem = AlreadyCalled(typed.Trim());
+                Announcer.Alert(problem);
+                break;
+
+            default:
+                problem = null;
+                typed = string.Empty;
+                Announcer.Status(Made(made!.Name));
+                break;
+        }
+    }
+
+    /// <summary>What a row's box shows: what has been typed in it, or the saved name.</summary>
+    private string NameShown(string id, string name) =>
+        renames.TryGetValue(id, out var edited) ? edited : name;
+
+    private void OnRenameTyped(string id, ChangeEventArgs e)
+    {
+        renames[id] = e.Value as string ?? string.Empty;
+        rowProblem = null;
+    }
+
+    /// <summary>The sentence under the Delete question for one list, counted when it is asked.</summary>
+    private string ConfirmSentence(string id, string name) => ConfirmFor(name, Preferences.CountIn(id));
+
+    /// <summary>
+    /// Renames the list, or says why it cannot be renamed.
+    /// </summary>
+    /// <remarks>
+    /// A list's OWN name is not a duplicate of itself, which is the store's rule and the reason correcting
+    /// the capitals of a name is a rename rather than a refusal. On success the typed value is dropped, so
+    /// the row goes back to drawing the saved name and a later edit starts from what is really stored.
+    /// </remarks>
+    private async Task RenameAsync(string id)
+    {
+        var list = Preferences.Lists.FirstOrDefault(l => string.Equals(l.Id, id, StringComparison.Ordinal));
+        if (list is null) return;
+
+        var wanted = NameShown(id, list.Name);
+        ListEdit result;
+
+        try
+        {
+            result = await Preferences.RenameListAsync(id, wanted);
+        }
+        catch (PreferenceStorageException)
+        {
+            OnStorageRefused();
+            return;
+        }
+
+        switch (result)
+        {
+            case ListEdit.EmptyName:
+                rowProblem = (id, RenameNeedsAName);
+                Announcer.Alert(RenameNeedsAName);
+                break;
+
+            case ListEdit.DuplicateName:
+                rowProblem = (id, AlreadyCalled(wanted.Trim()));
+                Announcer.Alert(rowProblem.Value.Sentence);
+                break;
+
+            default:
+                rowProblem = null;
+                renames.Remove(id);
+                Announcer.Status(Renamed(wanted.Trim()));
+                break;
+        }
+    }
+
+    /// <summary>Asks the question, and sends focus to it so the reader hears it before either answer.</summary>
+    private void AskToDeleteAsync(string id)
+    {
+        rowProblem = null;
+        confirming = id;
+        moveFocus = Focus.Confirmation;
+    }
+
+    /// <summary>
+    /// Dismisses the question. Focus goes back to the Delete button it came from, because that button is
+    /// re-rendered in place of the answers and focus on a removed node falls to the document body -- from
+    /// where the reader's next Tab restarts above the skip link.
+    /// </summary>
+    private void StopConfirming()
+    {
+        confirming = null;
+        moveFocus = Focus.DeleteButton;
+    }
+
+    /// <summary>
+    /// Deletes the list and everything's membership of it, then puts focus somewhere that still exists.
+    /// </summary>
+    /// <remarks>
+    /// <b>The row the button was in is gone, so focus has to be moved deliberately.</b> It goes to the
+    /// section's own heading: a stable element that is there whether any lists are left, from which a
+    /// reader can walk what remains -- where focus on a removed node falls to the body and the next Tab
+    /// starts the page again. What happened is announced, because a vanished row is not something a screen
+    /// reader reports by itself.
+    /// </remarks>
+    private async Task DeleteAsync(string id)
+    {
+        var list = Preferences.Lists.FirstOrDefault(l => string.Equals(l.Id, id, StringComparison.Ordinal));
+        if (list is null) return;
+
+        try
+        {
+            await Preferences.DeleteListAsync(id);
+        }
+        catch (PreferenceStorageException)
+        {
+            OnStorageRefused();
+            return;
+        }
+
+        confirming = null;
+        renames.Remove(id);
+        moveFocus = Focus.ListsHeading;
+        Announcer.Status(Deleted(list.Name));
+    }
+
+    /// <summary>
+    /// The browser refused to keep a change, said once however many times it happens.
+    /// </summary>
+    /// <remarks>
+    /// The same constant the walls and the record pages use, for the same reason: one cause, one sentence,
+    /// wherever the owner met it. Guarded, because the alert region accumulates and a storage that is full
+    /// refuses every write -- so an unguarded handler would hand it the same sentence once per attempt.
+    /// </remarks>
+    private void OnStorageRefused()
+    {
+        if (storageRefused) return;
+
+        storageRefused = true;
+        Announcer.Alert(FavouriteButton.CouldNotSave);
+    }
+}

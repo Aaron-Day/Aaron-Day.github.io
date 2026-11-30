@@ -311,6 +311,68 @@ public class PreferenceStoreTests
     }
 
     /// <remarks>
+    /// <b>Counted across BOTH halves of the document.</b> The number goes into the deleting question on
+    /// the lists page, and a count that read only the films would tell the owner that deleting a list of
+    /// series takes nothing out of it. Zero for a list nothing is in, which is the empty list he made by
+    /// mistake and the case the question words differently.
+    /// </remarks>
+    [Fact]
+    public async Task TheCountOfTitlesInAListIsFilmsAndSeriesTogether()
+    {
+        var (store, _) = await LoadedAsync();
+
+        var (_, list) = await store.CreateListAsync("Christmas");
+        var (_, other) = await store.CreateListAsync("Rainy Sunday");
+
+        Assert.Equal(0, store.CountIn(list!.Id));
+
+        await store.SetMembershipAsync(TitleKind.Film, Film, FilmId, list.Id, true);
+        await store.SetMembershipAsync(TitleKind.Series, Series, 0, list.Id, true);
+
+        Assert.Equal(2, store.CountIn(list.Id));
+        Assert.Equal(0, store.CountIn(other!.Id));
+
+        // A list that does not exist is counted as nothing rather than throwing: the page asks about a
+        // list it is drawing, and a blank id is the misuse worth refusing.
+        Assert.Equal(0, store.CountIn("no-such-list"));
+        Assert.Throws<ArgumentException>(() => store.CountIn(" "));
+    }
+
+    /// <remarks>
+    /// <b>THE SAME RULE FOR THE THREE LIST EDITS, which had no rollback at all until a page test caught
+    /// it.</b> A refused create left the list in the document and on screen -- the lists page drew a row
+    /// for a list the browser had never been given -- and a refused delete was worse: the list and every
+    /// membership of it were gone in memory while the browser still held them, so the next successful
+    /// write would have persisted a deletion the owner was told had failed. Each of the three is read
+    /// back through the store's own queries, which is what the UI reads.
+    /// </remarks>
+    [Fact]
+    public async Task ARefusedListEditLeavesTheListsAsTheBrowserHasThem()
+    {
+        var (store, storage) = await LoadedAsync();
+
+        var (_, kept) = await store.CreateListAsync("Christmas");
+        await store.SetMembershipAsync(TitleKind.Film, Film, FilmId, kept!.Id, true);
+        storage.Refuse = true;
+
+        // A refused CREATE leaves no list behind.
+        await Assert.ThrowsAsync<PreferenceStorageException>(() => store.CreateListAsync("Rainy Sunday"));
+        Assert.Equal(["Christmas"], store.Lists.Select(l => l.Name));
+
+        // A refused RENAME leaves the old name, at the same id.
+        await Assert.ThrowsAsync<PreferenceStorageException>(() => store.RenameListAsync(kept.Id, "Yule"));
+        Assert.Equal(["Christmas"], store.Lists.Select(l => l.Name));
+        Assert.Equal(kept.Id, store.Lists[0].Id);
+
+        // A refused DELETE leaves the list AND every membership of it, which is the half a rollback that
+        // only restored the list would lose: the entry here held nothing else, so it had been dropped.
+        await Assert.ThrowsAsync<PreferenceStorageException>(() => store.DeleteListAsync(kept.Id));
+        Assert.Equal([kept.Id], store.Lists.Select(l => l.Id));
+        Assert.True(store.IsInList(TitleKind.Film, Film, kept.Id));
+        Assert.Equal(1, store.CountIn(kept.Id));
+    }
+
+    /// <remarks>
     /// Sixty toggles on a wall may not flip after the first paint, which is what the synchronous read is
     /// for: a document that arrives late is sixty controls changing state with nothing the owner did behind
     /// it.
