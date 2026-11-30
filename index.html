@@ -8,7 +8,7 @@
     <title>Film and TV library</title>
     <meta name="color-scheme" content="dark" />
     <base href="/" />
-    <link href="_framework/dotnet.o54qifjtvy.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-jPWhB3N/R6lCLVrxWfRpKUTpMBtxI1q3lMbberuL4a4=" />
+    <link href="_framework/dotnet.sai0e84zrx.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-pEpaQSEafoNgcpUBRuNXogJA6eh0rPUajd8ichfWJ1M=" />
     <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="icon" type="image/png" href="favicon.png" />
@@ -20,19 +20,19 @@
   "imports": {
     "./_framework/blazor.webassembly.js": "./_framework/blazor.webassembly.w3qd1tpl0e.js",
     "./_framework/dotnet.native.js": "./_framework/dotnet.native.6ilbvndvcf.js",
-    "./_framework/dotnet.js": "./_framework/dotnet.o54qifjtvy.js",
-    "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.v2rwe8u38b.js"
+    "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.v2rwe8u38b.js",
+    "./_framework/dotnet.js": "./_framework/dotnet.sai0e84zrx.js"
   },
   "scopes": {},
   "integrity": {
     "./_framework/blazor.webassembly.js": "sha256-lDXsDYFgm62F+YUvxES7IOTCXYpiHpU3uR45YdC6mq4=",
     "./_framework/blazor.webassembly.w3qd1tpl0e.js": "sha256-lDXsDYFgm62F+YUvxES7IOTCXYpiHpU3uR45YdC6mq4=",
-    "./_framework/dotnet.js": "sha256-jPWhB3N/R6lCLVrxWfRpKUTpMBtxI1q3lMbberuL4a4=",
+    "./_framework/dotnet.js": "sha256-pEpaQSEafoNgcpUBRuNXogJA6eh0rPUajd8ichfWJ1M=",
     "./_framework/dotnet.native.6ilbvndvcf.js": "sha256-YvNi2Q+yHnXi8iT7ROza0OEWWv2tCpuTI2Ggaeura3U=",
     "./_framework/dotnet.native.js": "sha256-YvNi2Q+yHnXi8iT7ROza0OEWWv2tCpuTI2Ggaeura3U=",
-    "./_framework/dotnet.o54qifjtvy.js": "sha256-jPWhB3N/R6lCLVrxWfRpKUTpMBtxI1q3lMbberuL4a4=",
     "./_framework/dotnet.runtime.js": "sha256-6SBqDbLLy460Bxd7wMZoiO97hZfLTuF+HRhWT3elS7U=",
-    "./_framework/dotnet.runtime.v2rwe8u38b.js": "sha256-6SBqDbLLy460Bxd7wMZoiO97hZfLTuF+HRhWT3elS7U="
+    "./_framework/dotnet.runtime.v2rwe8u38b.js": "sha256-6SBqDbLLy460Bxd7wMZoiO97hZfLTuF+HRhWT3elS7U=",
+    "./_framework/dotnet.sai0e84zrx.js": "sha256-pEpaQSEafoNgcpUBRuNXogJA6eh0rPUajd8ichfWJ1M="
   }
 }</script>
 </head>
@@ -77,8 +77,8 @@
     </div>
     <!-- TMDB attribution. The sentence is fixed verbatim by TMDB's API terms and must match
          MovieLibrary.Core.Models.CatalogMeta.TmdbAttribution exactly. CatalogWriter enforces that
-         constant for the catalogue JSON, and TmdbAttributionTests enforces it for THIS copy, so a
-         reworded sentence here fails the build rather than quietly breaking the licence.
+         constant for the catalog JSON, and TmdbAttributionTests enforces it for THIS copy, so a
+         reworded sentence here fails the build rather than quietly breaking the license.
          Do not reword, truncate, split across elements, or insert <br>/<span> into it.
          This is the app's single contentinfo landmark: do not add a top-level <footer> inside #app
          or MainLayout. No heading here, by design. No ARIA here, by design: alt="" prunes the logo
@@ -100,7 +100,7 @@
         // would not fix iOS anyway, because it is the same live-region API failing for the same reason.
         //
         // WHY IT IS GUARDED. The move must not steal focus from a user who has moved it themselves -- someone
-        // who opened the nav drawer while the catalogue was still downloading. There is no way to read
+        // who opened the nav drawer while the catalog was still downloading. There is no way to read
         // document.activeElement from Blazor: ElementReference.FocusAsync() focuses unconditionally. So the
         // whole decision is made here, in one call, and the return value tells the caller whether the move
         // happened so it can leave its "already moved" flag alone if it did not.

@@ -36,13 +36,50 @@
                          token here instead of a literal in each file. */
 }
 
+/* THE HINGE ON A DUAL-SCREEN PHONE, MEASURED ONCE AND IN ONLY ONE PLACE.
+   A dual-screen phone -- a Surface Duo, a horizontally folding Android -- with this page SPANNED across
+   both screens is ONE viewport with a physical gap through the middle of it, and CSS describes that as two
+   viewport SEGMENTS. --seam is the width of that gap: the left edge of the second segment minus the right
+   edge of the first.
+
+   WHO READS IT: .movies-layout in Movies.razor.css and .film-art in FilmDetail.razor.css, the only two
+   layouts in this project that already have two columns. Each moves the division between its columns onto
+   the hinge, so the reader gets one column per screen instead of one column cut in half by the gap.
+
+   WHAT IS DELIBERATELY NOT COVERED, both for the same reason: a seam can only be hidden in a gap that
+   already exists. The SERIES wall stacks its panel above its grid at every width, so a tile there can
+   still be cut; the fix is the second column that wall has not been given yet, not a rule here. And a
+   phone folded the other way -- one screen above the other, which is (vertical-viewport-segments: 2) --
+   puts a HORIZONTAL seam through a row of tiles, and a flowing grid cannot place a row gap at a chosen
+   height without being told how many rows it has.
+
+   THIS IS NOT AN ORIENTATION QUERY, which StyleContractTests bans by name, and the distinction is the
+   whole of SC 1.3.4: nothing here is hidden, reordered, restricted or made unavailable -- a gap changes
+   width and a track boundary moves. A phone with no fold satisfies this query in no posture at all.
+
+   EVERY env() CARRIES A FALLBACK AND THAT IS LOAD-BEARING, MEASURED IN CHROMIUM 156: `color: env(bogus)`
+   on a child of a red parent computes to RED -- the declaration is invalid at computed-value time and the
+   property falls back to the inherited value -- while `color: env(bogus, blue)` computes to blue. Inside a
+   custom property the same unresolvable token makes the CONSUMER's declaration invalid instead, and the
+   consumer's own fallback answers: `--t: calc(env(bogus) + 5px)` read as `var(--t, 11px)` measured 11px.
+   So this token is safe twice over -- the env() fallbacks resolve the subtraction to 0 and the max() below
+   floors it, and a consumer that still gets nothing reads its own var(--seam, 1.5rem).
+
+   THE FLOOR IS THE 1.5rem BOTH CONSUMERS ALREADY USE, so a seam narrower than the gap cannot shrink one,
+   and both read the token as var(--seam, 1.5rem): no fold, no token, no change. */
+@media (horizontal-viewport-segments: 2) {
+    :root {
+        --seam: max(1.5rem, calc(env(viewport-segment-left 1 0, 0px) - env(viewport-segment-right 0 0, 0px)));
+    }
+}
+
 /* THE PLATFORM'S OWN UI FACE FIRST. system-ui resolves to Segoe UI Variable on Windows 11, SF on Apple
    platforms and Roboto on Android, so the app reads as native text at every size instead of as 2003 web
    Arial. Every name after it is a fallback for a platform where system-ui is unsupported or mis-maps, and
    the generic sans-serif is last so a reader who has set their own default still gets one.
    NO WEBFONT, and that is a decision rather than an omission: a webfont is a render-blocking request on a
    GitHub Pages site with no server to tune it, and a FOIT or FOUT moves text after first paint. Nothing
-   here is measured for contrast - a face has no colour - but it does change the GLYPH WIDTHS the tile
+   here is measured for contrast - a face has no color - but it does change the GLYPH WIDTHS the tile
    titles wrap at, which is why .tile-title reserves two lines in em rather than px. */
 html, body {
     font-family: system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -54,9 +91,9 @@ body { background: var(--bg); color: var(--txt); }
    changes a custom property, cannot turn it dark blue.
    The underline is declared HERE rather than inherited from Bootstrap's reboot. --accent2 (#4da3ff)
    against the surrounding --txt (#e8eaf0) is 2.18:1, far below the 3:1 that technique G183 asks for
-   before colour alone may distinguish a link inside a block of prose (SC 1.4.1 Use of Color, Level A,
+   before color alone may distinguish a link inside a block of prose (SC 1.4.1 Use of Color, Level A,
    itself has no numeric threshold) - failure F73, and NotFound's "Back to the library" is exactly that shape. Reboot underlines links
-   today, so this costs nothing visually; what it buys is that the only non-colour cue the link has is
+   today, so this costs nothing visually; what it buys is that the only non-color cue the link has is
    owned by this file, and cannot leave with a dropped stylesheet, a Bootstrap link-underline utility
    or a later reset. Never set text-decoration: none on a link inside running text. */
 a { color: var(--accent2); text-decoration: underline; }
@@ -245,7 +282,7 @@ body {
        Unconditional on purpose: Blazor toggles the bar's display inline, so a :has()
        conditional would depend on a style this file cannot see. */
     padding: 1rem 1.5rem 6rem;
-    /* A border, not a background tint: under forced-colors a border is re-coloured to
+    /* A border, not a background tint: under forced-colors a border is re-colored to
        CanvasText and survives, while a tint flattens to Canvas and takes the grouping
        cue with it. */
     border-top: 1px solid var(--line);
@@ -313,7 +350,7 @@ body {
 /* ===========================================================================
    The films page's loading, empty and failed states
    ---------------------------------------------------------------------------
-   NO NEW COLOUR TOKEN. The sentence is --txt (16.16:1 on --bg) and the
+   NO NEW COLOR TOKEN. The sentence is --txt (16.16:1 on --bg) and the
    button's boundary is --line-strong (3.89:1 on --bg), which is the token this
    file already reserves for a control's sole boundary. Nothing here is
    measured afresh because nothing here is new.
@@ -328,7 +365,7 @@ body {
    file's own house rule, with a real cost. The in-flight state is carried by
    the sentence beside the button changing to the loading copy, which is where
    it belongs.
-   The failure is never signalled by colour: it is a sentence of prose plus a
+   The failure is never signalled by color: it is a sentence of prose plus a
    named control, so SC 1.4.1 Use of Color (Level A) has nothing to carry and
    SC 1.4.11 Non-text Contrast (Level AA) is satisfied by the border rather
    than by a tint.
@@ -377,7 +414,7 @@ body {
 /* --touch on BOTH axes. 44x44 is SC 2.5.5 Target Size (Enhanced), Level AAA, which is the goal this
    project's token aims at; the criterion it is actually held to is SC 2.5.8 Target Size (Minimum),
    Level AA, which is 24x24. Do not cite 2.5.8 for the number 44.
-   A border and a transparent background, not a painted one: under forced-colors a border is re-coloured
+   A border and a transparent background, not a painted one: under forced-colors a border is re-colored
    to CanvasText and survives, while a background tint flattens to Canvas and the control loses its only
    boundary. Same reasoning as the error bar's Dismiss button, which is why it looks like it. */
 .try-again {
@@ -407,12 +444,15 @@ body {
    throughout: see the measured note in this section's header for the version that did not. */
 
 /* ===========================================================================
-   The films page's no-match state
+   Either wall's no-match state
    ---------------------------------------------------------------------------
-   What the filters leave when they leave nothing: one sentence and the control that undoes them. The same
+   What the filters leave when they leave nothing: one sentence and the control that undoes them. GLOBAL
+   and not scoped to one page, which is what lets the series wall use it unchanged now that it has facets
+   of its own -- the same shape, the same sentence source (FilterText) and the same button, which is what
+   SC 3.2.4 Consistent Identification asks for across two pages. The same
    shape as the failed state above and for the same reasons -- the sentence claims its own line at 320px
    (SC 1.4.10 Reflow), the button is --touch on both axes, and its boundary is --line-strong, the token this
-   file reserves for a control's sole boundary. No new colour, so nothing is measured afresh.
+   file reserves for a control's sole boundary. No new color, so nothing is measured afresh.
    The paragraph is focused PROGRAMMATICALLY when the pager is removed under the visitor's focus, so the
    global :root :focus-visible ring is what tells a sighted keyboard user where they are. There is no outline
    suppression here for the reason the .catalog-state note gives: the precedent above does not extend to it.
@@ -444,4 +484,48 @@ body {
 
 @media (hover: hover) {
     .clear-filters:hover { border-color: var(--accent); }
+}
+
+/* ===========================================================================
+   A record page's sections and its fact list
+   ---------------------------------------------------------------------------
+   GLOBAL, and that is the whole reason this block is in this file. These rules were written as
+   .film-section and .film-facts in FilmDetail.razor.css, and when the series page was built it rendered
+   the same sections and the same definition list under renamed classes - .page-section and .facts. A
+   scoped sheet compiles its selectors with the owning component's attribute, so the rules stayed matched
+   to FilmDetail alone, and the rename left them matching nothing at all. Nothing in a stylesheet fails
+   when a selector matches nothing: every page kept rendering, unstyled, and the comment left behind in
+   FilmDetail.razor.css said the rules had moved here when they had not. They are here now, and
+   SourceContractTests checks that a hook used by more than one page has a rule in this file.
+   Used by Pages/FilmDetail.razor, Pages/ShowDetail.razor and Pages/Lists.razor.
+   =========================================================================== */
+.page-section { margin: 1.5rem 0 0; }
+
+.page-section h2 { font-size: 1.25rem; font-weight: 600; margin: 0 0 0.5rem; }
+
+/* 68ch, as the state paragraphs above use. A line much longer than that is the SC 1.4.8 Visual
+   Presentation complaint (Level AAA, 80 characters) and is a plain readability loss below that level too. */
+.page-section p { max-width: 68ch; line-height: 1.5; margin: 0; }
+
+/* THE FACT LIST. Each term/value pair is wrapped in a div, which is valid inside a dl and is what lets the
+   pair be a grid row WITHOUT display: contents -- Chrome and Safari both used to drop a display: contents
+   element from the accessibility tree, taking the dt/dd relationship with it.
+   minmax(0, auto) on the term column, never a fixed width: a long term must be able to wrap rather than
+   overflow, and 0 is the floor that lets it. overflow-wrap: anywhere on the value, because the owner's own
+   fields can hold an unbroken string -- an order number, a URL -- with no space in it to break at, and at
+   320px that is the difference between a wrapped line and a horizontal scrollbar on the document
+   (SC 1.4.10 Reflow, Level AA). */
+.facts { display: grid; gap: 0.5rem 0; margin: 0; }
+
+.facts > div { display: grid; gap: 0 1rem; grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+
+.facts dt { color: var(--dim); font-weight: 400; overflow-wrap: anywhere; }
+
+.facts dd { color: var(--txt); margin: 0; overflow-wrap: anywhere; }
+
+/* One column below 30rem: the two-column pair cannot hold a term and a value side by side at 320px, and
+   this override is what FilmDetail.razor.css was left holding on its own, where it governed a grid that
+   no longer existed. */
+@media (max-width: 30rem) {
+    .facts > div { grid-template-columns: minmax(0, 1fr); }
 }

@@ -1,9 +1,9 @@
 /* /Components/FacetPanel.razor.rz.scp.css */
 /* The facet panel. Native controls throughout, so the browser draws the checkbox, the radio, the select and the
-   search box and the platform's own accessibility behaviour comes with them. Everything here is layout, size
+   search box and the platform's own accessibility behavior comes with them. Everything here is layout, size
    and the project's tokens; nothing replaces a control's appearance with a drawing of one.
 
-   NO NEW COLOUR, AND NO NEW TOKEN: the panel's surface is --panel and its edge --line, both of which
+   NO NEW COLOR, AND NO NEW TOKEN: the panel's surface is --panel and its edge --line, both of which
    app.css already defines. The text is --txt (15.03:1 on --panel) and --dim where it is secondary (5.89:1),
    both past SC 1.4.3 Contrast (Minimum)'s 4.5:1. The boundary of the two boxes that have one is
    --line-strong, 3.34:1 against the --panel2 they are filled with and 3.62:1 against the --panel around
@@ -31,7 +31,25 @@
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
 }
 
-.facet-search[b-9jfn63vvns], .facet-sort[b-9jfn63vvns] { display: flex; flex-direction: column; gap: .25rem; }
+.facet-search[b-9jfn63vvns], .facet-sort[b-9jfn63vvns], .facet-list[b-9jfn63vvns] { display: flex; flex-direction: column; gap: .25rem; }
+
+/* THE OWNER'S OWN TWO FACETS. A column, like every other block here, so the checkbox and the picker read
+   as one group without a fieldset round them -- which a group of one control would not earn, and which
+   would give the checkbox's own words a second reading as a legend. */
+.facet-mine[b-9jfn63vvns] { display: flex; flex-direction: column; gap: .5rem; }
+
+/* The same target as every option in a group, and for the same reason: the label IS the control's target,
+   so it carries --touch on both axes rather than leaving the browser's 13px box to be hit. It is not
+   inside .options, so it cannot inherit that rule -- there is one checkbox here and no group to be in. */
+.facet-fav[b-9jfn63vvns] {
+  display: inline-flex; align-items: center; gap: .5rem;
+  min-width: var(--touch); min-height: var(--touch);
+  padding-right: .5rem; line-height: 1.5; cursor: pointer;
+}
+
+/* NO WEIGHT ON THE LIST'S LABEL, because Search titles and Sort by have none either: the field labels in
+   this panel are plain and the GROUP labels (legend, summary) are the bold ones, and a third weight would
+   read as a third kind of thing. */
 
 fieldset[b-9jfn63vvns] { margin: 0; padding: 0; border: 0; min-width: 0; }
 
@@ -89,7 +107,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 
 /* Bootstrap's reboot removes the tap highlight, so a pressed summary needs its own :active. */
 .facet-group > summary:active[b-9jfn63vvns] { background-color: var(--line); }
-/* /Components/FavouriteButton.razor.rz.scp.css */
+/* /Components/FavoriteButton.razor.rz.scp.css */
 /* The star. Scoped to this component, so the three rules below cannot reach the badge beside them or any
    other button in the app -- which is the reason this control is its own component rather than markup
    inside PosterTile.razor.
@@ -104,7 +122,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    .tile is a block container, not the flex container the gap belongs to, so nothing is inherited here.
    Both are inline-level, so on a tile that carries a badge the two sit on one line where the column is
    wide enough and wrap where it is not. Neither is allowed to shrink below --touch. */
-.tile-fav[b-jhi4sr8su4] {
+.tile-fav[b-kxxvow5ov1] {
   display: inline-flex; align-items: center; justify-content: center;
   flex: 0 0 auto;
   min-width: var(--touch); min-height: var(--touch);
@@ -114,9 +132,9 @@ select[b-9jfn63vvns] { align-self: flex-start; }
   cursor: pointer;
 }
 
-/* THE PRESSED STATE IS A SHAPE AND NOT A COLOUR, and that is SC 1.4.1 Use of Color, Level A: the hollow
+/* THE PRESSED STATE IS A SHAPE AND NOT A COLOR, and that is SC 1.4.1 Use of Color, Level A: the hollow
    star and the solid star are different shapes, so nothing about this control depends on a reader telling
-   two colours apart. The two states are ONE <path> with fill and stroke swapped -- the geometry is shared
+   two colors apart. The two states are ONE <path> with fill and stroke swapped -- the geometry is shared
    by construction, which is why the markup carries no second path and no conditional icon.
 
    --txt on --bg is 16.16:1 as a graphic and far past the 3:1 SC 1.4.11 Non-text Contrast asks of a
@@ -125,24 +143,24 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    .badge's own background token, already measured against --txt.
    NO TRANSITION AND NO ANIMATION, so no prefers-reduced-motion block: StyleContractTests reads this file
    by glob and will say so if that stops being true. */
-.tile-fav-star[b-jhi4sr8su4] { fill: none; stroke: currentColor; stroke-width: 1.6; }
-.tile-fav[aria-pressed="true"] .tile-fav-star[b-jhi4sr8su4] { fill: currentColor; stroke: none; }
+.tile-fav-star[b-kxxvow5ov1] { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.tile-fav[aria-pressed="true"] .tile-fav-star[b-kxxvow5ov1] { fill: currentColor; stroke: none; }
 
 /* Inside @media (hover: hover) because a bare :hover sticks after a tap and leaves a phantom highlighted
    control behind the reader's finger -- the same ruling .tile-body's underline is under. */
 @media (hover: hover) {
-  .tile-fav:hover[b-jhi4sr8su4] { background: var(--panel2); }
+  .tile-fav:hover[b-kxxvow5ov1] { background: var(--panel2); }
 }
 
 /* FORCED COLORS KEEPS BOTH CUES, and it needs saying because the palette above is gone in that mode.
-   --line-strong and --txt are replaced by the user's own colours, so the border and the star survive as
+   --line-strong and --txt are replaced by the user's own colors, so the border and the star survive as
    CanvasText; the shape difference survives untouched, because fill and stroke are geometry rather than
    palette. The pressed state additionally takes the system's own Highlight pair, which is the documented
-   way to say "selected" in that mode and is the one place this file reaches for a colour cue at all --
+   way to say "selected" in that mode and is the one place this file reaches for a color cue at all --
    as a second cue on top of the shape, never instead of it. */
 @media (forced-colors: active) {
-  .tile-fav[b-jhi4sr8su4] { border-color: CanvasText; color: CanvasText; background: Canvas; }
-  .tile-fav[aria-pressed="true"][b-jhi4sr8su4] { background: Highlight; color: HighlightText; }
+  .tile-fav[b-kxxvow5ov1] { border-color: CanvasText; color: CanvasText; background: Canvas; }
+  .tile-fav[aria-pressed="true"][b-kxxvow5ov1] { background: Highlight; color: HighlightText; }
 }
 /* /Components/ListChoices.razor.rz.scp.css */
 /* The membership group, laid out like the rating group one file over and for the same reasons: no
@@ -177,7 +195,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    own measure rather than the group's layout. */
 .lists-none[b-cueco2bpcb] { margin: 0; max-width: 60ch; }
 
-/* NO :checked RULE AND NO COLOUR CUE, for the reason RatingChoice.razor.css gives at length: the checkbox
+/* NO :checked RULE AND NO COLOR CUE, for the reason RatingChoice.razor.css gives at length: the checkbox
    itself is the state, the platform paints it, and a tint would be a second indicator for a fact the
    control already carries. No transition and no animation, so no prefers-reduced-motion block -- the
    motion rule in StyleContractTests reads this file by glob and will say so if that changes. */
@@ -198,9 +216,11 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 }
 @media (max-width: 22.5rem) { .grid[b-dqgkucy970] { grid-template-columns: repeat(2, 1fr); gap: .5rem; } }
 
-/* THE COUNT AND THE PAGER READ AS ONE TOOLBAR OVER THE WALL. space-between pushes the pager to the far
-   edge of the results column; below about 24rem the two simply wrap onto their own lines, which is the
-   SC 1.4.10 Reflow outcome and needs no query of its own.
+/* THE COUNT, THE SIZE PICKER AND THE PAGER READ AS ONE TOOLBAR OVER THE WALL. space-between pushes the
+   pager to the far edge of the results column and leaves the picker between the two, which is where a
+   "how many" control belongs: beside the sentence counting them and beside the buttons that move through
+   them. Below about 24rem the three simply wrap onto their own lines, which is the SC 1.4.10 Reflow
+   outcome and needs no query of its own.
    The rule beneath them is var(--line), 1.37:1 on --bg and recorded in app.css as failing SC 1.4.11 Non-text
    Contrast - correct here for the reason .poster-placeholder's edge is: a separator between a toolbar and
    the list under it is neither a user interface component nor a graphic required to understand the content.
@@ -240,18 +260,18 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    LOAD-BEARING rather than belt-and-braces: choosing aria-disabled over the disabled attribute forfeits
    1.4.3's exemption for an inactive user interface component, because this control is still focusable and
    still receives events.
-   opacity stays at 1. The greyed state is carried by a colour that passes contrast, never by transparency.
-   It is not conveyed by colour alone either, and the thing that saves it is not aria-disabled -- a
+   opacity stays at 1. The greyed state is carried by a color that passes contrast, never by transparency.
+   It is not conveyed by color alone either, and the thing that saves it is not aria-disabled -- a
    programmatic attribute does nothing for a sighted user, so it cannot answer SC 1.4.1 Use of Color. What
    answers it is the "Page 1 of 25" between the two buttons, which tells any sighted user which bound they
    are at.
    THAT INDICATOR IS THE WHOLE ARGUMENT, and the tempting second one is not available. An earlier version
    of this comment added that the change here is a luminance difference rather than a hue difference, "so
    1.4.1 does not engage in the first place", and cited 5.43:1 against 13.85:1 for it. Those two numbers are
-   each colour's contrast against the button FILL, not the difference between the two states. The figure
+   each color's contrast against the button FILL, not the difference between the two states. The figure
    that argument actually needs is --dim against --txt, and it is 2.55:1 -- below the 3:1 that technique
    G183 asks for in precisely this "distinguished by luminance rather than hue" case. "1.4.1 does not
-   engage" was not established either: greying IS a colour change. Do not put either half back without a
+   engage" was not established either: greying IS a color change. Do not put either half back without a
    measurement that supports it.
    background-color is declared here as well as on the rule above, and it has to be. app.css's
    `:root :is(a, button):active { background-color: var(--line) }` is (0,2,1) and wins over that rule's
@@ -271,6 +291,37 @@ select[b-9jfn63vvns] { align-self: flex-start; }
   .pager button:not([aria-disabled="true"]):hover[b-dqgkucy970] { border-color: var(--accent); }
 }
 
+/* THE SIZE PICKER. Its declarations repeat FacetPanel.razor.css's own select rule, and they have to:
+   scoped CSS reaches one component's elements and nothing else. The alternative is a bare `select` rule in
+   app.css, which is global and would restyle the editor's forms -- a different project with its own look,
+   shipped only in a Debug build. Same tokens on purpose, so the picker and the panel's list picker are the
+   same control to look at (SC 3.2.4 Consistent Identification, on a page that shows both at once).
+   At least 16px COMPUTED, whatever the reader's root size: iOS Safari zooms the page when a field under
+   16px takes focus, and that zoom breaks reflow. The border is the control's only boundary, so it is
+   --line-strong. */
+.page-size[b-dqgkucy970] { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+.page-size select[b-dqgkucy970] {
+  box-sizing: border-box; max-width: 100%; min-height: var(--touch);
+  padding: 0 .75rem; border-radius: 6px;
+  font-size: max(16px, 1rem); line-height: 1.5;
+  color: var(--txt); background: var(--panel2);
+  border: 2px solid var(--line-strong);
+}
+
+/* Hover only where a pointer can hover: on a touch screen :hover sticks after the tap. */
+@media (hover: hover) {
+  .page-size select:hover[b-dqgkucy970] { border-color: var(--accent); }
+}
+
+/* THE PAGER UNDER THE WALL. A rule ABOVE it, mirroring the one .grid-head draws beneath itself, so the
+   tiles are fenced off from the controls at both ends rather than only at the top.
+   The selector is `.grid + .pager` and not `.pager` alone: the top pager is inside .grid-head, where the
+   spacing is that container's, and a bare rule would push it away from the sentence it sits with. */
+.grid + .pager[b-dqgkucy970] {
+  margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line);
+}
+
 /* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
    rule in StyleContractTests reads this file by glob and will say so if that stops being true. */
 /* /Components/PosterTile.razor.rz.scp.css */
@@ -284,10 +335,10 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    sentence.
 
    text-decoration: none IS THE NAMED EXCEPTION app.css's blanket ban anticipated, and
-   StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColour names .tile-body by hand. The ban
+   StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColor names .tile-body by hand. The ban
    exists for SC 1.4.1 Use of Color: --accent2 against --txt is 2.18:1, so an anchor inside running prose
-   distinguished only by its colour fails technique F73. This anchor is not inside running prose and is not
-   distinguished by colour at all -- it is a 123px-wide card with artwork in it, its own box is the cue, and
+   distinguished only by its color fails technique F73. This anchor is not inside running prose and is not
+   distinguished by color at all -- it is a 123px-wide card with artwork in it, its own box is the cue, and
    its text is --txt and --dim exactly as the surrounding page's is. Sixty underlined titles in a grid would
    read as sixty broken links. The hover rule below adds the underline back where a pointer can ask for it.
 
@@ -389,16 +440,16 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 .tile-meta > span[b-edk0x0dgrl] { white-space: nowrap; }
 
 /* THE CONFIDENCE BADGE. A border plus text, and never a background tint on its own: under Windows High
-   Contrast a tint flattens to Canvas and takes the cue with it, while a border is re-coloured to CanvasText
+   Contrast a tint flattens to Canvas and takes the cue with it, while a border is re-colored to CanvasText
    and survives. The variants below set border-color and color only, so the width and style of the border
-   come from the shorthand here rather than from either variant; the colour in it is --line-strong rather
+   come from the shorthand here rather than from either variant; the color in it is --line-strong rather
    than --line so that a badge that somehow lost its variant class could not end up with the 1.37:1 edge
    app.css reserves for decoration.
 
    THIS FILE IS NOT THE WHOLE STORY FOR .badge. Bootstrap 5.3.3 defines .badge itself
    (lib/bootstrap/dist/css/bootstrap.css, around :4831) and the class name collides on purpose -- it is the
    component's own name. The scoped selector this file compiles to, .badge[b-e4hbk2agnu], is (0,2,0) against
-   Bootstrap's (0,1,0), so every property declared below wins: colour, background, padding, font-size,
+   Bootstrap's (0,1,0), so every property declared below wins: color, background, padding, font-size,
    font-weight, border and radius are this file's and the measured contrast is unaffected. Four properties
    Bootstrap sets are NOT declared here and do apply -- line-height: 1, text-align: center,
    white-space: nowrap and vertical-align: baseline. None of them hurts a one-line badge today, and
@@ -444,15 +495,15 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 
 /* BOTH VARIANTS FLATTEN TO ONE APPEARANCE HERE, DELIBERATELY, and the next reader is likely to want to
    "fix" it. Forced colors replaces the palette with the user's own, so --accent and --accent2 are gone and
-   both badges become CanvasText on Canvas: the colour distinction disappears and the only thing left
+   both badges become CanvasText on Canvas: the color distinction disappears and the only thing left
    telling the two bands apart is the TEXT -- "Not matched" against "Needs review". That is exactly what
    SC 1.4.1 Use of Color, Level A, requires, because 1.4.1 is about visual means and words are not one.
-   Reaching for a third colour to keep them apart would buy nothing: forced-colors mode overrides it.
+   Reaching for a third color to keep them apart would buy nothing: forced-colors mode overrides it.
 
    This block states explicitly what forced-colors mode already does to those three properties. It is here
-   because that behaviour is the whole reason the badge is a bordered box rather than a tinted one, and a
+   because that behavior is the whole reason the badge is a bordered box rather than a tinted one, and a
    declaration a reader can see cannot be stranded by a later forced-color-adjust: none or by a variant
-   that paints a background image instead of a colour. */
+   that paints a background image instead of a color. */
 @media (forced-colors: active) {
   .badge[b-edk0x0dgrl] { border: 1px solid CanvasText; color: CanvasText; background: Canvas; }
 }
@@ -496,9 +547,9 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 /* The one option whose words are longer than a digit, so it is allowed its own width. */
 .rating-clear[b-1i71361t6q] { white-space: nowrap; }
 
-/* NO :checked RULE AND NO COLOUR CUE. The radio itself is the state, drawn by the browser in the user's
-   own accent colour, and it survives forced colors because the platform paints it. A tinted label behind
-   it would be a second indicator in a colour this file would then have to measure, for a fact the control
+/* NO :checked RULE AND NO COLOR CUE. The radio itself is the state, drawn by the browser in the user's
+   own accent color, and it survives forced colors because the platform paints it. A tinted label behind
+   it would be a second indicator in a color this file would then have to measure, for a fact the control
    already carries -- and under forced-colors mode the tint would be replaced anyway. No transition and no
    animation either, so no prefers-reduced-motion block: StyleContractTests reads this file by glob. */
 /* /Layout/MainLayout.razor.rz.scp.css */
@@ -622,6 +673,19 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
   .film-art[b-mzt8387tcu] { grid-template-columns: 14rem minmax(0, 1fr); }
 }
 
+/* THE POSTER ON ONE SCREEN AND THE TEXT ON THE OTHER when a dual-screen phone has this page spanned across
+   both. The 14rem track above would put the hinge through the middle of the overview; two equal tracks
+   with the hinge as the gap put each column on its own screen. The poster keeps its own 14rem max-width
+   and sits at the start of the wider track rather than stretching into it.
+   app.css owns --seam, the arithmetic and the reason this is not an orientation query. It sits directly
+   AFTER the 48rem rule, which is what makes it win at the same specificity. */
+@media (horizontal-viewport-segments: 2) {
+  .film-art[b-mzt8387tcu] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}
+
 .film-poster[b-mzt8387tcu], .film-poster-placeholder[b-mzt8387tcu] {
   width: 100%; max-width: 14rem; height: auto; aspect-ratio: 2 / 3;
   border-radius: 6px; border: 1px solid var(--line);
@@ -641,10 +705,12 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    screen reader cannot hear it at all. It is simply quieter and a little larger than the overview. */
 .film-tagline[b-mzt8387tcu] { color: var(--dim); font-size: 1.1rem; line-height: 1.5; margin: 0 0 1rem; }
 
-/* .page-section and .facts USED TO BE HERE, under names that said "film". They moved to app.css the day a
-   series page rendered the same sections and the same definition list: a scoped sheet styles its own
-   component's markup and nothing else, so a second page using these class names would have rendered them
-   unstyled -- silently, since nothing in a stylesheet fails. See app.css for the rules themselves. */
+/* .page-section and .facts USED TO BE HERE, under names that said "film". They are in app.css, because the
+   series page renders the same sections and the same definition list: a scoped sheet styles its own
+   component's markup and nothing else, so a second page using these class names renders them unstyled --
+   silently, since nothing in a stylesheet fails. That is not hypothetical. The rename happened here and
+   the rules were not moved, so both pages went unstyled for six days and this comment claimed otherwise.
+   See app.css for the rules, including the narrow-width override that was left behind here. */
 
 /* THE CAST. list-style: none is what the markup's role="list" exists to repair -- Safari with VoiceOver
    strips list semantics from a list whose markers are removed -- and PosterGrid.razor.css makes the same
@@ -676,17 +742,89 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
 .film-cast-role[b-mzt8387tcu] { color: var(--dim); font-size: .9rem; line-height: 1.5; }
 
 
-/* One column below 30rem, where two columns leave a long term nothing to wrap into. The term then reads
-   above its value, which is the order a screen reader walks a dl in anyway. */
-@media (max-width: 30rem) {
-  .facts > div[b-mzt8387tcu] { grid-template-columns: minmax(0, 1fr); }
-}
-
 /* No transition, animation or transform anywhere in this file, so no prefers-reduced-motion block is
    needed. The motion rule in StyleContractTests reads this file by glob and will say so if that stops
    being true.
    No focus rule either: app.css's `:root :focus-visible` paints one ring for every control in the app, and
    nothing on this page is a control except the Try again button app.css already styles. */
+/* /Pages/Lists.razor.rz.scp.css */
+/* The lists page. Three shapes: the make row, the list of lists, and the message paragraphs.
+
+   EVERY ROW WRAPS RATHER THAN SHRINKS. A list row holds a text box and two or three buttons, which do not
+   fit 320px in one line; a flex row that squashed them would take a correct 44x44 target down to whatever
+   was left over (SC 2.5.8 asks 24x24 and this project's own token asks 44), and the browser gate measures
+   both the targets and the document's horizontal scroll. */
+.list-make[b-6p0x9a7xev], .list-rows li[b-6p0x9a7xev] {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+}
+
+.list-make label[b-6p0x9a7xev] { font-weight: 600; }
+
+/* The name boxes, on the make row and in every list row. A min-height of --touch rather than a padding
+   guess, so the box itself is a target the size the rest of the site uses. flex-basis keeps it from
+   collapsing to its content width when the row wraps, and the max keeps it inside a narrow viewport. */
+.list-name[b-6p0x9a7xev] {
+  flex: 1 1 12rem; max-inline-size: 100%;
+  min-height: var(--touch);
+  padding: .25rem .5rem;
+  border: 2px solid var(--line-strong); border-radius: 6px;
+  font: inherit; color: var(--txt); background: var(--panel2);
+}
+
+.list-rows[b-6p0x9a7xev] { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+
+/* A row is a card so that the controls in it read as belonging to one list rather than to the page: five
+   lists in a column with no boundary is five rows of buttons a reader has to count to pair up. */
+.list-rows li[b-6p0x9a7xev] { padding: .5rem; border: 2px solid var(--line-strong); border-radius: 8px; }
+
+/* THE DELETE QUESTION AND THE REFUSAL SENTENCES TAKE THE WHOLE WIDTH of their row, so they are read
+   between the row's name and its answers rather than squeezed beside them. Prose measure, not the row's
+   layout. */
+.list-confirm[b-6p0x9a7xev], .list-problem[b-6p0x9a7xev] { flex: 1 1 100%; margin: 0; max-width: 60ch; }
+
+/* NO COLOR-ONLY CUE ON EITHER MESSAGE. A red problem sentence and a black one differ in color alone
+   (SC 1.4.1), so the weight is what carries it -- and the sentence itself says what is wrong, which is
+   what SC 3.3.1 asks for in the first place. The question is bold for the same reason: it is the thing to
+   read before pressing either answer. */
+.list-confirm[b-6p0x9a7xev], .list-problem[b-6p0x9a7xev] { font-weight: 600; }
+
+/* The destructive answer carries no red either, for the same reason, and no :hover-only distinction: its
+   accessible name says what it does and names the list it does it to. */
+.list-delete[b-6p0x9a7xev] { font-weight: 600; }
+
+/* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
+   rule in StyleContractTests reads this file by glob and will say so if that stops being true. */
+
+/* SAVING A COPY AND READING ONE BACK. The export button's note and the import's outcome are prose the
+   reader has to take in before pressing anything, so they get a measure rather than the page's width --
+   60ch is what the question and the refusals above use. */
+.import-state[b-6p0x9a7xev], #export-note[b-6p0x9a7xev] { max-width: 60ch; }
+
+/* The outcome paragraph is empty until something has been checked, and an empty element with no box is
+   still the element focus moves to. No min-height and no placeholder: a reserved empty band is a gap a
+   sighted reader has to account for, and a paragraph with nothing in it says nothing to a screen reader
+   either -- which is correct, because at that point nothing has happened. Bold once it has, for the same
+   reason the delete question is: it is the sentence to read before pressing one of the two buttons. */
+.import-state[b-6p0x9a7xev] { font-weight: 600; }
+
+/* The file input keeps the site's target height. Its own button is drawn by the browser -- not styled
+   here, because a restyled file control is the one place a custom border and the platform's own button
+   end up drawn on top of each other, and under forced-colors the platform's wins anyway.
+
+   ::deep, BECAUSE InputFile IS A COMPONENT. Scoped CSS stamps its attribute on the elements in THIS
+   file's markup, and the <input> belongs to InputFile's: a plain .import-file rule compiles to
+   .import-file[b-xxx] and matches nothing. The same reach MainLayout uses for the nav. The section
+   wrapper is this component's own element, so it carries the attribute the rule needs. */
+.page-section[b-6p0x9a7xev]  .import-file { min-height: var(--touch); max-inline-size: 100%; }
+
+/* THE TWO ANSWERS WRAP, like every other row on this page: their names are sentences rather than words
+   ("Replace everything on this device with this file"), which no 320px viewport fits side by side. */
+.import-answers[b-6p0x9a7xev] { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* The replacing answer is the destructive one and is weighted, not colored, for the reason the delete
+   button is: a color alone would be the only difference between the two (SC 1.4.1), and its accessible
+   name already says it replaces everything. */
+.import-replace[b-6p0x9a7xev] { font-weight: 600; }
 /* /Pages/Movies.razor.rz.scp.css */
 /* THE FILM PAGE'S TWO-COLUMN LAYOUT, and it lives here rather than in MainLayout.razor.css for two
    reasons. The narrow one: StyleContractTests asserts MainLayout.razor.css contains no "sidebar" at all,
@@ -747,6 +885,32 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
 @media (min-width: 64rem) {
   .movies-layout[b-rz9u7hcbu9] { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); }
 }
+
+/* ONE COLUMN PER SCREEN WHEN A DUAL-SCREEN PHONE HAS THIS PAGE SPANNED ACROSS BOTH OF THEM. The panel
+   takes the first screen and the tile wall the second, with the hinge itself as the gap between them --
+   so no tile is cut in half by the physical gap, which is what the 17rem rule above would leave on a
+   Surface Duo. app.css owns the arithmetic and the reasoning; --seam is the hinge's width.
+
+   WHY TWO EQUAL TRACKS LAND ON THE HINGE. .content is centered with the same gutter on both sides, so the
+   middle of its content box is the middle of the viewport, which is the middle of the hinge; two equal
+   tracks separated by exactly the seam put one track boundary against each edge of the gap. The cap in
+   --shell does not disturb that, because a centered cap keeps the same midpoint. This assumes the two
+   screens are the same size, which every shipping dual-screen phone's are; on a device whose segments
+   differ the division lands near the hinge rather than on it, and nothing breaks.
+   MEASURED at 1114x705 with the rule forced on and a 28px gap: the panel ended at 536 and the wall began
+   at 564, centre 550, against a content box of 16..1083 whose midpoint is 549.5. The 7px it sits from the
+   window's own midpoint is HALF A CLASSIC SCROLLBAR, which is desktop-only furniture: a phone's scrollbar
+   is an overlay with no width, so on the device this rule is for the two agree.
+
+   THIS RULE COMES LAST so it wins over the 64rem rule above at the same specificity, and that order is
+   deliberate: a spanned dual screen is usually wider than 64rem and would otherwise get the 17rem rail.
+   var(--seam, 1.5rem) keeps the gap the layout already had wherever the token is not defined. */
+@media (horizontal-viewport-segments: 2) {
+  .movies-layout[b-rz9u7hcbu9] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}
 /* /Pages/ShowDetail.razor.rz.scp.css */
 /* THE SERIES BYLINE, the same shape as the film page's: a wrapping flex row whose gap IS the separator.
    No middot and no slash anywhere in the DOM -- a middot is read inconsistently by screen readers, and
@@ -759,9 +923,9 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
 
 .show-byline > span[b-24uezls7k1] { white-space: nowrap; }
 
-/* THE MATCH, in ConfidenceBand's own words, and it is the one part of the byline that is not grey.
-   --txt is 16.16:1 on --bg. It carries no colour of its own beyond that: the words say what they mean, so
-   nothing here is conveyed by colour (SC 1.4.1) and there is nothing to repair in forced-colors mode. */
+/* THE MATCH, in ConfidenceBand's own words, and it is the one part of the byline that is not gray.
+   --txt is 16.16:1 on --bg. It carries no color of its own beyond that: the words say what they mean, so
+   nothing here is conveyed by color (SC 1.4.1) and there is nothing to repair in forced-colors mode. */
 .show-match[b-24uezls7k1] { color: var(--txt); font-weight: 600; }
 
 /* The poster is decorative and sized by its own attributes; this only caps it so it cannot grow past the
@@ -825,11 +989,30 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
 .episode-title[b-24uezls7k1] { color: var(--txt); overflow-wrap: anywhere; }
 
 /* MISSING IS WORDS, AND THE WORDS ARE THE WHOLE MARK. --dim is 6.33:1 on --bg, past SC 1.4.3's 4.5:1, and
-   nothing here is carried by colour alone (SC 1.4.1) or by a glyph with no text equivalent (SC 1.1.1):
-   remove every colour from this page and the row still says "Missing".
-   No forced-colors block for the same reason -- there is no colour to repair, and the text survives any
+   nothing here is carried by color alone (SC 1.4.1) or by a glyph with no text equivalent (SC 1.1.1):
+   remove every color from this page and the row still says "Missing".
+   No forced-colors block for the same reason -- there is no color to repair, and the text survives any
    palette the system imposes. */
 .episode-missing[b-24uezls7k1] { color: var(--dim); font-size: .9rem; white-space: nowrap; }
 
 /* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
    rule in StyleContractTests reads this file by glob and will say so if that stops being true. */
+/* /Pages/Tv.razor.rz.scp.css */
+/* THE SERIES WALL'S ONE PIECE OF LAYOUT: the space around the facet panel.
+
+   WHY A WRAPPER ELEMENT RATHER THAN A RULE ON THE PANEL ITSELF. FacetPanel.razor.css gives .facets
+   `margin: 0` on purpose -- on the films page the panel is a grid item and .movies-layout's own gap is
+   what separates it, so a margin there would double whichever of the two gaps the width happened to use.
+   This page has no grid round it, and Blazor's CSS isolation cannot reach a child component's root element
+   from here: ::deep needs an ancestor that carries THIS page's scope, which is exactly what the wrapper
+   is. One div, for one declaration, and the panel keeps one margin rule for both walls -- none.
+
+   NO TWO-COLUMN LAYOUT, which is the ruling Tv.razor records: two controls read better above the wall
+   they filter than as a column of two beside sixty tiles. So there is no breakpoint here, nothing to
+   reflow at 320px (SC 1.4.10) and no second track whose min-content could push the row past the viewport
+   -- the three things Movies.razor.css's own header is almost entirely about.
+
+   1.5rem to match .movies-layout's margin-top, so the gap under the heading is the same on both walls
+   (SC 3.2.3 Consistent Navigation is about the mechanisms, but a reader meeting the same two controls in
+   a visibly different place on the next page is the thing that rule is for). */
+.tv-filters[b-7ovkbccztc] { margin: 1.5rem 0; }
