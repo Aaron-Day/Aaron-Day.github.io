@@ -454,4 +454,39 @@ public class RepositoryFileTests
         foreach (var project in projects)
             Assert.DoesNotContain("<TreatWarningsAsErrors>false<", File.ReadAllText(project), StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// THE WEB TEST STEP STAYS IN DEBUG. Three of that project's tests exist only in Debug, because the
+    /// editor they cover is referenced from MovieLibrary.Web in Debug alone: the two EditorStatusRegionTests
+    /// and RouteAnnouncerTests.TheEditorIsAnnouncedByTheNameOfItsHeadingCharacterForCharacter. Add
+    /// <c>-c Release</c> to that command to match the Core one beside it and those three are not compiled:
+    /// the suite still reports success, three tests lighter, and the only trace is a total nobody reads.
+    /// </summary>
+    /// <remarks>
+    /// Core's own step DOES run Release, so that the publish step reuses its Release build rather than
+    /// compiling Core twice, and Core has no conditional compilation, so its count is the same either way.
+    /// The two commands therefore disagree on
+    /// purpose, which is exactly the shape a later tidy-up would "fix". This rule is the note that says not to.
+    /// </remarks>
+    [Fact]
+    public void TheWebTestCommandIsNotReleaseBuiltAndTheCoreOneIs()
+    {
+        var text = File.ReadAllText(Path.Combine(RepoRoot(), ".github", "workflows", "main.yml"));
+
+        var commands = text
+            .Split('\n')
+            .Select(l => l.Trim())
+            .Where(l => l.StartsWith("dotnet test ", StringComparison.Ordinal))
+            .ToList();
+
+        // T1: both commands were found. A rule that reads no command passes over nothing.
+        Assert.Equal(2, commands.Count);
+
+        var core = Assert.Single(commands, c => c.Contains("MovieLibrary.Core.Tests", StringComparison.Ordinal));
+        var web = Assert.Single(commands, c => c.Contains("MovieLibrary.Web.Tests", StringComparison.Ordinal));
+
+        Assert.Contains("-c Release", core, StringComparison.Ordinal);
+        Assert.DoesNotContain("-c Release", web, StringComparison.Ordinal);
+        Assert.DoesNotContain("--configuration Release", web, StringComparison.Ordinal);
+    }
 }

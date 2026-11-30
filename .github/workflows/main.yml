@@ -58,10 +58,22 @@ jobs:
       # straight to master, which runs no pull request and therefore no a11y.yml, would not catch a
       # MovieLibrary.Web.A11y that does not build. a11y.yml's own header says why direct pushes to master
       # should be blocked, and this is a second reason for it.
+      #
+      # THE TWO PROJECTS RUN IN DIFFERENT CONFIGURATIONS, deliberately, and the asymmetry is the point.
+      # Core runs Release so that the Release build of MovieLibrary.Core this step produces is the one the
+      # publish step below reuses, instead of this job compiling Core twice. Core has no conditional
+      # compilation at all, so its test count is identical in both configurations and nothing is given up.
+      # The web project must NOT be Release-ified to match. Three of its tests exist only in Debug, and they
+      # are the ones that cover the editor, which is referenced from MovieLibrary.Web in Debug alone:
+      #   EditorStatusRegionTests.AStatusReachesThePoliteRegionAndNeverTheAssertiveOne
+      #   EditorStatusRegionTests.AnAlertReachesTheAssertiveRegionAndNeverThePoliteOne
+      #   RouteAnnouncerTests.TheEditorIsAnnouncedByTheNameOfItsHeadingCharacterForCharacter
+      # In Release those three are not compiled, the suite reports success three tests lighter, and the only
+      # trace is a total nobody reads. RepositoryFileTests pins this choice for that reason.
       - name: Test
         run: |
-          dotnet test tests/MovieLibrary.Core.Tests --nologo --verbosity normal
-          dotnet test tests/MovieLibrary.Web.Tests  --nologo --verbosity normal
+          dotnet test tests/MovieLibrary.Core.Tests -c Release --nologo --verbosity normal
+          dotnet test tests/MovieLibrary.Web.Tests   --nologo --verbosity normal
 
       # Writes the catalog to src/MovieLibrary.Web/wwwroot/data/ (tracked, and the publish below picks it
       # up from the working tree) and grows enrich-cache/ (committed). THIS STEP IS A BACKSTOP: the
