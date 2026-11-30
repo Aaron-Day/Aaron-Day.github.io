@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using MovieLibrary.Web.Components;
@@ -392,5 +393,405 @@ public class ListsPageTests : BunitContext
         Assert.Equal(FavouriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
         Assert.Single(cut.FindAll(".lists-state p"), p => p.TextContent.Trim() == FavouriteButton.CouldNotSave);
         Assert.Empty(cut.FindAll("ul.list-rows"));
+    }
+
+    // ============================================================ saving a copy
+
+    /// <summary>A browser that already holds a star, a score and a list, for the export to carry.</summary>
+    private const string SomethingToSave =
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":7,\"lists\":[\"l1\"]}}}";
+
+    /// <summary>The name today's export gets, with the test clock's own date spelled into it.</summary>
+    private const string TodaysFile = "film-and-tv-library-2026-11-04.json";
+
+    private FakePreferenceFile Files => Services.GetRequiredService<FakePreferenceFile>();
+
+    /// <remarks>
+    /// <b>The two things a reader cannot see are the two things the description says.</b> What the file
+    /// will be called is how he finds it afterwards, and that nothing leaves the device is the fact this
+    /// whole page exists to make good on -- neither is visible in a button that says "Save a copy". The
+    /// note is a real paragraph as well as the button's description, because a sentence only a screen
+    /// reader hears is a fact a sighted reader is denied.
+    /// </remarks>
+    [Fact]
+    public void TheSaveButtonsDescriptionNamesTheFileAndSaysNothingIsSent()
+    {
+        var (cut, _) = At();
+
+        Assert.Equal("export-note", cut.Find("button.export-go").GetAttribute("aria-describedby"));
+
+        var note = cut.Find("#export-note").TextContent.Trim();
+
+        Assert.Equal(Lists.ExportNoteFor(TodaysFile), note);
+        Assert.Contains(TodaysFile, note, StringComparison.Ordinal);
+        Assert.Contains("nothing is sent anywhere", note, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <remarks>
+    /// The bytes are the STORE's own export and not a copy assembled by the page, which is what makes the
+    /// file importable by the same store on another device; the name carries the date, so two of them sit
+    /// in one folder without either being guessed at. The seeded star, score and membership are in the
+    /// file, which is the whole of what an export is for.
+    /// </remarks>
+    [Fact]
+    public async Task SavingACopyHandsTheBrowserTodaysNameAndEverythingTheStoreHolds()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        await cut.Find("button.export-go").ClickAsync();
+
+        var (name, json) = Assert.Single(Files.Saved);
+
+        Assert.Equal(TodaysFile, name);
+        Assert.Equal(Store.Export(), json);
+        Assert.Contains("Christmas", json, StringComparison.Ordinal);
+        Assert.Contains("\"rate\":7", json, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>A blocked download is silent</b>, which is why this one outcome is announced at all: a saved file
+    /// is reported by the browser's own download UI, outside this page and in a place a screen reader
+    /// already speaks, so success says nothing here. A refusal has nothing else to say it.
+    /// </remarks>
+    [Fact]
+    public async Task ABrowserThatBlocksTheDownloadSaysSoOnScreenAndOutLoud()
+    {
+        var (cut, clock) = At();
+        Files.Refuse = true;
+
+        await cut.Find("button.export-go").ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Single(cut.FindAll("main p"), p => p.TextContent.Trim() == Lists.CouldNotSaveTheFile);
+        Assert.Equal(Lists.CouldNotSaveTheFile, cut.Find("#alert-region").TextContent);
+    }
+
+    // ============================================================ reading a copy back
+
+    /// <summary>A file with two films, one series, one list and one membership in it.</summary>
+    private const string AFileToRead =
+        "{\"v\":1,\"lists\":[{\"id\":\"f1\",\"name\":\"Imported\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":9,\"lists\":[\"f1\"]},"
+        + "\"601-88\":{\"i\":601,\"rate\":3}},"
+        + "\"series\":{\"the-bureau\":{\"i\":2309,\"fav\":true}}}";
+
+    /// <summary>Chooses a file, which on this page is deliberately not the same as reading one.</summary>
+    private static void Choose(
+        IRenderedComponent<MovieLibrary.Web.App> cut, string text, string name = "library.json") =>
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(text, name));
+
+    private static Task CheckAsync(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("button.import-check").ClickAsync();
+
+    /// <summary>The two answers, by their accessible names, or nothing where they are not offered.</summary>
+    private static IReadOnlyList<string> Answers(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        [.. cut.FindAll(".import-answers button").Select(b => b.TextContent.Trim())];
+
+    private static string Outcome(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("#import-state").TextContent.Trim();
+
+    /// <remarks>
+    /// <b>The outcome is ONE element that is always there</b>, which is what makes it something focus can
+    /// be moved to: a paragraph that only existed after the press would not be there for the move, and
+    /// replacing the node would destroy the node a screen reader's cursor may be sitting in. It carries no
+    /// live-region attribute of any kind -- the layout owns the one speaking channel, and a region here
+    /// would read the same sentence twice.
+    /// </remarks>
+    [Fact]
+    public void TheOutcomeIsOneStableParagraphFocusCanReachAndNotALiveRegion()
+    {
+        var (cut, _) = At();
+        var state = cut.Find("#import-state");
+
+        Assert.Equal("P", state.TagName);
+        Assert.Equal("-1", state.GetAttribute("tabindex"));
+        Assert.Equal(string.Empty, state.TextContent.Trim());
+        Assert.Null(state.GetAttribute("aria-live"));
+        Assert.Null(state.GetAttribute("role"));
+    }
+
+    /// <remarks>
+    /// <b>The one other visible label on this page, and the id has to actually land on the input.</b>
+    /// <c>InputFile</c> is a component, so the <c>id</c> written in the markup reaches the real
+    /// <c>&lt;input&gt;</c> only through its attribute splat -- and a label whose <c>for</c> names nothing
+    /// is a control with no accessible name at all (SC 4.1.2, SC 3.3.2). The house pattern everywhere else
+    /// is a WRAPPING label with no id: a file input is the exception, because the browser draws it with a
+    /// button and text of its own, which a wrapping label would read as part of.
+    /// </remarks>
+    [Fact]
+    public void TheFileInputCarriesTheIdItsVisibleLabelNames()
+    {
+        var (cut, _) = At();
+
+        var label = cut.Find("main label[for=\"import-file\"]");
+        var input = cut.Find("main #import-file");
+
+        Assert.Equal("Choose the file you saved", label.TextContent.Trim());
+        Assert.Equal("INPUT", input.TagName);
+        Assert.Equal("file", input.GetAttribute("type"));
+    }
+
+    /// <remarks>
+    /// Choosing a file is INERT, and that is the design rather than an omission: reading on change would
+    /// make picking a file an action with an outcome, which is the single-step import this page does not
+    /// have. Nothing is said, nothing is counted and neither button exists yet.
+    /// </remarks>
+    [Fact]
+    public void ChoosingAFileReadsNothingAndChangesNothing()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, AFileToRead);
+
+        Assert.Equal(string.Empty, Outcome(cut));
+        Assert.Empty(Answers(cut));
+        Assert.Equal(0, Storage.Writes);
+        Assert.Equal(SomethingToSave, Storage.Json);
+    }
+
+    /// <remarks>
+    /// The sentence says what to do rather than what went wrong, because nothing has: the reader pressed
+    /// the second step first (SC 3.3.3 Error Suggestion).
+    /// </remarks>
+    [Fact]
+    public async Task CheckingWithNoFileChosenSaysWhichStepIsMissing()
+    {
+        var (cut, _) = At();
+
+        await CheckAsync(cut);
+
+        Assert.Equal(Lists.ChooseAFileFirst, Outcome(cut));
+        Assert.Empty(Answers(cut));
+    }
+
+    /// <remarks>
+    /// <b>This is the step the whole two-step import exists for.</b> Both modes are decisions the owner
+    /// cannot take back, and neither can be taken sensibly without knowing what is in the file he picked:
+    /// the empty export from the device he never uses looks exactly like the full one until something
+    /// counts it (SC 3.3.4 Error Prevention). So the counts come first and the buttons only exist after
+    /// them -- and the counts are the FILE's own, which is what the sentence's "holds" claims.
+    /// </remarks>
+    [Fact]
+    public async Task CheckingAFileSaysWhatIsInItAndOnlyThenOffersTheTwoButtons()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+
+        Assert.Equal("This file holds 2 films, 1 series and 1 list. Press one of the two buttons below, "
+            + "or choose a different file.", Outcome(cut));
+
+        Assert.Equal(
+            ["Add these to what is on this device", "Replace everything on this device with this file"],
+            Answers(cut));
+
+        // Counted, not imported: the device still holds exactly what it held.
+        Assert.Equal(0, Storage.Writes);
+        Assert.Equal(SomethingToSave, Storage.Json);
+    }
+
+    /// <remarks>
+    /// Scores this build will not keep are named BEFORE the import rather than after it, because they are
+    /// dropped whichever button he presses and finding out afterwards is finding out too late. Said in the
+    /// singular for one, because "1 scores are" is wrong twice over.
+    /// </remarks>
+    [Fact]
+    public async Task AFileWithAScoreOffTheScaleSaysItWillBeLeftOut()
+    {
+        var (cut, _) = At();
+
+        // STARRED as well as badly scored, so the entry survives the sanitise and is counted. With the
+        // score as its only content the store prunes the entry altogether -- the file would then hold
+        // nothing at all, which is a true sentence about a different file.
+        Choose(cut, "{\"v\":1,\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":11}}}");
+        await CheckAsync(cut);
+
+        Assert.Equal("This file holds 1 film, 0 series and 0 lists. 1 score in it is not on the 0 to 10 "
+            + "scale and will be left out. Press one of the two buttons below, or choose a different file.",
+            Outcome(cut));
+    }
+
+    /// <remarks>
+    /// The three refusals are three different sentences on purpose: a file from another program, a file
+    /// from a newer build and a file too big to be an export of this site are three different things for
+    /// the reader to do next, and only the middle one means he needs this site updated before the file is
+    /// any use to him (SC 3.3.1 Error Identification). Each one says that nothing changed, because the
+    /// absence of a change is not something a reader can see.
+    /// </remarks>
+    [Theory]
+    [InlineData("this is not json at all")]
+    [InlineData("{\"films\":[]}")]
+    public async Task AFileThisPageDidNotWriteIsRefusedAndNothingChanges(string text)
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, text, "holiday-photo.json");
+        await CheckAsync(cut);
+
+        Assert.Equal(Lists.NotOurFile, Outcome(cut));
+        Assert.Empty(Answers(cut));
+        Assert.Equal(SomethingToSave, Storage.Json);
+    }
+
+    [Fact]
+    public async Task AFileFromANewerVersionOfTheSiteIsRefusedAndSaysWhy()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, "{\"v\":99,\"films\":{\"807-110\":{\"i\":807,\"fav\":true}}}");
+        await CheckAsync(cut);
+
+        Assert.Equal(Lists.NewerVersion, Outcome(cut));
+        Assert.Empty(Answers(cut));
+        Assert.Equal(SomethingToSave, Storage.Json);
+    }
+
+    /// <remarks>
+    /// The cap is <c>OpenReadStream</c>'s, and it is here so that a reader who picks a video rather than
+    /// his export is told that nothing was read instead of watching the tab die pulling it into memory.
+    /// The sentence names the size, because "too big" without a number is not something he can act on.
+    /// </remarks>
+    [Fact]
+    public async Task AFileBiggerThanThisPageCouldHaveWrittenIsNotRead()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, new string('x', (int)Lists.MaxImportBytes + 1), "a-video.json");
+        await CheckAsync(cut);
+
+        Assert.Equal(Lists.TooBig, Outcome(cut));
+        Assert.Contains("2 MB", Outcome(cut), StringComparison.Ordinal);
+        Assert.Empty(Answers(cut));
+        Assert.Equal(SomethingToSave, Storage.Json);
+    }
+
+    /// <summary>Presses one of the two answers by its own accessible name.</summary>
+    private static Task AnswerAsync(IRenderedComponent<MovieLibrary.Web.App> cut, bool replace) =>
+        cut.FindAll(".import-answers button")[replace ? 1 : 0].ClickAsync();
+
+    /// <remarks>
+    /// <b>Adding keeps both sides</b>, which is what the button's own name promises: the score that was
+    /// here survives, the file's star arrives, and the list the file carried is made. The sentence says
+    /// what the file brought rather than a predicted total, because what a merge adds depends on what was
+    /// already here and a reported delta that then differed would be worse than no sentence at all.
+    /// </remarks>
+    [Fact]
+    public async Task AddingPutsTheFilesTitlesBesideWhatIsAlreadyHere()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        await AnswerAsync(cut, replace: false);
+
+        Assert.Equal("Done. The file's 2 films and 1 series are now on this device, with 1 new list.",
+            Outcome(cut));
+
+        // Both lists, and the film is in both of them: the one that was here and the one that arrived.
+        Assert.Equal(["Christmas", "Imported"], Store.Lists.Select(l => l.Name));
+        Assert.Equal(1, Storage.Writes);
+        Assert.Contains("\"601-88\"", Storage.Json!, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// Replacing is the destructive mode and the sentence says so in its last three words: a reader who
+    /// pressed the wrong one of the two buttons finds out from the outcome rather than from a list that is
+    /// quietly shorter. The list that was here is gone with everything else.
+    /// </remarks>
+    [Fact]
+    public async Task ReplacingPutsTheFileInPlaceOfEverythingThatWasHere()
+    {
+        var (cut, _) = At(SomethingToSave);
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        await AnswerAsync(cut, replace: true);
+
+        Assert.Equal("Done. This device now holds 2 films, 1 series and 1 list, and nothing else.",
+            Outcome(cut));
+
+        Assert.Equal(["Imported"], Store.Lists.Select(l => l.Name));
+        Assert.DoesNotContain("Christmas", Storage.Json!, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// The buttons go with the file they were offered for. A second press would import the same file on
+    /// top of itself -- harmless for Replace, and for Add a second union reported as though titles had
+    /// arrived that arrived a moment ago -- and the outcome paragraph is what stays on screen, so there is
+    /// still a sentence saying what happened.
+    /// </remarks>
+    [Fact]
+    public async Task TheTwoButtonsGoAwayOnceTheFileHasBeenRead()
+    {
+        var (cut, _) = At();
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        await AnswerAsync(cut, replace: false);
+
+        Assert.Empty(Answers(cut));
+        Assert.StartsWith("Done.", Outcome(cut), StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>The file stays chosen, because the browser's own input still shows its name.</b> Forgetting it
+    /// would mean a reader who presses Check again is told no file is chosen while looking at the one he
+    /// picked. Counting it again is the honest answer and costs nothing: importing the same file twice
+    /// changes nothing the second time, which <c>PreferenceStoreTests</c> pins on the store.
+    /// </remarks>
+    [Fact]
+    public async Task TheFileStaysChosenAfterAnImportSoCheckingAgainCountsItAgain()
+    {
+        var (cut, _) = At();
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        await AnswerAsync(cut, replace: false);
+        await CheckAsync(cut);
+
+        Assert.StartsWith("This file holds 2 films", Outcome(cut), StringComparison.Ordinal);
+        Assert.Equal(2, Answers(cut).Count);
+    }
+
+    /// <remarks>
+    /// Choosing a second file drops the first one's count AND its buttons. Keeping either beside a new
+    /// file is how a reader imports one file on the strength of what a different file held.
+    /// </remarks>
+    [Fact]
+    public async Task ChoosingAnotherFileDropsWhatTheLastCheckSaid()
+    {
+        var (cut, _) = At();
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        Choose(cut, "{\"v\":1,\"films\":{}}", "another.json");
+
+        Assert.Equal(string.Empty, Outcome(cut));
+        Assert.Empty(Answers(cut));
+    }
+
+    /// <remarks>
+    /// <b>An import is the one edit on this site where a refused write could lose everything</b>: the
+    /// document is rewritten wholesale, so a build that kept the file in memory after the browser refused
+    /// it would be holding the file while the browser held his library -- and the next successful write
+    /// would persist that swap. The store rolls back to the bytes the browser has, and what the page does
+    /// is say so, once, in the sentence every refusal on this site uses.
+    /// </remarks>
+    [Fact]
+    public async Task AnImportTheBrowserRefusesToSaveLeavesTheLibraryAsItWas()
+    {
+        var (cut, clock) = At(SomethingToSave);
+
+        Choose(cut, AFileToRead);
+        await CheckAsync(cut);
+        Storage.Refuse = true;
+        await AnswerAsync(cut, replace: true);
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(FavouriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Equal(SomethingToSave, Storage.Json);
+        Assert.Equal(["Christmas"], Store.Lists.Select(l => l.Name));
     }
 }

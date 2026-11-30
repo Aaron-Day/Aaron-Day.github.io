@@ -153,4 +153,136 @@ public class ListsPageTests(BrowserGate gate, ITestOutputHelper output)
 
         Assert.DoesNotContain(Made, saved ?? string.Empty, StringComparison.Ordinal);
     }
+
+    /// <summary>A file of the shape an export writes, read back through the browser's own file input.</summary>
+    private const string AnExportedFile =
+        "{\"v\":1,\"lists\":[{\"id\":\"imported1\",\"name\":\"From my laptop\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":7,\"lists\":[\"imported1\"]}}}";
+
+    /// <summary>Puts a file in the page's file input, as the browser does when the reader picks one.</summary>
+    private static Task ChooseAsync(PageSession session, string json) =>
+        session.Page.Locator("#import-file").SetInputFilesAsync(new FilePayload
+        {
+            Name = "film-and-tv-library-2026-11-04.json",
+            MimeType = "application/json",
+            Buffer = System.Text.Encoding.UTF8.GetBytes(json),
+        });
+
+    private static ILocator Button(PageSession session, string name) =>
+        session.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = name });
+
+    /// <remarks>
+    /// <b>The file is read by the real browser here, which is the half bUnit cannot reach.</b> Choosing a
+    /// file, <c>OpenReadStream</c> over the browser's own copy of it and the counts that come back are
+    /// three interop steps that a fake answers in C#; this is the one place they run.
+    /// <para>
+    /// FOCUS GOES TO THE OUTCOME, and that is what makes the two-step import something a screen-reader
+    /// reader can use at all: the sentence says what is in the file, and both of the buttons that follow
+    /// are irreversible (SC 3.3.4). A count rendered silently above them would be read by nobody, and he
+    /// would press one of them not knowing whether the file holds his library or nothing. The page owns no
+    /// live region -- the layout has the only one -- so the move is the whole mechanism.
+    /// </para>
+    /// </remarks>
+    [BrowserFact]
+    public async Task CheckingAFileTakesFocusToTheOutcomeAndTheStateItLeavesIsClean()
+    {
+        await using var session = await WithOneListAsync();
+
+        await ChooseAsync(session, AnExportedFile);
+        await Button(session, "Check this file").ClickAsync();
+        await session.Page.Locator(".import-answers button").First.WaitForAsync();
+
+        var holdsFocus = await session.Page.EvaluateAsync<bool>(
+            "() => document.activeElement === document.getElementById(\"import-state\")");
+
+        Assert.True(holdsFocus,
+            "Checking a file left focus at " + await session.FocusedDescriptionAsync()
+            + " instead of on the outcome paragraph. The two buttons it offers cannot be undone, so the "
+            + "sentence saying what is in the file has to be read before either of them is reachable: "
+            + "nothing else on this page speaks, and a count nobody hears is not a confirmation.");
+
+        var text = (await session.Page.Locator("#import-state").InnerTextAsync()).Trim();
+
+        Assert.Contains("1 film, 0 series and 1 list", text, StringComparison.Ordinal);
+
+        // The rules named are the ones this state has to have had a subject for: button-name over the two
+        // answers and the row's own buttons, label over the file input and the two name boxes, and
+        // target-size, which is this project's only check on SC 2.5.8. The answers' names are sentences,
+        // so this is also the state where they wrap.
+        var scan = await AxeScan.OfAsync(session.Page, "the lists page, a file checked", output);
+        scan.MustBeClean(["button-name", "label", "target-size", "listitem"]);
+    }
+
+    /// <remarks>
+    /// And the import itself, through the browser it ships in: the store merges, serialises and hands the
+    /// document to <c>localStorage</c>, which is read back here rather than inferred from the page. Focus
+    /// goes to the outcome again, because the two buttons that were there have gone with the file.
+    /// </remarks>
+    [BrowserFact]
+    public async Task AddingAFileReachesThisBrowsersStorageAndSaysWhatArrived()
+    {
+        await using var session = await WithOneListAsync();
+
+        await ChooseAsync(session, AnExportedFile);
+        await Button(session, "Check this file").ClickAsync();
+        await Button(session, "Add these to what is on this device").ClickAsync();
+
+        await session.Page.WaitForFunctionAsync(
+            "() => document.querySelectorAll(\".import-answers button\").length === 0");
+
+        var holdsFocus = await session.Page.EvaluateAsync<bool>(
+            "() => document.activeElement === document.getElementById(\"import-state\")");
+
+        Assert.True(holdsFocus,
+            "Importing left focus at " + await session.FocusedDescriptionAsync() + " instead of on the "
+            + "outcome paragraph. The buttons that were pressed no longer exist, so focus was on a removed "
+            + "node -- which browsers resolve to document.body, and the next Tab restarts the page.");
+
+        var text = (await session.Page.Locator("#import-state").InnerTextAsync()).Trim();
+        Assert.StartsWith("Done.", text, StringComparison.Ordinal);
+
+        var saved = await session.Page.EvaluateAsync<string?>(
+            "() => localStorage.getItem(\"movieLibrary.preferences.v1\")");
+
+        Assert.Contains("From my laptop", saved ?? string.Empty, StringComparison.Ordinal);
+        Assert.Contains(Made, saved ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>The one test that proves the export reaches the file system.</b> Saving a copy is a Blob, an
+    /// object URL and a click on an anchor the module appends and removes; <c>preferences.spec.mjs</c> runs
+    /// that module under node against a fake document, and <c>PreferenceFileTests</c> pins the C# side of
+    /// the seam -- but only a real browser can say that the two halves together produce a download, with
+    /// the name the page promised in the button's description and the owner's own document in it.
+    /// <para>
+    /// The date in the name is this machine's, so what is pinned here is the SHAPE and the bytes; the
+    /// exact name is <c>ListsPageTests</c>' business, where the clock is the test's own.
+    /// </para>
+    /// </remarks>
+    [BrowserFact]
+    public async Task SavingACopyReallyHandsTheBrowserTheOwnersDocument()
+    {
+        await using var session = await WithOneListAsync();
+
+        var download = await session.Page.RunAndWaitForDownloadAsync(
+            () => Button(session, "Save a copy").ClickAsync());
+
+        var promised = (await session.Page.Locator("#export-note").InnerTextAsync()).Trim();
+
+        Assert.Contains(download.SuggestedFilename, promised, StringComparison.Ordinal);
+        Assert.StartsWith("film-and-tv-library-", download.SuggestedFilename, StringComparison.Ordinal);
+        Assert.EndsWith(".json", download.SuggestedFilename, StringComparison.Ordinal);
+
+        using var reader = new StreamReader(await download.CreateReadStreamAsync());
+        var saved = await reader.ReadToEndAsync();
+
+        // The list made a moment ago is in the file, which is the whole point of having one.
+        Assert.Contains(Made, saved, StringComparison.Ordinal);
+
+        // And it is the document, not a rendering of the page: the same text this browser has stored.
+        var stored = await session.Page.EvaluateAsync<string?>(
+            "() => localStorage.getItem(\"movieLibrary.preferences.v1\")");
+
+        Assert.Equal(stored, saved);
+    }
 }

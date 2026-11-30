@@ -459,17 +459,23 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// </remarks>
     public async Task<ImportReport> ImportAsync(string json, ImportMode mode)
     {
-        if (Parse(json) is not { } incoming) return new ImportReport(ImportOutcome.NotOurFile);
+        if (Inspect(json) is { Outcome: not ImportOutcome.Done } refused) return refused;
 
-        if (incoming.Version > PreferenceDocument.CurrentVersion)
-            return new ImportReport(ImportOutcome.NewerVersion);
-
+        var incoming = Parse(json)!;
         var dropped = Sanitise(incoming);
+
+        // THE WHOLE DOCUMENT, SERIALISED, BEFORE ANYTHING IS TOUCHED. Every other edit can be undone by
+        // putting one entry back, but an import rewrites the document wholesale -- Replace swaps it and
+        // Merge mutates both maps and the list set in place -- so the only honest undo is the bytes the
+        // browser already holds. A refused write would otherwise leave this build holding the FILE while
+        // the browser held his library, and the next successful write would persist that swap: the one
+        // edit on the site where a refusal could lose everything.
+        var before = JsonSerializer.Serialize(document, Format);
 
         if (mode == ImportMode.Replace)
         {
             document = incoming;
-            await SaveAsync();
+            await SaveOrUndoAsync(() => document = Parse(before) ?? new PreferenceDocument());
 
             return new ImportReport(
                 ImportOutcome.Done, incoming.Films.Count, incoming.Series.Count, incoming.Lists.Count, dropped);
@@ -479,9 +485,41 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         var films = MergeTitles(document.Films, incoming.Films, lists);
         var series = MergeTitles(document.Series, incoming.Series, lists);
 
-        await SaveAsync();
+        await SaveOrUndoAsync(() => document = Parse(before) ?? new PreferenceDocument());
 
         return new ImportReport(ImportOutcome.Done, films, series, lists.Added, dropped);
+    }
+
+    /// <summary>
+    /// What a file WOULD bring, without touching anything: the same refusals, and the counts as the file
+    /// holds them.
+    /// </summary>
+    /// <remarks>
+    /// <b>The lists page shows this before it offers to import at all.</b> Merging and replacing are both
+    /// decisions the owner cannot take back, and he cannot take either one sensibly without knowing what
+    /// is in the file he picked -- the empty export from the device he never uses looks exactly like the
+    /// full one until something counts it. So Check this file runs this, the page says what it found, and
+    /// only then are the two buttons there to press (SC 3.3.4 Error Prevention, the same reason deleting a
+    /// list asks first).
+    /// <para>
+    /// The counts are the FILE's own and not what a merge would add, which is why the sentence the page
+    /// writes from them says "holds" rather than "will add": what a merge adds depends on what is already
+    /// here, and reporting a predicted delta that then differed would be worse than reporting nothing.
+    /// <see cref="ImportReport.DroppedRatings"/> is counted here as well, so a file with scores this build
+    /// would refuse can be named as such before he commits to it.
+    /// </para>
+    /// </remarks>
+    public ImportReport Inspect(string json)
+    {
+        if (Parse(json) is not { } incoming) return new ImportReport(ImportOutcome.NotOurFile);
+
+        if (incoming.Version > PreferenceDocument.CurrentVersion)
+            return new ImportReport(ImportOutcome.NewerVersion);
+
+        var dropped = Sanitise(incoming);
+
+        return new ImportReport(
+            ImportOutcome.Done, incoming.Films.Count, incoming.Series.Count, incoming.Lists.Count, dropped);
     }
 
     /// <summary>

@@ -21,6 +21,27 @@ internal sealed class ManualTimeProvider : TimeProvider
         get { lock (gate) return timers.Count(t => t.Due != TimeSpan.MaxValue); }
     }
 
+    /// <summary>
+    /// The instant the clock starts at, which a test can move to put the page on a chosen DATE.
+    /// </summary>
+    /// <remarks>
+    /// <b>The base class answers <c>GetUtcNow</c> with the real wall clock</b>, which was harmless while
+    /// nothing read it and is not once something does: the lists page spells today's date into the name of
+    /// the file it exports, and a test comparing that against <c>DateTime.Now</c> would be comparing the
+    /// clock with itself. Advancing the clock moves this instant with it, so a timer stepped forward by a
+    /// day and the date on screen agree.
+    /// </remarks>
+    public DateTimeOffset Start { get; set; } = new(2026, 11, 4, 9, 0, 0, TimeSpan.Zero);
+
+    public override DateTimeOffset GetUtcNow() => Start + now;
+
+    /// <summary>
+    /// UTC, so that a local date is the same date wherever the suite runs: the build machine's own zone
+    /// would otherwise decide whether 09:00Z is today or yesterday, and Hawaii is far enough west for that
+    /// to be a real difference rather than a theoretical one.
+    /// </summary>
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
     public override long GetTimestamp() => now.Ticks;
 
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;

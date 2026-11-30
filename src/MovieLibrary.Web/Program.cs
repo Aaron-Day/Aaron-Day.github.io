@@ -33,6 +33,10 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 builder.Services.AddScoped<IPreferenceStorage, LocalPreferenceStorage>();
 builder.Services.AddScoped<PreferenceStore>();
 
+// The export's file handoff, lazily imported when the lists page asks for it. Registered here and not in
+// the page, because the page's own tests register a fake in its place.
+builder.Services.AddScoped<IPreferenceFile, BrowserPreferenceFile>();
+
 #if DEBUG
 // The local record editor's registrations. Debug only: the Release payload does not reference the project.
 // The two types are the web app's side of the two seams the editor cannot reach across: the catalogue service

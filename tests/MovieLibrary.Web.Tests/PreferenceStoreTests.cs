@@ -711,4 +711,94 @@ public class PreferenceStoreTests
         Assert.Equal(6, store.RatingOf(TitleKind.Film, "807-111"));
         Assert.True(store.For(TitleKind.Film, Film).IsEmpty);
     }
+
+    /// <summary>A file with two films, one series, one list and a score this build will not keep.</summary>
+    private const string TheirFile =
+        "{\"v\":1,\"lists\":[{\"id\":\"theirs01\",\"name\":\"Imported\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":9},\"120-178\":{\"i\":120,\"fav\":true,\"rate\":44}},"
+        + "\"series\":{\"the-bureau\":{\"i\":2309,\"fav\":true}}}";
+
+    /// <remarks>
+    /// <b>The counts the lists page shows before it offers to import at all.</b> They are the FILE's own --
+    /// what a merge would ADD depends on what is already here, and a predicted delta that then differed
+    /// would be worse than no number -- and the scores this build refuses are counted with them, so a file
+    /// carrying them can be named as such before the owner commits to either mode.
+    /// </remarks>
+    [Fact]
+    public async Task InspectingAFileCountsWhatIsInItAndTheScoresItWouldLose()
+    {
+        var (store, _) = await LoadedAsync();
+
+        var report = store.Inspect(TheirFile);
+
+        Assert.Equal(ImportOutcome.Done, report.Outcome);
+        Assert.Equal(2, report.Films);
+        Assert.Equal(1, report.Series);
+        Assert.Equal(1, report.Lists);
+        Assert.Equal(1, report.DroppedRatings);
+    }
+
+    /// <remarks>
+    /// <b>A dry run that wrote anything would be a trap</b>: the page runs this while the owner is still
+    /// deciding, and both of his choices are meant to be live until he presses one of them. Nothing in
+    /// memory moves and nothing reaches the browser -- which is also what makes it safe to run on a file
+    /// he then replaces with a different one.
+    /// </remarks>
+    [Fact]
+    public async Task InspectingAFileChangesNothingInMemoryOrInTheBrowser()
+    {
+        var saved = "{\"v\":1,\"lists\":[{\"id\":\"mine01\",\"name\":\"Christmas\"}],"
+            + "\"films\":{\"807-110\":{\"i\":807,\"rate\":4}}}";
+        var (store, storage) = await LoadedAsync(saved);
+
+        store.Inspect(TheirFile);
+
+        Assert.Equal(0, storage.Writes);
+        Assert.Equal(saved, storage.Json);
+        Assert.Equal(["Christmas"], store.Lists.Select(l => l.Name));
+        Assert.Equal(4, store.RatingOf(TitleKind.Film, Film));
+        Assert.False(store.IsFavourite(TitleKind.Film, Film));
+    }
+
+    /// <remarks>
+    /// The same two refusals <c>ImportAsync</c> gives, from the same method -- the import starts by asking
+    /// this one -- so a file the page refused to read cannot be a file the import would have accepted.
+    /// </remarks>
+    [Theory]
+    [InlineData("<html>sign in to wi-fi</html>", ImportOutcome.NotOurFile)]
+    [InlineData("{\"v\":99,\"films\":{\"807-110\":{\"fav\":true}}}", ImportOutcome.NewerVersion)]
+    public async Task InspectingRefusesWhatTheImportWouldRefuse(string file, ImportOutcome expected)
+    {
+        var (store, _) = await LoadedAsync();
+
+        Assert.Equal(expected, store.Inspect(file).Outcome);
+    }
+
+    /// <remarks>
+    /// <b>The one edit on this site where a refused write could lose everything.</b> An import rewrites the
+    /// document wholesale -- Replace swaps it, Merge mutates both maps and the list set in place -- so a
+    /// build that kept the change in memory after the browser refused it would hold the FILE while the
+    /// browser held his library, and the next successful write would persist that swap. The undo is the
+    /// bytes the browser already has, which is why the store serialises them before it touches anything.
+    /// Both modes, because each one gets there by its own path.
+    /// </remarks>
+    [Theory]
+    [InlineData(ImportMode.Merge)]
+    [InlineData(ImportMode.Replace)]
+    public async Task ARefusedImportLeavesTheLibraryExactlyAsTheBrowserHasIt(ImportMode mode)
+    {
+        var saved = "{\"v\":1,\"lists\":[{\"id\":\"mine01\",\"name\":\"Christmas\"}],"
+            + "\"films\":{\"807-110\":{\"i\":807,\"rate\":4,\"lists\":[\"mine01\"]}}}";
+        var (store, storage) = await LoadedAsync(saved);
+        storage.Refuse = true;
+
+        await Assert.ThrowsAsync<PreferenceStorageException>(() => store.ImportAsync(TheirFile, mode));
+
+        Assert.Equal(saved, storage.Json);
+        Assert.Equal(["Christmas"], store.Lists.Select(l => l.Name));
+        Assert.Equal(4, store.RatingOf(TitleKind.Film, Film));
+        Assert.False(store.IsFavourite(TitleKind.Film, Film));
+        Assert.False(store.IsFavourite(TitleKind.Series, Series));
+        Assert.Equal(["mine01"], store.For(TitleKind.Film, Film).ListIds);
+    }
 }

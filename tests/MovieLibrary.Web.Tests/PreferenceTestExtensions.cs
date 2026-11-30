@@ -40,6 +40,14 @@ internal static class PreferenceTestExtensions
         context.Services.AddSingleton<IPreferenceStorage>(storage);
         context.Services.AddScoped<PreferenceStore>();
 
+        // The export's file seam, registered here rather than in each test for the reason the store is: the
+        // lists page INJECTS it, so a page rendered without one fails at DI with a message about a service
+        // the test was not about. As itself as well as as the interface, so a test can read what the page
+        // asked to be saved -- Services.GetRequiredService<FakePreferenceFile>().
+        var file = new FakePreferenceFile();
+        context.Services.AddSingleton(file);
+        context.Services.AddSingleton<IPreferenceFile>(file);
+
         return storage;
     }
 }

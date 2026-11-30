@@ -590,7 +590,7 @@ public class MarkupContractTests
             + "in either case the poster contracts are checking nothing while reading as covered.");
 
         // MEASURED on 2026-11-29, per scope, rather than reasoned from the pages: 27 on each of the two
-        // films scopes, 23 on the series page, 20 on the film page, 16 on the series wall, 8 on the lists
+        // films scopes, 23 on the series page, 20 on the film page, 16 on the series wall, 11 on the lists
         // page, 7 on each of the three scopes with a Try again or an in-prose link, 6 on each of the two
         // scopes whose record is missing, and 2 on the host page. A FLOOR and not an equality, because every later task adds
         // controls; the number matters in the other direction, where a shortfall means a scope stopped
@@ -609,20 +609,25 @@ public class MarkupContractTests
         // this floor is measured on the page a FIRST visit sees. The two scopes still on 5 are the ones
         // whose record is not in the stub catalogue: they render the missing-record state and no marks.
         //
-        // THEN THE LISTS PAGE, which moved the number twice over in one task. Its own scope is 8 -- six in
-        // the shell and the two controls that make a list, since the fixture document holds no lists to
+        // THEN THE LISTS PAGE, which moved the number twice over in one task. Its own scope was 8 -- six
+        // in the shell and the two controls that make a list, since the fixture document holds no lists to
         // put rows under -- and the NAV LINK that leads to it is a control on EVERY scope, so each page
         // scope rose by one as well. 138 to 156, measured, not reasoned: a third nav link is exactly the
         // kind of change that is easy to leave out of a sum written by hand.
+        //
+        // AND THEN THE FILE, which is three more on that one scope and nothing anywhere else: the button
+        // that saves a copy, the file input, and the button that checks what was chosen. 8 to 11, and the
+        // total 156 to 159. The two import answers are NOT in it, and that is the two-step import rather
+        // than an omission -- they exist only after a file has been read, which no scope here does.
         //
         // A control on a tile is the first subject these contracts have had sixty copies of in the real
         // library, which is why the name rule above matters more than the count: sixty controls that
         // passed by sharing one name would be this floor met and the page unusable. The rating group is
         // the mirror image -- twelve radios that SHARE one name on purpose, each named by its own label --
         // and the accessible-name contract is what keeps those labels from going missing.
-        Assert.True(controls >= 156,
+        Assert.True(controls >= 159,
             "The accessible-name and nested-widget contracts have " + controls + " subjects across "
-            + EveryScope().Count + " scopes, against the 156 measured on 2026-11-29. Fewer means a scope "
+            + EveryScope().Count + " scopes, against the 159 measured on 2026-11-29. Fewer means a scope "
             + "stopped rendering what it used to -- most likely a page that is no longer reaching its "
             + "Ready state in these scopes, a wall that has stopped putting a favourite control on each "
             + "of its tiles, or a record page that has lost its Your library section.");

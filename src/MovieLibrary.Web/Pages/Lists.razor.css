@@ -44,3 +44,34 @@
 
 /* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
    rule in StyleContractTests reads this file by glob and will say so if that stops being true. */
+
+/* SAVING A COPY AND READING ONE BACK. The export button's note and the import's outcome are prose the
+   reader has to take in before pressing anything, so they get a measure rather than the page's width --
+   60ch is what the question and the refusals above use. */
+.import-state, #export-note { max-width: 60ch; }
+
+/* The outcome paragraph is empty until something has been checked, and an empty element with no box is
+   still the element focus moves to. No min-height and no placeholder: a reserved empty band is a gap a
+   sighted reader has to account for, and a paragraph with nothing in it says nothing to a screen reader
+   either -- which is correct, because at that point nothing has happened. Bold once it has, for the same
+   reason the delete question is: it is the sentence to read before pressing one of the two buttons. */
+.import-state { font-weight: 600; }
+
+/* The file input keeps the site's target height. Its own button is drawn by the browser -- not styled
+   here, because a restyled file control is the one place a custom border and the platform's own button
+   end up drawn on top of each other, and under forced-colors the platform's wins anyway.
+
+   ::deep, BECAUSE InputFile IS A COMPONENT. Scoped CSS stamps its attribute on the elements in THIS
+   file's markup, and the <input> belongs to InputFile's: a plain .import-file rule compiles to
+   .import-file[b-xxx] and matches nothing. The same reach MainLayout uses for the nav. The section
+   wrapper is this component's own element, so it carries the attribute the rule needs. */
+.page-section ::deep .import-file { min-height: var(--touch); max-inline-size: 100%; }
+
+/* THE TWO ANSWERS WRAP, like every other row on this page: their names are sentences rather than words
+   ("Replace everything on this device with this file"), which no 320px viewport fits side by side. */
+.import-answers { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* The replacing answer is the destructive one and is weighted, not coloured, for the reason the delete
+   button is: a colour alone would be the only difference between the two (SC 1.4.1), and its accessible
+   name already says it replaces everything. */
+.import-replace { font-weight: 600; }

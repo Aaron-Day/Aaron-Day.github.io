@@ -2,6 +2,8 @@
 @using System.Globalization
 @inject PreferenceStore Preferences
 @inject Announcer Announcer
+@inject IPreferenceFile Files
+@inject TimeProvider Clock
 
 @* THE OWNER'S LISTS, MADE AND UNMADE HERE. Everything on this page is about the SET of lists; which
    titles are in them is on each record's own page, where the title is in front of him.
@@ -150,6 +152,73 @@
     }
 </div>
 
+@* SAVING A COPY. A BUTTON, never an <a download> with a data URL: the href would be the whole document
+   encoded and rebuilt on every render, a screen reader that reads a link's URL would read kilobytes of
+   base64, Safari ignores download on a data URL and navigates to it instead, and saving a copy of your own
+   data is an action rather than a navigation. wwwroot/js/preferences.js holds the handful of platform
+   calls that no .NET method can reach, and IPreferenceFile is the seam this page is tested through.
+
+   THE NOTE IS THE BUTTON'S DESCRIPTION and says the two things a reader cannot see: what the file will be
+   called, so he can find it afterwards, and that nothing leaves the device. It is a real paragraph on the
+   page as well, because a description only a screen reader hears is a fact a sighted reader is denied. *@
+<div class="page-section">
+    <h2>Save a copy</h2>
+
+    <p id="export-note">@ExportNote</p>
+
+    <button type="button" class="export-go" aria-describedby="export-note" @onclick="ExportAsync">
+        Save a copy
+    </button>
+
+    @if (exportFailed)
+    {
+        <p class="list-problem">@CouldNotSaveTheFile</p>
+    }
+</div>
+
+@* READING ONE BACK, IN TWO STEPS, and the two steps are the point. Importing cannot be undone -- one of
+   the modes throws away everything on this device -- so SC 3.3.4 Error Prevention wants it confirmed, and
+   a confirmation is only worth anything if it says what is in the file: an empty export from a device he
+   never used looks exactly like the full one until something counts it. So Check this file reads and
+   COUNTS without changing anything, the count goes on screen, and only then do the two buttons exist.
+
+   The two are named for what they DO to this device rather than Merge and Replace, which are the
+   pipeline's words and not his: "Add these to what is on this device" and "Replace everything on this
+   device with this file" can each be read once and acted on. *@
+<div class="page-section">
+    <h2>Read a copy back</h2>
+
+    <p>@ImportHow</p>
+
+    @* A VISIBLE label with for=/id, like the make box above and for the same reason: one field of its own,
+       whose words a sighted reader needs beside it. A file input is also the one control a browser renders
+       with its own button and its own text, so a wrapping label would read as part of that button. *@
+    <label for="import-file">Choose the file you saved</label>
+    <InputFile id="import-file" class="import-file" accept=".json,application/json"
+               OnChange="OnFileChosen" />
+
+    <button type="button" class="import-check" @onclick="CheckAsync">Check this file</button>
+
+    @* ONE STABLE PARAGRAPH, rendered in every state, which is what makes it something focus can be moved
+       to: a sentence that only exists after the press would not be there for the move, and replacing the
+       node would destroy the node a screen reader's cursor may be sitting on. Focus goes here after every
+       check and every import, so the outcome is read without a live region of any kind. *@
+    <p id="import-state" class="import-state" tabindex="-1" @ref="importState">@importSentence</p>
+
+    @if (checkedJson is not null)
+    {
+        <div class="import-answers">
+            <button type="button" @onclick="() => ApplyAsync(ImportMode.Merge)">
+                Add these to what is on this device
+            </button>
+
+            <button type="button" class="import-replace" @onclick="() => ApplyAsync(ImportMode.Replace)">
+                Replace everything on this device with this file
+            </button>
+        </div>
+    }
+</div>
+
 @code {
     /// <summary>
     /// Where the owner's own state lives, said on the page that makes the most of it.
@@ -217,6 +286,95 @@
             $"Delete {name}? {titles} titles come out of it, and this cannot be undone."),
     };
 
+    /// <summary>The largest file this page will read, in bytes, and the reason it has a limit at all.</summary>
+    /// <remarks>
+    /// <b>A browser hands the page whatever the reader picked</b>, and <c>OpenReadStream</c> refuses
+    /// anything past its cap rather than letting a video be pulled into WASM memory a byte at a time until
+    /// the tab dies. Two megabytes is far past anything this site can write -- a library of ten thousand
+    /// titles, every one starred and scored and in three lists, is still well under one -- so the cap can
+    /// only be met by a file that was never an export, and the sentence it produces says so.
+    /// </remarks>
+    internal const long MaxImportBytes = 2L * 1024 * 1024;
+
+    /// <summary>What the export will be called, dated so two of them can sit in the same folder.</summary>
+    /// <remarks>
+    /// The LOCAL date, because it is the date the reader was at his computer, and ISO order so that a
+    /// folder of them sorts by itself. Invariant, for the same reason every other number here is: the
+    /// name is also what a test pins, and a culture that wrote the date differently would make the
+    /// sentence on screen and the name of the saved file two different strings.
+    /// </remarks>
+    internal string FileName => string.Create(
+        CultureInfo.InvariantCulture, $"film-and-tv-library-{Clock.GetLocalNow():yyyy-MM-dd}.json");
+
+    /// <summary>The export button's description: what the file is called, and that it goes nowhere.</summary>
+    internal string ExportNote => ExportNoteFor(FileName);
+
+    /// <summary>The same sentence for a given file name, so a test can pin it without owning the clock.</summary>
+    internal static string ExportNoteFor(string file) =>
+        $"Saves a file called {file} to this device. Your browser writes it from what it already holds, "
+        + "and nothing is sent anywhere.";
+
+    /// <summary>How reading one back works, said before the controls rather than after a mistake.</summary>
+    internal const string ImportHow =
+        "Reading a file back takes two steps: choose the file, then press Check this file to see what is "
+        + "in it. Nothing on this device changes until you press one of the two buttons that follow.";
+
+    internal const string ChooseAFileFirst =
+        "No file is chosen. Choose the file you saved, then press Check this file.";
+
+    internal static string TooBig => string.Create(
+        CultureInfo.InvariantCulture,
+        $"That file is bigger than {MaxImportBytes / (1024 * 1024)} MB, which is far bigger than this page "
+        + $"could have written. Nothing has been read and nothing on this device has changed.");
+
+    internal const string CouldNotRead =
+        "That file could not be read. Nothing on this device has changed.";
+
+    internal const string NotOurFile =
+        "That file is not one this page wrote, so there is nothing in it to read. Nothing on this device "
+        + "has changed.";
+
+    internal const string NewerVersion =
+        "That file was written by a newer version of this site than the one you are using, so reading it "
+        + "could lose what is in it. Nothing on this device has changed.";
+
+    /// <summary>A number and its noun, pluralised in words rather than by bolting on an s.</summary>
+    private static string Count(int n, string one, string many) =>
+        string.Create(CultureInfo.InvariantCulture, $"{n:N0} {(n == 1 ? one : many)}");
+
+    private static string Holds(ImportReport f) =>
+        $"{Count(f.Films, "film", "films")}, {Count(f.Series, "series", "series")} and "
+        + $"{Count(f.Lists, "list", "lists")}";
+
+    /// <summary>
+    /// What the chosen file holds, which is the whole point of checking before importing.
+    /// </summary>
+    /// <remarks>
+    /// Counts first and the choice second, in one paragraph, because focus lands here and a reader hears
+    /// it in order. A file with scores this build will not keep says so in its own clause -- those are
+    /// dropped by the import whichever button he presses, and finding out afterwards is finding out too
+    /// late.
+    /// </remarks>
+    internal static string Found(ImportReport f) =>
+        $"This file holds {Holds(f)}. "
+        + (f.DroppedRatings == 0
+            ? string.Empty
+            : $"{Count(f.DroppedRatings, "score", "scores")} in it "
+                + $"{(f.DroppedRatings == 1 ? "is" : "are")} not on the 0 to 10 scale and will be left "
+                + "out. ")
+        + "Press one of the two buttons below, or choose a different file.";
+
+    /// <summary>What a merge did. The film and series counts are the FILE's, the lists are the new ones.</summary>
+    internal static string Added(ImportReport f) =>
+        $"Done. The file's {Count(f.Films, "film", "films")} and {Count(f.Series, "series", "series")} are "
+        + $"now on this device, with {Count(f.Lists, "new list", "new lists")}.";
+
+    internal static string Replaced(ImportReport f) =>
+        $"Done. This device now holds {Holds(f)}, and nothing else.";
+
+    internal const string CouldNotSaveTheFile =
+        "The file could not be saved. Your browser may have blocked the download.";
+
     private string typed = string.Empty;
     private string? problem;
 
@@ -235,6 +393,28 @@
     /// </remarks>
     private readonly Dictionary<string, string> renames = new(StringComparer.Ordinal);
 
+    /// <summary>True once a save was refused, so the sentence is rendered and said once.</summary>
+    private bool exportFailed;
+
+    /// <summary>The file the reader has chosen, before anything has been read from it.</summary>
+    /// <remarks>
+    /// Choosing a file is deliberately INERT: it records what was picked and clears whatever the last
+    /// check said, and that is all. Reading on change would make picking a file an action with an outcome,
+    /// which is the single-step import this page does not have.
+    /// </remarks>
+    private IBrowserFile? chosen;
+
+    /// <summary>The text of a file that has been read and passed inspection, kept for the import itself.</summary>
+    /// <remarks>
+    /// <b>Held rather than re-read</b>, because a reader can replace the file on disk between the check
+    /// and the button: importing the bytes that were counted is the only way the sentence on screen can
+    /// still be true when he presses. It is also what makes the two buttons exist at all.
+    /// </remarks>
+    private string? checkedJson;
+
+    private string importSentence = string.Empty;
+
+    private ElementReference importState;
     private ElementReference heading;
     private ElementReference stateContainer;
     private ElementReference nameBox;
@@ -251,7 +431,7 @@
     /// </remarks>
     private Focus moveFocus;
 
-    private enum Focus { None, Confirmation, DeleteButton, ListsHeading }
+    private enum Focus { None, Confirmation, DeleteButton, ListsHeading, ImportState }
 
     /// <summary>
     /// Reads what this browser holds before the first paint where the runtime allows it, exactly as the
@@ -273,6 +453,7 @@
             case Focus.Confirmation: await confirmText.FocusAsync(); break;
             case Focus.DeleteButton: await deleteButton.FocusAsync(); break;
             case Focus.ListsHeading: await listsHeading.FocusAsync(); break;
+            case Focus.ImportState: await importState.FocusAsync(); break;
         }
     }
 
@@ -453,6 +634,126 @@
     /// wherever the owner met it. Guarded, because the alert region accumulates and a storage that is full
     /// refuses every write -- so an unguarded handler would hand it the same sentence once per attempt.
     /// </remarks>
+    /// <summary>
+    /// Hands the document to the browser as a file.
+    /// </summary>
+    /// <remarks>
+    /// <b>Nothing is announced on success</b>, and that is not an omission: the browser's own download UI
+    /// is what reports a saved file, it is outside this page, and a screen reader announces it there. A
+    /// second sentence from here would describe something the reader has already been told about, in a
+    /// place he is no longer looking. A refusal IS announced, because then there is nothing else to say
+    /// it -- a blocked download is silent.
+    /// </remarks>
+    private async Task ExportAsync()
+    {
+        exportFailed = !await Files.SaveAsync(FileName, Preferences.Export());
+
+        if (exportFailed) Announcer.Alert(CouldNotSaveTheFile);
+    }
+
+    private void OnFileChosen(InputFileChangeEventArgs e)
+    {
+        chosen = e.FileCount == 0 ? null : e.File;
+
+        // The last check described the last file. Keeping its sentence beside a new one is how a reader
+        // imports a file on the strength of what a different file held.
+        checkedJson = null;
+        importSentence = string.Empty;
+    }
+
+    /// <summary>
+    /// Reads the chosen file, counts what is in it, and says so. Changes nothing.
+    /// </summary>
+    /// <remarks>
+    /// The three refusals are each a sentence of their own rather than one "that did not work": a file
+    /// too big, a file from another program and a file from a newer build are three different things for
+    /// the reader to do next, and only the last of them means he needs this site updated before the file
+    /// is any use to him (SC 3.3.1 Error Identification, SC 3.3.3 Error Suggestion). Focus moves to the
+    /// sentence in every case, including success, so the outcome is read without a live region.
+    /// </remarks>
+    private async Task CheckAsync()
+    {
+        checkedJson = null;
+        moveFocus = Focus.ImportState;
+
+        if (chosen is null)
+        {
+            importSentence = ChooseAFileFirst;
+            return;
+        }
+
+        string text;
+
+        try
+        {
+            using var stream = chosen.OpenReadStream(MaxImportBytes);
+            using var reader = new StreamReader(stream);
+            text = await reader.ReadToEndAsync();
+        }
+        catch (IOException)
+        {
+            // What OpenReadStream throws for a file past the cap, and the only thing it can be here: the
+            // stream is the browser's own copy of a file it has already opened.
+            importSentence = TooBig;
+            return;
+        }
+        catch (Exception ex) when (ex is JSException or TaskCanceledException)
+        {
+            importSentence = CouldNotRead;
+            return;
+        }
+
+        var report = Preferences.Inspect(text);
+
+        importSentence = report.Outcome switch
+        {
+            ImportOutcome.NotOurFile => NotOurFile,
+            ImportOutcome.NewerVersion => NewerVersion,
+            _ => Found(report),
+        };
+
+        if (report.Outcome == ImportOutcome.Done) checkedJson = text;
+    }
+
+    /// <summary>
+    /// Imports the text that was checked, in the mode whose button was pressed.
+    /// </summary>
+    /// <remarks>
+    /// <b>The two buttons go, and the chosen file STAYS.</b> Dropping the buttons is what stops a second
+    /// press importing the same file on top of itself -- harmless for Replace, and for Merge a second
+    /// union reported as though titles had arrived that arrived a moment ago. Forgetting the FILE as well
+    /// would be a lie on screen: the browser's own file input still shows its name, so a reader pressing
+    /// Check again would be told no file is chosen while looking at the one he chose. Pressing Check again
+    /// counts it again, which is the honest answer and costs nothing -- importing the same file twice
+    /// changes nothing the second time, and PreferenceStoreTests says so.
+    /// </remarks>
+    private async Task ApplyAsync(ImportMode mode)
+    {
+        if (checkedJson is not { } json) return;
+
+        ImportReport report;
+
+        try
+        {
+            report = await Preferences.ImportAsync(json, mode);
+        }
+        catch (PreferenceStorageException)
+        {
+            OnStorageRefused();
+            return;
+        }
+
+        checkedJson = null;
+        moveFocus = Focus.ImportState;
+
+        importSentence = report.Outcome switch
+        {
+            ImportOutcome.NotOurFile => NotOurFile,
+            ImportOutcome.NewerVersion => NewerVersion,
+            _ => mode == ImportMode.Replace ? Replaced(report) : Added(report),
+        };
+    }
+
     private void OnStorageRefused()
     {
         if (storageRefused) return;
