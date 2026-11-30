@@ -443,7 +443,7 @@ public sealed class RecordFormTests
         Assert.Equal(3, radios.Count);
         Assert.All(radios, r => Assert.Equal($"row-{K}-candidate", r.GetAttribute("name")));
         Assert.Equal(
-            ["Use 807", "Use 808", "Keep all of these as candidates — undecided"],
+            ["Use 807", "Use 808", "Keep all of these as candidates, undecided"],
             radios.Select(r => r.Closest("label")!.TextContent.Trim()).ToList());
 
         // A31: the ids he already saw are pre-filled and offered as values. Nothing is retyped.

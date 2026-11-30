@@ -394,28 +394,28 @@ public sealed class RecordDraft
         TmdbId = FieldDraft.Integer(
             "TMDB id",
             movie.I == 0
-                ? "Not overridden — the site has no TMDB match for this record."
-                : $"Not overridden — the site uses TMDB id {Spell(movie.I)}.",
+                ? "Not overridden. The site has no TMDB match for this record."
+                : $"Not overridden. The site uses TMDB id {Spell(movie.I)}.",
             IntegerRule.TmdbId, saved?.TmdbId, resolved: movie.I == 0 ? null : movie.I);
 
         Candidates = FieldDraft.Candidates(
             "candidate ids",
-            "Not overridden — no candidate ids are kept for this record.",
+            "Not overridden. No candidate ids are kept for this record.",
             saved?.Candidates, label: "Candidate TMDB ids");
 
         DisplayTitle = FieldDraft.Text(
-            "display title", $"Not overridden — the site shows \"{movie.T}\".", titles?.Display,
+            "display title", $"Not overridden. The site shows \"{movie.T}\".", titles?.Display,
             resolved: movie.T);
 
         SortTitle = FieldDraft.Text(
-            "sort title", $"Not overridden — the site sorts this under \"{movie.Srt ?? movie.T}\".", titles?.Sort,
+            "sort title", $"Not overridden. The site sorts this under \"{movie.Srt ?? movie.T}\".", titles?.Sort,
             resolved: movie.Srt ?? movie.T);
 
         Year = FieldDraft.Integer(
             "release year",
             movie.Y is { } year
-                ? $"Not overridden — the site shows {Spell(year)}."
-                : "Not overridden — the site shows no year.",
+                ? $"Not overridden. The site shows {Spell(year)}."
+                : "Not overridden. The site shows no year.",
             IntegerRule.Year, saved?.Year, resolved: movie.Y);
 
         // M3's exact sentence, because the unchecked state does NOT mean "the pipeline decides" here: the
@@ -431,7 +431,7 @@ public sealed class RecordDraft
         // value, left the box clear, and let a bare Save delete the entry. See uncorrectedMinutes.
         Runtime = FieldDraft.Integer(
             "runtime",
-            $"Not overridden — saved as {Spell(movie.Rt)} minutes so this record can still be found after the "
+            $"Not overridden. Saved as {Spell(movie.Rt)} minutes so this record can still be found after the "
             + "next build.",
             IntegerRule.Runtime, saved?.Runtime == uncorrected ? null : saved?.Runtime,
             unit: " minutes", label: "Runtime in minutes", resolved: uncorrected);
@@ -439,22 +439,22 @@ public sealed class RecordDraft
         Directors = FieldDraft.Text(
             "directors",
             movie.Dir.Length == 0
-                ? "Not overridden — the site shows no directors."
-                : $"Not overridden — the site shows \"{string.Join(" & ", movie.Dir)}\".",
+                ? "Not overridden. The site shows no directors."
+                : $"Not overridden. The site shows \"{string.Join(" & ", movie.Dir)}\".",
             saved?.Directors, resolved: string.Join(" & ", movie.Dir));
 
         AppleGenre = FieldDraft.Text(
             "Apple genre",
             string.IsNullOrWhiteSpace(movie.Ag)
-                ? "Not overridden — the site shows no Apple genre."
-                : $"Not overridden — the site shows \"{movie.Ag}\".",
+                ? "Not overridden. The site shows no Apple genre."
+                : $"Not overridden. The site shows \"{movie.Ag}\".",
             saved?.AppleGenre, resolved: string.IsNullOrWhiteSpace(movie.Ag) ? "" : movie.Ag);
 
         PurchaseInfo = FieldDraft.Text(
             "purchase information",
             string.IsNullOrWhiteSpace(movie.Own)
-                ? "Not overridden — the site shows no purchase information."
-                : $"Not overridden — the site shows \"{movie.Own}\".",
+                ? "Not overridden. The site shows no purchase information."
+                : $"Not overridden. The site shows \"{movie.Own}\".",
             saved?.PurchaseInfo, resolved: string.IsNullOrWhiteSpace(movie.Own) ? "" : movie.Own);
 
         Offered = saved?.Candidates is { Length: > 0 } offered ? [.. offered] : [];

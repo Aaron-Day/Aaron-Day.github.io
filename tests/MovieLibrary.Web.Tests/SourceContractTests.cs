@@ -811,4 +811,49 @@ public class SourceContractTests
             }
         }
     }
+
+    /// <summary>
+    /// NO EM DASH IN THE WEB OR EDITOR SOURCE. FavoriteButton's accessible name settled this for one control:
+    /// a comma is a pause in every screen reader, and an em dash is read aloud as "em dash" by some and
+    /// swallowed by others. The reasoning was never applied anywhere else, and eighteen em dashes were sitting
+    /// in text people actually hear -- fourteen state sentences under the editor's fields, a radio option's
+    /// label, the worklist's counts sentence and two paragraphs of its help text.
+    /// </summary>
+    /// <remarks>
+    /// The rule is drawn WIDER than the reason: it covers comments too, where nothing is spoken. That is
+    /// deliberate and it is not style policing. Telling a string from a comment by scanning lines is guesswork
+    /// at the edges -- a trailing comment after code, a dash inside a verbatim string -- and a rule that is
+    /// sometimes wrong about which is which is worse than one that is always right about the character. These
+    /// two projects already write "--" everywhere, in prose and in code alike, so the wider rule costs nothing
+    /// and has no exceptions to remember.
+    /// <para>
+    /// MovieLibrary.Core is NOT covered and keeps its em dashes. Its prose is comments, and the two in strings
+    /// are exception messages that reach a console log, which no screen reader reads aloud. Extending this
+    /// there would be a rewrite with no reader on the other end of it.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void NoTextTheAppRendersUsesAnEmDash()
+    {
+        var files = WebRoot.FilesWithEditor("*.cs", "*.razor").ToList();
+
+        // T1: the scan read the tree. Fifty files today across the two projects.
+        Assert.True(files.Count >= 40, $"This rule read {files.Count} file(s); there are about fifty.");
+
+        // T2: and it reads their CONTENT. A rule that matched nothing because every file came back empty would
+        // pass silently. Non-empty is the honest check here: anything more specific is a guess about what every
+        // file in two projects contains, and the first version of this line guessed wrong.
+        Assert.All(files, f => Assert.NotEmpty(f.Text));
+
+        var offenders = files
+            .Where(f => f.Text.Contains('—'))
+            .Select(f => f.Path)
+            .ToList();
+
+        Assert.True(offenders.Count == 0,
+            "An em dash is in: " + string.Join(", ", offenders) + ". Write a comma, a colon or a full stop in "
+            + "text the app renders -- a comma is a pause in every screen reader, an em dash is read aloud as "
+            + "\"em dash\" by some and swallowed by others -- and \"--\" in a comment, as the rest of these "
+            + "two projects do.");
+    }
 }

@@ -278,7 +278,7 @@
     private int Attention(Func<WorklistRow, bool> which) => Rows.Count(r => !r.Corrected && which(r));
 
     private string CountsSentence =>
-        $"{Attention(r => r.Band != Confidence.Confident):N0} records need attention — "
+        $"{Attention(r => r.Band != Confidence.Confident):N0} records need attention: "
         + $"{Attention(r => r.Band == Confidence.Unmatched):N0} {ConfidenceBand.BadgeFor(Confidence.Unmatched)}, "
         + $"{Attention(r => r.Band == Confidence.Uncertain):N0} {ConfidenceBand.BadgeFor(Confidence.Uncertain)}";
 

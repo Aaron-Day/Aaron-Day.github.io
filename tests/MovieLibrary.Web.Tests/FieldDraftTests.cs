@@ -128,7 +128,7 @@ public sealed class FieldDraftTests
         // M3: the runtime is written whether the box is ticked or not, so the unset sentence says what will
         // actually be in the file rather than claiming the pipeline decides.
         Assert.Equal(
-            "Not overridden — saved as 139 minutes so this record can still be found after the next build.",
+            "Not overridden. Saved as 139 minutes so this record can still be found after the next build.",
             draft.Runtime.Describe());
         Assert.Equal(139, draft.Build(139, null).Runtime);
     }
