@@ -113,18 +113,35 @@ public sealed class FieldDraft
     /// <summary>A27's checkbox label. "Override" first, so a reader hears what the box does before which field.</summary>
     public string OverrideLabel => $"Override {Name}";
 
-    public static FieldDraft Text(string name, string unset, string? saved = null, string? label = null)
+    /// <summary>
+    /// What the site shows for this field with no correction in it, as text, ready to be typed over. Empty
+    /// where the site shows nothing, and empty for a shortlist, which has no resolved value to show.
+    /// </summary>
+    /// <remarks>
+    /// The same value the <see cref="Unset"/> sentence quotes, which is what
+    /// <c>FieldDraftTests</c> holds it to: one of the two drifting from the other would put a sentence
+    /// naming one value beside a box filled with another.
+    /// </remarks>
+    public string Resolved { get; private init; } = "";
+
+    public static FieldDraft Text(
+        string name, string unset, string? saved = null, string? label = null, string resolved = "")
     {
-        var field = new FieldDraft(name, label, FieldShape.Text, unset, string.Empty, null);
+        var field = new FieldDraft(name, label, FieldShape.Text, unset, string.Empty, null) { Resolved = resolved };
         if (saved is not null) { field.Overridden = true; field.Typed = saved; }
         return field;
     }
 
     public static FieldDraft Integer(
-        string name, string unset, IntegerRule rule, int? saved = null, string unit = "", string? label = null)
+        string name, string unset, IntegerRule rule, int? saved = null, string unit = "", string? label = null,
+        int? resolved = null)
     {
-        var field = new FieldDraft(name, label, FieldShape.Integer, unset, unit, rule);
-        if (saved is { } number) { field.Overridden = true; field.Typed = Spell(number); }
+        var field = new FieldDraft(name, label, FieldShape.Integer, unset, unit, rule)
+        {
+            Resolved = resolved is { } number ? Spell(number) : "",
+        };
+
+        if (saved is { } value) { field.Overridden = true; field.Typed = Spell(value); }
         return field;
     }
 
@@ -133,6 +150,32 @@ public sealed class FieldDraft
         var field = new FieldDraft(name, label, FieldShape.Candidates, unset, string.Empty, null);
         if (saved is { Length: > 0 }) { field.Overridden = true; field.Typed = Join(saved); }
         return field;
+    }
+
+    /// <summary>
+    /// Ticks or clears the override box, and on the way IN fills an empty box with
+    /// <see cref="Resolved"/>.
+    /// </summary>
+    /// <remarks>
+    /// <b>Because the value he means to change is nearly always the one already there.</b> An empty box asked
+    /// him to retype a directors list to correct one name in it, and the value was only ever in a sentence
+    /// beside the box -- never a placeholder, which is not a value and vanishes on the first keystroke.
+    /// <para>
+    /// ONLY WHILE THE BOX IS EMPTY, so re-ticking a box he has typed into hands back what he typed rather than
+    /// the pipeline's value, and clearing it is still a value: "Overridden to empty." is what A27 is for, and
+    /// unticking leaves the text alone exactly as it did before.
+    /// </para>
+    /// <para>
+    /// A prefilled value that is never edited writes an override equal to what the site already shows, and the
+    /// save judges such a record to correct NOTHING and removes its entry, reporting that the file already
+    /// says this. That is the honest answer -- an entry that changes nothing is a line in a committed file
+    /// that says nothing -- and it is why the fill is the resolved value rather than a guess at one.
+    /// </para>
+    /// </remarks>
+    public void Tick(bool on)
+    {
+        Overridden = on;
+        if (on && Typed.Length == 0) Typed = Resolved;
     }
 
     // ============================================================ what the field contributes
@@ -350,7 +393,7 @@ public sealed class RecordDraft
             movie.I == 0
                 ? "Not overridden — the site has no TMDB match for this record."
                 : $"Not overridden — the site uses TMDB id {Spell(movie.I)}.",
-            IntegerRule.TmdbId, saved?.TmdbId);
+            IntegerRule.TmdbId, saved?.TmdbId, resolved: movie.I == 0 ? null : movie.I);
 
         Candidates = FieldDraft.Candidates(
             "candidate ids",
@@ -358,17 +401,19 @@ public sealed class RecordDraft
             saved?.Candidates, label: "Candidate TMDB ids");
 
         DisplayTitle = FieldDraft.Text(
-            "display title", $"Not overridden — the site shows \"{movie.T}\".", titles?.Display);
+            "display title", $"Not overridden — the site shows \"{movie.T}\".", titles?.Display,
+            resolved: movie.T);
 
         SortTitle = FieldDraft.Text(
-            "sort title", $"Not overridden — the site sorts this under \"{movie.Srt ?? movie.T}\".", titles?.Sort);
+            "sort title", $"Not overridden — the site sorts this under \"{movie.Srt ?? movie.T}\".", titles?.Sort,
+            resolved: movie.Srt ?? movie.T);
 
         Year = FieldDraft.Integer(
             "release year",
             movie.Y is { } year
                 ? $"Not overridden — the site shows {Spell(year)}."
                 : "Not overridden — the site shows no year.",
-            IntegerRule.Year, saved?.Year);
+            IntegerRule.Year, saved?.Year, resolved: movie.Y);
 
         // M3's exact sentence, because the unchecked state does NOT mean "the pipeline decides" here: the
         // record's own published runtime is written either way, and a sentence saying otherwise would be a lie
@@ -386,28 +431,28 @@ public sealed class RecordDraft
             $"Not overridden — saved as {Spell(movie.Rt)} minutes so this record can still be found after the "
             + "next build.",
             IntegerRule.Runtime, saved?.Runtime == uncorrected ? null : saved?.Runtime,
-            unit: " minutes", label: "Runtime in minutes");
+            unit: " minutes", label: "Runtime in minutes", resolved: uncorrected);
 
         Directors = FieldDraft.Text(
             "directors",
             movie.Dir.Length == 0
                 ? "Not overridden — the site shows no directors."
                 : $"Not overridden — the site shows \"{string.Join(" & ", movie.Dir)}\".",
-            saved?.Directors);
+            saved?.Directors, resolved: string.Join(" & ", movie.Dir));
 
         AppleGenre = FieldDraft.Text(
             "Apple genre",
             string.IsNullOrWhiteSpace(movie.Ag)
                 ? "Not overridden — the site shows no Apple genre."
                 : $"Not overridden — the site shows \"{movie.Ag}\".",
-            saved?.AppleGenre);
+            saved?.AppleGenre, resolved: string.IsNullOrWhiteSpace(movie.Ag) ? "" : movie.Ag);
 
         PurchaseInfo = FieldDraft.Text(
             "purchase information",
             string.IsNullOrWhiteSpace(movie.Own)
                 ? "Not overridden — the site shows no purchase information."
                 : $"Not overridden — the site shows \"{movie.Own}\".",
-            saved?.PurchaseInfo);
+            saved?.PurchaseInfo, resolved: string.IsNullOrWhiteSpace(movie.Own) ? "" : movie.Own);
 
         Offered = saved?.Candidates is { Length: > 0 } offered ? [.. offered] : [];
 

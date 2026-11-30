@@ -440,7 +440,9 @@
 
     // ============================================================ the edits
 
-    private static void Toggle(FieldDraft field, ChangeEventArgs e) => field.Overridden = e.Value is true;
+    // The fill on the way in is the field's own (FieldDraft.Tick), so the page's tests and the form's see one
+    // behaviour: ticking a box puts the value the site shows in it, ready to be typed over.
+    private static void Toggle(FieldDraft field, ChangeEventArgs e) => field.Tick(e.Value is true);
 
     private static void Type(FieldDraft field, ChangeEventArgs e) => field.Typed = e.Value as string ?? "";
 

@@ -483,7 +483,16 @@ public sealed class RecordFormTests
 
         // A freshly ticked override is an error he has not made yet: nothing is entered, and saying so before
         // he has had the chance to type is noise he cannot stop (m7).
+        //
+        // THE BOX IS CLEARED TO REACH THAT STATE, because ticking now fills an empty box with the value the
+        // site shows (FieldDraft.Tick): a ticked year is 1995 and correct, and emptying it is how he gets to
+        // a ticked field with nothing in it. The fill itself is asserted in
+        // TickingAnOverrideFillsTheBoxWithWhatTheSiteShows.
         cut.Find($"[id='{Id("year-override")}']").Change(true);
+        Assert.Equal("1995", cut.Find($"[id='{Id("year")}']").GetAttribute("value"));
+        Assert.Null(draft.ProblemFor(draft.Year));
+
+        cut.Find($"[id='{Id("year")}']").Input("");
         Assert.Equal("Overridden, but no value is entered yet.", draft.ProblemFor(draft.Year));
         Assert.False(cut.Find($"[id='{Id("year")}']").HasAttribute("aria-invalid"));
         Assert.Empty(cut.FindAll($"[id='{Id("year-error")}']"));
