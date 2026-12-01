@@ -78,34 +78,50 @@
     @* THE POSTER IS DECORATIVE. alt="": the title is the h1 immediately above, so a description here
        would be the series named twice. width and height are the intrinsic size of a w342 poster, so the
        box is reserved before the TMDB CDN answers -- which matters most under magnification. *@
-    @if (s.P is { Length: > 0 } poster)
-    {
-        <img class="show-poster" src="@($"https://image.tmdb.org/t/p/w342{poster}")" alt=""
-             width="342" height="513" loading="lazy" decoding="async" />
-    }
+    @* THE FRAME IS THE FAVORITE CONTROL'S CONTAINING BLOCK, and it exists for nothing else. The heart is
+       absolutely positioned into the poster's upper-right corner, so it needs a positioned ancestor the
+       size of the POSTER -- against the page container it would land in the corner of the viewport's
+       column instead. .show-poster-frame carries the 13rem cap and the 1rem top margin that used to be on
+       the image, so the corner the heart measures from is the artwork's own corner.
 
-    @* THE OWNER'S OWN MARKS, ABOVE THE SEASONS, for the reason the film page's own copy of this gives:
-       the seasons are the build's reading of his sheet and these two controls are the only things on the
-       page that answer him. The same components the tiles and the film page carry, so the control a
-       reader learned on one wall is the control they meet on either kind of record (SC 3.2.4). A series
-       is keyed by the SLUG the build wrote, which is also what routed this page. *@
-    <div class="page-section">
-        <h2>Your library</h2>
+       AND IT IS OUTSIDE THE @if, WITH A PLACEHOLDER IN THE else, WHICH IS THE WHOLE REASON THIS PAGE
+       GREW ONE. This page had no else arm at all: a series with no poster rendered no box. Putting the
+       frame inside the @if would have made the favorite control VANISH on every posterless series -- the
+       owner could not favorite it, and nothing would have said so. The pipeline does publish posterless
+       series, and DegradedRecordTests treats them as a first-class case. The film page has carried a
+       placeholder for this reason since it was written; this is the two pages being made symmetric, which
+       their own comments have claimed they are for some time.
+
+       aria-hidden GOES ON THE SPAN AND NEVER ON THE FRAME. The frame holds a focusable button, and an
+       aria-hidden subtree containing a tabbable control is an SC 4.1.2 failure -- focus lands on
+       something no screen reader can announce. axe's aria-hidden-focus rule catches it, but only on a
+       scan of a posterless record, which is a narrower fixture than the usual one. *@
+    <div class="show-poster-frame">
+        @if (s.P is { Length: > 0 } poster)
+        {
+            <img class="show-poster" src="@($"https://image.tmdb.org/t/p/w342{poster}")" alt=""
+                 width="342" height="513" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <span class="show-poster-placeholder" aria-hidden="true"></span>
+        }
 
         <FavoriteButton Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Title="@s.T"
                          Year="s.FirstYear" Refused="OnStorageRefused" />
 
+        @* AND THE SCORE, UNDER THE ARTWORK AND INSIDE THIS FRAME, for the reason the film page gives at
+           greater length: ten 24px stars are 240px, which is this frame's own width, and that is why the
+           cap moved to 15rem. It is inside the frame rather than after it so the stars stay with the
+           poster at every width.
+
+           BOTH OF THE OWNER'S MARKS ARE NOW ON THE ARTWORK AND NEITHER HAS A HEADING. That is the
+           grouping this page's comment warned would have to come back if a second control ever joined
+           the heart up here -- and a second one has. What makes it affordable is that neither is
+           unlabelled: the heart carries "Favorite, Se7en, 1995" as its own name and the group carries
+           "Your rating out of 10" as a legend a screen reader reads with every option. A THIRD control,
+           or either of these losing its name, is where this stops being true. *@
         <RatingChoice Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Refused="OnStorageRefused" />
-    </div>
-
-    @* AND THE LISTS, as their own section, for the reason the film page's own copy of this gives: Your
-       library is about this one series, where membership is about a set of lists that exists across the
-       whole library and is edited on a page of its own. ABOVE the seasons with it, so both answers to
-       "what have I said about this" come before the build's reading of the sheet. *@
-    <div class="page-section">
-        <h2>Lists</h2>
-
-        <ListChoices Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Refused="OnStorageRefused" />
     </div>
 
     @if (s.Seasons.Length > 0)
@@ -243,6 +259,18 @@
             </dl>
         </div>
     }
+
+    @* AND THE LISTS, LAST ON THE PAGE AND THE ONLY ONE OF THE OWNER'S CONTROLS STILL UNDER A
+       HEADING. It used to sit above the seasons beside the score; the score moved onto the poster
+       and took the heading with it, so this was moved to the foot rather than left interrupting the
+       build's reading of the sheet. Membership is about a set of lists that exists across the whole
+       library and is edited on a page of its own, which is why it was never folded in with the
+       score even when they were neighbours. *@
+    <div class="page-section">
+        <h2>Lists</h2>
+
+        <ListChoices Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Refused="OnStorageRefused" />
+    </div>
 }
 
 @code {

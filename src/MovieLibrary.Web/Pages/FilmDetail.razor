@@ -103,15 +103,51 @@
     }
 
     <div class="film-art">
-        @if (f.P is { Length: > 0 } poster)
-        {
-            <img class="film-poster" src="@($"https://image.tmdb.org/t/p/w342{poster}")" alt=""
-                 width="342" height="513" decoding="async" />
-        }
-        else
-        {
-            <span class="film-poster-placeholder" aria-hidden="true"></span>
-        }
+        @* THE FRAME IS THE FAVORITE CONTROL'S CONTAINING BLOCK, and it exists for nothing else. The heart
+           is absolutely positioned into the poster's upper-right corner, so it needs a positioned
+           ancestor THE SIZE OF THE POSTER. .film-art will not do: it is the two-column grid, so its
+           upper-right corner is the top of the blurb on a wide screen, not the artwork at all. The frame
+           carries the same 14rem cap the poster has, so the corner the heart measures from is the
+           artwork's own.
+
+           WRAPPING THESE TWO COST THEM THEIR BLOCKIFICATION, which is why .film-poster and its
+           placeholder now declare display: block. They were direct children of a display: grid parent and
+           so were blockified by it; inside this div the <span> is inline non-replaced, where width,
+           height and aspect-ratio do not apply at all -- it would have collapsed to nothing and the heart
+           would have been positioned over an empty box on every film with no poster.
+
+           aria-hidden GOES ON THE SPAN AND NEVER ON THIS DIV. The frame holds a focusable button, and an
+           aria-hidden subtree containing a tabbable control is an SC 4.1.2 failure -- focus lands on
+           something no screen reader can announce. Moving that attribute up here is the natural instinct,
+           because the frame reads as "the decorative poster box". It is wrong. *@
+        <div class="film-poster-frame">
+            @if (f.P is { Length: > 0 } poster)
+            {
+                <img class="film-poster" src="@($"https://image.tmdb.org/t/p/w342{poster}")" alt=""
+                     width="342" height="513" decoding="async" />
+            }
+            else
+            {
+                <span class="film-poster-placeholder" aria-hidden="true"></span>
+            }
+
+            <FavoriteButton Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I" Title="@f.T" Year="f.Y"
+                             Refused="OnStorageRefused" />
+
+            @* AND THE SCORE, UNDER THE ARTWORK AND INSIDE THIS FRAME. Ten 24px stars are 240px, which is
+               exactly the frame's own width -- that is why the cap moved to 15rem. It is INSIDE the
+               frame rather than after it because .film-art is a two-column grid: a third child would be
+               placed in the first column of the SECOND row, which begins below the whole blurb, so the
+               stars would sit a screen away from the poster they belong to.
+
+               IT LOST ITS HEADING WITH THE MOVE, which is a real cost and the same one the heart paid
+               above it. A reader navigating by heading used to find the score under "Your library"; now
+               both of the owner's own controls sit on the artwork under no heading at all, named only by
+               their own names -- the group says "Your rating out of 10" in its legend, which is what a
+               screen reader reads with every option. A THIRD control here would need the grouping back. *@
+            <RatingChoice Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I"
+                          Refused="OnStorageRefused" />
+        </div>
 
         <div class="film-blurb">
             @* THE TAGLINE IS NOT A HEADING AND NOT AN ITALIC DECORATION. It is a sentence the studio wrote,
@@ -121,37 +157,6 @@
             {
                 <p class="film-tagline">@tagline</p>
             }
-
-            @* THE OWNER'S OWN MARKS, FIRST AMONG THE SECTIONS, because this is what he opens the page for:
-               the overview and the cast are TMDB's words and do not change, and these two controls are the
-               only things on the page that answer him. A plain div and an h2, never <section>, for the
-               reason the next comment gives in full.
-
-               THE SAME FavoriteButton THE TILES CARRY, with the same name ("Favorite, Se7en, 1995") even
-               though the page is already about one film. A second component would be a second set of rules
-               to keep in step; the same one means the control a reader learned on the wall is the control
-               they meet here, which is what SC 3.2.4 Consistent Identification asks. *@
-            <div class="page-section">
-                <h2>Your library</h2>
-
-                <FavoriteButton Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I" Title="@f.T" Year="f.Y"
-                                 Refused="OnStorageRefused" />
-
-                <RatingChoice Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I"
-                              Refused="OnStorageRefused" />
-            </div>
-
-            @* AND THE LISTS, as their own section with its own heading. NOT a third control inside Your
-               library: that section is two controls about this one film, where membership is about the
-               owner's lists -- a set that exists across the whole library and is edited on a page of its
-               own. A reader who wants "which of my lists is this in" reads one heading to find it, and a
-               reader who has no lists reads a sentence saying where lists are made instead of tabbing
-               through a group that cannot be used. *@
-            <div class="page-section">
-                <h2>Lists</h2>
-
-                <ListChoices Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I" Refused="OnStorageRefused" />
-            </div>
 
             @* PLAIN div AND h2, NEVER <section>. A section with an accessible name becomes a region
                landmark, and four of them on one page would file Overview, Cast, Details and Additional
@@ -309,6 +314,20 @@
             </dl>
         </div>
     }
+
+    @* AND THE LISTS, LAST ON THE PAGE AND THE ONLY ONE OF THE OWNER'S CONTROLS STILL UNDER A HEADING.
+       It used to follow "Your library" near the top; that section held the score, the score moved onto
+       the poster, and the heading went with it -- so this one was moved to the foot rather than left as
+       a lone pair of controls interrupting TMDB's own text. Membership is about the owner's LISTS, a set
+       that exists across the whole library and is edited on a page of its own, which is why it was never
+       folded in with the score even when they were neighbours. A reader who wants "which of my lists is
+       this in" reads one heading to find it, and a reader who has no lists reads a sentence saying where
+       lists are made instead of tabbing through a group that cannot be used. *@
+    <div class="page-section">
+        <h2>Lists</h2>
+
+        <ListChoices Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I" Refused="OnStorageRefused" />
+    </div>
 }
 
 @code {

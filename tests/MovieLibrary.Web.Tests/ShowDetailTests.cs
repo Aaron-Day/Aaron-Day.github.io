@@ -201,7 +201,7 @@ public class ShowDetailTests : BunitContext
 
         Assert.Equal(ShowDetail.NoEpisodeList, cut.Find(".no-episodes").TextContent);
         Assert.Empty(Seasons(cut));
-        Assert.Equal(["Your library", "Lists", "Details"], Text(cut, "h2"));
+        Assert.Equal(["Details", "Lists"], Text(cut, "h2"));
         Assert.Equal(["Genre", "First aired"], Text(cut, ".facts dt"));
     }
 
@@ -236,7 +236,7 @@ public class ShowDetailTests : BunitContext
     }
 
     /// <remarks>
-    /// SC 3.2.3 Consistent Navigation and SC 3.2.4 Consistent Identification: "Your library", "Lists",
+    /// SC 3.2.3 Consistent Navigation and SC 3.2.4 Consistent Identification: "Lists",
     /// "Details" and "Additional information" say the same thing about a series as about a film, at the same
     /// level and in the same order, so a reader who has learned one page has learned the other. "Seasons" is
     /// the only heading with no counterpart, because a film has no seasons -- and the owner's own two
@@ -255,9 +255,8 @@ public class ShowDetailTests : BunitContext
             .FindAll("h2").Select(h => h.TextContent.Trim()).ToList();
 
         Assert.Equal(
-            ["Your library", "Lists", "Seasons", "Details", "Additional information"], Text(series, "h2"));
+            ["Seasons", "Details", "Additional information", "Lists"], Text(series, "h2"));
 
-        Assert.Contains("Your library", filmHeadings);
         Assert.Contains("Lists", filmHeadings);
         Assert.Contains("Details", filmHeadings);
         Assert.Contains("Additional information", filmHeadings);

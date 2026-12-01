@@ -1,52 +1,78 @@
-@inject PreferenceStore Preferences
+﻿@inject PreferenceStore Preferences
 
-@* THE OWNER'S OWN SCORE, as twelve radios in a fieldset, and every part of that is a refusal of
-   something easier.
+@* THE OWNER'S OWN SCORE, as ten stars that are ten radios, and the glyph is the only part of that which
+   is a taste.
 
    NOT type="range". A slider has no visible value of its own, its keyboard step is a browser decision,
-   and on a touch screen a 1-in-11 target is a drag a reader has to land precisely -- SC 2.5.7 Dragging
+   and on a touch screen a 1-in-10 target is a drag a reader has to land precisely -- SC 2.5.7 Dragging
    Movements asks for a single-pointer alternative, and the alternative IS this. NOT type="number"
-   either: a spinner accepts "7.5" and "-3" and "banana", so the control would need validation, an error
-   message and a live region to announce it, all to collect one of eleven values.
+   either: a spinner accepts "7.5" and "-3" and "banana", so the control would need validation, an
+   error message and a live region to announce it, all to collect one of ten values.
 
    A RADIO GROUP IS ONE TAB STOP. That is why the name attribute below is load-bearing rather than
-   decoration: radios without a shared name are not a group, so each of the twelve would take focus on
-   its own and this one control would add twelve stops to the page's tab order. Grouped, Tab reaches the
-   group and the arrow keys move within it, which is what a reader who knows radios expects.
+   decoration: radios without a shared name are not a group, so each of the ten would take focus on its
+   own and this one control would add ten stops to the page's tab order. Grouped, Tab reaches the group
+   and the arrow keys move within it, which is what a reader who knows radios expects.
 
-   "NOT RATED" IS A REAL OPTION AND IT COMES FIRST. Without it there is no way back: a reader who scored
-   something by accident could change the score but never clear it, and a group where every option is
-   taken is a group with no way out (the owner would have to delete site data). First because it is the
-   state every title starts in, so the group reads from "nothing" upwards, and because the arrow keys
-   wrap -- so it is one key from 10.
+   EVERY LABEL CARRIES ITS DIGIT AS REAL TEXT, and this span is not decoration -- it is the control's
+   NAME. The name of a radio wrapped in a label comes from that label's text content, and both the star
+   and the tooltip beside it are aria-hidden: drop this span and all ten radios have an EMPTY accessible
+   name, which is SC 4.1.2 Name, Role, Value at Level A and a hard axe failure on its `label` rule. The
+   earlier version of this control got its name from a visible digit and never had to think about it.
 
    THE LEGEND CARRIES THE SCALE AND THE OPTIONS CARRY ONLY THE NUMBER. A screen reader reads the legend
    with each option, so "Your rating out of 10" plus "7" is "Your rating out of 10, 7" -- said once per
-   move -- where a label of "7 out of 10" would make it "Your rating out of 10, 7 out of 10". The legend
-   is VISIBLE, unlike the facet panel's, because this group is not inside a disclosure whose summary
-   already names it.
+   move -- where a label of "7 out of 10" would make it "Your rating out of 10, 7 out of 10".
 
-   INTEGERS ONLY, 0 to 10, which is TMDB's own scale and so the same units as the score on the tile. Half
-   points would double the group and invite a comparison the owner never asked for.
+   AND IT IS HIDDEN RATHER THAN DELETED, which is the difference between what the owner asked for and
+   what the request would have cost if taken literally. He asked for the text above the stars to go, and
+   it is gone from the screen. Deleting the ELEMENT is a different act: the legend is the fieldset's
+   accessible name, so without it a screen reader announces ten radios called "1" through "10" with
+   nothing saying what they are or what the scale is -- the group becomes ten numbers floating under a
+   poster. visually-hidden clips it to a 1px box instead, so it is still the first legend child of the
+   fieldset and still the name. The row of stars is what a sighted reader has, and ten stars under a
+   poster is a convention that needs no caption; a screen reader has no stars to look at.
+
+   WHAT THE SIGHTED READER LOSES WITH IT is the word "your". Nothing on screen now distinguishes this
+   row from the TMDB score the page prints elsewhere, and the two are different numbers about the same
+   film. The tooltip saying "7/10" on hover is the only text left, and it does not say whose. That is a
+   real cost of the request and it is recorded here rather than argued.
+
+   NO "NOT RATED" MEMBER ANY MORE, AND IT IS A REAL LOSS RECORDED RATHER THAN HIDDEN. The group used to
+   open with one, so a reader who scored something by accident was one arrow key from undoing it and the
+   absence of a score was an announced state. Ten stars and nothing else means no rating is now the
+   group's EMPTY state, which no screen reader announces, and the way back is pressing the star that
+   holds the score -- see PressedAsync -- or pressing Delete or Backspace on it, which is KeyedAsync
+   and is the keyboard's only route, since Space on a star that is already checked fires nothing at
+   all. What that costs: the pointer gesture has no mirror in the key a reader would try first, and a
+   visible instruction saying so cannot be tied to the group without an id, which MarkupRules forbids.
+   In browse mode the keys are Space and Enter rather than the arrows anyway.
+
+   INTEGERS ONLY, 1 to 10. The loop starts at 1 and not at TitlePreference.MinRating, which is 0,
+   because zero and no-rating are ONE STATE on screen: ten outlines. They stay two states in the
+   document -- PreferenceStoreTests.ZeroIsAScoreAndNotAnAbsence pins that -- so a zero saved by an older
+   build still loads and still reads as ten outlines, and clearing writes null rather than 0.
 
    IT ANNOUNCES NOTHING: the control's own checked state is the report, and a region would say it twice.
    A browser that refuses to SAVE is a different matter and goes to the page through Refused.
    SourceContractTests.TheTileAndTheMarkControlsTakeNoAnnouncer pins the silence. *@
 <fieldset class="rating">
-    <legend>Your rating out of 10</legend>
+    <legend class="visually-hidden">Your rating out of 10</legend>
 
     <div class="rating-options">
-        <label class="rating-clear">
-            <input type="radio" name="your-rating" checked="@(score is null)"
-                   @onchange="() => ChooseAsync(null)" /> Not rated
-        </label>
-
-        @for (var value = TitlePreference.MinRating; value <= TitlePreference.MaxRating; value++)
+        @for (var value = 1; value <= TitlePreference.MaxRating; value++)
         {
             var choice = value;
-            <label>
+            <label class="@(choice <= (score ?? 0) ? "is-scored" : null)">
                 <input type="radio" name="your-rating" checked="@(score == choice)"
-                       @onchange="() => ChooseAsync(choice)" /> @choice
+                       @onclick="() => PressedAsync(choice)"
+                       @onkeydown="key => KeyedAsync(key, choice)" />
+                <svg class="rating-star" aria-hidden="true" focusable="false" viewBox="0 0 24 24"
+                     width="14" height="14">
+                    <path d="M12 2.6l2.95 5.98 6.6.96-4.775 4.655L17.9 20.76 12 17.66l-5.9 3.1 1.125-6.565L2.45 9.54l6.6-.96z" />
+                </svg>
+                <span class="visually-hidden">@choice</span>
+                <span class="rating-tip" aria-hidden="true">@choice/10</span>
             </label>
         }
     </div>
@@ -78,6 +104,66 @@
     /// </summary>
     protected override void OnParametersSet() => score = Preferences.RatingOf(Kind, Key);
 
+    /// <summary>
+    /// A press on a star, which SETS the score unless it lands on the star already holding it, and
+    /// then CLEARS it. This one handler is the whole pointer story.
+    /// </summary>
+    /// <remarks>
+    /// <b>It reads the score as it was BEFORE the press, and that is what makes one handler enough.</b>
+    /// MEASURED IN CHROMIUM ON 2026-11-30, because the earlier version of this control was built on the
+    /// opposite order and was wrong: a press on a radio fires CLICK FIRST and change second -- for the
+    /// pointer AND for the arrow keys -- and a press on the radio that is ALREADY CHECKED fires click
+    /// alone, since the browser has no change to report. So when this runs, the browser has already
+    /// moved its own selection but <c>score</c> still holds the old value, and comparing the two is the
+    /// whole test: equal means the owner pressed what they already had and wants it gone.
+    ///
+    /// THERE IS NO CHANGE HANDLER, deliberately. Every way a radio's selection can MOVE under a user --
+    /// a pointer press, a label press, an arrow key, and Space on a star that is not yet checked, which
+    /// the browser turns into a click of its own with detail 0 where a pointer press reports 1 -- fires
+    /// click, so click alone keeps <c>score</c> and the browser in step, and a second handler could only
+    /// disagree with this one. The version that
+    /// paired the two events needed a flag to tell which half it was in, and because the real order is
+    /// the reverse of the assumed one that flag was set AFTER it was read and never cleared: clearing a
+    /// score took two presses rather than one. A single handler cannot have that defect.
+    /// </remarks>
+    private async Task PressedAsync(int choice)
+    {
+        if (score == choice) await ChooseAsync(null);
+        else await ChooseAsync(choice);
+    }
+
+    /// <summary>
+    /// Delete and Backspace on the star holding the score: the keyboard's only way back to no rating.
+    /// </summary>
+    /// <remarks>
+    /// <b>SPACE IS NOT ONE OF THESE KEYS, AND THE REASON IS A BROWSER FACT I GOT WRONG TWICE BEFORE</b>
+    /// <b>MEASURING IT PROPERLY.</b> In Chromium on 2026-11-30, Space on a radio that is ALREADY CHECKED
+    /// fires keydown and NOTHING ELSE -- no click, no change -- because the browser has no state change
+    /// to report. Space on a star that is NOT checked fires keydown, then a click, then change, which is
+    /// how a reader picks one and is <c>PressedAsync</c>'s business rather than this handler's.
+    ///
+    /// SO SPACE CANNOT CLEAR, AND MAKING IT TRY BROKE IT. A version of this handler cleared on the Space
+    /// keydown as well. That clear un-checked the radio, which gave the browser a state change to report
+    /// after all, so it then fired the click -- and the click found no score and put the star straight
+    /// back. Space left the score exactly where it was, in the running app, while the unit test that
+    /// raised only the keydown reported it working. The lesson is in the test file beside its test.
+    ///
+    /// DELETE AND BACKSPACE FIRE KEYDOWN AND NOTHING ELSE whatever the star's state -- measured the same
+    /// day -- so they cannot start that fight, and Backspace does not navigate back from inside a radio.
+    /// They are also the keys a reader reaches for to take a value off. What this costs is that the
+    /// pointer gesture has no mirror in the key a reader would guess first; what it buys back is that
+    /// Space on the star holding the score is now INERT, as it is in any other radio group, so a reader
+    /// pressing Space to ask what they are on no longer wipes their score.
+    ///
+    /// NOTHING IS PREVENTED. Space on a star that does not hold the score must keep its default, since
+    /// that is how a reader picks one, and the arrow keys must keep theirs, so this handler cancels no
+    /// key at all.
+    /// </remarks>
+    private async Task KeyedAsync(KeyboardEventArgs key, int choice)
+    {
+        if (score != choice) return;
+        if (key.Key is "Delete" or "Backspace") await ChooseAsync(null);
+    }
     /// <summary>
     /// Records the score, drawing it before the write for the reason <c>FavoriteButton</c> records, and
     /// putting it back if the browser refuses.

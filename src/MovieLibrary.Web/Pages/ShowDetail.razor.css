@@ -14,11 +14,13 @@
    nothing here is conveyed by color (SC 1.4.1) and there is nothing to repair in forced-colors mode. */
 .show-match { color: var(--txt); font-weight: 600; }
 
-/* The poster is decorative and sized by its own attributes; this only caps it so it cannot grow past the
-   column on a wide screen, and rounds it as the tiles are rounded. */
+/* The poster is decorative and sized by its own attributes; this fills the frame that caps it and rounds
+   it as the tiles are rounded. The 13rem cap and the 1rem top margin are on .show-poster-frame below --
+   the heart is positioned against that frame, so the cap has to be on the thing whose corner it measures
+   from, and the margin has to be there to keep it out of a collapse. */
 .show-poster {
-  width: 100%; max-width: 13rem; height: auto;
-  border-radius: 8px; margin: 1rem 0 0; display: block;
+  width: 100%; height: auto;
+  border-radius: 8px; display: block;
 }
 
 .no-episodes { color: var(--dim); }
@@ -83,3 +85,39 @@
 
 /* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
    rule in StyleContractTests reads this file by glob and will say so if that stops being true. */
+
+/* THE POSTER FRAME EXISTS TO BE A CONTAINING BLOCK and does nothing else. FavoriteButton.razor.css
+   positions the heart into the poster's upper-right corner, so position: relative here is LOAD-BEARING
+   from that file: without it the heart's containing block is the nearest positioned ancestor or the
+   initial one, and it lands in a corner of the page. RecordPageMarksTests asserts the heart's
+   offsetParent is this element, so deleting this fails a test rather than moving a control silently.
+
+   THE CAP AND THE 1rem TOP MARGIN MOVED HERE FROM .show-poster, and the margin is the reason this
+   is not merely tidying. Left on the image inside a frame with no border, no padding and no overflow, that
+   margin COLLAPSES THROUGH the frame and becomes the frame's own -- position: relative does not stop
+   collapsing -- so the heart's top: .25rem measured from the poster's real top edge BY LUCK. It would
+   stop being luck the moment anyone gave this frame overflow: hidden or made it a flex container:
+   collapsing would stop, the frame would grow a rem taller than the artwork, and the heart would hang a
+   rem below the corner. Declared here, the geometry is explicit.
+
+   THE CAP IS 15rem AND IT IS A MEASUREMENT. This frame holds the star row under the artwork now, and
+   ten 24px stars are exactly 240px, which is 15rem -- so the row ends where the poster ends. It was 13rem
+   while the frame held nothing but the poster. The film page's frame carries the same number for the same
+   reason, and RatingChoice.razor.css derives the other half of it.
+
+   NO overflow: hidden, EVER. Besides restarting the margin collapse above, it would clip anything drawn
+   outside the border box -- and the star row's tooltip is painted above the row in a strip reserved for
+   it, which would be cut off at this box's top edge. */
+.show-poster-frame { position: relative; width: 100%; max-width: 15rem; margin: 1rem 0 0; }
+
+/* The placeholder this page had none of until the heart moved onto the poster: with no else arm, a
+   posterless series rendered no box at all and so had nowhere to put the control. Same gradient and the
+   same reasoning as the film page's, and the same reasoning as .poster-placeholder on a tile -- --line is
+   1.37:1 on --bg and app.css records it as FAILING SC 1.4.11, which is correct here because the box is
+   neither a user interface component nor a graphic required to understand the content: the title is the
+   h1 above it and every fact about the series is text. Do not promote it to --line-strong. */
+.show-poster-placeholder {
+  display: block; width: 100%; height: auto; aspect-ratio: 2 / 3;
+  border-radius: 8px; border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--panel2), var(--panel));
+}

@@ -633,18 +633,29 @@ public class MarkupContractTests
         // a reader who has just read to the end of sixty of them. 162 to 171, measured: three scopes times
         // three controls, which is the arithmetic the number agrees with rather than the reason for it.
         //
+        // AND THEN THE STARS, which took the number DOWN for the first time: TWO fewer on each of the two
+        // record-page scopes that reach Ready, and nothing anywhere else. 171 to 167. The rating group
+        // used to be twelve radios -- a Not rated member and the whole 0..10 range -- and is now ten, one
+        // per star, because 0 and "no rating" draw the same ten outlines and the way to say either is to
+        // press the star already holding the score. The two marks themselves did not move: the heart and
+        // the stars both still render on each of those scopes, which is why the drop is exactly two and
+        // not thirteen. The Your library SECTION around them is gone -- the heart sits on the poster and
+        // the stars under it -- but a section is not a control, so dissolving it cost this number nothing.
+        //
         // A control on a tile is the first subject these contracts have had sixty copies of in the real
         // library, which is why the name rule above matters more than the count: sixty controls that
         // passed by sharing one name would be this floor met and the page unusable. The rating group is
-        // the mirror image -- twelve radios that SHARE one name on purpose, each named by its own label --
-        // and the accessible-name contract is what keeps those labels from going missing.
-        Assert.True(controls >= 171,
+        // the mirror image -- ten radios that SHARE one name on purpose, each named by its own label, and
+        // each of those labels now a visually-hidden number beside an aria-hidden star rather than the
+        // visible text it used to be -- and the accessible-name contract is what keeps them from going
+        // missing, which on a star is the whole of the name rather than a part of it.
+        Assert.True(controls >= 167,
             "The accessible-name and nested-widget contracts have " + controls + " subjects across "
-            + EveryScope().Count + " scopes, against the 171 measured on 2026-11-30. Fewer means a scope "
+            + EveryScope().Count + " scopes, against the 167 measured on 2026-11-30. Fewer means a scope "
             + "stopped rendering what it used to -- most likely a page that is no longer reaching its "
             + "Ready state in these scopes, a wall that has stopped putting a favorite control on each "
             + "of its tiles or a Favorites only box on its panel, or a record page that has lost its "
-            + "Your library section.");
+            + "favorite heart or one of its ten rating stars.");
 
         // And the filter controls are NAMED in the subject set, not just counted: a floor survives one
         // control being swapped for another, and the panel is the first thing a refactor of the films page
