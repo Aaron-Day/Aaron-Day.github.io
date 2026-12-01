@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Enrich.Emit;
@@ -43,6 +44,31 @@ public class CatalogWriterTests : IDisposable
         var json = await File.ReadAllTextAsync(Path.Combine(_dir, "shows.json"));
         Assert.DoesNotContain("Pilot", json);     // episodes live only in tv/{slug}.json
         Assert.Contains("\"ownedEpisodes\":1", json);
+    }
+
+    /// <summary>
+    /// The sort title reaches the WALL's index and not only the per-series file.
+    /// </summary>
+    /// <remarks>
+    /// <b>The series wall sorts, so it needs the field the sort reads.</b> <c>ShowRecord.Srt</c> has
+    /// always been derived -- one leading English article dropped, or whatever <c>titles.sort</c> in the
+    /// record store says -- and used to be written only into <c>tv/{slug}.json</c>, which the wall never
+    /// opens. Without it in <c>shows.json</c> the series wall would file "The Bureau" under T while the
+    /// films wall files "The Empire Strikes Back" under E: one library sorting two ways. Null stays
+    /// absent, so the rows whose sort title IS their display title carry no such field.
+    /// </remarks>
+    [Fact]
+    public async Task ShowsIndexCarriesTheSortTitleWhenThereIsOneAndOmitsItOtherwise()
+    {
+        var sorted = Show("The Bureau", "the-bureau") with { Srt = "Bureau" };
+
+        await new CatalogWriter(_dir).WriteAsync(
+            [], [sorted, Show("Alias", "alias")], Meta(), CancellationToken.None);
+
+        var json = await File.ReadAllTextAsync(Path.Combine(_dir, "shows.json"));
+
+        Assert.Contains("\"srt\":\"Bureau\"", json);
+        Assert.Single(Regex.Matches(json, "\"srt\""));   // and the row whose sort title IS its title has none
     }
 
     [Fact]

@@ -54,20 +54,54 @@ public static class CatalogFilter
     }
 
     /// <summary>
-    /// The series that pass the owner's own facets, in the order the file puts them in.
+    /// The series that pass every facet the series wall offers, in the order the state asks for.
     /// </summary>
     /// <remarks>
-    /// <b>No search, no band, no genre, no decade and NO SORT, which is the series wall's own ruling and
-    /// not an omission here.</b> The build writes shows.json in the order the owner's sheet puts the
-    /// series in, and a page that re-sorted would disagree with the file for no reason a reader could see
-    /// (<c>Tv.razor</c> records that). What this wall does offer is the two facets that are about HIM
-    /// rather than about the catalog -- his stars and his lists -- and those are the same two controls,
-    /// with the same names and the same addresses, as the films wall's: SC 3.2.4 Consistent Identification
-    /// asks for that, and sharing <see cref="Marked"/> is what makes it identical rather than similar.
+    /// <para>
+    /// <b>THIS WALL USED TO OFFER NEITHER SEARCH NOR SORT, AND THAT WAS A RULING RATHER THAN AN
+    /// OVERSIGHT.</b> It is recorded here because it was overturned deliberately, by the owner, on
+    /// 2026-12-01: the argument was that <c>shows.json</c> is written in the order his sheet puts the
+    /// series in and that a page which re-sorted would disagree with the file for no reason a reader
+    /// could see. What that argument actually supports is a DEFAULT, not the absence of a control -- the
+    /// films wall is written from its own sheet in the same way and has always offered sort -- and the
+    /// cost of the omission was that crossing from one wall to the other took the search box away.
+    /// </para>
+    /// <para>
+    /// <b>GENRE IS STILL OUT, AND THAT ONE IS THE DATA TALKING.</b> A film carries <c>G</c>, a list of
+    /// TMDB genre ids the checkboxes match against; a series carries <c>Ag</c>, ONE aggregate genre
+    /// string meant for display. There is nothing to tick. <see cref="FilterState.Genres"/> is therefore
+    /// not read here at all: a /tv address carrying genre ids filters nothing, which is the same answer
+    /// the panel gives by never offering the control.
+    /// </para>
+    /// <para>
+    /// <b>SEARCH READS THE TITLE ALONE</b>, where the films wall also reads every director, because
+    /// <see cref="ShowSummary"/> has no directors to read. The label above the box says so rather than
+    /// leaving a visitor to discover it: "Search titles" on this wall, "Search titles and directors" on
+    /// the other.
+    /// </para>
+    /// <para>
+    /// <b>THE BAND IS <see cref="ConfidenceBand.Of(ShowSummary)"/></b> and is never recomputed from
+    /// <c>Mc</c> here, for the same reason the films wall gives: that method reads the id before the
+    /// score, because an unmatched row carries <c>Mc: 0</c> whatever its best candidate scored.
+    /// </para>
     /// </remarks>
     public static IReadOnlyList<ShowSummary> ApplyToShows(
-        IReadOnlyList<ShowSummary> shows, FilterState state, PreferenceStore marks) =>
-        [.. Marked(shows, state, marks, TitleKind.Series, s => s.Slug)];
+        IReadOnlyList<ShowSummary> shows, FilterState state, PreferenceStore marks)
+    {
+        IEnumerable<ShowSummary> shown = Marked(shows, state, marks, TitleKind.Series, s => s.Slug);
+
+        if (state.Query.Length > 0)
+            shown = shown.Where(s => s.T.Contains(state.Query, StringComparison.OrdinalIgnoreCase));
+
+        if (state.Band is { } band)
+            shown = shown.Where(s => ConfidenceBand.Of(s) == band);
+
+        if (state.Decades.Count > 0 || state.YearUnknown)
+            shown = shown.Where(s =>
+                s.FirstYear is { } year ? state.Decades.Contains(DecadeOf(year)) : state.YearUnknown);
+
+        return [.. Order(shown, state.Sort, marks)];
+    }
 
     /// <summary>
     /// What the owner has marked, over either wall: the star and the list, by the key the build wrote.
@@ -120,6 +154,39 @@ public static class CatalogFilter
     };
 
     /// <summary>
+    /// The same four orders over series, tie-broken on the slug the build wrote.
+    /// </summary>
+    /// <remarks>
+    /// <b><see cref="SortOrder.Runtime"/> IS THE ONE MEMBER THAT CANNOT MEAN WHAT IT MEANS ON THE OTHER
+    /// WALL.</b> A series has no runtime -- <see cref="ShowSummary"/> carries seasons and episodes and no
+    /// minutes at all -- so "Longest first" is ordered here by TOTAL EPISODES, and the series wall's
+    /// select says "Episodes, most first" where the films wall says "Runtime, longest first". The option
+    /// is in the same slot, in the same order, under the same control: what changes is the word, because
+    /// the word is the only honest part. Sorting a series by the minutes it does not have would be the
+    /// alternative, and dropping the option would make the two selects different lengths.
+    /// <para>
+    /// EVERY ORDER TIE-BREAKS ON THE SORT TITLE AND THEN THE SLUG, exactly as the films wall breaks on
+    /// the sort title and then the key, so two series that differ only in the thing being sorted by never
+    /// swap places between renders.
+    /// </para>
+    /// </remarks>
+    private static IEnumerable<ShowSummary> Order(
+        IEnumerable<ShowSummary> shows, SortOrder sort, PreferenceStore marks) => sort switch
+    {
+        SortOrder.Rating => shows
+            .OrderByDescending(s => marks.RatingOf(TitleKind.Series, s.Slug) ?? int.MinValue)
+            .ThenBy(SortTitleOf, Titles).ThenBy(s => s.Slug, StringComparer.Ordinal),
+        SortOrder.Year => shows
+            .OrderByDescending(s => s.FirstYear ?? int.MinValue)
+            .ThenBy(SortTitleOf, Titles).ThenBy(s => s.Slug, StringComparer.Ordinal),
+        SortOrder.Runtime => shows
+            .OrderByDescending(s => s.TotalEpisodes)
+            .ThenBy(SortTitleOf, Titles).ThenBy(s => s.Slug, StringComparer.Ordinal),
+        _ => shows
+            .OrderBy(SortTitleOf, Titles).ThenBy(s => s.Slug, StringComparer.Ordinal),
+    };
+
+    /// <summary>
     /// Where a film files: its sort title when it has one, its display title when it does not. THE ONE PLACE
     /// this app decides that, so the three orders above cannot drift into two different title orders.
     /// </summary>
@@ -136,6 +203,9 @@ public static class CatalogFilter
     /// </para>
     /// </remarks>
     private static string SortTitleOf(MovieRecord film) => film.Srt ?? film.T;
+
+    /// <summary>Where a series files, by the same rule and for the same reason as a film's.</summary>
+    private static string SortTitleOf(ShowSummary show) => show.Srt ?? show.T;
 
     private static readonly StringComparer Titles = StringComparer.InvariantCultureIgnoreCase;
 
@@ -160,6 +230,21 @@ public static class CatalogFilter
 
     /// <summary>Whether any film has no year, and so whether "Year unknown" is worth offering.</summary>
     public static bool AnyYearUnknown(IReadOnlyList<MovieRecord> films) => films.Any(m => m.Y is null);
+
+    /// <summary>The decades some series began in, newest first.</summary>
+    /// <remarks>
+    /// <b>FIRST year and not every year the series ran.</b> A show that began in 1989 and ended in 2013
+    /// belongs to one decade here, the one its tile prints, because the checkbox beside "1980s" has to
+    /// mean the same thing as the number on screen. Filing that series under four decades would make the
+    /// counts on this wall unreconcilable with the tiles under them.
+    /// </remarks>
+    public static IReadOnlyList<int> DecadesOfShows(IReadOnlyList<ShowSummary> shows) =>
+        [.. shows.Where(s => s.FirstYear is not null)
+            .Select(s => DecadeOf(s.FirstYear!.Value)).Distinct().OrderDescending()];
+
+    /// <summary>Whether any series has no first year, and so whether "Year unknown" is worth offering.</summary>
+    public static bool AnyShowYearUnknown(IReadOnlyList<ShowSummary> shows) =>
+        shows.Any(s => s.FirstYear is null);
 
     /// <summary>"1990s". The decade is a year, and the year is not a quantity, so it is never grouped (1,990s).</summary>
     public static string DecadeLabel(int decade) => decade.ToString(CultureInfo.InvariantCulture) + "s";

@@ -1,18 +1,68 @@
-/* THE SERIES WALL'S ONE PIECE OF LAYOUT: the space around the facet panel.
+/* THE SERIES WALL'S TWO-COLUMN LAYOUT, which is the films wall's, declaration for declaration. It is a
+   near-copy on purpose: the two walls hold the same panel and the same grid, and the owner asked on
+   2026-12-01 that they stop looking like two designs. Movies.razor.css carries the reasoning at full
+   length and is the file to read; what follows is why each line has to be HERE as well, because Blazor
+   scopes a component stylesheet to its own page and neither file can reach the other's elements.
 
-   WHY A WRAPPER ELEMENT RATHER THAN A RULE ON THE PANEL ITSELF. FacetPanel.razor.css gives .facets
-   `margin: 0` on purpose -- on the films page the panel is a grid item and .movies-layout's own gap is
-   what separates it, so a margin there would double whichever of the two gaps the width happened to use.
-   This page has no grid round it, and Blazor's CSS isolation cannot reach a child component's root element
-   from here: ::deep needs an ancestor that carries THIS page's scope, which is exactly what the wrapper
-   is. One div, for one declaration, and the panel keeps one margin rule for both walls -- none.
+   WHY THE STACK HAD TO GO, AND WHY IT WAS SAFE UNTIL NOW. This page used to put one plain block round
+   the panel -- two controls read better above the wall they filter than as a column of two beside sixty
+   tiles -- and in a BLOCK container the panel gets a definite width, so the search box's `width: 100%`
+   resolved against it. Moving to a grid is what creates the hazard: a grid item's automatic minimum size
+   is its MIN-CONTENT width, and a bare <input>'s intrinsic width is its default size of about 20
+   characters. Measured on the films wall at 375x812 with `html { font-size: 32px }` -- which is what
+   TextOverrideTests injects -- the track, the panel, the results column and all 60 tiles came out 439px
+   wide inside a 311px container: SC 1.4.4 Resize Text, Level AA, and the CI gate caught it.
 
-   NO TWO-COLUMN LAYOUT, which is the ruling Tv.razor records: two controls read better above the wall
-   they filter than as a column of two beside sixty tiles. So there is no breakpoint here, nothing to
-   reflow at 320px (SC 1.4.10) and no second track whose min-content could push the row past the viewport
-   -- the three things Movies.razor.css's own header is almost entirely about.
+   SO BOTH TRACKS ARE WRAPPED IN minmax(0, ...) AT EVERY WIDTH, NEVER A BARE 1fr AND NEVER AN IMPLICIT
+   TRACK. A grid with no grid-template-columns gets one implicit `auto` track, whose floor is its items'
+   min-content width, which is the same failure by another route -- so the single column is DECLARED.
 
-   1.5rem to match .movies-layout's margin-top, so the gap under the heading is the same on both walls
-   (SC 3.2.3 Consistent Navigation is about the mechanisms, but a reader meeting the same two controls in
-   a visibly different place on the next page is the thing that rule is for). */
-.tv-filters { margin: 1.5rem 0; }
+   THE BREAKPOINT IS 64rem AND MUST NOT BE 48rem. 48rem is exactly 768px, and 768x1024 is the viewport
+   ReflowTests and TextOverrideTests both measure at, in one case with the SC 1.4.12 Text Spacing
+   overrides applied. 64rem clears it with room, and it is the films wall's number: one library, one
+   width at which the second column appears.
+
+   align-items: start so the panel is as tall as its own content rather than the height of 60 tiles.
+
+   margin-top ON THE GRID AND NOT ON THE ITEM. FacetPanel.razor.css gives .facets `margin: 0`, because a
+   margin on a grid item would double whichever of the two gaps the width happened to use. The space
+   above the whole block belongs to the block. 1.5rem, the same as .movies-layout's, so the gap under the
+   heading is the same on both walls.
+
+   NO overflow-y AND NO position: sticky. A scrolling column clips the focus ring of anything inside it
+   and needs a viewport-relative height, which StyleContractTests forbids in a component stylesheet; a
+   sticky one would put a focused control underneath it with no scroll-padding-top reserve available
+   (SC 2.4.11 Focus Not Obscured), and app.css is asserted not to contain that property.
+
+   NO order:, NO row-reverse AND NO grid-template-areas. The panel is first in the DOM and painted in the
+   first column; painting it on the right while it stayed first in the DOM is what would engage SC 1.3.2
+   Meaningful Sequence and SC 2.4.3 Focus Order. Tv.razor rules on that order and the ClearAll focus
+   return depends on it. */
+.tv-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem; align-items: start; margin-top: 1.5rem;
+}
+
+/* min-width: 0 says a second way what minmax(0, ...) says on the track, which is the belt-and-braces
+   FacetPanel.razor.css already uses on its own fieldsets: the tile wall sets its own minmax(7rem, 1fr)
+   tracks and would otherwise refuse to shrink below its content and push the row past the viewport. */
+.tv-results { min-width: 0; }
+
+@media (min-width: 64rem) {
+  .tv-layout { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); }
+}
+
+/* ONE COLUMN PER SCREEN WHEN A DUAL-SCREEN PHONE HAS THIS PAGE SPANNED ACROSS BOTH OF THEM, with the
+   hinge itself as the gap, so no tile is cut in half by the physical gap -- which is what the 17rem rule
+   above would leave on a Surface Duo. app.css owns --seam, the arithmetic and the reason this is not an
+   orientation query; Movies.razor.css records the measurement.
+
+   THIS RULE COMES LAST so it wins over the 64rem rule at the same specificity, and that order is
+   deliberate: a spanned dual screen is usually wider than 64rem and would otherwise get the 17rem rail.
+   StyleContractTests asserts the order and that these two declarations are the only ones here. */
+@media (horizontal-viewport-segments: 2) {
+  .tv-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}

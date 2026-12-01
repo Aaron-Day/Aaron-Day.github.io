@@ -1,5 +1,5 @@
-@* The controls that narrow and order the films page. Every one is a native control with a visible label, and
-   that is a ruling and not a preference.
+@* The controls that narrow and order a wall of titles -- either wall. Every one is a native control with a
+   visible label, and that is a ruling and not a preference.
 
    NO aria-pressed CHIPS, no <select multiple>, and above all no dual-handle range slider. A two-handle slider
    fails SC 2.5.7 Dragging Movements, which is new in WCAG 2.2, and that is why a decade is a group of
@@ -35,19 +35,24 @@
    from a second source. *@
 
 <search class="facets">
-    @* THE CATALOG'S FACETS ARE SWITCHED OFF ON THE SERIES WALL, and the switch is one parameter rather
-       than a second component. What that wall offers is the two facets below -- his stars and his lists --
-       and the rest of this panel is about things shows.json does not carry or the series wall has ruled
-       out: there is no director to search, no match confidence shown on a series tile, and no sort, because
-       the build writes shows.json in the order the owner's sheet puts the series in. A SECOND component
-       would be the place where the two walls' Favorites only drifted apart (SC 3.2.4). *@
-    @if (CatalogFacets)
-    {
-        <div class="facet-search">
-            <label for="q">Search titles and directors</label>
-            <input id="q" type="search" enterkeyhint="search" value="@TypedQuery" @oninput="OnQueryInput" @ref="search" />
-        </div>
-    }
+    @* EVERY FACET THIS PANEL HAS IS DRAWN ON EVERY WALL, and what varies between them is the COPY and
+       the data handed in -- never which controls exist. The CatalogFacets switch that used to remove the
+       search box, the bands and the sort on the series wall is gone: the owner ruled on 2026-12-01 that
+       the series wall offers them too, which left a parameter whose false branch no page took and whose
+       only remaining callers were its own tests.
+
+       GENRE IS THE ONE FACET THE SERIES WALL DOES NOT GET, and it needs no switch to stay away:
+       shows.json carries no genre id, so that wall hands this panel no genres, and the group below is
+       already drawn only where there is something to put in it.
+
+       THE TWO LABELS ARE PARAMETERS, NOT A "THIS IS THE SERIES WALL" FLAG. The walls search and measure
+       different things -- there is no director in shows.json and no runtime on a series -- so the words
+       differ while the control does not. Passing the words in keeps the promise this file makes further
+       down: it renders what it is handed and does not know there are two walls. *@
+    <div class="facet-search">
+        <label for="q">@SearchLabel</label>
+        <input id="q" type="search" enterkeyhint="search" value="@TypedQuery" @oninput="OnQueryInput" @ref="search" />
+    </div>
 
     @* THE OWNER'S OWN TWO FACETS, FIRST, and ahead of the catalog's because they are the ones he came
        for: a star he put on a film is a shorter path to it than any genre. They are the only facets the
@@ -64,7 +69,7 @@
        with no list chosen -- never an empty option, which reads as a list with no name. *@
     <div class="facet-mine">
         <label class="facet-fav">
-            <input type="checkbox" @ref="favorites" checked="@State.FavoritesOnly"
+            <input type="checkbox" checked="@State.FavoritesOnly"
                    @onchange="e => SetFavorites((bool)e.Value!)" /> Favorites only
         </label>
 
@@ -89,8 +94,6 @@
        badged "Needs review" under a filter that offered "Uncertain matches" would be two names for one band, and
        BadgeFor's remarks explain why "Uncertain" is not the name: it is jargon from a pipeline the reader does not
        know exists. *@
-    @if (CatalogFacets)
-    {
     <fieldset>
         <legend>Match confidence</legend>
         <div class="options">
@@ -102,17 +105,16 @@
                           @onchange="() => SetBand(Confidence.Unmatched)" /> @ConfidenceBand.BadgeFor(Confidence.Unmatched)</label>
         </div>
     </fieldset>
-    }
 
     @* An empty map is the fetch having failed, and the panel then offers no genre control at all: not a bare
        id, not an empty fieldset with a dangling legend, and not an error. The other facets still work.
 
-       AND NOT ON THE SERIES WALL, for the reason the switch exists: a genre is a catalog facet, so one
-       parameter turns off ALL of them rather than three of five. shows.json carries no genre id, so the
-       wall passes no genres and this group would not be drawn today either -- the condition is here so
-       that a future caller who hands this panel a genre list cannot grow a group on a wall whose
-       CatalogFilter.ApplyToShows would ignore every box in it. *@
-    @if (CatalogFacets && Genres.Count > 0)
+       THE COUNT IS THE WHOLE GATE, and it is what keeps this group off the series wall: that wall hands
+       this panel no genres, because shows.json carries no genre id for it to pass. There is no flag any
+       more -- see the header above -- so a caller who DID hand genres to a wall whose filter ignores them
+       would grow a group of boxes that do nothing. CatalogFilter.ApplyToShows is where that is refused
+       and its remarks name this group. *@
+    @if (Genres.Count > 0)
     {
         <details class="facet-group" open="@genreOpen">
             <summary>@GroupName("Genre", State.Genres.Count)</summary>
@@ -134,7 +136,7 @@
        formatted with a group separator. "Year unknown" is a bucket of its own because a film with no year
        (every unmatched one) is in no decade, and without it those films would drop out of the UI while still
        counting in the totals. It is offered only when some film really has no year. *@
-    @if (CatalogFacets && (Decades.Count > 0 || HasUnknownYear))
+    @if (Decades.Count > 0 || HasUnknownYear)
     {
         <details class="facet-group" open="@decadeOpen">
             <summary>@GroupName("Decade", State.Decades.Count + (State.YearUnknown ? 1 : 0))</summary>
@@ -157,14 +159,20 @@
         </details>
     }
 
-    @if (CatalogFacets)
-    {
     <div class="facet-sort">
         <label for="sort">Sort by</label>
         <select id="sort" value="@QueryState.SortToken(State.Sort)" @onchange="OnSort">
             <option value="@QueryState.SortToken(SortOrder.Title)">Title</option>
             <option value="@QueryState.SortToken(SortOrder.Year)">Year, newest first</option>
-            <option value="@QueryState.SortToken(SortOrder.Runtime)">Runtime, longest first</option>
+            @* THE ONE OPTION WHOSE WORDS CHANGE BETWEEN THE WALLS, and the SLOT does not change with
+               them: the same control, the same position, the same noun-then-direction shape, with Title,
+               Year and Your rating byte-identical either side. A series has no runtime, so this orders by
+               total episodes there -- and reusing "Runtime, longest first" for a count of episodes would
+               be one phrase standing for two quantities, which is what SC 3.2.4 Consistent Identification
+               forbids. Differing OPTIONS inside a select of the same name doing the same job are not.
+               THE ADDRESS TOKEN STAYS `runtime` ON BOTH WALLS: it names this slot rather than the unit,
+               and a second token would be one each wall had to read and only one could serve. *@
+            <option value="@QueryState.SortToken(SortOrder.Runtime)">@RuntimeSortLabel</option>
 
             @* HIS OWN SCORE. "Your rating" and not "Rating", because the catalog carries TMDB's vote as
                well and the two are different numbers about the same film. Unscored titles sort last,
@@ -172,12 +180,10 @@
             <option value="@QueryState.SortToken(SortOrder.Rating)">Your rating, highest first</option>
         </select>
     </div>
-    }
 </search>
 
 @code {
     private ElementReference search;
-    private ElementReference favorites;
     private bool genreOpen;
     private bool decadeOpen;
 
@@ -209,15 +215,26 @@
     /// </summary>
     [Parameter] public string TypedQuery { get; set; } = string.Empty;
 
+    /// <summary>What the search box is called, which is the fields it actually searches.</summary>
+    /// <remarks>
+    /// <b>The default is the films wall's, because that is the wall with directors in it.</b>
+    /// <c>CatalogFilter.Apply</c> matches a film's title OR a director's name, and <c>ApplyToShows</c>
+    /// matches the title alone -- shows.json carries no director -- so the series wall passes "Search
+    /// titles". A label naming a field the filter does not read fails SC 2.4.6 Headings and Labels in the
+    /// one direction nothing catches: the control works, and the words promise more than it does.
+    /// </remarks>
+    [Parameter] public string SearchLabel { get; set; } = "Search titles and directors";
+
     /// <summary>
-    /// Whether to offer the facets that are about the CATALOG: the search box, the match-confidence
-    /// radios and the sort. False leaves the owner's own two, which is the series wall.
+    /// The words on the <see cref="SortOrder.Runtime"/> option, which is the one order whose QUANTITY
+    /// differs between the walls.
     /// </summary>
     /// <remarks>
-    /// The genre and decade groups need no switch: they are already drawn only where there is something to
-    /// put in them, and a wall that passes no genres and no decades gets neither.
+    /// A series has no runtime at all, so the series wall orders by total episodes in this slot and says
+    /// so. See the option itself for why the slot does not move and why the address token does not change
+    /// with the words.
     /// </remarks>
-    [Parameter] public bool CatalogFacets { get; set; } = true;
+    [Parameter] public string RuntimeSortLabel { get; set; } = "Runtime, longest first";
 
     /// <summary>
     /// The owner's lists, for the picker. Empty offers no picker at all.
@@ -275,28 +292,31 @@
     private Task OnSort(ChangeEventArgs e) =>
         StateChanged.InvokeAsync(State with { Sort = QueryState.ReadSort(e.Value as string) });
 
-    /// <summary>
-    /// Puts focus on the first control in the panel: the search box where there is one, and the Favorites
-    /// only checkbox on a wall that offers no search.
-    /// </summary>
+    /// <summary>Puts focus on the first control in the panel, which is the search box.</summary>
     /// <remarks>
     /// <b>For the page, after "Clear all filters"</b>: that button is removed by the very action it
     /// performs, and focus on a removed element falls to the body, from where the next Tab restarts above
-    /// the skip link. The target has to be a control that is ALWAYS there, which is why it depends on
-    /// <see cref="CatalogFacets"/> -- a page with no search box would otherwise focus a default
-    /// <c>ElementReference</c>, and that throws rather than failing quietly.
+    /// the skip link. The target has to be a control that is ALWAYS there, and the search box now is --
+    /// first in DOM order and drawn unconditionally -- which is the only property this method needs and
+    /// the reason there is no longer a choice to make here. It used to pick between two references on the
+    /// same flag the markup rendered by, and two conditions that must agree are one edit from not.
     /// <para>
-    /// Swallows the ways interop can fail, as the page's own focus moves do: an escape from here would reveal the
-    /// host page's error bar, which is an assertive source of its own, for something the visitor can live without.
+    /// <c>InvalidOperationException</c> IS IN THE FILTER, and it is the one that would actually be thrown
+    /// rather than one that merely can be: <c>FocusAsync</c> on a default <c>ElementReference</c> -- one
+    /// whose <c>@ref</c> never bound because the element was not rendered -- throws it. An escape from
+    /// here would reveal the host page's error bar, an assertive source of its own, for something the
+    /// reader can live without; worse, focus would stay on the body while the button that was pressed has
+    /// already removed itself, which is the SC 2.4.3 Focus Order failure this method exists to prevent.
     /// </para>
     /// </remarks>
     public async Task FocusFirstAsync()
     {
         try
         {
-            await (CatalogFacets ? search : favorites).FocusAsync();
+            await search.FocusAsync();
         }
-        catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException)
+        catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException
+                                      or InvalidOperationException)
         {
         }
     }

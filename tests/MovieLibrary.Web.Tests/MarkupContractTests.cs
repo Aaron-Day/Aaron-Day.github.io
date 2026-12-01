@@ -633,6 +633,14 @@ public class MarkupContractTests
         // a reader who has just read to the end of sixty of them. 162 to 171, measured: three scopes times
         // three controls, which is the arithmetic the number agrees with rather than the reason for it.
         //
+        // AND THEN THE CATALOG'S FACETS REACHED THE SERIES WALL. 167 to 177, which is TEN more on that
+        // one scope and nothing anywhere else: the search box, three confidence radios, the closed Decade
+        // summary, four decade boxes -- three decades the fixture's four series are in, plus Year unknown
+        // for the one with no first year -- and the sort. The owner ruled on 2026-12-01 that this wall
+        // offers what the films wall offers; it had his two facets alone before. The GENRE group is the
+        // one thing it did not gain, and that is shows.json rather than a choice: a ShowSummary carries
+        // one aggregate genre string, not the id list the boxes match on, so the page passes no genres.
+        //
         // AND THEN THE STARS, which took the number DOWN for the first time: TWO fewer on each of the two
         // record-page scopes that reach Ready, and nothing anywhere else. 171 to 167. The rating group
         // used to be twelve radios -- a Not rated member and the whole 0..10 range -- and is now ten, one
@@ -649,46 +657,67 @@ public class MarkupContractTests
         // each of those labels now a visually-hidden number beside an aria-hidden star rather than the
         // visible text it used to be -- and the accessible-name contract is what keeps them from going
         // missing, which on a star is the whole of the name rather than a part of it.
-        Assert.True(controls >= 167,
+        Assert.True(controls >= 177,
             "The accessible-name and nested-widget contracts have " + controls + " subjects across "
-            + EveryScope().Count + " scopes, against the 167 measured on 2026-11-30. Fewer means a scope "
+            + EveryScope().Count + " scopes, against the 177 measured on 2026-12-01. Fewer means a scope "
             + "stopped rendering what it used to -- most likely a page that is no longer reaching its "
             + "Ready state in these scopes, a wall that has stopped putting a favorite control on each "
-            + "of its tiles or a Favorites only box on its panel, or a record page that has lost its "
-            + "favorite heart or one of its ten rating stars.");
+            + "of its tiles or a Favorites only box on its panel, a record page that has lost its "
+            + "favorite heart or one of its ten rating stars, or the series wall's panel having gone "
+            + "back to the owner's two facets alone.");
 
         // And the filter controls are NAMED in the subject set, not just counted: a floor survives one
         // control being swapped for another, and the panel is the first thing a refactor of the films page
         // would reshuffle.
         //
-        // THE CATALOG'S FACETS ARE THE FILMS SCOPES ONLY, found by the films page's own state container.
-        // The series wall draws the panel too now, but only the half of it that is about HIM: there is no
-        // director to search in shows.json, no confidence on a series tile and no sort on that wall, so
-        // running these three over every grid scope would fail on a page that is behaving correctly.
-        var filtered = ready.Where(s => s.Root.QuerySelector(".catalog-state") is not null).ToList();
-        Assert.Equal(2, filtered.Count);
+        // EVERY WALL, NOT THE FILMS SCOPES ALONE, and that is the change of 2026-12-01. This loop used
+        // to run over the two scopes carrying .catalog-state, because the series wall drew the owner's
+        // two facets and none of the catalog's. It now draws the same controls, so the same assertions
+        // over all three grid scopes are the claim SC 3.2.4 Consistent Identification makes about pages
+        // a reader meets one after the other: the same control, under the same name, on every wall of
+        // titles. A floor over the total would have been met by one wall carrying two copies.
+        var walls = ready.Where(s => s.Root.QuerySelector("ul.grid") is not null).ToList();
+        Assert.Equal(3, walls.Count);
 
-        foreach (var scope in filtered)
+        foreach (var scope in walls)
         {
             var interactive = MarkupRules.InteractiveElements(scope.Root);
 
             Assert.Contains(interactive, e => e.Id == "q");
             Assert.Contains(interactive, e => e.Id == "sort");
             Assert.Equal(3, interactive.Count(e => e.GetAttribute("name") == "conf"));
-        }
 
-        // AND HIS OWN FACET IS NAMED ON EVERY WALL, which is the claim SC 3.2.4 Consistent Identification
-        // makes about two pages at once: the same control, with the same accessible name, wherever a wall
-        // of titles is. A floor over the total would have been met by one wall carrying two of them.
-        var walls = ready.Where(s => s.Root.QuerySelector("ul.grid") is not null).ToList();
-        Assert.Equal(3, walls.Count);
-
-        foreach (var scope in walls)
-        {
             var star = scope.Root.QuerySelector("label.facet-fav input");
 
             Assert.NotNull(star);
             Assert.Equal("Favorites only", MarkupRules.AccessibleName(star));
+
+            // THE SORT IS THE ONE CONTROL WHOSE OPTIONS DIFFER, and the SLOT is what must not: four
+            // options, in the same order, the third naming the quantity that wall actually has. A select
+            // reordered on one wall would read the same to anyone who only compared the names.
+            var options = scope.Root.QuerySelectorAll("#sort option")
+                .Select(o => o.TextContent.Trim()).ToArray();
+
+            Assert.Equal(4, options.Length);
+            Assert.Equal(["Title", "Year, newest first"], options[..2]);
+            Assert.Equal("Your rating, highest first", options[3]);
+            Assert.Contains(options[2], new[] { "Runtime, longest first", "Episodes, most first" });
+        }
+
+        // AND THE GENRE GROUP IS THE FILMS SCOPES' ALONE, which is the one asymmetry left and the only
+        // one shows.json justifies. The films walls are found by that page's own state container, which
+        // is what tells the two kinds of wall apart in a scope list; the assertion is written as an
+        // equality so that a genre group appearing on the series wall fails here just as loudly as one
+        // disappearing from the films wall.
+        var filmWalls = walls.Where(s => s.Root.QuerySelector(".catalog-state") is not null).ToList();
+        Assert.Equal(2, filmWalls.Count);
+
+        foreach (var scope in walls)
+        {
+            var genre = scope.Root.QuerySelectorAll("details > summary")
+                .Any(e => e.TextContent.Trim().StartsWith("Genre", StringComparison.Ordinal));
+
+            Assert.Equal(filmWalls.Contains(scope), genre);
         }
     }
 }

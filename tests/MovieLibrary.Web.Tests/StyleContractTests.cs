@@ -1159,6 +1159,13 @@ public class StyleContractTests
     [Theory]
     [InlineData("Pages", "Movies.razor.css", ".movies-layout", "@media (min-width: 64rem)")]
     [InlineData("Pages", "FilmDetail.razor.css", ".film-art", "@media (min-width: 48rem)")]
+
+    // AND THE TWO THE SERIES SIDE GAINED when the owner asked on 2026-12-01 that the two walls and the
+    // two record pages stop being two designs. Each is its film-side twin's rule, at its twin's
+    // breakpoint, so the fold is handled the same way on all four -- which is the whole reason these
+    // rows are in one theory rather than four tests.
+    [InlineData("Pages", "Tv.razor.css", ".tv-layout", "@media (min-width: 64rem)")]
+    [InlineData("Pages", "ShowDetail.razor.css", ".show-art", "@media (min-width: 48rem)")]
     public void TheFoldAwareRuleSplitsTheLayoutEvenlyAfterTheWidthRuleAndHidesNothing(
         string folder, string file, string selector, string overridden)
     {

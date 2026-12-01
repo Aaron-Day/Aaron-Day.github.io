@@ -81,8 +81,12 @@
     @* THE FRAME IS THE FAVORITE CONTROL'S CONTAINING BLOCK, and it exists for nothing else. The heart is
        absolutely positioned into the poster's upper-right corner, so it needs a positioned ancestor the
        size of the POSTER -- against the page container it would land in the corner of the viewport's
-       column instead. .show-poster-frame carries the 13rem cap and the 1rem top margin that used to be on
-       the image, so the corner the heart measures from is the artwork's own corner.
+       column instead, and against .show-art it would land at the top of the Seasons column. The frame
+       carries the 15rem cap that used to be on the image, so the corner the heart measures from is the
+       artwork's own corner. ITS TOP MARGIN IS GONE and the grid's own margin replaced it: a grid item
+       establishes an independent formatting context, so that margin would no longer collapse through the
+       frame -- it would be added to the grid's gap and the poster would hang a rem below the top of the
+       column beside it. .film-poster-frame carries no margin either.
 
        AND IT IS OUTSIDE THE @if, WITH A PLACEHOLDER IN THE else, WHICH IS THE WHOLE REASON THIS PAGE
        GREW ONE. This page had no else arm at all: a series with no poster rendered no box. Putting the
@@ -96,34 +100,54 @@
        aria-hidden subtree containing a tabbable control is an SC 4.1.2 failure -- focus lands on
        something no screen reader can announce. axe's aria-hidden-focus rule catches it, but only on a
        scan of a posterless record, which is a narrower fixture than the usual one. *@
-    <div class="show-poster-frame">
-        @if (s.P is { Length: > 0 } poster)
-        {
-            <img class="show-poster" src="@($"https://image.tmdb.org/t/p/w342{poster}")" alt=""
-                 width="342" height="513" loading="lazy" decoding="async" />
-        }
-        else
-        {
-            <span class="show-poster-placeholder" aria-hidden="true"></span>
-        }
+    @* THE TWO-COLUMN ART GRID, which is the film page's .film-art and is here for the reason the owner
+       gave on 2026-12-01: the poster sat above the Seasons list on this page and beside the overview on
+       that one, which made two designs out of one library.
 
-        <FavoriteButton Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Title="@s.T"
-                         Year="s.FirstYear" Refused="OnStorageRefused" />
+       EXACTLY TWO ITEMS, AND THAT IS THE WHOLE RULE. .film-art holds precisely the poster frame and one
+       wrapper; Cast, Details, Additional information and Lists all sit OUTSIDE it at full width. Put
+       Details or Lists in here and auto-placement zigzags them between the two columns, scattering each
+       <h2> away from the content it names. So this grid holds the frame and one wrapper round the seasons,
+       and the sections below it stay where they are.
 
-        @* AND THE SCORE, UNDER THE ARTWORK AND INSIDE THIS FRAME, for the reason the film page gives at
-           greater length: ten 24px stars are 240px, which is this frame's own width, and that is why the
-           cap moved to 15rem. It is inside the frame rather than after it so the stars stay with the
-           poster at every width.
+       NO overflow: hidden ON EITHER, ever. It would clip the <summary> focus ring that app.css's
+       :root :focus-visible paints, and .show-poster-frame's own comment already bans it for the star
+       row's tooltip. *@
+    <div class="show-art">
+        <div class="show-poster-frame">
+            @if (s.P is { Length: > 0 } poster)
+            {
+                <img class="show-poster" src="@($"https://image.tmdb.org/t/p/w342{poster}")" alt=""
+                     width="342" height="513" loading="lazy" decoding="async" />
+            }
+            else
+            {
+                <span class="show-poster-placeholder" aria-hidden="true"></span>
+            }
 
-           BOTH OF THE OWNER'S MARKS ARE NOW ON THE ARTWORK AND NEITHER HAS A HEADING. That is the
-           grouping this page's comment warned would have to come back if a second control ever joined
-           the heart up here -- and a second one has. What makes it affordable is that neither is
-           unlabelled: the heart carries "Favorite, Se7en, 1995" as its own name and the group carries
-           "Your rating out of 10" as a legend a screen reader reads with every option. A THIRD control,
-           or either of these losing its name, is where this stops being true. *@
-        <RatingChoice Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Refused="OnStorageRefused" />
-    </div>
+            <FavoriteButton Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Title="@s.T"
+                             Year="s.FirstYear" Refused="OnStorageRefused" />
 
+            @* AND THE SCORE, UNDER THE ARTWORK AND INSIDE THIS FRAME, for the reason the film page gives at
+               greater length: ten 24px stars are 240px, which is this frame's own width, and that is why the
+               cap moved to 15rem. It is inside the frame rather than after it so the stars stay with the
+               poster at every width.
+
+               BOTH OF THE OWNER'S MARKS ARE NOW ON THE ARTWORK AND NEITHER HAS A HEADING. That is the
+               grouping this page's comment warned would have to come back if a second control ever joined
+               the heart up here -- and a second one has. What makes it affordable is that neither is
+               unlabelled: the heart carries "Favorite, Se7en, 1995" as its own name and the group carries
+               "Your rating out of 10" as a legend a screen reader reads with every option. A THIRD control,
+               or either of these losing its name, is where this stops being true. *@
+            <RatingChoice Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Refused="OnStorageRefused" />
+        </div>
+
+        @* THE WRAPPER EXISTS FOR min-width: 0, which has to be page-scoped: .page-section is app.css's
+           and the film page and the Lists page use it too, so the floor goes on this div rather than on
+           that class. Without it the episode rows' own grid refuses to shrink below its content and
+           pushes the row past the viewport (SC 1.4.4, SC 1.4.10). It also keeps the @if/else below as one
+           grid item, so whichever arm renders fills the same column. *@
+        <div class="show-seasons">
     @if (s.Seasons.Length > 0)
     {
         <div class="page-section">
@@ -197,6 +221,8 @@
             <p class="no-episodes">@NoEpisodeList</p>
         </div>
     }
+        </div>
+    </div>
 
     @* THE SAME WRAPPER, HEADING AND LIST CLASS AS THE FILM PAGE, so the two pages' sections are laid out
        and styled by one rule in app.css. The rows differ because the facts differ; the shape does not. *@
