@@ -17,6 +17,23 @@
     --dim: #8c93a6;
     --accent: #f5c518;
     --accent2: #4da3ff;
+    --fav: #ef4444;  /* the favorite heart, and the only red in this palette. A NEW COLOR TOKEN IS AGAINST
+                        THIS FILE'S OWN DOCTRINE -- the films-page block below says "NO NEW COLOR TOKEN" and
+                        means it -- so the exception is argued here rather than assumed. No existing token is
+                        a plausible color for a favorite: --accent is the rating yellow, --accent2 is the
+                        link blue, and both already carry a meaning this would collide with. MEASURED:
+                        5.16:1 on --bg, which is the disc the heart is drawn on, and 4.43:1 on --panel2,
+                        which is that disc hovered -- both past the 3:1 SC 1.4.11 Non-text Contrast asks of
+                        the graphic that indicates a control's state. Simulated for protanopia it lands near
+                        4.9:1 on --bg, still clear.
+                        IT IS NEVER A BOUNDARY AGAINST ARTWORK. The disc's rim is --txt and not this,
+                        because the rim is the one edge in the app that meets an arbitrary poster: a pair
+                        guarantees min(contrast) = sqrt of its own ratio against the worst color, so
+                        (--txt, --bg) at 16.16:1 floors at 4.02:1 and clears 3:1, while (--fav, --bg) at
+                        5.16:1 floors at 2.27:1 and does not. No fill choice rescues a red rim -- the floor
+                        is a property of the pair's separation. StyleContractTests recomputes all of this.
+                        It carries NO meaning of its own beyond the heart: this is not an error or danger
+                        color, and the palette has none, so nothing collides with it. */
     --touch: 44px;   /* the size this project gives every standalone control. 44x44 is SC 2.5.5 Target
                         Size (Enhanced), Level AAA, and that is the goal this token aims at. The criterion
                         the project is actually held to is SC 2.5.8 Target Size (Minimum), Level AA, which

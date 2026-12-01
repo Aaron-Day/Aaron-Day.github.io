@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Microsoft.Playwright;
 using MovieLibrary.Web.A11y.Harness;
 using MovieLibrary.Web.Models;
@@ -638,9 +638,9 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// in the app that renders a radio group, and the only one with a checked radio in it.
     /// </summary>
     /// <remarks>
-    /// <b>A grouped radio set is a thing axe can only judge in a browser.</b> The twelve inputs share one
+    /// <b>A grouped radio set is a thing axe can only judge in a browser.</b> The ten inputs share one
     /// name attribute, which is what makes them one group and one tab stop; lose the shared name and they
-    /// are twelve ungrouped radios, each its own stop, each announced without the group's legend. The DOM
+    /// are ten ungrouped radios, each its own stop, each announced without the group's legend. The DOM
     /// assertions below check the grouping and the legend directly because axe reports none of that: a page
     /// of ungrouped, individually-labeled radios is axe-clean and unusable with a screen reader.
     /// <para>
@@ -671,18 +671,32 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         // Floors first: the scan below would be clean over a record page with no marks section at all, and
         // the group assertions would pass vacuously over a group that rendered no options.
         Assert.Equal(1, await group.CountAsync());
-        Assert.Equal(TitlePreference.MaxRating - TitlePreference.MinRating + 2, await options.CountAsync());
-        Assert.NotEqual(string.Empty, (await group.Locator("legend").InnerTextAsync()).Trim());
+        Assert.Equal(TitlePreference.MaxRating, await options.CountAsync());
+        Assert.NotEqual(string.Empty, (await group.Locator("legend").TextContentAsync())!.Trim());
+
+        // AND THE LEGEND STILL NAMES THE GROUP THOUGH NOTHING ON SCREEN SHOWS IT. The owner asked for the
+        // text above the stars to go, so the legend carries visually-hidden: it is clipped to a 1px box
+        // rather than deleted, because a fieldset takes its accessible name from its first legend child
+        // and a group without one announces ten radios called "1" through "10" with nothing saying what
+        // they are. Asserting the ELEMENT's text would not catch the loss -- a legend that is present and
+        // ignored reads the same that way -- so this asks the browser's own accessibility tree for a
+        // group BY that name. It is the one assertion that fails if clipping a legend costs the name,
+        // which is the whole risk the change was weighed against.
+        var named = session.Page.GetByRole(
+            AriaRole.Group, new PageGetByRoleOptions { Name = "Your rating out of 10", Exact = true });
+        Assert.Equal(1, await named.CountAsync());
 
         // ONE GROUP: every option shares the one name. This is the stop count, and TabWalk's bound for a
         // record page is derived on the assumption that it holds.
         var names = await options.EvaluateAllAsync<string[]>("els => els.map(e => e.name)");
         Assert.Single(names.Distinct(StringComparer.Ordinal));
 
-        // Not rated is checked before anything is chosen: a group with nothing checked has no way back to
-        // "no score", and the first option is the state every title starts in.
-        Assert.True(await options.First.IsCheckedAsync(),
-            "No option is checked on an unrated film, so the group has no way back to \"no score\".");
+        // AND NOTHING IS CHECKED BEFORE ANYTHING IS CHOSEN, which is the REVERSE of what this asserted
+        // while the group opened with a "Not rated" member. Ten stars and nothing else means no rating is
+        // the group's EMPTY state: a checked option here would be a score the owner never gave, and it
+        // would be saved the first time they pressed an arrow key. The way back to no score is no longer
+        // an option in the group -- it is pressing the star that holds the score, or Delete on it.
+        Assert.Equal(0, await options.Locator(":checked").CountAsync());
 
         var seven = session.Page.GetByRole(
             AriaRole.Radio, new PageGetByRoleOptions { Name = "7", Exact = true });

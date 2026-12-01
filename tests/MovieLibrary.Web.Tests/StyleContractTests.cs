@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 
 namespace MovieLibrary.Web.Tests;
 
@@ -1189,5 +1189,306 @@ public class StyleContractTests
             file + ": the fold rule is written ABOVE " + overridden + ". Both weigh one class, so the "
             + "later one wins - and a spanned dual screen is wide enough to match that width query, which "
             + "would then put its own first track back and the hinge through a column.");
+    }
+
+    /// <summary>
+    /// The heart over a poster has a TWO-TONE boundary, and the pair still clears 3:1 against any artwork.
+    /// </summary>
+    /// <remarks>
+    /// SC 1.4.11 Non-text Contrast, Level AA. Every other control in this app sits on a known token, so its
+    /// boundary is measured once and the number written beside it. The favorite control on a tile is the one
+    /// exception in the whole project: it is absolutely positioned over a POSTER, and a poster can be any
+    /// color at all, so no single boundary token can be promised 3:1 against what is behind it.
+    /// <para>
+    /// What can be promised is a PAIR. Two tones far enough apart cannot BOTH be within 3:1 of the same
+    /// color, so one of them is always visible whatever the artwork. This recomputes that floor from the
+    /// tokens rather than trusting the ratio written in the stylesheet's comment: the worst case for a pair
+    /// is the luminance at the geometric mean of theirs, and the assertion is that both tones still read 3:1
+    /// there. A palette change that quietly narrowed the pair would otherwise leave sixty controls with a
+    /// boundary nobody can find, and <b>nothing in the browser gate can see it</b> -- axe has no rule for
+    /// SC 1.4.11, and no rule at all for a contrast against an image.
+    /// </para>
+    /// <para>
+    /// It also pins the plate as OPAQUE. A scrim -- an rgba fill, a backdrop-filter, an opacity -- would put
+    /// the control's own contrast back at the mercy of the artwork underneath, which is exactly what the
+    /// two-tone pair exists to escape, and an opacity additionally turns axe's color-contrast check into an
+    /// INCOMPLETE, which <c>AxeScan.IncompleteIsAFailure</c> counts as a failure.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheHeartOverAPosterCarriesATwoToneBoundaryThatClearsThreeToOneAgainstAnyArtwork()
+    {
+        var css = WithoutComments(WebRoot.Read("Components", "FavoriteButton.razor.css"));
+
+        // CONTEXT AND NOT Selector. Declarations() reports the innermost selector, and the forced-colors
+        // block at the foot of that file restates these same selectors -- so filtering on Selector would
+        // collect the author-mode declarations and the forced-colors ones under one name. Context carries
+        // the at-rule, so each read below is of the unconditional rule alone.
+        var disc = Declarations(css).Where(d => d.Context == ".tile-fav::before").ToList();
+        var glyph = Declarations(css).Where(d => d.Context == ".tile-fav-heart").ToList();
+        var pressed = Declarations(css)
+            .Where(d => d.Context == ".tile-fav[aria-pressed=\"true\"] .tile-fav-heart").ToList();
+
+        Assert.True(disc.Count > 0 && glyph.Count > 0 && pressed.Count > 0,
+            "FavoriteButton.razor.css no longer declares the disc and both glyph states unconditionally. "
+            + "The disc is what makes this control measurable at all - it is the only opaque thing between "
+            + "the heart and an arbitrary poster - so if those selectors were renamed, rename them here.");
+
+        // THE DISC'S EDGE IS THE ONLY BOUNDARY IN THIS APP THAT MEETS AN ARBITRARY COLOR. A pair of tones
+        // guarantees, against the worst colour either can meet, the square root of the pair's own ratio.
+        var fill = Tone(disc, "background", "disc");
+        var rim = Tone(disc, "border", "disc rim");
+
+        var floor = WorstCaseAgainstAnyColor(Token(rim), Token(fill));
+        var ratio = floor.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.True(floor >= 3.0,
+            "The disc is --" + fill + " with a --" + rim + " rim, and the worst artwork colour leaves both "
+                + "at " + ratio + ":1 - under the 3:1 SC 1.4.11 Non-text Contrast asks of a control's visual "
+                + "boundary. The pair has to be far enough apart that nothing can sit within 3:1 of both: "
+                + "(--txt, --bg) is 16.16:1 and floors at 4.02:1, which is why the rim is --txt. A RED rim "
+                + "was considered and rejected here - (--fav, --bg) is 5.16:1 and floors at 2.27:1 - and no "
+                + "fill choice rescues it, because the floor is a property of the pair's separation alone. "
+                + "Nothing in the browser gate can catch this: axe has no rule for 1.4.11, let alone for "
+                + "contrast against an image.");
+
+        // AND THE GLYPH IS MEASURED AGAINST THE DISC, never against the poster. That is the whole dividend
+        // of having a disc: the state indicator sits on a known tone instead of an arbitrary one.
+        var ink = Tone(glyph, "stroke", "glyph at rest");
+        var inked = Contrast(Token(ink), Token(fill));
+
+        Assert.True(inked >= 3.0,
+            "--" + ink + " on the --" + fill + " disc is "
+                + inked.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+                + ":1, under the 3:1 SC 1.4.11 asks of the graphic that indicates a control's state.");
+
+        // THE PRESSED STATE IS THE SAME INK IN BOTH SLOTS, and stroke: none is the obvious way to write it.
+        // An SVG stroke is CENTRED on the path, so dropping it shrinks the pressed silhouette by half the
+        // stroke width and the shape flinches on every toggle. Same stroke, identical outline, and the cue
+        // is purely the interior fill.
+        Assert.Equal(ink, Tone(pressed, "fill", "pressed glyph"));
+        Assert.Equal(ink, Tone(pressed, "stroke", "pressed glyph"));
+
+        // NO paint-order: stroke, AND THIS IS THE TRAP IT LOOKS LIKE A FIX FOR. Paint order stroke paints
+        // the stroke first and lets the fill repaint its inner half, halving the rim rather than
+        // solidifying it. A review of this control recommended it; it is backwards.
+        Assert.DoesNotContain(Declarations(css), d => Regex.IsMatch(d.Declaration, @"^paint-order\s*:"));
+
+        // THE DISC IS SIZED IN PIXELS AND NEVER IN rem. --touch is 44px and the glyph is 22px, so a rem
+        // here would be the one dimension tracking the root font size: at 1.5x it is a 48px disc in a 44px
+        // box, spilling onto the poster and breaking every focus-ring measurement in the file.
+        var width = Assert.Single(disc, d => d.Declaration.StartsWith("width", StringComparison.Ordinal));
+        Assert.Matches(@"^width\s*:\s*\d+px$", width.Declaration);
+
+        // AND THE RING TURNS INWARD ONTO THE DISC. app.css's one ring is drawn two pixels OUTSIDE every
+        // control, which on this one is artwork. A positive offset here would put the project's only
+        // unmeasurable focus ring back, and SC 2.4.7 Focus Visible is Level AA.
+        var ring = Assert.Single(
+            Declarations(css).ToList(), d => d.Context == ".tile-fav:focus-visible");
+
+        Assert.Matches(@"^outline-offset\s*:\s*-\d", ring.Declaration);
+
+        // AND AN INWARD RING HAS TO BE PAINTED ABOVE THE DISC IT IS AIMED AT, WHICH IS NOT FREE. An
+        // element's outline is painted in that element's OWN phase, beneath its absolutely positioned
+        // descendants -- so this ring was drawn under the disc and the control shipped a whole redesign
+        // with no visible focus indicator. Computed style cannot see it: the outline reads 3px solid
+        // var(--accent) throughout, which is why FocusVisibleTests walked this very control and passed.
+        // Two declarations answer it and only together. isolation: isolate makes the button a stacking
+        // context; z-index: -1 then drops the disc to the one layer inside it that is below the button's
+        // own outline. Either alone restores the defect, and a bare z-index: -1 with no context to sit in
+        // is worse than the defect -- it puts the disc behind an ancestor's background and the heart
+        // loses the backdrop this whole test is about.
+        var button = Declarations(css).Where(d => d.Context == ".tile-fav").ToList();
+
+        Assert.True(
+            button.Any(d => Regex.IsMatch(d.Declaration, @"^isolation\s*:\s*isolate$"))
+            && disc.Any(d => Regex.IsMatch(d.Declaration, @"^z-index\s*:\s*-1$")),
+            "The ring is pulled inward onto the disc, so the disc must be painted BELOW it: .tile-fav "
+                + "needs isolation: isolate and .tile-fav::before needs z-index: -1. Without both, the "
+                + "outline is still computed and still reported by every style-reading test, and no "
+                + "reader ever sees it - SC 2.4.7 Focus Visible, Level AA, failed by paint order alone.");
+    }
+
+    /// <summary>
+    /// An unmarked heart is hidden until pointed at, and every way back to it is declared.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>Hiding a control that keeps its place in the tab order is one declaration away from a Level A
+    /// failure</b>, so this reads every reveal the stylesheet owes. The hide itself must be
+    /// <c>opacity</c>: <c>display</c>, <c>visibility</c> and a zero size each drop the button out of the
+    /// tab order or the accessibility tree, which leaves a pointer as the only way to favorite a title --
+    /// SC 2.1.1 Keyboard, Level A. The hide must sit inside <c>@media (hover: hover)</c>, because a
+    /// device that cannot hover could never reveal it.
+    /// </para>
+    /// <para>
+    /// <b>And the value is 0 or 1 and never between.</b> A partial opacity composites the disc's --txt
+    /// rim with the poster behind it, so the rim's colour becomes artwork-dependent and the square-root
+    /// floor computed by the two-tone test above stops describing anything on screen. Softening the fade
+    /// is the obvious edit and it is the one this assertion exists to stop.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void AnUnmarkedHeartIsRevealedByEveryPointerAndByFocus()
+    {
+        var css = WithoutComments(WebRoot.Read("Components", "FavoriteButton.razor.css"));
+
+        // THE HIDE, AND IT IS opacity. Named explicitly rather than by absence, so that a future
+        // display: none reads as a failure here instead of as a silently passing test.
+        var hide = Assert.Single(
+            Declarations(css).ToList(),
+            d => Regex.IsMatch(d.Declaration, @"^opacity\s*:\s*0$"));
+
+        Assert.Contains("aria-pressed", hide.Selector, StringComparison.Ordinal);
+        Assert.Contains("@media (hover: hover)", hide.Context, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"\.tile-fav[^{]*\{[^}]*(display\s*:\s*none|visibility\s*:\s*hidden)", css);
+
+        // EVERY FRAME THAT CAN REVEAL IT. This component has no selector for "my positioned ancestor",
+        // so the three are named by hand in the stylesheet and named again here: a fourth call site that
+        // forgets one renders hearts no mouse can ever bring back.
+        foreach (var frame in new[] { ".tile", ".film-poster-frame", ".show-poster-frame" })
+            Assert.Contains(frame + ":hover .tile-fav", css, StringComparison.Ordinal);
+
+        // FOCUS REVEALS IT, AND IT MUST BE :focus-visible RATHER THAN :focus. The owner asked that an
+        // unmarked heart disappear when the pointer moves off, and a press leaves the button FOCUSED:
+        // under plain :focus, unmarking a favorite and moving away left the empty heart on screen for
+        // good. :focus-visible says no to a mouse press and yes to the keyboard, which is the ask and
+        // the reveal both. The regex pins the hyphen so a later edit back to :focus fails here.
+        Assert.Matches(@"\.tile-fav:focus-visible\s*\{\s*opacity\s*:\s*1", css);
+        Assert.DoesNotMatch(@"\.tile-fav:focus\s*\{", css);
+
+        // AND A TOUCHSCREEN LAPTOP GETS IT BACK. That machine matches (hover: hover), so the hide
+        // applies, and a finger has no hover to undo it with: the tap would land on an invisible button
+        // over the poster. (hover: none) does not describe it; any-pointer: coarse does.
+        Assert.Contains("@media (any-pointer: coarse)", css, StringComparison.Ordinal);
+
+        // 0 OR 1 AND NOTHING BETWEEN - see the remarks.
+        Assert.All(
+            Regex.Matches(css, @"opacity\s*:\s*([^;}]+)").Select(m => m.Groups[1].Value.Trim()),
+            value => Assert.True(value is "0" or "1",
+                "`opacity: " + value + "` composites the disc's rim with the poster behind it, which is "
+                    + "exactly what the two-tone floor cannot survive. The heart is painted or it is not."));
+    }
+
+    /// <summary>
+    /// The rating tooltip is revealed on hover, on focus, AND on a coarse pointer, and those three routes
+    /// are the only visible text the control has.
+    /// </summary>
+    /// <remarks>
+    /// EVERY OTHER WORD IN THAT CONTROL IS CLIPPED. The legend naming the group is
+    /// <c>.visually-hidden</c> because the owner asked for the caption above the stars to go, and the
+    /// digit beside each star is <c>.visually-hidden</c> because it is the radio's accessible NAME rather
+    /// than a label anyone was meant to read. What is left on screen is ten identical stars, so the
+    /// tooltip saying "7/10" is the whole of what a sighted reader can get the control to tell them --
+    /// SC 3.3.2 Labels or Instructions, Level A, rests on these three declarations and nothing else.
+    /// Delete one and the rule it belonged to fails silently: the stars still render, still score, still
+    /// pass every markup and DOM assertion in the suite, and simply stop saying which star is which for
+    /// one whole class of pointer.
+    /// <para>
+    /// THE COARSE RULE IS PLAIN <c>:focus</c> AND THAT IS NOT THE SLIP IT LOOKS LIKE. The heart two
+    /// tests up is the opposite choice for the opposite reason, and this file asserts both: there,
+    /// <c>:focus-visible</c> stops a mouse press pinning a revealed heart open; here, a touch screen
+    /// matches neither <c>(hover: hover)</c> nor <c>:focus-visible</c>, so a finger would have no route
+    /// to the tip at all. The media query fences it to coarse pointers, so no mouse reaches it and the
+    /// heart's ruling stands untouched.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheRatingTooltipIsRevealedByHoverByFocusAndByACoarsePointer()
+    {
+        var css = WithoutComments(WebRoot.Read("Components", "RatingChoice.razor.css"));
+        var shown = Declarations(css)
+            .Where(d => Regex.IsMatch(d.Declaration, @"^visibility\s*:\s*visible$"))
+            .ToList();
+
+        // THE HIDE IS visibility AND NOT display: none, and it is named rather than assumed. A tip set
+        // display: none is not laid out, so it has no height to reserve space for and the row's margin-top
+        // would be measuring nothing; the reveal would then overlap the poster above it.
+        var hidden = Assert.Single(
+            Declarations(css).ToList(),
+            d => Regex.IsMatch(d.Declaration, @"^visibility\s*:\s*hidden$"));
+        Assert.Equal(".rating-tip", hidden.Selector);
+
+        // THE KEYBOARD ROUTE, outside every media query so no device query can withhold it.
+        var keyboard = Assert.Single(shown, d => d.Selector.Contains(":focus-visible", StringComparison.Ordinal));
+        Assert.DoesNotContain("@media", keyboard.Context, StringComparison.Ordinal);
+
+        // THE POINTER ROUTE, fenced behind (hover: hover) so a tap cannot leave a tip stuck open.
+        var pointer = Assert.Single(shown, d => d.Selector.Contains(":hover", StringComparison.Ordinal));
+        Assert.Contains("@media (hover: hover)", pointer.Context, StringComparison.Ordinal);
+
+        // AND THE TOUCH ROUTE: plain :focus, and only where no mouse can reach it.
+        var touch = Assert.Single(
+            shown,
+            d => Regex.IsMatch(d.Selector, @":focus(?!-)") && d.Context.Contains("any-pointer: coarse"));
+        Assert.Contains("@media (any-pointer: coarse)", touch.Context, StringComparison.Ordinal);
+
+        Assert.Equal(3, shown.Count);
+    }
+    /// <summary>
+    /// The token one declaration paints with, e.g. <c>bg</c> from <c>fill: var(--bg)</c>.
+    /// </summary>
+    /// <remarks>
+    /// A LITERAL COLOR IS REJECTED rather than read. The floor this feeds is computed from app.css's own
+    /// palette, so a hex written straight into the component sheet would be measured once here and then
+    /// never move when the palette did -- the exact silent drift this rule exists to catch.
+    /// </remarks>
+    private static string Tone(IReadOnlyList<MotionDeclaration> rule, string property, string what)
+    {
+        var declaration = Assert.Single(rule, d => Regex.IsMatch(d.Declaration, "^" + property + @"\s*:"));
+        var token = Regex.Match(declaration.Declaration, @"var\(--(?<name>[a-z-]+)\)");
+
+        Assert.True(token.Success,
+            "The " + what + "'s " + property + " is `" + declaration.Declaration + "`, which names no token.");
+
+        return token.Groups["name"].Value;
+    }
+
+    /// <summary>
+    /// A token's hex, read from app.css's <c>:root</c> so the pair below is measured from the palette itself.
+    /// </summary>
+    private static string Token(string name)
+    {
+        var m = Regex.Match(Root(), @"--" + Regex.Escape(name) + @"\s*:\s*(?<hex>#[0-9a-fA-F]{6})\s*;");
+        Assert.True(m.Success, "app.css's :root has no six-digit hex for --" + name + ".");
+        return m.Groups["hex"].Value;
+    }
+
+    /// <summary>
+    /// The contrast both of two tones still have against the WORST color either could be placed on.
+    /// </summary>
+    /// <remarks>
+    /// A color's contrast against one tone rises as it moves away from that tone's luminance, so the hardest
+    /// color for a PAIR is the one where the two ratios meet. Writing the two ratios equal and solving gives
+    /// a relative luminance at the geometric mean of the tones' own offset luminances, and the shared ratio
+    /// there is the floor: anything else behind the control leaves one of the two tones further away and so
+    /// easier to see. The 0.05 is WCAG's own term in the contrast formula.
+    /// </remarks>
+    private static double WorstCaseAgainstAnyColor(string first, string second)
+    {
+        var low = Math.Min(Luminance(first), Luminance(second)) + 0.05;
+        var high = Math.Max(Luminance(first), Luminance(second)) + 0.05;
+
+        return Math.Sqrt(low * high) / low;
+    }
+
+    /// <summary>The WCAG contrast ratio between two six-digit hex colors.</summary>
+    private static double Contrast(string first, string second)
+    {
+        var low = Math.Min(Luminance(first), Luminance(second)) + 0.05;
+        var high = Math.Max(Luminance(first), Luminance(second)) + 0.05;
+
+        return high / low;
+    }
+
+    /// <summary>WCAG relative luminance of a six-digit hex color.</summary>
+    private static double Luminance(string hex)
+    {
+        var channels = new[] { 1, 3, 5 }
+            .Select(i => Convert.ToInt32(hex.Substring(i, 2), 16) / 255.0)
+            .Select(c => c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4))
+            .ToList();
+
+        return (0.2126 * channels[0]) + (0.7152 * channels[1]) + (0.0722 * channels[2]);
     }
 }

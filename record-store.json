@@ -435,6 +435,1236 @@
           "publishedKey": "2756-171"
         }
       ]
+    },
+    {
+      "identityKey": "7289a98401b172896a97d4cf9b27a492fac63e8e",
+      "sheet": {
+        "title": "10 Cloverfield Lane",
+        "runtime": "1:43:00",
+        "directors": "Dan Trachtenberg"
+      },
+      "records": [
+        {
+          "runtime": 103,
+          "titles": {
+            "sort": "Cloverfield 2016"
+          },
+          "publishedKey": "333371-103"
+        }
+      ]
+    },
+    {
+      "identityKey": "e03163758482e5b63d68ef2f0349cdee251b10a6",
+      "sheet": {
+        "title": "Cloverfield",
+        "runtime": "1:24:00",
+        "directors": "Matt Reeves"
+      },
+      "records": [
+        {
+          "runtime": 84,
+          "titles": {
+            "sort": "Cloverfield 2008"
+          },
+          "publishedKey": "7191-84"
+        }
+      ]
+    },
+    {
+      "identityKey": "e0dc0374bed067e423ab78a096fd9c2bb3b207e8",
+      "sheet": {
+        "title": "Fast \u0026 Furious",
+        "runtime": "1:46:00",
+        "directors": "Unknown"
+      },
+      "records": [
+        {
+          "tmdbId": 13804,
+          "runtime": 106,
+          "titles": {
+            "sort": "Fast and Furious 2009"
+          },
+          "publishedKey": "13804-106"
+        }
+      ]
+    },
+    {
+      "identityKey": "47abc6b70554cb6f3a6ef0dbc7511376afd37bb1",
+      "sheet": {
+        "title": "2 Fast 2 Furious",
+        "runtime": "1:47:00",
+        "directors": "John Singleton"
+      },
+      "records": [
+        {
+          "runtime": 107,
+          "titles": {
+            "sort": "Fast and Furious 2003"
+          },
+          "publishedKey": "584-107"
+        }
+      ]
+    },
+    {
+      "identityKey": "24a55dbb2efb82d29713bbf0bc7071132376b5ca",
+      "sheet": {
+        "title": "Fast \u0026 Furious 6 (Extended Edition)",
+        "runtime": "2:11:00",
+        "directors": "Justin Lin"
+      },
+      "records": [
+        {
+          "runtime": 131,
+          "titles": {
+            "sort": "Fast and Furious 2013"
+          },
+          "publishedKey": "82992-131"
+        }
+      ]
+    },
+    {
+      "identityKey": "02604542e3b437407c7d84ce7ed5eb17403549ee",
+      "sheet": {
+        "title": "The Fast and the Furious",
+        "runtime": "1:46:00",
+        "directors": "Rob Cohen"
+      },
+      "records": [
+        {
+          "runtime": 106,
+          "titles": {
+            "sort": "Fast and Furious 2001"
+          },
+          "publishedKey": "9799-106"
+        }
+      ]
+    },
+    {
+      "identityKey": "8dad51e50eeb2663cc2022d7a03fbf03178b909a",
+      "sheet": {
+        "title": "The Fast and the Furious: Tokyo Drift",
+        "runtime": "1:44:00",
+        "directors": "Justin Lin"
+      },
+      "records": [
+        {
+          "runtime": 104,
+          "titles": {
+            "sort": "Fast and Furious 2006"
+          },
+          "publishedKey": "9615-104"
+        }
+      ]
+    },
+    {
+      "identityKey": "f93fe14df1742ce216af8148d724489426a80c3d",
+      "sheet": {
+        "title": "The Fate of the Furious",
+        "runtime": "2:15:00",
+        "directors": "F. Gary Gray"
+      },
+      "records": [
+        {
+          "runtime": 135,
+          "titles": {
+            "sort": "Fast and Furious 2017"
+          },
+          "publishedKey": "337339-135"
+        }
+      ]
+    },
+    {
+      "identityKey": "27ef771e1d8ab53e847ad261ec51b6bd92b856d8",
+      "sheet": {
+        "title": "Furious 7 (Extended Edition)",
+        "runtime": "2:19:00",
+        "directors": "James Wan"
+      },
+      "records": [
+        {
+          "runtime": 139,
+          "titles": {
+            "sort": "Fast and Furious 2015"
+          },
+          "publishedKey": "168259-139"
+        }
+      ]
+    },
+    {
+      "identityKey": "cc0352e08d3fc584bad3810fc77e0b5645560dbf",
+      "sheet": {
+        "title": "F9: The Fast Saga",
+        "runtime": "2:22:00",
+        "directors": "Justin Lin"
+      },
+      "records": [
+        {
+          "runtime": 142,
+          "titles": {
+            "sort": "Fast and Furious 2021"
+          },
+          "publishedKey": "385128-142"
+        }
+      ]
+    },
+    {
+      "identityKey": "093c3f39261aeca42e39a94c8f9bddf81d415ad8",
+      "sheet": {
+        "title": "Fast X",
+        "runtime": "2:21:00",
+        "directors": "Louis Leterrier"
+      },
+      "records": [
+        {
+          "runtime": 141,
+          "titles": {
+            "sort": "Fast and Furious 2023"
+          },
+          "publishedKey": "385687-141"
+        }
+      ]
+    },
+    {
+      "identityKey": "af5dac249e7ef524ef141601e392bbc4c15af85c",
+      "sheet": {
+        "title": "Fast Five (Extended Edition)",
+        "runtime": "2:11:00",
+        "directors": "Justin Lin"
+      },
+      "records": [
+        {
+          "runtime": 131,
+          "titles": {
+            "sort": "Fast and Furious 2011"
+          },
+          "publishedKey": "51497-131"
+        }
+      ]
+    },
+    {
+      "identityKey": "d53dd332b7dfd95a04e4cdc2ed3dc1bb9d0f5e45",
+      "sheet": {
+        "title": "Fast \u0026 Furious Presents: Hobbs \u0026 Shaw",
+        "runtime": "2:16:00",
+        "directors": "David Leitch"
+      },
+      "records": [
+        {
+          "runtime": 136,
+          "titles": {
+            "sort": "Fast and Furious 2019"
+          },
+          "publishedKey": "384018-136"
+        }
+      ]
+    },
+    {
+      "identityKey": "510d36d0822b5ac4f2b72a2a105f7d0642d06467",
+      "sheet": {
+        "title": "Ace Ventura: When Nature Calls",
+        "runtime": "1:33:00",
+        "directors": "Steve Oedekerk"
+      },
+      "records": [
+        {
+          "tmdbId": 9273,
+          "runtime": 93,
+          "publishedKey": "9273-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "7c5362ddb1122dd8eac9482978ec6568b1251ad7",
+      "sheet": {
+        "title": "American Pie Presents: The Naked Mile (Unrated)",
+        "runtime": "1:41:00",
+        "directors": "Joe Nussbaum"
+      },
+      "records": [
+        {
+          "tmdbId": 8275,
+          "runtime": 101,
+          "publishedKey": "8275-101"
+        }
+      ]
+    },
+    {
+      "identityKey": "f92bc06b8fbbd82972047a19fdae101deec3f083",
+      "sheet": {
+        "title": "Anchorman 2: The Legend Continues (Unrated)",
+        "runtime": "2:03:00",
+        "directors": "Adam McKay"
+      },
+      "records": [
+        {
+          "tmdbId": 109443,
+          "runtime": 123,
+          "publishedKey": "109443-123"
+        }
+      ]
+    },
+    {
+      "identityKey": "b63aa31c5e2e96e9ed72e319aba5ee37036a894b",
+      "sheet": {
+        "title": "Army of Darkness",
+        "runtime": "1:20:00",
+        "directors": "Sam Raimi"
+      },
+      "records": [
+        {
+          "tmdbId": 766,
+          "runtime": 80,
+          "publishedKey": "766-80"
+        }
+      ]
+    },
+    {
+      "identityKey": "98807751fa116cfa616ef99f9d06c7f8977f7d86",
+      "sheet": {
+        "title": "Bad Santa (The Unrated Version)",
+        "runtime": "1:39:00",
+        "directors": "Terry Zwigoff"
+      },
+      "records": [
+        {
+          "tmdbId": 10147,
+          "runtime": 99,
+          "publishedKey": "10147-99"
+        }
+      ]
+    },
+    {
+      "identityKey": "69962e68c1b84be50f9186c3d90971dc20c611fd",
+      "sheet": {
+        "title": "Batman v Superman: Dawn of Justice (Ultimate Edition)",
+        "runtime": "3:02:00",
+        "directors": "Zack Snyder"
+      },
+      "records": [
+        {
+          "tmdbId": 209112,
+          "runtime": 182,
+          "publishedKey": "209112-182"
+        }
+      ]
+    },
+    {
+      "identityKey": "aa654867286a7f99578433a51ce1c92a1118b3c7",
+      "sheet": {
+        "title": "Battle for Terra",
+        "runtime": "1:19:00",
+        "directors": "Aristomenis Tsirbas"
+      },
+      "records": [
+        {
+          "tmdbId": 16873,
+          "runtime": 79,
+          "publishedKey": "16873-79"
+        }
+      ]
+    },
+    {
+      "identityKey": "85229edd5d001f72e8b6690f428d6d87e9b9288e",
+      "sheet": {
+        "title": "The Change-Up (Unrated)",
+        "runtime": "1:58:00",
+        "directors": "David Dobkin"
+      },
+      "records": [
+        {
+          "tmdbId": 49520,
+          "runtime": 118,
+          "publishedKey": "49520-118"
+        }
+      ]
+    },
+    {
+      "identityKey": "63b506103aebcaa935113f8014e0155499f1a64b",
+      "sheet": {
+        "title": "The Chronicles of Riddick (Unrated)",
+        "runtime": "2:14:00",
+        "directors": "David Twohy"
+      },
+      "records": [
+        {
+          "tmdbId": 2789,
+          "runtime": 134,
+          "titles": {
+            "sort": "Riddick 2004"
+          },
+          "publishedKey": "2789-134"
+        }
+      ]
+    },
+    {
+      "identityKey": "b07f06029957b992cbd3c28b2b964c5517c8cc1b",
+      "sheet": {
+        "title": "Cowboys \u0026 Aliens (Extended Edition)",
+        "runtime": "2:15:00",
+        "directors": "Jon Favreau"
+      },
+      "records": [
+        {
+          "tmdbId": 49849,
+          "runtime": 135,
+          "publishedKey": "49849-135"
+        }
+      ]
+    },
+    {
+      "identityKey": "7ce9f118b93d47ed65fdf3f7893912b2bcb74c15",
+      "sheet": {
+        "title": "Curse of Chucky",
+        "runtime": "1:34:00",
+        "directors": "Don Mancini"
+      },
+      "records": [
+        {
+          "tmdbId": 167032,
+          "runtime": 94,
+          "titles": {
+            "sort": "Child\u0027s Play 2013"
+          },
+          "publishedKey": "167032-94"
+        }
+      ]
+    },
+    {
+      "identityKey": "3676699593bca7007609f7e4ad7d631a03d88b90",
+      "sheet": {
+        "title": "The Da Vinci Code (Extended Version)",
+        "runtime": "2:54:00",
+        "directors": "Ron Howard"
+      },
+      "records": [
+        {
+          "tmdbId": 591,
+          "runtime": 174,
+          "publishedKey": "591-174"
+        }
+      ]
+    },
+    {
+      "identityKey": "5358ae1bd44a1603341f77a4032794767163675a",
+      "sheet": {
+        "title": "Date Night (Extended Edition)",
+        "runtime": "1:41:00",
+        "directors": "Shawn Levy"
+      },
+      "records": [
+        {
+          "tmdbId": 35056,
+          "runtime": 101,
+          "publishedKey": "35056-101"
+        }
+      ]
+    },
+    {
+      "identityKey": "90dfb7b09194087c8ca504e239b9531a051e3722",
+      "sheet": {
+        "title": "Death Race (Unrated)",
+        "runtime": "1:50:00",
+        "directors": "Paul W.S. Anderson"
+      },
+      "records": [
+        {
+          "tmdbId": 10483,
+          "runtime": 110,
+          "publishedKey": "10483-110"
+        }
+      ]
+    },
+    {
+      "identityKey": "de12c832e0c3b56416ca0d9137a8ec9e41bdd92c",
+      "sheet": {
+        "title": "Dr. Dolittle: Million Dollar Mutts",
+        "runtime": "1:26:00",
+        "directors": "Alex Zamm"
+      },
+      "records": [
+        {
+          "tmdbId": 19273,
+          "runtime": 86,
+          "titles": {
+            "sort": "Dr. Dolittle 2009"
+          },
+          "publishedKey": "19273-86"
+        }
+      ]
+    },
+    {
+      "identityKey": "13e7839174b2c368900d05af8d9be7bdf2e7b762",
+      "sheet": {
+        "title": "Escape Plan: The Extractors",
+        "runtime": "1:27:00",
+        "directors": "John Herzfeld"
+      },
+      "records": [
+        {
+          "tmdbId": 480042,
+          "runtime": 87,
+          "publishedKey": "480042-87"
+        }
+      ]
+    },
+    {
+      "identityKey": "a8eb1ad701cd5887b635a97440978d58a610015d",
+      "sheet": {
+        "title": "The Exorcist: Extended Director\u0027s Cut",
+        "runtime": "2:12:00",
+        "directors": "William Friedkin"
+      },
+      "records": [
+        {
+          "tmdbId": 9552,
+          "runtime": 132,
+          "publishedKey": "9552-132"
+        }
+      ]
+    },
+    {
+      "identityKey": "c339e85192b624847eddc8cd96d8c6ef5ef0844d",
+      "sheet": {
+        "title": "The Expendables 3 (Unrated Edition)",
+        "runtime": "2:11:00",
+        "directors": "Patrick Hughes"
+      },
+      "records": [
+        {
+          "tmdbId": 138103,
+          "runtime": 131,
+          "publishedKey": "138103-131"
+        }
+      ]
+    },
+    {
+      "identityKey": "81dc721875ce46eae1055ab86f29dec16f0ba878",
+      "sheet": {
+        "title": "Flywheel",
+        "runtime": "1:54:00",
+        "directors": "Alex Kendrick"
+      },
+      "records": [
+        {
+          "tmdbId": 17345,
+          "runtime": 114,
+          "publishedKey": "17345-114"
+        }
+      ]
+    },
+    {
+      "identityKey": "918922ed9d9c1441b457543136bf5bb45991d9e3",
+      "sheet": {
+        "title": "Gladiator (Extended Cut)",
+        "runtime": "2:50:00",
+        "directors": "Ridley Scott"
+      },
+      "records": [
+        {
+          "tmdbId": 98,
+          "runtime": 170,
+          "publishedKey": "98-170"
+        }
+      ]
+    },
+    {
+      "identityKey": "a8d6facf3b77a52ff4c85bd6d9c50904f8a0b488",
+      "sheet": {
+        "title": "The Good, the Bad and the Ugly",
+        "runtime": "2:58:00",
+        "directors": "Sergio Leone"
+      },
+      "records": [
+        {
+          "tmdbId": 429,
+          "runtime": 178,
+          "publishedKey": "429-178"
+        }
+      ]
+    },
+    {
+      "identityKey": "138f3260921da7a45c690bfefcefffc42652ab75",
+      "sheet": {
+        "title": "Halloween Kills (Extended Cut)",
+        "runtime": "1:49:00",
+        "directors": "David Gordon Green"
+      },
+      "records": [
+        {
+          "tmdbId": 610253,
+          "runtime": 109,
+          "titles": {
+            "sort": "Halloween 2021"
+          },
+          "publishedKey": "610253-109"
+        }
+      ]
+    },
+    {
+      "identityKey": "65561d76a645acd821c3fc62898175a0826fa4a8",
+      "sheet": {
+        "title": "Halo: Nightfall",
+        "runtime": "1:38:00",
+        "directors": "Sergio Mimica-Gezzan"
+      },
+      "records": [
+        {
+          "tmdbId": 487186,
+          "runtime": 98,
+          "titles": {
+            "sort": "Halo 2014"
+          },
+          "publishedKey": "487186-98"
+        }
+      ]
+    },
+    {
+      "identityKey": "ea823a92a26e25f922e61a5ba588045fd4c5ef97",
+      "sheet": {
+        "title": "Hansel \u0026 Gretel: Witch Hunters (Unrated)",
+        "runtime": "1:38:00",
+        "directors": "Tommy Wirkola"
+      },
+      "records": [
+        {
+          "tmdbId": 60304,
+          "runtime": 98,
+          "publishedKey": "60304-98"
+        }
+      ]
+    },
+    {
+      "identityKey": "7c8d03e4b502c3468ec42f05c6df440b3831cf71",
+      "sheet": {
+        "title": "Harold and Kumar Escape from Guantanamo Bay (Unrated)",
+        "runtime": "1:47:00",
+        "directors": "Jon Hurwitz \u0026 Hayden Schlossberg"
+      },
+      "records": [
+        {
+          "tmdbId": 13335,
+          "runtime": 107,
+          "publishedKey": "13335-107"
+        }
+      ]
+    },
+    {
+      "identityKey": "dc07c68731485e01356e2ab94109ec6a754e56db",
+      "sheet": {
+        "title": "The Hateful Eight",
+        "runtime": "2:47:00",
+        "directors": "Quentin Tarantino"
+      },
+      "records": [
+        {
+          "tmdbId": 273248,
+          "runtime": 167,
+          "publishedKey": "273248-167"
+        }
+      ]
+    },
+    {
+      "identityKey": "2aa61ecc0ef24167fb7014acaabeea0f12cefaa8",
+      "sheet": {
+        "title": "Henchmen",
+        "runtime": "1:21:00",
+        "directors": "Adam Wood"
+      },
+      "records": [
+        {
+          "tmdbId": 345942,
+          "runtime": 81,
+          "publishedKey": "345942-81"
+        }
+      ]
+    },
+    {
+      "identityKey": "7519209b03499c3735e67c7b46a88ec1f97719a7",
+      "sheet": {
+        "title": "High School Musical 3: Senior Year",
+        "runtime": "1:57:00",
+        "directors": "Kenny Ortega"
+      },
+      "records": [
+        {
+          "tmdbId": 11887,
+          "runtime": 117,
+          "publishedKey": "11887-117"
+        }
+      ]
+    },
+    {
+      "identityKey": "beac799084ec36b22f650ab2b5697ac17a1a1391",
+      "sheet": {
+        "title": "Hitman\u0027s Wife\u0027s Bodyguard",
+        "runtime": "1:39:00",
+        "directors": "Patrick Hughes"
+      },
+      "records": [
+        {
+          "tmdbId": 522931,
+          "runtime": 99,
+          "titles": {
+            "sort": "Hitman\u0027s Bodyguard 2021"
+          },
+          "publishedKey": "522931-99"
+        }
+      ]
+    },
+    {
+      "identityKey": "7c8ee7e8dd04af9ea649d077d39772d881475535",
+      "sheet": {
+        "title": "The Hobbit: An Unexpected Journey (Extended Edition)",
+        "runtime": "3:02:00",
+        "directors": "Peter Jackson"
+      },
+      "records": [
+        {
+          "tmdbId": 49051,
+          "runtime": 182,
+          "titles": {
+            "sort": "Hobbit 2012"
+          },
+          "publishedKey": "49051-182"
+        }
+      ]
+    },
+    {
+      "identityKey": "7def4a1cd33393ffe637fcd6dfa10359f3d5509d",
+      "sheet": {
+        "title": "The Hobbit: The Battle of the Five Armies (Extended Edition)",
+        "runtime": "2:44:00",
+        "directors": "Peter Jackson"
+      },
+      "records": [
+        {
+          "tmdbId": 122917,
+          "runtime": 164,
+          "titles": {
+            "sort": "Hobbit 2014"
+          },
+          "publishedKey": "122917-164"
+        }
+      ]
+    },
+    {
+      "identityKey": "f4223196e7ef36c64eb7ab9881ad9901574db78a",
+      "sheet": {
+        "title": "The Hobbit: The Desolation of Smaug (Extended Edition)",
+        "runtime": "3:06:00",
+        "directors": "Peter Jackson"
+      },
+      "records": [
+        {
+          "tmdbId": 57158,
+          "runtime": 186,
+          "titles": {
+            "sort": "Hobbit 2013"
+          },
+          "publishedKey": "57158-186"
+        }
+      ]
+    },
+    {
+      "identityKey": "989cd172c057237abcdb30a27d26a53e98921102",
+      "sheet": {
+        "title": "Horrible Bosses (Totally Inappropriate Edition)",
+        "runtime": "1:45:00",
+        "directors": "Seth Gordon"
+      },
+      "records": [
+        {
+          "tmdbId": 51540,
+          "runtime": 105,
+          "titles": {
+            "sort": "Horrible Bosses 2011"
+          },
+          "publishedKey": "51540-105"
+        }
+      ]
+    },
+    {
+      "identityKey": "355f85572aca4d192d22060ac91076a760d562c5",
+      "sheet": {
+        "title": "Hot Tub Time Machine 2 (Unrated)",
+        "runtime": "1:39:00",
+        "directors": "Steve Pink"
+      },
+      "records": [
+        {
+          "tmdbId": 243938,
+          "runtime": 99,
+          "publishedKey": "243938-99"
+        }
+      ]
+    },
+    {
+      "identityKey": "8716c9b5e219a9a7a3692a38d6fd167e31e3bf0b",
+      "sheet": {
+        "title": "Hotel Transylvania: Transformania",
+        "runtime": "1:27:00",
+        "directors": "Derek Drymon \u0026 Jennifer Kluska"
+      },
+      "records": [
+        {
+          "tmdbId": 585083,
+          "runtime": 87,
+          "titles": {
+            "sort": "Hotel Transylvania 2022"
+          },
+          "publishedKey": "585083-87"
+        }
+      ]
+    },
+    {
+      "identityKey": "a0189911ffda1a5e1700badc60f7e0a90019b07f",
+      "sheet": {
+        "title": "Knight and Day (Extended Edition)",
+        "runtime": "1:57:00",
+        "directors": "James Mangold"
+      },
+      "records": [
+        {
+          "tmdbId": 37834,
+          "runtime": 117,
+          "publishedKey": "37834-117"
+        }
+      ]
+    },
+    {
+      "identityKey": "f39f8dafa1ab56538ee67c1b550592fbef36cf49",
+      "sheet": {
+        "title": "The Lord of the Rings: The Fellowship of the Ring (Extended Edition)",
+        "runtime": "3:48:00",
+        "directors": "Peter Jackson"
+      },
+      "records": [
+        {
+          "tmdbId": 120,
+          "runtime": 228,
+          "titles": {
+            "sort": "Lord of the Rings 2001B"
+          },
+          "publishedKey": "120-228"
+        }
+      ]
+    },
+    {
+      "identityKey": "92ab3f83396130badd3565a72d87f3205f7ca5c9",
+      "sheet": {
+        "title": "The Lord of the Rings: The Return of the King (Extended Edition)",
+        "runtime": "4:23:00",
+        "directors": "Peter Jackson"
+      },
+      "records": [
+        {
+          "tmdbId": 122,
+          "runtime": 263,
+          "titles": {
+            "sort": "Lord of the Rings 2003B"
+          },
+          "publishedKey": "122-263"
+        }
+      ]
+    },
+    {
+      "identityKey": "6fd4239c9e748dd38abb4395aad0b363bd20f217",
+      "sheet": {
+        "title": "The Lord of the Rings: The Two Towers (Extended Edition)",
+        "runtime": "3:55:00",
+        "directors": "Peter Jackson"
+      },
+      "records": [
+        {
+          "tmdbId": 121,
+          "runtime": 235,
+          "titles": {
+            "sort": "Lord of the Rings 2002B"
+          },
+          "publishedKey": "121-235"
+        }
+      ]
+    },
+    {
+      "identityKey": "28a6d1f58e1fa5f8028a01d87be4b778afc34550",
+      "sheet": {
+        "title": "The Martian (Extended Version)",
+        "runtime": "2:31:00",
+        "directors": "Ridley Scott"
+      },
+      "records": [
+        {
+          "tmdbId": 286217,
+          "runtime": 151,
+          "titles": {
+            "sort": "Martian 2015B"
+          },
+          "publishedKey": "286217-151"
+        }
+      ]
+    },
+    {
+      "identityKey": "7e85c31e9b5f5723ad5f581156378f34613f324c",
+      "sheet": {
+        "title": "Mr. \u0026 Mrs. Smith (Unrated)",
+        "runtime": "2:05:00",
+        "directors": "Doug Liman"
+      },
+      "records": [
+        {
+          "tmdbId": 787,
+          "runtime": 125,
+          "publishedKey": "787-125"
+        }
+      ]
+    },
+    {
+      "identityKey": "24ead478a94c5a9a4f19b5a73f1ea1b4d5e57cc8",
+      "sheet": {
+        "title": "The Neverending Story",
+        "runtime": "1:34:00",
+        "directors": "Wolfgang Petersen"
+      },
+      "records": [
+        {
+          "tmdbId": 34584,
+          "runtime": 94,
+          "titles": {
+            "sort": "Neverending Story 1984"
+          },
+          "publishedKey": "34584-94"
+        }
+      ]
+    },
+    {
+      "identityKey": "162768e2c7314285f922cd5090359d8525cc338c",
+      "sheet": {
+        "title": "Pitch Black (Unrated)",
+        "runtime": "1:51:00",
+        "directors": "David Twohy"
+      },
+      "records": [
+        {
+          "tmdbId": 2787,
+          "runtime": 111,
+          "titles": {
+            "sort": "Riddick 2000"
+          },
+          "publishedKey": "2787-111"
+        }
+      ]
+    },
+    {
+      "identityKey": "669e76a2acaa1f51c87c4581390f881940af722d",
+      "sheet": {
+        "title": "Riddick (Unrated Director\u0027s Cut)",
+        "runtime": "2:06:00",
+        "directors": "David Twohy"
+      },
+      "records": [
+        {
+          "tmdbId": 87421,
+          "runtime": 126,
+          "titles": {
+            "sort": "Riddick 2013"
+          },
+          "publishedKey": "87421-126"
+        }
+      ]
+    },
+    {
+      "identityKey": "01d39f4878600d6b18633c780f78473b4e61b7b1",
+      "sheet": {
+        "title": "Robin Hood: Prince of Thieves (Extended Version)",
+        "runtime": "2:35:00",
+        "directors": "Kevin Reynolds"
+      },
+      "records": [
+        {
+          "tmdbId": 8367,
+          "runtime": 155,
+          "publishedKey": "8367-155"
+        }
+      ]
+    },
+    {
+      "identityKey": "47f8732b2ca2ef17b39b040175333ca524b24687",
+      "sheet": {
+        "title": "Scary Movie 4",
+        "runtime": "1:29:00",
+        "directors": "David Zucker"
+      },
+      "records": [
+        {
+          "tmdbId": 4257,
+          "runtime": 89,
+          "publishedKey": "4257-89"
+        }
+      ]
+    },
+    {
+      "identityKey": "55f5c33b5ae1c0743cd48b68d9401c2dcde38a25",
+      "sheet": {
+        "title": "Snow White \u0026 the Huntsman (Extended Edition)",
+        "runtime": "2:11:00",
+        "directors": "Rupert Sanders"
+      },
+      "records": [
+        {
+          "tmdbId": 58595,
+          "runtime": 131,
+          "publishedKey": "58595-131"
+        }
+      ]
+    },
+    {
+      "identityKey": "08386615e196b226db3f232c427c5286f26066c7",
+      "sheet": {
+        "title": "Soul Surfer",
+        "runtime": "1:46:00",
+        "directors": "Sean McNamara"
+      },
+      "records": [
+        {
+          "tmdbId": 43959,
+          "runtime": 106,
+          "publishedKey": "43959-106"
+        }
+      ]
+    },
+    {
+      "identityKey": "05065919cf198793e3348eb4a06f2bdbf3dab2ff",
+      "sheet": {
+        "title": "Super Capers",
+        "runtime": "1:33:00",
+        "directors": "Ray Griggs"
+      },
+      "records": [
+        {
+          "tmdbId": 20177,
+          "runtime": 93,
+          "publishedKey": "20177-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "801304c4c0039fae1ee441f8a77c865ff42d0914",
+      "sheet": {
+        "title": "Zoom: Academy for Superheroes",
+        "runtime": "1:28:00",
+        "directors": "Peter Hewitt"
+      },
+      "records": [
+        {
+          "tmdbId": 14113,
+          "runtime": 88,
+          "publishedKey": "14113-88"
+        }
+      ]
+    },
+    {
+      "identityKey": "5193a14628dca3e9b16d0d33a01f12f73ec4a2fd",
+      "sheet": {
+        "title": "Zoolander No. 2 (The Magnum Edition)",
+        "runtime": "1:42:00",
+        "directors": "Ben Stiller"
+      },
+      "records": [
+        {
+          "tmdbId": 329833,
+          "runtime": 102,
+          "titles": {
+            "sort": "Zoolander 2016"
+          },
+          "publishedKey": "329833-102"
+        }
+      ]
+    },
+    {
+      "identityKey": "ba77cbe02a20bf1552e0a5aeabbec2addd6bbdf6",
+      "sheet": {
+        "title": "Taken 2 (Unrated Cut)",
+        "runtime": "1:38:00",
+        "directors": "Olivier Megaton"
+      },
+      "records": [
+        {
+          "tmdbId": 82675,
+          "runtime": 98,
+          "titles": {
+            "sort": "Taken 2012"
+          },
+          "publishedKey": "82675-98"
+        }
+      ]
+    },
+    {
+      "identityKey": "baae608ca0662a1c06da669459cf6f838666d58b",
+      "sheet": {
+        "title": "Taken 3 (Unrated)",
+        "runtime": "1:55:00",
+        "directors": "Olivier Megaton"
+      },
+      "records": [
+        {
+          "tmdbId": 260346,
+          "runtime": 115,
+          "titles": {
+            "sort": "Taken 2014"
+          },
+          "publishedKey": "260346-115"
+        }
+      ]
+    },
+    {
+      "identityKey": "bfedda6ba84d1f2a3044b87c3f54a6292b43dd23",
+      "sheet": {
+        "title": "Terminator 2: Judgment Day (Special Edition)",
+        "runtime": "2:33:00",
+        "directors": "James Cameron"
+      },
+      "records": [
+        {
+          "tmdbId": 280,
+          "runtime": 153,
+          "titles": {
+            "sort": "Terminator 1991"
+          },
+          "publishedKey": "280-153"
+        }
+      ]
+    },
+    {
+      "identityKey": "67796cb99fab2a54345ab2abccd7381e2e62f3a4",
+      "sheet": {
+        "title": "Tropic Thunder (Director\u0027s Cut)",
+        "runtime": "2:01:00",
+        "directors": "Ben Stiller"
+      },
+      "records": [
+        {
+          "tmdbId": 7446,
+          "runtime": 121,
+          "publishedKey": "7446-121"
+        }
+      ]
+    },
+    {
+      "identityKey": "6e7d2f7dc46fd0f3f7c6e3953b5af219805fcafa",
+      "sheet": {
+        "title": "Twilight (Extended Edition)",
+        "runtime": "2:06:00",
+        "directors": "Catherine Hardwicke"
+      },
+      "records": [
+        {
+          "tmdbId": 8966,
+          "runtime": 126,
+          "titles": {
+            "sort": "Twilight 2008"
+          },
+          "publishedKey": "8966-126"
+        }
+      ]
+    },
+    {
+      "identityKey": "5f46c64bee04fb395a643438bf3aafceabb4580d",
+      "sheet": {
+        "title": "The Twilight Saga: Breaking Dawn - Part 1 (Extended Edition)",
+        "runtime": "2:04:00",
+        "directors": "Bill Condon"
+      },
+      "records": [
+        {
+          "tmdbId": 50619,
+          "runtime": 124,
+          "titles": {
+            "sort": "Twilight 2011"
+          },
+          "publishedKey": "50619-124"
+        }
+      ]
+    },
+    {
+      "identityKey": "c8071725657a5e9f03de254537191057b27cdf36",
+      "sheet": {
+        "title": "The Twilight Saga: Eclipse (Extended Edition)",
+        "runtime": "2:08:00",
+        "directors": "David Slade"
+      },
+      "records": [
+        {
+          "tmdbId": 24021,
+          "runtime": 128,
+          "titles": {
+            "sort": "Twilight 2010"
+          },
+          "publishedKey": "24021-128"
+        }
+      ]
+    },
+    {
+      "identityKey": "001805de4bea183e368a521ba23888f5286e4a77",
+      "sheet": {
+        "title": "The Twilight Saga: New Moon (Extended Edition)",
+        "runtime": "2:17:00",
+        "directors": "Chris Weitz"
+      },
+      "records": [
+        {
+          "tmdbId": 18239,
+          "runtime": 137,
+          "titles": {
+            "sort": "Twilight 2009"
+          },
+          "publishedKey": "18239-137"
+        }
+      ]
+    },
+    {
+      "identityKey": "a0c85c7239a67449d9299ee22f998ab74f0bbd63",
+      "sheet": {
+        "title": "A Very Harold \u0026 Kumar Christmas (Extended Cut)",
+        "runtime": "1:36:00",
+        "directors": "Todd Strauss-Schulson"
+      },
+      "records": [
+        {
+          "tmdbId": 55465,
+          "runtime": 96,
+          "publishedKey": "55465-96"
+        }
+      ]
+    },
+    {
+      "identityKey": "5df25b78be62e9ac42ffbcff53219ec60be91d1c",
+      "sheet": {
+        "title": "Without a Paddle",
+        "runtime": "1:38:00",
+        "directors": "Steve Brill"
+      },
+      "records": [
+        {
+          "tmdbId": 10762,
+          "runtime": 98,
+          "publishedKey": "10762-98"
+        }
+      ]
+    },
+    {
+      "identityKey": "b7e392bdf71ecf1ba2094dae6ccbb4d281acba96",
+      "sheet": {
+        "title": "Your Highness (Unrated)",
+        "runtime": "1:45:00",
+        "directors": "David Gordon Green"
+      },
+      "records": [
+        {
+          "tmdbId": 38319,
+          "runtime": 105,
+          "publishedKey": "38319-105"
+        }
+      ]
     }
   ],
   "series": []

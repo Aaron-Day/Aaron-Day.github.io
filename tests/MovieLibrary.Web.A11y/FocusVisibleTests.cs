@@ -1,4 +1,4 @@
-using MovieLibrary.Web.A11y.Harness;
+﻿using MovieLibrary.Web.A11y.Harness;
 using Xunit.Abstractions;
 
 namespace MovieLibrary.Web.A11y;
@@ -50,18 +50,20 @@ namespace MovieLibrary.Web.A11y;
 /// <see cref="Scripts.FocusRing"/> has always read and printed it. So a non-transparent outline OR a
 /// non-transparent box-shadow passes, and a control with neither fails. Gating "an outline specifically"
 /// would be a house rule stricter than the criterion while citing the criterion, which is rule T5 and the
-/// same class of error as getting a criterion number wrong. This app draws its ring with an outline and
-/// reads <c>box-shadow: none</c> everywhere; the alternative is accepted so that moving the ring to a
-/// shadow is a refactor and not a gate failure.
+/// same class of error as getting a criterion number wrong. This app draws every ring with an outline; the
+/// alternative is accepted so that moving one to a shadow is a refactor and not a gate failure.
 /// </para>
 /// <para>
 /// <b>Transparency disqualifies either mechanism</b>, because <c>outline: 3px solid transparent</c>
 /// satisfies both of the obvious checks and is invisible. It is a real shape: it is how authors keep an
 /// outline in the box model while removing it from the page, and <c>box-shadow</c> has the same shape.
 /// <b>A limit, recorded rather than hidden:</b> the shadow test reads the computed value as text, so a
-/// shadow LIST mixing a transparent layer with a visible one would read as not drawing. No control here
-/// has any box-shadow at all, so there is no such shape in this project, and the computed value is
-/// printed beside every stop for whoever meets one.
+/// shadow LIST mixing a transparent layer with a visible one would read as not drawing. No control in
+/// the app carries a box-shadow today, so the limit is not reachable here; the computed value is printed
+/// beside every stop for whoever makes it reachable. (This paragraph has been wrong in both directions.
+/// It once said no control had a shadow, which stopped being true when the favorite control grew an
+/// opaque plate; it then described that plate, which stopped being true when the plate was replaced by
+/// a disc drawn with a border -- a border because forced colors computes box-shadow to none.)
 /// </para>
 /// <para>
 /// <b>The subject set covers the two extra states that are known tab stops.</b> Walking <c>/</c> loaded
@@ -240,9 +242,9 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             // AND THE TWO MARKS IN THE RECORD PAGE'S OWN SECTION. The rating group is the only radio group
             // in the app, and a radio's ring is painted by the user agent over a control the user agent
             // also DRAWS -- the case app.css's own :focus-visible rule is least likely to be reaching, and
-            // the one a reset is most likely to flatten. The group is one stop because its twelve inputs
+            // the one a reset is most likely to flatten. The group is one stop because its ten inputs
             // share a name, so this is also the walk's own check that the grouping survived: ungrouped,
-            // twelve descriptions would appear here instead of one. RecordPageMarksTests counts both
+            // ten descriptions would appear here instead of one. RecordPageMarksTests counts both
             // controls in the markup, so an absence here is a broken walk and not a page without marks.
             Assert.Contains(seen, s => s.Contains("[name=your-rating]", StringComparison.Ordinal));
             Assert.Contains(seen, s => s.Contains("tile-fav", StringComparison.Ordinal));
@@ -250,9 +252,22 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
 
         // AND THE FAVORITE CONTROL ON THE WALL, which is the one control in this app a reader meets sixty
         // copies of -- so it is also the one whose focus ring being invisible would be invisible sixty times.
-        // It is reached only because it is IN FLOW after each tile's link: an absolutely positioned star over
-        // the poster would still be a stop, but it would also be an overlapping 44x44 target, which is how
-        // axe reports target-size as incomplete and AxeScan.IncompleteIsAFailure turns that into a failure.
+        // IT IS NOW ABSOLUTELY POSITIONED OVER THE POSTER, and it is still a stop: an absolute position
+        // moves where a control is PAINTED and not where it sits in the tab order, which is DOM order -- the
+        // heart is the tile's second child, after the link, in both placements. (An earlier note here said
+        // this walk reached the control "only because it is IN FLOW", and that an overlay would turn axe's
+        // target-size into an INCOMPLETE. Both halves were wrong. Tab order does not read layout, and
+        // axe-core consults paint order through hasVisualOverlap, so a target painted ABOVE its neighbour
+        // passes rather than going incomplete. What the overlay does cost is the focus ring's own 3:1 over
+        // arbitrary artwork, which is why FavoriteButton.razor.css pulls outline-offset to -9px and draws
+        // the ring over the control's own opaque disc -- the ring this walk reads is therefore INSIDE the
+        // button's border box here, which is the one place in the app where that is true.)
+        // WHAT THIS ROW CANNOT SEE, recorded because it was learned the hard way: it reads COMPUTED STYLE
+        // and not pixels. An inward ring is painted beneath an absolutely positioned descendant, so for a
+        // whole redesign this control reported outline: 3px solid var(--accent) while showing the reader
+        // nothing, and this row passed. The fix is isolation: isolate on the button with z-index: -1 on
+        // the disc, in that file. A ring this row calls present can still be covered by the author's own
+        // paint order, and only a look at the rendered page settles it.
         // The failed arm renders no grid at all, so it is excluded rather than left to fail for the wrong
         // reason. CatalogTests counts the tiles in the gate's own fixture, so an absence here is a broken
         // walk and not a wall without tiles.

@@ -9100,6 +9100,16 @@
     "normalizedDirectors": "breck eisner"
   },
   {
+    "key": "856d10c79bb80bac74b9e394a0b3006152604c74",
+    "tmdbId": 52814,
+    "confidence": 1,
+    "fetchedUtc": "2026-12-01T07:04:08.8650293+00:00",
+    "negative": false,
+    "normalizedTitle": "halo",
+    "runtimeMinutes": 0,
+    "normalizedDirectors": ""
+  },
+  {
     "key": "8582c9bdb02254f585f208458ddc6333f319f8f0",
     "tmdbId": 573531,
     "confidence": 0.85,
@@ -13658,6 +13668,16 @@
     "normalizedTitle": "payback",
     "runtimeMinutes": 101,
     "normalizedDirectors": "brian helgeland"
+  },
+  {
+    "key": "cb7fe5ca6b0cc6ae7faa9c2331fd07abe478334a",
+    "tmdbId": 72925,
+    "confidence": 1,
+    "fetchedUtc": "2026-12-01T07:46:37.895048+00:00",
+    "negative": false,
+    "normalizedTitle": "stargate origins",
+    "runtimeMinutes": 0,
+    "normalizedDirectors": ""
   },
   {
     "key": "cbad2f7d13398e7edfdc568c153d673c1865b2dd",

@@ -2,7 +2,19 @@
    is 6.33:1, both comfortably past SC 1.4.3's 4.5:1. (An earlier note here measured them against --panel2
    at 13.85:1, which is the ratio for a surface this tile does not have. Giving the tile a panel background
    to make that number true would be a visual change nobody asked for, so the measurement was corrected
-   instead.) Re-measure if a token changes. */
+   instead.) Re-measure if a token changes.
+
+   position: relative IS LOAD-BEARING AND NOT TIDYING, and nothing in THIS file needs it. It is the
+   containing block for the favorite control, which FavoriteButton.razor.css places absolutely in the
+   poster's upper-right corner -- here and, since the record pages grew poster frames of their own, in
+   every place that control appears. Delete this and that control's containing
+   block becomes the nearest positioned ancestor or the initial one, and every heart on the wall collects
+   in one corner of the page -- a failure that looks like a bug in the other file. It creates no stacking
+   context on its own, no z-index being set here, so nothing about paint order changes beyond the one
+   thing that is wanted: a positioned sibling paints above this tile's in-flow content. That control does
+   now form a context of its own -- isolation: isolate, so its focus ring is not painted under its own
+   disc -- and that changes nothing out here, because a stacking context contains paint order rather than
+   exporting it. */
 .tile { position: relative; }
 /* THE TILE IS A LINK NOW, and three declarations make an anchor look like a card rather than like a
    sentence.

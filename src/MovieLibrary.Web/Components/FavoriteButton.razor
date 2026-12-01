@@ -1,4 +1,4 @@
-@using System.Globalization
+﻿@using System.Globalization
 @inject PreferenceStore Preferences
 
 @* THE ONLY CONTROL A TILE CARRIES, and nearly every line of it is a constraint rather than a taste.
@@ -34,8 +34,15 @@
 
    THE ICON IS aria-hidden AND focusable="false". Hiding it is what stops the name being read twice;
    focusable="false" is for Internet Explorer's old SVG focus behavior and costs nothing to keep. One
-   <path> and not two: the filled and the hollow star are the SAME geometry with fill and stroke swapped,
-   which the stylesheet does, so there is no way for the two states to drift into different shapes.
+   <path> and not two: the filled and the hollow heart are the SAME geometry with fill and stroke swapped,
+   which the stylesheet does, so there is no way for the two states to drift apart.
+
+   A HEART AND NOT A STAR, and the reason is a collision rather than a preference. A star is the
+   conventional glyph for a RATING, and this app already uses it that way: the caption renders "8.4/10"
+   and RatingChoice is a row of ten stars. One glyph for two unrelated features is the kind of
+   thing a reader has to learn around. It must stay ONE CLOSED PATH: many icon sets ship an outlined heart
+   as a donut -- a filled ring with an even-odd hole -- which is a different path from their filled one,
+   and taking such a pair would quietly lose the shared geometry this construction exists to guarantee.
 
    IT ANNOUNCES NOTHING. Pressing it changes one title's own state, the state is on the control the reader
    just pressed, and aria-pressed is how a screen reader reports that -- an announcement would be the same
@@ -44,8 +51,8 @@
    itself is a browser REFUSING to save, which is not about this title at all, so that goes to the page
    through Refused -- see CouldNotSave. *@
 <button type="button" class="tile-fav" aria-pressed="@(marked ? "true" : "false")" @onclick="ToggleAsync">
-    <svg class="tile-fav-star" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22">
-        <path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+    <svg class="tile-fav-heart" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16">
+        <path d="M12 21.35 10.55 20.03C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z" />
     </svg>
     <span class="visually-hidden">@Name</span>
 </button>

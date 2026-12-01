@@ -41,12 +41,12 @@
 .film-art { display: grid; gap: 1.5rem; align-items: start; }
 
 @media (min-width: 48rem) {
-  .film-art { grid-template-columns: 14rem minmax(0, 1fr); }
+  .film-art { grid-template-columns: 15rem minmax(0, 1fr); }
 }
 
 /* THE POSTER ON ONE SCREEN AND THE TEXT ON THE OTHER when a dual-screen phone has this page spanned across
    both. The 14rem track above would put the hinge through the middle of the overview; two equal tracks
-   with the hinge as the gap put each column on its own screen. The poster keeps its own 14rem max-width
+   with the hinge as the gap put each column on its own screen. The poster keeps its own 15rem max-width
    and sits at the start of the wider track rather than stretching into it.
    app.css owns --seam, the arithmetic and the reason this is not an orientation query. It sits directly
    AFTER the 48rem rule, which is what makes it win at the same specificity. */
@@ -57,8 +57,34 @@
   }
 }
 
+/* THE POSTER FRAME EXISTS TO BE A CONTAINING BLOCK and does nothing else. FavoriteButton.razor.css
+   positions the heart into the poster's upper-right corner, so position: relative here is LOAD-BEARING
+   from that file. .film-art could not serve: it is the two-column grid, so its upper-right corner is the
+   top of the blurb rather than the artwork. The cap is repeated here because the heart measures from THIS
+   element's corner, so the frame has to be the width of the poster and not of the column.
+   RecordPageMarksTests asserts the heart's offsetParent is this element.
+
+   IT HOLDS THE SCORE TOO NOW, so it is the poster COLUMN rather than the poster's own box, and it is
+   taller than the artwork by the height of the star row. That costs the heart nothing -- top and right
+   are measured from this element's corner, which is still the artwork's -- and it is what the 15rem buys:
+   ten 24px stars are exactly 240px, so the row ends where the poster ends. 15rem is therefore a
+   MEASUREMENT and not a taste, and RatingChoice.razor.css derives the other half of it.
+
+   NO overflow: hidden, EVER: the heart's focus ring is pulled INSIDE its own button, but the star row's
+   tooltip is painted above the row in a strip reserved for it, and clipping this box would cut the tip
+   off on the stars nearest the top. */
+.film-poster-frame { position: relative; width: 100%; max-width: 15rem; }
+
+/* display: block IS LOAD-BEARING AND NOT TIDYING. These two used to be direct children of .film-art,
+   which is display: grid, so the grid blockified them and width, height and aspect-ratio applied. Inside
+   .film-poster-frame they are ordinary in-flow children: the <img> survives as a replaced element, but
+   the <span> placeholder would be inline non-replaced, where none of those three properties apply -- it
+   would collapse to a zero-size box, the frame would have no height, and the heart would sit over nothing
+   on every film with no poster. .show-poster and .film-backdrop both declare it too, so this is making an
+   existing convention explicit rather than inventing one. */
 .film-poster, .film-poster-placeholder {
-  width: 100%; max-width: 14rem; height: auto; aspect-ratio: 2 / 3;
+  display: block;
+  width: 100%; height: auto; aspect-ratio: 2 / 3;
   border-radius: 6px; border: 1px solid var(--line);
 }
 

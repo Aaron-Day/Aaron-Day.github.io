@@ -263,11 +263,12 @@ public class FilmDetailTests : BunitContext
     /// generic and buys nothing. <c>MarkupContractTests.HeadingLevelsNeverSkipALevel</c> is live because of
     /// these, and <c>TheHeadingOrderContractHasTheSubjectsTheDetailPageGaveIt</c> counts them.
     /// <para>
-    /// <b>"Your library" IS FIRST AND "Lists" IS SECOND, and the order is asserted rather than the set.</b>
-    /// Between them they hold every control on the page that answers the owner -- his star, his score and
-    /// which of his lists this film is in -- where everything below is TMDB's words about the film, so they
-    /// are what he opens the page for. An exact list in order is also the only form of this assertion that
-    /// would have noticed either section being added at all.
+    /// <b>"Lists" IS LAST NOW, AND IT IS THE ONLY ONE OF THE OWNER'S CONTROLS LEFT UNDER A HEADING.</b>
+    /// There used to be a "Your library" section first, holding his score, with Lists under it: the heart
+    /// moved onto the poster, then the score followed it there as ten stars, and the heading had nothing
+    /// left to cover. Lists went to the foot rather than stay as a lone pair of controls interrupting
+    /// TMDB's words. An exact list in order is the only form of this assertion that would notice a section
+    /// being added, removed or moved at all, which is exactly what happened here.
     /// </para>
     /// </remarks>
     [Fact]
@@ -276,7 +277,7 @@ public class FilmDetailTests : BunitContext
         var (cut, _) = RenderFilm();
 
         Assert.Equal(
-            new[] { "Your library", "Lists", "Overview", "Cast", "Details", "Additional information" },
+            new[] { "Overview", "Cast", "Details", "Additional information", "Lists" },
             cut.FindAll(".page-section h2").Select(h => h.TextContent.Trim()));
 
         Assert.Empty(cut.FindAll("main section"));
@@ -285,11 +286,11 @@ public class FilmDetailTests : BunitContext
 
     /// <remarks>
     /// A section with nothing to put in it is ABSENT and not an empty heading. A heading over nothing tells
-    /// someone navigating by heading that content exists which does not. THREE sections always appear: Your
-    /// library, whose controls exist for every record the owner holds -- an unmatched one most of all, since
-    /// his own mark is then the only judgement on the page -- Lists, which has a sentence to show when he
-    /// has no lists and so is never empty, and Details, because every record has a match to report.
-    /// Overview, Cast and Additional information are the ones this film has nothing for.
+    /// someone navigating by heading that content exists which does not. TWO sections always appear:
+    /// Details, because every record has a match to report, and Lists, which has a sentence to show when he
+    /// has no lists and so is never empty. Overview, Cast and Additional information are the ones this film
+    /// has nothing for. The owner's own marks are no longer among them: the heart and the stars sit on the
+    /// artwork under no heading, so they cannot make or miss a section.
     /// </remarks>
     [Fact]
     public void ASectionWithNothingInItIsNotRenderedAtAll()
@@ -297,7 +298,7 @@ public class FilmDetailTests : BunitContext
         var (cut, _) = RenderFilm("/movies/601-88");
 
         Assert.Equal(
-            new[] { "Your library", "Lists", "Details" },
+            new[] { "Details", "Lists" },
             cut.FindAll(".page-section h2").Select(h => h.TextContent.Trim()));
     }
 

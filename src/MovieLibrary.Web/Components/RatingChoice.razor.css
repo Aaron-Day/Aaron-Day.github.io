@@ -1,34 +1,234 @@
-/* The group, and its layout is the one thing here that is a visual decision rather than a rule.
+﻿/* The group. Ten 24px cells in one row is 240px, which is the poster's own width above it, and that is
+   the whole layout.
 
    NO fieldset BORDER AND NO PADDING: the browser's default fieldset is a 2px groove box with its own
-   inset, which would draw a frame nothing else on these pages has. The legend is left where the browser
-   puts it, in the box's top edge, because moving a legend out of its fieldset is how a group loses its
-   accessible name in some screen readers.
+   inset, which would draw a frame nothing else on these pages has.
 
-   WRAP, AND EACH OPTION KEEPS --touch ON BOTH AXES. Twelve options at 44px do not fit 320px in one line,
-   so they wrap into rows; a flex row that squashed them would take a correct 44x44 target down to
-   whatever was left (SC 2.5.8 asks 24x24, and this project's own token asks 44). The label IS the target:
-   it wraps its own input, which is also why no id and no for= appear here -- the same pattern the facet
-   panel's checkboxes use. */
+   THE LEGEND IS CLIPPED AND IS STILL THE FIELDSET'S FIRST CHILD, AND THOSE ARE TWO DIFFERENT EDITS THAT
+   ARE EASY TO CONFUSE. .visually-hidden takes the legend off the SCREEN -- a 1px absolutely positioned
+   box -- and moves nothing in the document: it remains the legend of this fieldset, so it remains the
+   group's accessible name. Taking the ELEMENT out of the fieldset, or swapping it for a div, is the edit
+   that costs the name, and nothing here does that. One consequence of the clip is visible in the row's
+   reserve below: a legend in normal flow lays out in the fieldset's top BORDER rather than its content
+   box, so while it was on screen the row's margin had to clear it; clipped, it occupies no flow at all
+   and the reserve is sized for the tooltip alone.
+
+   24px AND NOT --touch, WHICH IS A HOUSE RULE BROKEN ON PURPOSE AND RECORDED HERE. SC 2.5.8 Target Size
+   (Minimum) is Level AA and asks 24x24; this project's --touch is 44px, which is SC 2.5.5 at Level AAA
+   and a house goal. Ten 44px stars are 440px and do not fit a 320px screen, let alone the poster. The
+   previous version of this control refused exactly this squash and wrapped twelve options into rows
+   instead -- the owner asked for one row under the poster, so the house goal is the thing that gives.
+   24 is the floor and not a starting point: nothing here may shrink a cell further, and the spacing
+   exception does not apply at 24, so touching cells are conformant as they stand.
+
+   NO WRAP AND NO GAP. A gap would push the row past the poster; the cells touch, and the focus ring
+   below is pulled inside its cell so that touching costs nothing.
+
+   AND THE 24 IS NAILED DOWN TWICE, WHICH IS BELT AND BRACES AGAINST A FAILURE THAT WOULD BE SILENT.
+   On a flex item `width` is a BASIS, not a floor: flex-shrink defaults to 1, so in a row that cannot
+   hold 240px the cells would quietly shrink under 24 and take 2.5.8 with them, with nothing on screen
+   to say so. MEASURED at a 320px viewport on 2026-11-30: the cells hold 24 and the document does not
+   scroll sideways, because the frame above is max-width: 15rem and 240 plus the page's two 16px
+   gutters still fits. The guard is for the case that measurement CANNOT reach -- a root font under
+   16px, where 15rem is under 240px while the SC's 24 stays in CSS px -- and there `flex: 0 0 auto`
+   with a min-width makes the row overflow its frame instead of shrinking its targets. That overflow
+   is visible, is still inside the viewport at 320px, and is the failure worth having of the two. */
 .rating { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
 
-.rating legend { padding: 0; font-weight: 600; }
+/* NO RULE FOR THE LEGEND, AND ITS ABSENCE IS DELIBERATE. It used to be sized and weighted here; it now
+   carries visually-hidden, whose declarations are !important, so anything written here would be dead
+   style on an element 1px square. The legend is the group's NAME and nothing else -- see the component
+   for why it is clipped rather than deleted. */
 
-.rating-options { display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin-top: .5rem; }
+/* THE MARGIN IS THE TOOLTIP'S RESERVED STRIP and is the reason the tooltip needs no Escape key. SC
+   1.4.13 Content on Hover or Focus asks that content shown on hover be dismissable, UNLESS it does not
+   obscure or replace other content. A tip painted over the stars would obscure the very indicator it
+   describes and would owe a dismiss mechanism; painted into a strip reserved for it, it covers nothing
+   and the exemption holds. IN em AND NEVER px: the tip's own text scales with the root font and with a
+   user's text-spacing override, and a px reserve would let it grow out of its strip and back over the
+   stars, taking the exemption with it.
 
+   THE STRIP IS MARGIN AND NOT PADDING, AND THAT IS A BUG FIX RATHER THAN A STYLE. :hover matches over
+   an element's BORDER BOX, which includes its padding. While this reserve was padding, resting the
+   pointer anywhere in the 240px-wide strip ABOVE the row matched .rating-options:hover without matching
+   any label:hover -- so the preview below filled all ten stars and the rule that empties everything
+   after the hovered cell matched nothing to empty. The row read as a 10/10 preview, over a saved score
+   the preview had just painted over, and the strip is exactly the ground a pointer crosses on its way
+   to the tooltip. Measured in the running app on 2026-11-30. Margin is outside the border box, so the
+   reserve is still there and :hover no longer reaches it.
+
+   AND 1.6em IS THE WHOLE GAP NOW, WHICH IT WAS NOT WHILE THE LEGEND WAS ON SCREEN. A legend is laid out
+   in the fieldset's BORDER rather than its content flow, so this margin used to start level with the
+   legend's text instead of below it: the real clearance was 8px, the tip is 19.5px tall, and it rose
+   into the legend and covered the bottom of its glyphs. That needed 2.6em and half a rem on top. With
+   the legend clipped there is nothing between the poster above and this row, so the reserve is back to
+   one job -- holding the tip clear of the POSTER, which is the content it would otherwise obscure, and
+   obscuring content is what costs 1.4.13 its exemption and owes a dismiss mechanism this tip has not
+   got. 1.6em is 25.6px against a 19.5px tip: measured at 6px of daylight under the poster. */
+.rating-options { display: flex; margin-top: 1.6rem; }
+
+/* THE CELL IS THE TARGET AND THE STAR IS SMALLER THAN IT. 14px of glyph in a 24px cell leaves 5px of
+   background on every side, which is what lets the focus ring below sit inside the cell without ever
+   touching the ink in it or in the cell next door. position: relative is the tooltip's containing
+   block. */
 .rating-options label {
-  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
-  min-width: var(--touch); min-height: var(--touch);
-  padding: 0 .4rem;
-  border: 2px solid var(--line-strong); border-radius: 6px;
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  flex: 0 0 auto;
+  width: 24px; height: 24px;
+  min-width: 24px; min-height: 24px;
   cursor: pointer;
 }
 
-/* The one option whose words are longer than a digit, so it is allowed its own width. */
-.rating-clear { white-space: nowrap; }
+/* THE RADIO IS INVISIBLE AND STILL EXACTLY THE TARGET. It fills its cell, so the thing the pointer hits,
+   the thing axe measures for target-size and the thing that takes focus are one box.
 
-/* NO :checked RULE AND NO COLOR CUE. The radio itself is the state, drawn by the browser in the user's
-   own accent color, and it survives forced colors because the platform paints it. A tinted label behind
-   it would be a second indicator in a color this file would then have to measure, for a fact the control
-   already carries -- and under forced-colors mode the tint would be replaced anyway. No transition and no
-   animation either, so no prefers-reduced-motion block: StyleContractTests reads this file by glob. */
+   NOT .visually-hidden, WHICH IS THE OBVIOUS CHOICE AND IS WRONG HERE. That class clips to a 1px rect,
+   and a clip takes the OUTLINE with it: app.css's one focus ring would compute on this input and paint
+   nothing, which is SC 2.4.7 Focus Visible at Level AA failing behind a computed style that still
+   reports a 3px ring. The favorite control lost a whole redesign to that exact class of defect.
+
+   NOT display: none OR visibility: hidden either: both drop the radio out of the tab order and out of
+   the accessibility tree, and the group stops existing. appearance: none removes the platform's own
+   drawing and nothing else -- the element keeps its box, its focus and its role. */
+.rating-options input {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+/* THE RING TURNS INWARD, and for a different reason than the favorite control's. app.css paints it 2px
+   OUTSIDE every control, and 2px outside a cell that touches its neighbour is the neighbour's ink. At
+   -2px the band runs from 1px outside the cell to 2px inside it: the 1px that overhangs lands in the
+   neighbour's own 5px of background, 4px short of its star, and the 2px inside stays 2.41px clear of
+   this cell's. Same token, same width, offset only -- which is the one outline property
+   StyleContractTests does not read as a suppression. */
+.rating-options input:focus-visible { outline-offset: -2px; }
+
+/* THE CUE IS OUTLINE AGAINST FILL, AND THE COLOUR RIDES ALONG. The three states a star can be in are an
+   empty outline, a filled preview and a filled score, and the first is told from the other two by SHAPE
+   -- how much ink is inside the silhouette -- which is what SC 1.4.1 Use of Color, Level A, asks for and
+   is the same construction the favorite heart uses.
+
+   --line-strong AND NEVER --panel2 FOR THE RESTING OUTLINE. This edge is a user interface component's
+   boundary, so SC 1.4.11 Non-text Contrast asks 3:1 of it: --line-strong is 3.89:1 on --bg and clears
+   it, while --panel2 is 1.17:1 and would be an outline nobody can see. The preview fill below is the
+   same token for the same reason.
+
+   --accent IS THE GOLD AND IT IS 11.92:1 ON --bg. It is also the focus ring's colour, which is why the
+   ring above is pulled inside the cell and kept 2.41px clear of this ink: a gold ring laid on a gold
+   star is no indicator at all. */
+.rating-star { fill: none; stroke: var(--line-strong); stroke-width: 2; stroke-linejoin: round; }
+
+/* THE SCORE, SET FROM C# AND NOT FROM CSS. Selecting "the checked star and every star before it" has no
+   sibling form -- ~ and + only reach forward -- so the component puts is-scored on cells 1..N itself.
+   The glow is drop-shadow and not box-shadow because a box-shadow on an svg haloes its BOX, which is a
+   square around a star; drop-shadow follows the silhouette. It carries no information: every scored
+   star is already filled and gold without it. */
+.rating-options label.is-scored .rating-star {
+  fill: var(--accent); stroke: var(--accent);
+  filter: drop-shadow(0 0 2px var(--accent));
+}
+
+/* THE TOOLTIP. aria-hidden because the radio beside it already carries "7" as its accessible name, so
+   exposing this would say the number twice; it is a sighted reader's affordance and nothing else.
+
+   IT IS A DESCENDANT OF THE LABEL, which is what satisfies 1.4.13's Hoverable: :hover matches an element
+   whose DESCENDANT is under the pointer, so moving onto the tip keeps its own cell hovered and the tip
+   on screen. A tip positioned as a sibling would vanish the moment the pointer reached it.
+
+   AND IT ABUTS THE CELL, with no margin between them, which is the rest of Hoverable. A gap of margin is
+   not hit-testable and neither is a visibility: hidden tip, so a tip held .2em clear of its cell could
+   never be reached: the pointer left the label crossing the gap, the tip hid, and a hidden tip cannot
+   take the pointer that would have brought it back. The cell is 24px around a 14px glyph, so a tip flush
+   to the cell's top edge still clears the ink by 5px and obscures nothing.
+
+   AND THE TWO CELLS AT EACH END PIN IT TO THEIR EDGE. Centred on cell 1 or cell 10 the tip overhangs the
+   240px row, and at a 320px viewport the row is most of the screen -- an overhang that forces horizontal
+   document scroll is SC 1.4.10 Reflow, Level AA. Pinning the end cells' tips keeps every one inside. */
+.rating-tip {
+  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+  padding: 0 .3em;
+  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel2);
+  color: var(--txt);
+  font-size: .8rem; line-height: 1.4;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.rating-options label:nth-child(-n+2) .rating-tip { left: 0; transform: none; }
+.rating-options label:nth-last-child(-n+2) .rating-tip { left: auto; right: 0; transform: none; }
+
+/* SHOWN ON FOCUS TOO, and outside the hover block on purpose: a keyboard reader arrowing through the
+   row gets the same readout a pointer does, and this is the one place the row says which star is which
+   without counting. */
+.rating-options input:focus-visible ~ .rating-tip { visibility: visible; }
+
+/* AND ON A COARSE POINTER, WHERE NEITHER RULE ABOVE CAN EVER MATCH. (hover: hover) is false on a touch
+   screen and a tap raises :focus but not :focus-visible, so without this rule a reader on a phone has no
+   route to any visible text whatsoever: the digit beside each star is clipped, the legend is clipped, and
+   the row is ten unlabelled stars under a poster. SC 3.3.2 Labels or Instructions is Level A, and this is
+   the rule that keeps it. A tap sets the score AND focuses the star, so the tip arrives one beat after
+   the press rather than before it -- a confirmation where a pointer gets a preview, which is the most a
+   screen with no hover can offer.
+
+   PLAIN :focus AND NOT :focus-visible, which is the opposite of the choice the favorite control makes,
+   because the two are answering different questions. There, :focus-visible exists to stop a mouse click
+   pinning a revealed heart open. Here the tip is the only text there is, and a pointer that cannot hover
+   has no other way to ask for it. The rule is fenced to coarse pointers so a mouse never reaches it. */
+@media (any-pointer: coarse) {
+  .rating-options input:focus ~ .rating-tip { visibility: visible; }
+}
+
+/* THE PREVIEW, AND IT IS WRITTEN BACKWARDS ON PURPOSE. CSS reaches forward along siblings and never
+   back, so "fill the hovered star and every star to its LEFT" has no direct form. Filling the whole row
+   while it is hovered and then emptying everything AFTER the hovered cell says the same thing with two
+   rules and no :has(), and it leaves the DOM in reading order 1..10 -- which matters, because the arrow
+   keys walk a radio group in DOM order and a reversed row would send Right-arrow leftwards.
+
+   THE SCORE IS HIDDEN WHILE THE ROW IS HOVERED, which is what the owner asked for and is a real cost:
+   the saved value is unreadable for as long as the pointer is in the row, so comparing "what I have"
+   with "what I am about to set" means leaving the row. The tooltip is what answers the second half.
+
+   (hover: hover) AND NOT A BARE :hover. A bare :hover sticks after a tap, and a stuck hover here would
+   hide a saved score indefinitely rather than merely leaving a control looking pressed. Same ruling as
+   the favorite control's disc tint and the tile's underline.
+
+   AND (forced-colors: none) WITH IT. The preview and the score differ by fill COLOUR, and forced colors
+   replaces both with one system colour -- so in that mode a preview and a saved score would be pixel
+   identical, and the row would change length when the pointer left with nothing to say why. Excluding
+   the preview there leaves the score visible and honest at all times; a reader in that mode loses the
+   preview and loses nothing they could have trusted. */
+@media (hover: hover) and (forced-colors: none) {
+  .rating-options label:hover .rating-tip { visibility: visible; }
+
+  .rating-options:hover label .rating-star {
+    fill: var(--line-strong); stroke: var(--line-strong);
+    filter: none;
+  }
+
+  .rating-options:hover label:hover ~ label .rating-star { fill: none; }
+}
+
+/* FORCED COLORS NEEDS TWO RULES, for the reason FavoriteButton.razor.css sets out at length: fill and
+   stroke are both forced, but `none` is not a colour, so an outline stays an outline and a fill stays a
+   fill and the cue survives untouched. The colours are NAMED rather than left to the forcing because a
+   UA may apply forced-color-adjust: preserve-parent-color to svg and not force either property.
+
+   THE GLOW GOES. filter is not a forced property, so a drop-shadow would keep painting in --accent in a
+   mode whose whole contract is that the user's colours replace the author's. The preview has no rule
+   here at all -- see the media query above for why it is excluded rather than restated. */
+@media (forced-colors: active) {
+  .rating-star { stroke: CanvasText; }
+
+  .rating-options label.is-scored .rating-star {
+    fill: CanvasText; stroke: CanvasText;
+    filter: none;
+  }
+}

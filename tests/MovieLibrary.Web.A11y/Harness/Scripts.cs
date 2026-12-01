@@ -1,4 +1,4 @@
-namespace MovieLibrary.Web.A11y.Harness;
+﻿namespace MovieLibrary.Web.A11y.Harness;
 
 /// <summary>
 /// The page scripts this gate evaluates in the browser.
@@ -15,15 +15,24 @@ internal static class Scripts
     public const string TileCountIs =
         "n => document.querySelectorAll(\"ul.grid[role=list] > li\").length === n";
 
-    /// <summary>Whether the rating group's CHECKED option is the one whose label reads this.</summary>
+    /// <summary>Whether the rating group's CHECKED option is the one whose NAME reads this.</summary>
     /// <remarks>
     /// Found through the checked input's own wrapping label rather than by index or by value, because the
-    /// label's text is what a reader is told and the value attribute is not. It also survives the group
-    /// being reordered, which "the ninth input" would not.
+    /// label is what a reader is told and the value attribute is not. It also survives the group being
+    /// reordered, which "the ninth input" would not.
+    ///
+    /// IT READS THE visually-hidden SPAN AND NOT THE LABEL'S textContent, which is the difference between
+    /// this and the version that came before ten stars. The label now holds three children: an aria-hidden
+    /// star with no text, the span that IS the radio's accessible name, and an aria-hidden tooltip reading
+    /// "7/10". textContent concatenates all of it into "77/10" and would never match a want of "7" --
+    /// while the accessible name is "7", because aria-hidden content is excluded from the name and the
+    /// span is not. Reading the span is therefore reading what the reader is actually told; reading
+    /// textContent would be reading what the page happens to contain.
     /// </remarks>
     public const string RatingChosenIs =
         "want => { const c = document.querySelector(\"fieldset.rating input[type=radio]:checked\"); "
-        + "const l = c && c.closest(\"label\"); return !!l && l.textContent.trim() === want; }";
+        + "const n = c && c.closest(\"label\")?.querySelector(\".visually-hidden\"); "
+        + "return !!n && n.textContent.trim() === want; }";
 
     /// <summary>Whether a region, by id, holds exactly this text.</summary>
     public const string RegionHolds =
@@ -543,7 +552,7 @@ internal static class Scripts
           const cls = typeof a.className === "string" && a.className.trim().length > 0
             ? "." + a.className.trim().split(/\s+/).join(".") : "";
           // The NAME attribute is in the description because a grouped radio carries nothing else: the
-          // rating group's twelve inputs have no id and no class of their own - their wrapping label is
+          // rating group's ten inputs have no id and no class of their own - their wrapping label is
           // what names them - so without this they all describe as a bare "input" and a walk could not
           // say which group it had reached.
           const nm = a.getAttribute("name") ? "[name=" + a.getAttribute("name") + "]" : "";

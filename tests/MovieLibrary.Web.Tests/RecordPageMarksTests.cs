@@ -1,5 +1,6 @@
-using Bunit;
+﻿using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Web.Components;
 using MovieLibrary.Web.Services;
@@ -42,22 +43,55 @@ public class RecordPageMarksTests : BunitContext
     }
 
     /// <remarks>
-    /// The section is FIRST, which is the part a sighted owner notices and the part someone navigating by
-    /// heading notices most: everything below it is TMDB's words about the film and does not change.
+    /// <b>BOTH OF THE OWNER'S MARKS ARE ON THE ARTWORK NOW AND NEITHER HAS A HEADING.</b> This rule has
+    /// been rewritten twice as they moved: first the heart left the "Your library" section for the
+    /// poster's upper-right corner, then the score followed it as ten stars under the poster, and the
+    /// section was deleted once it covered nothing. Both halves are asserted together rather than one at a
+    /// time -- a control that fell out of the frame and back into the page body would otherwise pass, and
+    /// so would one that vanished from the page entirely, which is what a frame placed inside a posterless
+    /// record's <c>@if</c> would do.
+    /// <para>
+    /// <b>What that gives up is the grouping, and the names are what pay for it.</b> A reader navigating by
+    /// heading no longer finds the marks at all: the heart carries "Favorite, Se7en, 1995" as its own
+    /// accessible name and the group carries "Your rating out of 10" as a legend read with every option.
+    /// A THIRD control in this frame, or either of these losing its name, is where that stops holding.
+    /// </para>
+    /// <para>
+    /// The frame's class differs per page because the two posters have different caps, so it is a theory
+    /// argument rather than one selector: there is no shared class, and inventing one to make this rule
+    /// shorter would be a hook that exists only for its test.
+    /// </para>
     /// </remarks>
     [Theory]
-    [InlineData(AnnouncerTestExtensions.FilmAddress)]
-    [InlineData(AnnouncerTestExtensions.ShowAddress)]
-    public void EveryRecordPageOffersTheStarAndTheScoreUnderOneHeadingFirst(string address)
+    [InlineData(AnnouncerTestExtensions.FilmAddress, ".film-poster-frame")]
+    [InlineData(AnnouncerTestExtensions.ShowAddress, ".show-poster-frame")]
+    public void EveryRecordPagePutsTheHeartOnItsPosterAndTheScoreUnderItsHeading(string address, string frame)
     {
         var (cut, _) = At(address);
 
-        Assert.Equal("Your library", cut.FindAll(".page-section h2")[0].TextContent.Trim());
+        // NO "Your library" SECTION ANY MORE, and it is named rather than counted: a page that still had
+        // it, holding nothing, would be a heading over no content.
+        Assert.DoesNotContain(
+            "Your library", cut.FindAll(".page-section h2").Select(h => h.TextContent.Trim()));
 
-        var section = cut.FindAll(".page-section")[0];
+        // IN THE FRAME, AND BOTH DIRECT CHILDREN OF IT. The heart anywhere inside would still be
+        // positioned against the frame, so for the heart the containing block is what matters -- but the
+        // stars are in the ordinary flow and would sit a full screen away if they were placed after the
+        // frame instead, because .film-art is a two-column grid and a third child of it begins a new row
+        // below the whole blurb. Three children exactly: the artwork, the heart and the score.
+        var art = cut.Find(frame);
 
-        Assert.NotNull(section.QuerySelector("button.tile-fav"));
-        Assert.Equal("Your rating out of 10", section.QuerySelector("fieldset legend")!.TextContent.Trim());
+        Assert.NotNull(art.QuerySelector(":scope > button.tile-fav"));
+        Assert.NotNull(art.QuerySelector(":scope > fieldset.rating"));
+        Assert.Equal(
+            "Your rating out of 10", art.QuerySelector("fieldset legend")!.TextContent.Trim());
+        Assert.Equal(3, art.Children.Length);
+
+        // AND THE aria-hidden STAYS OFF THE FRAME. The frame holds a focusable control, so an aria-hidden
+        // here would put a tabbable button in a subtree no screen reader exposes -- SC 4.1.2, and the one
+        // mistake the markup comment warns about by name, because moving the placeholder's own attribute up
+        // to the wrapper is the natural instinct.
+        Assert.Null(art.GetAttribute("aria-hidden"));
     }
 
     /// <remarks>
@@ -103,7 +137,7 @@ public class RecordPageMarksTests : BunitContext
     {
         var (cut, _) = At(address);
 
-        await cut.FindAll("fieldset input[type=radio]")[8].ChangeAsync(new ChangeEventArgs());
+        await cut.FindAll("fieldset input[type=radio]")[6].ClickAsync(new MouseEventArgs());
 
         Assert.Equal(1, Storage.Writes);
         Assert.Contains("\"rate\":7", Store.Export(), StringComparison.Ordinal);
@@ -144,7 +178,7 @@ public class RecordPageMarksTests : BunitContext
         Storage.Refuse = true;
 
         await cut.Find("button.tile-fav").ClickAsync();
-        await cut.FindAll("fieldset input[type=radio]")[8].ChangeAsync(new ChangeEventArgs());
+        await cut.FindAll("fieldset input[type=radio]")[6].ClickAsync(new MouseEventArgs());
         clock.Advance(Announcer.SettleDelay);
 
         Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
@@ -187,9 +221,9 @@ public class RecordPageMarksTests : BunitContext
     {
         var (cut, _) = At(address, TwoLists);
 
-        Assert.Equal("Lists", cut.FindAll(".page-section h2")[1].TextContent.Trim());
+        Assert.Equal("Lists", cut.FindAll(".page-section h2")[^1].TextContent.Trim());
 
-        var section = cut.FindAll(".page-section")[1];
+        var section = cut.FindAll(".page-section")[^1];
 
         Assert.Equal(
             "Lists this title is in", section.QuerySelector("fieldset legend")!.TextContent.Trim());
@@ -209,7 +243,7 @@ public class RecordPageMarksTests : BunitContext
     public void WithNoListsTheSectionIsStillThereAndPointsAtThePageWhereListsAreMade(string address)
     {
         var (cut, _) = At(address);
-        var section = cut.FindAll(".page-section")[1];
+        var section = cut.FindAll(".page-section")[^1];
 
         Assert.Equal("Lists", section.QuerySelector("h2")!.TextContent.Trim());
         Assert.Empty(section.QuerySelectorAll("fieldset"));
