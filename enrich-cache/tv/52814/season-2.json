@@ -1,0 +1,72 @@
+{
+  "fetchedUtc": "2026-12-01T07:04:08.8650293+00:00",
+  "season": {
+    "season_number": 2,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "Sanctuary",
+        "overview": "A deadly evacuation mission signals a shift in Master Chief\u0027s war with the Covenant. On Reach, a new regime takes the reins at FLEETCOM. John senses a looming threat close to home.",
+        "air_date": "2024-02-08",
+        "runtime": 58,
+        "still_path": "/uCv8zgK3ofjqTMePUMaWenpEEYj.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Sword",
+        "overview": "John pushes Silver Team to its limit as he searches for missing Spartans; Kai worries about John\u0027s stability. Kwan finds the Rubble is a far more dangerous place in Soren\u0027s absence. Halsey seeks the identity of her captor.",
+        "air_date": "2024-02-08",
+        "runtime": 47,
+        "still_path": "/AlITMrGUAiq0PQ3EMdcXanix4r0.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "Visegrad",
+        "overview": "John and Silver Team embark on an unsanctioned mission. Laera, Kwan and Kessler must escape Soren\u0027s mutinous crew. Ackerson receives troubling intelligence from Cortana. The threat of an attack forces Ackerson to make an irrevocable decision.",
+        "air_date": "2024-02-15",
+        "runtime": 54,
+        "still_path": "/u5fBfZjr4EfA2vs9h9Mf20ksGc9.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "Reach",
+        "overview": "A Covenant assault threatens humanity\u0027s most important stronghold. John, Perez and Silver Team fight an overwhelming enemy. Adm. Keyes rallies the UNSC forces to make a stand. Halsey and Soren must work together to escape captivity.",
+        "air_date": "2024-02-22",
+        "runtime": 46,
+        "still_path": "/v38ILwFzXjF1ULelSyLgfTApxjF.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Aleria",
+        "overview": "In the aftermath of defeat, the survivors struggle to pick up the pieces. On the desolate planet of Aleria, John grapples with an unprecedented loss. Soren and Laera search for their missing son. Makee treads carefully as the Arbiter grows impatient.",
+        "air_date": "2024-02-29",
+        "runtime": 62,
+        "still_path": "/82jr9i1Mj16QZ8q4ejd4BmOw8ua.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "Onyx",
+        "overview": "John seeks revenge on a secret ONI planet. Perez trains to become a new kind of soldier. Kai finds herself torn between her Spartan code and her loyalty to Master Chief. Makee turns to Cortana for help in her search for the Halo.",
+        "air_date": "2024-03-07",
+        "runtime": 55,
+        "still_path": "/EuwvYvTYhxCpIqtdMtP7V3a6zm.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "Thermopylae",
+        "overview": "John-117 comes face to face with Makee. A revelation leads Ackerson to question his loyalties. Soren and Laera\u0027s relationship begins to fracture. Halsey, Kwan and Miranda work to solve a mystery.",
+        "air_date": "2024-03-14",
+        "runtime": 49,
+        "still_path": "/fXv7OeYXjjPq8Y6QKX8I3YMCVkp.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "Halo",
+        "overview": "The climactic battle for the Halo begins. John makes a fateful choice. Soren and Kwan undertake a rescue mission. Halsey and Miranda unleash an ancient horror.",
+        "air_date": "2024-03-21",
+        "runtime": 55,
+        "still_path": "/gxpRvWI551hkMLT9U4QNmLJfqzw.jpg"
+      }
+    ]
+  }
+}

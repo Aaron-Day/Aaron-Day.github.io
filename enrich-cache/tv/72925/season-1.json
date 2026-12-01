@@ -1,0 +1,88 @@
+{
+  "fetchedUtc": "2026-12-01T07:46:37.895048+00:00",
+  "season": {
+    "season_number": 1,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "Episode 1",
+        "overview": "For more than ten years, Catherine Langford has watched her father labor over the mysterious ringed device he discovered in the Egyptian desert back in 1928. With answers eluding them both and funding running out, the Langford\u2019s situation has become desperate. As the Professor makes plans to move the ring abroad, Catherine struggles to hold on to her life in Cairo, Egypt. But when mysterious figures show up at their facility late one night, new light is shed on the device in a most sinister way.",
+        "air_date": "2018-02-14",
+        "runtime": 10,
+        "still_path": "/dCJHCle7zXSZvfbWoBOFEwMUrSm.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Episode 2",
+        "overview": "Dr. Br\u00FCcke\u2019s intentions become clearer as he puts his theories about the Langford discovery to the test. As the ring\u2019s potential is revealed, Br\u00FCcke decides to kidnap Professor Langford as Catherine is held hostage by one of his loyal soldiers.",
+        "air_date": "2018-02-14",
+        "runtime": 10,
+        "still_path": "/hlZsI7mdSEQT9mbT0AzOKddXW5t.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "Episode 3",
+        "overview": "Cleverly eluding her captors, Catherine recruits the help of two soldiers for a rescue mission into the unknown. Meanwhile, Professor Langford and Br\u00FCcke come face to face with a powerful new force.",
+        "air_date": "2018-02-14",
+        "runtime": 10,
+        "still_path": "/r1xggJW3ewZNgoKR1HruHRqJNcv.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "Episode 4",
+        "overview": "The team\u2019s travels bring them into dangerous territory, and Catherine discovers that getting home won\u2019t be as easy as she thought. Matters are complicated when two new faces present themselves, but could one be a potential ally?",
+        "air_date": "2018-02-22",
+        "runtime": 10,
+        "still_path": "/8A4s2jEEIgJ5ppHMAa7Q9csh2IR.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Episode 5",
+        "overview": "As Aset learns of new interlopers on her territory, Br\u00FCcke schemes to win her favor. Catherine and the team are follow the lead of their mysterious guide, but his intentions remain unclear as they navigate their new surroundings.",
+        "air_date": "2018-02-22",
+        "runtime": 10,
+        "still_path": "/d7Sfjv7DjkjYtLwvogm1eNGOsIK.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "Episode 6",
+        "overview": "Professor Langford is forced to help Br\u00FCcke and Aset negotiate an uneasy alliance that threatens the to unleash an unspeakable horror. Meanwhile, Catherine and team get a much needed stroke of fortune as Wasif\u2019s miraculous recovery is followed by a dramatic change in heart by their capto",
+        "air_date": "2018-03-01",
+        "runtime": 10,
+        "still_path": "/x4T5mQ9Vb7sml0WB6nCoNk83yzj.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "Episode 7",
+        "overview": "Aset finally reveals her end of the bargain, giving Br\u00FCcke the chance to dream up a new and terrible plan for his return to Earth. Meanwhile, as Catherine bonds with the team\u2019s new friends, she discerns the terrible ramifications of what might happen if Br\u00FCcke finds a way off this planet.",
+        "air_date": "2018-03-01",
+        "runtime": 10,
+        "still_path": "/8Xf0bDkVzJ6j7BI8HeQX38WvnJJ.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "Episode 8",
+        "overview": "Catherine, Beal, and Wasif are unfortunate witnesses as Aset and Br\u00FCcke bring their deadly game of posturing to the Nosdevli tribe. In an effort to try and assert his authority, Br\u00FCcke overplays his hand leaving him with few allies left.",
+        "air_date": "2018-03-08",
+        "runtime": 10,
+        "still_path": "/7UJneHXeHfucGu8w3N3Sju4YyF1.jpg"
+      },
+      {
+        "episode_number": 9,
+        "name": "Episode 9",
+        "overview": "United in a common goal, Catherine, her team, and the Abydonians put a plan in place to stop Br\u00FCcke. But, as Professor Langford attempts to create a divide between Aset and the Nazis, a new complication arises.",
+        "air_date": "2018-03-08",
+        "runtime": 10,
+        "still_path": "/Df6ZJOB9By1XLC0u1InCpZph6o.jpg"
+      },
+      {
+        "episode_number": 10,
+        "name": "Episode 10",
+        "overview": "A new presence brings danger to everyone on Abydos, including Aset. As chaos ensues, Catherine and Beal make a last ditch effort to bring everyone to safety. Season finale.",
+        "air_date": "2018-03-08",
+        "runtime": 10,
+        "still_path": "/xuSkeL84tH31QGrbphWwbhcQCwF.jpg"
+      }
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "fetchedUtc": "2026-12-01T07:04:08.8650293+00:00",
+  "season": {
+    "season_number": 1,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "Contact",
+        "overview": "In the year 2552, humans on the planet Madrigal have been fighting for independence from Earth, but a fatal encounter with the Alien Covenant complicates things. Master Chief John 117 and his super-soldier \u201CSpartans\u201D join the fight. After the battle, Master Chief heads to his home planet of Reach with a Madrigal survivor and a mysterious object he discovered on the planet. But a controversial order has John questioning his mission, and himself.",
+        "air_date": "2022-03-24",
+        "runtime": 59,
+        "still_path": "/zfBMkRvJ1M859881quboW3mnwEr.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Unbound",
+        "overview": "John takes Kwan to an old friend and learns more about the mystery object, which the Covenant and Makee are determined to steal. With the alien threat growing, Dr. Halsey has a plan to deal with John\u2019s unpredictable behavior.",
+        "air_date": "2022-03-31",
+        "runtime": 54,
+        "still_path": "/wsBa3hDCmUg3h7c6h27KqhbhCff.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "Emergence",
+        "overview": "John meets his new partner, and he discovers secrets inside his own memory. Kwan wants to return to Madrigal to continue her people\u2019s fight for independence, but Soren has other plans for her. Makee initiates her plan to retrieve the Madrigal object, with deadly consequences.",
+        "air_date": "2022-04-07",
+        "runtime": 55,
+        "still_path": "/7lVJdxrqk6AJLxZrRuCujbQKTp6.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "Homecoming",
+        "overview": "Guided by his visions, John takes Halsey and Cortana back to where it all began, looking for answers from his past. With Soren along for protection, Kwan goes in search of an army. Meanwhile John\u2019s behavior inspires another Spartan to begin a journey of self-discovery. And Miranda discovers a possible link between the artifact and something much larger.",
+        "air_date": "2022-04-14",
+        "runtime": 55,
+        "still_path": "/20EcSRmvdQiJcxwXHoBzgGfHmvP.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Reckoning",
+        "overview": "On the run and out of options, Kwan and Soren have a difference of opinion. With the possibility of finding the mysterious Halo on everyone\u2019s minds, John makes a horrible discovery. And the war rears its ugly head.",
+        "air_date": "2022-04-21",
+        "runtime": 40,
+        "still_path": "/eAPqbbHFZBrsTcZhxnoWChq2nX4.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "Solace",
+        "overview": "Survivors from battle return to Reach. John confronts Dr. Halsey, and the lies of his past. The new prisoner seems to know John better than he knows himself. Determined to understand more, John turns back to the mystery artifact, which shows him something truly startling.",
+        "air_date": "2022-04-28",
+        "runtime": 49,
+        "still_path": "/9FGGWwBZeN8YrNmcgIyG8QNnJ6T.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "Inheritance",
+        "overview": "Kwan\u2019s journey to uncover her family\u2019s \u201Ctrue purpose\u201D takes her deep into the deserts of Madrigal. Soren obsesses over unfinished business.",
+        "air_date": "2022-05-05",
+        "runtime": 51,
+        "still_path": "/qvt1RzfgEUejE9dWqXjyX3xaQtk.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "Allegiance",
+        "overview": "John and Makee come to terms with their shared vision. Halsey has one last chance to save her mission, and herself. As things come to a head, everyone must choose a side.",
+        "air_date": "2022-05-12",
+        "runtime": 48,
+        "still_path": "/ww9Q1pDeWV0LsOCD6v3uXYaX5SH.jpg"
+      },
+      {
+        "episode_number": 9,
+        "name": "Transcendence",
+        "overview": "Beaten, battered, and betrayed, John 117 leads the Spartans on a suicide mission to find the Halo and save humanity. But at what price?",
+        "air_date": "2022-05-19",
+        "runtime": 49,
+        "still_path": "/AkSS0MyRpjbQ6WrOhIwQw4t7Ea8.jpg"
+      }
+    ]
+  }
+}
