@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json.Serialization;
 using MovieLibrary.Core.Store;
 
@@ -18,9 +18,11 @@ namespace MovieLibrary.Enrich.Config;
 /// of entries a budget-stopped run managed to fetch. See <see cref="Load"/>.
 /// </remarks>
 /// <param name="StoreFile">
-/// Where <c>record-store.json</c> is read from, relative to the working directory. The build runs from the
-/// repository root, so the default is the file beside the solution. An absent file is an empty store, which is
-/// the normal state of a fresh clone. A path, never a secret.
+/// Where <c>record-store.json</c> is read from. The default is the file beside the solution, resolved by
+/// <see cref="RepoRoot"/> from the running assembly rather than from the working directory, because a run
+/// started outside the repository root used to look for it in the build output folder and find nothing.
+/// A path given with <c>--store</c> is still relative to the working directory. An absent file is an empty
+/// store, which is the normal state of a fresh clone. A path, never a secret.
 /// </param>
 /// <param name="PrintKeys">
 /// <c>--print-keys</c>: print the identity key of every row on the sheet and stop. A diagnostic about the
@@ -205,12 +207,15 @@ public sealed record EnrichOptions(
             // whatever is in the environment, because it is not allowed to make one.
             Token: fixtures || printKeys ? string.Empty : CleanToken(Get(env, "TMDB_TOKEN")),
             MaxRequests: requests,
-            CacheRoot: Flag(given, "--cache") ?? "enrich-cache",
+            // EVERY DEFAULT IS ANCHORED AT THE REPOSITORY ROOT, NOT AT THE WORKING DIRECTORY, and
+            // RepoRoot records the run that made this necessary. A flag the operator passed is left
+            // alone: a path typed at a shell prompt means what it means there.
+            CacheRoot: Flag(given, "--cache") ?? RepoRoot.Anchor("enrich-cache"),
             OutputRoot: Flag(given, "--out")
-                        ?? (fixtures ? "dev-data" : "src/MovieLibrary.Web/wwwroot/data"),
+                        ?? RepoRoot.Anchor(fixtures ? "dev-data" : "src/MovieLibrary.Web/wwwroot/data"),
             Fixtures: fixtures,
             ForceRefresh: force,
-            StoreFile: Flag(given, "--store") ?? RecordStoreReader.DefaultFileName,
+            StoreFile: Flag(given, "--store") ?? RepoRoot.Anchor(RecordStoreReader.DefaultFileName),
             PrintKeys: printKeys);
     }
 

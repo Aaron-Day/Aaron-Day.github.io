@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using MovieLibrary.Enrich.Config;
 
 namespace MovieLibrary.Core.Tests;
@@ -17,12 +17,32 @@ public class EnrichOptionsTests : IDisposable
     private static EnrichOptions Load(string[] args, params (string Key, string Value)[] env)
         => EnrichOptions.Load(args, env.ToDictionary(e => e.Key, e => e.Value));
 
+    /// <summary>
+    /// A default path as these tests expect to find it: beside the solution, absolute.
+    /// </summary>
+    /// <remarks>
+    /// THE WALK IS REPEATED HERE INSTEAD OF CALLING <see cref="RepoRoot.Anchor"/>, which would make every
+    /// assertion below compare the production code with itself and pass for any value it returned --
+    /// including the bare relative string these tests exist to rule out. Nine lines of duplication buys an
+    /// assertion that still means something when RepoRoot is the thing that is wrong.
+    /// </remarks>
+    private static string Beside(string relative)
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
+            if (File.Exists(Path.Combine(d.FullName, "MovieLibrary.slnx")))
+                return Path.GetFullPath(Path.Combine(d.FullName, relative));
+
+        throw new InvalidOperationException(
+            "These tests run from inside the repository, so MovieLibrary.slnx must be at or above "
+            + AppContext.BaseDirectory + ". Without it there is no root to anchor a default to.");
+    }
+
     // ---- Load: defaults and precedence -------------------------------------------------
 
     [Fact]
     public void TheStoreFileDefaultsBesideTheSolutionAndTheFlagMovesIt()
     {
-        Assert.Equal("record-store.json", Load([]).StoreFile);
+        Assert.Equal(Beside("record-store.json"), Load([]).StoreFile);
         Assert.Equal("elsewhere.json", Load(["--store", "elsewhere.json"]).StoreFile);
         Assert.Equal("elsewhere.json", Load(["--store=elsewhere.json"]).StoreFile);
     }
@@ -45,15 +65,15 @@ public class EnrichOptionsTests : IDisposable
         Assert.Equal(EnrichOptions.DefaultSheetId, o.SheetId);
         Assert.Equal(string.Empty, o.Token);
         Assert.Equal(40, o.MaxRequests);
-        Assert.Equal("enrich-cache", o.CacheRoot);
-        Assert.Equal("src/MovieLibrary.Web/wwwroot/data", o.OutputRoot);
+        Assert.Equal(Beside("enrich-cache"), o.CacheRoot);
+        Assert.Equal(Beside("src/MovieLibrary.Web/wwwroot/data"), o.OutputRoot);
         Assert.False(o.Fixtures);
         Assert.False(o.ForceRefresh);
     }
 
     [Fact]
     public void FixtureModeWritesToTheGitignoredDevDataFolderNotTheDeployedOne()
-        => Assert.Equal("dev-data", Load(["--fixtures"]).OutputRoot);
+        => Assert.Equal(Beside("dev-data"), Load(["--fixtures"]).OutputRoot);
 
     [Fact]
     public void AnExplicitOutFolderWinsInBothModes()
@@ -167,8 +187,8 @@ public class EnrichOptionsTests : IDisposable
         var o = Load([flag]);
 
         Assert.Equal(EnrichOptions.DefaultSheetId, o.SheetId);
-        Assert.Equal("enrich-cache", o.CacheRoot);
-        Assert.Equal("src/MovieLibrary.Web/wwwroot/data", o.OutputRoot);
+        Assert.Equal(Beside("enrich-cache"), o.CacheRoot);
+        Assert.Equal(Beside("src/MovieLibrary.Web/wwwroot/data"), o.OutputRoot);
         Assert.Equal(40, o.MaxRequests);
     }
 
@@ -288,8 +308,8 @@ public class EnrichOptionsTests : IDisposable
             var o = Load(args);
 
             Assert.Equal(EnrichOptions.DefaultSheetId, o.SheetId);
-            Assert.Equal("enrich-cache", o.CacheRoot);
-            Assert.Equal("src/MovieLibrary.Web/wwwroot/data", o.OutputRoot);
+            Assert.Equal(Beside("enrich-cache"), o.CacheRoot);
+            Assert.Equal(Beside("src/MovieLibrary.Web/wwwroot/data"), o.OutputRoot);
         }
     }
 
@@ -397,7 +417,7 @@ public class EnrichOptionsTests : IDisposable
         var o = Load([arg], ("TMDB_TOKEN", "eyJ.a.b"));
 
         Assert.True(o.Fixtures);
-        Assert.Equal("dev-data", o.OutputRoot);        // not the deployed folder
+        Assert.Equal(Beside("dev-data"), o.OutputRoot);        // not the deployed folder
         Assert.Equal(string.Empty, o.Token);           // and it cannot authenticate a request
     }
 
@@ -409,7 +429,7 @@ public class EnrichOptionsTests : IDisposable
         var o = Load([arg]);
 
         Assert.False(o.Fixtures);
-        Assert.Equal("src/MovieLibrary.Web/wwwroot/data", o.OutputRoot);
+        Assert.Equal(Beside("src/MovieLibrary.Web/wwwroot/data"), o.OutputRoot);
     }
 
     [Fact]
@@ -667,7 +687,7 @@ public class EnrichOptionsTests : IDisposable
         // written, which is where that is enforced (EnrichRunPrintKeysTests).
         var o = Load(["--print-keys"]);
 
-        Assert.Equal("src/MovieLibrary.Web/wwwroot/data", o.OutputRoot);
+        Assert.Equal(Beside("src/MovieLibrary.Web/wwwroot/data"), o.OutputRoot);
         Assert.False(o.Fixtures);
     }
 
