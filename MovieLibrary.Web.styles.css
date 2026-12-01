@@ -108,59 +108,268 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 /* Bootstrap's reboot removes the tap highlight, so a pressed summary needs its own :active. */
 .facet-group > summary:active[b-9jfn63vvns] { background-color: var(--line); }
 /* /Components/FavoriteButton.razor.rz.scp.css */
-/* The star. Scoped to this component, so the three rules below cannot reach the badge beside them or any
-   other button in the app -- which is the reason this control is its own component rather than markup
-   inside PosterTile.razor.
+/* The heart. ONE APPEARANCE AT ALL FOUR CALL SITES -- Movies.razor, Tv.razor, FilmDetail.razor,
+   ShowDetail.razor -- each putting it in the upper-right corner of the poster beside it. No second
+   placement, no ancestor selector, no specificity pairing to keep in step, and SC 3.2.4 Consistent
+   Identification comes free: the same glyph in the same corner of the same kind of artwork everywhere.
 
-   IN FLOW, AND NEVER position: absolute OVER THE POSTER. That was the first design and it is the one
-   thing here that would have failed the gate rather than merely read badly: sixty absolutely positioned
-   44x44 targets overlap the tiles beneath them, axe reports target-size as INCOMPLETE rather than as a
-   pass, and AxeScan.IncompleteIsAFailure treats an incomplete check as a failure. A control in flow also
-   cannot cover the artwork it belongs to, and it reflows with the tile at 320px (SC 1.4.10).
+   IT NEEDS A POSITIONED ANCESTOR IN THREE PLACES, and nothing in CSS can say so: `.tile` in
+   PosterTile.razor.css, `.film-poster-frame` in FilmDetail.razor.css and `.show-poster-frame` in
+   ShowDetail.razor.css. Each declares position: relative with a comment pointing here. Lose one and sixty
+   hearts collect in a corner of the page -- a failure that reads as a bug in this file.
 
-   margin-top: .25rem REPRODUCES .tile-body's gap BY HAND, exactly as .badge does and for the same reason:
-   .tile is a block container, not the flex container the gap belongs to, so nothing is inherited here.
-   Both are inline-level, so on a tile that carries a badge the two sit on one line where the column is
-   wide enough and wrap where it is not. Neither is allowed to shrink below --touch. */
+   THE DISC IS THE CONSTANT REFERENCE TONE, and it is the whole reason the state cue works. An earlier
+   design put two tones on the glyph itself and had no backdrop: whichever tone was near the artwork
+   disappeared, so over a dark poster the pressed heart read solid and over a light one the UNPRESSED one
+   did. "Filled means mine" was not learnable across a wall of mixed artwork. An opaque disc behind the
+   glyph fixes that at the source -- every heart is drawn on the same color, so one appearance means one
+   state on all sixty tiles and on both record pages.
+
+   border-radius: 50% PAINTS NOTHING AND IS LOAD-BEARING. The button itself is never filled; what consumes
+   this is the FOCUS RING, which follows the border shape adjusted by its offset. At 6px the ring came out
+   square once the offset went negative (6px + -9px clamps to 0), and a square ring on a round disc puts
+   its corners out on the poster -- the big square button, back in the one state nobody looks at.
+
+   isolation: isolate MAKES THIS A STACKING CONTEXT, AND THE FOCUS RING IS THE WHOLE REASON. Chrome
+   paints an element's outline in that element's OWN paint phase, which is beneath its absolutely
+   positioned descendants -- so the inward ring below was drawn and then covered by the disc, and this
+   control had no visible focus indicator at all. Nothing in the computed style says so: outline reads
+   3px solid var(--accent) while the screen shows nothing, which is exactly how it got past
+   FocusVisibleTests, a gate that reads computed style and not pixels. Measured in the browser: forcing
+   the disc's background to transparent makes the ring appear and restoring it makes the ring vanish.
+   This declaration is half the fix and z-index: -1 on the disc is the other half; neither works alone,
+   because a bare negative z-index with no context to sit in escapes this control entirely. */
 .tile-fav[b-kxxvow5ov1] {
-  display: inline-flex; align-items: center; justify-content: center;
-  flex: 0 0 auto;
+  position: absolute; top: .25rem; right: .25rem;
+  display: flex; align-items: center; justify-content: center;
   min-width: var(--touch); min-height: var(--touch);
-  margin-top: .25rem; padding: 0;
-  border: 2px solid var(--line-strong); border-radius: 6px;
-  background: transparent; color: var(--txt);
+  padding: 0;
+  border: 0; border-radius: 50%;
+  background: transparent;
+  isolation: isolate;
   cursor: pointer;
 }
 
-/* THE PRESSED STATE IS A SHAPE AND NOT A COLOR, and that is SC 1.4.1 Use of Color, Level A: the hollow
-   star and the solid star are different shapes, so nothing about this control depends on a reader telling
-   two colors apart. The two states are ONE <path> with fill and stroke swapped -- the geometry is shared
-   by construction, which is why the markup carries no second path and no conditional icon.
+/* THE DISC. 27px painted inside a 44px hit area, so the control stays --touch on both axes while reading
+   as an icon rather than a button -- the 8.5px of margin on each side is invisible and still takes a
+   press. It was 36px until the owner asked for a quarter off the whole mark; 36 x 0.75 is 27, and the
+   glyph went 22 to 16 with it (16.5 rounded to an integer, which also buys back a little ring clearance).
+   WHAT THE SHRINK COST is written into the ring numbers below and is real: the clear band between ink
+   and rim is now 4.77px, a 3px ring leaves 1.77px of it, and no offset can give either side a whole
+   device pixel. A 32px disc would have left 2px a side. 27px is the owner's number and this comment is
+   where the trade is recorded rather than argued.
 
-   --txt on --bg is 16.16:1 as a graphic and far past the 3:1 SC 1.4.11 Non-text Contrast asks of a
-   control's own state indicator; the 2px boundary is --line-strong, 3.89:1, which is the token app.css
-   reserves for exactly this -- a border that is a control's sole boundary. The panel tint on hover is
-   .badge's own background token, already measured against --txt.
-   NO TRANSITION AND NO ANIMATION, so no prefers-reduced-motion block: StyleContractTests reads this file
-   by glob and will say so if that stops being true. */
-.tile-fav-star[b-kxxvow5ov1] { fill: none; stroke: currentColor; stroke-width: 1.6; }
-.tile-fav[aria-pressed="true"] .tile-fav-star[b-kxxvow5ov1] { fill: currentColor; stroke: none; }
+   27px AND NEVER 1.7rem. --touch is 44px and the glyph is 16px, so a rem here would be the one dimension
+   in this control that tracks the root font size: at 1.5x it becomes a 40px disc inside a 44px box, and
+   every ring measurement below is derived from this number in pixels. Three dimensions, one unit system.
+   If
+   --touch ever moves, re-derive this and the ring offset together.
 
-/* Inside @media (hover: hover) because a bare :hover sticks after a tap and leaves a phantom highlighted
-   control behind the reader's finger -- the same ruling .tile-body's underline is under. */
-@media (hover: hover) {
-  .tile-fav:hover[b-kxxvow5ov1] { background: var(--panel2); }
+   content: "" IS NOT THE GENERATED CONTENT THREE OTHER SHEETS IN THIS APP WARN ABOUT, and those warnings
+   are right -- a middot in a ::before really is announced, and really is read inconsistently. The rule
+   they are stating is mechanical: A PSEUDO-ELEMENT CONTRIBUTES EXACTLY THE TEXT ITS content GENERATES,
+   AND NOTHING ELSE. An empty string generates no text run, so there is no node, no role and no name; the
+   box it does generate is not an accessibility object, which is why CSS backgrounds are the recommended
+   way to paint decoration. Three things would move this disc across that line and all three are readable
+   straight off the declaration: any string literal at all, " " included; a url() or image(); and an alt
+   component, content: "" / "Favourite", which would inject a second name into a button that has one.
+   The name still comes from the visually-hidden span and from nowhere else.
+
+   THE RIM IS --txt AND NEVER --fav, and this is the measurement that governs the whole control. This disc
+   edge is the one boundary in the app that meets an ARBITRARY color: a poster can be anything. A pair of
+   tones guarantees, against the worst color either can meet, the square root of the pair's own ratio --
+   so (--txt, --bg) at 16.16:1 floors at 4.02:1 and clears the 3:1 SC 1.4.11 Non-text Contrast asks, while
+   (--fav, --bg) at 5.16:1 floors at 2.27:1 and does not. No fill choice rescues a red rim, because the
+   floor is a property of the pair's separation and nothing else. Hovered, (--txt, --panel2) is 13.85:1
+   and floors at 3.72:1, so the edge still clears 3:1 while the disc is tinted.
+
+   A BORDER AND NOT A box-shadow. Forced colors computes box-shadow to none, which would delete this rim
+   in the one mode where it is the only boundary this control has; a border-color is forced to a system
+   color instead, which is what should happen. box-sizing is border-box here (Bootstrap's reboot), so the
+   border is inside the 36px and the disc does not grow.
+
+   EXPLICIT CENTERING rather than the flex static position. An absolutely positioned child of a flex
+   container with all offsets auto is meant to resolve to its aligned static position, and older Chromium
+   put it at the content-box corner instead. Two declarations beat relying on that.
+
+   A NOTE, DELIBERATELY NOT ACTED ON: browsers do not print backgrounds by default, so on paper this disc
+   is absent and an unpressed heart shows artwork through it again. print-color-adjust: exact would fix
+   it. It is not added because this project targets screens and a printed poster wall is not a case anyone
+   has; it is recorded so the next reader knows it was seen rather than missed.
+
+   z-index: -1 PUTS THE DISC UNDER THE FOCUS RING, which is the only thing it is for. The button is a
+   stacking context (isolation: isolate, and the reason is written out up there), so this paints after
+   that button's background and before everything else in it -- the heart above it, and the focus ring
+   above both. Without it the disc covers a ring that the computed style still reports as present.
+   It is not the inert stacking contest this project treats as a defect: there is exactly one other box
+   in this control, it is a sibling, and the order between them is the point rather than a tie-break. */
+.tile-fav[b-kxxvow5ov1]::before {
+  content: "";
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 27px; height: 27px;
+  border-radius: 50%;
+  border: 1px solid var(--txt);
+  background: var(--bg);
+  z-index: -1;
 }
 
-/* FORCED COLORS KEEPS BOTH CUES, and it needs saying because the palette above is gone in that mode.
-   --line-strong and --txt are replaced by the user's own colors, so the border and the star survive as
-   CanvasText; the shape difference survives untouched, because fill and stroke are geometry rather than
-   palette. The pressed state additionally takes the system's own Highlight pair, which is the documented
-   way to say "selected" in that mode and is the one place this file reaches for a color cue at all --
-   as a second cue on top of the shape, never instead of it. */
+/* THE CUE IS HOLLOW AGAINST FILLED, AND THE COLOR IS CONSTANT. That is SC 1.4.1 Use of Color, Level A,
+   satisfied on the merits rather than on a technicality: the states differ by SHAPE -- how much ink is
+   inside the silhouette -- and --fav is the same red in both, so color is not carrying the distinction at
+   all. Nothing here can be lost to any color vision deficiency; simulated for protanopia the red still
+   reads about 4.9:1 on --bg, and even if it read as grey the cue would be untouched.
+
+   --fav on --bg is 5.16:1 and on --panel2, the hovered disc, 4.43:1 -- both past the 3:1 SC 1.4.11 asks
+   of the graphic indicating a control's state. Those are measured against the DISC and not against the
+   poster, which is the point of having a disc at all.
+
+   NO position AND NO z-index ON THE GLYPH, which is new and is the disc's doing. The heart is ordinary
+   in-flow content, and in-flow content paints above a negative z-index sibling, so it is above the disc
+   with nothing declared here. An earlier version gave it position: relative to win that race, back when
+   the disc painted in the positioned step; the same version rejected z-index: -1 on the disc as a real
+   contest that would drop it behind an ancestor's background. That was right about a BARE negative
+   z-index and is answered by isolation: isolate on the button, which keeps the contest inside this
+   control. Nothing is left here to keep in step with the disc.
+
+   THE PRESSED STATE KEEPS ITS STROKE, SET TO THE SAME RED, and stroke: none would have been the obvious
+   way to write it. An SVG stroke is CENTERED on the path, so about 0.92px of a 2-unit stroke lies outside
+   the silhouette at this render size: dropping it would shrink the pressed heart by that much and the
+   shape would visibly flinch on every toggle. Same stroke in both states, identical silhouette, and the
+   cue is purely the interior.
+
+   DO NOT ADD paint-order: stroke. The stroke is centred, so by default the full stroke-width is a band of
+   stroke color straddling the outline; paint order stroke paints it FIRST and lets the fill repaint its
+   inner half, which halves the rim rather than solidifying it. A review recommended it; it is backwards,
+   and StyleContractTests fails if it ever appears.
+
+   NO TRANSITION AND NO ANIMATION, so no prefers-reduced-motion block: StyleContractTests reads this file
+   by glob and will say so if that stops being true. */
+.tile-fav-heart[b-kxxvow5ov1] { fill: none; stroke: var(--fav); stroke-width: 2; }
+.tile-fav[aria-pressed="true"] .tile-fav-heart[b-kxxvow5ov1] { fill: var(--fav); stroke: var(--fav); }
+
+/* HOVER TINTS THE DISC AND NOTHING ELSE. The whole 44px box used to take the hover fill, which drew a
+   rounded square around a small heart -- the thing this redesign was asked to remove. Inside
+   @media (hover: hover) because a bare :hover sticks after a tap and leaves a phantom highlighted control
+   behind the reader's finger, the same ruling .tile-body's underline is under. */
+@media (hover: hover) {
+  .tile-fav:hover[b-kxxvow5ov1]::before { background: var(--panel2); }
+
+  /* AN UNMARKED HEART IS NOT PAINTED UNTIL THE POSTER IS POINTED AT. A wall of sixty hollow hearts is
+     sixty invitations to a feature the owner uses on a few dozen titles; marked ones stay on so the
+     wall reads as the library rather than as a form.
+
+     opacity AND NOT display, visibility OR a width. All three take the control out of the tab order or
+     out of the accessibility tree, which would make the feature reachable by pointer alone -- SC 2.1.1
+     Keyboard, Level A. opacity leaves the button focusable, named and hit-testable, and the reveal
+     rules below put it on screen before anyone can be surprised by it.
+
+     0 OR 1 AND NOTHING BETWEEN. A partial opacity composites the --txt rim with whatever poster is
+     behind it, so the rim's colour becomes artwork-dependent and the square-root floor the disc exists
+     for stops holding -- see the rim paragraph above. Half-opacity is the obvious softening and it is
+     the one thing this rule may never become.
+
+     THE THREE FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
+     "my positioned ancestor", and those three are the same three the file's opening comment lists; a
+     fourth call site has to be added here by hand or its hearts never appear. StyleContractTests pins
+     the list against that comment. */
+  .tile-fav[aria-pressed="false"][b-kxxvow5ov1] { opacity: 0; }
+
+  .tile:hover .tile-fav[b-kxxvow5ov1],
+  .film-poster-frame:hover .tile-fav[b-kxxvow5ov1],
+  .show-poster-frame:hover .tile-fav[b-kxxvow5ov1] { opacity: 1; }
+
+  /* :focus-visible AND NOT :focus, WHICH IS WHAT THE OWNER ASKED FOR AND IS A REVERSAL RECORDED HERE.
+     This was :focus for one build, on the reasoning that a focused control should never be invisible.
+     The cost of that was visible in the running app: a press leaves the heart FOCUSED, so unmarking a
+     favorite and moving the pointer away left the empty heart on screen indefinitely -- and "it
+     disappears when I move the mouse off" is the behaviour asked for, in those words.
+
+     :focus-visible is a heuristic about how focus ARRIVED and it says no to a mouse press, so the mouse
+     gets what was asked and the keyboard keeps the reveal: Tab to the heart and it appears, ring and
+     all. The gap is one state -- clicked by mouse, pointer moved away, still focused, not drawn -- and
+     it closes itself, because the first key pressed on a focused control flips :focus-visible on in
+     every engine that implements the heuristic. A reader who presses Space on it sees it before the
+     press is answered. The RING keys off the same selector two blocks down, so the two now agree. */
+  .tile-fav:focus-visible[b-kxxvow5ov1] { opacity: 1; }
+}
+
+/* AND A TOUCHSCREEN LAPTOP GETS IT BACK, which is not the same question as the one above. A machine
+   with both a mouse and a touchscreen matches (hover: hover), so the block above hides the control --
+   and a FINGER has no hover to reveal it with. The tap lands on a 44x44 invisible button sitting over
+   the poster's corner and favorites the title instead of opening it. (hover: none) does not cover this:
+   that machine is not hover-less. any-pointer: coarse asks the question that actually matters, which is
+   whether ANY pointer on this device is a finger. Phones match it too and are already covered by not
+   matching (hover: hover); the cost here is a pair of devices showing every heart, which is the state
+   the control shipped in for a year. The selector carries the attribute so it outranks the hide. */
+@media (any-pointer: coarse) {
+  .tile-fav[aria-pressed="false"][b-kxxvow5ov1] { opacity: 1; }
+}
+
+/* THE RING TURNS INWARD ONTO THE DISC, and the offset is the one property this file overrides on
+   app.css's single ring. app.css paints `:root :focus-visible { outline: 3px solid var(--accent);
+   outline-offset: 2px }` for every control in the app, and two pixels OUTSIDE this button is artwork, so
+   the ring's own 3:1 would depend on the poster. Pulled inward it is drawn on the disc's opaque --bg,
+   where --accent is 11.92:1 whatever the poster is. Same token, same width: this is not a second ring,
+   and outline-offset is the one outline property StyleContractTests deliberately does not read as a
+   suppression -- "it moves a ring, it does not remove one".
+
+   AIMING THE RING AT THE DISC IS ALSO WHAT HID IT. An inward ring is painted UNDER an absolutely
+   positioned descendant, so for a whole redesign this control had a live outline and no visible focus
+   indicator. isolation: isolate on the button and z-index: -1 on the disc answer it, both written out
+   where they are declared. The offset below never changed: the defect was paint order, not geometry.
+
+   THE BAND RUNS INWARD FROM THE OFFSET, WHICH IS THE OPPOSITE OF WHAT IT LOOKS LIKE. For offset -X and
+   width W the band occupies [X-W, X] measured in from the border box, NOT [X, X+W]: the offset places the
+   outline's inner edge and the width is stroked outward from there. The check is the flush-inset trick --
+   `outline: 10px; outline-offset: -10px` renders flush with the element's edge, which only works if the
+   band is [0,10]. An earlier version of this comment had it the other way round and the geometry below
+   was being derived from the wrong end.
+
+   SO THE NUMBERS, all from the button's centre at 22px: the disc is 27px, radius 13.5, its 1px rim
+   running 12.5 to 13.5. The glyph's own reach is 7.73px: the path's extremes are 10.6 units from the
+   viewBox centre, plus half a 2-unit stroke, scaled by 16/24. So the clear band between ink and rim runs
+   7.73 to 12.5, which is 4.77px, and a 3px ring fits in it with 1.77px to share.
+
+   -13.4px AND NOT AN INTEGER, which is the only fractional length in this file and is deliberate. It
+   puts the band at [10.4, 13.4] in from the edge, radii 8.6 to 11.6, which is 0.885px of clear disc on
+   EACH side. Centring it is the whole point: -13px would give 1.27px inside and 0.5px outside, and the
+   outer side is the one that matters, because the neighbour there is the --txt rim and --accent on --txt
+   is 1.36:1. Antialiasing merges a gold edge into a near-white one; it does not merge gold into --bg at
+   11.92:1. Neither gap survives as a whole device pixel at any Windows scale, so expect the ring to read
+   a little soft. That is the 27px disc's bill, not a mistake in the offset.
+
+   A CIRCULAR band is bound by the glyph's MAXIMUM radius over all angles -- the upper lobes, not the
+   midline -- so measure that extreme and not the width if either size moves. */
+.tile-fav:focus-visible[b-kxxvow5ov1] { outline-offset: -13.4px; }
+
+/* FORCED COLORS NEEDS TWO RULES AND NOTHING MORE, which is new: every previous version of this file
+   needed a block that re-stated the control's whole appearance.
+
+   THE CUE SURVIVES FORCING UNTOUCHED, and that is why. fill and stroke are both in CSS Color Adjust's
+   forced property list, so an author color in either is replaced -- but `none` is not a color, so the
+   hollow state stays hollow and the filled state stays filled. The distinction is the SAME SHAPE
+   DIFFERENCE in every mode, which is a real SC 3.2.4 gain and retires the Highlight/HighlightText pair
+   earlier versions needed. Those existed only because a luminance inversion COLLAPSES here -- two forced
+   colors are one appearance -- so this mode had to invent a replacement cue, and the replacement put
+   CanvasText ink on a Highlight plate, a pairing nothing guarantees. Canvas with CanvasText is the only
+   pair left and it is guaranteed.
+
+   THE DISC NEEDS NO RULE. background-color and border-color are both forced, and ::before is not an svg,
+   so --bg becomes Canvas and --txt becomes CanvasText on their own. The old block had to say
+   `background: Canvas` by hand only because a fully TRANSPARENT background is preserved rather than
+   forced, and the button's background was transparent. Declaring it now would be inert.
+
+   THE PRESSED RULE RESTATES stroke, and must. Media queries add no specificity, so the author rule at
+   (0,3,0) outranks a forced-colors rule at (0,1,0) -- without the restatement the pressed glyph would
+   keep stroke: var(--fav) in a mode whose whole contract is that the user's colors replace the author's.
+
+   THE COLORS ARE NAMED EXPLICITLY rather than left to the forcing, because a UA may apply
+   forced-color-adjust: preserve-parent-color to svg and not force fill or stroke at all -- the spec says
+   forced colors cannot usefully be applied to illustrations. A system keyword is correct under either
+   behavior. Hover has no effect in this mode and does not need one. */
 @media (forced-colors: active) {
-  .tile-fav[b-kxxvow5ov1] { border-color: CanvasText; color: CanvasText; background: Canvas; }
-  .tile-fav[aria-pressed="true"][b-kxxvow5ov1] { background: Highlight; color: HighlightText; }
+  .tile-fav-heart[b-kxxvow5ov1] { stroke: CanvasText; }
+  .tile-fav[aria-pressed="true"] .tile-fav-heart[b-kxxvow5ov1] { fill: CanvasText; stroke: CanvasText; }
 }
 /* /Components/ListChoices.razor.rz.scp.css */
 /* The membership group, laid out like the rating group one file over and for the same reasons: no
@@ -329,7 +538,19 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    is 6.33:1, both comfortably past SC 1.4.3's 4.5:1. (An earlier note here measured them against --panel2
    at 13.85:1, which is the ratio for a surface this tile does not have. Giving the tile a panel background
    to make that number true would be a visual change nobody asked for, so the measurement was corrected
-   instead.) Re-measure if a token changes. */
+   instead.) Re-measure if a token changes.
+
+   position: relative IS LOAD-BEARING AND NOT TIDYING, and nothing in THIS file needs it. It is the
+   containing block for the favorite control, which FavoriteButton.razor.css places absolutely in the
+   poster's upper-right corner -- here and, since the record pages grew poster frames of their own, in
+   every place that control appears. Delete this and that control's containing
+   block becomes the nearest positioned ancestor or the initial one, and every heart on the wall collects
+   in one corner of the page -- a failure that looks like a bug in the other file. It creates no stacking
+   context on its own, no z-index being set here, so nothing about paint order changes beyond the one
+   thing that is wanted: a positioned sibling paints above this tile's in-flow content. That control does
+   now form a context of its own -- isolation: isolate, so its focus ring is not painted under its own
+   disc -- and that changes nothing out here, because a stacking context contains paint order rather than
+   exporting it. */
 .tile[b-edk0x0dgrl] { position: relative; }
 /* THE TILE IS A LINK NOW, and three declarations make an anchor look like a card rather than like a
    sentence.
@@ -518,40 +739,240 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    that sits in a grid -- outline-offset: 2px -- which is why nothing in this file clips with
    overflow: hidden. StyleContractTests asserts that absence for the title's sake and it serves the ring too. */
 /* /Components/RatingChoice.razor.rz.scp.css */
-/* The group, and its layout is the one thing here that is a visual decision rather than a rule.
+/* The group. Ten 24px cells in one row is 240px, which is the poster's own width above it, and that is
+   the whole layout.
 
    NO fieldset BORDER AND NO PADDING: the browser's default fieldset is a 2px groove box with its own
-   inset, which would draw a frame nothing else on these pages has. The legend is left where the browser
-   puts it, in the box's top edge, because moving a legend out of its fieldset is how a group loses its
-   accessible name in some screen readers.
+   inset, which would draw a frame nothing else on these pages has.
 
-   WRAP, AND EACH OPTION KEEPS --touch ON BOTH AXES. Twelve options at 44px do not fit 320px in one line,
-   so they wrap into rows; a flex row that squashed them would take a correct 44x44 target down to
-   whatever was left (SC 2.5.8 asks 24x24, and this project's own token asks 44). The label IS the target:
-   it wraps its own input, which is also why no id and no for= appear here -- the same pattern the facet
-   panel's checkboxes use. */
+   THE LEGEND IS CLIPPED AND IS STILL THE FIELDSET'S FIRST CHILD, AND THOSE ARE TWO DIFFERENT EDITS THAT
+   ARE EASY TO CONFUSE. .visually-hidden takes the legend off the SCREEN -- a 1px absolutely positioned
+   box -- and moves nothing in the document: it remains the legend of this fieldset, so it remains the
+   group's accessible name. Taking the ELEMENT out of the fieldset, or swapping it for a div, is the edit
+   that costs the name, and nothing here does that. One consequence of the clip is visible in the row's
+   reserve below: a legend in normal flow lays out in the fieldset's top BORDER rather than its content
+   box, so while it was on screen the row's margin had to clear it; clipped, it occupies no flow at all
+   and the reserve is sized for the tooltip alone.
+
+   24px AND NOT --touch, WHICH IS A HOUSE RULE BROKEN ON PURPOSE AND RECORDED HERE. SC 2.5.8 Target Size
+   (Minimum) is Level AA and asks 24x24; this project's --touch is 44px, which is SC 2.5.5 at Level AAA
+   and a house goal. Ten 44px stars are 440px and do not fit a 320px screen, let alone the poster. The
+   previous version of this control refused exactly this squash and wrapped twelve options into rows
+   instead -- the owner asked for one row under the poster, so the house goal is the thing that gives.
+   24 is the floor and not a starting point: nothing here may shrink a cell further, and the spacing
+   exception does not apply at 24, so touching cells are conformant as they stand.
+
+   NO WRAP AND NO GAP. A gap would push the row past the poster; the cells touch, and the focus ring
+   below is pulled inside its cell so that touching costs nothing.
+
+   AND THE 24 IS NAILED DOWN TWICE, WHICH IS BELT AND BRACES AGAINST A FAILURE THAT WOULD BE SILENT.
+   On a flex item `width` is a BASIS, not a floor: flex-shrink defaults to 1, so in a row that cannot
+   hold 240px the cells would quietly shrink under 24 and take 2.5.8 with them, with nothing on screen
+   to say so. MEASURED at a 320px viewport on 2026-11-30: the cells hold 24 and the document does not
+   scroll sideways, because the frame above is max-width: 15rem and 240 plus the page's two 16px
+   gutters still fits. The guard is for the case that measurement CANNOT reach -- a root font under
+   16px, where 15rem is under 240px while the SC's 24 stays in CSS px -- and there `flex: 0 0 auto`
+   with a min-width makes the row overflow its frame instead of shrinking its targets. That overflow
+   is visible, is still inside the viewport at 320px, and is the failure worth having of the two. */
 .rating[b-1i71361t6q] { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
 
-.rating legend[b-1i71361t6q] { padding: 0; font-weight: 600; }
+/* NO RULE FOR THE LEGEND, AND ITS ABSENCE IS DELIBERATE. It used to be sized and weighted here; it now
+   carries visually-hidden, whose declarations are !important, so anything written here would be dead
+   style on an element 1px square. The legend is the group's NAME and nothing else -- see the component
+   for why it is clipped rather than deleted. */
 
-.rating-options[b-1i71361t6q] { display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin-top: .5rem; }
+/* THE MARGIN IS THE TOOLTIP'S RESERVED STRIP and is the reason the tooltip needs no Escape key. SC
+   1.4.13 Content on Hover or Focus asks that content shown on hover be dismissable, UNLESS it does not
+   obscure or replace other content. A tip painted over the stars would obscure the very indicator it
+   describes and would owe a dismiss mechanism; painted into a strip reserved for it, it covers nothing
+   and the exemption holds. IN em AND NEVER px: the tip's own text scales with the root font and with a
+   user's text-spacing override, and a px reserve would let it grow out of its strip and back over the
+   stars, taking the exemption with it.
 
+   THE STRIP IS MARGIN AND NOT PADDING, AND THAT IS A BUG FIX RATHER THAN A STYLE. :hover matches over
+   an element's BORDER BOX, which includes its padding. While this reserve was padding, resting the
+   pointer anywhere in the 240px-wide strip ABOVE the row matched .rating-options:hover without matching
+   any label:hover -- so the preview below filled all ten stars and the rule that empties everything
+   after the hovered cell matched nothing to empty. The row read as a 10/10 preview, over a saved score
+   the preview had just painted over, and the strip is exactly the ground a pointer crosses on its way
+   to the tooltip. Measured in the running app on 2026-11-30. Margin is outside the border box, so the
+   reserve is still there and :hover no longer reaches it.
+
+   AND 1.6em IS THE WHOLE GAP NOW, WHICH IT WAS NOT WHILE THE LEGEND WAS ON SCREEN. A legend is laid out
+   in the fieldset's BORDER rather than its content flow, so this margin used to start level with the
+   legend's text instead of below it: the real clearance was 8px, the tip is 19.5px tall, and it rose
+   into the legend and covered the bottom of its glyphs. That needed 2.6em and half a rem on top. With
+   the legend clipped there is nothing between the poster above and this row, so the reserve is back to
+   one job -- holding the tip clear of the POSTER, which is the content it would otherwise obscure, and
+   obscuring content is what costs 1.4.13 its exemption and owes a dismiss mechanism this tip has not
+   got. 1.6em is 25.6px against a 19.5px tip: measured at 6px of daylight under the poster. */
+.rating-options[b-1i71361t6q] { display: flex; margin-top: 1.6rem; }
+
+/* THE CELL IS THE TARGET AND THE STAR IS SMALLER THAN IT. 14px of glyph in a 24px cell leaves 5px of
+   background on every side, which is what lets the focus ring below sit inside the cell without ever
+   touching the ink in it or in the cell next door. position: relative is the tooltip's containing
+   block. */
 .rating-options label[b-1i71361t6q] {
-  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
-  min-width: var(--touch); min-height: var(--touch);
-  padding: 0 .4rem;
-  border: 2px solid var(--line-strong); border-radius: 6px;
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  flex: 0 0 auto;
+  width: 24px; height: 24px;
+  min-width: 24px; min-height: 24px;
   cursor: pointer;
 }
 
-/* The one option whose words are longer than a digit, so it is allowed its own width. */
-.rating-clear[b-1i71361t6q] { white-space: nowrap; }
+/* THE RADIO IS INVISIBLE AND STILL EXACTLY THE TARGET. It fills its cell, so the thing the pointer hits,
+   the thing axe measures for target-size and the thing that takes focus are one box.
 
-/* NO :checked RULE AND NO COLOR CUE. The radio itself is the state, drawn by the browser in the user's
-   own accent color, and it survives forced colors because the platform paints it. A tinted label behind
-   it would be a second indicator in a color this file would then have to measure, for a fact the control
-   already carries -- and under forced-colors mode the tint would be replaced anyway. No transition and no
-   animation either, so no prefers-reduced-motion block: StyleContractTests reads this file by glob. */
+   NOT .visually-hidden, WHICH IS THE OBVIOUS CHOICE AND IS WRONG HERE. That class clips to a 1px rect,
+   and a clip takes the OUTLINE with it: app.css's one focus ring would compute on this input and paint
+   nothing, which is SC 2.4.7 Focus Visible at Level AA failing behind a computed style that still
+   reports a 3px ring. The favorite control lost a whole redesign to that exact class of defect.
+
+   NOT display: none OR visibility: hidden either: both drop the radio out of the tab order and out of
+   the accessibility tree, and the group stops existing. appearance: none removes the platform's own
+   drawing and nothing else -- the element keeps its box, its focus and its role. */
+.rating-options input[b-1i71361t6q] {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+/* THE RING TURNS INWARD, and for a different reason than the favorite control's. app.css paints it 2px
+   OUTSIDE every control, and 2px outside a cell that touches its neighbour is the neighbour's ink. At
+   -2px the band runs from 1px outside the cell to 2px inside it: the 1px that overhangs lands in the
+   neighbour's own 5px of background, 4px short of its star, and the 2px inside stays 2.41px clear of
+   this cell's. Same token, same width, offset only -- which is the one outline property
+   StyleContractTests does not read as a suppression. */
+.rating-options input:focus-visible[b-1i71361t6q] { outline-offset: -2px; }
+
+/* THE CUE IS OUTLINE AGAINST FILL, AND THE COLOUR RIDES ALONG. The three states a star can be in are an
+   empty outline, a filled preview and a filled score, and the first is told from the other two by SHAPE
+   -- how much ink is inside the silhouette -- which is what SC 1.4.1 Use of Color, Level A, asks for and
+   is the same construction the favorite heart uses.
+
+   --line-strong AND NEVER --panel2 FOR THE RESTING OUTLINE. This edge is a user interface component's
+   boundary, so SC 1.4.11 Non-text Contrast asks 3:1 of it: --line-strong is 3.89:1 on --bg and clears
+   it, while --panel2 is 1.17:1 and would be an outline nobody can see. The preview fill below is the
+   same token for the same reason.
+
+   --accent IS THE GOLD AND IT IS 11.92:1 ON --bg. It is also the focus ring's colour, which is why the
+   ring above is pulled inside the cell and kept 2.41px clear of this ink: a gold ring laid on a gold
+   star is no indicator at all. */
+.rating-star[b-1i71361t6q] { fill: none; stroke: var(--line-strong); stroke-width: 2; stroke-linejoin: round; }
+
+/* THE SCORE, SET FROM C# AND NOT FROM CSS. Selecting "the checked star and every star before it" has no
+   sibling form -- ~ and + only reach forward -- so the component puts is-scored on cells 1..N itself.
+   The glow is drop-shadow and not box-shadow because a box-shadow on an svg haloes its BOX, which is a
+   square around a star; drop-shadow follows the silhouette. It carries no information: every scored
+   star is already filled and gold without it. */
+.rating-options label.is-scored .rating-star[b-1i71361t6q] {
+  fill: var(--accent); stroke: var(--accent);
+  filter: drop-shadow(0 0 2px var(--accent));
+}
+
+/* THE TOOLTIP. aria-hidden because the radio beside it already carries "7" as its accessible name, so
+   exposing this would say the number twice; it is a sighted reader's affordance and nothing else.
+
+   IT IS A DESCENDANT OF THE LABEL, which is what satisfies 1.4.13's Hoverable: :hover matches an element
+   whose DESCENDANT is under the pointer, so moving onto the tip keeps its own cell hovered and the tip
+   on screen. A tip positioned as a sibling would vanish the moment the pointer reached it.
+
+   AND IT ABUTS THE CELL, with no margin between them, which is the rest of Hoverable. A gap of margin is
+   not hit-testable and neither is a visibility: hidden tip, so a tip held .2em clear of its cell could
+   never be reached: the pointer left the label crossing the gap, the tip hid, and a hidden tip cannot
+   take the pointer that would have brought it back. The cell is 24px around a 14px glyph, so a tip flush
+   to the cell's top edge still clears the ink by 5px and obscures nothing.
+
+   AND THE TWO CELLS AT EACH END PIN IT TO THEIR EDGE. Centred on cell 1 or cell 10 the tip overhangs the
+   240px row, and at a 320px viewport the row is most of the screen -- an overhang that forces horizontal
+   document scroll is SC 1.4.10 Reflow, Level AA. Pinning the end cells' tips keeps every one inside. */
+.rating-tip[b-1i71361t6q] {
+  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+  padding: 0 .3em;
+  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel2);
+  color: var(--txt);
+  font-size: .8rem; line-height: 1.4;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.rating-options label:nth-child(-n+2) .rating-tip[b-1i71361t6q] { left: 0; transform: none; }
+.rating-options label:nth-last-child(-n+2) .rating-tip[b-1i71361t6q] { left: auto; right: 0; transform: none; }
+
+/* SHOWN ON FOCUS TOO, and outside the hover block on purpose: a keyboard reader arrowing through the
+   row gets the same readout a pointer does, and this is the one place the row says which star is which
+   without counting. */
+.rating-options input:focus-visible ~ .rating-tip[b-1i71361t6q] { visibility: visible; }
+
+/* AND ON A COARSE POINTER, WHERE NEITHER RULE ABOVE CAN EVER MATCH. (hover: hover) is false on a touch
+   screen and a tap raises :focus but not :focus-visible, so without this rule a reader on a phone has no
+   route to any visible text whatsoever: the digit beside each star is clipped, the legend is clipped, and
+   the row is ten unlabelled stars under a poster. SC 3.3.2 Labels or Instructions is Level A, and this is
+   the rule that keeps it. A tap sets the score AND focuses the star, so the tip arrives one beat after
+   the press rather than before it -- a confirmation where a pointer gets a preview, which is the most a
+   screen with no hover can offer.
+
+   PLAIN :focus AND NOT :focus-visible, which is the opposite of the choice the favorite control makes,
+   because the two are answering different questions. There, :focus-visible exists to stop a mouse click
+   pinning a revealed heart open. Here the tip is the only text there is, and a pointer that cannot hover
+   has no other way to ask for it. The rule is fenced to coarse pointers so a mouse never reaches it. */
+@media (any-pointer: coarse) {
+  .rating-options input:focus ~ .rating-tip[b-1i71361t6q] { visibility: visible; }
+}
+
+/* THE PREVIEW, AND IT IS WRITTEN BACKWARDS ON PURPOSE. CSS reaches forward along siblings and never
+   back, so "fill the hovered star and every star to its LEFT" has no direct form. Filling the whole row
+   while it is hovered and then emptying everything AFTER the hovered cell says the same thing with two
+   rules and no :has(), and it leaves the DOM in reading order 1..10 -- which matters, because the arrow
+   keys walk a radio group in DOM order and a reversed row would send Right-arrow leftwards.
+
+   THE SCORE IS HIDDEN WHILE THE ROW IS HOVERED, which is what the owner asked for and is a real cost:
+   the saved value is unreadable for as long as the pointer is in the row, so comparing "what I have"
+   with "what I am about to set" means leaving the row. The tooltip is what answers the second half.
+
+   (hover: hover) AND NOT A BARE :hover. A bare :hover sticks after a tap, and a stuck hover here would
+   hide a saved score indefinitely rather than merely leaving a control looking pressed. Same ruling as
+   the favorite control's disc tint and the tile's underline.
+
+   AND (forced-colors: none) WITH IT. The preview and the score differ by fill COLOUR, and forced colors
+   replaces both with one system colour -- so in that mode a preview and a saved score would be pixel
+   identical, and the row would change length when the pointer left with nothing to say why. Excluding
+   the preview there leaves the score visible and honest at all times; a reader in that mode loses the
+   preview and loses nothing they could have trusted. */
+@media (hover: hover) and (forced-colors: none) {
+  .rating-options label:hover .rating-tip[b-1i71361t6q] { visibility: visible; }
+
+  .rating-options:hover label .rating-star[b-1i71361t6q] {
+    fill: var(--line-strong); stroke: var(--line-strong);
+    filter: none;
+  }
+
+  .rating-options:hover label:hover ~ label .rating-star[b-1i71361t6q] { fill: none; }
+}
+
+/* FORCED COLORS NEEDS TWO RULES, for the reason FavoriteButton.razor.css sets out at length: fill and
+   stroke are both forced, but `none` is not a colour, so an outline stays an outline and a fill stays a
+   fill and the cue survives untouched. The colours are NAMED rather than left to the forcing because a
+   UA may apply forced-color-adjust: preserve-parent-color to svg and not force either property.
+
+   THE GLOW GOES. filter is not a forced property, so a drop-shadow would keep painting in --accent in a
+   mode whose whole contract is that the user's colours replace the author's. The preview has no rule
+   here at all -- see the media query above for why it is excluded rather than restated. */
+@media (forced-colors: active) {
+  .rating-star[b-1i71361t6q] { stroke: CanvasText; }
+
+  .rating-options label.is-scored .rating-star[b-1i71361t6q] {
+    fill: CanvasText; stroke: CanvasText;
+    filter: none;
+  }
+}
 /* /Layout/MainLayout.razor.rz.scp.css */
 .page[b-vx7rf0i3ew] { flex: 1; display: flex; flex-direction: column; }
 main[b-vx7rf0i3ew] { flex: 1; }
@@ -670,12 +1091,12 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
 .film-art[b-mzt8387tcu] { display: grid; gap: 1.5rem; align-items: start; }
 
 @media (min-width: 48rem) {
-  .film-art[b-mzt8387tcu] { grid-template-columns: 14rem minmax(0, 1fr); }
+  .film-art[b-mzt8387tcu] { grid-template-columns: 15rem minmax(0, 1fr); }
 }
 
 /* THE POSTER ON ONE SCREEN AND THE TEXT ON THE OTHER when a dual-screen phone has this page spanned across
    both. The 14rem track above would put the hinge through the middle of the overview; two equal tracks
-   with the hinge as the gap put each column on its own screen. The poster keeps its own 14rem max-width
+   with the hinge as the gap put each column on its own screen. The poster keeps its own 15rem max-width
    and sits at the start of the wider track rather than stretching into it.
    app.css owns --seam, the arithmetic and the reason this is not an orientation query. It sits directly
    AFTER the 48rem rule, which is what makes it win at the same specificity. */
@@ -686,8 +1107,34 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
   }
 }
 
+/* THE POSTER FRAME EXISTS TO BE A CONTAINING BLOCK and does nothing else. FavoriteButton.razor.css
+   positions the heart into the poster's upper-right corner, so position: relative here is LOAD-BEARING
+   from that file. .film-art could not serve: it is the two-column grid, so its upper-right corner is the
+   top of the blurb rather than the artwork. The cap is repeated here because the heart measures from THIS
+   element's corner, so the frame has to be the width of the poster and not of the column.
+   RecordPageMarksTests asserts the heart's offsetParent is this element.
+
+   IT HOLDS THE SCORE TOO NOW, so it is the poster COLUMN rather than the poster's own box, and it is
+   taller than the artwork by the height of the star row. That costs the heart nothing -- top and right
+   are measured from this element's corner, which is still the artwork's -- and it is what the 15rem buys:
+   ten 24px stars are exactly 240px, so the row ends where the poster ends. 15rem is therefore a
+   MEASUREMENT and not a taste, and RatingChoice.razor.css derives the other half of it.
+
+   NO overflow: hidden, EVER: the heart's focus ring is pulled INSIDE its own button, but the star row's
+   tooltip is painted above the row in a strip reserved for it, and clipping this box would cut the tip
+   off on the stars nearest the top. */
+.film-poster-frame[b-mzt8387tcu] { position: relative; width: 100%; max-width: 15rem; }
+
+/* display: block IS LOAD-BEARING AND NOT TIDYING. These two used to be direct children of .film-art,
+   which is display: grid, so the grid blockified them and width, height and aspect-ratio applied. Inside
+   .film-poster-frame they are ordinary in-flow children: the <img> survives as a replaced element, but
+   the <span> placeholder would be inline non-replaced, where none of those three properties apply -- it
+   would collapse to a zero-size box, the frame would have no height, and the heart would sit over nothing
+   on every film with no poster. .show-poster and .film-backdrop both declare it too, so this is making an
+   existing convention explicit rather than inventing one. */
 .film-poster[b-mzt8387tcu], .film-poster-placeholder[b-mzt8387tcu] {
-  width: 100%; max-width: 14rem; height: auto; aspect-ratio: 2 / 3;
+  display: block;
+  width: 100%; height: auto; aspect-ratio: 2 / 3;
   border-radius: 6px; border: 1px solid var(--line);
 }
 
@@ -928,11 +1375,13 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    nothing here is conveyed by color (SC 1.4.1) and there is nothing to repair in forced-colors mode. */
 .show-match[b-24uezls7k1] { color: var(--txt); font-weight: 600; }
 
-/* The poster is decorative and sized by its own attributes; this only caps it so it cannot grow past the
-   column on a wide screen, and rounds it as the tiles are rounded. */
+/* The poster is decorative and sized by its own attributes; this fills the frame that caps it and rounds
+   it as the tiles are rounded. The 13rem cap and the 1rem top margin are on .show-poster-frame below --
+   the heart is positioned against that frame, so the cap has to be on the thing whose corner it measures
+   from, and the margin has to be there to keep it out of a collapse. */
 .show-poster[b-24uezls7k1] {
-  width: 100%; max-width: 13rem; height: auto;
-  border-radius: 8px; margin: 1rem 0 0; display: block;
+  width: 100%; height: auto;
+  border-radius: 8px; display: block;
 }
 
 .no-episodes[b-24uezls7k1] { color: var(--dim); }
@@ -997,6 +1446,42 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
 
 /* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
    rule in StyleContractTests reads this file by glob and will say so if that stops being true. */
+
+/* THE POSTER FRAME EXISTS TO BE A CONTAINING BLOCK and does nothing else. FavoriteButton.razor.css
+   positions the heart into the poster's upper-right corner, so position: relative here is LOAD-BEARING
+   from that file: without it the heart's containing block is the nearest positioned ancestor or the
+   initial one, and it lands in a corner of the page. RecordPageMarksTests asserts the heart's
+   offsetParent is this element, so deleting this fails a test rather than moving a control silently.
+
+   THE CAP AND THE 1rem TOP MARGIN MOVED HERE FROM .show-poster, and the margin is the reason this
+   is not merely tidying. Left on the image inside a frame with no border, no padding and no overflow, that
+   margin COLLAPSES THROUGH the frame and becomes the frame's own -- position: relative does not stop
+   collapsing -- so the heart's top: .25rem measured from the poster's real top edge BY LUCK. It would
+   stop being luck the moment anyone gave this frame overflow: hidden or made it a flex container:
+   collapsing would stop, the frame would grow a rem taller than the artwork, and the heart would hang a
+   rem below the corner. Declared here, the geometry is explicit.
+
+   THE CAP IS 15rem AND IT IS A MEASUREMENT. This frame holds the star row under the artwork now, and
+   ten 24px stars are exactly 240px, which is 15rem -- so the row ends where the poster ends. It was 13rem
+   while the frame held nothing but the poster. The film page's frame carries the same number for the same
+   reason, and RatingChoice.razor.css derives the other half of it.
+
+   NO overflow: hidden, EVER. Besides restarting the margin collapse above, it would clip anything drawn
+   outside the border box -- and the star row's tooltip is painted above the row in a strip reserved for
+   it, which would be cut off at this box's top edge. */
+.show-poster-frame[b-24uezls7k1] { position: relative; width: 100%; max-width: 15rem; margin: 1rem 0 0; }
+
+/* The placeholder this page had none of until the heart moved onto the poster: with no else arm, a
+   posterless series rendered no box at all and so had nowhere to put the control. Same gradient and the
+   same reasoning as the film page's, and the same reasoning as .poster-placeholder on a tile -- --line is
+   1.37:1 on --bg and app.css records it as FAILING SC 1.4.11, which is correct here because the box is
+   neither a user interface component nor a graphic required to understand the content: the title is the
+   h1 above it and every fact about the series is text. Do not promote it to --line-strong. */
+.show-poster-placeholder[b-24uezls7k1] {
+  display: block; width: 100%; height: auto; aspect-ratio: 2 / 3;
+  border-radius: 8px; border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--panel2), var(--panel));
+}
 /* /Pages/Tv.razor.rz.scp.css */
 /* THE SERIES WALL'S ONE PIECE OF LAYOUT: the space around the facet panel.
 
