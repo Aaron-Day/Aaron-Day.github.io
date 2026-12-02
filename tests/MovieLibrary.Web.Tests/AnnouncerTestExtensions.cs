@@ -351,7 +351,7 @@ internal static class AnnouncerTestExtensions
         """;
 
     /// <summary>Every series file this fixture publishes, keyed by the slug the index spells.</summary>
-    private static readonly (string Slug, string Json)[] SeriesFiles =
+    internal static readonly (string Slug, string Json)[] SeriesFiles =
     [
         (ShowSlug, TheBureau),
         (UncertainShowSlug, ADoubtfulSeries),

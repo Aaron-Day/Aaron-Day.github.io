@@ -338,4 +338,54 @@ public class RecordPageMarksTests : BunitContext
         Assert.Equal(ListChoices.RemovedFromLast("Christmas"), spoken.StatusText);
         Assert.Equal(string.Empty, spoken.AlertText);
     }
+
+    /// <remarks>
+    /// The component instance is reused when the router moves between series, and delivered announcer text
+    /// never expires, so the first series' removal sentence would sit in the polite region under the second
+    /// series' heading. The page clears what it was handed when it takes a new slug, as the films page does.
+    /// </remarks>
+    [Fact]
+    public async Task AListSentenceFromOneSeriesDoesNotSurviveIntoTheNext()
+    {
+        var (cut, clock) = At(AnnouncerTestExtensions.ShowAddress, InChristmas("series", AnnouncerTestExtensions.ShowSlug));
+        var spoken = Services.GetRequiredService<Announcer>();
+
+        await cut.Find("button.list-chip-remove").ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+        Assert.Equal(ListChoices.RemovedFromLast("Christmas"), spoken.StatusText);
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/tv/" + AnnouncerTestExtensions.BareShowSlug);
+        await cut.InvokeAsync(() => { });
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(string.Empty, spoken.StatusText);
+    }
+
+    /// <remarks>
+    /// A COLD arrival: the page arms "Loading series", then the series lands. The loading line is taken
+    /// back once, and from then on the page's own re-renders leave the region alone -- so a chip pressed
+    /// afterwards is still heard. Both halves are here because they are the two edges of the
+    /// loadingAnnounced flag: never reset, and the page would wipe the sentence it was just handed.
+    /// </remarks>
+    [Fact]
+    public async Task ALoadingLineIsTakenBackOnceAndTheNextSentenceSurvivesTheRerender()
+    {
+        var (clock, stub) = this.AddAnnouncerAndCatalog(AnnouncerTestExtensions.ColdResponder(CatalogOutcome.Ready));
+        var json = AnnouncerTestExtensions.SeriesFiles.Single(f => f.Slug == AnnouncerTestExtensions.ShowSlug).Json;
+        stub.Serves(StubCatalog.Series(AnnouncerTestExtensions.ShowSlug), StubCatalog.JsonAfterYielding(json));
+        Storage.Json = InChristmas("series", AnnouncerTestExtensions.ShowSlug);
+
+        var cut = this.RenderAppAt(AnnouncerTestExtensions.ShowAddress);
+        var spoken = Services.GetRequiredService<Announcer>();
+
+        cut.WaitForElement("button.list-chip-remove");
+        await cut.InvokeAsync(() => { });
+        clock.Advance(Announcer.SettleDelay);
+        Assert.Equal(string.Empty, spoken.StatusText);
+
+        await cut.Find("button.list-chip-remove").ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(ListChoices.RemovedFromLast("Christmas"), spoken.StatusText);
+    }
 }

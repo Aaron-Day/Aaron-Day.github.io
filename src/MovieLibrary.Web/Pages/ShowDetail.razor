@@ -468,6 +468,13 @@
         // The states a new series starts in, so a second arrival cannot inherit the first one's.
         series = new(CatalogState.Loading, null);
         loadingAnnounced = false;
+
+        // WHAT THE LAST SERIES LEFT IN THE POLITE REGION. This component instance is reused when the router
+        // moves from one series to another, and delivered text never expires, so a list chip's "Removed
+        // from Christmas." would otherwise be read in browse mode under the next series' heading. A
+        // cancellation, not a message -- it speaks nothing -- and it runs before the Loading arm arms its own
+        // line. The films page does the same on a new key.
+        Announcer.Status("");
         failureReported = false;
         movedFocusToFailure = false;
 
@@ -498,6 +505,7 @@
                 // region still saying "Loading series" beside a page that says the series could not be
                 // loaded is a stale statement. Idempotent over an already-empty region.
                 Announcer.Status("");
+                loadingAnnounced = false;
 
                 // THE FOCUS MOVE IS THE PRIMARY CHANNEL and it runs FIRST, because a screen reader reads
                 // the contents of a focused unnamed tabindex="-1" container and this container's whole
