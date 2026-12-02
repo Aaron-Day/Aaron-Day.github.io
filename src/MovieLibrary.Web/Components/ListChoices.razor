@@ -1,44 +1,26 @@
 @inject PreferenceStore Preferences
 
-@* WHICH OF THE OWNER'S LISTS A TITLE IS IN, as a checkbox each, and the shape is the house pattern the
-   facet panel set: a fieldset with a legend, and a WRAPPING label per control -- the input inside its own
-   label, no id and no for attribute. A record page already renders a cast list and a facts table, so ids
-   generated per list would be the one thing on it that has to stay unique across markup nobody is looking
-   at while editing lists.
+@* WHICH OF THE OWNER'S LISTS A TITLE IS IN, and how it gets into one: the lists it is in as chips, each with
+   its own remove control, and one disclosure that adds it to another list or makes a new list and adds it
+   in the same press.
 
-   CHECKBOXES AND NOT A MULTI-SELECT. A title can be in several lists at once, and <select multiple> is the
-   control everybody mishandles: on a touch screen it is a scroll inside a scroll, with a keyboard it needs
-   Ctrl-click or Ctrl-arrow to add a second choice without dropping the first, and a reader who does not
-   know that silently replaces what was there. Checkboxes cost one tab stop each, which is the price.
+   IT STILL SPEAKS NOTHING ITSELF, and that is a seam rather than a silence. A chip that vanishes reports
+   no state of its own, so a press would otherwise have no outcome a screen reader could hear. The
+   sentence is handed to the page through Said, a refusal through Warned and a browser that would not save
+   through Refused, and the page is what utters each -- the one route SourceContractTests names in its own
+   remarks. This file therefore contains no announcer, no injection of one, and no live region of any
+   kind: not the attribute, not the alert role, not the status role, written in words here because that
+   test reads this file's comments too.
 
-   THE LEGEND SAYS WHAT THE SET IS FOR, because a screen reader reads it with each option: "Lists this
-   title is in, Christmas, checkbox, not checked". It is visually hidden only because the page's own h2
-   above it says Lists in the same words, and two visible labels for one group is the repetition that
-   makes a page longer to read without saying anything new.
-
-   WITH NO LISTS THERE IS NO GROUP AT ALL. An empty fieldset is a control that cannot be used, and a
-   reader who tabbed to it would get a group with nothing in it; the sentence takes its place and says
-   where lists are made. A LINK and not an instruction, since the page it names is one click away.
-
-   IT STILL SPEAKS NOTHING ITSELF, and that is now a seam rather than a silence. A checkbox reported its
-   own new state, so there was nothing to say; a chip that vanishes reports nothing, so a press would
-   otherwise have no outcome a screen reader could hear. The sentence is handed to the page through Said
-   and the page is what utters it -- the same route a refused write already takes through Refused, and the
-   one SourceContractTests names in its own remarks. This file therefore contains no announcer, no
-   injection of one, and no live region of any kind: not the attribute, not the alert role, not the status
-   role, written in words here because that test reads this file's comments too.
-*@
-@* THE LISTS THIS TITLE IS IN, as a list of its own. It is the question a reader opens this region to
-   answer, and four ticked boxes among twenty was the long way to answer it. Nothing renders when the
-   owner has no lists at all: "Not in any of your lists" would be true and useless directly above the
-   sentence that says where lists are made.
+   THE CHIPS ARE ALWAYS THERE, as a region: chips when the title is in a list, one sentence when it is in
+   none, and the same sentence for an owner who has no lists at all -- he can make the first one from the
+   panel below, so there is no longer a separate branch pointing him at another page.
 
    role="list" DECLARED BY HAND, because the markers are removed in CSS and Safari with VoiceOver drops
    list semantics from a markerless list -- the same declaration the lists page, the cast list and
    PosterGrid each make, for the same reason. It is also what makes the count audible. The aria-label is
    what says WHICH list of things this is: without it a reader hears "list, 2 items" and cannot tell the
-   lists this title is in from the lists the owner has. It differs on purpose from the fieldset legend
-   below, because both groups are on the page until the add panel replaces the fieldset.
+   lists this title is in from the lists the owner has.
 
    THE NAME IS A TEXT NODE IN THE ITEM and not only inside the button's name, so the chip reads as a thing
    with a name rather than only as a control. The chip itself is NOT interactive -- one item, one name,
@@ -49,20 +31,20 @@
    @key ON THE ITEM, and it is a correctness matter. Unkeyed, Blazor diffs by position: removing the first
    of two chips patches the first item to show the second chip's content and deletes the last, so the
    focused button survives as a different button and a second press removes a list the reader never chose.
-   PosterGrid argues the same at its own li.
+   PosterGrid argues the same at its own li. The add buttons below are keyed for the same reason.
 
    THE GLYPH IS AN SVG AND aria-hidden, never a literal x. A text x would make the button's visible label
    text, which brings SC 2.5.3 Label in Name into scope -- and "Remove from Christmas" does not contain
    "x", so it would fail, and voice control saying "click x" would not match either. With the glyph hidden
    there is no visible text and the criterion has nothing to measure. Same shape as the heart and the nav
-   toggle. *@
-@* ONE ROOT ELEMENT, which Task 8 needs: a component renders its markup inline, so chips, a button
+   toggle.
+
+   ONE ROOT ELEMENT, which a later task needs: a component renders its markup inline, so chips, a button
    and a panel loose in the frame would be three of its children instead of one. This wrapper declares no
    position, transform, filter, contain, will-change or container-type -- any of those would become the
-   heart's containing block once this sits inside the poster frame. *@
+   heart's containing block once this sits inside the poster frame. It holds the chips and the disclosure
+   and nothing else, in every state. *@
 <div class="list-marks">
-@if (Preferences.Lists.Count > 0)
-{
     @if (Chips.Count > 0)
     {
         <ul class="list-chips" role="list" aria-label="Lists this title has been added to">
@@ -87,37 +69,95 @@
     }
     else
     {
-        @* A SENTENCE AND NOT AN EMPTY LIST. "list, 0 items" is a control that leads nowhere, which is the
-           ruling the empty fieldset below already made. tabindex="-1" so that when the last chip is
-           removed and this replaces the list, focus has somewhere to be sent: a paragraph that cannot
-           take focus gives it nothing. Kind-neutral wording, so one sentence serves a film and a series. *@
+        @* A SENTENCE AND NOT AN EMPTY LIST. "list, 0 items" is a control that leads nowhere.
+           tabindex="-1" so that when the last chip is removed and this replaces the list, focus has
+           somewhere to be sent: a paragraph that cannot take focus gives it nothing. Kind-neutral
+           wording, so one sentence serves a film and a series. *@
         <p class="list-chips-none" tabindex="-1">@NotInAnyList</p>
     }
-}
-</div>
-@if (Preferences.Lists.Count == 0)
-{
-    <p class="lists-none">
-        You have no lists in this browser yet. <a href="lists">Make one on the Lists page</a>.
-    </p>
-}
-else
-{
-    <fieldset class="lists">
-        <legend class="visually-hidden">Lists this title is in</legend>
 
-        <div class="lists-options">
-            @foreach (var list in Preferences.Lists)
-            {
-                var id = list.Id;
-                <label>
-                    <input type="checkbox" checked="@member.Contains(id)"
-                           @onchange="e => ToggleAsync(id, e.Value is true)" /> @list.Name
-                </label>
-            }
-        </div>
-    </fieldset>
-}
+    @* ADDING, BEHIND ONE CONTROL. Twenty lists were twenty tab stops on every record page, whether or not
+       the owner was filing anything; now there is one stop until he asks, and the panel offers only the
+       lists this title is NOT in -- a press that cannot change anything is not offered.
+
+       A DISCLOSURE AND NOT A DIALOG, which is the shape the nav drawer already uses: aria-expanded on the
+       button, the panel after it in document order, and no focus trap, no Escape handling and no layer to
+       lose a reader inside. The panel STAYS OPEN after a press, on purpose: an owner filing a title under
+       three lists should not have to reopen it three times.
+
+       THE PANEL IS ALWAYS RENDERED AND HIDDEN WHILE CLOSED, never removed. MarkupRules exempts a dangling
+       aria-controls only while aria-expanded is false, so an expanded control pointing at a missing panel
+       is a failure of that contract -- and hidden is what keeps the closed panel out of the tab order and
+       out of the accessibility tree, which @if would do by removal and at the cost of the idref. The
+       stylesheet re-asserts display: none on [hidden] for this panel, because its own display: flex would
+       otherwise outrank the browser's rule and Bootstrap's !important is all that stood in the way.
+
+       NOT <details>, although the seasons accordion prefers the platform widget: the component has to OWN
+       whether the panel is open. Closing it clears a stale refusal (the sentence described a box the
+       reader has since left), and the focus work that follows needs to know the state without reading it
+       back from the DOM; <details> keeps `open` in the browser, where Blazor can only follow it with
+       interop. The panel is NOT closed by a press inside it -- see above.
+
+       THE NAME DOES NOT CHANGE WITH THE STATE, with aria-expanded saying which -- the same ruling the
+       heart makes about its own name, because a name that flipped would say the state twice, in two
+       different ways. It says that a list can be MADE here too, because with no lists, or with the title
+       already in every one, the panel holds only the text box and "Add to a list" alone would promise
+       something it does not contain. *@
+    <button type="button" class="list-add" aria-expanded="@(open ? "true" : "false")"
+            aria-controls="list-add-panel" @ref="addButton" @onclick="ToggleOpen">
+        <svg class="list-add-plus" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M8 3 V13 M3 8 H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  fill="none" />
+        </svg>
+        <span class="visually-hidden">@AddControlName</span>
+    </button>
+
+    @* role="group" AND A NAME, so a reader arriving in the panel hears what it is for before the first
+       button. A group is not a live region, so nothing here is announced by being rendered. *@
+    <div id="list-add-panel" class="list-add-panel" role="group" aria-label="Add this title to a list"
+         hidden="@(!open)">
+        @foreach (var list in Addable)
+        {
+            var id = list.Id;
+            var name = list.Name;
+
+            @* VISIBLE TEXT AND ACCESSIBLE NAME ARE THE SAME WORDS, with no hidden suffix: the panel has
+               the width for them, SC 2.5.3 is satisfied by the containment, and the lists page's rule
+               about the visible word coming first has nothing to trip over.
+
+               @key ON THE BUTTON, the defect the chips were keyed against. Press "Add to A" with A and B
+               showing: A leaves the set, and unkeyed Blazor would patch the focused first button into
+               "Add to B" and delete the last, so focus would sit on a button that silently changed
+               meaning and the next Enter would add a list the reader never chose. *@
+            <button type="button" class="list-add-to" @key="id" @onclick="() => AddAsync(id)">@AddLabel(name)</button>
+        }
+
+        @* AND MAKING ONE FROM HERE, which is why the owner no longer has to leave the record to file it.
+           A WRAPPING label, so there is no id to keep unique against a cast list and a facts table, and
+           a VISIBLE one: a bare box with no words beside it gives a sighted voice-control user nothing to
+           say and leaves SC 3.3.2 resting on the accessible name alone. The lists page makes the same
+           ruling for its own box. Enter in the box makes the list, with no form round it. *@
+        <label class="list-name-label">
+            <span>Name for a new list</span>
+            <input type="text" class="list-name" autocomplete="off" value="@typed" @ref="nameBox"
+                   aria-describedby="@(refusal is null ? null : "list-add-problem")"
+                   aria-invalid="@(refusal is null ? null : "true")"
+                   @oninput="OnTyped" @onkeydown="OnNameKeyDown" />
+        </label>
+
+        <button type="button" class="list-make-add" @onclick="MakeAndAddAsync">@MakeLabel</button>
+
+        @* THE STORE'S OWN RULES, said in text beside the field that broke them (SC 3.3.1, SC 3.3.3) and
+           handed to the page as well, because focus is on the button that was just pressed and a
+           description that changed under the reader is never read. aria-describedby and aria-invalid come
+           and go with this paragraph: a reference to an element that is not rendered resolves to nothing,
+           and a box that says it is invalid with no sentence to say why is worse than silence. *@
+        @if (refusal is { } sentence)
+        {
+            <p id="list-add-problem" class="list-problem">@sentence</p>
+        }
+    </div>
+</div>
 
 @code {
     /// <summary>
@@ -162,8 +202,37 @@ else
     /// </summary>
     internal static string RemovedFromLast(string list) => $"Removed from {list}. {NotInAnyList}";
 
-    /// <summary>What the PAGE says after an addition. Task 6 presses the button that uses it.</summary>
+    /// <summary>What the PAGE says after an addition from the panel's list of buttons.</summary>
     internal static string AddedTo(string list) => $"Added to {list}.";
+
+    /// <summary>What the disclosure button is called, in both states: aria-expanded says which.</summary>
+    internal const string AddControlName = "Add to a list or make a new one";
+
+    /// <summary>What the make button is called: it says what is made and what is filed in it.</summary>
+    internal const string MakeLabel = "Make list and add this title";
+
+    /// <summary>What a panel button is called, visible text and accessible name alike.</summary>
+    internal static string AddLabel(string list) => $"Add to {list}";
+
+    /// <summary>
+    /// What the page says when a list was made here and the title filed in it. ONE sentence for the two
+    /// facts: the page's channel keeps only the latest utterance, so two calls would lose the first.
+    /// </summary>
+    internal static string MadeAndAdded(string list) => $"{list} made, with this title in it.";
+
+    /// <summary>
+    /// What the page says when the list was made but the browser would not save the title into it. Both
+    /// facts, because "could not save" alone would leave the reader to find a list that now exists, and
+    /// the box has already been emptied.
+    /// </summary>
+    internal static string MadeButNotAdded(string list) =>
+        $"{list} was made, but this title was not added to it.";
+
+    /// <summary>
+    /// A refusal for the page to say on the channel that interrupts: a blank or repeated list name. See
+    /// the markup for why it is handed over as well as written beside the box.
+    /// </summary>
+    [Parameter] public EventCallback<string> Warned { get; set; }
 
     /// <summary>
     /// A sentence for the page to speak. The component cannot say anything itself -- see the markup
@@ -172,13 +241,98 @@ else
     /// </summary>
     [Parameter] public EventCallback<string> Said { get; set; }
 
+    private bool open;
+    private bool making;
+    private bool justMade;
+    private string typed = string.Empty;
+    private string? refusal;
+
+    // Held for the focus work that follows this change: the disclosure button, the name box and the keyed
+    // add buttons are what it moves focus between.
+    private ElementReference addButton;
+    private ElementReference nameBox;
+
+    /// <summary>The lists this title is NOT in: the only ones an Add can change.</summary>
+    private IReadOnlyList<TitleList> Addable =>
+        [.. Preferences.Lists.Where(l => !member.Contains(l.Id))];
+
+    /// <summary>
+    /// Opens or closes the panel. A refusal is cleared either way: it described a box the reader has since
+    /// left, and reopening the panel would bring the old sentence and its description back.
+    /// </summary>
+    private void ToggleOpen()
+    {
+        open = !open;
+        refusal = null;
+    }
+
+    private void OnTyped(ChangeEventArgs e)
+    {
+        typed = e.Value as string ?? string.Empty;
+        refusal = null;
+        justMade = false;
+    }
+
+    /// <summary>Enter in the box makes the list, as it would in a form. Nothing else is handled.</summary>
+    private async Task OnNameKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await MakeAndAddAsync();
+    }
+
+    /// <summary>Files this title under one existing list. The pressed button leaves the panel with it.</summary>
+    private async Task AddAsync(string listId)
+    {
+        var name = Preferences.Lists.FirstOrDefault(l => l.Id == listId)?.Name;
+
+        await ToggleAsync(listId, wanted: true);
+
+        if (name is not null && member.Contains(listId)) await Said.InvokeAsync(AddedTo(name));
+    }
+
+    /// <summary>
+    /// Makes a list and files this title in it, in that order, and says both in one sentence. The store
+    /// answers the two name rules, as it does for the lists page; the made list comes back, so there is no
+    /// lookup to get wrong. A second press while the first is in flight, or straight after it succeeded
+    /// with the box now empty, is ignored: the reader would otherwise hear "A list needs a name." right
+    /// behind the sentence saying the list was made.
+    /// </summary>
+    private async Task MakeAndAddAsync()
+    {
+        if (making || (justMade && typed.Length == 0)) return;
+
+        making = true;
+
+        try
+        {
+            var asked = typed;
+            ListEdit result;
+            TitleList? made;
+
+            try
+            {
+                (result, made) = await Preferences.CreateListAsync(asked);
+            }
+            catch (PreferenceStorageException)
+            {
+                await Refused.InvokeAsync();
+                return;
+            }
+
+            await FinishMakeAsync(result, made, asked);
+        }
+        finally
+        {
+            making = false;
+        }
+    }
+
     /// <summary>The lists this title is in, in the order the owner made them.</summary>
     private IReadOnlyList<TitleList> Chips =>
         [.. Preferences.Lists.Where(l => member.Contains(l.Id))];
 
     /// <summary>
     /// Takes this title out of one list. Reuses <see cref="ToggleAsync"/>, so the optimistic draw, the
-    /// write, the rollback and the refusal callback are the ones the checkboxes already had -- then hands
+    /// write, the rollback and the refusal callback are the ones every membership change goes through -- then hands
     /// the page the sentence, and only if the write was kept.
     /// </summary>
     private async Task RemoveAsync(string listId)
@@ -190,6 +344,47 @@ else
         if (name is null || member.Contains(listId)) return;
 
         await Said.InvokeAsync(Chips.Count == 0 ? RemovedFromLast(name) : RemovedFrom(name));
+    }
+
+    /// <summary>
+    /// What to do with the store's answer. Split out so that an outcome the store does not return today can
+    /// be put to it: anything but a successful create WITH its list is a refusal and never reaches the
+    /// membership write, so a future outcome cannot become a null dereference in a UI handler.
+    /// </summary>
+    internal async Task FinishMakeAsync(ListEdit result, TitleList? made, string asked)
+    {
+        switch (result)
+        {
+            case ListEdit.Done when made is not null:
+                break;
+
+            case ListEdit.EmptyName:
+                refusal = MovieLibrary.Web.Pages.Lists.NeedsAName;
+                await Warned.InvokeAsync(refusal);
+                return;
+
+            case ListEdit.DuplicateName:
+                refusal = MovieLibrary.Web.Pages.Lists.AlreadyCalled(asked.Trim());
+                await Warned.InvokeAsync(refusal);
+                return;
+
+            default:
+                await Refused.InvokeAsync();
+                return;
+        }
+
+        refusal = null;
+        typed = string.Empty;
+        justMade = true;
+
+        if (!await TryToggleAsync(made.Id, wanted: true))
+        {
+            await Refused.InvokeAsync();
+            await Warned.InvokeAsync(MadeButNotAdded(made.Name));
+            return;
+        }
+
+        await Said.InvokeAsync(MadeAndAdded(made.Name));
     }
 
     /// <summary>
@@ -210,19 +405,31 @@ else
     /// </summary>
     private async Task ToggleAsync(string listId, bool wanted)
     {
+        if (!await TryToggleAsync(listId, wanted)) await Refused.InvokeAsync();
+    }
+
+    /// <summary>
+    /// The write and its rollback, and whether the browser kept it. The caller decides what a refusal
+    /// means: a plain press just tells the page, a make-and-add says the list exists and the title is not
+    /// in it.
+    /// </summary>
+    private async Task<bool> TryToggleAsync(string listId, bool wanted)
+    {
         if (wanted) member.Add(listId);
         else member.Remove(listId);
 
         try
         {
             await Preferences.SetMembershipAsync(Kind, Key, TmdbId, listId, wanted);
+
+            return true;
         }
         catch (PreferenceStorageException)
         {
             if (wanted) member.Remove(listId);
             else member.Add(listId);
 
-            await Refused.InvokeAsync();
+            return false;
         }
     }
 }

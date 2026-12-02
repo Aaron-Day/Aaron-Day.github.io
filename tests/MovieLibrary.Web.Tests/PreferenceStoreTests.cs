@@ -174,7 +174,7 @@ public class PreferenceStoreTests
     }
 
     /// <remarks>
-    /// Two checkboxes reading "Christmas" on a record page is a pair a screen-reader reader cannot tell
+    /// Two chips reading "Christmas" on a record page is a pair a screen-reader reader cannot tell
     /// apart, so the second one is refused where it is typed. Case is ignored for the comparison and kept
     /// in what is stored.
     /// </remarks>
@@ -519,7 +519,7 @@ public class PreferenceStoreTests
 
     /// <remarks>
     /// The same list made on two devices has two ids and one name. Matched by NAME, so the owner ends up
-    /// with one "Christmas" holding the titles from both -- and not the two identical checkboxes that
+    /// with one "Christmas" holding the titles from both -- and not the two identical chips that
     /// <c>CreateListAsync</c> refuses to let him make by hand.
     /// </remarks>
     [Fact]

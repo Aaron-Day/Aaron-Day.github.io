@@ -1534,4 +1534,44 @@ public class StyleContractTests
             "The button look (transparent background, var(--txt) color, 2px solid var(--line-strong) border) belongs to the one base `button` rule in wwwroot/css/app.css, but rule blocks carrying all three were: "
             + (carriers.Count == 0 ? "none" : string.Join("; ", carriers)) + ".");
     }
+
+    /// <remarks>
+    /// <b>`hidden` only hides while nothing outranks the browser's own rule, and bUnit cannot see CSS.</b>
+    /// The add panel declares <c>display: flex</c>, which beats the user agent's <c>[hidden]</c>
+    /// <c>display: none</c>; today Bootstrap's reboot rule (<c>[hidden] {display: none !important}</c>) is
+    /// the only thing keeping a closed panel closed. The component test asserts the attribute and would
+    /// pass with the panel permanently visible. This is the line that makes the panel independent of
+    /// Bootstrap: remove it, or remove the flex without it, and a later removal of Bootstrap would leave
+    /// every closed panel open with every other test green.
+    /// </remarks>
+    [Fact]
+    public void TheClosedAddPanelStaysClosedWithoutBootstrap()
+    {
+        var css = WithoutComments(WebRoot.Read("Components", "ListChoices.razor.css"));
+
+        // THE REASON: the panel's own display value is what beats [hidden].
+        Assert.Matches(@"\.list-add-panel\s*\{[^}]*display\s*:\s*flex", css);
+
+        // THE REMEDY, and not an !important: a plain rule on the same element and attribute outranks the
+        // class alone by specificity, which is all that is needed.
+        Assert.Matches(@"\.list-add-panel\[hidden\]\s*\{[^}]*display\s*:\s*none\s*;?\s*\}", css);
+    }
+
+    /// <remarks>
+    /// A refused name must not be shown by a colour swap or by bold text alone (SC 1.4.1). The box changes
+    /// SHAPE: a thicker border in a different style. aria-invalid is what says it to a screen reader, and
+    /// is asserted in the component test; this is the half only a stylesheet can hold.
+    /// </remarks>
+    [Fact]
+    public void AnInvalidNameBoxChangesItsBorderAndNotJustItsColour()
+    {
+        var css = WithoutComments(WebRoot.Read("Components", "ListChoices.razor.css"));
+
+        var rule = Regex.Match(css, @"\.list-name\[aria-invalid=""true""\]\s*\{(?<body>[^}]*)\}");
+
+        Assert.True(rule.Success, "No rule styles the invalid name box.");
+        Assert.Matches(@"border-width\s*:\s*[3-9]px", rule.Groups["body"].Value);
+        Assert.Matches(@"border-style\s*:\s*(?!solid)\w+", rule.Groups["body"].Value);
+        Assert.DoesNotMatch(@"(?<!border-)color\s*:", rule.Groups["body"].Value);
+    }
 }

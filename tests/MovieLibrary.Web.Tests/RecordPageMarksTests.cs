@@ -245,28 +245,32 @@ public class RecordPageMarksTests : BunitContext
         var section = cut.FindAll(".page-section")[^1];
 
         Assert.Equal(
-            "Lists this title is in", section.QuerySelector("fieldset legend")!.TextContent.Trim());
+            "Add this title to a list",
+            section.QuerySelector("div.list-marks div[role=group]")!.GetAttribute("aria-label"));
         Assert.Equal(
-            ["Christmas", "Rainy Sunday"],
-            section.QuerySelectorAll("label").Select(l => l.TextContent.Trim()));
+            ["Add to Christmas", "Add to Rainy Sunday"],
+            section.QuerySelectorAll("button.list-add-to").Select(b => b.TextContent.Trim()));
     }
 
     /// <remarks>
     /// With no lists the section is still there and still has its heading, because a reader who has never
-    /// made a list is the reader who most needs to be told where lists are made. What it holds instead is a
-    /// sentence with a link to that page -- never an empty group, which is a tab stop that leads nowhere.
+    /// made a list is the reader who most needs a way to make one. What it holds is the sentence saying the
+    /// title is in none, and the disclosure whose panel makes the first list -- never an empty group, which
+    /// is a tab stop that leads nowhere, and no longer a link away from the record.
     /// </remarks>
     [Theory]
     [InlineData(AnnouncerTestExtensions.FilmAddress)]
     [InlineData(AnnouncerTestExtensions.ShowAddress)]
-    public void WithNoListsTheSectionIsStillThereAndPointsAtThePageWhereListsAreMade(string address)
+    public void WithNoListsTheSectionIsStillThereAndCanMakeTheFirstList(string address)
     {
         var (cut, _) = At(address);
         var section = cut.FindAll(".page-section")[^1];
 
         Assert.Equal("Lists", section.QuerySelector("h2")!.TextContent.Trim());
         Assert.Empty(section.QuerySelectorAll("fieldset"));
-        Assert.Equal("lists", section.QuerySelector("p a")!.GetAttribute("href"));
+        Assert.Equal(ListChoices.NotInAnyList, section.QuerySelector("p.list-chips-none")!.TextContent.Trim());
+        Assert.NotNull(section.QuerySelector("button.list-add"));
+        Assert.NotNull(section.QuerySelector("#list-add-panel input.list-name"));
     }
 
     /// <remarks>
@@ -276,7 +280,7 @@ public class RecordPageMarksTests : BunitContext
     [Theory]
     [InlineData(AnnouncerTestExtensions.FilmAddress, TitleKind.Film)]
     [InlineData(AnnouncerTestExtensions.ShowAddress, TitleKind.Series)]
-    public async Task AMembershipTickedOnARecordPageIsSavedForThatRecord(string address, TitleKind kind)
+    public async Task AMembershipAddedOnARecordPageIsSavedForThatRecord(string address, TitleKind kind)
     {
         var (cut, _) = At(address, TwoLists);
 
@@ -284,7 +288,8 @@ public class RecordPageMarksTests : BunitContext
             ? AnnouncerTestExtensions.FilmKey
             : AnnouncerTestExtensions.ShowSlug;
 
-        await cut.FindAll("fieldset input[type=checkbox]")[1].ChangeAsync(new ChangeEventArgs { Value = true });
+        await cut.Find("button.list-add").ClickAsync();
+        await cut.FindAll("button.list-add-to")[1].ClickAsync();
 
         Assert.True(Store.IsInList(kind, key, "l2"));
         Assert.False(Store.IsInList(kind, key, "l1"));
@@ -302,10 +307,11 @@ public class RecordPageMarksTests : BunitContext
         Storage.Refuse = true;
 
         await cut.Find("button.tile-fav").ClickAsync();
-        await cut.FindAll("fieldset input[type=checkbox]")[0].ChangeAsync(new ChangeEventArgs { Value = true });
+        await cut.Find("button.list-add").ClickAsync();
+        await cut.FindAll("button.list-add-to")[0].ClickAsync();
         clock.Advance(Announcer.SettleDelay);
 
-        Assert.False(cut.FindAll("fieldset input[type=checkbox]")[0].HasAttribute("checked"));
+        Assert.Empty(cut.FindAll("span.list-chip-name"));
         Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
         Assert.Single(cut.FindAll(".film-state p"), p => p.TextContent.Trim() == FavoriteButton.CouldNotSave);
     }
@@ -387,5 +393,51 @@ public class RecordPageMarksTests : BunitContext
         clock.Advance(Announcer.SettleDelay);
 
         Assert.Equal(ListChoices.RemovedFromLast("Christmas"), spoken.StatusText);
+    }
+
+    /// <remarks>
+    /// <b>The page half of the refusal seam, on BOTH pages.</b> <c>ListChoices</c> hands a refused name to
+    /// the page through Warned and has no announcer; a page that dropped the attribute or its handler would
+    /// leave the refusal visible beside the box and unspoken, with every component test green. The
+    /// ASSERTIVE channel is asserted and the polite one is asserted silent: focus is on the button that
+    /// was pressed, so a sentence that only appeared in a status region would be read late, if at all.
+    /// </remarks>
+    [Theory]
+    [InlineData(AnnouncerTestExtensions.FilmAddress)]
+    [InlineData(AnnouncerTestExtensions.ShowAddress)]
+    public async Task ARefusedListNameOnARecordPageIsSpokenOnTheAssertiveChannel(string address)
+    {
+        var (cut, clock) = At(address, TwoLists);
+
+        await cut.Find("button.list-add").ClickAsync();
+        await cut.Find("button.list-make-add").ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        var spoken = Services.GetRequiredService<Announcer>();
+
+        Assert.Equal(MovieLibrary.Web.Pages.Lists.NeedsAName, spoken.AlertText);
+        Assert.Equal(string.Empty, spoken.StatusText);
+    }
+
+    /// <remarks>
+    /// And the polite half of the same panel, so the two handlers cannot be swapped without a test noticing:
+    /// a list made from the record is a statement of fact and waits its turn.
+    /// </remarks>
+    [Theory]
+    [InlineData(AnnouncerTestExtensions.FilmAddress)]
+    [InlineData(AnnouncerTestExtensions.ShowAddress)]
+    public async Task AListMadeOnARecordPageIsSpokenOnThePoliteChannel(string address)
+    {
+        var (cut, clock) = At(address, TwoLists);
+
+        await cut.Find("button.list-add").ClickAsync();
+        await cut.Find("input.list-name").InputAsync(new ChangeEventArgs { Value = "Noir" });
+        await cut.Find("button.list-make-add").ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        var spoken = Services.GetRequiredService<Announcer>();
+
+        Assert.Equal(ListChoices.MadeAndAdded("Noir"), spoken.StatusText);
+        Assert.Equal(string.Empty, spoken.AlertText);
     }
 }

@@ -1,20 +1,23 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Web.Components;
+using MovieLibrary.Web.Models;
 using MovieLibrary.Web.Services;
 
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// Which of the owner's lists a title is in: a checkbox each, or a sentence when he has none.
+/// Which of the owner's lists a title is in, and how it gets into one: chips, and a disclosure that adds
+/// to a list or makes one.
 /// </summary>
 /// <remarks>
 /// <b>Two shapes were refused and this file is where that stays refused.</b> A
 /// <c>&lt;select multiple&gt;</c> is the control the platform makes hardest to use -- a scroll inside a
 /// scroll on a touch screen, and Ctrl-click or Ctrl-arrow with a keyboard, where a plain click silently
-/// drops every other choice -- and an EMPTY FIELDSET is a group a reader can tab into and do nothing with.
-/// The assertions below are what make either shape fail a test rather than merely disagree with a comment.
+/// drops every other choice -- and a column of twenty checkboxes is twenty tab stops on every record page
+/// whether or not the owner is filing anything.
 /// <para>
 /// The document is seeded as JSON a previous visit would have written, because that is what the real
 /// control reads: a test that called the store's own CreateListAsync would be asserting over a document
@@ -43,15 +46,22 @@ public class ListChoicesTests : BunitContext
         "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"}],"
         + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\"]}}}";
 
+    /// <summary>Two lists, and the film is in both: the panel has nothing to add it to.</summary>
+    private const string TwoListsFilmInBoth =
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\",\"l2\"]}}}";
+
     private readonly FakePreferenceStorage storage;
 
     public ListChoicesTests() => this.storage = this.AddPreferences();
 
     private PreferenceStore Store => Services.GetRequiredService<PreferenceStore>();
 
+    /// <param name="said">Collects what the component hands the page to say politely.</param>
+    /// <param name="warned">Collects what it hands the page to say assertively.</param>
     private async Task<IRenderedComponent<ListChoices>> ChoicesAsync(
         string key = Film, TitleKind kind = TitleKind.Film, int tmdbId = FilmId,
-        EventCallback refused = default, EventCallback<string> said = default)
+        EventCallback refused = default, List<string>? said = null, List<string>? warned = null)
     {
         await Store.LoadAsync();
 
@@ -60,123 +70,586 @@ public class ListChoicesTests : BunitContext
             .Add(x => x.Key, key)
             .Add(x => x.TmdbId, tmdbId)
             .Add(x => x.Refused, refused)
-            .Add(x => x.Said, said));
+            .Add(x => x.Said, said is null ? default : EventCallback.Factory.Create<string>(this, said.Add))
+            .Add(x => x.Warned, warned is null ? default : EventCallback.Factory.Create<string>(this, warned.Add)));
     }
 
-    private static IReadOnlyList<string> Options(IRenderedComponent<ListChoices> cut) =>
-        cut.FindAll("label").Select(l => l.TextContent.Trim()).ToList();
+    private static Task OpenAsync(IRenderedComponent<ListChoices> cut) => cut.Find("button.list-add").ClickAsync();
 
-    // ============================================================ with no lists
+    private static Task TypeAsync(IRenderedComponent<ListChoices> cut, string text) =>
+        cut.Find("input.list-name").InputAsync(new ChangeEventArgs { Value = text });
+
+    // ============================================================ the disclosure
 
     /// <remarks>
-    /// <b>No group at all, and that is the decision this test holds.</b> An empty fieldset is a tab stop
-    /// that leads to nothing: a reader arrives in a group, hears its name, and finds no options. The
-    /// sentence takes its place and names the page where lists are made, so the reader who wanted a list
-    /// learns where to get one instead of meeting a dead control.
+    /// The panel is always in the DOM and hidden while collapsed, so aria-controls can never point at
+    /// nothing. MarkupRules exempts a dangling aria-controls only while aria-expanded is false, which
+    /// means an expanded control pointing at a missing panel is a failure -- and hidden is also what keeps
+    /// the closed panel out of the tab order and out of the accessibility tree.
+    /// <para>
+    /// <b>What this cannot see is whether `hidden` hides.</b> bUnit renders no CSS. The panel's own
+    /// display: flex outranks the browser's [hidden] rule, and today it is Bootstrap's !important that
+    /// closes it; <c>StyleContractTests.TheClosedAddPanelStaysClosedWithoutBootstrap</c> pins the rule in
+    /// this component's own stylesheet that makes that independent of Bootstrap.
+    /// </para>
     /// </remarks>
     [Fact]
-    public async Task WithNoListsThereIsNoGroupAndASentenceSaysWhereListsAreMade()
+    public async Task TheAddControlIsADisclosureWhosePanelIsAlwaysPresent()
     {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var cut = await ChoicesAsync();
+        var add = cut.Find("button.list-add");
+
+        Assert.Equal("false", add.GetAttribute("aria-expanded"));
+        Assert.Equal("list-add-panel", add.GetAttribute("aria-controls"));
+        Assert.Equal(ListChoices.AddControlName, add.TextContent.Trim());
+        Assert.True(cut.Find("#list-add-panel").HasAttribute("hidden"));
+
+        await add.ClickAsync();
+
+        Assert.Equal("true", cut.Find("button.list-add").GetAttribute("aria-expanded"));
+        Assert.False(cut.Find("#list-add-panel").HasAttribute("hidden"));
+        Assert.Equal(ListChoices.AddControlName, cut.Find("button.list-add").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// The name says a list can be MADE here too: with no lists, or with every list already filed, the
+    /// panel holds only the text box, and "Add to a list" alone would promise buttons that are not there.
+    /// It does not change with the state -- aria-expanded says which -- and it carries no aria-label or
+    /// title that could drift from the visually hidden text.
+    /// </remarks>
+    [Fact]
+    public async Task TheDisclosureNameSaysAListCanBeMadeAndIsTheSameOpenOrClosed()
+    {
+        storage.Json = TwoListsFilmInBoth;
+
+        var cut = await ChoicesAsync();
+        var closed = cut.Find("button.list-add").TextContent.Trim();
+
+        Assert.Contains("make", closed, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(cut.Find("button.list-add").GetAttribute("aria-label"));
+        Assert.Null(cut.Find("button.list-add").GetAttribute("title"));
+
+        await OpenAsync(cut);
+
+        Assert.Equal(closed, cut.Find("button.list-add").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// The panel is a NAMED group, so a reader arriving in it hears what it is for before the first button.
+    /// role="group" is not a live region, so the house rule against them is untouched -- and it is
+    /// asserted here as well, because a panel that gained one would speak on every render.
+    /// </remarks>
+    [Fact]
+    public async Task ThePanelIsANamedGroupAndNotALiveRegion()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var cut = await ChoicesAsync();
+        var panel = cut.Find("#list-add-panel");
+
+        Assert.Equal("group", panel.GetAttribute("role"));
+        Assert.Equal("Add this title to a list", panel.GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll("[aria-live], [role=alert], [role=status], [role=log]"));
+    }
+
+    /// <remarks>
+    /// The panel offers the lists this title is NOT in: an "Add to Christmas" for a list it is already in
+    /// is a press with no effect, and the chip above already says it is in it. Each button's visible text
+    /// IS its accessible name, which is what SC 2.5.3 asks.
+    /// </remarks>
+    [Fact]
+    public async Task ThePanelOffersOnlyTheListsThisTitleIsNotIn()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var cut = await ChoicesAsync();
+        await OpenAsync(cut);
+
+        Assert.Equal(
+            ["Add to Rainy Sunday"],
+            cut.FindAll("button.list-add-to").Select(b => b.TextContent.Trim()));
+    }
+
+    /// <remarks>
+    /// Adding files the title under that list, draws the chip, and hands the page one sentence. The
+    /// pressed button is gone afterwards -- the list is no longer one this title is missing from. The
+    /// panel STAYS OPEN, so several lists can be added in a row.
+    /// </remarks>
+    [Fact]
+    public async Task AddingFilesTheTitleDrawsTheChipAndSaysSoAndLeavesThePanelOpen()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var said = new List<string>();
+        var cut = await ChoicesAsync(said: said);
+
+        await OpenAsync(cut);
+        await cut.Find("button.list-add-to").ClickAsync();
+
+        Assert.Equal(["Christmas", "Rainy Sunday", "Rewatch"],
+            cut.FindAll("span.list-chip-name").Select(s => s.TextContent.Trim()));
+        Assert.Equal(["Added to Rainy Sunday."], said);
+        Assert.Empty(cut.FindAll("button.list-add-to"));
+        Assert.Equal("true", cut.Find("button.list-add").GetAttribute("aria-expanded"));
+        Assert.False(cut.Find("#list-add-panel").HasAttribute("hidden"));
+        Assert.True(Store.IsInList(TitleKind.Film, Film, "l2"));
+    }
+
+    /// <remarks>
+    /// <b>The key is read off the source, because no rendered assertion can see it</b> -- bUnit rebuilds
+    /// its DOM from markup on every render, so the final DOM is the same keyed or not. Unkeyed, pressing
+    /// "Add to A" with A and B showing patches the focused first button into "Add to B" and deletes the
+    /// last, so focus sits on a button that silently changed meaning and the next Enter adds a list the
+    /// reader never chose. Keyed by the list's id, never its name.
+    /// </remarks>
+    [Fact]
+    public void TheAddButtonsAreKeyedByTheListId()
+    {
+        var text = WebRoot.Read("Components", "ListChoices.razor");
+
+        Assert.Matches(@"<button[^>]*class=""list-add-to""[^>]*@key=""id""|<button[^>]*@key=""id""[^>]*class=""list-add-to""", text);
+    }
+
+    /// <remarks>
+    /// A browser that refuses the write puts the add back: the chip is drawn before the write, so it has to
+    /// be taken away, the button has to come back, and the page is told through Refused and handed NO
+    /// sentence -- "Added to Rainy Sunday." after a refusal would be a lie.
+    /// </remarks>
+    [Fact]
+    public async Task ARefusedAddPutsTheButtonBackTellsThePageAndSaysNothing()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var told = 0;
+        var said = new List<string>();
+        var cut = await ChoicesAsync(refused: EventCallback.Factory.Create(this, () => told++), said: said);
+
+        await OpenAsync(cut);
+        storage.Refuse = true;
+        await cut.Find("button.list-add-to").ClickAsync();
+
+        Assert.Equal(1, told);
+        Assert.Empty(said);
+        Assert.Equal(["Christmas", "Rewatch"], cut.FindAll("span.list-chip-name").Select(s => s.TextContent.Trim()));
+        Assert.Equal(["Add to Rainy Sunday"], cut.FindAll("button.list-add-to").Select(b => b.TextContent.Trim()));
+    }
+
+    // ============================================================ making a list from here
+
+    /// <remarks>
+    /// Making a list from a record page is the whole point of the text box: the owner who wants a list for
+    /// the thing in front of him should not have to go to another page and come back. One sentence for the
+    /// two facts, because the page status channel keeps only the latest.
+    /// </remarks>
+    [Fact]
+    public async Task MakingAListFromHereFilesTheTitleInItAndSaysBothInOneSentence()
+    {
+        storage.Json = TwoLists;
+
+        var said = new List<string>();
+        var cut = await ChoicesAsync(said: said);
+
+        await OpenAsync(cut);
+        await TypeAsync(cut, "Noir");
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        Assert.Equal("Noir", Store.Lists[^1].Name);
+        Assert.True(Store.IsInList(TitleKind.Film, Film, Store.Lists[^1].Id));
+        Assert.Contains("Noir", cut.FindAll("span.list-chip-name").Select(s => s.TextContent.Trim()));
+        Assert.Equal([ListChoices.MadeAndAdded("Noir")], said);
+        Assert.Equal(string.Empty, cut.Find("input.list-name").GetAttribute("value"));
+        Assert.False(cut.Find("#list-add-panel").HasAttribute("hidden"));
+    }
+
+    /// <remarks>
+    /// The make button says what is made and what is filed in it: "Make this list and add" had no referent
+    /// for either. The name box has a VISIBLE label (SC 3.3.2), as the lists page box does.
+    /// </remarks>
+    [Fact]
+    public async Task TheMakeButtonNamesWhatItMakesAndTheBoxHasAVisibleLabel()
+    {
+        storage.Json = TwoLists;
+
         var cut = await ChoicesAsync();
 
+        Assert.Equal("Make list and add this title", cut.Find("button.list-make-add").TextContent.Trim());
+
+        var label = cut.Find("label.list-name-label");
+
+        Assert.NotNull(label.QuerySelector("input.list-name"));
+        Assert.Equal("Name for a new list", label.QuerySelector("span")!.TextContent.Trim());
+        Assert.Null(label.QuerySelector("span")!.GetAttribute("class"));
+    }
+
+    /// <remarks>
+    /// A blank name and a name already used are the STORE rules, answered the same way whoever asks, and
+    /// said in text beside the box (SC 3.3.1, SC 3.3.3) as well as handed to the page: focus is on the
+    /// button that was just pressed, so a description that changed under the reader is never read.
+    /// <b>The exact sentences are asserted</b>, from the lists page own constants: reading the sentence
+    /// out of the DOM and comparing the callback to it would pass for any text. The name is reported
+    /// TRIMMED and as typed, and a different capitalisation is still a duplicate, because the store
+    /// matches that way.
+    /// </remarks>
+    [Theory]
+    [InlineData("   ", null)]
+    [InlineData("Christmas", "Christmas")]
+    [InlineData("  christmas  ", "christmas")]
+    [InlineData("RAINY SUNDAY ", "RAINY SUNDAY")]
+    public async Task ARefusedNameIsSaidBesideTheBoxAndHandedToThePage(string typed, string? reported)
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var warned = new List<string>();
+        var said = new List<string>();
+        var cut = await ChoicesAsync(warned: warned, said: said);
+
+        await OpenAsync(cut);
+
+        Assert.Null(cut.Find("input.list-name").GetAttribute("aria-describedby"));
+        Assert.Null(cut.Find("input.list-name").GetAttribute("aria-invalid"));
+
+        await TypeAsync(cut, typed);
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        var expected = reported is null
+            ? MovieLibrary.Web.Pages.Lists.NeedsAName
+            : MovieLibrary.Web.Pages.Lists.AlreadyCalled(reported);
+
+        Assert.Equal(expected, cut.Find("#list-add-problem").TextContent.Trim());
+        Assert.Equal([expected], warned);
+        Assert.Empty(said);
+        Assert.Equal("list-add-problem", cut.Find("input.list-name").GetAttribute("aria-describedby"));
+        Assert.Equal("true", cut.Find("input.list-name").GetAttribute("aria-invalid"));
+        Assert.Equal(3, Store.Lists.Count);
+    }
+
+    /// <remarks>
+    /// The literal, so the constant cannot be reworded on the lists page without this test noticing that
+    /// the record page now says something else: one rule said one way (SC 3.2.4).
+    /// </remarks>
+    [Fact]
+    public async Task TheBlankNameSentenceIsTheListsPageOwnWords()
+    {
+        storage.Json = TwoLists;
+
+        var warned = new List<string>();
+        var cut = await ChoicesAsync(warned: warned);
+
+        await OpenAsync(cut);
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        Assert.Equal(["A list needs a name."], warned);
+    }
+
+    /// <remarks>
+    /// Typing again clears the refusal, its description AND its invalid state: the sentence described the
+    /// box as it WAS, and a stale description is worse than none because a screen reader reads it on the
+    /// next focus as though it still applied.
+    /// </remarks>
+    [Fact]
+    public async Task TypingAgainClearsTheRefusalTheReferenceToItAndTheInvalidState()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var cut = await ChoicesAsync();
+        await OpenAsync(cut);
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        Assert.Equal("true", cut.Find("input.list-name").GetAttribute("aria-invalid"));
+
+        await TypeAsync(cut, "N");
+
+        Assert.Empty(cut.FindAll("#list-add-problem"));
+        Assert.Null(cut.Find("input.list-name").GetAttribute("aria-describedby"));
+        Assert.Null(cut.Find("input.list-name").GetAttribute("aria-invalid"));
+    }
+
+    /// <remarks>
+    /// Closing and reopening the panel must not bring the old sentence back: it described a box the reader
+    /// has since left, and its aria-describedby would be read on the next focus as though it still applied.
+    /// </remarks>
+    [Fact]
+    public async Task TogglingThePanelClearsAStaleRefusal()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var cut = await ChoicesAsync();
+        await OpenAsync(cut);
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        Assert.Single(cut.FindAll("#list-add-problem"));
+
+        await OpenAsync(cut);   // close
+        await OpenAsync(cut);   // reopen
+
+        Assert.Empty(cut.FindAll("#list-add-problem"));
+        Assert.Null(cut.Find("input.list-name").GetAttribute("aria-describedby"));
+        Assert.Null(cut.Find("input.list-name").GetAttribute("aria-invalid"));
+    }
+
+    /// <remarks>
+    /// There is no form, so Enter in the box would otherwise be silence. It makes the list; any other key
+    /// does nothing.
+    /// </remarks>
+    [Fact]
+    public async Task EnterInTheNameBoxMakesTheListAndOtherKeysDoNot()
+    {
+        storage.Json = TwoLists;
+
+        var said = new List<string>();
+        var cut = await ChoicesAsync(said: said);
+
+        await OpenAsync(cut);
+        await TypeAsync(cut, "Noir");
+        await cut.Find("input.list-name").KeyDownAsync(new KeyboardEventArgs { Key = "a" });
+
+        Assert.Equal(2, Store.Lists.Count);
+
+        await cut.Find("input.list-name").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+
+        Assert.Equal("Noir", Store.Lists[^1].Name);
+        Assert.Equal([ListChoices.MadeAndAdded("Noir")], said);
+        Assert.Empty(cut.FindAll("form"));
+    }
+
+    /// <remarks>
+    /// A second press right after a success finds the box empty, and would raise "A list needs a name."
+    /// behind the made sentence: a refusal of something the reader did not do wrong. It is ignored. Typing
+    /// again re-arms the button, so an honestly empty press afterwards is still refused.
+    /// </remarks>
+    [Fact]
+    public async Task APressRightAfterASuccessIsIgnoredAndTypingRearmsTheButton()
+    {
+        storage.Json = TwoLists;
+
+        var said = new List<string>();
+        var warned = new List<string>();
+        var cut = await ChoicesAsync(said: said, warned: warned);
+
+        await OpenAsync(cut);
+        await TypeAsync(cut, "Noir");
+        await cut.Find("button.list-make-add").ClickAsync();
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        Assert.Single(said);
+        Assert.Empty(warned);
+        Assert.Empty(cut.FindAll("#list-add-problem"));
+        Assert.Equal(3, Store.Lists.Count);
+
+        await TypeAsync(cut, "x");
+        await TypeAsync(cut, "");
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        Assert.Equal([ListChoices.MadeAndAdded("Noir")], said);
+        Assert.Equal([MovieLibrary.Web.Pages.Lists.NeedsAName], warned);
+    }
+
+    /// <remarks>
+    /// <b>The other double press: the second arrives while the first write is still in flight.</b> The box
+    /// is only emptied after the create lands, so the second press would still see "Noir" in it and the
+    /// store would answer DuplicateName -- an assertive "You already have a list called Noir" a moment
+    /// after the list was made. The write is held open so the second press arrives inside that window.
+    /// </remarks>
+    [Fact]
+    public async Task APressWhileTheFirstIsStillBeingSavedIsIgnored()
+    {
+        storage.Json = TwoLists;
+
+        var said = new List<string>();
+        var warned = new List<string>();
+        var cut = await ChoicesAsync(said: said, warned: warned);
+
+        await OpenAsync(cut);
+        await TypeAsync(cut, "Noir");
+
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        storage.Gate = gate;
+
+        var first = cut.Find("button.list-make-add").ClickAsync();
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        gate.SetResult();
+        await first;
+
+        Assert.Empty(warned);
+        Assert.Empty(cut.FindAll("#list-add-problem"));
+        Assert.Equal([ListChoices.MadeAndAdded("Noir")], said);
+        Assert.Equal(3, Store.Lists.Count);
+    }
+
+    /// <remarks>
+    /// With no lists at all there is nothing to add to, and the panel is still worth opening: the box and
+    /// its button are how the first list gets made. The chips region renders whatever the owner has, so the
+    /// component is one div holding the chips region and the disclosure and nothing else; the sentence
+    /// that sent him to another page is gone.
+    /// </remarks>
+    [Fact]
+    public async Task WithNoListsAtAllThePanelStillMakesTheFirstOne()
+    {
+        var said = new List<string>();
+        var cut = await ChoicesAsync(said: said);
+
+        Assert.Equal(ListChoices.NotInAnyList, cut.Find("p.list-chips-none").TextContent.Trim());
         Assert.Empty(cut.FindAll("fieldset"));
-        Assert.Empty(cut.FindAll("input"));
+        Assert.Empty(cut.FindAll("p.lists-none, a"));
 
-        var sentence = cut.Find("p");
-        var link = sentence.QuerySelector("a")!;
+        var root = Assert.Single(cut.Nodes.OfType<AngleSharp.Dom.IElement>());
 
-        Assert.Equal("lists", link.GetAttribute("href"));
+        Assert.Equal("list-marks", root.ClassName);
+        Assert.Equal(["p", "button", "div"], root.Children.Select(c => c.LocalName));
 
-        // IN PROSE, not a bare link: SC 1.4.1 and failure F73 are about a link a reader picks out of
-        // surrounding text, and app.css underlines every a for that reason. A link that was the whole
-        // paragraph would be distinguished by its position instead, and the underline rule would stop
-        // covering anything here.
-        Assert.True(sentence.TextContent.Trim().Length > link.TextContent.Trim().Length + 10,
-            "The no-lists sentence is now the link and nothing else: " + sentence.TextContent.Trim());
-    }
+        await OpenAsync(cut);
 
-    // ============================================================ with lists
+        Assert.Empty(cut.FindAll("button.list-add-to"));
 
-    /// <remarks>
-    /// The legend is the group's accessible name and a screen reader reads it with every option, so it says
-    /// what the SET is for rather than repeating the heading. Hidden, because the page's own h2 above it
-    /// says Lists in the same words and two visible labels for one group is repetition.
-    /// </remarks>
-    [Fact]
-    public async Task TheGroupIsAFieldsetWhoseLegendSaysWhatTheSetIsFor()
-    {
-        storage.Json = TwoLists;
-        var cut = await ChoicesAsync();
+        await TypeAsync(cut, "First");
+        await cut.Find("button.list-make-add").ClickAsync();
 
-        var legend = cut.Find("fieldset legend");
-
-        Assert.Equal("Lists this title is in", legend.TextContent.Trim());
-        Assert.Contains("visually-hidden", legend.GetAttribute("class") ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal("First", Store.Lists.Single().Name);
+        Assert.Equal(["First"], cut.FindAll("span.list-chip-name").Select(s => s.TextContent.Trim()));
+        Assert.Equal([ListChoices.MadeAndAdded("First")], said);
     }
 
     /// <remarks>
-    /// One checkbox per list, in the order the owner made them, each named by the list's own name. NEVER a
-    /// multi-select: see the class remarks. The names are the owner's words, so they are read off the
-    /// seeded document rather than written out as expectations of what a list is called.
+    /// With the title already in every list there are no add buttons, and the make button is still there
+    /// and still works: this is the state the disclosure name has to be honest about.
     /// </remarks>
     [Fact]
-    public async Task EveryListIsOneCheckboxNamedByItsOwnNameAndInTheOrderTheyWereMade()
+    public async Task WithTheTitleInEveryListTheMakeButtonIsStillTheWayToAnother()
+    {
+        storage.Json = TwoListsFilmInBoth;
+
+        var cut = await ChoicesAsync();
+        await OpenAsync(cut);
+
+        Assert.Empty(cut.FindAll("button.list-add-to"));
+
+        await TypeAsync(cut, "Noir");
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        Assert.Equal(["Christmas", "Rainy Sunday", "Noir"],
+            cut.FindAll("span.list-chip-name").Select(s => s.TextContent.Trim()));
+    }
+
+    // ============================================================ when the browser or the store refuses
+
+    /// <remarks>
+    /// A browser that will not save the new list leaves no list behind (the store undoes it), tells the page
+    /// through Refused and says NOTHING else: no "made" sentence and no name refusal, because neither is
+    /// true. The typed name stays in the box, so the reader can try again.
+    /// </remarks>
+    [Fact]
+    public async Task AStorageRefusalOnCreateTellsThePageMakesNothingAndKeepsTheName()
     {
         storage.Json = TwoLists;
-        var cut = await ChoicesAsync();
 
-        Assert.Equal(["Christmas", "Rainy Sunday"], Options(cut));
-        Assert.Equal(2, cut.FindAll("input[type=checkbox]").Count);
-        Assert.Empty(cut.FindAll("select"));
-        Assert.Empty(cut.FindAll("input[type=radio]"));
+        var told = 0;
+        var said = new List<string>();
+        var warned = new List<string>();
+        var cut = await ChoicesAsync(
+            refused: EventCallback.Factory.Create(this, () => told++), said: said, warned: warned);
+
+        await OpenAsync(cut);
+        await TypeAsync(cut, "Noir");
+        storage.Refuse = true;
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        Assert.Equal(1, told);
+        Assert.Empty(said);
+        Assert.Empty(warned);
+        Assert.Equal(2, Store.Lists.Count);
+        Assert.Equal("Noir", cut.Find("input.list-name").GetAttribute("value"));
+        Assert.Empty(cut.FindAll("#list-add-problem"));
     }
 
     /// <remarks>
-    /// <b>The house pattern, and the reason it is pinned per control rather than once.</b> Each input is
-    /// INSIDE its own label, so no id and no for= appear -- the facet panel's checkboxes are built the same
-    /// way. Generated ids would be the one thing on a record page that has to stay unique across a cast
-    /// list and a facts table, and the failure of a clash is silent: the label points at the wrong control
-    /// and a reader clicking the words gets the other list.
+    /// <b>The list was made and the title was not added.</b> The create write held and the membership write
+    /// was refused, so a list now exists and the box has been emptied: "could not save" alone would send
+    /// the reader looking for a failure that did not happen to the list. One sentence says both, on the
+    /// assertive channel, and the polite "made" sentence is NOT spoken.
     /// </remarks>
     [Fact]
-    public async Task EveryCheckboxIsWrappedByItsOwnLabelWithNoIdAndNoForAttribute()
+    public async Task ACreateThatHeldWithAnAddThatWasRefusedSaysTheListWasMadeAndTheTitleWasNot()
     {
         storage.Json = TwoLists;
-        var cut = await ChoicesAsync();
 
-        var labels = cut.FindAll("label");
-        Assert.Equal(2, labels.Count);
+        var told = 0;
+        var said = new List<string>();
+        var warned = new List<string>();
+        var cut = await ChoicesAsync(
+            refused: EventCallback.Factory.Create(this, () => told++), said: said, warned: warned);
 
-        foreach (var label in labels)
-        {
-            Assert.Null(label.GetAttribute("for"));
-            Assert.NotNull(label.QuerySelector("input[type=checkbox]"));
-        }
+        await OpenAsync(cut);
+        await TypeAsync(cut, "Noir");
+        storage.RefuseAfterNextWrite();
+        await cut.Find("button.list-make-add").ClickAsync();
 
-        foreach (var box in cut.FindAll("input[type=checkbox]"))
-            Assert.Null(box.GetAttribute("id"));
+        Assert.Equal(1, told);
+        Assert.Empty(said);
+        Assert.Equal([ListChoices.MadeButNotAdded("Noir")], warned);
+        Assert.Equal("Noir", Store.Lists[^1].Name);
+        Assert.False(Store.IsInList(TitleKind.Film, Film, Store.Lists[^1].Id));
+        Assert.DoesNotContain("Noir", cut.FindAll("span.list-chip-name").Select(s => s.TextContent.Trim()));
+        Assert.Equal(string.Empty, cut.Find("input.list-name").GetAttribute("value"));
     }
 
     /// <remarks>
-    /// The saved memberships are on the FIRST render, for the reason the star's own tests give: a control
-    /// that read storage after its first paint would change state with nothing the reader did behind it.
+    /// <b>The store answers with an outcome and a list, and only one pairing is a success.</b>
+    /// CreateListAsync returns just Done, EmptyName and DuplicateName today, but a switch that handled two
+    /// of them and then dereferenced the list would be a NullReferenceException in a UI handler the day a
+    /// third appeared, or the day Done arrived without its list. Anything else is a refusal: the page is
+    /// told through Refused, nothing is spoken as a success, and no membership is written. The outcomes are
+    /// put to the handler directly because the real store cannot be made to return them.
     /// </remarks>
-    [Fact]
-    public async Task TheSavedMembershipsAreAlreadyCheckedOnTheFirstRender()
+    [Theory]
+    [InlineData(ListEdit.Done)]
+    [InlineData(ListEdit.NoSuchList)]
+    public async Task AnOutcomeWithoutAListIsARefusalAndNeverATitleFiled(ListEdit result)
     {
         storage.Json = TwoLists;
-        var cut = await ChoicesAsync();
 
-        var boxes = cut.FindAll("input[type=checkbox]");
+        var told = 0;
+        var said = new List<string>();
+        var cut = await ChoicesAsync(refused: EventCallback.Factory.Create(this, () => told++), said: said);
+        var writes = storage.Writes;
 
-        Assert.False(boxes[0].HasAttribute("checked"));
-        Assert.True(boxes[1].HasAttribute("checked"));
+        await cut.InvokeAsync(() => cut.Instance.FinishMakeAsync(result, null, "Noir"));
+
+        Assert.Equal(1, told);
+        Assert.Empty(said);
+        Assert.Equal(writes, storage.Writes);
     }
+
+    /// <remarks>
+    /// The same, with a list in hand: an outcome that is not Done is not a success whatever came with it,
+    /// so the list is never filed into.
+    /// </remarks>
+    [Fact]
+    public async Task AnUnknownOutcomeIsARefusalEvenWithAListAttached()
+    {
+        storage.Json = TwoLists;
+
+        var told = 0;
+        var said = new List<string>();
+        var cut = await ChoicesAsync(refused: EventCallback.Factory.Create(this, () => told++), said: said);
+        var writes = storage.Writes;
+
+        await cut.InvokeAsync(() => cut.Instance.FinishMakeAsync(ListEdit.NoSuchList, new TitleList("lx", "Noir"), "Noir"));
+
+        Assert.Equal(1, told);
+        Assert.Empty(said);
+        Assert.Equal(writes, storage.Writes);
+        Assert.False(Store.IsInList(TitleKind.Film, Film, "lx"));
+    }
+
+    // ============================================================ what it is given
 
     /// <remarks>
     /// A record page keeps its component instances when the router moves from one title to another, so
-    /// memberships read once in <c>OnInitialized</c> would show the previous title's under the new title's
-    /// heading. The second title is in NEITHER list, so the stale state would be visible as a checked box.
+    /// memberships read once in <c>OnInitialized</c> would show the previous title chips under the new
+    /// title heading. The second title is in NEITHER list, so the stale state would be visible as a chip.
     /// </remarks>
     [Fact]
     public async Task TheSameInstanceGivenADifferentTitleShowsTheNewTitlesMemberships()
@@ -184,55 +657,20 @@ public class ListChoicesTests : BunitContext
         storage.Json = TwoLists;
         var cut = await ChoicesAsync();
 
-        Assert.True(cut.FindAll("input[type=checkbox]")[1].HasAttribute("checked"));
+        Assert.Equal(["Rainy Sunday"], cut.FindAll("span.list-chip-name").Select(s => s.TextContent.Trim()));
 
         cut.Render(p => p.Add(x => x.Key, "u-d2f1c6e2").Add(x => x.TmdbId, 0));
 
-        Assert.DoesNotContain(cut.FindAll("input[type=checkbox]"), b => b.HasAttribute("checked"));
-    }
-
-    // ============================================================ what reaches storage
-
-    /// <remarks>
-    /// The write is what separates a working control from one that keeps the change in RAM and loses it on
-    /// reload, so it is asserted in the document the browser holds and not in the component's own state.
-    /// The id and never the NAME: renaming a list must not rewrite every entry that mentions it.
-    /// </remarks>
-    [Fact]
-    public async Task CheckingABoxFilesTheTitleUnderThatListsIdAndSavesOnce()
-    {
-        storage.Json = TwoLists;
-        var cut = await ChoicesAsync();
-
-        var before = storage.Writes;
-        await cut.FindAll("input[type=checkbox]")[0].ChangeAsync(new ChangeEventArgs { Value = true });
-
-        Assert.Equal(before + 1, storage.Writes);
-        Assert.Contains("\"l1\"", storage.Json!, StringComparison.Ordinal);
-        Assert.True(Store.IsInList(TitleKind.Film, Film, "l1"));
-        Assert.True(Store.IsInList(TitleKind.Film, Film, "l2"));
+        Assert.Empty(cut.FindAll("span.list-chip-name"));
+        Assert.Equal(ListChoices.NotInAnyList, cut.Find("p.list-chips-none").TextContent.Trim());
+        Assert.Equal(
+            ["Add to Christmas", "Add to Rainy Sunday"],
+            cut.FindAll("button.list-add-to").Select(b => b.TextContent.Trim()));
     }
 
     /// <remarks>
-    /// Taking a title out is the other half, and it is the half that a set-only implementation passes
-    /// without doing: the entry has to come back without that id while keeping the other one.
-    /// </remarks>
-    [Fact]
-    public async Task UncheckingABoxTakesTheTitleOutOfThatListAndLeavesTheOthers()
-    {
-        storage.Json = TwoLists;
-        var cut = await ChoicesAsync();
-
-        await cut.FindAll("input[type=checkbox]")[0].ChangeAsync(new ChangeEventArgs { Value = true });
-        await cut.FindAll("input[type=checkbox]")[1].ChangeAsync(new ChangeEventArgs { Value = false });
-
-        Assert.True(Store.IsInList(TitleKind.Film, Film, "l1"));
-        Assert.False(Store.IsInList(TitleKind.Film, Film, "l2"));
-    }
-
-    /// <remarks>
-    /// A series is filed in the series half of the document, which is the collision this store's two maps
-    /// exist to prevent: nothing stops a slug reading like a published key, and one map would move a
+    /// A series is filed in the series half of the document, which is the collision the two maps of the
+    /// store exist to prevent: nothing stops a slug reading like a published key, and one map would move a
     /// membership from a film to a series without a sound.
     /// </remarks>
     [Fact]
@@ -241,65 +679,43 @@ public class ListChoicesTests : BunitContext
         storage.Json = TwoLists;
         var cut = await ChoicesAsync(Series, TitleKind.Series, 60000);
 
-        await cut.FindAll("input[type=checkbox]")[0].ChangeAsync(new ChangeEventArgs { Value = true });
+        await OpenAsync(cut);
+        await cut.FindAll("button.list-add-to")[0].ClickAsync();
 
         Assert.True(Store.IsInList(TitleKind.Series, Series, "l1"));
         Assert.False(Store.IsInList(TitleKind.Film, Series, "l1"));
 
-        // The TMDB id is saved beside the key, as RecordKey's own remarks require: a published key is a
+        // The TMDB id is saved beside the key, as the RecordKey remarks require: a published key is a
         // function of the id and the runtime, so it MOVES, and without the id the membership would become a
         // membership of nothing with nothing on screen saying so.
         Assert.Contains("\"i\":60000", storage.Json!, StringComparison.Ordinal);
     }
 
     /// <remarks>
-    /// A refused write puts the box back and tells the page, which is the contract both other marks are
-    /// under: a checked box the browser does not remember is the silent loss this path exists to prevent.
-    /// Both directions, because a revert that only handled "was unchecked" would leave a removal showing as
-    /// gone while the document still held it.
+    /// <b>It speaks nothing itself.</b> The component hands the page a finished sentence through Said and
+    /// the page is what utters it. <c>SourceContractTests</c> scans the component for an injected
+    /// announcer; this is the same rule from the rendered side, where an announcer resolved through DI and
+    /// called would show up as text in a region, and where the sentence is seen reaching the callback.
     /// </remarks>
     [Fact]
-    public async Task ARefusedWriteTakesTheBoxBackAndTellsThePage()
-    {
-        var told = 0;
-        storage.Json = TwoLists;
-
-        var cut = await ChoicesAsync(refused: EventCallback.Factory.Create(this, () => told++));
-        storage.Refuse = true;
-
-        await cut.FindAll("input[type=checkbox]")[0].ChangeAsync(new ChangeEventArgs { Value = true });
-
-        Assert.Equal(1, told);
-        Assert.False(cut.FindAll("input[type=checkbox]")[0].HasAttribute("checked"));
-
-        await cut.FindAll("input[type=checkbox]")[1].ChangeAsync(new ChangeEventArgs { Value = false });
-
-        Assert.Equal(2, told);
-        Assert.True(cut.FindAll("input[type=checkbox]")[1].HasAttribute("checked"));
-    }
-
-    /// <remarks>
-    /// <b>It speaks nothing.</b> A checkbox reports its own new state, so an utterance would be the same
-    /// fact a second time -- and on a record page the one region is already carrying the heading, the route
-    /// announcement and the refusal sentence. <c>SourceContractTests</c> scans the component for an
-    /// injected announcer; this is the same rule from the rendered side, where an announcer resolved
-    /// through DI and called would show up as text in a region.
-    /// </remarks>
-    [Fact]
-    public async Task NothingIsAnnouncedWhenAMembershipChanges()
+    public async Task TheComponentSpeaksNothingAndHandsTheSentenceToThePage()
     {
         storage.Json = TwoLists;
 
         // The announcer alone, and NOT AddAnnouncer: that helper registers a store of its own over this
-        // test's, so the document seeded above would not be the one the control reads and the group would
+        // test, so the document seeded above would not be the one the control reads and the group would
         // render empty -- a test that passed while asserting nothing.
         Services.AddSingleton(new Announcer(new ManualTimeProvider()));
 
-        var cut = await ChoicesAsync();
-        await cut.FindAll("input[type=checkbox]")[0].ChangeAsync(new ChangeEventArgs { Value = true });
+        var said = new List<string>();
+        var cut = await ChoicesAsync(said: said);
+
+        await OpenAsync(cut);
+        await cut.Find("button.list-add-to").ClickAsync();
 
         var announcer = Services.GetRequiredService<Announcer>();
 
+        Assert.Equal(["Added to Christmas."], said);
         Assert.Equal(string.Empty, announcer.StatusText);
         Assert.Equal(string.Empty, announcer.AlertText);
         Assert.Equal(string.Empty, announcer.RouteText);
@@ -349,11 +765,11 @@ public class ListChoicesTests : BunitContext
 
     /// <remarks>
     /// Without a name a reader hears "list, 2 items" and cannot tell the lists this title is in from the
-    /// lists the owner has. It must also differ from the fieldset legend, because both groups are on the
-    /// page until the add panel replaces the fieldset.
+    /// lists the owner has. It must also differ from the add panel name, because both groups are on the
+    /// page together and a reader moving between them has to hear which is which.
     /// </remarks>
     [Fact]
-    public async Task TheChipListHasAnAccessibleNameThatIsNotTheFieldsetsLegend()
+    public async Task TheChipListHasAnAccessibleNameThatIsNotThePanels()
     {
         storage.Json = ThreeListsFilmInTwo;
 
@@ -362,22 +778,22 @@ public class ListChoicesTests : BunitContext
         var label = cut.Find("ul.list-chips").GetAttribute("aria-label");
 
         Assert.Equal("Lists this title has been added to", label);
-        Assert.NotEqual(cut.Find("fieldset legend").TextContent.Trim(), label);
+        Assert.NotEqual(cut.Find("#list-add-panel").GetAttribute("aria-label"), label);
     }
 
     /// <remarks>
-    /// An owner with no lists hears the sentence that says where lists are made and nothing before it:
-    /// "Not in any of your lists" is true and useless there.
+    /// The chips region renders whatever the owner has, including nothing: the sentence that says the title
+    /// is in no list is the same one whether he has no lists or has some and has not used them here, and
+    /// the old paragraph sending him to another page is gone with the checkboxes.
     /// </remarks>
     [Fact]
-    public async Task AnOwnerWithNoListsGetsNoChipsBlockAtAll()
+    public async Task AnOwnerWithNoListsGetsTheNotInAnyListSentenceAndNoChipList()
     {
         var cut = await ChoicesAsync();
 
         Assert.Empty(cut.FindAll("ul.list-chips"));
-        Assert.Empty(cut.FindAll("p.list-chips-none"));
-        Assert.DoesNotContain(ListChoices.NotInAnyList, cut.Markup, StringComparison.Ordinal);
-        Assert.Contains("You have no lists", cut.Find("p.lists-none").TextContent, StringComparison.Ordinal);
+        Assert.Equal(ListChoices.NotInAnyList, cut.Find("p.list-chips-none").TextContent.Trim());
+        Assert.DoesNotContain("You have no lists", cut.Markup, StringComparison.Ordinal);
     }
 
     /// <remarks>
@@ -450,9 +866,7 @@ public class ListChoicesTests : BunitContext
 
         var told = false;
         var said = new List<string>();
-        var cut = await ChoicesAsync(
-            refused: EventCallback.Factory.Create(this, () => told = true),
-            said: EventCallback.Factory.Create<string>(this, said.Add));
+        var cut = await ChoicesAsync(refused: EventCallback.Factory.Create(this, () => told = true), said: said);
 
         storage.Refuse = true;
         await cut.FindAll("button.list-chip-remove")[0].ClickAsync();
@@ -494,7 +908,7 @@ public class ListChoicesTests : BunitContext
         storage.Json = ThreeListsFilmInTwo;
 
         var said = new List<string>();
-        var cut = await ChoicesAsync(said: EventCallback.Factory.Create<string>(this, said.Add));
+        var cut = await ChoicesAsync(said: said);
 
         await cut.FindAll("button.list-chip-remove")[0].ClickAsync();
 
@@ -511,7 +925,7 @@ public class ListChoicesTests : BunitContext
         storage.Json = TwoListsFilmInOne;
 
         var said = new List<string>();
-        var cut = await ChoicesAsync(said: EventCallback.Factory.Create<string>(this, said.Add));
+        var cut = await ChoicesAsync(said: said);
 
         await cut.Find("button.list-chip-remove").ClickAsync();
 

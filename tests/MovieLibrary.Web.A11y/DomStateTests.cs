@@ -719,6 +719,44 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         scan.MustBeClean(Booted);
     }
 
+    /// <summary>
+    /// State 19: a record page with the add-to-a-list panel OPEN. The second disclosure in the app, after
+    /// the nav drawer, and a DOM state axe has never seen: a named group holding a visible label, a text
+    /// box and a button, none of which is on screen while the panel is closed.
+    /// </summary>
+    /// <remarks>
+    /// The closed half is asserted against a real browser because it is the one thing bUnit cannot see: the
+    /// panel is hidden by the <c>hidden</c> attribute, its own <c>display: flex</c> would outrank the
+    /// browser's rule, and only a stylesheet rule keeps it closed. A panel that was open all along would
+    /// still pass the scan below, so the visibility is checked on both sides of the press.
+    /// </remarks>
+    [BrowserFact]
+    public async Task ARecordPageWithTheAddPanelOpenIsClean()
+    {
+        await using var session = await gate.OpenAsync();
+
+        await session.GotoAsync(FilmAddress);
+        await session.SubjectAsync();
+
+        var toggle = session.Page.Locator("button.list-add");
+        var panel = session.Page.Locator("#list-add-panel");
+
+        Assert.Equal(1, await toggle.CountAsync());
+        Assert.Equal("false", await toggle.GetAttributeAsync("aria-expanded"));
+        Assert.False(await panel.IsVisibleAsync(), "The closed add panel is visible: nothing is hiding it.");
+
+        await toggle.ClickAsync();
+
+        Assert.Equal("true", await toggle.GetAttributeAsync("aria-expanded"));
+        Assert.True(await panel.IsVisibleAsync(), "The open add panel is not visible.");
+        Assert.Equal(1, await session.Page.GetByRole(
+            AriaRole.Group, new PageGetByRoleOptions { Name = "Add this title to a list", Exact = true }).CountAsync());
+        Assert.Equal(1, await panel.GetByLabel("Name for a new list").CountAsync());
+
+        var scan = await AxeScan.OfAsync(session.Page, "a record page with the add panel open", output);
+        scan.MustBeClean(Booted);
+    }
+
     /// <summary>The film page address these states use: the one record Catalog furnishes for it.</summary>
     private static string FilmAddress => "/movies/" + Catalog.FirstKey;
 

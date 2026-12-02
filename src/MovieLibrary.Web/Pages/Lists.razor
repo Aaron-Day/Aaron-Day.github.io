@@ -263,14 +263,14 @@
     /// Why a second list may not share a name, said as the reason rather than as a rule.
     /// </summary>
     /// <remarks>
-    /// The names become CHECKBOXES on every record page, so two lists called Christmas are two controls a
-    /// screen-reader reader hears identically and has nothing to choose between (SC 4.1.2 asks for a name;
-    /// it does not help if two controls share one). The store refuses the duplicate, ignoring case, and
-    /// this is the sentence that explains the refusal.
+    /// The names are the chips and the "Add to ..." buttons on every record page, so two lists called
+    /// Christmas are two controls a screen-reader reader hears identically and has nothing to choose
+    /// between (SC 4.1.2 asks for a name; it does not help if two controls share one). The store refuses the
+    /// duplicate, ignoring case, and this is the sentence that explains the refusal.
     /// </remarks>
     internal static string AlreadyCalled(string name) =>
-        $"You already have a list called {name}. Each list needs its own name, because the names are the "
-        + "checkboxes on a film or a series.";
+        $"You already have a list called {name}. Each list needs its own name, because the name is how a "
+        + "film or a series says which of your lists it is in.";
 
     /// <summary>What was just done, for the announcer. Said once, after the write.</summary>
     internal static string Made(string name) => $"{name} made.";

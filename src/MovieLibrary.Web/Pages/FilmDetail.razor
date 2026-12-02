@@ -343,7 +343,8 @@
     <div class="page-section">
         <h2>Lists</h2>
 
-        <ListChoices Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I" Refused="OnStorageRefused" Said="OnListSaid" />
+        <ListChoices Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I" Refused="OnStorageRefused" Said="OnListSaid"
+                     Warned="OnListWarned" />
     </div>
 }
 
@@ -666,6 +667,14 @@
     /// page is what speaks, which is the seam <c>SourceContractTests</c> protects.
     /// </summary>
     private void OnListSaid(string sentence) => Announcer.Status(sentence);
+
+    /// <summary>
+    /// A refused list name, or a list made whose title could not be filed. The ALERT channel and not the
+    /// status one, because focus is on the button that was just pressed: a description that changed under
+    /// the reader is never read, and this is the one outcome on the page the reader has to hear before he
+    /// presses again.
+    /// </summary>
+    private void OnListWarned(string sentence) => Announcer.Alert(sentence);
 
     private async Task TryAgain()
     {

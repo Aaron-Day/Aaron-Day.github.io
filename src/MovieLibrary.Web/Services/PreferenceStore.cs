@@ -276,9 +276,9 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// Makes a list. The name is trimmed, may not be empty, and may not repeat one the owner already has.
     /// </summary>
     /// <remarks>
-    /// <b>Duplicate names are refused rather than allowed and disambiguated.</b> Membership is a set of
-    /// checkboxes on a record page, and two of them reading "Christmas" is a control a screen-reader reader
-    /// cannot tell apart at all -- it hears the same name twice and has nothing to choose by (SC 4.1.2 Name,
+    /// <b>Duplicate names are refused rather than allowed and disambiguated.</b> Membership is shown by
+    /// name on a record page, as chips and as "Add to ..." buttons, and two reading "Christmas" is a control
+    /// a screen-reader reader cannot tell apart at all -- it hears the same name twice and has nothing to choose by (SC 4.1.2 Name,
     /// Role, Value asks for a name; it does not help if two controls share one). Case is ignored for the
     /// comparison and kept in what is stored: "christmas" is the same list as "Christmas", spelled his way.
     /// </remarks>
@@ -567,7 +567,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// <remarks>
     /// <b>The same list made twice on two devices is one list, matched by NAME.</b> Its ids differ -- they
     /// were minted independently -- so matching by id alone would leave the owner with two "Christmas"
-    /// checkboxes on every record page, which is the duplicate name <c>CreateListAsync</c> refuses outright.
+    /// chips on every record page, which is the duplicate name <c>CreateListAsync</c> refuses outright.
     /// The local id wins and the incoming memberships are remapped onto it, so the titles from both devices
     /// end up in the one list he thinks of as his.
     /// </remarks>

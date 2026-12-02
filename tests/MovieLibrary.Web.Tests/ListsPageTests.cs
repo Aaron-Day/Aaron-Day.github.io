@@ -163,7 +163,7 @@ public class ListsPageTests : BunitContext
 
     /// <remarks>
     /// A name already used is refused, ignoring case, and the sentence NAMES the list he already has -- the
-    /// reason being that the names become checkboxes on every record page, where two called Christmas are
+    /// reason being that the names are chips and buttons on every record page, where two called Christmas are
     /// two controls a screen-reader reader cannot tell apart.
     /// </remarks>
     [Fact]

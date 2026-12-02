@@ -1,39 +1,5 @@
-/* The membership group, laid out like the rating group one file over and for the same reasons: no
-   fieldset frame, the legend left where the browser puts it, wrapping options, and each option a 44px
-   target on both axes whose label wraps its own input.
-
-   ONE DIFFERENCE, AND IT IS THE REASON THIS IS NOT THE SAME RULE SET. A list's name is the owner's words
-   and can be long, so an option here is as wide as its name needs and is allowed to break across lines
-   inside its own box -- where a rating option is one or two digits and is sized by the touch token alone.
-   A nowrap rule copied over from there would push a list called "Films to watch with the children"
-   sideways past the viewport, which is the horizontal scroll StyleContractTests and the browser gate both
-   watch for. */
-.lists { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
-
-.lists legend { padding: 0; }
-
-.lists-options { display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
-
-.lists-options label {
-  display: inline-flex; align-items: center; gap: .5rem;
-  min-height: var(--touch);
-  padding: .25rem .5rem;
-  border: 2px solid var(--line-strong); border-radius: 6px;
-  cursor: pointer;
-}
-
-/* The input keeps a target of its own inside the label: a 13px checkbox is the thing a reader aims at
-   when the label's text is two lines tall, and the label being 44px does not help the box itself. */
-.lists-options input { inline-size: 1.15rem; block-size: 1.15rem; flex: none; }
-
-/* The sentence that stands in for the group when the owner has no lists. Prose, so it takes the page's
-   own measure rather than the group's layout. */
-.lists-none { margin: 0; max-width: 60ch; }
-
-/* NO :checked RULE AND NO COLOR CUE, for the reason RatingChoice.razor.css gives at length: the checkbox
-   itself is the state, the platform paints it, and a tint would be a second indicator for a fact the
-   control already carries. No transition and no animation, so no prefers-reduced-motion block -- the
-   motion rule in StyleContractTests reads this file by glob and will say so if that changes. */
+/* The lists a title is in, and the one control that adds to them. Scoped to the component; the button
+   look itself is declared once in app.css and nothing here repeats it. */
 
 /* THE CHIPS. A row that wraps, because a list's name is the owner's words and no column width can be
    promised. min-width: 0 on the item and overflow-wrap on the name are both load-bearing in Task 8, when
@@ -67,3 +33,49 @@
 .list-chip-x { width: 1rem; height: 1rem; }
 
 .list-chips-none { margin: 0; }
+
+/* THE DISCLOSURE BUTTON keeps the base button's box and its 44px target; the plus is a glyph and the
+   words are visually hidden. */
+.list-add-plus { width: 1rem; height: 1rem; }
+
+/* THE PANEL. A column, because its buttons are sentences ("Add to Christmas") and a row of them would
+   wrap into something a reader has to parse. It is a plain block while open and `hidden` closes it, so
+   there is no height animation and no motion rule for StyleContractTests to read. */
+.list-add-panel {
+  display: flex; flex-direction: column; align-items: start; gap: .5rem;
+  margin-top: .5rem;
+}
+
+/* `hidden` IS RE-ASSERTED HERE, and it is load-bearing. The rule above gives the panel an author display
+   value, which outranks the browser's own [hidden] { display: none }; today Bootstrap's reboot rule
+   [hidden] { display: none !important } is the only thing standing between a closed panel and a
+   permanently open one, and bUnit cannot see CSS. Removing Bootstrap must not be able to do that
+   silently, and StyleContractTests reads this declaration. */
+.list-add-panel[hidden] { display: none; }
+
+/* The name's own label is VISIBLE (SC 3.3.2) and stacks over its box, so the words sit where a sighted
+   voice-control reader can say them. It takes the panel's width and no more. */
+.list-name-label {
+  display: flex; flex-direction: column; gap: .25rem;
+  align-self: stretch; max-inline-size: 100%;
+}
+
+/* The name box, the same control the lists page draws, declared here because scoped CSS does not travel.
+   max-inline-size keeps it inside a narrow column. */
+.list-add-panel .list-name {
+  align-self: stretch; max-inline-size: 100%;
+  min-height: var(--touch);
+  padding: .25rem .5rem;
+  border: 2px solid var(--line-strong); border-radius: 6px;
+  font: inherit; color: var(--txt); background: var(--panel2);
+}
+
+/* A REFUSED NAME IS SHOWN BY SHAPE, not by a colour swap: the border gets thicker and changes style, so a
+   reader who cannot tell two colours apart still sees the box change (SC 1.4.1). aria-invalid says the
+   same thing to a screen reader, and the sentence below says what is wrong. */
+.list-add-panel .list-name[aria-invalid="true"] { border-width: 4px; border-style: double; }
+
+/* The refusal takes the panel's width and a prose measure, and carries its weight as well as the box's
+   border: a red sentence and a black one differ in colour alone (SC 1.4.1), and the sentence itself says
+   what is wrong. */
+.list-problem { flex: 1 1 100%; margin: 0; max-width: 40ch; font-weight: 600; }

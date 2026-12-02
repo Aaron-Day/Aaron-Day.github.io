@@ -26,6 +26,20 @@ internal sealed class FakePreferenceStorage : IPreferenceStorage
     /// <summary>When true, every write fails the way a full or blocked localStorage does.</summary>
     public bool Refuse { get; set; }
 
+    /// <summary>
+    /// When set, a write that has passed the refusal check waits on it before it lands: the window in which
+    /// a second press can arrive while the first is still in flight.
+    /// </summary>
+    public TaskCompletionSource? Gate { get; set; }
+
+    private int? refuseFrom;
+
+    /// <summary>
+    /// Lets the NEXT write through and refuses every one after it: a make-and-add is two writes, and the
+    /// second failing while the first held is a state the single flag cannot reach.
+    /// </summary>
+    public void RefuseAfterNextWrite() => refuseFrom = Writes + 1;
+
     /// <summary>When true, ReadNow answers; false is the renderer that cannot read synchronously.</summary>
     public bool InProcess { get; set; }
 
@@ -43,13 +57,14 @@ internal sealed class FakePreferenceStorage : IPreferenceStorage
         return Task.FromResult(Json);
     }
 
-    public Task WriteAsync(string json)
+    public async Task WriteAsync(string json)
     {
         Writes++;
 
-        if (Refuse) throw new PreferenceStorageException(new InvalidOperationException("the stub was asked to refuse"));
+        if (Refuse || (refuseFrom is { } from && Writes > from)) throw new PreferenceStorageException(new InvalidOperationException("the stub was asked to refuse"));
+
+        if (Gate is { } gate) await gate.Task;
 
         Json = json;
-        return Task.CompletedTask;
     }
 }
