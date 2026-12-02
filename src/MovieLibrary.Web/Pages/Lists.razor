@@ -228,16 +228,26 @@
     /// browser's localStorage: it survives closing the tab and it does not travel, so the lists he makes on
     /// a laptop are not on his phone. The export file below is the way across, and the sentence that names
     /// the file says that too. Phrased as a statement and not a warning -- nothing has gone wrong.
+    /// <para>
+    /// It is also the one place the site says nothing is sent anywhere. The export note said it a second
+    /// time until this trim, which is why that sentence is shorter now.
+    /// </para>
     /// </remarks>
     internal const string WhereItLives =
-        "Your lists, your favorites and your scores are saved in this browser, on this device. Nothing is "
-        + "sent anywhere, so another browser or another device will not have them.";
+        "Your lists, favorites and scores are saved in this browser, on this device. Nothing is sent "
+        + "anywhere, so another browser or phone will not have them.";
 
     /// <summary>The state the owner reaches by pressing Make this list with an empty box.</summary>
-    internal const string NeedsAName = "A list needs a name. Type a name and press Make this list.";
+    /// <remarks>
+    /// ONE sentence for both the make box and a row's rename, where there were two near-identical ones.
+    /// The two are told apart by WHERE the sentence renders -- the page's own #new-list-problem, or the
+    /// p.list-problem inside the row that refused -- which is what the tests assert and what a reader
+    /// perceives. SC 3.2.4: one rule, said one way.
+    /// </remarks>
+    internal const string NeedsAName = "A list needs a name.";
 
     /// <summary>There are no lists yet, which is what every browser starts with.</summary>
-    internal const string NothingYet = "You have not made any lists yet.";
+    internal const string NothingYet = "No lists yet.";
 
     /// <summary>
     /// Why a second list may not share a name, said as the reason rather than as a rule.
@@ -251,9 +261,6 @@
     internal static string AlreadyCalled(string name) =>
         $"You already have a list called {name}. Each list needs its own name, because the names are the "
         + "checkboxes on a film or a series.";
-
-    /// <summary>What a rename with an empty box says, which is the same rule as making one.</summary>
-    internal const string RenameNeedsAName = "A list needs a name. The name cannot be blank.";
 
     /// <summary>What was just done, for the announcer. Said once, after the write.</summary>
     internal static string Made(string name) => $"{name} made.";
@@ -310,14 +317,15 @@
     internal string ExportNote => ExportNoteFor(FileName);
 
     /// <summary>The same sentence for a given file name, so a test can pin it without owning the clock.</summary>
-    internal static string ExportNoteFor(string file) =>
-        $"Saves a file called {file} to this device. Your browser writes it from what it already holds, "
-        + "and nothing is sent anywhere.";
+    /// <remarks>
+    /// The file's name is the whole of what a reader cannot see for himself; where his data lives is said
+    /// once, at the top of the page.
+    /// </remarks>
+    internal static string ExportNoteFor(string file) => $"Saves {file} to this device.";
 
     /// <summary>How reading one back works, said before the controls rather than after a mistake.</summary>
     internal const string ImportHow =
-        "Reading a file back takes two steps: choose the file, then press Check this file to see what is "
-        + "in it. Nothing on this device changes until you press one of the two buttons that follow.";
+        "Choose a file, then check it. Nothing changes until you press one of the two buttons that follow.";
 
     internal const string ChooseAFileFirst =
         "No file is chosen. Choose the file you saved, then press Check this file.";
@@ -559,8 +567,8 @@
         switch (result)
         {
             case ListEdit.EmptyName:
-                rowProblem = (id, RenameNeedsAName);
-                Announcer.Alert(RenameNeedsAName);
+                rowProblem = (id, NeedsAName);
+                Announcer.Alert(NeedsAName);
                 break;
 
             case ListEdit.DuplicateName:

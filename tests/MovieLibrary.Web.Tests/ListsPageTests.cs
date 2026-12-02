@@ -82,6 +82,7 @@ public class ListsPageTests : BunitContext
         var (cut, _) = At();
 
         Assert.Equal(Lists.WhereItLives, cut.Find(".lists-state p").TextContent.Trim());
+        Assert.Contains("nothing is sent anywhere", Lists.WhereItLives, StringComparison.OrdinalIgnoreCase);
 
         // Before, in the document: the state container precedes the first section's heading.
         var order = cut.FindAll(".lists-state, .page-section").Select(e => e.ClassName!).ToList();
@@ -260,7 +261,7 @@ public class ListsPageTests : BunitContext
 
         Assert.Single(cut.FindAll("p.list-problem"));
         Assert.Equal(
-            Lists.RenameNeedsAName,
+            Lists.NeedsAName,
             cut.FindAll("ul.list-rows > li")[0].QuerySelector("p.list-problem")!.TextContent.Trim());
         Assert.Null(cut.FindAll("ul.list-rows > li")[1].QuerySelector("p.list-problem"));
         Assert.Equal(["Christmas", "Rainy Sunday"], Store.Lists.Select(l => l.Name));
@@ -413,9 +414,13 @@ public class ListsPageTests : BunitContext
     /// whole page exists to make good on -- neither is visible in a button that says "Save a copy". The
     /// note is a real paragraph as well as the button's description, because a sentence only a screen
     /// reader hears is a fact a sighted reader is denied.
+    /// <para>
+    /// Where the data lives is NOT said here any more -- the page says it once, at the top, and this
+    /// note says the one thing that is particular to pressing this button: what the file will be called.
+    /// </para>
     /// </remarks>
     [Fact]
-    public void TheSaveButtonsDescriptionNamesTheFileAndSaysNothingIsSent()
+    public void TheSaveButtonsDescriptionNamesTheFile()
     {
         var (cut, _) = At();
 
@@ -425,7 +430,6 @@ public class ListsPageTests : BunitContext
 
         Assert.Equal(Lists.ExportNoteFor(TodaysFile), note);
         Assert.Contains(TodaysFile, note, StringComparison.Ordinal);
-        Assert.Contains("nothing is sent anywhere", note, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <remarks>
@@ -468,6 +472,23 @@ public class ListsPageTests : BunitContext
     }
 
     // ============================================================ reading a copy back
+
+    /// <remarks>
+    /// SC 3.3.2 Labels or Instructions, Level A. Reading a file back is the one thing on this page that
+    /// takes two presses in order, and "Check this file" does not say that by itself -- so the instruction
+    /// is owed, and this is the test that owes it. It exists because the sentence had NO test at all while
+    /// every other string on the page had one, which is how a sentence gets trimmed away by accident.
+    /// </remarks>
+    [Fact]
+    public void TheImportSaysItTakesTwoStepsBeforeAnythingChanges()
+    {
+        var (cut, _) = At();
+
+        var section = cut.FindAll(".page-section").Last();
+
+        Assert.Contains(Lists.ImportHow, section.QuerySelectorAll("p").Select(p => p.TextContent.Trim()));
+        Assert.Contains("check", Lists.ImportHow, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>A file with two films, one series, one list and one membership in it.</summary>
     private const string AFileToRead =
