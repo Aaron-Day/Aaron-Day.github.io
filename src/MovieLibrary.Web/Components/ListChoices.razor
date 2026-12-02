@@ -20,9 +20,81 @@
    reader who tabbed to it would get a group with nothing in it; the sentence takes its place and says
    where lists are made. A LINK and not an instruction, since the page it names is one click away.
 
-   IT ANNOUNCES NOTHING: a checkbox reports its own new state. A browser that refuses to SAVE is a fact
-   about the device rather than the title, so it goes to the page through Refused.
-   SourceContractTests.TheTileAndTheMarkControlsTakeNoAnnouncer pins the silence. *@
+   IT STILL SPEAKS NOTHING ITSELF, and that is now a seam rather than a silence. A checkbox reported its
+   own new state, so there was nothing to say; a chip that vanishes reports nothing, so a press would
+   otherwise have no outcome a screen reader could hear. The sentence is handed to the page through Said
+   and the page is what utters it -- the same route a refused write already takes through Refused, and the
+   one SourceContractTests names in its own remarks. This file therefore contains no announcer, no
+   injection of one, and no live region of any kind: not the attribute, not the alert role, not the status
+   role, written in words here because that test reads this file's comments too.
+*@
+@* THE LISTS THIS TITLE IS IN, as a list of its own. It is the question a reader opens this region to
+   answer, and four ticked boxes among twenty was the long way to answer it. Nothing renders when the
+   owner has no lists at all: "Not in any of your lists" would be true and useless directly above the
+   sentence that says where lists are made.
+
+   role="list" DECLARED BY HAND, because the markers are removed in CSS and Safari with VoiceOver drops
+   list semantics from a markerless list -- the same declaration the lists page, the cast list and
+   PosterGrid each make, for the same reason. It is also what makes the count audible. The aria-label is
+   what says WHICH list of things this is: without it a reader hears "list, 2 items" and cannot tell the
+   lists this title is in from the lists the owner has. It differs on purpose from the fieldset legend
+   below, because both groups are on the page until the add panel replaces the fieldset.
+
+   THE NAME IS A TEXT NODE IN THE ITEM and not only inside the button's name, so the chip reads as a thing
+   with a name rather than only as a control. The chip itself is NOT interactive -- one item, one name,
+   one button. A chip that were both a label and a hit area around its own button is nested interactive
+   content. The button's name comes from its visually hidden span and from nothing else: no aria-label and
+   no title, so the two cannot drift apart.
+
+   @key ON THE ITEM, and it is a correctness matter. Unkeyed, Blazor diffs by position: removing the first
+   of two chips patches the first item to show the second chip's content and deletes the last, so the
+   focused button survives as a different button and a second press removes a list the reader never chose.
+   PosterGrid argues the same at its own li.
+
+   THE GLYPH IS AN SVG AND aria-hidden, never a literal x. A text x would make the button's visible label
+   text, which brings SC 2.5.3 Label in Name into scope -- and "Remove from Christmas" does not contain
+   "x", so it would fail, and voice control saying "click x" would not match either. With the glyph hidden
+   there is no visible text and the criterion has nothing to measure. Same shape as the heart and the nav
+   toggle. *@
+@* ONE ROOT ELEMENT, which Task 8 needs: a component renders its markup inline, so chips, a button
+   and a panel loose in the frame would be three of its children instead of one. This wrapper declares no
+   position, transform, filter, contain, will-change or container-type -- any of those would become the
+   heart's containing block once this sits inside the poster frame. *@
+<div class="list-marks">
+@if (Preferences.Lists.Count > 0)
+{
+    @if (Chips.Count > 0)
+    {
+        <ul class="list-chips" role="list" aria-label="Lists this title has been added to">
+            @foreach (var list in Chips)
+            {
+                var id = list.Id;
+                var name = list.Name;
+
+                <li @key="id">
+                    <span class="list-chip-name">@name</span>
+
+                    <button type="button" class="list-chip-remove" @onclick="() => RemoveAsync(id)">
+                        <svg class="list-chip-x" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                            <path d="M3 3 L13 13 M13 3 L3 13" stroke="currentColor" stroke-width="2"
+                                  stroke-linecap="round" fill="none" />
+                        </svg>
+                        <span class="visually-hidden">@RemoveLabel(name)</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        @* A SENTENCE AND NOT AN EMPTY LIST. "list, 0 items" is a control that leads nowhere, which is the
+           ruling the empty fieldset below already made. tabindex="-1" so that when the last chip is
+           removed and this replaces the list, focus has somewhere to be sent: a paragraph that cannot
+           take focus gives it nothing. Kind-neutral wording, so one sentence serves a film and a series. *@
+        <p class="list-chips-none" tabindex="-1">@NotInAnyList</p>
+    }
+}
+</div>
 @if (Preferences.Lists.Count == 0)
 {
     <p class="lists-none">
@@ -69,6 +141,56 @@ else
     /// the group has already put itself back to the memberships the browser actually holds.
     /// </summary>
     [Parameter] public EventCallback Refused { get; set; }
+
+    /// <summary>What this title is in when it is in no list.</summary>
+    internal const string NotInAnyList = "Not in any of your lists.";
+
+    /// <summary>What a chip's button is called: the glyph says nothing, so the name has to.</summary>
+    /// <remarks>
+    /// The TITLE is deliberately not in it. This page is about one title, which is already its h1 and is
+    /// already in the heart's name, so repeating it in every chip costs a full title read on every step.
+    /// The list's name is the token that tells these buttons apart, and there is one of them per list.
+    /// </remarks>
+    internal static string RemoveLabel(string list) => $"Remove from {list}";
+
+    /// <summary>What the PAGE says after a removal. One sentence, handed over finished.</summary>
+    internal static string RemovedFrom(string list) => $"Removed from {list}.";
+
+    /// <summary>
+    /// What the PAGE says when the removal left the title in no list. The status channel keeps only the
+    /// latest utterance, so both facts travel in one sentence rather than in two calls.
+    /// </summary>
+    internal static string RemovedFromLast(string list) => $"Removed from {list}. {NotInAnyList}";
+
+    /// <summary>What the PAGE says after an addition. Task 6 presses the button that uses it.</summary>
+    internal static string AddedTo(string list) => $"Added to {list}.";
+
+    /// <summary>
+    /// A sentence for the page to speak. The component cannot say anything itself -- see the markup
+    /// remarks -- and a chip that vanishes reports nothing on its own, so the result of a press would
+    /// otherwise be silent. One call per press: the channel the page uses keeps only the latest.
+    /// </summary>
+    [Parameter] public EventCallback<string> Said { get; set; }
+
+    /// <summary>The lists this title is in, in the order the owner made them.</summary>
+    private IReadOnlyList<TitleList> Chips =>
+        [.. Preferences.Lists.Where(l => member.Contains(l.Id))];
+
+    /// <summary>
+    /// Takes this title out of one list. Reuses <see cref="ToggleAsync"/>, so the optimistic draw, the
+    /// write, the rollback and the refusal callback are the ones the checkboxes already had -- then hands
+    /// the page the sentence, and only if the write was kept.
+    /// </summary>
+    private async Task RemoveAsync(string listId)
+    {
+        var name = Preferences.Lists.FirstOrDefault(l => l.Id == listId)?.Name;
+
+        await ToggleAsync(listId, wanted: false);
+
+        if (name is null || member.Contains(listId)) return;
+
+        await Said.InvokeAsync(Chips.Count == 0 ? RemovedFromLast(name) : RemovedFrom(name));
+    }
 
     /// <summary>
     /// Re-read on every parameter set rather than once, for the reason

@@ -299,7 +299,7 @@
     <div class="page-section">
         <h2>Lists</h2>
 
-        <ListChoices Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Refused="OnStorageRefused" />
+        <ListChoices Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Refused="OnStorageRefused" Said="OnListSaid" />
     </div>
 }
 
@@ -554,6 +554,13 @@
         storageRefused = true;
         Announcer.Alert(FavoriteButton.CouldNotSave);
     }
+
+    /// <summary>
+    /// What the list controls could not say for themselves. A chip that vanishes reports no state -- see
+    /// the remarks on <c>ListChoices</c> -- so the component hands this page a finished sentence and the
+    /// page is what speaks, which is the seam <c>SourceContractTests</c> protects.
+    /// </summary>
+    private void OnListSaid(string sentence) => Announcer.Status(sentence);
 
     private async Task TryAgain()
     {

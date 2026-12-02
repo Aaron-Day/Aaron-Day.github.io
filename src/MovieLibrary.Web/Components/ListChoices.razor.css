@@ -34,3 +34,36 @@
    itself is the state, the platform paints it, and a tint would be a second indicator for a fact the
    control already carries. No transition and no animation, so no prefers-reduced-motion block -- the
    motion rule in StyleContractTests reads this file by glob and will say so if that changes. */
+
+/* THE CHIPS. A row that wraps, because a list's name is the owner's words and no column width can be
+   promised. min-width: 0 on the item and overflow-wrap on the name are both load-bearing in Task 8, when
+   this block moves into a 15rem poster column that is forbidden from clipping: without them a long name
+   paints over the column beside it. */
+.list-chips {
+  list-style: none; margin: 0 0 .5rem; padding: 0;
+  display: flex; flex-wrap: wrap; gap: .5rem;
+}
+
+.list-chips li {
+  display: flex; align-items: center; gap: .25rem;
+  min-width: 0;
+  padding-inline-start: .5rem;
+  border: 2px solid var(--line-strong); border-radius: 999px;
+}
+
+.list-chip-name { overflow-wrap: anywhere; }
+
+/* The remove control keeps the target and drops the box: the CHIP's border is the boundary a low-vision
+   reader finds, and a second border inside it would be two boxes for one thing. This overrides the base
+   button rule in app.css deliberately -- a scoped class is (0,1,0) against its (0,0,1). The size stays at
+   rest so a later hover-reveal that hides the glyph does not also give back the hit box. */
+.list-chip-remove {
+  min-width: var(--touch); min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.list-chip-x { width: 1rem; height: 1rem; }
+
+.list-chips-none { margin: 0; }

@@ -32,6 +32,17 @@ public class ListChoicesTests : BunitContext
         "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"}],"
         + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l2\"]}}}";
 
+    /// <summary>Three lists, and the film is in the first and the third.</summary>
+    private const string ThreeListsFilmInTwo =
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"},"
+        + "{\"id\":\"l3\",\"name\":\"Rewatch\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\",\"l3\"]}}}";
+
+    /// <summary>Two lists, and the film is in the first only.</summary>
+    private const string TwoListsFilmInOne =
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\"]}}}";
+
     private readonly FakePreferenceStorage storage;
 
     public ListChoicesTests() => this.storage = this.AddPreferences();
@@ -40,7 +51,7 @@ public class ListChoicesTests : BunitContext
 
     private async Task<IRenderedComponent<ListChoices>> ChoicesAsync(
         string key = Film, TitleKind kind = TitleKind.Film, int tmdbId = FilmId,
-        EventCallback refused = default)
+        EventCallback refused = default, EventCallback<string> said = default)
     {
         await Store.LoadAsync();
 
@@ -48,7 +59,8 @@ public class ListChoicesTests : BunitContext
             .Add(x => x.Kind, kind)
             .Add(x => x.Key, key)
             .Add(x => x.TmdbId, tmdbId)
-            .Add(x => x.Refused, refused));
+            .Add(x => x.Refused, refused)
+            .Add(x => x.Said, said));
     }
 
     private static IReadOnlyList<string> Options(IRenderedComponent<ListChoices> cut) =>
@@ -291,5 +303,220 @@ public class ListChoicesTests : BunitContext
         Assert.Equal(string.Empty, announcer.StatusText);
         Assert.Equal(string.Empty, announcer.AlertText);
         Assert.Equal(string.Empty, announcer.RouteText);
+    }
+
+    // ============================================================ the chips
+
+    /// <remarks>
+    /// The lists a title is in are the thing a reader wants first, so they are a LIST of their own rather
+    /// than four ticked boxes among twenty. role="list" is declared by hand because the markers are
+    /// removed in CSS and Safari with VoiceOver drops list semantics from a markerless list.
+    /// </remarks>
+    [Fact]
+    public async Task TheListsATitleIsInAreChipsInTheOrderTheListsWereMade()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var cut = await ChoicesAsync();
+
+        Assert.Equal("list", cut.Find("ul.list-chips").GetAttribute("role"));
+        Assert.Equal(
+            ["Christmas", "Rewatch"],
+            cut.FindAll("ul.list-chips > li span.list-chip-name").Select(s => s.TextContent.Trim()));
+    }
+
+    /// <remarks>
+    /// The name is a real text node in the item, so the chip reads as a thing with a name and not only as a
+    /// control. The button's name comes from its hidden text and from nothing else: an aria-label or a
+    /// title added later would be a second name that can drift from the first.
+    /// </remarks>
+    [Fact]
+    public async Task EveryChipNamesItsListOutsideTheButtonAndTheButtonSaysWhatItRemovesFrom()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var cut = await ChoicesAsync();
+        var chip = cut.FindAll("ul.list-chips > li")[0];
+        var button = chip.QuerySelector("button.list-chip-remove")!;
+
+        Assert.Equal("Christmas", chip.QuerySelector("span.list-chip-name")!.TextContent.Trim());
+        Assert.Equal("Remove from Christmas", button.TextContent.Trim());
+        Assert.Equal("true", chip.QuerySelector("button svg")!.GetAttribute("aria-hidden"));
+        Assert.Null(chip.QuerySelector("a, [tabindex]"));
+        Assert.Null(button.GetAttribute("aria-label"));
+        Assert.Null(button.GetAttribute("title"));
+    }
+
+    /// <remarks>
+    /// Without a name a reader hears "list, 2 items" and cannot tell the lists this title is in from the
+    /// lists the owner has. It must also differ from the fieldset legend, because both groups are on the
+    /// page until the add panel replaces the fieldset.
+    /// </remarks>
+    [Fact]
+    public async Task TheChipListHasAnAccessibleNameThatIsNotTheFieldsetsLegend()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var cut = await ChoicesAsync();
+
+        var label = cut.Find("ul.list-chips").GetAttribute("aria-label");
+
+        Assert.Equal("Lists this title has been added to", label);
+        Assert.NotEqual(cut.Find("fieldset legend").TextContent.Trim(), label);
+    }
+
+    /// <remarks>
+    /// An owner with no lists hears the sentence that says where lists are made and nothing before it:
+    /// "Not in any of your lists" is true and useless there.
+    /// </remarks>
+    [Fact]
+    public async Task AnOwnerWithNoListsGetsNoChipsBlockAtAll()
+    {
+        var cut = await ChoicesAsync();
+
+        Assert.Empty(cut.FindAll("ul.list-chips"));
+        Assert.Empty(cut.FindAll("p.list-chips-none"));
+        Assert.DoesNotContain(ListChoices.NotInAnyList, cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("You have no lists", cut.Find("p.lists-none").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// Removing is the chip's own press and it reuses ToggleAsync. The OTHER memberships survive, which is
+    /// the half a test that only counted chips would miss.
+    /// </remarks>
+    [Fact]
+    public async Task RemovingAChipTakesTheTitleOutOfThatListAndLeavesTheOthers()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var cut = await ChoicesAsync();
+
+        await cut.FindAll("button.list-chip-remove")[0].ClickAsync();
+
+        Assert.Equal(["Rewatch"], cut.FindAll("span.list-chip-name").Select(s => s.TextContent.Trim()));
+        Assert.Equal(["l3"], Store.For(TitleKind.Film, Film).ListIds);
+    }
+
+    /// <remarks>
+    /// What the reader is left with after removing the first of two chips: the second list's own chip and
+    /// its own remove label. This pins the RESULT. It cannot tell a keyed list from an unkeyed one, because
+    /// bUnit re-parses the markup on every render and the final DOM text is identical either way -- the
+    /// difference is node identity, and with it focus, which only a real browser keeps. The key itself is
+    /// pinned by <see cref="TheChipItemIsKeyedByTheListId"/>.
+    /// </remarks>
+    [Fact]
+    public async Task RemovingTheFirstChipLeavesTheSecondChipsOwnLabelInFirstPlace()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var cut = await ChoicesAsync();
+
+        await cut.FindAll("button.list-chip-remove")[0].ClickAsync();
+
+        var only = cut.FindAll("ul.list-chips > li");
+
+        Assert.Single(only);
+        Assert.Equal("Remove from Rewatch", only[0].QuerySelector("button")!.TextContent.Trim());
+        Assert.Equal("Rewatch", only[0].QuerySelector("span.list-chip-name")!.TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// <b>The key is read off the source, because no rendered assertion can see it.</b> Unkeyed, Blazor
+    /// diffs by position: removing the first of two chips patches the first item to show the second chip's
+    /// content and deletes the last, so the button the reader just pressed survives as a DIFFERENT button
+    /// and a second press removes a list the reader never chose. bUnit rebuilds its DOM from markup on every
+    /// render, so the text, the labels and even element references come out the same keyed or not. The key
+    /// is on the list's id, never its name: two lists may share a name, and renaming must not re-create the
+    /// chip.
+    /// </remarks>
+    [Fact]
+    public void TheChipItemIsKeyedByTheListId()
+    {
+        var text = WebRoot.Read("Components", "ListChoices.razor");
+
+        Assert.Matches(@"<li\s+@key=""id""\s*>", text);
+    }
+
+    /// <remarks>
+    /// A browser that refuses to save puts the chip back, because the chip is drawn before the write. The
+    /// page is told through Refused, and it is told NOTHING through Said: a refused removal that spoke
+    /// "Removed from Christmas" would be a lie, and the guard that prevents it is only held by asserting
+    /// the silence.
+    /// </remarks>
+    [Fact]
+    public async Task ARefusedRemovalPutsTheChipBackTellsThePageAndSaysNothing()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var told = false;
+        var said = new List<string>();
+        var cut = await ChoicesAsync(
+            refused: EventCallback.Factory.Create(this, () => told = true),
+            said: EventCallback.Factory.Create<string>(this, said.Add));
+
+        storage.Refuse = true;
+        await cut.FindAll("button.list-chip-remove")[0].ClickAsync();
+
+        Assert.True(told);
+        Assert.Empty(said);
+        Assert.Equal(
+            ["Christmas", "Rewatch"],
+            cut.FindAll("span.list-chip-name").Select(s => s.TextContent.Trim()));
+    }
+
+    /// <remarks>
+    /// With the title in no list there is a SENTENCE and no empty list: "list, 0 items" is a control that
+    /// leads nowhere. It takes tabindex -1 so that whoever removes the last chip has somewhere to send
+    /// focus once the list is gone.
+    /// </remarks>
+    [Fact]
+    public async Task InNoListsThereIsASentenceAndNoEmptyList()
+    {
+        storage.Json = TwoLists;
+
+        var cut = await ChoicesAsync(key: "999-99", tmdbId: 999);
+
+        Assert.Empty(cut.FindAll("ul.list-chips"));
+
+        var none = cut.Find("p.list-chips-none");
+
+        Assert.Equal(ListChoices.NotInAnyList, none.TextContent.Trim());
+        Assert.Equal("-1", none.GetAttribute("tabindex"));
+    }
+
+    /// <remarks>
+    /// What the PAGE is handed is a finished sentence, one call per press: the status channel is
+    /// latest-wins, so two would leave only the second.
+    /// </remarks>
+    [Fact]
+    public async Task RemovingHandsThePageOneSentenceNamingTheList()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+
+        var said = new List<string>();
+        var cut = await ChoicesAsync(said: EventCallback.Factory.Create<string>(this, said.Add));
+
+        await cut.FindAll("button.list-chip-remove")[0].ClickAsync();
+
+        Assert.Equal(["Removed from Christmas."], said);
+    }
+
+    /// <remarks>
+    /// Removing the LAST chip says both facts in the same breath -- that it was removed, and that the title
+    /// is now in none -- and in ONE call, because a second call would replace the first.
+    /// </remarks>
+    [Fact]
+    public async Task RemovingTheLastChipSaysTheTitleIsNowInNoListInTheSameSentence()
+    {
+        storage.Json = TwoListsFilmInOne;
+
+        var said = new List<string>();
+        var cut = await ChoicesAsync(said: EventCallback.Factory.Create<string>(this, said.Add));
+
+        await cut.Find("button.list-chip-remove").ClickAsync();
+
+        Assert.Equal(["Removed from Christmas. Not in any of your lists."], said);
+        Assert.Empty(cut.FindAll("ul.list-chips"));
+        Assert.Equal(ListChoices.NotInAnyList, cut.Find("p.list-chips-none").TextContent.Trim());
     }
 }
