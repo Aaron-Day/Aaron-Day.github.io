@@ -1364,7 +1364,7 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    moving it into ::before does not hide it from the accessibility tree. nowrap on each part so "207 of 233
    episodes" breaks between parts rather than through one. */
 .show-byline[b-24uezls7k1] {
-  display: flex; flex-wrap: wrap; gap: .25rem 1rem;
+  display: flex; flex-wrap: wrap; gap: 0 .75rem;
   color: var(--dim); margin: 0; line-height: 1.5;
 }
 
@@ -1375,13 +1375,19 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    nothing here is conveyed by color (SC 1.4.1) and there is nothing to repair in forced-colors mode. */
 .show-match[b-24uezls7k1] { color: var(--txt); font-weight: 600; }
 
-/* The poster is decorative and sized by its own attributes; this fills the frame that caps it and rounds
-   it as the tiles are rounded. The 13rem cap and the 1rem top margin are on .show-poster-frame below --
-   the heart is positioned against that frame, so the cap has to be on the thing whose corner it measures
-   from, and the margin has to be there to keep it out of a collapse. */
+/* The poster is decorative and sized by its own attributes; this fills the frame that caps it. The cap
+   is on .show-poster-frame below -- the heart is positioned against that frame, so it has to be on the
+   thing whose corner the heart measures from.
+
+   THE RADIUS AND THE BORDER ARE .film-poster's, to the pixel and the token. They were 8px and no border
+   here against 6px and 1px var(--line) there, which is two posters in one library for no reason anyone
+   could see; the owner asked on 2026-12-01 that they stop differing. --line is 1.37:1 on --bg and
+   app.css records it as FAILING SC 1.4.11, which is correct for both: the artwork is neither a user
+   interface component nor a graphic required to understand the page -- the title is the h1 and every
+   fact about the series is text. Do not promote it to --line-strong. */
 .show-poster[b-24uezls7k1] {
-  width: 100%; height: auto;
-  border-radius: 8px; display: block;
+  width: 100%; height: auto; display: block;
+  border-radius: 6px; border: 1px solid var(--line);
 }
 
 .no-episodes[b-24uezls7k1] { color: var(--dim); }
@@ -1447,19 +1453,67 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
 /* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
    rule in StyleContractTests reads this file by glob and will say so if that stops being true. */
 
+/* THE TWO-COLUMN ART GRID, and it is .film-art's rule with .film-art's reasoning: ONE COLUMN AT PHONE
+   WIDTH AND TWO FROM 48rem, in that order, so the base layout is the narrow one and the media query adds
+   rather than undoes. The owner asked on 2026-12-01 that this page stop putting its poster above the
+   Seasons list while the film page put its poster beside the overview.
+
+   THE BREAKPOINT IS IN rem AND MUST STAY IN rem, which is what protects the episode rows. A rem query
+   stops matching when the reader turns text up, so at 200% this page reflows to ONE column and each
+   season's rows get the full width -- the floor being .episode-missing's white-space: nowrap plus an
+   unbreakable episode number, which only bites if two columns are held at large text. In px the query
+   would keep matching and the rows would be squeezed instead.
+
+   minmax(0, 1fr) ON THE CONTENT TRACK, NEVER A BARE 1fr. A grid item's automatic minimum size is its
+   min-content width, and .episode-list li is itself a grid; without the wrap it would refuse to shrink
+   below its content and push the row past the viewport (SC 1.4.4, SC 1.4.10). The POSTER track may stay a
+   bare 15rem: a fixed length is definite and has no min-content floor to escape.
+
+   align-items: start keeps a short poster from stretching beside 24 seasons. margin-top replaces the
+   margin .show-poster-frame used to carry -- see that rule.
+
+   NO order:, NO row-reverse AND NO grid-template-areas. Ordered() in ShowDetail.razor rules that season
+   order IS DOM order so a keyboard reader and a sighted reader traverse the disclosures identically
+   (SC 1.3.2, SC 2.4.3), and a reordering rule here would break that from the other side. */
+.show-art[b-24uezls7k1] { display: grid; gap: 1.5rem; align-items: start; margin-top: 1rem; }
+
+@media (min-width: 48rem) {
+  .show-art[b-24uezls7k1] { grid-template-columns: 15rem minmax(0, 1fr); }
+}
+
+/* THE POSTER ON ONE SCREEN AND THE SEASONS ON THE OTHER when a dual-screen phone has this page spanned
+   across both. The 15rem track above would put the hinge through the middle of the episode rows; two
+   equal tracks with the hinge as the gap put each column on its own screen. app.css owns --seam, the
+   arithmetic and the reason this is not an orientation query. It sits directly AFTER the 48rem rule,
+   which is what makes it win at the same specificity -- StyleContractTests asserts that order and that
+   these two declarations are the only ones here. */
+@media (horizontal-viewport-segments: 2) {
+  .show-art[b-24uezls7k1] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}
+
+/* THE SEASONS COLUMN, and the floor is PAGE-SCOPED ON PURPOSE. .page-section is app.css's and the film
+   page and the Lists page use it too, so a min-width: 0 there would be a global change made for one
+   column on one page. This div is the one element that is only ever this column. */
+.show-seasons[b-24uezls7k1] { min-width: 0; }
+
 /* THE POSTER FRAME EXISTS TO BE A CONTAINING BLOCK and does nothing else. FavoriteButton.razor.css
    positions the heart into the poster's upper-right corner, so position: relative here is LOAD-BEARING
    from that file: without it the heart's containing block is the nearest positioned ancestor or the
    initial one, and it lands in a corner of the page. RecordPageMarksTests asserts the heart's
    offsetParent is this element, so deleting this fails a test rather than moving a control silently.
 
-   THE CAP AND THE 1rem TOP MARGIN MOVED HERE FROM .show-poster, and the margin is the reason this
-   is not merely tidying. Left on the image inside a frame with no border, no padding and no overflow, that
-   margin COLLAPSES THROUGH the frame and becomes the frame's own -- position: relative does not stop
-   collapsing -- so the heart's top: .25rem measured from the poster's real top edge BY LUCK. It would
-   stop being luck the moment anyone gave this frame overflow: hidden or made it a flex container:
-   collapsing would stop, the frame would grow a rem taller than the artwork, and the heart would hang a
-   rem below the corner. Declared here, the geometry is explicit.
+   THE TOP MARGIN THAT USED TO BE HERE IS GONE, AND A GRID ITEM IS WHY. The margin began on .show-poster,
+   where it COLLAPSED THROUGH this frame and became the frame's own -- position: relative does not stop
+   collapsing -- so the heart's top: .25rem measured from the poster's real top edge by luck; it was moved
+   here to make that explicit, and the comment warned it would stop being luck the moment anyone gave this
+   frame overflow: hidden or made it a flex container. A GRID ITEM is the third case it did not anticipate:
+   an item establishes an independent formatting context, so the margin stops collapsing and becomes
+   ADDITIVE to .show-art's gap and margin-top -- the poster would hang a rem below the top of the Seasons
+   column beside it. The space above the artwork is .show-art's margin-top now. .film-poster-frame has
+   never carried a margin, which is the same arrangement arrived at from the other end.
 
    THE CAP IS 15rem AND IT IS A MEASUREMENT. This frame holds the star row under the artwork now, and
    ten 24px stars are exactly 240px, which is 15rem -- so the row ends where the poster ends. It was 13rem
@@ -1469,7 +1523,7 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    NO overflow: hidden, EVER. Besides restarting the margin collapse above, it would clip anything drawn
    outside the border box -- and the star row's tooltip is painted above the row in a strip reserved for
    it, which would be cut off at this box's top edge. */
-.show-poster-frame[b-24uezls7k1] { position: relative; width: 100%; max-width: 15rem; margin: 1rem 0 0; }
+.show-poster-frame[b-24uezls7k1] { position: relative; width: 100%; max-width: 15rem; }
 
 /* The placeholder this page had none of until the heart moved onto the poster: with no else arm, a
    posterless series rendered no box at all and so had nowhere to put the control. Same gradient and the
@@ -1479,25 +1533,75 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    h1 above it and every fact about the series is text. Do not promote it to --line-strong. */
 .show-poster-placeholder[b-24uezls7k1] {
   display: block; width: 100%; height: auto; aspect-ratio: 2 / 3;
-  border-radius: 8px; border: 1px solid var(--line);
+  border-radius: 6px; border: 1px solid var(--line);
   background: linear-gradient(160deg, var(--panel2), var(--panel));
 }
 /* /Pages/Tv.razor.rz.scp.css */
-/* THE SERIES WALL'S ONE PIECE OF LAYOUT: the space around the facet panel.
+/* THE SERIES WALL'S TWO-COLUMN LAYOUT, which is the films wall's, declaration for declaration. It is a
+   near-copy on purpose: the two walls hold the same panel and the same grid, and the owner asked on
+   2026-12-01 that they stop looking like two designs. Movies.razor.css carries the reasoning at full
+   length and is the file to read; what follows is why each line has to be HERE as well, because Blazor
+   scopes a component stylesheet to its own page and neither file can reach the other's elements.
 
-   WHY A WRAPPER ELEMENT RATHER THAN A RULE ON THE PANEL ITSELF. FacetPanel.razor.css gives .facets
-   `margin: 0` on purpose -- on the films page the panel is a grid item and .movies-layout's own gap is
-   what separates it, so a margin there would double whichever of the two gaps the width happened to use.
-   This page has no grid round it, and Blazor's CSS isolation cannot reach a child component's root element
-   from here: ::deep needs an ancestor that carries THIS page's scope, which is exactly what the wrapper
-   is. One div, for one declaration, and the panel keeps one margin rule for both walls -- none.
+   WHY THE STACK HAD TO GO, AND WHY IT WAS SAFE UNTIL NOW. This page used to put one plain block round
+   the panel -- two controls read better above the wall they filter than as a column of two beside sixty
+   tiles -- and in a BLOCK container the panel gets a definite width, so the search box's `width: 100%`
+   resolved against it. Moving to a grid is what creates the hazard: a grid item's automatic minimum size
+   is its MIN-CONTENT width, and a bare <input>'s intrinsic width is its default size of about 20
+   characters. Measured on the films wall at 375x812 with `html { font-size: 32px }` -- which is what
+   TextOverrideTests injects -- the track, the panel, the results column and all 60 tiles came out 439px
+   wide inside a 311px container: SC 1.4.4 Resize Text, Level AA, and the CI gate caught it.
 
-   NO TWO-COLUMN LAYOUT, which is the ruling Tv.razor records: two controls read better above the wall
-   they filter than as a column of two beside sixty tiles. So there is no breakpoint here, nothing to
-   reflow at 320px (SC 1.4.10) and no second track whose min-content could push the row past the viewport
-   -- the three things Movies.razor.css's own header is almost entirely about.
+   SO BOTH TRACKS ARE WRAPPED IN minmax(0, ...) AT EVERY WIDTH, NEVER A BARE 1fr AND NEVER AN IMPLICIT
+   TRACK. A grid with no grid-template-columns gets one implicit `auto` track, whose floor is its items'
+   min-content width, which is the same failure by another route -- so the single column is DECLARED.
 
-   1.5rem to match .movies-layout's margin-top, so the gap under the heading is the same on both walls
-   (SC 3.2.3 Consistent Navigation is about the mechanisms, but a reader meeting the same two controls in
-   a visibly different place on the next page is the thing that rule is for). */
-.tv-filters[b-7ovkbccztc] { margin: 1.5rem 0; }
+   THE BREAKPOINT IS 64rem AND MUST NOT BE 48rem. 48rem is exactly 768px, and 768x1024 is the viewport
+   ReflowTests and TextOverrideTests both measure at, in one case with the SC 1.4.12 Text Spacing
+   overrides applied. 64rem clears it with room, and it is the films wall's number: one library, one
+   width at which the second column appears.
+
+   align-items: start so the panel is as tall as its own content rather than the height of 60 tiles.
+
+   margin-top ON THE GRID AND NOT ON THE ITEM. FacetPanel.razor.css gives .facets `margin: 0`, because a
+   margin on a grid item would double whichever of the two gaps the width happened to use. The space
+   above the whole block belongs to the block. 1.5rem, the same as .movies-layout's, so the gap under the
+   heading is the same on both walls.
+
+   NO overflow-y AND NO position: sticky. A scrolling column clips the focus ring of anything inside it
+   and needs a viewport-relative height, which StyleContractTests forbids in a component stylesheet; a
+   sticky one would put a focused control underneath it with no scroll-padding-top reserve available
+   (SC 2.4.11 Focus Not Obscured), and app.css is asserted not to contain that property.
+
+   NO order:, NO row-reverse AND NO grid-template-areas. The panel is first in the DOM and painted in the
+   first column; painting it on the right while it stayed first in the DOM is what would engage SC 1.3.2
+   Meaningful Sequence and SC 2.4.3 Focus Order. Tv.razor rules on that order and the ClearAll focus
+   return depends on it. */
+.tv-layout[b-7ovkbccztc] {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem; align-items: start; margin-top: 1.5rem;
+}
+
+/* min-width: 0 says a second way what minmax(0, ...) says on the track, which is the belt-and-braces
+   FacetPanel.razor.css already uses on its own fieldsets: the tile wall sets its own minmax(7rem, 1fr)
+   tracks and would otherwise refuse to shrink below its content and push the row past the viewport. */
+.tv-results[b-7ovkbccztc] { min-width: 0; }
+
+@media (min-width: 64rem) {
+  .tv-layout[b-7ovkbccztc] { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); }
+}
+
+/* ONE COLUMN PER SCREEN WHEN A DUAL-SCREEN PHONE HAS THIS PAGE SPANNED ACROSS BOTH OF THEM, with the
+   hinge itself as the gap, so no tile is cut in half by the physical gap -- which is what the 17rem rule
+   above would leave on a Surface Duo. app.css owns --seam, the arithmetic and the reason this is not an
+   orientation query; Movies.razor.css records the measurement.
+
+   THIS RULE COMES LAST so it wins over the 64rem rule at the same specificity, and that order is
+   deliberate: a spanned dual screen is usually wider than 64rem and would otherwise get the 17rem rail.
+   StyleContractTests asserts the order and that these two declarations are the only ones here. */
+@media (horizontal-viewport-segments: 2) {
+  .tv-layout[b-7ovkbccztc] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}
