@@ -21,6 +21,10 @@
   font: inherit; color: var(--txt); background: var(--panel2);
 }
 
+/* The size, beside the name box in a row that wraps. No flex-basis: it is three words and must not claim
+   a line of its own, and no margin -- the row's own gap spaces it. Not a control, not a target. */
+.list-size { flex: 0 0 auto; }
+
 .list-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
 
 /* A row is a card so that the controls in it read as belonging to one list rather than to the page: five

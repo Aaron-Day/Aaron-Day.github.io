@@ -297,6 +297,46 @@ public class ListsPageTests : BunitContext
         + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\"]}},"
         + "\"series\":{\"the-bureau\":{\"i\":60000,\"lists\":[\"l1\"]}}}";
 
+    private const string TwoListsOneWithTitles =
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\"]}},"
+        + "\"series\":{\"the-bureau\":{\"i\":60000,\"lists\":[\"l1\"]}}}";
+
+    /// <remarks>
+    /// How big a list is was computable and never shown: CountIn existed for the delete question alone, so
+    /// the owner could only learn a list's size by starting to delete it. A film and a series count the
+    /// same here, as one word, because a list holds titles and the row is not the place to break them
+    /// down -- and because episodes join lists next, which a two-number row would have to become three.
+    /// </remarks>
+    [Fact]
+    public void EveryRowSaysHowManyTitlesAreInThatList()
+    {
+        var (cut, _) = At(TwoListsOneWithTitles);
+
+        var sizes = cut.FindAll("ul.list-rows > li")
+            .Select(li => li.QuerySelector("span.list-size")!.TextContent.Trim())
+            .ToList();
+
+        Assert.Equal(["2 titles", "0 titles"], sizes);
+    }
+
+    /// <remarks>
+    /// One title is "1 title". The same rule the delete question keeps, kept in the row -- and asserted
+    /// through the page rather than through Count, because the row is where it is read.
+    /// </remarks>
+    [Fact]
+    public async Task OneTitleIsSaidInTheSingular()
+    {
+        var (cut, _) = At();
+        await MakeAsync(cut, "Christmas");
+
+        var id = Store.Lists[0].Id;
+        await Store.SetMembershipAsync(TitleKind.Film, "807-110", 807, id, member: true);
+        cut.FindComponent<MovieLibrary.Web.Pages.Lists>().Render();
+
+        Assert.Equal("1 title", cut.Find("ul.list-rows > li span.list-size").TextContent.Trim());
+    }
+
     /// <remarks>
     /// <b>SC 3.3.4 Error Prevention, Level AA.</b> Deleting a list cannot be undone and cannot be checked,
     /// so it has to be confirmed -- and the question carries what he is deciding about: the list's name,

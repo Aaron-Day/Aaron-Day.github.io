@@ -112,6 +112,15 @@
                                @oninput="e => OnRenameTyped(id, e)" />
                     </label>
 
+                    @* HOW BIG IT IS, between the name and the controls that act on it. Read after the box
+                       that holds the name and before Rename, so a reader hears which list, then its size,
+                       then what he can do to it. A film and a series are one word here: a list holds
+                       titles, the row is not the place to break them down, and episodes join lists next.
+                       Counted when it is asked, like the delete question counts it -- PreferenceStore's
+                       own remarks refuse a cached count, because a cached one is a second answer that can
+                       disagree with the first. *@
+                    <span class="list-size">@Count(Preferences.CountIn(id), "title", "titles")</span>
+
                     <button type="button" @onclick="() => RenameAsync(id)">
                         Rename<span class="visually-hidden">@(" " + name)</span>
                     </button>
