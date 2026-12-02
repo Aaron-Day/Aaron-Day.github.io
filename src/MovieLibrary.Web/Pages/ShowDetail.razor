@@ -395,9 +395,14 @@
     /// Dropping the "Missing" mark alone would be worse than either option: the rows would still be there
     /// with nothing to tell an owned episode from one the owner has never had. So the untrusted case lists
     /// what he has and the byline says why there is no more.
+    /// <para>
+    /// THE ORDER IS THIS APP'S RULING AND NOT THE FILE'S. <c>EpisodeOrder.Sorted</c> owns it -- number, then
+    /// air date, then title -- and carries the reasoning, including why it is settled in C# rather than in
+    /// the stylesheet. The filter runs FIRST so the sort never touches rows the untrusted case drops.
+    /// </para>
     /// </remarks>
     private IEnumerable<EpisodeRecord> Episodes(SeasonRecord season)
-        => Trusted ? season.Eps : season.Eps.Where(e => e.O);
+        => EpisodeOrder.Sorted(Trusted ? season.Eps : season.Eps.Where(e => e.O));
 
     /// <summary>
     /// The seasons in reading order: numbered ones first, and the unplaced bucket after them.
