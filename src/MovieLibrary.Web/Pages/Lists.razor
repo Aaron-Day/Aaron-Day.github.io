@@ -158,9 +158,10 @@
    data is an action rather than a navigation. wwwroot/js/preferences.js holds the handful of platform
    calls that no .NET method can reach, and IPreferenceFile is the seam this page is tested through.
 
-   THE NOTE IS THE BUTTON'S DESCRIPTION and says the two things a reader cannot see: what the file will be
-   called, so he can find it afterwards, and that nothing leaves the device. It is a real paragraph on the
-   page as well, because a description only a screen reader hears is a fact a sighted reader is denied. *@
+   THE NOTE IS THE BUTTON'S DESCRIPTION and says the one thing about pressing it that a reader cannot see:
+   what the file will be called, so he can find it afterwards. Where the data lives is said once, at the
+   top of the page. The note is a real paragraph on the page as well, because a description only a screen
+   reader hears is a fact a sighted reader is denied. *@
 <div class="page-section">
     <h2>Save a copy</h2>
 
@@ -313,7 +314,7 @@
     internal string FileName => string.Create(
         CultureInfo.InvariantCulture, $"film-and-tv-library-{Clock.GetLocalNow():yyyy-MM-dd}.json");
 
-    /// <summary>The export button's description: what the file is called, and that it goes nowhere.</summary>
+    /// <summary>The export button's description: what the file is called.</summary>
     internal string ExportNote => ExportNoteFor(FileName);
 
     /// <summary>The same sentence for a given file name, so a test can pin it without owning the clock.</summary>

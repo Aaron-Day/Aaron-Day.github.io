@@ -409,14 +409,13 @@ public class ListsPageTests : BunitContext
     private FakePreferenceFile Files => Services.GetRequiredService<FakePreferenceFile>();
 
     /// <remarks>
-    /// <b>The two things a reader cannot see are the two things the description says.</b> What the file
-    /// will be called is how he finds it afterwards, and that nothing leaves the device is the fact this
-    /// whole page exists to make good on -- neither is visible in a button that says "Save a copy". The
-    /// note is a real paragraph as well as the button's description, because a sentence only a screen
-    /// reader hears is a fact a sighted reader is denied.
+    /// <b>The description says the one thing about pressing this button that a reader cannot see.</b> What
+    /// the file will be called is how he finds it afterwards, and it is not visible in a button that says
+    /// "Save a copy". The note is a real paragraph as well as the button's description, because a sentence
+    /// only a screen reader hears is a fact a sighted reader is denied.
     /// <para>
     /// Where the data lives is NOT said here any more -- the page says it once, at the top, and this
-    /// note says the one thing that is particular to pressing this button: what the file will be called.
+    /// note says only what is particular to pressing this button: what the file will be called.
     /// </para>
     /// </remarks>
     [Fact]
@@ -478,6 +477,8 @@ public class ListsPageTests : BunitContext
     /// takes two presses in order, and "Check this file" does not say that by itself -- so the instruction
     /// is owed, and this is the test that owes it. It exists because the sentence had NO test at all while
     /// every other string on the page had one, which is how a sentence gets trimmed away by accident.
+    /// Comparing the rendered paragraph with the constant alone was not enough, because it is the constant
+    /// compared with itself and passes for any sentence; the literal clauses below are what can go red.
     /// </remarks>
     [Fact]
     public void TheImportSaysItTakesTwoStepsBeforeAnythingChanges()
@@ -487,7 +488,11 @@ public class ListsPageTests : BunitContext
         var section = cut.FindAll(".page-section").Last();
 
         Assert.Contains(Lists.ImportHow, section.QuerySelectorAll("p").Select(p => p.TextContent.Trim()));
-        Assert.Contains("check", Lists.ImportHow, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("check it", Lists.ImportHow, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(
+            "Nothing changes until you press one of the two buttons",
+            Lists.ImportHow,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>A file with two films, one series, one list and one membership in it.</summary>
