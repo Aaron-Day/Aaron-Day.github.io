@@ -732,7 +732,8 @@ public class SourceContractTests
     }
 
     /// <summary>
-    /// A CLASS USED BY MORE THAN ONE PAGE IS STYLED IN app.css, never in one page's scoped sheet. Blazor
+    /// A CLASS USED BY MORE THAN ONE PAGE IS STYLED GLOBALLY -- in app.css, or for the one named exception
+    /// in the vendored Bootstrap -- never in one page's scoped sheet. Blazor
     /// compiles a scoped selector with the owning component's attribute, so <c>.facts</c> in
     /// FilmDetail.razor.css becomes <c>.facts[b-abc123]</c> and matches that page's markup alone. A second page
     /// using the same class renders it unstyled, and nothing anywhere fails: a selector that matches nothing is
@@ -746,6 +747,15 @@ public class SourceContractTests
     /// their section margins, their 68ch measure and the fact list's grid, including the overflow-wrap that
     /// stops a long value scrolling the document at 320px (SC 1.4.10). Six days, every test green, and the
     /// browser gate cannot see it: axe does not check whether a layout rule exists.
+    /// <para>
+    /// <b>WHY A BOOTSTRAP-STYLED CLASS MAY SATISFY THIS FROM ANOTHER FILE.</b> The goal is "styled for every
+    /// page that uses it", and bootstrap.min.css is as global as app.css: index.html loads it for the whole
+    /// app. <c>visually-hidden</c> is Bootstrap's own utility, and
+    /// <c>StyleContractTests.BootstrapAlreadyDefinesVisuallyHiddenSoThereIsNoLocalCopy</c> forbids a copy in
+    /// app.css, so demanding one here would contradict it. The exception is a NAMED LIST, not a blanket
+    /// widening: Bootstrap defines hundreds of bare class names (show, active, card, row), and a newly shared
+    /// class that merely collides with one must fail loudly and be added to the list on purpose.
+    /// </para>
     /// </remarks>
     [Fact]
     public void AClassSharedByTwoPagesIsStyledGloballyAndNotInOnePagesScopedSheet()
@@ -768,26 +778,36 @@ public class SourceContractTests
 
         var shared = owners.Where(kv => kv.Value.Count > 1).OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
 
-        // T2: there are shared classes to check. Five today (clear-filters, facts, no-match, page-section,
-        // try-again); zero would mean the attribute scan stopped working, not that the pages share nothing.
+        // T2: there are shared classes to check. Six today (clear-filters, facts, no-match, page-section,
+        // try-again, visually-hidden); zero would mean the attribute scan stopped working, not that the pages share nothing.
         Assert.True(shared.Count >= 4,
-            $"This rule found {shared.Count} class(es) used by more than one page. There are five.");
+            $"This rule found {shared.Count} class(es) used by more than one page. There are six.");
 
         // Comments stripped first, because app.css's own note names these classes in prose and a substring
         // match would read the explanation as the rule.
-        // The vendored bootstrap is global too -- index.html loads it for every page -- so a utility class
-        // it defines (visually-hidden) is styled globally already and needs no copy in app.css.
-        var css = Regex.Replace(
-            WebRoot.Read("wwwroot", "css", "app.css") + "\n" + WebRoot.Read("wwwroot", "lib", "bootstrap", "dist", "css", "bootstrap.min.css"),
+        var css = Regex.Replace(WebRoot.Read("wwwroot", "css", "app.css"), @"/\*.*?\*/", "", RegexOptions.Singleline);
+
+        // THE NAMED EXCEPTION: classes Bootstrap styles globally, so app.css must NOT carry them (see the
+        // remark). For these names only, a real Bootstrap rule must exist -- anchored to a rule boundary, so
+        // `.table-responsive .visually-hidden` or a compound mention does not count.
+        string[] bootstrapStyled = ["visually-hidden"];
+        var bootstrap = Regex.Replace(
+            WebRoot.Read("wwwroot", "lib", "bootstrap", "dist", "css", "bootstrap.min.css"),
             @"/\*.*?\*/", "", RegexOptions.Singleline);
 
         foreach (var (token, where) in shared)
         {
-            Assert.True(Regex.IsMatch(css, @"[.]" + Regex.Escape(token) + @"(?![-\w])"),
+            var styled = bootstrapStyled.Contains(token, StringComparer.Ordinal)
+                ? Regex.IsMatch(bootstrap, @"(^|[{},])[.]" + Regex.Escape(token) + @"\s*[,{]")
+                : Regex.IsMatch(css, @"[.]" + Regex.Escape(token) + @"(?![-\w])");
+
+            Assert.True(styled,
                 $"'{token}' is used by {where.Count} pages ({string.Join(", ", where.OrderBy(w => w, StringComparer.Ordinal))}) "
-                + "but has no rule in wwwroot/css/app.css. A scoped sheet cannot style it for both: Blazor compiles "
-                + "the selector with one component's attribute, so the other page renders it unstyled and nothing "
-                + "fails anywhere. Move the rules to app.css.");
+                + "but has no global rule: none in wwwroot/css/app.css, and it is not in the list of classes "
+                + "Bootstrap styles (or Bootstrap has no rule for it). A scoped sheet cannot style it for both: "
+                + "Blazor compiles the selector with one component's attribute, so the other page renders it "
+                + "unstyled and nothing fails anywhere. Move the rules to app.css, or if Bootstrap really styles "
+                + "this class, add it to bootstrapStyled.");
 
             // AND NOT ALSO IN A SCOPED SHEET, which the first assertion alone does not say: one rule left in
             // app.css keeps the token present there while the rest sit scoped to a single page, which is the

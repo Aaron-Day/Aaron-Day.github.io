@@ -102,6 +102,10 @@ public class RecordPageMarksTests : BunitContext
         Assert.Equal("Your library", heading.TextContent.Trim());
         Assert.Contains("visually-hidden", heading.ClassName!, StringComparison.Ordinal);
 
+        // EXACTLY ONE on the page: a second "Your library" outside the frame would be two entry points to
+        // the same controls.
+        Assert.Single(cut.FindAll("h2"), h => h.TextContent.Trim() == "Your library");
+
         // AND THE aria-hidden STAYS OFF THE FRAME. The frame holds a focusable control, so an aria-hidden
         // here would put a tabbable button in a subtree no screen reader exposes -- SC 4.1.2, and the one
         // mistake the markup comment warns about by name, because moving the placeholder's own attribute up

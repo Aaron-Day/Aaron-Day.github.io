@@ -263,7 +263,8 @@ public class FilmDetailTests : BunitContext
     /// generic and buys nothing. <c>MarkupContractTests.HeadingLevelsNeverSkipALevel</c> is live because of
     /// these, and <c>TheHeadingOrderContractHasTheSubjectsTheDetailPageGaveIt</c> counts them.
     /// <para>
-    /// <b>"Lists" IS LAST NOW, AND IT IS THE ONLY ONE OF THE OWNER'S CONTROLS LEFT UNDER A HEADING.</b>
+    /// <b>"Lists" IS LAST NOW, AND IS THE ONLY ONE OF THE OWNER'S CONTROLS UNDER A VISIBLE .page-section
+    /// HEADING</b> -- the heart and the stars sit under the poster frame's hidden "Your library" h2.
     /// There used to be a "Your library" section first, holding his score, with Lists under it: the heart
     /// moved onto the poster, then the score followed it there as ten stars, and the heading had nothing
     /// left to cover. Lists went to the foot rather than stay as a lone pair of controls interrupting
@@ -290,7 +291,7 @@ public class FilmDetailTests : BunitContext
     /// Details, because every record has a match to report, and Lists, which has a sentence to show when he
     /// has no lists and so is never empty. Overview, Cast and Additional information are the ones this film
     /// has nothing for. The owner's own marks are no longer among them: the heart and the stars sit on the
-    /// artwork under no heading, so they cannot make or miss a section.
+    /// artwork under the frame's hidden h2, which is not a .page-section, so they cannot make or miss one.
     /// </remarks>
     [Fact]
     public void ASectionWithNothingInItIsNotRenderedAtAll()

@@ -259,7 +259,7 @@ public class ShowDetailTests : BunitContext
         Assert.Equal(
             ["Your library", "Seasons", "Details", "Additional information", "Lists"], Text(series, "h2"));
 
-        Assert.Equal("Your library", filmHeadings[0]);
+        Assert.Equal("Your library", filmHeadings.FirstOrDefault());
         Assert.Contains("Lists", filmHeadings);
         Assert.Contains("Details", filmHeadings);
         Assert.Contains("Additional information", filmHeadings);
