@@ -95,9 +95,8 @@ select { align-self: flex-start; }
 .worklist-panel { margin: .5rem 0 0; padding: 1rem; min-width: 0;
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 
-.worklist-close { min-width: var(--touch); min-height: var(--touch); margin-top: 1rem; padding: 0 1rem;
-  font: inherit; color: var(--txt); background: transparent;
-  border: 2px solid var(--line-strong); border-radius: 6px; cursor: pointer; }
+/* The button look is the base `button` rule in wwwroot/css/app.css; this keeps only what is its own. */
+.worklist-close { margin-top: 1rem; font: inherit; border-radius: 6px; cursor: pointer; }
 
 @media (forced-colors: active) {
   .worklist-badge { border: 1px solid CanvasText; color: CanvasText; background: Canvas; }

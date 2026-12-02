@@ -305,6 +305,11 @@ public class ListsPageTests(BrowserGate gate, ITestOutputHelper output)
                 const s = getComputedStyle(b);
                 return b.textContent.trim().slice(0, 24)
                     + '|' + s.borderTopWidth
+                    + '|' + s.borderTopStyle
+                    + '|' + s.borderTopColor
+                    + '|' + s.borderRightColor
+                    + '|' + s.borderBottomColor
+                    + '|' + s.borderLeftColor
                     + '|' + Math.round(b.getBoundingClientRect().height);
             })
             """);
@@ -315,10 +320,21 @@ public class ListsPageTests(BrowserGate gate, ITestOutputHelper output)
         {
             var parts = box.Split('|');
 
-            Assert.Equal("2px", parts[1]);
             Assert.True(
-                int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture) >= 44,
-                $"The button \"{parts[0]}\" is {parts[2]}px tall, under the 44 this project's --touch asks for.");
+                parts[1] == "2px",
+                $"The button \"{parts[0]}\" has a {parts[1]} border, not the 2px the house boundary is.");
+            Assert.True(
+                parts[2] == "solid",
+                $"The button \"{parts[0]}\" has a {parts[2]} border style, not the solid of the house boundary; outset is the browser's own.");
+            Assert.True(
+                parts[3] != "rgba(0, 0, 0, 0)" && parts[3] != "transparent",
+                $"The button \"{parts[0]}\" has a transparent border color ({parts[3]}), so its boundary cannot be seen.");
+            Assert.True(
+                parts[3] == parts[4] && parts[3] == parts[5] && parts[3] == parts[6],
+                $"The button \"{parts[0]}\" has border colors {parts[3]}, {parts[4]}, {parts[5]}, {parts[6]} (top, right, bottom, left); the house boundary is one color on all four sides.");
+            Assert.True(
+                int.Parse(parts[7], System.Globalization.CultureInfo.InvariantCulture) >= 44,
+                $"The button \"{parts[0]}\" is {parts[7]}px tall, under the 44 this project's --touch asks for.");
         }
     }
 }

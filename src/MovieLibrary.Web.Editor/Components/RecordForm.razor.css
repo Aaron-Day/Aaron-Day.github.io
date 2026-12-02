@@ -82,12 +82,11 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
    CanvasText and survives, while a background tint flattens to Canvas and the control loses its only edge.
    There is deliberately NO rule for the unavailable state: the boundary stays --line-strong in every state,
    because an aria-disabled control that is still focusable is outside the inactive-component exemption and
-   --line would be its only edge at 1.37:1. This project has shipped that defect once already. */
+   --line would be its only edge at 1.37:1. This project has shipped that defect once already.
+   The look itself (transparent background, 2px --line-strong border, the --touch box) is now the one base
+   `button` rule in wwwroot/css/app.css; this block keeps only what is its own. */
 .record-save, .record-folder, .record-add, .record-remove {
-  align-self: flex-start; display: inline-flex; align-items: center; justify-content: center;
-  min-width: var(--touch); min-height: var(--touch); padding: 0 1rem;
-  font: inherit; line-height: 1.5; color: var(--txt); background: transparent;
-  border: 2px solid var(--line-strong); border-radius: 6px; cursor: pointer; }
+  align-self: flex-start; font: inherit; line-height: 1.5; border-radius: 6px; cursor: pointer; }
 
 /* The one container every save outcome is reported through, success and failure alike. It takes focus, so it
    keeps the global focus ring: a programmatic move is the case where the ring is the only thing telling a

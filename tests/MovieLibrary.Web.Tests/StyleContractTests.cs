@@ -1510,14 +1510,27 @@ public class StyleContractTests
     [Fact]
     public void TheButtonLookIsDeclaredInExactlyOnePlace()
     {
-        var declarers = Stylesheets()
-            .Where(s => Regex.IsMatch(
-                WithoutComments(s.Text),
-                @"background\s*:\s*transparent\s*;\s*color\s*:\s*var\(--txt\)\s*;\s*border\s*:\s*2px solid var\(--line-strong\)"))
-            .Select(s => s.Path)
+        // Rule-block-wise, not adjacency-wise: a block carries the look when it holds all three
+        // declarations in any order with anything between them, and the blocks are counted across
+        // every stylesheet, so a second copy inside app.css itself is refused as well as a copy elsewhere.
+        var look = new[]
+        {
+            @"(?<![\w-])background\s*:\s*transparent\s*(;|$)",
+            @"(?<![\w-])color\s*:\s*var\(--txt\)\s*(;|$)",
+            @"(?<![\w-])border\s*:\s*2px\s+solid\s+var\(--line-strong\)\s*(;|$)",
+        };
+
+        var carriers = Stylesheets()
+            .SelectMany(s => Regex.Matches(WithoutComments(s.Text), @"([^{}]+)\{([^{}]*)\}")
+                .Select(m => (s.Path, Selector: Regex.Replace(m.Groups[1].Value.Trim(), @"\s+", " "), Body: m.Groups[2].Value)))
+            .Where(b => look.All(d => Regex.IsMatch(b.Body, d)))
+            .Select(b => $"{b.Path}: {b.Selector}")
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(["wwwroot/css/app.css"], declarers);
+        Assert.True(
+            carriers is ["wwwroot/css/app.css: button"],
+            "The button look (transparent background, var(--txt) color, 2px solid var(--line-strong) border) belongs to the one base `button` rule in wwwroot/css/app.css, but rule blocks carrying all three were: "
+            + (carriers.Count == 0 ? "none" : string.Join("; ", carriers)) + ".");
     }
 }
