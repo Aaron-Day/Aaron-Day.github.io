@@ -1075,7 +1075,7 @@ public class StyleContractTests
     }
 
     [Fact]
-    public void ThePanelsStylesheetIsDiscoveredAndTheNoMatchStateReadsTheSameTokensAsTryAgain()
+    public void ThePanelsStylesheetIsDiscoveredAndTheBaseButtonRuleCarriesTheTokensTheNoMatchStateInherits()
     {
         Assert.Contains("Components/FacetPanel.razor.css", Stylesheets().Select(s => s.Path));
 
@@ -1502,10 +1502,11 @@ public class StyleContractTests
     }
 
     /// <remarks>
-    /// The house button look belongs to the base `button` rule and to nothing else. It was written three
-    /// times before -- .try-again, .clear-filters, .nav-toggle -- and the page that declared none of it is
-    /// how that was noticed: three copies, and twelve browser-default buttons one page away. A fourth copy
-    /// is a fourth place to keep true, so this refuses one.
+    /// The house button look belongs to the base `button` rule and to nothing else. It was written
+    /// five times before, across two projects -- .try-again and .clear-filters, .nav-toggle, the RecordForm
+    /// block and .worklist-close in the Editor project -- and the page that declared none of it is how that
+    /// was noticed: twelve browser-default buttons one page away. Stylesheets() reads both projects. A sixth
+    /// copy is a sixth place to keep true, so this refuses one.
     /// </remarks>
     [Fact]
     public void TheButtonLookIsDeclaredInExactlyOnePlace()

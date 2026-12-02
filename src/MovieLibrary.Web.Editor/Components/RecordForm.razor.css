@@ -78,12 +78,12 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
 
 .record-grant, .record-backup { margin: 0; max-width: 68ch; color: var(--txt); line-height: 1.5; }
 
-/* A border and a transparent background, not a painted one: under forced colors a border is re-colored to
+/* Why the base `button` rule in app.css is a border and a transparent background, not a painted one: under forced colors a border is re-colored to
    CanvasText and survives, while a background tint flattens to Canvas and the control loses its only edge.
    There is deliberately NO rule for the unavailable state: the boundary stays --line-strong in every state,
    because an aria-disabled control that is still focusable is outside the inactive-component exemption and
    --line would be its only edge at 1.37:1. This project has shipped that defect once already.
-   The look itself (transparent background, 2px --line-strong border, the --touch box) is now the one base
+   The look itself (transparent background, 2px --line-strong border, the --touch box) is the one base
    `button` rule in wwwroot/css/app.css; this block keeps only what is its own. */
 .record-save, .record-folder, .record-add, .record-remove {
   align-self: flex-start; font: inherit; line-height: 1.5; border-radius: 6px; cursor: pointer; }

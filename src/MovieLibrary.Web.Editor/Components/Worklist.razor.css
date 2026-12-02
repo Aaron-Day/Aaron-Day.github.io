@@ -56,7 +56,9 @@ select { align-self: flex-start; }
 /* THE COLLAPSED ROW: one button wrapping the whole summary. Its accessible name is its own text, so there is
    no aria-label to fall out of step with what is on screen (SC 2.5.3). The boundary is --line-strong, the
    token every control's only edge uses; --line is 1.37:1 and is for decoration alone. */
-.worklist-row { display: flex; align-items: flex-start; gap: .75rem; width: 100%; min-width: 0;
+/* justify-content is declared because the base `button` rule in app.css centers, and this row is a button
+   whose children must start at the left; .worklist-text filling the row used to hide that. */
+.worklist-row { display: flex; align-items: flex-start; justify-content: flex-start; gap: .75rem; width: 100%; min-width: 0;
   min-height: var(--touch); margin: 0; padding: .5rem .75rem; text-align: left;
   font: inherit; line-height: 1.5; color: var(--txt); background: var(--panel2);
   border: 2px solid var(--line-strong); border-radius: 8px; cursor: pointer; }

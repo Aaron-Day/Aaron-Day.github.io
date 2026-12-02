@@ -606,8 +606,11 @@ public sealed class RecordFormTests
         Assert.Matches(@"fieldset\s*\{[^}]*min-width:\s*0", css);
         Assert.Matches(@"input\[type=""radio""\]", css);
         Assert.Matches(@"font-size:\s*max\(16px, 1rem\)", css);
-        Assert.Matches(@"border:\s*2px solid var\(--line-strong\)", css);
-        Assert.Matches(@"min-height:\s*var\(--touch\)", css);
+        // The text input's own box. These two used to be satisfied by the button block as well; the buttons'
+        // look now lives in app.css's base rule (StyleContractTests pins it), so they are scoped to the rule
+        // they describe rather than left to pass on any block in the file.
+        Assert.Matches(@"input\[type=""text""\]\s*\{[^}]*border:\s*2px solid var\(--line-strong\)", css);
+        Assert.Matches(@"input\[type=""text""\]\s*\{[^}]*min-height:\s*var\(--touch\)", css);
 
         // m8: one column from the start, and nothing may size a track from its content.
         Assert.Matches(@"min-width:\s*0", css);
