@@ -398,14 +398,14 @@ public class ListChoicesTests : BunitContext
     }
 
     /// <remarks>
-    /// What the reader is left with after removing the first of two chips: the second list's own chip and
-    /// its own remove label. This pins the RESULT. It cannot tell a keyed list from an unkeyed one, because
-    /// bUnit re-parses the markup on every render and the final DOM text is identical either way -- the
-    /// difference is node identity, and with it focus, which only a real browser keeps. The key itself is
-    /// pinned by <see cref="TheChipItemIsKeyedByTheListId"/>.
+    /// A RESULT PIN and not a key test. After the first of two chips is removed, the survivor's remove
+    /// button still names the survivor's own list, so a press cannot name one list and act on another. It
+    /// stays separate from the removal test above only for that label check. It CANNOT fail when the key is
+    /// removed: bUnit re-parses the markup on every render, so the final DOM is identical keyed or not.
+    /// <see cref="TheChipItemIsKeyedByTheListId"/> is what guards the key.
     /// </remarks>
     [Fact]
-    public async Task RemovingTheFirstChipLeavesTheSecondChipsOwnLabelInFirstPlace()
+    public async Task TheSurvivingChipKeepsItsOwnRemoveLabelAfterTheFirstIsRemoved()
     {
         storage.Json = ThreeListsFilmInTwo;
 

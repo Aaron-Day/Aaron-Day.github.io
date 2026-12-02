@@ -309,4 +309,33 @@ public class RecordPageMarksTests : BunitContext
         Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
         Assert.Single(cut.FindAll(".film-state p"), p => p.TextContent.Trim() == FavoriteButton.CouldNotSave);
     }
+
+    /// <summary>The owner's two lists, and the record is in the first only, so removing it empties the title.</summary>
+    private static string InChristmas(string half, string key) =>
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"}],"
+        + "\"" + half + "\":{\"" + key + "\":{\"i\":1,\"lists\":[\"l1\"]}}}";
+
+    /// <remarks>
+    /// <b>The page half of the seam, and the only path by which a removed chip is ever heard.</b>
+    /// <c>ListChoices</c> is forbidden an announcer and hands a finished sentence to the page through Said;
+    /// the component's own tests prove it raises that callback and nothing here would notice if a page
+    /// dropped the attribute or its handler, which would leave every chip silent with the suite green.
+    /// The sentence is the last-chip one, so the same press also proves the two facts arrive in one
+    /// utterance through the real channel.
+    /// </remarks>
+    [Theory]
+    [InlineData(AnnouncerTestExtensions.FilmAddress, "films", AnnouncerTestExtensions.FilmKey)]
+    [InlineData(AnnouncerTestExtensions.ShowAddress, "series", AnnouncerTestExtensions.ShowSlug)]
+    public async Task RemovingAChipOnARecordPageIsSpokenOnThePolitelyChannel(string address, string half, string key)
+    {
+        var (cut, clock) = At(address, InChristmas(half, key));
+
+        await cut.Find("button.list-chip-remove").ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        var spoken = Services.GetRequiredService<Announcer>();
+
+        Assert.Equal(ListChoices.RemovedFromLast("Christmas"), spoken.StatusText);
+        Assert.Equal(string.Empty, spoken.AlertText);
+    }
 }

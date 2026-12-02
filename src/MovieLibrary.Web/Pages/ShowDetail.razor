@@ -537,7 +537,16 @@
                 // and the series is here now. Cleared rather than replaced with the title: the h1 says it,
                 // and a page that announced its own heading would say it twice to anyone arriving by the
                 // route announcer.
-                Announcer.Status("");
+                //
+                // ONCE, and only if this page armed it. This arm runs after EVERY render of a ready page,
+                // and a list chip's Said callback re-renders the page: an unconditional clear here would
+                // wipe the removal sentence the moment it was raised, before the settle delay let it be
+                // heard. The flag is what says there is something of this page's own to take back.
+                if (loadingAnnounced)
+                {
+                    loadingAnnounced = false;
+                    Announcer.Status("");
+                }
 
                 break;
         }
