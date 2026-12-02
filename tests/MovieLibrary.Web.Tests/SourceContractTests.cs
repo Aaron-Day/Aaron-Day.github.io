@@ -775,7 +775,11 @@ public class SourceContractTests
 
         // Comments stripped first, because app.css's own note names these classes in prose and a substring
         // match would read the explanation as the rule.
-        var css = Regex.Replace(WebRoot.Read("wwwroot", "css", "app.css"), @"/\*.*?\*/", "", RegexOptions.Singleline);
+        // The vendored bootstrap is global too -- index.html loads it for every page -- so a utility class
+        // it defines (visually-hidden) is styled globally already and needs no copy in app.css.
+        var css = Regex.Replace(
+            WebRoot.Read("wwwroot", "css", "app.css") + "\n" + WebRoot.Read("wwwroot", "lib", "bootstrap", "dist", "css", "bootstrap.min.css"),
+            @"/\*.*?\*/", "", RegexOptions.Singleline);
 
         foreach (var (token, where) in shared)
         {

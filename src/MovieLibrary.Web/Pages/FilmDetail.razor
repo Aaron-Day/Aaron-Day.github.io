@@ -121,6 +121,19 @@
            something no screen reader can announce. Moving that attribute up here is the natural instinct,
            because the frame reads as "the decorative poster box". It is wrong. *@
         <div class="film-poster-frame">
+            @* THE GROUPING, BACK. The comment under the score records what the move onto the artwork cost:
+               the heart and the score each lost their heading, and a reader navigating by heading had no
+               entry point to any of the owner's own controls. This is one heading for all three -- the
+               third one, the lists, joins them below -- and it is the same two words the score used to sit
+               under, so a reader who learned them finds them again.
+               VISUALLY HIDDEN, which the owner chose: the poster column IS the grouping on screen, and a
+               visible word for it would label what a sighted reader can already see. Same ruling as the
+               score's own legend, which is clipped for the same reason.
+               FIRST, so it is read before the artwork it labels. That costs nothing: the poster is
+               alt="". And it is a plain h2 in this frame rather than a new wrapper, because an element
+               between the frame and the heart that declared position, transform, filter, contain,
+               will-change or container-type would silently become the heart's containing block. *@
+            <h2 class="visually-hidden">Your library</h2>
             @if (f.P is { Length: > 0 } poster)
             {
                 <img class="film-poster" src="@($"https://image.tmdb.org/t/p/w342{poster}")" alt=""
@@ -141,10 +154,12 @@
                stars would sit a screen away from the poster they belong to.
 
                IT LOST ITS HEADING WITH THE MOVE, which is a real cost and the same one the heart paid
-               above it. A reader navigating by heading used to find the score under "Your library"; now
-               both of the owner's own controls sit on the artwork under no heading at all, named only by
-               their own names -- the group says "Your rating out of 10" in its legend, which is what a
-               screen reader reads with every option. A THIRD control here would need the grouping back. *@
+               above it. A reader navigating by heading used to find the score under "Your library"; for a
+               while both of the owner's own controls sat on the artwork under no heading at all, named only
+               by their own names -- the group says "Your rating out of 10" in its legend, which is what a
+               screen reader reads with every option. The hidden h2 at the top of this frame is the first
+               half of the answer to a THIRD control here needing the grouping back: it names the group
+               before it grows. *@
             <RatingChoice Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I"
                           Refused="OnStorageRefused" />
         </div>

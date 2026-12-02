@@ -115,6 +115,9 @@
        row's tooltip. *@
     <div class="show-art">
         <div class="show-poster-frame">
+            @* The frame's hidden "Your library" heading; FilmDetail.razor has the reasoning (why hidden, why
+               first, why no wrapper element). *@
+            <h2 class="visually-hidden">Your library</h2>
             @if (s.P is { Length: > 0 } poster)
             {
                 <img class="show-poster" src="@($"https://image.tmdb.org/t/p/w342{poster}")" alt=""
@@ -133,12 +136,13 @@
                cap moved to 15rem. It is inside the frame rather than after it so the stars stay with the
                poster at every width.
 
-               BOTH OF THE OWNER'S MARKS ARE NOW ON THE ARTWORK AND NEITHER HAS A HEADING. That is the
-               grouping this page's comment warned would have to come back if a second control ever joined
-               the heart up here -- and a second one has. What makes it affordable is that neither is
-               unlabelled: the heart carries "Favorite, Se7en, 1995" as its own name and the group carries
-               "Your rating out of 10" as a legend a screen reader reads with every option. A THIRD control,
-               or either of these losing its name, is where this stops being true. *@
+               BOTH OF THE OWNER'S MARKS ARE NOW ON THE ARTWORK, and the hidden "Your library" h2 at the top
+               of this frame is the heading they share. That is the grouping this page's comment warned
+               would have to come back if a second control ever joined the heart up here -- and a second
+               one has. Neither is unlabelled either: the heart carries "Favorite, Se7en, 1995" as its own
+               name and the group carries "Your rating out of 10" as a legend a screen reader reads with
+               every option. A THIRD control joins under the same heading; either of these losing its name
+               is where this stops being true. *@
             <RatingChoice Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Refused="OnStorageRefused" />
         </div>
 

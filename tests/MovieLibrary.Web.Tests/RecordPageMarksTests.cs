@@ -69,8 +69,10 @@ public class RecordPageMarksTests : BunitContext
     {
         var (cut, _) = At(address);
 
-        // NO "Your library" SECTION ANY MORE, and it is named rather than counted: a page that still had
-        // it, holding nothing, would be a heading over no content.
+        // NO "Your library" SECTION, and that is not the same as no heading: the words came back in Task 4
+        // as the poster frame's own hidden h2, covering the heart, the score and the lists. What stays
+        // refused is a .page-section called "Your library" -- a heading over a region whose controls have
+        // all moved onto the artwork, which is a heading over no content.
         Assert.DoesNotContain(
             "Your library", cut.FindAll(".page-section h2").Select(h => h.TextContent.Trim()));
 
@@ -78,14 +80,27 @@ public class RecordPageMarksTests : BunitContext
         // positioned against the frame, so for the heart the containing block is what matters -- but the
         // stars are in the ordinary flow and would sit a full screen away if they were placed after the
         // frame instead, because .film-art is a two-column grid and a third child of it begins a new row
-        // below the whole blurb. Three children exactly: the artwork, the heart and the score.
+        // below the whole blurb. Four children exactly, in order: the heading, the artwork, the heart and
+        // the score.
         var art = cut.Find(frame);
 
         Assert.NotNull(art.QuerySelector(":scope > button.tile-fav"));
         Assert.NotNull(art.QuerySelector(":scope > fieldset.rating"));
         Assert.Equal(
             "Your rating out of 10", art.QuerySelector("fieldset legend")!.TextContent.Trim());
-        Assert.Equal(3, art.Children.Length);
+
+        // NAMED IN ORDER, not counted. The heading is first so it is read before the artwork it labels --
+        // free, because the poster is alt="" -- and the heart's and the score's own comments explain why
+        // they are in the frame rather than after it: .film-art is a two-column grid, so a third child of
+        // the GRID starts a new row below the whole blurb.
+        Assert.Equal(
+            ["h2", "img", "button", "fieldset"],
+            art.Children.Select(c => c.LocalName).ToList());
+
+        var heading = art.QuerySelector(":scope > h2")!;
+
+        Assert.Equal("Your library", heading.TextContent.Trim());
+        Assert.Contains("visually-hidden", heading.ClassName!, StringComparison.Ordinal);
 
         // AND THE aria-hidden STAYS OFF THE FRAME. The frame holds a focusable control, so an aria-hidden
         // here would put a tabbable button in a subtree no screen reader exposes -- SC 4.1.2, and the one

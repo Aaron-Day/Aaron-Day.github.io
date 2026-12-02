@@ -201,7 +201,9 @@ public class ShowDetailTests : BunitContext
 
         Assert.Equal(ShowDetail.NoEpisodeList, cut.Find(".no-episodes").TextContent);
         Assert.Empty(Seasons(cut));
-        Assert.Equal(["Details", "Lists"], Text(cut, "h2"));
+        // "Your library" is the poster frame's hidden heading, first in the document and present whatever the
+        // record holds, so it is named here rather than filtered out.
+        Assert.Equal(["Your library", "Details", "Lists"], Text(cut, "h2"));
         Assert.Equal(["Genre", "First aired"], Text(cut, ".facts dt"));
     }
 
@@ -255,8 +257,9 @@ public class ShowDetailTests : BunitContext
             .FindAll("h2").Select(h => h.TextContent.Trim()).ToList();
 
         Assert.Equal(
-            ["Seasons", "Details", "Additional information", "Lists"], Text(series, "h2"));
+            ["Your library", "Seasons", "Details", "Additional information", "Lists"], Text(series, "h2"));
 
+        Assert.Equal("Your library", filmHeadings[0]);
         Assert.Contains("Lists", filmHeadings);
         Assert.Contains("Details", filmHeadings);
         Assert.Contains("Additional information", filmHeadings);
