@@ -1064,8 +1064,8 @@ public class StyleContractTests
                 .Select(d => new { sheet.Path, d.Context, d.Selector }))
             .ToList();
 
-        Assert.Contains(hovers, h => h.Selector == ".try-again:hover");
-        Assert.Contains(hovers, h => h.Selector == ".clear-filters:hover");
+        // The look, and its hover, are the bare button rule's now; .try-again and .clear-filters inherit both.
+        Assert.Contains(hovers, h => h.Selector == "button:hover");
         Assert.Contains(hovers, h => h.Path == "Components/FacetPanel.razor.css");
 
         Assert.All(hovers, h => Assert.True(
@@ -1081,9 +1081,11 @@ public class StyleContractTests
 
         var css = WithoutComments(AppCss);
 
-        Assert.Matches(@"\.clear-filters\s*\{[^}]*min-width\s*:\s*var\(--touch\)", css);
-        Assert.Matches(@"\.clear-filters\s*\{[^}]*min-height\s*:\s*var\(--touch\)", css);
-        Assert.Matches(@"\.clear-filters\s*\{[^}]*border\s*:\s*2px solid var\(--line-strong\)", css);
+        // .clear-filters no longer declares the look: it inherits it from the bare button rule, which is
+        // where the same three tokens .try-again reads now live.
+        Assert.Matches(@"(?<![\w.#-])button\s*\{[^}]*min-width\s*:\s*var\(--touch\)", css);
+        Assert.Matches(@"(?<![\w.#-])button\s*\{[^}]*min-height\s*:\s*var\(--touch\)", css);
+        Assert.Matches(@"(?<![\w.#-])button\s*\{[^}]*border\s*:\s*2px solid var\(--line-strong\)", css);
         Assert.Matches(@"\.no-match p\s*\{[^}]*line-height\s*:\s*1\.5", css);
     }
 
@@ -1497,5 +1499,25 @@ public class StyleContractTests
             .ToList();
 
         return (0.2126 * channels[0]) + (0.7152 * channels[1]) + (0.0722 * channels[2]);
+    }
+
+    /// <remarks>
+    /// The house button look belongs to the base `button` rule and to nothing else. It was written three
+    /// times before -- .try-again, .clear-filters, .nav-toggle -- and the page that declared none of it is
+    /// how that was noticed: three copies, and twelve browser-default buttons one page away. A fourth copy
+    /// is a fourth place to keep true, so this refuses one.
+    /// </remarks>
+    [Fact]
+    public void TheButtonLookIsDeclaredInExactlyOnePlace()
+    {
+        var declarers = Stylesheets()
+            .Where(s => Regex.IsMatch(
+                WithoutComments(s.Text),
+                @"background\s*:\s*transparent\s*;\s*color\s*:\s*var\(--txt\)\s*;\s*border\s*:\s*2px solid var\(--line-strong\)"))
+            .Select(s => s.Path)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Equal(["wwwroot/css/app.css"], declarers);
     }
 }

@@ -132,6 +132,29 @@ a, button, input, select { touch-action: manipulation; }
 :root :is(a, button):active { background-color: var(--line); }
 #blazor-error-ui .dismiss:active { background-color: var(--line); }
 
+/* THE BUTTON, ONCE. Every button in this app looks like this unless its own component overrides it, and
+   the look was written three times before it was written here: .try-again below, .clear-filters below
+   that, and .nav-toggle in NavMenu's scoped file. The lists page declared none of it and rendered the
+   browser's own buttons, which is what this rule fixes; the three copies keep only what is theirs.
+   UNSCOPED, DELIBERATELY, and it has to stay here. In a .razor.css file Blazor rewrites `button` to
+   `button[b-xxxxx]`, which is (0,1,1) and outranks .tile-fav at (0,1,0) -- the heart would grow a border
+   and a 44px box on every property it does not set for itself. Here the selector is (0,0,1): it loses to
+   every component rule, which is what a base look must do.
+   The stars are untouched: RatingChoice is radio inputs inside labels, with no button to reach. */
+button {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: var(--touch); min-height: var(--touch);
+    padding: 0 1rem;
+    background: transparent; color: var(--txt);
+    border: 2px solid var(--line-strong);
+}
+
+/* Hover only where a pointer can hover, for the reason the :active rule above gives: on a touch screen a
+   bare :hover sticks after the tap and the button stays lit until something else is tapped. */
+@media (hover: hover) {
+    button:hover { border-color: var(--accent); }
+}
+
 /* A focused control must not sit under the fixed error bar: SC 2.4.11 Focus Not Obscured (Minimum),
    Level AA, new in WCAG 2.2. The bar is position:fixed at bottom:0, so anything scrolled into view
    lands under it unless the scrollport reserves at least as much room as the bar can occupy.
@@ -435,22 +458,13 @@ body {
    to CanvasText and survives, while a background tint flattens to Canvas and the control loses its only
    boundary. Same reasoning as the error bar's Dismiss button, which is why it looks like it. */
 .try-again {
-    flex: 0 0 auto;         /* the row must not squash it below --touch */
-    display: inline-flex; align-items: center; justify-content: center;
-    min-width: var(--touch); min-height: var(--touch);
-    padding: 0 1rem;
-    background: transparent; color: var(--txt);
-    border: 2px solid var(--line-strong);
+    flex: 0 0 auto;         /* the row must not squash it below --touch; the look is the base button rule */
 }
 
-/* Hover only where a pointer can hover. On a touch screen :hover sticks after the tap, so the button
-   would stay in its hover state until something else is tapped. The PRESS feedback is the
-   :root :is(a, button):active rule near the top of this file, which is (0,2,1) and outranks this block;
-   it exists because Bootstrap's reboot makes the tap highlight transparent, so a tap would otherwise
-   give no feedback at all. Declared there, once, for every control in the app. */
-@media (hover: hover) {
-    .try-again:hover { border-color: var(--accent); }
-}
+/* The hover that used to be declared here moved to the base `button` rule near the top of this file. The
+   PRESS feedback is the :root :is(a, button):active rule beside it, which is (0,2,1); it exists because
+   Bootstrap's reboot makes the tap highlight transparent, so a tap would otherwise give no feedback at
+   all. Declared there, once, for every control in the app. */
 
 /* aria-disabled, never the disabled ATTRIBUTE. Disabling the element that has focus blurs it and drops
    focus to <body>, which is the same defect the focus move on failure exists to fix, at the other end:
@@ -491,16 +505,7 @@ body {
 }
 
 .clear-filters {
-    flex: 0 0 auto;
-    display: inline-flex; align-items: center; justify-content: center;
-    min-width: var(--touch); min-height: var(--touch);
-    padding: 0 1rem;
-    background: transparent; color: var(--txt);
-    border: 2px solid var(--line-strong);
-}
-
-@media (hover: hover) {
-    .clear-filters:hover { border-color: var(--accent); }
+    flex: 0 0 auto;         /* as .try-again: the look is the base button rule near the top of this file */
 }
 
 /* ===========================================================================

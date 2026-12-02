@@ -285,4 +285,40 @@ public class ListsPageTests(BrowserGate gate, ITestOutputHelper output)
 
         Assert.Equal(stored, saved);
     }
+
+    /// <remarks>
+    /// This page's buttons looked like the browser's own until the base rule existed: no boundary and no
+    /// 44px box, nothing in common with the retry button or the facet panel's Clear all filters. The
+    /// RENDERED box is measured rather than the stylesheet, so a rule that is present but outranked fails
+    /// here too.
+    /// </remarks>
+    [BrowserFact]
+    public async Task EveryButtonOnThisPageCarriesTheHouseBoundaryAndTarget()
+    {
+        await using var session = await gate.OpenAsync();
+        await session.GotoAsync("/lists");
+        await session.BootedAsync();
+
+        var boxes = await session.Page.EvaluateAsync<string[]>(
+            """
+            () => Array.from(document.querySelectorAll('main button')).map(b => {
+                const s = getComputedStyle(b);
+                return b.textContent.trim().slice(0, 24)
+                    + '|' + s.borderTopWidth
+                    + '|' + Math.round(b.getBoundingClientRect().height);
+            })
+            """);
+
+        Assert.NotEmpty(boxes);
+
+        foreach (var box in boxes)
+        {
+            var parts = box.Split('|');
+
+            Assert.Equal("2px", parts[1]);
+            Assert.True(
+                int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture) >= 44,
+                $"The button \"{parts[0]}\" is {parts[2]}px tall, under the 44 this project's --touch asks for.");
+        }
+    }
 }

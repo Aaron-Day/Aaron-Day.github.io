@@ -9,12 +9,7 @@ nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: spac
     display: inline-flex; align-items: center; min-height: var(--touch);
     font-size: 1.0625rem; font-weight: 600; letter-spacing: .01em;
 }
-.nav-toggle {
-    display: inline-flex; align-items: center; justify-content: center;
-    min-width: var(--touch); min-height: var(--touch);
-    background: transparent; color: var(--txt);
-    border: 2px solid var(--line-strong); border-radius: .375rem;
-}
+.nav-toggle { border-radius: .375rem; }
 .nav-toggle-icon { width: 1.5rem; height: 1.5rem; }
 .nav-links { flex-basis: 100%; margin: 0; padding: 0; list-style: none; }
 .nav-links.collapsed { display: none; }
