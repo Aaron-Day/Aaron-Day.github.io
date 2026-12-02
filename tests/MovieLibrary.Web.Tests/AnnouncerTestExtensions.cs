@@ -278,6 +278,11 @@ internal static class AnnouncerTestExtensions
     /// row has to survive: the page prints the number and the title and nothing else, so an episode with an
     /// air date, a runtime, a still and an overview may not render any of them.</item>
     /// <item><b><c>ex</c> is the owner's own columns</b>, which is the "Additional information" section.</item>
+    /// <item><b>EVERY SEASON'S EPISODES ARE OUT OF ORDER IN THIS FILE, AND SO IS THE SEASON ARRAY</b>, which
+    /// is what makes the page's ordering failable rather than inherited. A page that printed the file's own
+    /// order would fail the row assertions in <c>ShowDetailTests</c> and the summary assertion that pins the
+    /// unplaced bucket last. The live pipeline writes both sorted, so this is the one shape a real file is
+    /// not -- and the only one that can tell <c>EpisodeOrder.Sorted</c> from doing nothing.</item>
     /// </list>
     /// </summary>
     private const string TheBureau =
@@ -286,22 +291,26 @@ internal static class AnnouncerTestExtensions
          "ownedEpisodes":7,"totalEpisodes":9,"mc":0.95,"ex":{"Shelf":"C1"},
          "seasons":[
            {"n":0,"owned":2,"total":2,"eps":[
-             {"e":1,"t":"A Row That Matched Nothing","o":true},
-             {"e":2,"t":"Another Stray Row","o":true}]},
+             {"e":2,"t":"Another Stray Row","o":true},
+             {"e":1,"t":"A Row That Matched Nothing","o":true}]},
            {"n":1,"owned":3,"total":4,"eps":[
-             {"e":1,"t":"Pilot","o":true,"air":"2015-04-27","rt":52,"s":"/pilot.jpg","ov":"An agent comes home."},
+             {"e":4,"t":"The Fourth","o":true},
              {"e":2,"t":"The Second","o":true},
-             {"e":3,"t":"The Missing One","o":false},
-             {"e":4,"t":"The Fourth","o":true}]},
+             {"e":1,"t":"Pilot","o":true,"air":"2015-04-27","rt":52,"s":"/pilot.jpg","ov":"An agent comes home."},
+             {"e":3,"t":"The Missing One","o":false}]},
            {"n":2,"owned":2,"total":2,"eps":[
-             {"e":1,"t":"Return","o":true},
-             {"e":2,"t":"Cover","o":true}]}]}
+             {"e":2,"t":"Cover","o":true},
+             {"e":1,"t":"Return","o":true}]}]}
         """;
 
     /// <summary>
     /// <see cref="UncertainShowSlug"/>'s own file. Season 1 holds owned and unowned episodes TOGETHER, which
     /// is what makes the untrusted page's filter failable; season 2 holds nothing the owner has, so the page
     /// renders a season whose list is empty rather than hiding the season.
+    /// <para>
+    /// Its episodes are OUT OF ORDER too, and here that is the harder half of the pair: the untrusted page
+    /// filters before it sorts, so this file is what says the sort still runs on what the filter leaves.
+    /// </para>
     /// </summary>
     private const string ADoubtfulSeries =
         """
@@ -309,9 +318,9 @@ internal static class AnnouncerTestExtensions
          "ownedEpisodes":2,"totalEpisodes":5,"mc":0.55,
          "seasons":[
            {"n":1,"owned":2,"total":3,"eps":[
+             {"e":3,"t":"Owned Two","o":true},
              {"e":1,"t":"Owned One","o":true},
-             {"e":2,"t":"Never Had This","o":false},
-             {"e":3,"t":"Owned Two","o":true}]},
+             {"e":2,"t":"Never Had This","o":false}]},
            {"n":2,"owned":0,"total":2,"eps":[
              {"e":1,"t":"None Of It","o":false},
              {"e":2,"t":"Nor This","o":false}]}]}

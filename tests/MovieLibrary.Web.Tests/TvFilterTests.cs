@@ -27,11 +27,19 @@ public class TvFilterTests : BunitContext
     public TvFilterTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
     /// <summary>
-    /// The four series the shared fixture publishes, in the file's own order, which is NOT title order.
-    /// Spelled here so a test can assert the order without reaching into the helper.
+    /// The four series the shared fixture publishes, IN TITLE ORDER, which is what an unfiltered wall now
+    /// shows. Spelled here so a test can assert the order without reaching into the helper.
     /// </summary>
-    private static readonly string[] FileOrder =
-        ["The Bureau", "A Doubtful Series", "An Unlisted Series", "A Bare Series"];
+    /// <remarks>
+    /// <b>It used to be the document's own order, and the change is the owner's.</b> He ruled on
+    /// 2026-12-01 that this wall sorts as the films wall does, so the default is title order by the SORT
+    /// title -- and the document happens to list these four in very nearly the reverse of it, which is
+    /// why every assertion over the whole wall moved. None of these four carries a <c>srt</c>, so "The
+    /// Bureau" files under T here; on the real catalog it files under B, which
+    /// CatalogWriterTests.ShowsIndexCarriesTheSortTitleWhenThereIsOneAndOmitsItOtherwise is about.
+    /// </remarks>
+    private static readonly string[] TitleOrder =
+        ["A Bare Series", "A Doubtful Series", "An Unlisted Series", "The Bureau"];
 
     /// <summary>
     /// The Bureau starred, the Bureau and A Bare Series in the list. The keys are the SLUGS the build
@@ -87,6 +95,16 @@ public class TvFilterTests : BunitContext
     private static AngleSharp.Dom.IElement Star(IRenderedComponent<MovieLibrary.Web.App> cut) =>
         cut.Find("label.facet-fav input");
 
+    /// <summary>A decade checkbox by the words beside it. The only disclosure on this wall is Decade.</summary>
+    private static AngleSharp.Dom.IElement Decades(IRenderedComponent<MovieLibrary.Web.App> cut, string label) =>
+        cut.FindAll("details fieldset label").Single(l => l.TextContent.Trim() == label)
+           .QuerySelector("input")!;
+
+    /// <summary>A confidence radio by the words beside it.</summary>
+    private static AngleSharp.Dom.IElement Band(IRenderedComponent<MovieLibrary.Web.App> cut, string label) =>
+        cut.FindAll("fieldset:not(details fieldset) label").Single(l => l.TextContent.Trim() == label)
+           .QuerySelector("input")!;
+
     /// <summary>
     /// The pager ABOVE the tiles, which is the one every press in this file uses. There are two of them
     /// now; that the one below does the same thing is PosterGridTests' claim, over the component that
@@ -132,25 +150,38 @@ public class TvFilterTests : BunitContext
         Assert.Equal(
             new[] { "h1", "div.tv-state", "search.facets", "p.count", "nav.pager", "ul.grid", "nav.pager" },
             order);
-        Assert.Equal(FileOrder, Titles(open.Cut));
+        Assert.Equal(TitleOrder, Titles(open.Cut));
     }
 
     /// <remarks>
-    /// <b>His two and no more.</b> shows.json carries no director to search and no confidence a tile
-    /// shows, and this wall has ruled out a sort -- so the panel here is one checkbox and one picker, and
-    /// a control that did nothing would be worse than none.
+    /// <b>The films wall's panel, less the genre group, and nothing else differs.</b> This used to be his
+    /// two facets alone; the owner ruled on 2026-12-01 that the search, the match confidence, the decade
+    /// and the sort belong here too. Genre does not, and shows.json is the reason rather than a choice: a
+    /// <c>ShowSummary</c> carries one aggregate genre STRING, not the id list the checkboxes match on, so
+    /// this page passes no genres and the panel draws no group. FacetPanelTests owns the component's half
+    /// of this; what is asserted here is that THIS PAGE hands it what it needs.
     /// </remarks>
     [Fact]
-    public void ThePanelHereIsHisTwoFacetsAndNoneOfTheCatalogs()
+    public void ThePanelHereIsTheFilmsWallsPanelLessTheGenreGroup()
     {
         var open = Render(marks: Marks);
 
         Assert.NotNull(Star(open.Cut));
         Assert.NotNull(open.Cut.Find("#list"));
-        Assert.Empty(open.Cut.FindAll("#q"));
-        Assert.Empty(open.Cut.FindAll("#sort"));
-        Assert.Empty(open.Cut.FindAll("input[type=radio]"));
-        Assert.Empty(open.Cut.FindAll("details"));
+        Assert.NotNull(open.Cut.Find("#q"));
+        Assert.NotNull(open.Cut.Find("#sort"));
+        Assert.Equal(3, open.Cut.FindAll("input[type=radio][name=conf]").Count);
+
+        // The decade disclosure and NOT a genre one: three of these four series have a first year and one
+        // has none, so there is a 2010s, a 1990s, a 2000s and a Year unknown to offer.
+        Assert.Equal(
+            new[] { "Decade" },
+            open.Cut.FindAll("details > summary").Select(e => e.TextContent.Trim()).ToArray());
+
+        // AND THE TWO WORDS THIS WALL CHANGES, which is the whole of what it changes.
+        Assert.Equal("Search titles", open.Cut.Find("label[for=q]").TextContent.Trim());
+        Assert.Contains("Episodes, most first",
+            open.Cut.FindAll("#sort option").Select(o => o.TextContent.Trim()));
     }
 
     [Fact]
@@ -201,19 +232,18 @@ public class TvFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// And THE FILE'S ORDER SURVIVES IT: the two that pass come back in the order shows.json put them in,
-    /// which here is The Bureau before A Bare Series -- the reverse of title order and of the order the
-    /// document lists them in.
+    /// And THE ORDER SURVIVES THE FACET: the two that pass come back sorted, not in the order the
+    /// document happens to list them in -- which here is The Bureau before A Bare Series, the reverse.
     /// </remarks>
     [Fact]
-    public void ChoosingAListNarrowsTheWallAndKeepsTheFilesOrder()
+    public void ChoosingAListNarrowsTheWallAndSortsWhatIsLeft()
     {
         var open = Render(marks: Marks);
 
         open.Cut.Find("#list").Change("L1");
 
         open.Cut.WaitForAssertion(() =>
-            Assert.Equal(new[] { "The Bureau", "A Bare Series" }, Titles(open.Cut)));
+            Assert.Equal(new[] { "A Bare Series", "The Bureau" }, Titles(open.Cut)));
         Assert.Equal("tv?list=L1", Relative(open));
     }
 
@@ -223,6 +253,166 @@ public class TvFilterTests : BunitContext
         var open = Render("/tv?fav=only&list=L1", marks: Marks);
 
         Assert.Equal(new[] { "The Bureau" }, Titles(open.Cut));
+    }
+
+    // =============================================== the catalog's facets, which this wall gained
+
+    /// <remarks>
+    /// <b>THE BOX HAS TO HOLD WHAT WAS PUT IN IT, which is what this is really about.</b> The decades the
+    /// panel offers are handed to it by the page, and <c>FilterState.Within</c> keeps only what it is
+    /// told exists -- so a page that passed an empty list here would strip the ticked decade on the very
+    /// next parameter set: the wall would never narrow and the checkbox would come back unticked, with
+    /// nothing to say why (SC 4.1.2 Name, Role, Value). The second assertion is the one that catches it.
+    /// </remarks>
+    [Fact]
+    public void TickingADecadeNarrowsTheWallAndTheBoxStaysTicked()
+    {
+        var open = Render(marks: Marks);
+
+        Decades(open.Cut, "1990s").Change(true);
+
+        open.Cut.WaitForAssertion(() =>
+            Assert.Equal(new[] { "A Doubtful Series" }, Titles(open.Cut)));
+        Assert.Equal("tv?decade=1990", Relative(open));
+        Assert.True(((AngleSharp.Html.Dom.IHtmlInputElement)Decades(open.Cut, "1990s")).IsChecked);
+    }
+
+    /// <remarks>
+    /// The one series with no first year at all is in no decade, so it has a bucket of its own -- without
+    /// it that series would drop out of the UI while still counting in the total above.
+    /// </remarks>
+    [Fact]
+    public void TheSeriesWithNoFirstYearIsOnlyUnderYearUnknown()
+    {
+        var open = Render(marks: Marks);
+
+        Decades(open.Cut, "Year unknown").Change(true);
+
+        open.Cut.WaitForAssertion(() =>
+            Assert.Equal(new[] { "An Unlisted Series" }, Titles(open.Cut)));
+    }
+
+    /// <remarks>
+    /// The band words are <c>ConfidenceBand.BadgeFor</c>'s, which is the same call the tile's own badge
+    /// makes -- so the filter and the mark on the tile cannot come to be two names for one band.
+    /// </remarks>
+    [Theory]
+    [InlineData("Needs review", "A Doubtful Series")]
+    [InlineData("Not matched", "An Unlisted Series")]
+    public void ChoosingAConfidenceBandShowsExactlyThatBand(string label, string expected)
+    {
+        var open = Render(marks: Marks);
+
+        Band(open.Cut, label).Change(true);
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(new[] { expected }, Titles(open.Cut)));
+    }
+
+    /// <remarks>
+    /// <b>The title and nothing else.</b> The films wall searches a director's name too; shows.json
+    /// carries none, which is why the label on this wall reads "Search titles" and not the films wall's
+    /// words. The debounce is the films wall's, from the same pair of constants.
+    /// </remarks>
+    [Fact]
+    public void TypingNarrowsTheWallAfterTheFilterDebounceAndNotBefore()
+    {
+        var open = Render(marks: Marks);
+
+        open.Cut.Find("#q").Input("doubtful");
+        open.Clock.Advance(TimeSpan.FromMilliseconds(Tv.FilterDebounceMs - 1));
+        Assert.Equal(TitleOrder, Titles(open.Cut));
+
+        open.Clock.Advance(TimeSpan.FromMilliseconds(1));
+        open.Cut.WaitForAssertion(() =>
+            Assert.Equal(new[] { "A Doubtful Series" }, Titles(open.Cut)));
+        Assert.Equal("tv?q=doubtful", Relative(open));
+    }
+
+    /// <remarks>
+    /// <b>ONE SENTENCE, AFTER THE TYPING STOPS, and the gap is the whole point.</b> The announcer's own
+    /// settle delay is 100ms, which is SHORTER than the filter debounce -- so a page that spoke on every
+    /// applied keystroke would interrupt the reader once per letter. The count is therefore owed to a
+    /// second timer at <c>Tv.AnnounceDebounceMs</c>, and nothing is said until it fires.
+    /// </remarks>
+    [Fact]
+    public void TheCountIsSpokenOnceTheTypingHasSettledAndNotPerKeystroke()
+    {
+        var open = Render(marks: Marks);
+
+        foreach (var text in new[] { "d", "do", "dou", "doub" })
+        {
+            open.Cut.Find("#q").Input(text);
+            open.Clock.Advance(TimeSpan.FromMilliseconds(Tv.FilterDebounceMs + 50));
+        }
+
+        // Four letters in, four filters applied, and NOTHING said: every one of those restarted the
+        // announce timer, which has not yet run its course.
+        Assert.Equal("", Status(open));
+
+        Settle(open);
+        Assert.Equal("1 series matches.", Status(open));
+    }
+
+    [Fact]
+    public void TheSortReordersTheWallAndWritesTheAddress()
+    {
+        var open = Render(marks: Marks);
+
+        open.Cut.Find("#sort").Change("year");
+        open.Cut.WaitForAssertion(() => Assert.Equal(
+            new[] { "The Bureau", "A Bare Series", "A Doubtful Series", "An Unlisted Series" },
+            Titles(open.Cut)));
+        Assert.Equal("tv?sort=year", Relative(open));
+
+        // THE SLOT THE FILMS WALL CALLS Runtime, which on a series is its total episode count: 9, 5, 3, 0.
+        // The ADDRESS TOKEN is the films wall's, deliberately -- it names the slot, not the unit.
+        open.Cut.Find("#sort").Change("runtime");
+        open.Cut.WaitForAssertion(() => Assert.Equal(
+            new[] { "The Bureau", "A Doubtful Series", "An Unlisted Series", "A Bare Series" },
+            Titles(open.Cut)));
+        Assert.Equal("tv?sort=runtime", Relative(open));
+    }
+
+    /// <remarks>
+    /// <b>A RE-SORT REMOVES NOTHING, so there is nothing to report.</b> The select announces its own new
+    /// value as the reader changes it, and "4 series match." a settle delay later would speak over that
+    /// to state a number which did not change. The films wall has always had this guard; this wall gained
+    /// it with the control. <c>Selection</c> is what tells a re-sort from a narrowing.
+    /// </remarks>
+    [Fact]
+    public void AReSortSaysNothingBecauseTheSelectHasAlreadySpokenAndNothingWasRemoved()
+    {
+        var open = Render(marks: Marks);
+
+        open.Cut.Find("#sort").Change("year");
+        Settle(open);
+
+        Assert.Equal("", Status(open));
+        Assert.Equal(4, Titles(open.Cut).Length);
+    }
+
+    /// <remarks>
+    /// <b>"Clear all filters" CLEARS FILTERS, and the order is not one.</b> <c>FilterState.IsFiltering</c>
+    /// deliberately does not count the sort, the button says "filters", and the films wall's own handler
+    /// carries the order through -- so two identically-named buttons doing different amounts on two
+    /// otherwise-identical walls would be SC 3.2.4 Consistent Identification failing where a reader would
+    /// certainly meet it. The box is emptied with the rest, or focus would return to a search box still
+    /// showing words that are no longer filtering anything.
+    /// </remarks>
+    [Fact]
+    public async Task ClearAllFiltersKeepsTheOrderAndEmptiesTheBox()
+    {
+        var open = Render("/tv?sort=year&q=nothingmatchesthis", marks: Marks);
+
+        open.Cut.WaitForAssertion(() => Assert.Single(open.Cut.FindAll(".no-match button")));
+        await open.Cut.Find(".no-match button").ClickAsync();
+
+        open.Cut.WaitForAssertion(() => Assert.Equal("tv?sort=year", Relative(open)));
+        Assert.Equal("year", open.Cut.Find("#sort").GetAttribute("value"));
+        Assert.Equal("", open.Cut.Find("#q").GetAttribute("value"));
+        Assert.Equal(
+            new[] { "The Bureau", "A Bare Series", "A Doubtful Series", "An Unlisted Series" },
+            Titles(open.Cut));
     }
 
     // ================================================================ an address reaches the wall
@@ -241,7 +431,7 @@ public class TvFilterTests : BunitContext
     {
         var open = Render("/tv?list=L1", marks: Marks);
 
-        Assert.Equal(new[] { "The Bureau", "A Bare Series" }, Titles(open.Cut));
+        Assert.Equal(new[] { "A Bare Series", "The Bureau" }, Titles(open.Cut));
         Assert.Equal("L1", open.Cut.Find("#list").GetAttribute("value"));
     }
 
@@ -250,26 +440,37 @@ public class TvFilterTests : BunitContext
     {
         var open = Render("/tv?list=L9");
 
-        Assert.Equal(FileOrder, Titles(open.Cut));
+        Assert.Equal(TitleOrder, Titles(open.Cut));
         Assert.Empty(open.Cut.FindAll(".no-match"));
     }
 
     /// <remarks>
-    /// <b>The films wall's own parameters mean nothing here and are REMOVED by the next write.</b> A link
-    /// copied across, or a hand-typed guess, asks for facets this wall has no control for -- and a filter
-    /// the reader can neither see nor untick must not narrow the list. The removal is the second half:
-    /// leaving <c>?genre=18</c> in the address of a wall that ignores it is an address that lies.
+    /// <b><c>genre</c> IS THE ONLY PARAMETER THIS WALL STILL IGNORES, and it is REMOVED by the next
+    /// write.</b> A link copied off the films wall asks for a facet this wall has no control for, and a
+    /// filter the reader can neither see nor untick must not narrow the list. The removal is the second
+    /// half: leaving <c>?genre=18</c> in the address of a wall that ignores it is an address that lies.
+    /// <para>
+    /// Everything else in that link is HONOURED now, which is the other half of the claim: the search,
+    /// the band, the decade and the sort all arrive, and the address that comes back out carries them.
+    /// A Doubtful Series is the one series that answers all four: its title holds "doubtful", it began in
+    /// 1998, and its match score of 0.55 against a TMDB id of 444 puts it in the Uncertain band.
+    /// </para>
     /// </remarks>
     [Fact]
-    public void TheFilmsWallsParametersAreIgnoredHereAndSweptOutByTheNextWrite()
+    public void OnlyTheGenreIsIgnoredHereAndItIsSweptOutByTheNextWrite()
     {
-        var open = Render("/tv?q=bureau&conf=unmatched&genre=18&decade=1990&sort=year", marks: Marks);
+        var open = Render("/tv?q=doubtful&conf=uncertain&genre=18&decade=1990&sort=year", marks: Marks);
 
-        Assert.Equal(FileOrder, Titles(open.Cut));
+        Assert.Equal(new[] { "A Doubtful Series" }, Titles(open.Cut));
 
         Star(open.Cut).Change(true);
 
-        open.Cut.WaitForAssertion(() => Assert.Equal("tv?fav=only", Relative(open)));
+        open.Cut.WaitForAssertion(() => Assert.DoesNotContain("genre", Relative(open)));
+        Assert.Contains("q=doubtful", Relative(open));
+        Assert.Contains("conf=uncertain", Relative(open));
+        Assert.Contains("decade=1990", Relative(open));
+        Assert.Contains("sort=year", Relative(open));
+        Assert.Contains("fav=only", Relative(open));
     }
 
     [Fact]
@@ -277,7 +478,7 @@ public class TvFilterTests : BunitContext
     {
         var open = Render("/tv?fav=1&list=&page=xyz");
 
-        Assert.Equal(FileOrder, Titles(open.Cut));
+        Assert.Equal(TitleOrder, Titles(open.Cut));
         Assert.DoesNotContain(open.Cut.FindAll("[role=alert]"), a => a.TextContent.Trim().Length > 0);
     }
 
@@ -456,18 +657,18 @@ public class TvFilterTests : BunitContext
 
     /// <remarks>
     /// The button is removed by the very change it makes, so focus would fall to the body: it goes to the
-    /// panel's first control, which on this wall is the checkbox rather than a search box.
+    /// panel's first control, which is the search box, on this wall as on the films wall.
     /// </remarks>
     [Fact]
-    public async Task ClearAllFiltersClearsBothFacetsAndTakesFocusToTheCheckbox()
+    public async Task ClearAllFiltersClearsEveryFacetAndTakesFocusToTheSearchBox()
     {
         var open = Render("/tv?fav=only&list=L1", marks: AnEmptyList);
-        var box = Star(open.Cut).GetAttribute("blazor:elementreference");
+        var box = open.Cut.Find("#q").GetAttribute("blazor:elementreference");
 
         open.Cut.WaitForAssertion(() => Assert.Single(open.Cut.FindAll(".no-match button")));
         await open.Cut.Find(".no-match button").ClickAsync();
 
-        open.Cut.WaitForAssertion(() => Assert.Equal(FileOrder, Titles(open.Cut)));
+        open.Cut.WaitForAssertion(() => Assert.Equal(TitleOrder, Titles(open.Cut)));
         Assert.Equal("tv", Relative(open));
         Assert.False(((AngleSharp.Html.Dom.IHtmlInputElement)Star(open.Cut)).IsChecked);
 
@@ -572,13 +773,13 @@ public class TvFilterTests : BunitContext
     public void AnAddressArrivingAfterTheWallIsReadyRefiltersItAndSpeaksTheCount()
     {
         var open = Render(marks: Marks);
-        Assert.Equal(FileOrder, Titles(open.Cut));
+        Assert.Equal(TitleOrder, Titles(open.Cut));
 
         open.Nav.NavigateTo("/tv?list=L1");
         Settle(open);
 
         open.Cut.WaitForAssertion(() =>
-            Assert.Equal(new[] { "The Bureau", "A Bare Series" }, Titles(open.Cut)));
+            Assert.Equal(new[] { "A Bare Series", "The Bureau" }, Titles(open.Cut)));
         Assert.Equal("2 series match.", Status(open));
     }
 
@@ -594,7 +795,7 @@ public class TvFilterTests : BunitContext
 
         open.Nav.NavigateTo("/tv");
 
-        open.Cut.WaitForAssertion(() => Assert.Equal(FileOrder, Titles(open.Cut)));
+        open.Cut.WaitForAssertion(() => Assert.Equal(TitleOrder, Titles(open.Cut)));
         Assert.False(((AngleSharp.Html.Dom.IHtmlInputElement)Star(open.Cut)).IsChecked);
     }
 }

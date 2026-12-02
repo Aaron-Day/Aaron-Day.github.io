@@ -3,7 +3,7 @@
    moving it into ::before does not hide it from the accessibility tree. nowrap on each part so "207 of 233
    episodes" breaks between parts rather than through one. */
 .show-byline {
-  display: flex; flex-wrap: wrap; gap: .25rem 1rem;
+  display: flex; flex-wrap: wrap; gap: 0 .75rem;
   color: var(--dim); margin: 0; line-height: 1.5;
 }
 
@@ -14,13 +14,19 @@
    nothing here is conveyed by color (SC 1.4.1) and there is nothing to repair in forced-colors mode. */
 .show-match { color: var(--txt); font-weight: 600; }
 
-/* The poster is decorative and sized by its own attributes; this fills the frame that caps it and rounds
-   it as the tiles are rounded. The 13rem cap and the 1rem top margin are on .show-poster-frame below --
-   the heart is positioned against that frame, so the cap has to be on the thing whose corner it measures
-   from, and the margin has to be there to keep it out of a collapse. */
+/* The poster is decorative and sized by its own attributes; this fills the frame that caps it. The cap
+   is on .show-poster-frame below -- the heart is positioned against that frame, so it has to be on the
+   thing whose corner the heart measures from.
+
+   THE RADIUS AND THE BORDER ARE .film-poster's, to the pixel and the token. They were 8px and no border
+   here against 6px and 1px var(--line) there, which is two posters in one library for no reason anyone
+   could see; the owner asked on 2026-12-01 that they stop differing. --line is 1.37:1 on --bg and
+   app.css records it as FAILING SC 1.4.11, which is correct for both: the artwork is neither a user
+   interface component nor a graphic required to understand the page -- the title is the h1 and every
+   fact about the series is text. Do not promote it to --line-strong. */
 .show-poster {
-  width: 100%; height: auto;
-  border-radius: 8px; display: block;
+  width: 100%; height: auto; display: block;
+  border-radius: 6px; border: 1px solid var(--line);
 }
 
 .no-episodes { color: var(--dim); }
@@ -86,19 +92,67 @@
 /* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
    rule in StyleContractTests reads this file by glob and will say so if that stops being true. */
 
+/* THE TWO-COLUMN ART GRID, and it is .film-art's rule with .film-art's reasoning: ONE COLUMN AT PHONE
+   WIDTH AND TWO FROM 48rem, in that order, so the base layout is the narrow one and the media query adds
+   rather than undoes. The owner asked on 2026-12-01 that this page stop putting its poster above the
+   Seasons list while the film page put its poster beside the overview.
+
+   THE BREAKPOINT IS IN rem AND MUST STAY IN rem, which is what protects the episode rows. A rem query
+   stops matching when the reader turns text up, so at 200% this page reflows to ONE column and each
+   season's rows get the full width -- the floor being .episode-missing's white-space: nowrap plus an
+   unbreakable episode number, which only bites if two columns are held at large text. In px the query
+   would keep matching and the rows would be squeezed instead.
+
+   minmax(0, 1fr) ON THE CONTENT TRACK, NEVER A BARE 1fr. A grid item's automatic minimum size is its
+   min-content width, and .episode-list li is itself a grid; without the wrap it would refuse to shrink
+   below its content and push the row past the viewport (SC 1.4.4, SC 1.4.10). The POSTER track may stay a
+   bare 15rem: a fixed length is definite and has no min-content floor to escape.
+
+   align-items: start keeps a short poster from stretching beside 24 seasons. margin-top replaces the
+   margin .show-poster-frame used to carry -- see that rule.
+
+   NO order:, NO row-reverse AND NO grid-template-areas. Ordered() in ShowDetail.razor rules that season
+   order IS DOM order so a keyboard reader and a sighted reader traverse the disclosures identically
+   (SC 1.3.2, SC 2.4.3), and a reordering rule here would break that from the other side. */
+.show-art { display: grid; gap: 1.5rem; align-items: start; margin-top: 1rem; }
+
+@media (min-width: 48rem) {
+  .show-art { grid-template-columns: 15rem minmax(0, 1fr); }
+}
+
+/* THE POSTER ON ONE SCREEN AND THE SEASONS ON THE OTHER when a dual-screen phone has this page spanned
+   across both. The 15rem track above would put the hinge through the middle of the episode rows; two
+   equal tracks with the hinge as the gap put each column on its own screen. app.css owns --seam, the
+   arithmetic and the reason this is not an orientation query. It sits directly AFTER the 48rem rule,
+   which is what makes it win at the same specificity -- StyleContractTests asserts that order and that
+   these two declarations are the only ones here. */
+@media (horizontal-viewport-segments: 2) {
+  .show-art {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}
+
+/* THE SEASONS COLUMN, and the floor is PAGE-SCOPED ON PURPOSE. .page-section is app.css's and the film
+   page and the Lists page use it too, so a min-width: 0 there would be a global change made for one
+   column on one page. This div is the one element that is only ever this column. */
+.show-seasons { min-width: 0; }
+
 /* THE POSTER FRAME EXISTS TO BE A CONTAINING BLOCK and does nothing else. FavoriteButton.razor.css
    positions the heart into the poster's upper-right corner, so position: relative here is LOAD-BEARING
    from that file: without it the heart's containing block is the nearest positioned ancestor or the
    initial one, and it lands in a corner of the page. RecordPageMarksTests asserts the heart's
    offsetParent is this element, so deleting this fails a test rather than moving a control silently.
 
-   THE CAP AND THE 1rem TOP MARGIN MOVED HERE FROM .show-poster, and the margin is the reason this
-   is not merely tidying. Left on the image inside a frame with no border, no padding and no overflow, that
-   margin COLLAPSES THROUGH the frame and becomes the frame's own -- position: relative does not stop
-   collapsing -- so the heart's top: .25rem measured from the poster's real top edge BY LUCK. It would
-   stop being luck the moment anyone gave this frame overflow: hidden or made it a flex container:
-   collapsing would stop, the frame would grow a rem taller than the artwork, and the heart would hang a
-   rem below the corner. Declared here, the geometry is explicit.
+   THE TOP MARGIN THAT USED TO BE HERE IS GONE, AND A GRID ITEM IS WHY. The margin began on .show-poster,
+   where it COLLAPSED THROUGH this frame and became the frame's own -- position: relative does not stop
+   collapsing -- so the heart's top: .25rem measured from the poster's real top edge by luck; it was moved
+   here to make that explicit, and the comment warned it would stop being luck the moment anyone gave this
+   frame overflow: hidden or made it a flex container. A GRID ITEM is the third case it did not anticipate:
+   an item establishes an independent formatting context, so the margin stops collapsing and becomes
+   ADDITIVE to .show-art's gap and margin-top -- the poster would hang a rem below the top of the Seasons
+   column beside it. The space above the artwork is .show-art's margin-top now. .film-poster-frame has
+   never carried a margin, which is the same arrangement arrived at from the other end.
 
    THE CAP IS 15rem AND IT IS A MEASUREMENT. This frame holds the star row under the artwork now, and
    ten 24px stars are exactly 240px, which is 15rem -- so the row ends where the poster ends. It was 13rem
@@ -108,7 +162,7 @@
    NO overflow: hidden, EVER. Besides restarting the margin collapse above, it would clip anything drawn
    outside the border box -- and the star row's tooltip is painted above the row in a strip reserved for
    it, which would be cut off at this box's top edge. */
-.show-poster-frame { position: relative; width: 100%; max-width: 15rem; margin: 1rem 0 0; }
+.show-poster-frame { position: relative; width: 100%; max-width: 15rem; }
 
 /* The placeholder this page had none of until the heart moved onto the poster: with no else arm, a
    posterless series rendered no box at all and so had nowhere to put the control. Same gradient and the
@@ -118,6 +172,6 @@
    h1 above it and every fact about the series is text. Do not promote it to --line-strong. */
 .show-poster-placeholder {
   display: block; width: 100%; height: auto; aspect-ratio: 2 / 3;
-  border-radius: 8px; border: 1px solid var(--line);
+  border-radius: 6px; border: 1px solid var(--line);
   background: linear-gradient(160deg, var(--panel2), var(--panel));
 }

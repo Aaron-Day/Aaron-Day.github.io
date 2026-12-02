@@ -169,15 +169,25 @@ public class WallFacetTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <remarks>
-    /// The button is removed by the very change it makes, so focus would fall to the body. On this wall
-    /// the panel's first control is the checkbox rather than a search box, which is the one thing
-    /// <c>FacetPanel.FocusFirstAsync</c> has to get right for a page with no search in it.
+    /// The button is removed by the very change it makes, so focus would fall to the body, and
+    /// <c>ElementReference.FocusAsync</c> is a no-op in bUnit -- the move is unobserved anywhere but here.
+    /// <para>
+    /// <b>ASSERTED ACROSS BOTH WALLS IN ONE TEST, which is SC 3.2.4 Consistent Identification again</b>:
+    /// the same press on either wall has to land on the same control, found by the same selector. It read
+    /// "...OnTheSeriesWallPutsFocusOnTheCheckbox" while the series wall had no search box and
+    /// <c>FacetPanel.FocusFirstAsync</c> had to fall back to the Favorites checkbox there; the owner asked
+    /// on 2026-12-01 that the two panels stop differing, so that wall has a search box now and the
+    /// fallback is gone. If a panel ever loses its search box again, this fails on that wall alone and
+    /// names it.
+    /// </para>
     /// </remarks>
-    [BrowserFact]
-    public async Task ClearAllFiltersOnTheSeriesWallPutsFocusOnTheCheckbox()
+    [BrowserTheory]
+    [InlineData("/")]
+    [InlineData("/tv")]
+    public async Task ClearAllFiltersPutsFocusOnTheSearchBoxOnEitherWall(string wall)
     {
         await using var session = await gate.OpenAsync();
-        await session.GotoAsync("/tv?fav=only");
+        await session.GotoAsync($"{wall}?fav=only");
         await session.BootedAsync();
 
         await session.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Clear all filters" })
@@ -186,12 +196,12 @@ public class WallFacetTests(BrowserGate gate, ITestOutputHelper output)
         await session.Page.Locator("ul.grid > li").First.WaitForAsync();
 
         var holdsFocus = await session.Page.EvaluateAsync<bool>(
-            "() => document.activeElement === document.querySelector(\"label.facet-fav input\")");
+            "() => document.activeElement === document.querySelector(\"#q\")");
 
         Assert.True(holdsFocus,
-            "Clearing the filters left focus at " + await session.FocusedDescriptionAsync()
-            + " instead of on the Favorites only checkbox. The button that was pressed is removed by the "
-            + "press, and this wall has no search box for focus to fall back to.");
+            $"Clearing the filters on {wall} left focus at " + await session.FocusedDescriptionAsync()
+            + " instead of on the search box, which is the panel's first control. The button that was "
+            + "pressed is removed by the press, so there is nothing for focus to stay on.");
 
         Assert.False(await Star(session).IsCheckedAsync());
     }

@@ -111,7 +111,7 @@ public sealed class CatalogWriter(string outputRoot)
             // shape is a contract between two projects and belongs in Core where both can see it.
             var index = shows.Select(s => new ShowSummary(
                 s.I, s.T, s.Slug, s.P, s.FirstYear, s.Ag,
-                s.NumberedSeasons(), s.OwnedEpisodes, s.TotalEpisodes, s.Mc)).ToList();
+                s.NumberedSeasons(), s.OwnedEpisodes, s.TotalEpisodes, s.Mc, s.Srt)).ToList();
 
             await StageAsync("shows.json", index, staged, ct);
 

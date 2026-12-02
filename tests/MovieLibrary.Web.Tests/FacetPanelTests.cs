@@ -33,24 +33,38 @@ public class FacetPanelTests : BunitContext
     /// The lists this browser holds. EMPTY BY DEFAULT, which is what the owner sees until he makes one and
     /// the state in which the picker is not drawn at all.
     /// </param>
-    /// <param name="catalogFacets">
-    /// False is the series wall: no search box, no confidence radios, no sort. The default is the films
-    /// wall, which is every control.
-    /// </param>
+    /// <param name="searchLabel">Left null to exercise the component's own default, which is the films wall's.</param>
+    /// <param name="runtimeSortLabel">The same, and the same reason.</param>
     private IRenderedComponent<FacetPanel> Panel(
         FilterState? state = null, string typedQuery = "", IReadOnlyList<GenreOption>? genres = null,
         IReadOnlyList<int>? decades = null, bool unknownYear = true,
-        IReadOnlyList<TitleList>? lists = null, bool catalogFacets = true) =>
-        Render<FacetPanel>(p => p
-            .Add(x => x.State, state ?? FilterState.Default)
-            .Add(x => x.TypedQuery, typedQuery)
-            .Add(x => x.Genres, genres ?? Genres)
-            .Add(x => x.Decades, decades ?? [2000, 1990, 1980])
-            .Add(x => x.HasUnknownYear, unknownYear)
-            .Add(x => x.Lists, lists ?? [])
-            .Add(x => x.CatalogFacets, catalogFacets)
-            .Add(x => x.QueryInput, (string text) => typed.Add(text))
-            .Add(x => x.StateChanged, (FilterState next) => raised.Add(next)));
+        IReadOnlyList<TitleList>? lists = null, string? searchLabel = null,
+        string? runtimeSortLabel = null) =>
+        Render<FacetPanel>(p =>
+        {
+            p.Add(x => x.State, state ?? FilterState.Default)
+             .Add(x => x.TypedQuery, typedQuery)
+             .Add(x => x.Genres, genres ?? Genres)
+             .Add(x => x.Decades, decades ?? [2000, 1990, 1980])
+             .Add(x => x.HasUnknownYear, unknownYear)
+             .Add(x => x.Lists, lists ?? [])
+             .Add(x => x.QueryInput, (string text) => typed.Add(text))
+             .Add(x => x.StateChanged, (FilterState next) => raised.Add(next));
+
+            if (searchLabel is not null) p.Add(x => x.SearchLabel, searchLabel);
+            if (runtimeSortLabel is not null) p.Add(x => x.RuntimeSortLabel, runtimeSortLabel);
+        });
+
+    /// <summary>
+    /// The panel AS THE SERIES WALL HANDS IT OVER: no genres, and the two words that wall has to change.
+    /// </summary>
+    /// <remarks>
+    /// The strings are Tv.razor's, spelled again here on purpose. A helper that read them from the page
+    /// would pass whatever the page said, including a page that had stopped passing them at all.
+    /// </remarks>
+    private IRenderedComponent<FacetPanel> SeriesPanel(IReadOnlyList<TitleList>? lists = null) =>
+        Panel(genres: [], lists: lists, searchLabel: "Search titles",
+              runtimeSortLabel: "Episodes, most first");
 
     private static IElement Root(IRenderedComponent<FacetPanel> cut) => MarkupRules.Parse(cut.Markup);
 
@@ -654,47 +668,57 @@ public class FacetPanelTests : BunitContext
     // ================================================================ the panel the series wall draws
 
     /// <remarks>
-    /// <b>ONE component for both walls, and this is the half the series wall shows.</b> shows.json carries
-    /// no director to search and no match confidence a tile displays, and the wall has ruled out a sort --
-    /// so the three controls that are about the catalog are gone and the two that are about HIM remain.
-    /// A second component would be the place where "Favorites only" quietly differed between the walls,
-    /// which is SC 3.2.4 Consistent Identification failing where a reader would certainly meet it.
+    /// <b>ONE component for both walls, and the series wall now draws ALL of it but the genre group.</b>
+    /// The owner ruled on 2026-12-01 that this wall offers the search, the bands, the decades and the
+    /// sort; what it offered before was his own two facets alone, behind a <c>CatalogFacets</c> switch
+    /// that is gone. The genre group is absent for a reason that needs no switch: the wall hands this
+    /// panel no genres, because shows.json carries no genre id for it to pass.
     /// </remarks>
     [Fact]
-    public void WithoutTheCatalogFacetsTheSearchTheBandsAndTheSortAreGoneAndHisTwoRemain()
+    public void TheSeriesWallsPanelIsEveryControlButTheGenreGroup()
     {
-        var cut = Panel(lists: TwoLists, catalogFacets: false);
+        var cut = SeriesPanel(TwoLists);
 
-        Assert.Empty(cut.FindAll("#q"));
-        Assert.Empty(cut.FindAll("input[type=search]"));
-        Assert.Empty(cut.FindAll("input[type=radio]"));
-        Assert.Empty(cut.FindAll("#sort"));
-        Assert.Empty(cut.FindAll("details"));
-        Assert.Empty(cut.FindAll("fieldset"));
+        Assert.NotNull(cut.Find("search.facets input#q"));
+        Assert.Equal(3, cut.FindAll("input[type=radio][name=conf]").Count);
+        Assert.NotNull(cut.Find("#sort"));
+        Assert.NotNull(cut.Find("label.facet-fav"));
+        Assert.NotNull(cut.Find("#list"));
 
-        Assert.NotEmpty(cut.FindAll("label.facet-fav"));
-        Assert.NotEmpty(cut.FindAll("#list"));
-
-        // The search LANDMARK stays, and it is the panel rather than the text box: a reader who jumps to
-        // it lands on the controls that filter this page, which on this wall are the two that are left.
-        Assert.NotNull(cut.Find("search.facets"));
+        // The decade disclosure IS here and the genre one is not, which is the whole difference.
+        var summaries = cut.FindAll("details > summary").Select(e => e.TextContent.Trim()).ToArray();
+        Assert.Equal(["Decade"], summaries);
     }
 
     /// <remarks>
-    /// <b>One parameter turns off ALL of the catalog's facets and not three of the five.</b> A genre and
-    /// a decade are catalog facets too, and this wall's <c>CatalogFilter.ApplyToShows</c> ignores both --
-    /// so a caller who handed this panel a genre list would otherwise have grown a group of checkboxes on
-    /// the series wall whose every box was a control that did nothing. shows.json carries no genre, so the
-    /// wall passes none today; this is the rule that keeps that from being the only thing stopping it.
+    /// <b>And the only thing that differs is the COPY.</b> Two labels, because there is no director in
+    /// shows.json and no runtime on a series; every other word in the panel is byte-identical, which is
+    /// the SC 3.2.4 Consistent Identification claim made over the two renderings rather than asserted
+    /// about one of them.
     /// </remarks>
     [Fact]
-    public void TheCatalogFacetsStayOffEvenWhenTheCallerHandsThePanelGenresAndDecades()
+    public void OnlyTwoWordsDifferBetweenTheWallsAndTheSortSlotDoesNotMove()
     {
-        var cut = Panel(genres: TmdbGenres, decades: TenDecades, unknownYear: true, catalogFacets: false);
+        var films = Root(Panel(lists: TwoLists));
+        var series = Root(SeriesPanel(TwoLists));
 
-        Assert.Empty(cut.FindAll("details"));
-        Assert.Empty(cut.FindAll("input[type=checkbox]:not(.facet-fav input)"));
-        Assert.Equal(1, TabStops.Count(Root(cut)));
+        Assert.Equal("Search titles and directors", films.QuerySelector("label[for=q]")!.TextContent.Trim());
+        Assert.Equal("Search titles", series.QuerySelector("label[for=q]")!.TextContent.Trim());
+
+        // THE SLOT, NOT JUST THE WORDS: the differing option is third of four on both walls, and the
+        // other three read the same. A select whose options had been reordered between the walls would
+        // pass a test that only compared the one string.
+        var filmOptions = films.QuerySelectorAll("#sort option").Select(o => o.TextContent.Trim()).ToArray();
+        var seriesOptions = series.QuerySelectorAll("#sort option").Select(o => o.TextContent.Trim()).ToArray();
+
+        Assert.Equal(["Title", "Year, newest first", "Runtime, longest first", "Your rating, highest first"], filmOptions);
+        Assert.Equal(["Title", "Year, newest first", "Episodes, most first", "Your rating, highest first"], seriesOptions);
+
+        // ... AND THE ADDRESS TOKEN IS THE SAME ONE, so ?sort=runtime means the same slot on both walls
+        // and QueryState needs no second member to read.
+        Assert.Equal(
+            films.QuerySelectorAll("#sort option").Select(o => o.GetAttribute("value")),
+            series.QuerySelectorAll("#sort option").Select(o => o.GetAttribute("value")));
     }
 
     /// <remarks>
@@ -705,9 +729,12 @@ public class FacetPanelTests : BunitContext
     public void HisTwoFacetsAreNamedTheSameOnBothWalls()
     {
         var films = Root(Panel(lists: TwoLists));
-        var series = Root(Panel(lists: TwoLists, catalogFacets: false));
+        var series = Root(SeriesPanel(TwoLists));
 
-        foreach (var selector in new[] { "label.facet-fav input", "#list" })
+        // #q IS DELIBERATELY NOT HERE: the search box is the one control whose name is MEANT to differ,
+        // because the fields it searches differ. OnlyTwoWordsDifferBetweenTheWallsAndTheSortSlotDoesNotMove
+        // is where that difference is pinned, so a label that drifted in either direction fails there.
+        foreach (var selector in new[] { "label.facet-fav input", "#list", "#sort" })
         {
             Assert.Equal(
                 MarkupRules.AccessibleName(films.QuerySelector(selector)!),
@@ -716,25 +743,37 @@ public class FacetPanelTests : BunitContext
     }
 
     /// <remarks>
-    /// Two stops, and that is the whole keyboard cost of the series wall's filters. It was none.
+    /// <b>EXACTLY ONE TAB STOP FEWER THAN THE FILMS WALL, and it is the closed genre disclosure.</b>
+    /// Measured: six stops with a list -- the search box, Favorites only, the list, the confidence group
+    /// (one stop, as a radio group is), the closed Decade summary and the sort -- against the films
+    /// wall's seven. Written as the RELATIONSHIP rather than as two constants, because what matters is
+    /// that the series wall costs nothing the films wall does not; the keyboard route past the panel used
+    /// to be one stop here and seven there, which is the difference the owner asked to be rid of.
     /// </remarks>
     [Fact]
-    public void TheSeriesWallsPanelCostsOneTabStopWithNoListAndTwoWithOne()
+    public void TheSeriesWallsPanelCostsOneTabStopFewerThanTheFilmsWallAndItIsTheGenreGroup()
     {
-        Assert.Equal(1, TabStops.Count(Root(Panel(catalogFacets: false))));
-        Assert.Equal(1 + 1, TabStops.Count(Root(Panel(lists: TwoLists, catalogFacets: false))));
+        Assert.Equal(TabStops.Count(Root(Panel())) - 1, TabStops.Count(Root(SeriesPanel())));
+
+        Assert.Equal(
+            TabStops.Count(Root(Panel(lists: TwoLists))) - 1,
+            TabStops.Count(Root(SeriesPanel(TwoLists))));
+
+        Assert.Equal(6, TabStops.Count(Root(SeriesPanel(TwoLists))));
     }
 
     [Fact]
     public void EveryControlOnTheSeriesWallsPanelHasAnAccessibleNameAndNoneNestsAnother()
     {
-        var root = Root(Panel(lists: TwoLists, catalogFacets: false));
+        var root = Root(SeriesPanel(TwoLists));
 
-        Assert.Equal(2, MarkupRules.InteractiveElements(root).Count);
         Assert.Empty(MarkupRules.EveryInteractiveElementHasAnAccessibleName(root));
         Assert.Empty(MarkupRules.NoFocusableWidgetIsNestedInsideAnother(root));
         Assert.Empty(MarkupRules.EveryIdReferenceResolves(root));
-        Assert.Single(MarkupRules.FailableIdReferences(root));   // label[for=list], the only one left
+
+        // label[for] on q, list and sort -- the same three the films wall has, which is what says each of
+        // those selects and the box is reached by a VISIBLE label rather than by an aria-label.
+        Assert.Equal(3, MarkupRules.FailableIdReferences(root).Count);
     }
 
     /// <remarks>
@@ -759,15 +798,15 @@ public class FacetPanelTests : BunitContext
     /// <remarks>
     /// <b>The target has to be a control that is ALWAYS there</b>, because the caller is "Clear all
     /// filters" -- a button removed by the very action it performs, after which focus is on a removed node
-    /// and the next Tab restarts above the skip link. On the films wall that control is the search box; on
-    /// a wall with no search box it is the checkbox, and a default <c>ElementReference</c> would throw
-    /// rather than fail quietly.
+    /// and the next Tab restarts above the skip link. That control is THE SEARCH BOX ON EITHER WALL, which
+    /// is why this loops over both shapes of the panel rather than asserting one: the series wall's panel
+    /// used to open with the checkbox, and a fallback is what this method no longer needs. A default
+    /// <c>ElementReference</c> would throw rather than fail quietly, so the wrong target is loud.
     /// </remarks>
     [Fact]
-    public async Task FocusFirstAsyncTakesTheSearchBoxOnTheFilmsWallAndTheCheckboxOnTheSeriesWall()
+    public async Task FocusFirstAsyncTakesTheSearchBoxOnEitherWall()
     {
-        foreach (var (catalogFacets, selector) in
-                 new[] { (true, "#q"), (false, "label.facet-fav input") })
+        foreach (var genres in new[] { Genres, (IReadOnlyList<GenreOption>)[] })
         {
             using var context = new BunitContext();
             context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -775,14 +814,13 @@ public class FacetPanelTests : BunitContext
             var cut = context.Render<FacetPanel>(p => p
                 .Add(x => x.State, FilterState.Default)
                 .Add(x => x.TypedQuery, "")
-                .Add(x => x.Genres, Genres)
+                .Add(x => x.Genres, genres)
                 .Add(x => x.Decades, [2000])
                 .Add(x => x.HasUnknownYear, true)
-                .Add(x => x.Lists, TwoLists)
-                .Add(x => x.CatalogFacets, catalogFacets));
+                .Add(x => x.Lists, TwoLists));
 
-            var expected = cut.Find(selector).GetAttribute("blazor:elementreference");
-            Assert.False(string.IsNullOrEmpty(expected), $"{selector} carries no element reference to compare.");
+            var expected = cut.Find("#q").GetAttribute("blazor:elementreference");
+            Assert.False(string.IsNullOrEmpty(expected), "#q carries no element reference to compare.");
 
             await cut.InvokeAsync(() => cut.Instance.FocusFirstAsync());
 

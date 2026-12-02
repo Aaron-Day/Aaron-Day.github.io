@@ -54,9 +54,18 @@ public sealed record ShowRecord(
 /// in this pipeline it is <c>TvPipeline</c>'s bucket for episodes it could not place -- owned rows that
 /// matched nothing, or every row of an unmatched series -- so counting it would show "6 seasons" for a
 /// five-season show. 7 of the owner's 122 series have a <see cref="SeasonCount"/> of 0 for that reason and
-/// still own episodes.
+/// <para>
+/// <b><see cref="Srt"/> IS HERE BECAUSE THE WALL SORTS, AND IT IS THE SAME FIELD
+/// <see cref="ShowRecord.Srt"/> ALREADY CARRIES.</b> The pipeline derives a sort title for a series
+/// exactly as it does for a film -- one leading English article stripped, or whatever
+/// <c>titles.sort</c> in the record store says -- and wrote it only into <c>tv/{slug}.json</c>, which
+/// the wall never reads. Without it here the series wall would file "The X-Files" under T while the
+/// films wall files "The Empire Strikes Back" under E, which is one library sorting two ways in two
+/// places. Null unless the sort title differs from the display title, so the great majority of rows
+/// still carry no such field at all.
 /// </para>
 /// </remarks>
 public sealed record ShowSummary(
     int I, string T, string Slug, string? P, int? FirstYear, string Ag,
-    int SeasonCount, int OwnedEpisodes, int TotalEpisodes, double Mc);
+    int SeasonCount, int OwnedEpisodes, int TotalEpisodes, double Mc,
+    string? Srt = null);

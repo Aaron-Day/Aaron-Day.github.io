@@ -586,20 +586,29 @@ public class CatalogFilterTests
 
     // ================================================================ the series wall
 
-    private static ShowSummary Show(string title, string slug) =>
-        new(I: 1, T: title, Slug: slug, P: null, FirstYear: 2001, Ag: "Drama",
-            SeasonCount: 1, OwnedEpisodes: 1, TotalEpisodes: 1, Mc: 1);
+    private static ShowSummary Show(
+        string title, string slug, int? firstYear = 2001, double mc = 1, int id = 1,
+        int totalEpisodes = 1, string? srt = null) =>
+        new(I: id, T: title, Slug: slug, P: null, FirstYear: firstYear, Ag: "Drama",
+            SeasonCount: 1, OwnedEpisodes: 1, TotalEpisodes: totalEpisodes, Mc: mc, Srt: srt);
 
     /// <summary>
-    /// Four series in the order the build wrote them, which is NOT title order: the file's order is what
-    /// this wall shows, so a fixture already in alphabetical order could not have caught a sort.
+    /// Four series in the order the build wrote them, which is NOT title order, so a fixture already in
+    /// alphabetical order could not tell a sort from the absence of one.
     /// </summary>
+    /// <remarks>
+    /// Each row differs from the others in every field a facet reads, which is what lets one fixture
+    /// serve all of them: "The Bureau" is the only one whose sort title is not its display title (it
+    /// files under B), "A Doubtful Series" is the only Uncertain, "A Bare Series" the only Unmatched
+    /// (id 0, which is what makes it so whatever Mc says), and "An Unlisted Series" the only one with no
+    /// first year. The episode counts are four different numbers for the same reason.
+    /// </remarks>
     private static readonly ShowSummary[] Series =
     [
-        Show("The Bureau", "the-bureau"),
-        Show("A Doubtful Series", "a-doubtful-series"),
-        Show("An Unlisted Series", "an-unlisted-series"),
-        Show("A Bare Series", "a-bare-series"),
+        Show("The Bureau", "the-bureau", firstYear: 2015, totalEpisodes: 50, srt: "Bureau"),
+        Show("A Doubtful Series", "a-doubtful-series", firstYear: 1994, mc: 0.5, totalEpisodes: 12),
+        Show("An Unlisted Series", "an-unlisted-series", firstYear: null, totalEpisodes: 30),
+        Show("A Bare Series", "a-bare-series", firstYear: 2003, mc: 0, id: 0, totalEpisodes: 4),
     ];
 
     private static async Task<string[]> SeriesTitlesAsync(FilterState state)
@@ -609,20 +618,28 @@ public class CatalogFilterTests
     }
 
     /// <remarks>
-    /// <b>The file's order, untouched.</b> Not a sort, not a stable sort, not a sort by slug: the same
-    /// sequence shows.json carried.
+    /// <b>TITLE ORDER AND NOT THE FILE'S OWN, which is the change the owner asked for on 2026-12-01 and
+    /// the one visible consequence of it.</b> This wall used to show shows.json in the order his sheet
+    /// put the series in. It now defaults to the same A-to-Z the films wall has always defaulted to,
+    /// because the two walls answering the same question differently was the complaint. The fixture is
+    /// deliberately not in title order, so this assertion fails if the sort is ever dropped again.
+    /// <para>
+    /// "The Bureau" files under B: its sort title is "Bureau", exactly as a film's leading article is
+    /// dropped. That is the one row here proving the series wall reads <c>Srt</c> and not <c>T</c>.
+    /// </para>
     /// </remarks>
     [Fact]
-    public async Task TheSeriesWallWithNoFacetOnIsTheFileInTheFilesOwnOrder() =>
-        Assert.Equal(Series.Select(s => s.T), await SeriesTitlesAsync(FilterState.Default));
+    public async Task TheSeriesWallWithNoFacetOnIsInTitleOrderByTheSortTitle() =>
+        Assert.Equal(
+            new[] { "A Bare Series", "A Doubtful Series", "An Unlisted Series", "The Bureau" },
+            await SeriesTitlesAsync(FilterState.Default));
 
     /// <remarks>
-    /// And THE ORDER SURVIVES THE FACET, for the same reason: the two that pass stay in the file's order
-    /// rather than coming back in the order the document happens to list them in, which here is the
-    /// reverse of it.
+    /// And THE ORDER SURVIVES THE FACET: the two that pass come back sorted, not in the order the
+    /// document happens to list them in, which here is the reverse of it.
     /// </remarks>
     [Fact]
-    public async Task TheSeriesWallKeepsTheFilesOrderUnderAFacet()
+    public async Task TheSeriesWallSortsWhatAFacetLeaves()
     {
         var marks = await MarkedAsync(
             """
@@ -632,7 +649,7 @@ public class CatalogFilterTests
 
         var shown = CatalogFilter.ApplyToShows(Series, FilterState.Default with { FavoritesOnly = true }, marks);
 
-        Assert.Equal(new[] { "The Bureau", "A Bare Series" }, shown.Select(s => s.T));
+        Assert.Equal(new[] { "A Bare Series", "The Bureau" }, shown.Select(s => s.T));
     }
 
     [Fact]
@@ -648,18 +665,88 @@ public class CatalogFilterTests
             await SeriesTitlesAsync(FilterState.Default with { ListId = Rewatch }));
 
     /// <remarks>
-    /// <b>None of the catalog's facets reach this wall, and a sort does not either.</b> A state carrying
-    /// a query, a band, a genre, a decade and the rating order -- which is what an address copied from the
-    /// films wall would be -- leaves the series list exactly as it was. The series wall's own ruling, and
-    /// the shape that would break silently if <c>ApplyToShows</c> ever grew a call to <c>Order</c>.
+    /// <b>THE TITLE ALONE, because a series has no directors to search.</b> The films wall reads the
+    /// title and every director from one box labelled "Search titles and directors"; this wall's box
+    /// says "Search titles" because that is all there is to read.
     /// </remarks>
     [Fact]
-    public async Task NoCatalogFacetAndNoSortTouchesTheSeriesWall()
-    {
-        var everything = FilterState.Default.WithGenre(18, true).WithDecade(2000, true)
-            with { Query = "Bureau", Band = Confidence.Uncertain, YearUnknown = true, Sort = SortOrder.Rating };
+    public async Task TheSeriesWallSearchesTheTitleCaseInsensitively() =>
+        Assert.Equal(
+            new[] { "The Bureau" },
+            await SeriesTitlesAsync(FilterState.Default with { Query = "bUrEaU" }));
 
-        Assert.Equal(Series.Select(s => s.T), await SeriesTitlesAsync(everything));
+    /// <remarks>
+    /// <b>GENRE IS IGNORED HERE AND THAT IS THE DATA, NOT AN OVERSIGHT.</b> A series carries one
+    /// aggregate genre string rather than the id list the checkboxes match on, so the panel never offers
+    /// the control -- and an address copied from the films wall, which CAN carry genre ids, must
+    /// therefore filter nothing rather than empty the wall with no way to untick it.
+    /// </remarks>
+    [Fact]
+    public async Task AGenreIdInTheAddressFiltersNothingOnTheSeriesWall() =>
+        Assert.Equal(
+            await SeriesTitlesAsync(FilterState.Default),
+            await SeriesTitlesAsync(FilterState.Default.WithGenre(18, true)));
+
+    [Theory]
+    [InlineData(Confidence.Uncertain, "A Doubtful Series")]
+    [InlineData(Confidence.Unmatched, "A Bare Series")]
+    public async Task TheSeriesWallFiltersByTheConfidenceBand(Confidence band, string expected) =>
+        Assert.Equal(
+            new[] { expected },
+            await SeriesTitlesAsync(FilterState.Default with { Band = band }));
+
+    [Fact]
+    public async Task TheSeriesWallFiltersByTheDecadeTheSeriesBeganIn() =>
+        Assert.Equal(
+            new[] { "A Bare Series" },
+            await SeriesTitlesAsync(FilterState.Default.WithDecade(2000, true)));
+
+    /// <remarks>
+    /// A series with no first year is reachable only through "Year unknown", exactly as a film with no
+    /// year is: it belongs to no decade, so no decade box can bring it back.
+    /// </remarks>
+    [Fact]
+    public async Task TheSeriesWithNoFirstYearComesBackOnlyUnderYearUnknown() =>
+        Assert.Equal(
+            new[] { "An Unlisted Series" },
+            await SeriesTitlesAsync(FilterState.Default with { YearUnknown = true }));
+
+    [Fact]
+    public async Task TheSeriesWallOrdersByFirstYearNewestFirstAndTheYearlessLast() =>
+        Assert.Equal(
+            new[] { "The Bureau", "A Bare Series", "A Doubtful Series", "An Unlisted Series" },
+            await SeriesTitlesAsync(FilterState.Default with { Sort = SortOrder.Year }));
+
+    /// <remarks>
+    /// <b><see cref="SortOrder.Runtime"/> IS EPISODES HERE.</b> A series has no runtime, so the member
+    /// the films wall spends on "Runtime, longest first" is spent on total episodes, and the select says
+    /// so. The fixture's four counts are four different numbers precisely so this cannot pass by
+    /// accident against the title order.
+    /// </remarks>
+    [Fact]
+    public async Task TheRuntimeOrderIsTotalEpisodesOnTheSeriesWall() =>
+        Assert.Equal(
+            new[] { "The Bureau", "An Unlisted Series", "A Doubtful Series", "A Bare Series" },
+            await SeriesTitlesAsync(FilterState.Default with { Sort = SortOrder.Runtime }));
+
+    /// <remarks>
+    /// His own score, highest first, with everything unscored after all of it and in title order inside
+    /// that tail -- the same ruling the films wall records, keyed by the slug a series is marked under.
+    /// </remarks>
+    [Fact]
+    public async Task TheSeriesWallOrdersByHisOwnScoreWithTheUnscoredAfterIt()
+    {
+        var marks = await MarkedAsync(
+            """
+            {"v":1,"lists":[],"films":{},
+             "series":{"an-unlisted-series":{"i":3,"rate":9},"a-doubtful-series":{"i":2,"rate":4}}}
+            """);
+
+        var shown = CatalogFilter.ApplyToShows(Series, FilterState.Default with { Sort = SortOrder.Rating }, marks);
+
+        Assert.Equal(
+            new[] { "An Unlisted Series", "A Doubtful Series", "A Bare Series", "The Bureau" },
+            shown.Select(s => s.T));
     }
 
     // ================================================================ what the panel can show
