@@ -372,42 +372,87 @@ select[b-9jfn63vvns] { align-self: flex-start; }
   .tile-fav[aria-pressed="true"] .tile-fav-heart[b-kxxvow5ov1] { fill: CanvasText; stroke: CanvasText; }
 }
 /* /Components/ListChoices.razor.rz.scp.css */
-/* The membership group, laid out like the rating group one file over and for the same reasons: no
-   fieldset frame, the legend left where the browser puts it, wrapping options, and each option a 44px
-   target on both axes whose label wraps its own input.
+/* The lists a title is in, and the one control that adds to them. Scoped to the component; the button
+   look itself is declared once in app.css and nothing here repeats it. */
 
-   ONE DIFFERENCE, AND IT IS THE REASON THIS IS NOT THE SAME RULE SET. A list's name is the owner's words
-   and can be long, so an option here is as wide as its name needs and is allowed to break across lines
-   inside its own box -- where a rating option is one or two digits and is sized by the touch token alone.
-   A nowrap rule copied over from there would push a list called "Films to watch with the children"
-   sideways past the viewport, which is the horizontal scroll StyleContractTests and the browser gate both
-   watch for. */
-.lists[b-cueco2bpcb] { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+/* THE CHIPS. A row that wraps, because a list's name is the owner's words and no column width can be
+   promised. min-width: 0 on the item and overflow-wrap on the name are both load-bearing in Task 8, when
+   this block moves into a 15rem poster column that is forbidden from clipping: without them a long name
+   paints over the column beside it. */
+.list-chips[b-cueco2bpcb] {
+  list-style: none; margin: 0 0 .5rem; padding: 0;
+  display: flex; flex-wrap: wrap; gap: .5rem;
+}
 
-.lists legend[b-cueco2bpcb] { padding: 0; }
+.list-chips li[b-cueco2bpcb] {
+  display: flex; align-items: center; gap: .25rem;
+  min-width: 0;
+  padding-inline-start: .5rem;
+  border: 2px solid var(--line-strong); border-radius: 999px;
+}
 
-.lists-options[b-cueco2bpcb] { display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
+.list-chip-name[b-cueco2bpcb] { overflow-wrap: anywhere; }
 
-.lists-options label[b-cueco2bpcb] {
-  display: inline-flex; align-items: center; gap: .5rem;
+/* The remove control keeps the target and drops the box: the CHIP's border is the boundary a low-vision
+   reader finds, and a second border inside it would be two boxes for one thing. This overrides the base
+   button rule in app.css deliberately -- a scoped class is (0,1,0) against its (0,0,1). The size stays at
+   rest so a later hover-reveal that hides the glyph does not also give back the hit box. */
+.list-chip-remove[b-cueco2bpcb] {
+  min-width: var(--touch); min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.list-chip-x[b-cueco2bpcb] { width: 1rem; height: 1rem; }
+
+.list-chips-none[b-cueco2bpcb] { margin: 0; }
+
+/* THE DISCLOSURE BUTTON keeps the base button's box and its 44px target; the plus is a glyph and the
+   words are visually hidden. */
+.list-add-plus[b-cueco2bpcb] { width: 1rem; height: 1rem; }
+
+/* THE PANEL. A column, because its buttons are sentences ("Add to Christmas") and a row of them would
+   wrap into something a reader has to parse. It is a plain block while open and `hidden` closes it, so
+   there is no height animation and no motion rule for StyleContractTests to read. */
+.list-add-panel[b-cueco2bpcb] {
+  display: flex; flex-direction: column; align-items: start; gap: .5rem;
+  margin-top: .5rem;
+}
+
+/* `hidden` IS RE-ASSERTED HERE, and it is load-bearing. The rule above gives the panel an author display
+   value, which outranks the browser's own [hidden] { display: none }; today Bootstrap's reboot rule
+   [hidden] { display: none !important } is the only thing standing between a closed panel and a
+   permanently open one, and bUnit cannot see CSS. Removing Bootstrap must not be able to do that
+   silently, and StyleContractTests reads this declaration. */
+.list-add-panel[hidden][b-cueco2bpcb] { display: none; }
+
+/* The name's own label is VISIBLE (SC 3.3.2) and stacks over its box, so the words sit where a sighted
+   voice-control reader can say them. It takes the panel's width and no more. */
+.list-name-label[b-cueco2bpcb] {
+  display: flex; flex-direction: column; gap: .25rem;
+  align-self: stretch; max-inline-size: 100%;
+}
+
+/* The name box, the same control the lists page draws, declared here because scoped CSS does not travel.
+   max-inline-size keeps it inside a narrow column. */
+.list-add-panel .list-name[b-cueco2bpcb] {
+  align-self: stretch; max-inline-size: 100%;
   min-height: var(--touch);
   padding: .25rem .5rem;
   border: 2px solid var(--line-strong); border-radius: 6px;
-  cursor: pointer;
+  font: inherit; color: var(--txt); background: var(--panel2);
 }
 
-/* The input keeps a target of its own inside the label: a 13px checkbox is the thing a reader aims at
-   when the label's text is two lines tall, and the label being 44px does not help the box itself. */
-.lists-options input[b-cueco2bpcb] { inline-size: 1.15rem; block-size: 1.15rem; flex: none; }
+/* A REFUSED NAME IS SHOWN BY SHAPE, not by a colour swap: the border gets thicker and changes style, so a
+   reader who cannot tell two colours apart still sees the box change (SC 1.4.1). aria-invalid says the
+   same thing to a screen reader, and the sentence below says what is wrong. */
+.list-add-panel .list-name[aria-invalid="true"][b-cueco2bpcb] { border-width: 4px; border-style: double; }
 
-/* The sentence that stands in for the group when the owner has no lists. Prose, so it takes the page's
-   own measure rather than the group's layout. */
-.lists-none[b-cueco2bpcb] { margin: 0; max-width: 60ch; }
-
-/* NO :checked RULE AND NO COLOR CUE, for the reason RatingChoice.razor.css gives at length: the checkbox
-   itself is the state, the platform paints it, and a tint would be a second indicator for a fact the
-   control already carries. No transition and no animation, so no prefers-reduced-motion block -- the
-   motion rule in StyleContractTests reads this file by glob and will say so if that changes. */
+/* The refusal takes the panel's width and a prose measure, and carries its weight as well as the box's
+   border: a red sentence and a black one differ in colour alone (SC 1.4.1), and the sentence itself says
+   what is wrong. */
+.list-problem[b-cueco2bpcb] { flex: 1 1 100%; margin: 0; max-width: 40ch; font-weight: 600; }
 /* /Components/PosterGrid.razor.rz.scp.css */
 /* SC 1.4.10 Reflow requires this to be usable at 320 CSS px with no two-dimensional scrolling. It does NOT
    require two columns -- one column is the canonical Reflow outcome and is fully conformant. The
@@ -1028,12 +1073,7 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
     display: inline-flex; align-items: center; min-height: var(--touch);
     font-size: 1.0625rem; font-weight: 600; letter-spacing: .01em;
 }
-.nav-toggle[b-wx8l9rtebe] {
-    display: inline-flex; align-items: center; justify-content: center;
-    min-width: var(--touch); min-height: var(--touch);
-    background: transparent; color: var(--txt);
-    border: 2px solid var(--line-strong); border-radius: .375rem;
-}
+.nav-toggle[b-wx8l9rtebe] { border-radius: .375rem; }
 .nav-toggle-icon[b-wx8l9rtebe] { width: 1.5rem; height: 1.5rem; }
 .nav-links[b-wx8l9rtebe] { flex-basis: 100%; margin: 0; padding: 0; list-style: none; }
 .nav-links.collapsed[b-wx8l9rtebe] { display: none; }
@@ -1217,6 +1257,10 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
   border: 2px solid var(--line-strong); border-radius: 6px;
   font: inherit; color: var(--txt); background: var(--panel2);
 }
+
+/* The size, beside the name box in a row that wraps. No flex-basis: it is three words and must not claim
+   a line of its own, and no margin -- the row's own gap spaces it. Not a control, not a target. */
+.list-size[b-6p0x9a7xev] { flex: 0 0 auto; }
 
 .list-rows[b-6p0x9a7xev] { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
 
