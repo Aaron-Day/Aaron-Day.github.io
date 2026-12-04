@@ -11,7 +11,11 @@
       "records": [
         {
           "tmdbId": 807,
-          "runtime": 126
+          "runtime": 126,
+          "titles": {
+            "display": "Se7en"
+          },
+          "publishedKey": "807-126"
         }
       ]
     },
@@ -244,7 +248,11 @@
         {
           "tmdbId": 242,
           "runtime": 157,
-          "publishedKey": "u-310d596d"
+          "titles": {
+            "display": "The Godfather, Coda: The Death of Michael Corleone",
+            "sort": "Godfather 1990"
+          },
+          "publishedKey": "242-157"
         }
       ]
     },
@@ -259,7 +267,11 @@
         {
           "tmdbId": 583,
           "runtime": 93,
-          "publishedKey": "u-eb52ed50"
+          "titles": {
+            "display": "Life of Brian",
+            "sort": "Life of Brian"
+          },
+          "publishedKey": "583-93"
         }
       ]
     },
@@ -274,7 +286,11 @@
         {
           "tmdbId": 20662,
           "runtime": 155,
-          "publishedKey": "u-2db4e825"
+          "titles": {
+            "display": "Robin Hood (Unrated Director\u0027s Cut)",
+            "sort": "Robin Hood 2010"
+          },
+          "publishedKey": "20662-155"
         }
       ]
     },
@@ -289,7 +305,10 @@
         {
           "tmdbId": 214,
           "runtime": 120,
-          "publishedKey": "u-adfdb0fc"
+          "titles": {
+            "sort": "Saw 2006"
+          },
+          "publishedKey": "214-120"
         }
       ]
     },
@@ -304,7 +323,10 @@
         {
           "tmdbId": 199,
           "runtime": 111,
-          "publishedKey": "u-4a0cfe53"
+          "titles": {
+            "sort": "Star Trek 1996"
+          },
+          "publishedKey": "199-111"
         }
       ]
     },
@@ -319,7 +341,10 @@
         {
           "tmdbId": 201,
           "runtime": 116,
-          "publishedKey": "u-3ec3e387"
+          "titles": {
+            "sort": "Star Trek 2002"
+          },
+          "publishedKey": "201-116"
         }
       ]
     },
@@ -334,7 +359,10 @@
         {
           "tmdbId": 11,
           "runtime": 124,
-          "publishedKey": "u-80a50393"
+          "titles": {
+            "sort": "Star Wars 1977"
+          },
+          "publishedKey": "11-124"
         }
       ]
     },
@@ -349,7 +377,10 @@
         {
           "tmdbId": 1891,
           "runtime": 127,
-          "publishedKey": "u-dc9f0d42"
+          "titles": {
+            "sort": "Star Wars 1980"
+          },
+          "publishedKey": "1891-127"
         }
       ]
     },
@@ -364,7 +395,11 @@
         {
           "tmdbId": 19158,
           "runtime": 86,
-          "publishedKey": "u-3b893c8d"
+          "titles": {
+            "display": "Graveyard Shift",
+            "sort": "Graveyard Shift"
+          },
+          "publishedKey": "19158-86"
         }
       ]
     },
@@ -379,7 +414,10 @@
         {
           "tmdbId": 1924,
           "runtime": 151,
-          "publishedKey": "u-8add2ae4"
+          "titles": {
+            "sort": "Superman 1978"
+          },
+          "publishedKey": "1924-151"
         }
       ]
     },
@@ -394,7 +432,11 @@
         {
           "tmdbId": 10578,
           "runtime": 85,
-          "publishedKey": "u-69844f19"
+          "titles": {
+            "display": "Dracula II: Ascension",
+            "sort": "Dracula 2003"
+          },
+          "publishedKey": "10578-85"
         }
       ]
     },
@@ -409,7 +451,11 @@
         {
           "tmdbId": 10579,
           "runtime": 90,
-          "publishedKey": "u-04de0dd4"
+          "titles": {
+            "display": "Dracula III\u2014Legacy",
+            "sort": "Dracula 2005"
+          },
+          "publishedKey": "10579-90"
         }
       ]
     },
@@ -424,7 +470,10 @@
         {
           "tmdbId": 76170,
           "runtime": 138,
-          "publishedKey": "u-b82a9528"
+          "titles": {
+            "sort": "X-Men 2013"
+          },
+          "publishedKey": "76170-138"
         }
       ]
     },
@@ -1392,6 +1441,9 @@
         {
           "tmdbId": 8367,
           "runtime": 155,
+          "titles": {
+            "sort": "Robin Hood 1991"
+          },
           "publishedKey": "8367-155"
         }
       ]
@@ -1537,7 +1589,7 @@
           "tmdbId": 280,
           "runtime": 153,
           "titles": {
-            "sort": "Terminator 1991"
+            "sort": "Terminator 1991B"
           },
           "publishedKey": "280-153"
         }
@@ -1641,6 +1693,9 @@
         {
           "tmdbId": 55465,
           "runtime": 96,
+          "titles": {
+            "sort": "Harold \u0026 Kumar Christmas (Extended Cut)"
+          },
           "publishedKey": "55465-96"
         }
       ]
@@ -1777,7 +1832,7 @@
           "tmdbId": 874299,
           "runtime": 689,
           "titles": {
-            "sort": "South Park 2021"
+            "sort": "South Park 2021A"
           },
           "publishedKey": "874299-689"
         }
@@ -4463,6 +4518,9 @@
         {
           "tmdbId": 94329,
           "runtime": 101,
+          "titles": {
+            "sort": "Raid 2012"
+          },
           "publishedKey": "94329-101"
         }
       ]
@@ -4533,6 +4591,9 @@
         {
           "tmdbId": 41439,
           "runtime": 90,
+          "titles": {
+            "sort": "Saw 2010"
+          },
           "publishedKey": "41439-90"
         }
       ]
@@ -4760,6 +4821,9 @@
         {
           "tmdbId": 10781,
           "runtime": 90,
+          "titles": {
+            "sort": "Texas Chainsaw Massacre 2006"
+          },
           "publishedKey": "10781-90"
         }
       ]
@@ -8630,6 +8694,3765 @@
             "sort": "Jurassic Park 1997"
           },
           "publishedKey": "330-128"
+        }
+      ]
+    },
+    {
+      "identityKey": "adc77449f7823ddb800d8eabc1c7717acefe62df",
+      "sheet": {
+        "title": "Madagascar",
+        "runtime": "1:25:00",
+        "directors": "Eric Darnell \u0026 Tom McGrath"
+      },
+      "records": [
+        {
+          "runtime": 85,
+          "titles": {
+            "sort": "Madagascar 2005"
+          },
+          "publishedKey": "953-85"
+        }
+      ]
+    },
+    {
+      "identityKey": "505490f7154e607896cd004196bb741653a951a9",
+      "sheet": {
+        "title": "Madagascar 3: Europe\u0027s Most Wanted",
+        "runtime": "1:33:00",
+        "directors": "Conrad Vernon, Tom McGrath, Eric Darnell \u0026 Mark Swift"
+      },
+      "records": [
+        {
+          "runtime": 93,
+          "titles": {
+            "sort": "Madagascar 2012"
+          },
+          "publishedKey": "80321-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "659f23505c0f5977c882c0b1a5245d5d6278ee99",
+      "sheet": {
+        "title": "Madagascar: Escape 2 Africa",
+        "runtime": "1:29:00",
+        "directors": "Eric Darnell \u0026 Tom McGrath"
+      },
+      "records": [
+        {
+          "runtime": 89,
+          "titles": {
+            "sort": "Madagascar 2008"
+          },
+          "publishedKey": "10527-89"
+        }
+      ]
+    },
+    {
+      "identityKey": "f8dcab7584fa1fa5cbc243c1d3afd233d8183e56",
+      "sheet": {
+        "title": "The Magnificent Seven (2016)",
+        "runtime": "2:12:00",
+        "directors": "Antoine Fuqua"
+      },
+      "records": [
+        {
+          "runtime": 132,
+          "titles": {
+            "display": "The Magnificent Seven"
+          },
+          "publishedKey": "333484-132"
+        }
+      ]
+    },
+    {
+      "identityKey": "b8781546452db3a4b1fc1abb22d786278cfce608",
+      "sheet": {
+        "title": "Man of Steel (2013)",
+        "runtime": "2:23:00",
+        "directors": "Zack Snyder"
+      },
+      "records": [
+        {
+          "runtime": 143,
+          "titles": {
+            "display": "Man of Steel"
+          },
+          "publishedKey": "49521-143"
+        }
+      ]
+    },
+    {
+      "identityKey": "b3215b7045ccef1eca454bf6647dfd5b95c66806",
+      "sheet": {
+        "title": "Man On Fire (2004)",
+        "runtime": "2:26:00",
+        "directors": "Tony Scott"
+      },
+      "records": [
+        {
+          "runtime": 146,
+          "titles": {
+            "display": "Man On Fire"
+          },
+          "publishedKey": "9509-146"
+        }
+      ]
+    },
+    {
+      "identityKey": "7bf46b9734e941be9ae237936dd956ca2015de9e",
+      "sheet": {
+        "title": "The Man With the Golden Gun",
+        "runtime": "2:05:00",
+        "directors": "Guy Hamilton"
+      },
+      "records": [
+        {
+          "runtime": 125,
+          "titles": {
+            "display": "James Bond: The Man With the Golden Gun",
+            "sort": "James Bond 1974"
+          },
+          "publishedKey": "682-125"
+        }
+      ]
+    },
+    {
+      "identityKey": "8652b6952daed947026298e462fa52385df7bd5d",
+      "sheet": {
+        "title": "The Matrix",
+        "runtime": "2:16:00",
+        "directors": "Lilly Wachowski \u0026 Lana Wachowski"
+      },
+      "records": [
+        {
+          "runtime": 136,
+          "titles": {
+            "sort": "Matrix 1999"
+          },
+          "publishedKey": "603-136"
+        }
+      ]
+    },
+    {
+      "identityKey": "7eafc7b72dcef17507081941e9441351f5f6e5f6",
+      "sheet": {
+        "title": "The Matrix Reloaded",
+        "runtime": "2:18:00",
+        "directors": "Lilly Wachowski \u0026 Lana Wachowski"
+      },
+      "records": [
+        {
+          "runtime": 138,
+          "titles": {
+            "sort": "Matrix 2003"
+          },
+          "publishedKey": "604-138"
+        }
+      ]
+    },
+    {
+      "identityKey": "02adac4d5b0b161161eecd85580686eee55e8bc9",
+      "sheet": {
+        "title": "The Matrix Resurrections",
+        "runtime": "2:28:00",
+        "directors": "Lana Wachowski"
+      },
+      "records": [
+        {
+          "runtime": 148,
+          "titles": {
+            "sort": "Matrix 2021"
+          },
+          "publishedKey": "624860-148"
+        }
+      ]
+    },
+    {
+      "identityKey": "ae111b5fa8cab20bab3b6f7017eaa681ab31f83e",
+      "sheet": {
+        "title": "The Matrix Revolutions",
+        "runtime": "2:09:00",
+        "directors": "Lilly Wachowski \u0026 Lana Wachowski"
+      },
+      "records": [
+        {
+          "runtime": 129,
+          "titles": {
+            "sort": "Matrix 2003"
+          },
+          "publishedKey": "605-129"
+        }
+      ]
+    },
+    {
+      "identityKey": "1206af9c732dd96cf9de783d459f105953ef530f",
+      "sheet": {
+        "title": "Maze Runner: The Death Cure",
+        "runtime": "2:24:00",
+        "directors": "Wes Ball"
+      },
+      "records": [
+        {
+          "runtime": 144,
+          "titles": {
+            "sort": "Maze Runner 2018"
+          },
+          "publishedKey": "336843-144"
+        }
+      ]
+    },
+    {
+      "identityKey": "3be738e5a3b1b529e70b0f5954b5bab05319f7c5",
+      "sheet": {
+        "title": "Maze Runner: The Scorch Trials",
+        "runtime": "2:12:00",
+        "directors": "Wes Ball"
+      },
+      "records": [
+        {
+          "runtime": 132,
+          "titles": {
+            "sort": "Maze Runner 2015"
+          },
+          "publishedKey": "294254-132"
+        }
+      ]
+    },
+    {
+      "identityKey": "6353dd4e10223ffe9afc8d6332e610d36a313f63",
+      "sheet": {
+        "title": "Men In Black",
+        "runtime": "1:37:00",
+        "directors": "Barry Sonnenfeld"
+      },
+      "records": [
+        {
+          "runtime": 97,
+          "titles": {
+            "sort": "Men In Black 1997"
+          },
+          "publishedKey": "607-97"
+        }
+      ]
+    },
+    {
+      "identityKey": "971df66c099be604400e71169f1c1fcb2a2170a6",
+      "sheet": {
+        "title": "Men In Black 3",
+        "runtime": "1:45:00",
+        "directors": "Barry Sonnenfeld"
+      },
+      "records": [
+        {
+          "runtime": 105,
+          "titles": {
+            "sort": "Men In Black 2012"
+          },
+          "publishedKey": "41154-105"
+        }
+      ]
+    },
+    {
+      "identityKey": "a795dbde3e4a9701f0c5b908aa127e4816915e51",
+      "sheet": {
+        "title": "Men In Black II",
+        "runtime": "1:28:00",
+        "directors": "Barry Sonnenfeld"
+      },
+      "records": [
+        {
+          "runtime": 88,
+          "titles": {
+            "sort": "Men In Black 2002"
+          },
+          "publishedKey": "608-88"
+        }
+      ]
+    },
+    {
+      "identityKey": "da09163d8be4819b7f207c70f0e30cbcdbb03ad3",
+      "sheet": {
+        "title": "Miracle On 34th Street (1947)",
+        "runtime": "1:36:00",
+        "directors": "George Seaton"
+      },
+      "records": [
+        {
+          "runtime": 96,
+          "titles": {
+            "display": "Miracle On 34th Street",
+            "sort": "Miracle On 34th Street 1947"
+          },
+          "publishedKey": "11881-96"
+        }
+      ]
+    },
+    {
+      "identityKey": "f2f198c3dc643cf97b9adff53288cf7614a6e301",
+      "sheet": {
+        "title": "Miracle On 34th Street (1994)",
+        "runtime": "1:54:00",
+        "directors": "Les Mayfield"
+      },
+      "records": [
+        {
+          "runtime": 114,
+          "titles": {
+            "display": "Miracle On 34th Street",
+            "sort": "Miracle On 34th Street 1994"
+          },
+          "publishedKey": "10510-114"
+        }
+      ]
+    },
+    {
+      "identityKey": "2942b4676fe137a06fb968c1be2dff2acacd5515",
+      "sheet": {
+        "title": "Mission: Impossible",
+        "runtime": "1:50:00",
+        "directors": "Brian De Palma"
+      },
+      "records": [
+        {
+          "runtime": 110,
+          "titles": {
+            "sort": "Mission Impossible 1996"
+          },
+          "publishedKey": "954-110"
+        }
+      ]
+    },
+    {
+      "identityKey": "95d2d749ef4ef606067ea65e32b53578c36b0df3",
+      "sheet": {
+        "title": "Mission: Impossible - Fallout",
+        "runtime": "2:27:00",
+        "directors": "Christopher McQuarrie"
+      },
+      "records": [
+        {
+          "runtime": 147,
+          "titles": {
+            "sort": "Mission Impossible 2018"
+          },
+          "publishedKey": "353081-147"
+        }
+      ]
+    },
+    {
+      "identityKey": "cac163cd50af1b1d8845cb2bd1b3ea5d5e10566a",
+      "sheet": {
+        "title": "Mission: Impossible - Ghost Protocol",
+        "runtime": "2:14:00",
+        "directors": "Brad Bird"
+      },
+      "records": [
+        {
+          "runtime": 134,
+          "titles": {
+            "sort": "Mission Impossible 2011"
+          },
+          "publishedKey": "56292-134"
+        }
+      ]
+    },
+    {
+      "identityKey": "c8270e85f41cdff4273c72b215403eaca44453ad",
+      "sheet": {
+        "title": "Mission: Impossible - Rogue Nation",
+        "runtime": "2:11:00",
+        "directors": "Christopher McQuarrie"
+      },
+      "records": [
+        {
+          "runtime": 131,
+          "titles": {
+            "sort": "Mission Impossible 2015"
+          },
+          "publishedKey": "177677-131"
+        }
+      ]
+    },
+    {
+      "identityKey": "0a930d60c70b8360d7112ef12f312528da042bc6",
+      "sheet": {
+        "title": "Mission: Impossible - The Final Reckoning",
+        "runtime": "2:50:00",
+        "directors": "Christopher McQuarrie"
+      },
+      "records": [
+        {
+          "runtime": 170,
+          "titles": {
+            "sort": "Mission Impossible 2025"
+          },
+          "publishedKey": "575265-170"
+        }
+      ]
+    },
+    {
+      "identityKey": "e2ce7861a86d2e14345a44b2e90df272b4764c16",
+      "sheet": {
+        "title": "Mission: Impossible II",
+        "runtime": "2:03:00",
+        "directors": "John Woo"
+      },
+      "records": [
+        {
+          "runtime": 123,
+          "titles": {
+            "sort": "Mission Impossible 2000"
+          },
+          "publishedKey": "955-123"
+        }
+      ]
+    },
+    {
+      "identityKey": "b8dc7a4d7ec32e118b36cf9d68e2e5100f132cc7",
+      "sheet": {
+        "title": "Moana (2016)",
+        "runtime": "1:48:00",
+        "directors": "John Musker \u0026 Ron Clements"
+      },
+      "records": [
+        {
+          "runtime": 108,
+          "titles": {
+            "display": "Moana"
+          },
+          "publishedKey": "277834-108"
+        }
+      ]
+    },
+    {
+      "identityKey": "42cff8282a2cbb32e1dec03fe20e155f2395b6b0",
+      "sheet": {
+        "title": "Monty Python\u0027s the Meaning of Life",
+        "runtime": "1:47:00",
+        "directors": "Terry Jones \u0026 Terry Gilliam"
+      },
+      "records": [
+        {
+          "runtime": 107,
+          "titles": {
+            "display": "The Meaning of Life",
+            "sort": "Meaning of Life"
+          },
+          "publishedKey": "4543-107"
+        }
+      ]
+    },
+    {
+      "identityKey": "5970b2b47cd6f9ba616a4311c6f37fd88e9ac2a1",
+      "sheet": {
+        "title": "Mortal Kombat",
+        "runtime": "1:41:00",
+        "directors": "Paul W.S. Anderson"
+      },
+      "records": [
+        {
+          "runtime": 101,
+          "titles": {
+            "sort": "Mortal Kombat 1995"
+          },
+          "publishedKey": "9312-101"
+        }
+      ]
+    },
+    {
+      "identityKey": "5ad8384ba4cc3f486455ceffeaea0ae1477c6cde",
+      "sheet": {
+        "title": "Mortal Kombat (2021)",
+        "runtime": "1:50:00",
+        "directors": "Simon McQuoid"
+      },
+      "records": [
+        {
+          "runtime": 110,
+          "titles": {
+            "display": "Mortal Kombat",
+            "sort": "Mortal Kombat 2021"
+          },
+          "publishedKey": "460465-110"
+        }
+      ]
+    },
+    {
+      "identityKey": "8d6b386763e5d26100417b93439d85cdde8199f4",
+      "sheet": {
+        "title": "Mortal Kombat: Annihilation",
+        "runtime": "1:34:00",
+        "directors": "John R. Leonetti"
+      },
+      "records": [
+        {
+          "runtime": 94,
+          "titles": {
+            "sort": "Mortal Kombat 1997"
+          },
+          "publishedKey": "9823-94"
+        }
+      ]
+    },
+    {
+      "identityKey": "129564b75b4566852f6e6aba7b23fb6f8a831ce4",
+      "sheet": {
+        "title": "Mulan",
+        "runtime": "1:29:00",
+        "directors": "Barry Cook \u0026 Tony Bancroft"
+      },
+      "records": [
+        {
+          "runtime": 89,
+          "titles": {
+            "sort": "Mulan 1998"
+          },
+          "publishedKey": "10674-89"
+        }
+      ]
+    },
+    {
+      "identityKey": "8da1ce03f01aa82553428d6c2de05723262fa589",
+      "sheet": {
+        "title": "Mulan (2020)",
+        "runtime": "1:55:00",
+        "directors": "Niki Caro"
+      },
+      "records": [
+        {
+          "runtime": 115,
+          "titles": {
+            "display": "Mulan",
+            "sort": "Mulan 2020"
+          },
+          "publishedKey": "337401-115"
+        }
+      ]
+    },
+    {
+      "identityKey": "15795d18e0710682f4c1b19f8059c030382791b9",
+      "sheet": {
+        "title": "Mulan II",
+        "runtime": "1:19:00",
+        "directors": "Lynne Southerland \u0026 Darrell Rooney"
+      },
+      "records": [
+        {
+          "runtime": 79,
+          "titles": {
+            "sort": "Mulan 2004"
+          },
+          "publishedKey": "12242-79"
+        }
+      ]
+    },
+    {
+      "identityKey": "e36d08626ddeb5c90347a2e7dfc31cbe1539668c",
+      "sheet": {
+        "title": "The Mummy",
+        "runtime": "2:04:00",
+        "directors": "Stephen Sommers"
+      },
+      "records": [
+        {
+          "runtime": 124,
+          "titles": {
+            "sort": "Mummy 1999"
+          },
+          "publishedKey": "564-124"
+        }
+      ]
+    },
+    {
+      "identityKey": "2647264be5470e206b1354694f64ffbfa6b3bb84",
+      "sheet": {
+        "title": "The Mummy: Tomb of the Dragon Emperor",
+        "runtime": "1:51:00",
+        "directors": "Rob Cohen"
+      },
+      "records": [
+        {
+          "runtime": 111,
+          "titles": {
+            "sort": "Mummy 2008"
+          },
+          "publishedKey": "1735-111"
+        }
+      ]
+    },
+    {
+      "identityKey": "4752b7f4ecd525242afd8fc3746af78750cf64f1",
+      "sheet": {
+        "title": "National Lampoon\u0027s Christmas Vacation",
+        "runtime": "1:37:00",
+        "directors": "Jeremiah S. Chechik"
+      },
+      "records": [
+        {
+          "runtime": 97,
+          "titles": {
+            "display": "Christmas Vacation",
+            "sort": "Vacation 1989"
+          },
+          "publishedKey": "5825-97"
+        }
+      ]
+    },
+    {
+      "identityKey": "aabbcf12571e58588f206402a9a4ab55e5675d53",
+      "sheet": {
+        "title": "National Lampoon\u0027s European Vacation",
+        "runtime": "1:34:00",
+        "directors": "Amy Heckerling"
+      },
+      "records": [
+        {
+          "runtime": 94,
+          "titles": {
+            "display": "European Vacation",
+            "sort": "Vacation 1985"
+          },
+          "publishedKey": "11418-94"
+        }
+      ]
+    },
+    {
+      "identityKey": "a81bea32eca5e2543fa16fc9d4b0aaa7d52f94b5",
+      "sheet": {
+        "title": "National Lampoon\u0027s Vacation",
+        "runtime": "1:38:00",
+        "directors": "Harold Ramis"
+      },
+      "records": [
+        {
+          "runtime": 98,
+          "titles": {
+            "display": "Vacation",
+            "sort": "Vacation 1983"
+          },
+          "publishedKey": "11153-98"
+        }
+      ]
+    },
+    {
+      "identityKey": "a6c77edc965812e82fe577d506ca862468390aeb",
+      "sheet": {
+        "title": "The Next Karate Kid",
+        "runtime": "1:47:00",
+        "directors": "Christopher Cain"
+      },
+      "records": [
+        {
+          "runtime": 107,
+          "titles": {
+            "sort": "Karate Kid 1994"
+          },
+          "publishedKey": "11231-107"
+        }
+      ]
+    },
+    {
+      "identityKey": "f1adad5f69e76a2497461c48b36727a14f3e3fb3",
+      "sheet": {
+        "title": "A Nightmare On Elm Street",
+        "runtime": "1:31:00",
+        "directors": "Wes Craven"
+      },
+      "records": [
+        {
+          "runtime": 91,
+          "titles": {
+            "sort": "Nightmare On Elm Street 1984"
+          },
+          "publishedKey": "377-91"
+        }
+      ]
+    },
+    {
+      "identityKey": "800fa96612454fefa8a2666579001515e0b5c92e",
+      "sheet": {
+        "title": "A Nightmare On Elm Street (2010)",
+        "runtime": "1:35:00",
+        "directors": "Samuel Bayer"
+      },
+      "records": [
+        {
+          "runtime": 95,
+          "titles": {
+            "display": "A Nightmare On Elm Street",
+            "sort": "Nightmare On Elm Street 2010"
+          },
+          "publishedKey": "23437-95"
+        }
+      ]
+    },
+    {
+      "identityKey": "7e9dfab9bec718c3590009c058f49fc0769a0ddf",
+      "sheet": {
+        "title": "A Nightmare on Elm Street 3: Dream Warriors",
+        "runtime": "1:36:00",
+        "directors": "Chuck Russell"
+      },
+      "records": [
+        {
+          "runtime": 96,
+          "titles": {
+            "sort": "Nightmare on Elm Street 1987"
+          },
+          "publishedKey": "10072-96"
+        }
+      ]
+    },
+    {
+      "identityKey": "60afd99c0158fb0778aa09f6dc6c1427e6f929d3",
+      "sheet": {
+        "title": "A Nightmare On Elm Street 4: The Dream Master",
+        "runtime": "1:33:00",
+        "directors": "Renny Harlin"
+      },
+      "records": [
+        {
+          "runtime": 93,
+          "titles": {
+            "sort": "Nightmare On Elm Street 1988"
+          },
+          "publishedKey": "10131-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "30bb6909071edffdfbf97c859fe1932f39720a17",
+      "sheet": {
+        "title": "No Time to Die",
+        "runtime": "2:43:00",
+        "directors": "Cary Joji Fukunaga"
+      },
+      "records": [
+        {
+          "runtime": 163,
+          "titles": {
+            "display": "James Bond: No Time to Die",
+            "sort": "James Bond 2021"
+          },
+          "publishedKey": "370172-163"
+        }
+      ]
+    },
+    {
+      "identityKey": "763e207aec86aafc56e27a270392e99cc5b6eac7",
+      "sheet": {
+        "title": "Ocean\u0027s Eleven (2001)",
+        "runtime": "1:56:00",
+        "directors": "Steven Soderbergh"
+      },
+      "records": [
+        {
+          "runtime": 116,
+          "titles": {
+            "display": "Ocean\u0027s Eleven",
+            "sort": "Ocean\u0027s 2001"
+          },
+          "publishedKey": "161-116"
+        }
+      ]
+    },
+    {
+      "identityKey": "31fc3984b4994efd110527155c02626a1dfcf777",
+      "sheet": {
+        "title": "Ocean\u0027s Thirteen",
+        "runtime": "2:02:00",
+        "directors": "Steven Soderbergh"
+      },
+      "records": [
+        {
+          "runtime": 122,
+          "titles": {
+            "sort": "Ocean\u0027s 2007"
+          },
+          "publishedKey": "298-122"
+        }
+      ]
+    },
+    {
+      "identityKey": "8863c46f4466bbfaec8ced31cbb9281610fdb090",
+      "sheet": {
+        "title": "Ocean\u0027s Twelve",
+        "runtime": "2:05:00",
+        "directors": "Steven Soderbergh"
+      },
+      "records": [
+        {
+          "runtime": 125,
+          "titles": {
+            "sort": "Ocean\u0027s 2004"
+          },
+          "publishedKey": "163-125"
+        }
+      ]
+    },
+    {
+      "identityKey": "2f1565d4a9b6fc12888567cd64522f64ab2f8b6d",
+      "sheet": {
+        "title": "Octopussy",
+        "runtime": "2:10:00",
+        "directors": "John Glen"
+      },
+      "records": [
+        {
+          "runtime": 130,
+          "titles": {
+            "display": "James Bond: Octopussy",
+            "sort": "James Bond 1983"
+          },
+          "publishedKey": "700-130"
+        }
+      ]
+    },
+    {
+      "identityKey": "265a28994ca8dae4d162e3fa4eac68debe0c4ab7",
+      "sheet": {
+        "title": "Olympus Has Fallen",
+        "runtime": "1:59:00",
+        "directors": "Antoine Fuqua"
+      },
+      "records": [
+        {
+          "runtime": 119,
+          "titles": {
+            "sort": "Fallen 2013"
+          },
+          "publishedKey": "117263-119"
+        }
+      ]
+    },
+    {
+      "identityKey": "0c47c0567ee6c12971791480f27d761039294b41",
+      "sheet": {
+        "title": "Once Upon a Deadpool",
+        "runtime": "1:58:00",
+        "directors": "David Leitch"
+      },
+      "records": [
+        {
+          "runtime": 118,
+          "titles": {
+            "sort": "Deadpool 2018"
+          },
+          "publishedKey": "567604-118"
+        }
+      ]
+    },
+    {
+      "identityKey": "04067c61c8e9fb15c52e02653e9fb2e82b01665d",
+      "sheet": {
+        "title": "Our Man Flint",
+        "runtime": "1:47:00",
+        "directors": "Daniel Mann"
+      },
+      "records": [
+        {
+          "runtime": 107,
+          "titles": {
+            "sort": "Flint 1966"
+          },
+          "publishedKey": "23728-107"
+        }
+      ]
+    },
+    {
+      "identityKey": "4980b692927fb1491466f9dc566019248c1fc158",
+      "sheet": {
+        "title": "Overboard (1987)",
+        "runtime": "1:52:00",
+        "directors": "Garry Marshall"
+      },
+      "records": [
+        {
+          "runtime": 112,
+          "titles": {
+            "display": "Overboard",
+            "sort": "Overboard 1987"
+          },
+          "publishedKey": "10780-112"
+        }
+      ]
+    },
+    {
+      "identityKey": "7de0ea3b45e13d8fe29035bb116f662bc8354767",
+      "sheet": {
+        "title": "Overboard (2018)",
+        "runtime": "1:52:00",
+        "directors": "Rob Greenberg"
+      },
+      "records": [
+        {
+          "runtime": 112,
+          "titles": {
+            "display": "Overboard",
+            "sort": "Overboard 2018"
+          },
+          "publishedKey": "454619-112"
+        }
+      ]
+    },
+    {
+      "identityKey": "a97400d747dd8128287fe4569800932f28f7db6d",
+      "sheet": {
+        "title": "Pacific Rim",
+        "runtime": "2:11:00",
+        "directors": "Guillermo del Toro"
+      },
+      "records": [
+        {
+          "runtime": 131,
+          "titles": {
+            "sort": "Pacific Rim 2013"
+          },
+          "publishedKey": "68726-131"
+        }
+      ]
+    },
+    {
+      "identityKey": "e40035e10fdfc10f31ea40409a40e492b7ba29bc",
+      "sheet": {
+        "title": "Pacific Rim: Uprising",
+        "runtime": "1:50:00",
+        "directors": "Steven S. DeKnight"
+      },
+      "records": [
+        {
+          "runtime": 110,
+          "titles": {
+            "sort": "Pacific Rim 2018"
+          },
+          "publishedKey": "268896-110"
+        }
+      ]
+    },
+    {
+      "identityKey": "64a4a84f7fab1c7408056d039ad4c6bf63623af4",
+      "sheet": {
+        "title": "Paranormal Activity",
+        "runtime": "1:26:00",
+        "directors": "Oren Peli"
+      },
+      "records": [
+        {
+          "runtime": 86,
+          "titles": {
+            "sort": "Paranormal Activity 2009"
+          },
+          "publishedKey": "23827-86"
+        }
+      ]
+    },
+    {
+      "identityKey": "3985439e8a2788da586274fc4c0fd79621d0d258",
+      "sheet": {
+        "title": "Paranormal Activity 2",
+        "runtime": "1:31:00",
+        "directors": "Tod Williams"
+      },
+      "records": [
+        {
+          "runtime": 91,
+          "titles": {
+            "sort": "Paranormal Activity 2010"
+          },
+          "publishedKey": "41436-91"
+        }
+      ]
+    },
+    {
+      "identityKey": "5537772d739d54185618bbbd2722f25d0af290cb",
+      "sheet": {
+        "title": "Paranormal Activity 3",
+        "runtime": "1:24:00",
+        "directors": "Ariel Schulman \u0026 Henry Joost"
+      },
+      "records": [
+        {
+          "runtime": 84,
+          "titles": {
+            "sort": "Paranormal Activity 2011"
+          },
+          "publishedKey": "72571-84"
+        }
+      ]
+    },
+    {
+      "identityKey": "81a0de6ad7013a2ecc35ffdc65f740371d60c84a",
+      "sheet": {
+        "title": "Paranormal Activity 4",
+        "runtime": "1:27:00",
+        "directors": "Henry Joost"
+      },
+      "records": [
+        {
+          "runtime": 87,
+          "titles": {
+            "sort": "Paranormal Activity 2012"
+          },
+          "publishedKey": "82990-87"
+        }
+      ]
+    },
+    {
+      "identityKey": "78db77507250652656204173f9f3e4d85d7c2ccb",
+      "sheet": {
+        "title": "Paranormal Activity: Next of Kin",
+        "runtime": "1:38:00",
+        "directors": "William Eubank"
+      },
+      "records": [
+        {
+          "runtime": 98,
+          "titles": {
+            "sort": "Paranormal Activity 2021"
+          },
+          "publishedKey": "609972-98"
+        }
+      ]
+    },
+    {
+      "identityKey": "6ff72051c360d91e95df3555b45b14d7a3fe1576",
+      "sheet": {
+        "title": "Paranormal Activity: The Ghost Dimension",
+        "runtime": "1:28:00",
+        "directors": "Gregory Plotkin"
+      },
+      "records": [
+        {
+          "runtime": 88,
+          "titles": {
+            "sort": "Paranormal Activity 2015"
+          },
+          "publishedKey": "146301-88"
+        }
+      ]
+    },
+    {
+      "identityKey": "0fb8a1c7a12360f3920c6c0ae5e00534a06c1323",
+      "sheet": {
+        "title": "Paranormal Activity: The Marked Ones",
+        "runtime": "1:24:00",
+        "directors": "Christopher Landon"
+      },
+      "records": [
+        {
+          "runtime": 84,
+          "titles": {
+            "sort": "Paranormal Activity 2014"
+          },
+          "publishedKey": "227348-84"
+        }
+      ]
+    },
+    {
+      "identityKey": "dd9d8ac9121044129daf1567330b21d568a5691f",
+      "sheet": {
+        "title": "The Parent Trap (1998)",
+        "runtime": "2:08:00",
+        "directors": "Nancy Meyers"
+      },
+      "records": [
+        {
+          "runtime": 128,
+          "titles": {
+            "display": "The Parent Trap",
+            "sort": "Parent Trap 1998"
+          },
+          "publishedKey": "9820-128"
+        }
+      ]
+    },
+    {
+      "identityKey": "5911b6e2eb4beaeb88e71a231dda8ac162b7b35a",
+      "sheet": {
+        "title": "Passengers (2016)",
+        "runtime": "1:56:00",
+        "directors": "Morten Tyldum"
+      },
+      "records": [
+        {
+          "runtime": 116,
+          "titles": {
+            "display": "Passengers"
+          },
+          "publishedKey": "274870-116"
+        }
+      ]
+    },
+    {
+      "identityKey": "e29f07ec39780223928db387cf9e96cf22854cdf",
+      "sheet": {
+        "title": "Peter Pan (1953)",
+        "runtime": "1:17:00",
+        "directors": "Clyde Geronimi, Wilfred Jackson \u0026 Hamilton Luske"
+      },
+      "records": [
+        {
+          "runtime": 77,
+          "titles": {
+            "display": "Peter Pan",
+            "sort": "Peter Pan 1953"
+          },
+          "publishedKey": "10693-77"
+        }
+      ]
+    },
+    {
+      "identityKey": "db8a30e987082f708f7984c06a6a7f87417a87f1",
+      "sheet": {
+        "title": "The Pink Panther (2006)",
+        "runtime": "1:32:00",
+        "directors": "Shawn Levy"
+      },
+      "records": [
+        {
+          "runtime": 92,
+          "titles": {
+            "display": "The Pink Panther"
+          },
+          "publishedKey": "12096-92"
+        }
+      ]
+    },
+    {
+      "identityKey": "2f0ca384dfd23703c47168975d8c6d334aae461a",
+      "sheet": {
+        "title": "Pirates of the Caribbean: At World\u0027s End",
+        "runtime": "2:49:00",
+        "directors": "Gore Verbinski"
+      },
+      "records": [
+        {
+          "runtime": 169,
+          "titles": {
+            "sort": "Pirates of the Caribbean 2007"
+          },
+          "publishedKey": "285-169"
+        }
+      ]
+    },
+    {
+      "identityKey": "4736d889008cd68f18e88a8b76436a4a8f76a02b",
+      "sheet": {
+        "title": "Pirates of the Caribbean: Dead Man\u0027s Chest",
+        "runtime": "2:31:00",
+        "directors": "Gore Verbinski"
+      },
+      "records": [
+        {
+          "runtime": 151,
+          "titles": {
+            "sort": "Pirates of the Caribbean 2006"
+          },
+          "publishedKey": "58-151"
+        }
+      ]
+    },
+    {
+      "identityKey": "0ed7b991adb45a7904d9ae9f486c0370e4859570",
+      "sheet": {
+        "title": "Pirates of the Caribbean: Dead Men Tell No Tales",
+        "runtime": "2:09:00",
+        "directors": "Joachim R\u00F8nning \u0026 Espen Sandberg"
+      },
+      "records": [
+        {
+          "runtime": 129,
+          "titles": {
+            "sort": "Pirates of the Caribbean 2017"
+          },
+          "publishedKey": "166426-129"
+        }
+      ]
+    },
+    {
+      "identityKey": "6fea53c201dfd21f338fe611203b81bdf44e2559",
+      "sheet": {
+        "title": "Pirates of the Caribbean: On Stranger Tides",
+        "runtime": "2:16:00",
+        "directors": "Rob Marshall"
+      },
+      "records": [
+        {
+          "runtime": 136,
+          "titles": {
+            "sort": "Pirates of the Caribbean 2011"
+          },
+          "publishedKey": "1865-136"
+        }
+      ]
+    },
+    {
+      "identityKey": "e684dda3fde17b3454e4d2f9386dd38b98af0412",
+      "sheet": {
+        "title": "Pirates of the Caribbean: The Curse of the Black Pearl",
+        "runtime": "2:23:00",
+        "directors": "Gore Verbinski"
+      },
+      "records": [
+        {
+          "runtime": 143,
+          "titles": {
+            "sort": "Pirates of the Caribbean 2003"
+          },
+          "publishedKey": "22-143"
+        }
+      ]
+    },
+    {
+      "identityKey": "9b53dbbb95fe1cffc51df38494ede0ae48b2fe0c",
+      "sheet": {
+        "title": "Predator",
+        "runtime": "1:46:00",
+        "directors": "John McTiernan"
+      },
+      "records": [
+        {
+          "runtime": 106,
+          "titles": {
+            "sort": "Predator 1987"
+          },
+          "publishedKey": "106-106"
+        }
+      ]
+    },
+    {
+      "identityKey": "62931f357d623f1b81629535aed3518cb3b38901",
+      "sheet": {
+        "title": "The Predator",
+        "runtime": "1:47:00",
+        "directors": "Shane Black"
+      },
+      "records": [
+        {
+          "runtime": 107,
+          "titles": {
+            "sort": "Predator 2018"
+          },
+          "publishedKey": "346910-107"
+        }
+      ]
+    },
+    {
+      "identityKey": "c2a116d335d1af59a9dee34a526c4175b0e6dbf1",
+      "sheet": {
+        "title": "Predator 2",
+        "runtime": "1:48:00",
+        "directors": "Stephen Hopkins"
+      },
+      "records": [
+        {
+          "runtime": 108,
+          "titles": {
+            "sort": "Predator 1990"
+          },
+          "publishedKey": "169-108"
+        }
+      ]
+    },
+    {
+      "identityKey": "c586c0b4be636698323711f348c9acad877e9d5b",
+      "sheet": {
+        "title": "Predators",
+        "runtime": "1:47:00",
+        "directors": "Nimrod Antal"
+      },
+      "records": [
+        {
+          "runtime": 107,
+          "titles": {
+            "sort": "Predator 2010"
+          },
+          "publishedKey": "34851-107"
+        }
+      ]
+    },
+    {
+      "identityKey": "44c8cea2227fe46e4d2c272399c176899b37867c",
+      "sheet": {
+        "title": "Pride \u0026 Prejudice (2005)",
+        "runtime": "2:08:00",
+        "directors": "Joe Wright"
+      },
+      "records": [
+        {
+          "runtime": 128,
+          "titles": {
+            "display": "Pride \u0026 Prejudice"
+          },
+          "publishedKey": "4348-128"
+        }
+      ]
+    },
+    {
+      "identityKey": "0dd241683c5e5665b4787610e55c317fb88e0f46",
+      "sheet": {
+        "title": "Prometheus",
+        "runtime": "2:04:00",
+        "directors": "Ridley Scott"
+      },
+      "records": [
+        {
+          "runtime": 124,
+          "titles": {
+            "sort": "Alien 2012"
+          },
+          "publishedKey": "70981-124"
+        }
+      ]
+    },
+    {
+      "identityKey": "b57a600084b2f60d92874ec7c74515640388ebf9",
+      "sheet": {
+        "title": "Quantum of Solace",
+        "runtime": "1:46:00",
+        "directors": "Marc Forster"
+      },
+      "records": [
+        {
+          "runtime": 106,
+          "titles": {
+            "display": "James Bond: Quantum of Solace",
+            "sort": "James Bond 2008"
+          },
+          "publishedKey": "10764-106"
+        }
+      ]
+    },
+    {
+      "identityKey": "a14b44534d1415f957502be4ea24f41690c459ba",
+      "sheet": {
+        "title": "Quarantine (2008)",
+        "runtime": "1:29:00",
+        "directors": "John Erick Dowdle"
+      },
+      "records": [
+        {
+          "runtime": 89,
+          "titles": {
+            "display": "Quarantine"
+          },
+          "publishedKey": "13812-89"
+        }
+      ]
+    },
+    {
+      "identityKey": "ab047a7ab14e27a2b6689f09fcfbd65db9dcc7da",
+      "sheet": {
+        "title": "The Raid 2",
+        "runtime": "2:30:00",
+        "directors": "Gareth Evans"
+      },
+      "records": [
+        {
+          "runtime": 150,
+          "titles": {
+            "sort": "Raid 2014"
+          },
+          "publishedKey": "180299-150"
+        }
+      ]
+    },
+    {
+      "identityKey": "bd59f170e77002480ad9f945ddfe16ba0f305635",
+      "sheet": {
+        "title": "Rambo",
+        "runtime": "1:31:00",
+        "directors": "Sylvester Stallone"
+      },
+      "records": [
+        {
+          "runtime": 91,
+          "titles": {
+            "sort": "Rambo 2008"
+          },
+          "publishedKey": "7555-91"
+        }
+      ]
+    },
+    {
+      "identityKey": "c7404bc673ca892a036e41aa5a85df0419ed90c0",
+      "sheet": {
+        "title": "Rambo III",
+        "runtime": "1:41:00",
+        "directors": "Peter MacDonald"
+      },
+      "records": [
+        {
+          "runtime": 101,
+          "titles": {
+            "sort": "Rambo 1988"
+          },
+          "publishedKey": "1370-101"
+        }
+      ]
+    },
+    {
+      "identityKey": "ff37439008f0824f4815b4dc11786c3366659490",
+      "sheet": {
+        "title": "Rambo: First Blood Part II",
+        "runtime": "1:35:00",
+        "directors": "George P. Cosmatos"
+      },
+      "records": [
+        {
+          "runtime": 95,
+          "titles": {
+            "sort": "Rambo 1985"
+          },
+          "publishedKey": "1369-95"
+        }
+      ]
+    },
+    {
+      "identityKey": "c8dae2a8e94b00b0eee32630a3a8c6014e7956fe",
+      "sheet": {
+        "title": "Rambo: Last Blood",
+        "runtime": "1:29:00",
+        "directors": "Adrian Gr\u00FCnberg"
+      },
+      "records": [
+        {
+          "runtime": 89,
+          "titles": {
+            "sort": "Rambo 2019"
+          },
+          "publishedKey": "522938-89"
+        }
+      ]
+    },
+    {
+      "identityKey": "8a50e4d045716c573963570812c6f0fb5117ceb3",
+      "sheet": {
+        "title": "Red (2010)",
+        "runtime": "1:51:00",
+        "directors": "Robert Schwentke"
+      },
+      "records": [
+        {
+          "runtime": 111,
+          "titles": {
+            "display": "Red"
+          },
+          "publishedKey": "39514-111"
+        }
+      ]
+    },
+    {
+      "identityKey": "5d2baf6d807a8e02ee55d4cb62b202f73f4b55b7",
+      "sheet": {
+        "title": "Red Dawn (1984)",
+        "runtime": "1:54:00",
+        "directors": "John Milius"
+      },
+      "records": [
+        {
+          "runtime": 114,
+          "titles": {
+            "display": "Red Dawn",
+            "sort": "Red Dawn 1984"
+          },
+          "publishedKey": "1880-114"
+        }
+      ]
+    },
+    {
+      "identityKey": "a1273645f8a0186b04fa4a99a3950a634ac29a4e",
+      "sheet": {
+        "title": "Red Dawn (2012)",
+        "runtime": "1:33:00",
+        "directors": "Dan Bradley"
+      },
+      "records": [
+        {
+          "runtime": 93,
+          "titles": {
+            "display": "Red Dawn",
+            "sort": "Red Dawn 2012"
+          },
+          "publishedKey": "60747-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "d13830d91851896822cb42e38331806226859e64",
+      "sheet": {
+        "title": "Resident Evil",
+        "runtime": "1:40:00",
+        "directors": "Paul W.S. Anderson"
+      },
+      "records": [
+        {
+          "runtime": 100,
+          "titles": {
+            "sort": "Resident Evil 2002"
+          },
+          "publishedKey": "1576-100"
+        }
+      ]
+    },
+    {
+      "identityKey": "9fc039ed136bc61fdb173056e705bf78ba101aa8",
+      "sheet": {
+        "title": "Resident Evil: Apocalypse",
+        "runtime": "1:33:00",
+        "directors": "Alexander Witt"
+      },
+      "records": [
+        {
+          "runtime": 93,
+          "titles": {
+            "sort": "Resident Evil 2004"
+          },
+          "publishedKey": "1577-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "8399b5eb194dc43728018b843be2fb8644aa2da0",
+      "sheet": {
+        "title": "Resident Evil: Damnation",
+        "runtime": "1:40:00",
+        "directors": "Makoto Kamiya"
+      },
+      "records": [
+        {
+          "runtime": 100,
+          "titles": {
+            "sort": "Resident Evil 2012"
+          },
+          "publishedKey": "133121-100"
+        }
+      ]
+    },
+    {
+      "identityKey": "918cb66cb2bef96345e82977e3a2f0f8b2ca74d8",
+      "sheet": {
+        "title": "Resident Evil: Death Island",
+        "runtime": "1:30:00",
+        "directors": "Eiichiro Hasumi"
+      },
+      "records": [
+        {
+          "runtime": 90,
+          "titles": {
+            "sort": "Resident Evil 2023"
+          },
+          "publishedKey": "1083862-90"
+        }
+      ]
+    },
+    {
+      "identityKey": "22157ee86fff01b61759ef069a1f751366fff133",
+      "sheet": {
+        "title": "Resident Evil: Degeneration",
+        "runtime": "1:36:00",
+        "directors": "Makoto Kamiya"
+      },
+      "records": [
+        {
+          "runtime": 96,
+          "titles": {
+            "sort": "Resident Evil 2008"
+          },
+          "publishedKey": "13648-96"
+        }
+      ]
+    },
+    {
+      "identityKey": "5981489a04dd5f1e78f5c56e3a61aaf92f2d3011",
+      "sheet": {
+        "title": "Resident Evil: Extinction",
+        "runtime": "1:34:00",
+        "directors": "Russell Mulcahy"
+      },
+      "records": [
+        {
+          "runtime": 94,
+          "titles": {
+            "sort": "Resident Evil 2007"
+          },
+          "publishedKey": "7737-94"
+        }
+      ]
+    },
+    {
+      "identityKey": "b335474ec8915ae315465ab044854b23fde4a26b",
+      "sheet": {
+        "title": "Resident Evil: Retribution",
+        "runtime": "1:35:00",
+        "directors": "Paul W.S. Anderson"
+      },
+      "records": [
+        {
+          "runtime": 95,
+          "titles": {
+            "sort": "Resident Evil 2012"
+          },
+          "publishedKey": "71679-95"
+        }
+      ]
+    },
+    {
+      "identityKey": "e8c2869c1fd3e9b2971ecc7eb98586be677bbd14",
+      "sheet": {
+        "title": "Resident Evil: The Final Chapter",
+        "runtime": "1:46:00",
+        "directors": "Paul W.S. Anderson"
+      },
+      "records": [
+        {
+          "runtime": 106,
+          "titles": {
+            "sort": "Resident Evil 2016"
+          },
+          "publishedKey": "173897-106"
+        }
+      ]
+    },
+    {
+      "identityKey": "ada058c445345534f69528a7e2451645e4dcbda9",
+      "sheet": {
+        "title": "Resident Evil: Vendetta",
+        "runtime": "1:37:00",
+        "directors": "Takanori Tsujimoto"
+      },
+      "records": [
+        {
+          "runtime": 97,
+          "titles": {
+            "sort": "Resident Evil 2017"
+          },
+          "publishedKey": "400136-97"
+        }
+      ]
+    },
+    {
+      "identityKey": "ff950d88e861e67f05127d2546db1c16ee2b1dc6",
+      "sheet": {
+        "title": "The Ring",
+        "runtime": "1:55:00",
+        "directors": "Gore Verbinski"
+      },
+      "records": [
+        {
+          "runtime": 115,
+          "titles": {
+            "sort": "Ring 2002"
+          },
+          "publishedKey": "565-115"
+        }
+      ]
+    },
+    {
+      "identityKey": "0d3a92dcf539df483dfe2ab9782aab5534f55d66",
+      "sheet": {
+        "title": "The Ring Two",
+        "runtime": "1:49:00",
+        "directors": "Hideo Nakata"
+      },
+      "records": [
+        {
+          "runtime": 109,
+          "titles": {
+            "sort": "Ring 2005"
+          },
+          "publishedKey": "10320-109"
+        }
+      ]
+    },
+    {
+      "identityKey": "def2c14f7bd2d7cd2d473a06f4808a71c61d081d",
+      "sheet": {
+        "title": "Rings",
+        "runtime": "1:42:00",
+        "directors": "F. Javier Guti\u00E9rrez"
+      },
+      "records": [
+        {
+          "runtime": 102,
+          "titles": {
+            "sort": "Ring 2017"
+          },
+          "publishedKey": "14564-102"
+        }
+      ]
+    },
+    {
+      "identityKey": "bd32b261f2f0ac5060f29b92b3e5107652f2be04",
+      "sheet": {
+        "title": "Rio (2011)",
+        "runtime": "1:37:00",
+        "directors": "Carlos Saldanha"
+      },
+      "records": [
+        {
+          "runtime": 97,
+          "titles": {
+            "display": "Rio"
+          },
+          "publishedKey": "46195-97"
+        }
+      ]
+    },
+    {
+      "identityKey": "b1da194d4d95af819b2a63d6936c2db42a5490f2",
+      "sheet": {
+        "title": "Rise of the Planet of the Apes",
+        "runtime": "1:45:00",
+        "directors": "Rupert Wyatt"
+      },
+      "records": [
+        {
+          "runtime": 105,
+          "titles": {
+            "sort": "Planet of the Apes 2011"
+          },
+          "publishedKey": "61791-105"
+        }
+      ]
+    },
+    {
+      "identityKey": "b3d357c5d4d51415ce109e674b9fbd856d10aefd",
+      "sheet": {
+        "title": "Road House (1989)",
+        "runtime": "1:54:00",
+        "directors": "Rowdy Herrington"
+      },
+      "records": [
+        {
+          "runtime": 114,
+          "titles": {
+            "display": "Road House",
+            "sort": "Road House 1989"
+          },
+          "publishedKey": "10135-114"
+        }
+      ]
+    },
+    {
+      "identityKey": "d8a54d35f06449e38cbe91a89d885ae5bd4bed8e",
+      "sheet": {
+        "title": "Road House (2024)",
+        "runtime": "2:01:00",
+        "directors": "Doug Liman"
+      },
+      "records": [
+        {
+          "runtime": 121,
+          "titles": {
+            "display": "Road House",
+            "sort": "Road House 2024"
+          },
+          "publishedKey": "359410-121"
+        }
+      ]
+    },
+    {
+      "identityKey": "de0d79c5321d7a4de53a96b2d9ed14440357d108",
+      "sheet": {
+        "title": "Robin Hood",
+        "runtime": "1:23:00",
+        "directors": "Wolfgang Reitherman"
+      },
+      "records": [
+        {
+          "runtime": 83,
+          "titles": {
+            "sort": "Robin Hood 1973"
+          },
+          "publishedKey": "11886-83"
+        }
+      ]
+    },
+    {
+      "identityKey": "22d0a51b1db64c3e03eef8848f5cbf10d7491907",
+      "sheet": {
+        "title": "Robin Hood (2018)",
+        "runtime": "1:56:00",
+        "directors": "Otto Bathurst"
+      },
+      "records": [
+        {
+          "runtime": 116,
+          "titles": {
+            "display": "Robin Hood",
+            "sort": "Robin Hood 2018"
+          },
+          "publishedKey": "375588-116"
+        }
+      ]
+    },
+    {
+      "identityKey": "218896d5cbb6544b1a098908b03da9da618bf506",
+      "sheet": {
+        "title": "Robin Hood: Men In Tights",
+        "runtime": "1:44:00",
+        "directors": "Mel Brooks"
+      },
+      "records": [
+        {
+          "runtime": 104,
+          "titles": {
+            "sort": "Robin Hood 1993"
+          },
+          "publishedKey": "8005-104"
+        }
+      ]
+    },
+    {
+      "identityKey": "1770b4c5219c6b817e1972642361f8b600264d3f",
+      "sheet": {
+        "title": "Robocop",
+        "runtime": "1:43:00",
+        "directors": "Paul Verhoeven"
+      },
+      "records": [
+        {
+          "runtime": 103,
+          "titles": {
+            "sort": "Robocop 1987"
+          },
+          "publishedKey": "5548-103"
+        }
+      ]
+    },
+    {
+      "identityKey": "28f1f9b7b79faad979b952f91a0b3f81daa74eb1",
+      "sheet": {
+        "title": "RoboCop (2014)",
+        "runtime": "1:57:00",
+        "directors": "Jos\u00E9 Padilha"
+      },
+      "records": [
+        {
+          "runtime": 117,
+          "titles": {
+            "display": "RoboCop",
+            "sort": "RoboCop 2014"
+          },
+          "publishedKey": "97020-117"
+        }
+      ]
+    },
+    {
+      "identityKey": "5db49aed4b0ab540d61f8ed6718de808a0a0b003",
+      "sheet": {
+        "title": "RoboCop 2",
+        "runtime": "1:56:00",
+        "directors": "Irvin Kershner"
+      },
+      "records": [
+        {
+          "runtime": 116,
+          "titles": {
+            "sort": "RoboCop 1990"
+          },
+          "publishedKey": "5549-116"
+        }
+      ]
+    },
+    {
+      "identityKey": "eb98603d6be225200269cd9af00e1f002dda94bd",
+      "sheet": {
+        "title": "Robocop 3",
+        "runtime": "1:44:00",
+        "directors": "Fred Dekker"
+      },
+      "records": [
+        {
+          "runtime": 104,
+          "titles": {
+            "sort": "Robocop 1993"
+          },
+          "publishedKey": "5550-104"
+        }
+      ]
+    },
+    {
+      "identityKey": "406ad5d84848d71c4f50d7947d7e764f00dc9b21",
+      "sheet": {
+        "title": "Rocky",
+        "runtime": "1:59:00",
+        "directors": "John G. Avildsen"
+      },
+      "records": [
+        {
+          "runtime": 119,
+          "titles": {
+            "sort": "Rocky 1976"
+          },
+          "publishedKey": "1366-119"
+        }
+      ]
+    },
+    {
+      "identityKey": "5fb7aacc7fd3b06ecf69c070ec992ed4ab223502",
+      "sheet": {
+        "title": "Rocky Balboa",
+        "runtime": "1:41:00",
+        "directors": "Sylvester Stallone"
+      },
+      "records": [
+        {
+          "runtime": 101,
+          "titles": {
+            "sort": "Rocky 2006"
+          },
+          "publishedKey": "1246-101"
+        }
+      ]
+    },
+    {
+      "identityKey": "ce37603ea4c452cc98ed0f5cc60637ea3419160f",
+      "sheet": {
+        "title": "Rocky II",
+        "runtime": "1:59:00",
+        "directors": "Sylvester Stallone"
+      },
+      "records": [
+        {
+          "runtime": 119,
+          "titles": {
+            "sort": "Rocky 1979"
+          },
+          "publishedKey": "1367-119"
+        }
+      ]
+    },
+    {
+      "identityKey": "2423aa61437610e129a3299e539830bcec4bd38f",
+      "sheet": {
+        "title": "Rocky III",
+        "runtime": "1:39:00",
+        "directors": "Sylvester Stallone"
+      },
+      "records": [
+        {
+          "runtime": 99,
+          "titles": {
+            "sort": "Rocky 1982"
+          },
+          "publishedKey": "1371-99"
+        }
+      ]
+    },
+    {
+      "identityKey": "62a7866ba6e2940cd178005c9564f47d4252e970",
+      "sheet": {
+        "title": "Rocky IV",
+        "runtime": "1:31:00",
+        "directors": "Sylvester Stallone"
+      },
+      "records": [
+        {
+          "runtime": 91,
+          "titles": {
+            "sort": "Rocky 1985"
+          },
+          "publishedKey": "1374-91"
+        }
+      ]
+    },
+    {
+      "identityKey": "02fed501b84bfc16706d97f7c644f174abb3369d",
+      "sheet": {
+        "title": "Rocky V",
+        "runtime": "1:44:00",
+        "directors": "John G. Avildsen"
+      },
+      "records": [
+        {
+          "runtime": 104,
+          "titles": {
+            "sort": "Rocky 1990"
+          },
+          "publishedKey": "1375-104"
+        }
+      ]
+    },
+    {
+      "identityKey": "9c908dcd6283e6dce10bd1fd5f65a7d429b0e46c",
+      "sheet": {
+        "title": "Saw (Unrated)",
+        "runtime": "1:42:00",
+        "directors": "James Wan"
+      },
+      "records": [
+        {
+          "runtime": 102,
+          "titles": {
+            "sort": "Saw 2004"
+          },
+          "publishedKey": "176-102"
+        }
+      ]
+    },
+    {
+      "identityKey": "ca3df8074e019eb4a8d91b242fe6b9c343af98d8",
+      "sheet": {
+        "title": "Saw II (Unrated Director\u0027s Cut)",
+        "runtime": "1:34:00",
+        "directors": "Darren Lynn Bousman"
+      },
+      "records": [
+        {
+          "runtime": 94,
+          "titles": {
+            "sort": "Saw 2005"
+          },
+          "publishedKey": "215-94"
+        }
+      ]
+    },
+    {
+      "identityKey": "9055ded918146632c9daaf27e8c3cfb45e1edc68",
+      "sheet": {
+        "title": "Saw IV (Unrated Director\u0027s Cut)",
+        "runtime": "1:35:00",
+        "directors": "Darren Lynn Bousman"
+      },
+      "records": [
+        {
+          "runtime": 95,
+          "titles": {
+            "sort": "Saw 2007"
+          },
+          "publishedKey": "663-95"
+        }
+      ]
+    },
+    {
+      "identityKey": "fd3614a8ef6e5177bb1d10a65257176a93cd1aea",
+      "sheet": {
+        "title": "Saw V (Unrated Director\u0027s Cut)",
+        "runtime": "1:35:00",
+        "directors": "David Hackl"
+      },
+      "records": [
+        {
+          "runtime": 95,
+          "titles": {
+            "sort": "Saw 2008"
+          },
+          "publishedKey": "11917-95"
+        }
+      ]
+    },
+    {
+      "identityKey": "2a12ad15d01d903b731fc9bd5ebe80c460cae1eb",
+      "sheet": {
+        "title": "Saw VI (Unrated Director\u0027s Cut)",
+        "runtime": "1:31:00",
+        "directors": "Kevin Greutert"
+      },
+      "records": [
+        {
+          "runtime": 91,
+          "titles": {
+            "sort": "Saw 2009"
+          },
+          "publishedKey": "22804-91"
+        }
+      ]
+    },
+    {
+      "identityKey": "610629003123d70449e88f59f9384467cf43c0bd",
+      "sheet": {
+        "title": "Saw X",
+        "runtime": "1:58:00",
+        "directors": "Kevin Greutert"
+      },
+      "records": [
+        {
+          "runtime": 118,
+          "titles": {
+            "sort": "Saw 2023"
+          },
+          "publishedKey": "951491-118"
+        }
+      ]
+    },
+    {
+      "identityKey": "fc19606f4ceee2813913515274c2ccdef14bc777",
+      "sheet": {
+        "title": "Scream",
+        "runtime": "1:51:00",
+        "directors": "Wes Craven"
+      },
+      "records": [
+        {
+          "runtime": 111,
+          "titles": {
+            "sort": "Scream 1996"
+          },
+          "publishedKey": "4232-111"
+        }
+      ]
+    },
+    {
+      "identityKey": "ca8e3782d823e1d6b9f0c447b86f2f99c0fcf40e",
+      "sheet": {
+        "title": "Scream (2022)",
+        "runtime": "1:54:00",
+        "directors": "Matt Bettinelli-Olpin \u0026 Tyler Gillett"
+      },
+      "records": [
+        {
+          "runtime": 114,
+          "titles": {
+            "display": "Scream",
+            "sort": "Scream 2022"
+          },
+          "publishedKey": "646385-114"
+        }
+      ]
+    },
+    {
+      "identityKey": "f63da16a34cf2555a37d07348ece1d4cd2e04fa3",
+      "sheet": {
+        "title": "Scream 2",
+        "runtime": "2:00:00",
+        "directors": "Wes Craven"
+      },
+      "records": [
+        {
+          "runtime": 120,
+          "titles": {
+            "sort": "Scream 1997"
+          },
+          "publishedKey": "4233-120"
+        }
+      ]
+    },
+    {
+      "identityKey": "c394fadf4803e01bc24e34abc677ef7ce630ad5f",
+      "sheet": {
+        "title": "Scream 3",
+        "runtime": "1:56:00",
+        "directors": "Wes Craven"
+      },
+      "records": [
+        {
+          "runtime": 116,
+          "titles": {
+            "sort": "Scream 2000"
+          },
+          "publishedKey": "4234-116"
+        }
+      ]
+    },
+    {
+      "identityKey": "e860bc68922be457be2c5c486cd67202c62b88b6",
+      "sheet": {
+        "title": "Scream 4",
+        "runtime": "1:50:00",
+        "directors": "Wes Craven"
+      },
+      "records": [
+        {
+          "runtime": 110,
+          "titles": {
+            "sort": "Scream 2011"
+          },
+          "publishedKey": "41446-110"
+        }
+      ]
+    },
+    {
+      "identityKey": "43da1aad382d69c4bd3e74619544c81aadb57618",
+      "sheet": {
+        "title": "Scream VI",
+        "runtime": "2:02:00",
+        "directors": "Matt Bettinelli-Olpin \u0026 Tyler Gillett"
+      },
+      "records": [
+        {
+          "runtime": 122,
+          "titles": {
+            "sort": "Scream 2023"
+          },
+          "publishedKey": "934433-122"
+        }
+      ]
+    },
+    {
+      "identityKey": "d71ba147678af6b3a5735be63226510a7d2f09ea",
+      "sheet": {
+        "title": "Shanghai Knights",
+        "runtime": "1:54:00",
+        "directors": "David Dobkin"
+      },
+      "records": [
+        {
+          "runtime": 114,
+          "titles": {
+            "sort": "Shanghai 2003"
+          },
+          "publishedKey": "6038-114"
+        }
+      ]
+    },
+    {
+      "identityKey": "7007c7badce1068851e230fb991c6b03ec3a2cea",
+      "sheet": {
+        "title": "Shanghai Noon",
+        "runtime": "1:50:00",
+        "directors": "Tom Dey"
+      },
+      "records": [
+        {
+          "runtime": 110,
+          "titles": {
+            "sort": "Shanghai 2000"
+          },
+          "publishedKey": "8584-110"
+        }
+      ]
+    },
+    {
+      "identityKey": "33f481f787293517eaa24a8c5d54c449e1f47b70",
+      "sheet": {
+        "title": "Shrek",
+        "runtime": "1:30:00",
+        "directors": "Vicky Jenson \u0026 Andrew Adamson"
+      },
+      "records": [
+        {
+          "runtime": 90,
+          "titles": {
+            "sort": "Shrek 2001"
+          },
+          "publishedKey": "808-90"
+        }
+      ]
+    },
+    {
+      "identityKey": "7f8162b244798d72acc3c5ca3d18883b7270c751",
+      "sheet": {
+        "title": "Shrek 2",
+        "runtime": "1:33:00",
+        "directors": "Kelly Asbury, Conrad Vernon \u0026 Andrew Adamson"
+      },
+      "records": [
+        {
+          "runtime": 93,
+          "titles": {
+            "sort": "Shrek 2004"
+          },
+          "publishedKey": "809-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "0594f2ced4cdeaa89c196849e77bb9ed23564c8d",
+      "sheet": {
+        "title": "Shrek Forever After",
+        "runtime": "1:34:00",
+        "directors": "Mike Mitchell"
+      },
+      "records": [
+        {
+          "runtime": 94,
+          "titles": {
+            "sort": "Shrek 2010"
+          },
+          "publishedKey": "10192-94"
+        }
+      ]
+    },
+    {
+      "identityKey": "14961444e37a2ccd6f1e26522be2698ec7b26e10",
+      "sheet": {
+        "title": "Shrek the Third",
+        "runtime": "1:33:00",
+        "directors": "Raman Hui \u0026 Chris Miller"
+      },
+      "records": [
+        {
+          "runtime": 93,
+          "titles": {
+            "sort": "Shrek 2007"
+          },
+          "publishedKey": "810-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "cc8d417e801184a8e8b234d86309a97ca87fe889",
+      "sheet": {
+        "title": "Skyfall",
+        "runtime": "2:23:00",
+        "directors": "Sam Mendes"
+      },
+      "records": [
+        {
+          "runtime": 143,
+          "titles": {
+            "display": "James Bond: Skyfall",
+            "sort": "James Bond 2012"
+          },
+          "publishedKey": "37724-143"
+        }
+      ]
+    },
+    {
+      "identityKey": "d7d5087de9eaa6f7ebcda55e2c4e74b9f2b6cd6f",
+      "sheet": {
+        "title": "Sleeping Beauty (1959)",
+        "runtime": "1:15:00",
+        "directors": "Clyde Geronimi"
+      },
+      "records": [
+        {
+          "runtime": 75,
+          "titles": {
+            "display": "Sleeping Beauty",
+            "sort": "Sleeping Beauty 1959"
+          },
+          "publishedKey": "10882-75"
+        }
+      ]
+    },
+    {
+      "identityKey": "e8bf753f854f6a57e6f7a1b7afc26c2c0f8bf585",
+      "sheet": {
+        "title": "Snake Eyes: G.I. Joe Origins",
+        "runtime": "2:01:00",
+        "directors": "Robert Schwentke"
+      },
+      "records": [
+        {
+          "runtime": 121,
+          "titles": {
+            "sort": "G.I. Joe 2021"
+          },
+          "publishedKey": "568620-121"
+        }
+      ]
+    },
+    {
+      "identityKey": "4c74dba95c914836d93795ad828fcc0f7a07bca7",
+      "sheet": {
+        "title": "Snow White and the Seven Dwarfs (1937)",
+        "runtime": "1:24:00",
+        "directors": "David Hand"
+      },
+      "records": [
+        {
+          "runtime": 84,
+          "titles": {
+            "display": "Snow White and the Seven Dwarfs"
+          },
+          "publishedKey": "408-84"
+        }
+      ]
+    },
+    {
+      "identityKey": "3a6a7310d56ee6d31a9c2f3bd47833c379c49dd5",
+      "sheet": {
+        "title": "South Park: Post COVID - The Return of COVID",
+        "runtime": "1:02:00",
+        "directors": "Trey Parker"
+      },
+      "records": [
+        {
+          "runtime": 62,
+          "titles": {
+            "sort": "South Park 2021B"
+          },
+          "publishedKey": "874300-62"
+        }
+      ]
+    },
+    {
+      "identityKey": "daf6e35d6a7079c2278661d4e9eec376ca32c20e",
+      "sheet": {
+        "title": "South Park: Bigger, Longer \u0026 Uncut",
+        "runtime": "1:21:00",
+        "directors": "Trey Parker"
+      },
+      "records": [
+        {
+          "runtime": 81,
+          "titles": {
+            "sort": "South Park 1999"
+          },
+          "publishedKey": "9473-81"
+        }
+      ]
+    },
+    {
+      "identityKey": "f846b522e4f5a4bfdf09800e92d07108abefc87b",
+      "sheet": {
+        "title": "Spider-Man",
+        "runtime": "2:01:00",
+        "directors": "Sam Raimi"
+      },
+      "records": [
+        {
+          "runtime": 121,
+          "titles": {
+            "sort": "Spider-Man 2002"
+          },
+          "publishedKey": "557-121"
+        }
+      ]
+    },
+    {
+      "identityKey": "d2ef712b3e029ccf6f6b7fa32cdc3b919eeabad2",
+      "sheet": {
+        "title": "Spider-Man 2",
+        "runtime": "2:07:00",
+        "directors": "Sam Raimi"
+      },
+      "records": [
+        {
+          "runtime": 127,
+          "titles": {
+            "sort": "Spider-Man 2004"
+          },
+          "publishedKey": "558-127"
+        }
+      ]
+    },
+    {
+      "identityKey": "fd4ec344d6562352aa0e6d73c8189f44d890cc8c",
+      "sheet": {
+        "title": "Spider-Man 3",
+        "runtime": "2:19:00",
+        "directors": "Sam Raimi"
+      },
+      "records": [
+        {
+          "runtime": 139,
+          "titles": {
+            "sort": "Spider-Man 2007"
+          },
+          "publishedKey": "559-139"
+        }
+      ]
+    },
+    {
+      "identityKey": "0756c611966cf7a51048ffc162e240b280d3e243",
+      "sheet": {
+        "title": "Spider-Man: Across the Spider-Verse",
+        "runtime": "2:21:00",
+        "directors": "Joaquim Dos Santos, Kemp Powers \u0026 Justin K. Thompson"
+      },
+      "records": [
+        {
+          "runtime": 141,
+          "titles": {
+            "sort": "Spider-Man 2023"
+          },
+          "publishedKey": "569094-141"
+        }
+      ]
+    },
+    {
+      "identityKey": "0944ec83ec9b333a65d09806f58d51591e9eb237",
+      "sheet": {
+        "title": "Spider-Man: Far From Home",
+        "runtime": "2:09:00",
+        "directors": "Jon Watts"
+      },
+      "records": [
+        {
+          "runtime": 129,
+          "titles": {
+            "sort": "Spider-Man 2019"
+          },
+          "publishedKey": "429617-129"
+        }
+      ]
+    },
+    {
+      "identityKey": "0bb9dbe6b90f899fdc182521918779550c62f496",
+      "sheet": {
+        "title": "Spider-Man: Homecoming",
+        "runtime": "2:13:00",
+        "directors": "Jon Watts"
+      },
+      "records": [
+        {
+          "runtime": 133,
+          "titles": {
+            "sort": "Spider-Man 2017"
+          },
+          "publishedKey": "315635-133"
+        }
+      ]
+    },
+    {
+      "identityKey": "6b94215039dd01708845bcb4d33606cc581be1fd",
+      "sheet": {
+        "title": "Spider-Man: Into the Spider-Verse",
+        "runtime": "1:56:00",
+        "directors": "Rodney Rothman, Peter Ramsey \u0026 Bob Persichetti"
+      },
+      "records": [
+        {
+          "runtime": 116,
+          "titles": {
+            "sort": "Spider-Man 2018"
+          },
+          "publishedKey": "324857-116"
+        }
+      ]
+    },
+    {
+      "identityKey": "3ac65044ded9683c54bd43dfc6ef185efb71aa04",
+      "sheet": {
+        "title": "Spider-Man: No Way Home",
+        "runtime": "2:28:00",
+        "directors": "Jon Watts"
+      },
+      "records": [
+        {
+          "runtime": 148,
+          "titles": {
+            "sort": "Spider-Man 2021"
+          },
+          "publishedKey": "634649-148"
+        }
+      ]
+    },
+    {
+      "identityKey": "fcfff9360f00e20b0fdd87797a2e138aa2dc78e3",
+      "sheet": {
+        "title": "Split (2017)",
+        "runtime": "1:57:00",
+        "directors": "M. Night Shyamalan"
+      },
+      "records": [
+        {
+          "runtime": 117,
+          "titles": {
+            "display": "Split"
+          },
+          "publishedKey": "381288-117"
+        }
+      ]
+    },
+    {
+      "identityKey": "891cac54c06930a6ec7612800a699b7a1fb7b45c",
+      "sheet": {
+        "title": "Spiral: From the Book of Saw",
+        "runtime": "1:33:00",
+        "directors": "Darren Lynn Bousman"
+      },
+      "records": [
+        {
+          "runtime": 93,
+          "titles": {
+            "sort": "Saw 2021"
+          },
+          "publishedKey": "602734-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "d6be99cbe71e1157b501dd7496c8617e52ba4837",
+      "sheet": {
+        "title": "The Spy Who Loved Me",
+        "runtime": "2:05:00",
+        "directors": "Lewis Gilbert"
+      },
+      "records": [
+        {
+          "runtime": 125,
+          "titles": {
+            "display": "James Bond: The Spy Who Loved Me",
+            "sort": "James Bond 1977"
+          },
+          "publishedKey": "691-125"
+        }
+      ]
+    },
+    {
+      "identityKey": "9bc702ac19b8539766b3b9901cf1826b60d7e3f1",
+      "sheet": {
+        "title": "Star Trek",
+        "runtime": "2:06:00",
+        "directors": "J.J. Abrams"
+      },
+      "records": [
+        {
+          "runtime": 126,
+          "titles": {
+            "sort": "Star Trek 2009"
+          },
+          "publishedKey": "13475-126"
+        }
+      ]
+    },
+    {
+      "identityKey": "97fe44372d301277b1d673febb21fc77316502bf",
+      "sheet": {
+        "title": "Star Trek Beyond",
+        "runtime": "2:02:00",
+        "directors": "Justin Lin"
+      },
+      "records": [
+        {
+          "runtime": 122,
+          "titles": {
+            "sort": "Star Trek 2016"
+          },
+          "publishedKey": "188927-122"
+        }
+      ]
+    },
+    {
+      "identityKey": "7f0b8689d733345a90ce932a215e0f97f9e5d9ce",
+      "sheet": {
+        "title": "Star Trek III: The Search for Spock",
+        "runtime": "1:45:00",
+        "directors": "Leonard Nimoy"
+      },
+      "records": [
+        {
+          "runtime": 105,
+          "titles": {
+            "sort": "Star Trek 1984"
+          },
+          "publishedKey": "157-105"
+        }
+      ]
+    },
+    {
+      "identityKey": "7264c5247c21c3b2b9bc92d84082e83c5e6ada6a",
+      "sheet": {
+        "title": "Star Trek Into Darkness",
+        "runtime": "2:12:00",
+        "directors": "J.J. Abrams"
+      },
+      "records": [
+        {
+          "runtime": 132,
+          "titles": {
+            "sort": "Star Trek 2013"
+          },
+          "publishedKey": "54138-132"
+        }
+      ]
+    },
+    {
+      "identityKey": "806cde0613281027b8d097cff4ecdf69689cc760",
+      "sheet": {
+        "title": "Star Trek V: The Final Frontier",
+        "runtime": "1:46:00",
+        "directors": "William Shatner"
+      },
+      "records": [
+        {
+          "runtime": 106,
+          "titles": {
+            "sort": "Star Trek 1989"
+          },
+          "publishedKey": "172-106"
+        }
+      ]
+    },
+    {
+      "identityKey": "b36949f4bccd65e55504e91dd51922a79b009998",
+      "sheet": {
+        "title": "Star Trek: The Motion Picture",
+        "runtime": "2:12:00",
+        "directors": "Robert Wise"
+      },
+      "records": [
+        {
+          "runtime": 132,
+          "titles": {
+            "sort": "Star Trek 1979"
+          },
+          "publishedKey": "152-132"
+        }
+      ]
+    },
+    {
+      "identityKey": "704e4e2e9bc4eff91aa389a118bb4a988095d197",
+      "sheet": {
+        "title": "Star Wars: The Force Awakens",
+        "runtime": "2:18:00",
+        "directors": "J.J. Abrams"
+      },
+      "records": [
+        {
+          "runtime": 138,
+          "titles": {
+            "sort": "Star Wars 2015"
+          },
+          "publishedKey": "140607-138"
+        }
+      ]
+    },
+    {
+      "identityKey": "fdf7f29cfd13697bec050d88857f49ed481a44af",
+      "sheet": {
+        "title": "Star Wars: The Last Jedi",
+        "runtime": "2:32:00",
+        "directors": "Rian Johnson"
+      },
+      "records": [
+        {
+          "runtime": 152,
+          "titles": {
+            "sort": "Star Wars 2017"
+          },
+          "publishedKey": "181808-152"
+        }
+      ]
+    },
+    {
+      "identityKey": "4fe1a2baf88983189a11d00d2029cc83dd4e4444",
+      "sheet": {
+        "title": "Star Wars: The Rise of Skywalker",
+        "runtime": "2:22:00",
+        "directors": "J.J. Abrams"
+      },
+      "records": [
+        {
+          "runtime": 142,
+          "titles": {
+            "sort": "Star Wars 2019"
+          },
+          "publishedKey": "181812-142"
+        }
+      ]
+    },
+    {
+      "identityKey": "264747cfce344ccb1809aaff0b2bf24348440c3e",
+      "sheet": {
+        "title": "Suicide Squad (2016)",
+        "runtime": "2:02:00",
+        "directors": "David Ayer"
+      },
+      "records": [
+        {
+          "runtime": 122,
+          "titles": {
+            "display": "Suicide Squad",
+            "sort": "Suicide Squad 2016"
+          },
+          "publishedKey": "297761-122"
+        }
+      ]
+    },
+    {
+      "identityKey": "8ec0ae6db8209095676e56e00bc485bbb4cf99a7",
+      "sheet": {
+        "title": "The Suicide Squad (2021)",
+        "runtime": "2:12:00",
+        "directors": "James Gunn"
+      },
+      "records": [
+        {
+          "runtime": 132,
+          "titles": {
+            "display": "The Suicide Squad",
+            "sort": "Suicide Squad 2021"
+          },
+          "publishedKey": "436969-132"
+        }
+      ]
+    },
+    {
+      "identityKey": "622a1d8660b6603c0fc98dad9067dda088b7de37",
+      "sheet": {
+        "title": "Super (2011)",
+        "runtime": "1:36:00",
+        "directors": "James Gunn"
+      },
+      "records": [
+        {
+          "runtime": 96,
+          "titles": {
+            "display": "Super"
+          },
+          "publishedKey": "45132-96"
+        }
+      ]
+    },
+    {
+      "identityKey": "79541395fc4cb1a554df994b0125fa2a406a2629",
+      "sheet": {
+        "title": "Superman II",
+        "runtime": "2:07:00",
+        "directors": "Richard Lester"
+      },
+      "records": [
+        {
+          "runtime": 127,
+          "titles": {
+            "sort": "Superman 1980"
+          },
+          "publishedKey": "8536-127"
+        }
+      ]
+    },
+    {
+      "identityKey": "fb4d0579fa318f4f1cd9c07d33377c145d894233",
+      "sheet": {
+        "title": "Superman II: The Richard Donner Cut",
+        "runtime": "1:55:00",
+        "directors": "Richard Donner"
+      },
+      "records": [
+        {
+          "runtime": 115,
+          "titles": {
+            "sort": "Superman 2006"
+          },
+          "publishedKey": "624479-115"
+        }
+      ]
+    },
+    {
+      "identityKey": "cef09a2ae101007bb49df38df5163b00e2e5cd24",
+      "sheet": {
+        "title": "Superman III",
+        "runtime": "2:04:00",
+        "directors": "Richard Lester"
+      },
+      "records": [
+        {
+          "runtime": 124,
+          "titles": {
+            "sort": "Superman 1983"
+          },
+          "publishedKey": "9531-124"
+        }
+      ]
+    },
+    {
+      "identityKey": "ba6afde5871b985b9215239e215a8ca27f17c623",
+      "sheet": {
+        "title": "Superman Returns",
+        "runtime": "2:34:00",
+        "directors": "Bryan Singer"
+      },
+      "records": [
+        {
+          "runtime": 154,
+          "titles": {
+            "sort": "Superman 2006"
+          },
+          "publishedKey": "1452-154"
+        }
+      ]
+    },
+    {
+      "identityKey": "e9a8f79bf90b426a3f687aac81c99c9fdc1b3e21",
+      "sheet": {
+        "title": "Ted (2012)",
+        "runtime": "1:46:00",
+        "directors": "Seth MacFarlane"
+      },
+      "records": [
+        {
+          "runtime": 106,
+          "titles": {
+            "display": "Ted"
+          },
+          "publishedKey": "72105-106"
+        }
+      ]
+    },
+    {
+      "identityKey": "7a84e0aece8ecfc4167b6339f59fb8d871fca140",
+      "sheet": {
+        "title": "Teenage Mutant Ninja Turtles",
+        "runtime": "1:33:00",
+        "directors": "Steve Barron"
+      },
+      "records": [
+        {
+          "runtime": 93,
+          "titles": {
+            "sort": "Teenage Mutant Ninja Turtles 1990"
+          },
+          "publishedKey": "1498-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "d98ffbadeb706ab56e26101e9f8440f066d52fb0",
+      "sheet": {
+        "title": "Teenage Mutant Ninja Turtles (2014)",
+        "runtime": "1:41:00",
+        "directors": "Jonathan Liebesman"
+      },
+      "records": [
+        {
+          "runtime": 101,
+          "titles": {
+            "display": "Teenage Mutant Ninja Turtles",
+            "sort": "Teenage Mutant Ninja Turtles 2014"
+          },
+          "publishedKey": "98566-101"
+        }
+      ]
+    },
+    {
+      "identityKey": "3844c4bc4c07a56fd199d5fdf956ae82b60b8471",
+      "sheet": {
+        "title": "Teenage Mutant Ninja Turtles II: The Secret of the Ooze",
+        "runtime": "1:28:00",
+        "directors": "Michael Pressman"
+      },
+      "records": [
+        {
+          "runtime": 88,
+          "titles": {
+            "sort": "Teenage Mutant Ninja Turtles 1991"
+          },
+          "publishedKey": "1497-88"
+        }
+      ]
+    },
+    {
+      "identityKey": "362ac4834ef979ccff854b33113d6f57a8592e82",
+      "sheet": {
+        "title": "Teenage Mutant Ninja Turtles III",
+        "runtime": "1:35:00",
+        "directors": "Stuart Gillard"
+      },
+      "records": [
+        {
+          "runtime": 95,
+          "titles": {
+            "sort": "Teenage Mutant Ninja Turtles 1993"
+          },
+          "publishedKey": "1499-95"
+        }
+      ]
+    },
+    {
+      "identityKey": "e20b982bb78d301005d198a2e0a33bd4f7e24242",
+      "sheet": {
+        "title": "Teenage Mutant Ninja Turtles: Out of the Shadows",
+        "runtime": "1:52:00",
+        "directors": "Dave Green"
+      },
+      "records": [
+        {
+          "runtime": 112,
+          "titles": {
+            "sort": "Teenage Mutant Ninja Turtles 2016"
+          },
+          "publishedKey": "308531-112"
+        }
+      ]
+    },
+    {
+      "identityKey": "7238473649f1073dcc4e176f0e62c5a7ce8fedad",
+      "sheet": {
+        "title": "The Terminator",
+        "runtime": "1:47:00",
+        "directors": "James Cameron"
+      },
+      "records": [
+        {
+          "runtime": 107,
+          "titles": {
+            "sort": "Terminator 1984"
+          },
+          "publishedKey": "218-107"
+        }
+      ]
+    },
+    {
+      "identityKey": "5cf441f4f2e13da628bc7b94455f0a7ab7eb4c25",
+      "sheet": {
+        "title": "Terminator 2: Judgment Day",
+        "runtime": "2:17:00",
+        "directors": "James Cameron"
+      },
+      "records": [
+        {
+          "runtime": 137,
+          "titles": {
+            "sort": "Terminator 1991A"
+          },
+          "publishedKey": "280-137"
+        }
+      ]
+    },
+    {
+      "identityKey": "c6402d1d861a6c3c52cda26e9dcce011c448a96d",
+      "sheet": {
+        "title": "Terminator 3: Rise of the Machines",
+        "runtime": "1:49:00",
+        "directors": "Jonathan Mostow"
+      },
+      "records": [
+        {
+          "runtime": 109,
+          "titles": {
+            "sort": "Terminator 2003"
+          },
+          "publishedKey": "296-109"
+        }
+      ]
+    },
+    {
+      "identityKey": "699a15c712dcf7058e5bcbbb32222ba9173f584b",
+      "sheet": {
+        "title": "Terminator Genisys",
+        "runtime": "2:06:00",
+        "directors": "Alan Taylor"
+      },
+      "records": [
+        {
+          "runtime": 126,
+          "titles": {
+            "sort": "Terminator 2015"
+          },
+          "publishedKey": "87101-126"
+        }
+      ]
+    },
+    {
+      "identityKey": "966f4ad70c9a45c498471530431e9c3a4352cb7e",
+      "sheet": {
+        "title": "Terminator Salvation (Director\u0027s Cut)",
+        "runtime": "1:57:00",
+        "directors": "McG"
+      },
+      "records": [
+        {
+          "runtime": 117,
+          "titles": {
+            "sort": "Terminator 2009"
+          },
+          "publishedKey": "534-117"
+        }
+      ]
+    },
+    {
+      "identityKey": "ae817d30dd15672d01471a52f2733ba07c7d3185",
+      "sheet": {
+        "title": "Terminator: Dark Fate",
+        "runtime": "2:08:00",
+        "directors": "Tim Miller"
+      },
+      "records": [
+        {
+          "runtime": 128,
+          "titles": {
+            "sort": "Terminator 2019"
+          },
+          "publishedKey": "290859-128"
+        }
+      ]
+    },
+    {
+      "identityKey": "1c8ecb207db4370d034ad26e7cf9fcce631b8311",
+      "sheet": {
+        "title": "The Texas Chainsaw Massacre (2003)",
+        "runtime": "1:38:00",
+        "directors": "Marcus Nispel"
+      },
+      "records": [
+        {
+          "runtime": 98,
+          "titles": {
+            "display": "The Texas Chainsaw Massacre",
+            "sort": "Texas Chainsaw Massacre 2003"
+          },
+          "publishedKey": "9373-98"
+        }
+      ]
+    },
+    {
+      "identityKey": "853892262694f164a8ac666cd3378eef8e0a0ef2",
+      "sheet": {
+        "title": "Thumbelina (1994)",
+        "runtime": "1:26:00",
+        "directors": "Don Bluth \u0026 Gary Goldman"
+      },
+      "records": [
+        {
+          "runtime": 86,
+          "titles": {
+            "display": "Thumbelina"
+          },
+          "publishedKey": "28032-86"
+        }
+      ]
+    },
+    {
+      "identityKey": "8b8687b7402822314c5cb8ce591e25741e02b948",
+      "sheet": {
+        "title": "Tomb Raider (2018)",
+        "runtime": "1:58:00",
+        "directors": "Roar Uthaug"
+      },
+      "records": [
+        {
+          "runtime": 118,
+          "titles": {
+            "display": "Tomb Raider"
+          },
+          "publishedKey": "338970-118"
+        }
+      ]
+    },
+    {
+      "identityKey": "80d2538ce25a29e0197f066e0a2d1450d22c4cf8",
+      "sheet": {
+        "title": "Tomorrow Never Dies",
+        "runtime": "1:59:00",
+        "directors": "Roger Spottiswoode"
+      },
+      "records": [
+        {
+          "runtime": 119,
+          "titles": {
+            "display": "James Bond: Tomorrow Never Dies",
+            "sort": "James Bond 1997"
+          },
+          "publishedKey": "714-119"
+        }
+      ]
+    },
+    {
+      "identityKey": "ba2a349933e9b3d80d58b8a172436c539642dc58",
+      "sheet": {
+        "title": "Transformers",
+        "runtime": "2:23:00",
+        "directors": "Michael Bay"
+      },
+      "records": [
+        {
+          "runtime": 143,
+          "titles": {
+            "sort": "Transformers 2007"
+          },
+          "publishedKey": "1858-143"
+        }
+      ]
+    },
+    {
+      "identityKey": "1b8af5a4fbaac7d53755a02b74885188c5ce5ed8",
+      "sheet": {
+        "title": "Transformers One",
+        "runtime": "1:44:00",
+        "directors": "Josh Cooley"
+      },
+      "records": [
+        {
+          "runtime": 104,
+          "titles": {
+            "sort": "Transformers 2024"
+          },
+          "publishedKey": "698687-104"
+        }
+      ]
+    },
+    {
+      "identityKey": "19fd49aef1211551b3119ef357c5b8dd706e5b44",
+      "sheet": {
+        "title": "Transformers: Age of Extinction",
+        "runtime": "2:45:00",
+        "directors": "Michael Bay"
+      },
+      "records": [
+        {
+          "runtime": 165,
+          "titles": {
+            "sort": "Transformers 2014"
+          },
+          "publishedKey": "91314-165"
+        }
+      ]
+    },
+    {
+      "identityKey": "8b638d33d1b9588a47214b07122145b2858a1e16",
+      "sheet": {
+        "title": "Transformers: Dark of the Moon",
+        "runtime": "2:34:00",
+        "directors": "Michael Bay"
+      },
+      "records": [
+        {
+          "runtime": 154,
+          "titles": {
+            "sort": "Transformers 2011"
+          },
+          "publishedKey": "38356-154"
+        }
+      ]
+    },
+    {
+      "identityKey": "0f281b44ca2b61767a82ab36055fde61ef29ce48",
+      "sheet": {
+        "title": "Transformers: Revenge of the Fallen",
+        "runtime": "2:30:00",
+        "directors": "Michael Bay"
+      },
+      "records": [
+        {
+          "runtime": 150,
+          "titles": {
+            "sort": "Transformers 2009"
+          },
+          "publishedKey": "8373-150"
+        }
+      ]
+    },
+    {
+      "identityKey": "4a328d12610d186e2c5f8230bd2d4b4a8df7cb5e",
+      "sheet": {
+        "title": "Transformers: The Last Knight",
+        "runtime": "2:35:00",
+        "directors": "Michael Bay"
+      },
+      "records": [
+        {
+          "runtime": 155,
+          "titles": {
+            "sort": "Transformers 2017"
+          },
+          "publishedKey": "335988-155"
+        }
+      ]
+    },
+    {
+      "identityKey": "35588b6dbd22495d23785f7e9104ef309c1b012e",
+      "sheet": {
+        "title": "Trick \u0027R Treat (2008)",
+        "runtime": "1:22:00",
+        "directors": "Michael Dougherty"
+      },
+      "records": [
+        {
+          "runtime": 82,
+          "titles": {
+            "display": "Trick \u0027R Treat"
+          },
+          "publishedKey": "23202-82"
+        }
+      ]
+    },
+    {
+      "identityKey": "d8a6a826939d8b90a6d9d4bacb260c642a3cdb85",
+      "sheet": {
+        "title": "Trolls",
+        "runtime": "1:33:00",
+        "directors": "Mike Mitchell"
+      },
+      "records": [
+        {
+          "runtime": 93,
+          "titles": {
+            "sort": "Trolls 2016"
+          },
+          "publishedKey": "136799-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "86f23a0bfda76376e6d02ed0944fe239498d9065",
+      "sheet": {
+        "title": "Trolls Band Together",
+        "runtime": "1:32:00",
+        "directors": "Walt Dohrn"
+      },
+      "records": [
+        {
+          "runtime": 92,
+          "titles": {
+            "sort": "Trolls 2023"
+          },
+          "publishedKey": "901362-92"
+        }
+      ]
+    },
+    {
+      "identityKey": "90a610f7af3c3ba039700e7f8efab24833f1d421",
+      "sheet": {
+        "title": "Trolls World Tour",
+        "runtime": "1:30:00",
+        "directors": "Walt Dohrn"
+      },
+      "records": [
+        {
+          "runtime": 90,
+          "titles": {
+            "sort": "Trolls 2020"
+          },
+          "publishedKey": "446893-90"
+        }
+      ]
+    },
+    {
+      "identityKey": "aa54ce77c27c8280b457392b79fa7f70c3749755",
+      "sheet": {
+        "title": "Turbo (2013)",
+        "runtime": "1:36:00",
+        "directors": "David Soren"
+      },
+      "records": [
+        {
+          "runtime": 96,
+          "titles": {
+            "display": "Turbo"
+          },
+          "publishedKey": "77950-96"
+        }
+      ]
+    },
+    {
+      "identityKey": "b8bda0a60bf11376687f9b9a97f3900baf6e16cc",
+      "sheet": {
+        "title": "Turbo: A Power Rangers Movie",
+        "runtime": "1:39:00",
+        "directors": "Shuki Levy \u0026 David Winning"
+      },
+      "records": [
+        {
+          "runtime": 99,
+          "titles": {
+            "sort": "Power Rangers 1997"
+          },
+          "publishedKey": "6499-99"
+        }
+      ]
+    },
+    {
+      "identityKey": "8cfae2576dbe96d59b4d285521b6162806d316e5",
+      "sheet": {
+        "title": "The Twilight Saga: Breaking Dawn - Part 2",
+        "runtime": "1:55:00",
+        "directors": "Bill Condon"
+      },
+      "records": [
+        {
+          "runtime": 115,
+          "titles": {
+            "sort": "Twilight 2012"
+          },
+          "publishedKey": "50620-115"
+        }
+      ]
+    },
+    {
+      "identityKey": "c77e235479df1fe5f97c601dca3d7258042b5948",
+      "sheet": {
+        "title": "Twister (1996)",
+        "runtime": "1:53:00",
+        "directors": "Jan de Bont"
+      },
+      "records": [
+        {
+          "runtime": 113,
+          "titles": {
+            "display": "Twister"
+          },
+          "publishedKey": "664-113"
+        }
+      ]
+    },
+    {
+      "identityKey": "e2bba7442f905af7123d5f722423c76ea7f83358",
+      "sheet": {
+        "title": "Under the Skin (2014)",
+        "runtime": "1:48:00",
+        "directors": "Jonathan Glazer"
+      },
+      "records": [
+        {
+          "runtime": 108,
+          "titles": {
+            "display": "Under the Skin"
+          },
+          "publishedKey": "97370-108"
+        }
+      ]
+    },
+    {
+      "identityKey": "f83074941ae4ee758def20912de3384573458287",
+      "sheet": {
+        "title": "Underworld Awakening",
+        "runtime": "1:28:00",
+        "directors": "M\u00E5ns M\u00E5rlind \u0026 Bj\u00F6rn Stein"
+      },
+      "records": [
+        {
+          "runtime": 88,
+          "titles": {
+            "sort": "Underworld 2012"
+          },
+          "publishedKey": "52520-88"
+        }
+      ]
+    },
+    {
+      "identityKey": "3e607228a4bf5fd73de0ac3a933ef104d76883e2",
+      "sheet": {
+        "title": "Underworld: Blood Wars",
+        "runtime": "1:31:00",
+        "directors": "Anna Foerster"
+      },
+      "records": [
+        {
+          "runtime": 91,
+          "titles": {
+            "sort": "Underworld 2016"
+          },
+          "publishedKey": "346672-91"
+        }
+      ]
+    },
+    {
+      "identityKey": "34dbb6ad2f7f9949b8067d5397284230267338ac",
+      "sheet": {
+        "title": "Underworld: Evolution",
+        "runtime": "1:46:00",
+        "directors": "Len Wiseman"
+      },
+      "records": [
+        {
+          "runtime": 106,
+          "titles": {
+            "sort": "Underworld 2006"
+          },
+          "publishedKey": "834-106"
+        }
+      ]
+    },
+    {
+      "identityKey": "c109e99a934f21997715a422e05654410f9d0ff5",
+      "sheet": {
+        "title": "Underworld: Rise of the Lycans",
+        "runtime": "1:32:00",
+        "directors": "Patrick Tatopoulos"
+      },
+      "records": [
+        {
+          "runtime": 92,
+          "titles": {
+            "sort": "Underworld 2009"
+          },
+          "publishedKey": "12437-92"
+        }
+      ]
+    },
+    {
+      "identityKey": "7864437384393d32195dcd552d97ef589e3123b1",
+      "sheet": {
+        "title": "Unknown Dimension: The Story of Paranormal Activity",
+        "runtime": "1:34:00",
+        "directors": "Joe Bandelli"
+      },
+      "records": [
+        {
+          "runtime": 94,
+          "titles": {
+            "sort": "Paranormal Activity 2021"
+          },
+          "publishedKey": "869434-94"
+        }
+      ]
+    },
+    {
+      "identityKey": "2550731b7b1c30ae3233cb54a69a7e0f6f7e3383",
+      "sheet": {
+        "title": "Vacation",
+        "runtime": "1:39:00",
+        "directors": "Jonathan Goldstein \u0026 John Francis Daley"
+      },
+      "records": [
+        {
+          "runtime": 99,
+          "titles": {
+            "sort": "Vacation 2015"
+          },
+          "publishedKey": "296099-99"
+        }
+      ]
+    },
+    {
+      "identityKey": "227befecc3489860b4c03446dd582a6cbdda7a52",
+      "sheet": {
+        "title": "Vegas Vacation",
+        "runtime": "1:34:00",
+        "directors": "Stephen Kessler"
+      },
+      "records": [
+        {
+          "runtime": 94,
+          "titles": {
+            "sort": "Vacation 1997"
+          },
+          "publishedKey": "11419-94"
+        }
+      ]
+    },
+    {
+      "identityKey": "0abe05e4638012ce801fa091dc107012fdcd1c70",
+      "sheet": {
+        "title": "Waiting (Unrated) [2005]",
+        "runtime": "1:33:00",
+        "directors": "Rob McKittrick"
+      },
+      "records": [
+        {
+          "runtime": 93,
+          "titles": {
+            "display": "Waiting (Unrated)",
+            "sort": "Waiting 2005"
+          },
+          "publishedKey": "7553-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "347cd79acd2526b63f74b9dd183a1df4a98f34d2",
+      "sheet": {
+        "title": "War for the Planet of the Apes",
+        "runtime": "2:20:00",
+        "directors": "Matt Reeves"
+      },
+      "records": [
+        {
+          "runtime": 140,
+          "titles": {
+            "sort": "Planet of the Apes 2017"
+          },
+          "publishedKey": "281338-140"
+        }
+      ]
+    },
+    {
+      "identityKey": "ab1c0876d85301ce14c8ae165e181efbceb1157b",
+      "sheet": {
+        "title": "War of the Worlds (2005)",
+        "runtime": "1:56:00",
+        "directors": "Steven Spielberg"
+      },
+      "records": [
+        {
+          "runtime": 116,
+          "titles": {
+            "display": "War of the Worlds"
+          },
+          "publishedKey": "74-116"
+        }
+      ]
+    },
+    {
+      "identityKey": "048cd3a0389014c8d065dd188688c50e06e90210",
+      "sheet": {
+        "title": "We\u0027re the Millers (2013)",
+        "runtime": "1:49:00",
+        "directors": "Rawson Marshall Thurber"
+      },
+      "records": [
+        {
+          "runtime": 109,
+          "titles": {
+            "display": "We\u0027re the Millers"
+          },
+          "publishedKey": "138832-109"
+        }
+      ]
+    },
+    {
+      "identityKey": "07ca01c7101af5fbd097f4a2373cd3db3c31b191",
+      "sheet": {
+        "title": "Wes Craven\u0027s New Nightmare",
+        "runtime": "1:52:00",
+        "directors": "Wes Craven"
+      },
+      "records": [
+        {
+          "runtime": 112,
+          "titles": {
+            "display": "New Nightmare",
+            "sort": "Nightmare on Elm Street 1994"
+          },
+          "publishedKey": "11596-112"
+        }
+      ]
+    },
+    {
+      "identityKey": "c25ce2230746f51e8194f09055de8e9e43d10abb",
+      "sheet": {
+        "title": "The Wolfman (Unrated) [2010]",
+        "runtime": "1:59:00",
+        "directors": "Joe Johnston"
+      },
+      "records": [
+        {
+          "runtime": 119,
+          "titles": {
+            "display": "The Wolfman (Unrated)"
+          },
+          "publishedKey": "7978-119"
+        }
+      ]
+    },
+    {
+      "identityKey": "41b55405442c7d9f94fb928600990ab77cf8fef1",
+      "sheet": {
+        "title": "Wonder Woman (2017)",
+        "runtime": "2:21:00",
+        "directors": "Patty Jenkins"
+      },
+      "records": [
+        {
+          "runtime": 141,
+          "titles": {
+            "display": "Wonder Woman",
+            "sort": "Wonder Woman 2017"
+          },
+          "publishedKey": "297762-141"
+        }
+      ]
+    },
+    {
+      "identityKey": "c4fbac34eef6e202baad4219a488f05690264e8d",
+      "sheet": {
+        "title": "Wonder Woman 1984",
+        "runtime": "2:31:00",
+        "directors": "Patty Jenkins"
+      },
+      "records": [
+        {
+          "runtime": 151,
+          "titles": {
+            "sort": "Wonder Woman 2020"
+          },
+          "publishedKey": "464052-151"
+        }
+      ]
+    },
+    {
+      "identityKey": "13d8fba0a27b41eb461ce7de27a3f0a24883a5f6",
+      "sheet": {
+        "title": "X-Men",
+        "runtime": "1:44:00",
+        "directors": "Bryan Singer"
+      },
+      "records": [
+        {
+          "runtime": 104,
+          "titles": {
+            "sort": "X-Men 2000"
+          },
+          "publishedKey": "36657-104"
+        }
+      ]
+    },
+    {
+      "identityKey": "96e62a659c36df9dc0e6fed05338dc33ceaaa78a",
+      "sheet": {
+        "title": "X-Men Origins: Wolverine",
+        "runtime": "1:47:00",
+        "directors": "Gavin Hood"
+      },
+      "records": [
+        {
+          "runtime": 107,
+          "titles": {
+            "sort": "X-Men 2009"
+          },
+          "publishedKey": "2080-107"
+        }
+      ]
+    },
+    {
+      "identityKey": "35a458cbda02923edd6136cdd92912226b46c27d",
+      "sheet": {
+        "title": "X-Men: Apocalypse",
+        "runtime": "2:24:00",
+        "directors": "Bryan Singer"
+      },
+      "records": [
+        {
+          "runtime": 144,
+          "titles": {
+            "sort": "X-Men 2016"
+          },
+          "publishedKey": "246655-144"
+        }
+      ]
+    },
+    {
+      "identityKey": "5bf1c826d54f8abb48c9e0e91826fffca6d0cbd5",
+      "sheet": {
+        "title": "X-Men: Days of Future Past",
+        "runtime": "2:11:00",
+        "directors": "Bryan Singer"
+      },
+      "records": [
+        {
+          "runtime": 131,
+          "titles": {
+            "sort": "X-Men 2014"
+          },
+          "publishedKey": "127585-131"
+        }
+      ]
+    },
+    {
+      "identityKey": "26f13fcf3ae439d20b5b6109b7c88b813d207c49",
+      "sheet": {
+        "title": "X-Men: First Class",
+        "runtime": "2:12:00",
+        "directors": "Matthew Vaughn"
+      },
+      "records": [
+        {
+          "runtime": 132,
+          "titles": {
+            "sort": "X-Men 2011"
+          },
+          "publishedKey": "49538-132"
+        }
+      ]
+    },
+    {
+      "identityKey": "dbed73703cce239ca9329c8f7d0e371fd520a147",
+      "sheet": {
+        "title": "X-Men: The Last Stand",
+        "runtime": "1:44:00",
+        "directors": "Brett Ratner"
+      },
+      "records": [
+        {
+          "runtime": 104,
+          "titles": {
+            "sort": "X-Men 2006"
+          },
+          "publishedKey": "36668-104"
+        }
+      ]
+    },
+    {
+      "identityKey": "ef69fedfecb4749542a4bc5e96e4abc09806fd1a",
+      "sheet": {
+        "title": "Zack Snyder\u0027s Justice League",
+        "runtime": "4:02:00",
+        "directors": "Zack Snyder"
+      },
+      "records": [
+        {
+          "runtime": 242,
+          "titles": {
+            "display": "Justice League"
+          },
+          "publishedKey": "791373-242"
         }
       ]
     }
