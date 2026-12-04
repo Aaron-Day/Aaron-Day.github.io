@@ -30,7 +30,10 @@
         {
           "tmdbId": 9387,
           "runtime": 126,
-          "publishedKey": "u-75f5d0e4"
+          "titles": {
+            "sort": "Conan 1982"
+          },
+          "publishedKey": "9387-126"
         }
       ]
     },
@@ -116,7 +119,10 @@
         {
           "tmdbId": 9731,
           "runtime": 92,
-          "publishedKey": "u-03d84ecd"
+          "titles": {
+            "sort": "Friday the 13th 1985"
+          },
+          "publishedKey": "9731-92"
         }
       ]
     },
@@ -2038,6 +2044,9 @@
         {
           "tmdbId": 36557,
           "runtime": 144,
+          "titles": {
+            "sort": "James Bond 2006"
+          },
           "publishedKey": "36557-144"
         }
       ]
@@ -2182,6 +2191,9 @@
         {
           "tmdbId": 2698,
           "runtime": 95,
+          "titles": {
+            "sort": "Almighty 2007"
+          },
           "publishedKey": "2698-95"
         }
       ]
@@ -2359,7 +2371,7 @@
           "tmdbId": 43074,
           "runtime": 133,
           "titles": {
-            "display": "Ghostbusters",
+            "display": "Ghostbusters: Answer the Call",
             "sort": "Ghostbusters 2016"
           },
           "publishedKey": "43074-133"
@@ -4555,6 +4567,7 @@
           "tmdbId": 24150,
           "runtime": 105,
           "titles": {
+            "display": "Halloween II",
             "sort": "Halloween 2009"
           },
           "publishedKey": "24150-105"
@@ -7403,7 +7416,8 @@
         {
           "runtime": 127,
           "titles": {
-            "display": "Death on the Nile"
+            "display": "Death on the Nile",
+            "sort": "Hercule Poirot 2022"
           },
           "publishedKey": "505026-127"
         }
@@ -8193,6 +8207,7 @@
         {
           "runtime": 92,
           "titles": {
+            "display": "Journey to the Center of the Earth",
             "sort": "Journey to the Center of the Earth 2008"
           },
           "publishedKey": "88751-92"
@@ -12294,10 +12309,8 @@
       },
       "records": [
         {
+          "tmdbId": 7978,
           "runtime": 119,
-          "titles": {
-            "display": "The Wolfman (Unrated)"
-          },
           "publishedKey": "7978-119"
         }
       ]
@@ -12453,6 +12466,469 @@
             "display": "Justice League"
           },
           "publishedKey": "791373-242"
+        }
+      ]
+    },
+    {
+      "identityKey": "5518dc2621494cc17ff39e92b0098d5c996c66e8",
+      "sheet": {
+        "title": "Tales from the Darkside: The Movie",
+        "runtime": "1:33:00",
+        "directors": "Stephen King"
+      },
+      "records": [
+        {
+          "tmdbId": 20701,
+          "runtime": 93,
+          "publishedKey": "20701-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "91addcae7aa1dc69b0f4c3c1408b0b0690074f5a",
+      "sheet": {
+        "title": "The Amazing Spider-Man",
+        "runtime": "2:16:00",
+        "directors": "Marc Webb"
+      },
+      "records": [
+        {
+          "runtime": 136,
+          "titles": {
+            "sort": "Spider-Man 2012"
+          },
+          "publishedKey": "1930-136"
+        }
+      ]
+    },
+    {
+      "identityKey": "f9289135d3091dba7622061c9231d154f1558c8f",
+      "sheet": {
+        "title": "The Amazing Spider-Man 2",
+        "runtime": "2:21:00",
+        "directors": "Marc Webb"
+      },
+      "records": [
+        {
+          "runtime": 141,
+          "titles": {
+            "sort": "Spider-Man 2014"
+          },
+          "publishedKey": "102382-141"
+        }
+      ]
+    },
+    {
+      "identityKey": "ba4b0ac5f803017244e87a21a745c0eae2d45dd5",
+      "sheet": {
+        "title": "Bruce Almighty",
+        "runtime": "1:41:00",
+        "directors": "Tom Shadyac"
+      },
+      "records": [
+        {
+          "runtime": 101,
+          "titles": {
+            "sort": "Almighty 2003"
+          },
+          "publishedKey": "310-101"
+        }
+      ]
+    },
+    {
+      "identityKey": "edb1e8d8c2c2c9e58e7b987a39d8d6b2c2005752",
+      "sheet": {
+        "title": "Cinderella (1950)",
+        "runtime": "1:15:00",
+        "directors": "Wilfred Jackson, Hamilton Luske \u0026 Clyde Geronimi"
+      },
+      "records": [
+        {
+          "runtime": 75,
+          "titles": {
+            "display": "Cinderella"
+          },
+          "publishedKey": "11224-75"
+        }
+      ]
+    },
+    {
+      "identityKey": "d4216e548d1757245d649f98e3753bdfd2b93c94",
+      "sheet": {
+        "title": "Live and Let Die",
+        "runtime": "2:01:00",
+        "directors": "Guy Hamilton"
+      },
+      "records": [
+        {
+          "runtime": 121,
+          "titles": {
+            "display": "James Bond: Live and Let Die",
+            "sort": "James Bond 1973"
+          },
+          "publishedKey": "253-121"
+        }
+      ]
+    },
+    {
+      "identityKey": "85d51e5269eac437d9755d2f2b6c49f1c80a95b1",
+      "sheet": {
+        "title": "Live Free or Die Hard",
+        "runtime": "2:09:00",
+        "directors": "Len Wiseman"
+      },
+      "records": [
+        {
+          "runtime": 129,
+          "titles": {
+            "sort": "Die Hard 2007"
+          },
+          "publishedKey": "1571-129"
+        }
+      ]
+    },
+    {
+      "identityKey": "051499f31a9879b3f85ff1aead2d299a8416c76d",
+      "sheet": {
+        "title": "London Has Fallen",
+        "runtime": "1:38:00",
+        "directors": "Babak Najafi"
+      },
+      "records": [
+        {
+          "runtime": 98,
+          "titles": {
+            "sort": "Fallen 2016"
+          },
+          "publishedKey": "267860-98"
+        }
+      ]
+    },
+    {
+      "identityKey": "39247b393cddf54cebec5147ffd9abc3a65c37e9",
+      "sheet": {
+        "title": "Clear and Present Danger",
+        "runtime": "2:21:00",
+        "directors": "Phillip Noyce"
+      },
+      "records": [
+        {
+          "runtime": 141,
+          "titles": {
+            "sort": "Jack Ryan 1994"
+          },
+          "publishedKey": "9331-141"
+        }
+      ]
+    },
+    {
+      "identityKey": "db7f616b981ab695087e43fef0a8afde7f661ded",
+      "sheet": {
+        "title": "The Fall Guy (2024)",
+        "runtime": "2:06:00",
+        "directors": "David Leitch"
+      },
+      "records": [
+        {
+          "runtime": 126,
+          "titles": {
+            "display": "The Fall Guy"
+          },
+          "publishedKey": "746036-126"
+        }
+      ]
+    },
+    {
+      "identityKey": "8e97416b86d73432113a80ab72a070d6281b45b0",
+      "sheet": {
+        "title": "Finding Dory",
+        "runtime": "1:37:00",
+        "directors": "Andrew Stanton \u0026 Angus MacLane"
+      },
+      "records": [
+        {
+          "runtime": 97,
+          "titles": {
+            "sort": "Finding Nemo 2016"
+          },
+          "publishedKey": "127380-97"
+        }
+      ]
+    },
+    {
+      "identityKey": "2e811b5459e057fb8c773b6c658bce2bd16e558b",
+      "sheet": {
+        "title": "Finding Nemo",
+        "runtime": "1:41:00",
+        "directors": "Andrew Stanton"
+      },
+      "records": [
+        {
+          "runtime": 101,
+          "titles": {
+            "sort": "Finding Nemo 2003"
+          },
+          "publishedKey": "12-101"
+        }
+      ]
+    },
+    {
+      "identityKey": "4cadc24185db57a8844b7ca2a33766103ac0cdcf",
+      "sheet": {
+        "title": "Furiosa: A Mad Max Saga",
+        "runtime": "2:28:00",
+        "directors": "George Miller"
+      },
+      "records": [
+        {
+          "runtime": 148,
+          "titles": {
+            "sort": "Mad Max 2024"
+          },
+          "publishedKey": "786892-148"
+        }
+      ]
+    },
+    {
+      "identityKey": "56010aa1a1b1b9b71f697323a0d66b8e271a3a81",
+      "sheet": {
+        "title": "Goldfinger",
+        "runtime": "1:50:00",
+        "directors": "Guy Hamilton"
+      },
+      "records": [
+        {
+          "runtime": 110,
+          "titles": {
+            "display": "James Bond: Goldfinger",
+            "sort": "James Bond 1964"
+          },
+          "publishedKey": "658-110"
+        }
+      ]
+    },
+    {
+      "identityKey": "851dab426171179f29e73232562f1fc14d56caad",
+      "sheet": {
+        "title": "A Goofy Movie",
+        "runtime": "1:18:00",
+        "directors": "Kevin Lima"
+      },
+      "records": [
+        {
+          "runtime": 78,
+          "titles": {
+            "sort": "Goofy Movie 1995"
+          },
+          "publishedKey": "15789-78"
+        }
+      ]
+    },
+    {
+      "identityKey": "14a4f582b6d59dac477f0ecf73bb42ecd15a1bcb",
+      "sheet": {
+        "title": "An Extremely Goofy Movie",
+        "runtime": "1:19:00",
+        "directors": "Douglas J. McCarthy"
+      },
+      "records": [
+        {
+          "runtime": 79,
+          "titles": {
+            "sort": "Goofy Movie 2000"
+          },
+          "publishedKey": "15653-79"
+        }
+      ]
+    },
+    {
+      "identityKey": "3ba5a46d92b4a88d8735492f4d9283cd339da3de",
+      "sheet": {
+        "title": "Horrible Bosses 2",
+        "runtime": "1:48:00",
+        "directors": "Sean Anders"
+      },
+      "records": [
+        {
+          "runtime": 108,
+          "titles": {
+            "sort": "Horrible Bosses 2014"
+          },
+          "publishedKey": "227159-108"
+        }
+      ]
+    },
+    {
+      "identityKey": "33aade4a1c5ce677ced18b1ccd181d68c097349b",
+      "sheet": {
+        "title": "In Like Flint",
+        "runtime": "1:54:00",
+        "directors": "Gordon Douglas"
+      },
+      "records": [
+        {
+          "runtime": 114,
+          "titles": {
+            "sort": "Flint 1967"
+          },
+          "publishedKey": "24130-114"
+        }
+      ]
+    },
+    {
+      "identityKey": "e7724d86fdf8bfeaaff953b490c0ef9c9e0767ea",
+      "sheet": {
+        "title": "Licence to Kill",
+        "runtime": "2:13:00",
+        "directors": "John Glen"
+      },
+      "records": [
+        {
+          "runtime": 133,
+          "titles": {
+            "display": "James Bond: Licence to Kill",
+            "sort": "James Bond 1989"
+          },
+          "publishedKey": "709-133"
+        }
+      ]
+    },
+    {
+      "identityKey": "bd0d03c25030dd49e6edc9bf767fd263c4b77442",
+      "sheet": {
+        "title": "Mad Max: Fury Road",
+        "runtime": "2:00:00",
+        "directors": "George Miller"
+      },
+      "records": [
+        {
+          "runtime": 120,
+          "titles": {
+            "sort": "Mad Max 2015"
+          },
+          "publishedKey": "76341-120"
+        }
+      ]
+    },
+    {
+      "identityKey": "737199d4bb36f186efe01d81cb96ef674138c529",
+      "sheet": {
+        "title": "Never Say Never Again",
+        "runtime": "2:14:00",
+        "directors": "Irvin Kershner"
+      },
+      "records": [
+        {
+          "runtime": 134,
+          "titles": {
+            "display": "James Bond: Never Say Never Again",
+            "sort": "James Bond 1983"
+          },
+          "publishedKey": "36670-134"
+        }
+      ]
+    },
+    {
+      "identityKey": "291738ba7557aba2df7a024cb178f7dbaeb39f60",
+      "sheet": {
+        "title": "Patriot Games",
+        "runtime": "1:56:00",
+        "directors": "Phillip Noyce"
+      },
+      "records": [
+        {
+          "runtime": 116,
+          "titles": {
+            "sort": "Jack Ryan 1992"
+          },
+          "publishedKey": "9869-116"
+        }
+      ]
+    },
+    {
+      "identityKey": "f7c092c6e9132e38b2add01747a398d5991167a9",
+      "sheet": {
+        "title": "Spectre",
+        "runtime": "2:28:00",
+        "directors": "Sam Mendes"
+      },
+      "records": [
+        {
+          "runtime": 148,
+          "titles": {
+            "display": "James Bond: Spectre",
+            "sort": "James Bond 2015"
+          },
+          "publishedKey": "206647-148"
+        }
+      ]
+    },
+    {
+      "identityKey": "69aa158e6891e705134ff6d52deab22ca81b739b",
+      "sheet": {
+        "title": "Thunderball",
+        "runtime": "2:10:00",
+        "directors": "Terence Young"
+      },
+      "records": [
+        {
+          "runtime": 130,
+          "titles": {
+            "display": "James Bond: Thunderball",
+            "sort": "James Bond 1965"
+          },
+          "publishedKey": "660-130"
+        }
+      ]
+    },
+    {
+      "identityKey": "060b6fd92c0963cb8245c6bb88f30339649ff4b3",
+      "sheet": {
+        "title": "Inferno",
+        "runtime": "2:01:00",
+        "directors": "Ron Howard"
+      },
+      "records": [
+        {
+          "runtime": 121,
+          "titles": {
+            "sort": "Robert Langdon 2016"
+          },
+          "publishedKey": "207932-121"
+        }
+      ]
+    },
+    {
+      "identityKey": "81a110d7ed21b37c4093c19136465a74417d29e2",
+      "sheet": {
+        "title": "Murder On the Orient Express",
+        "runtime": "1:54:00",
+        "directors": "Kenneth Branagh"
+      },
+      "records": [
+        {
+          "runtime": 114,
+          "titles": {
+            "sort": "Hercule Poirot 2017"
+          },
+          "publishedKey": "392044-114"
+        }
+      ]
+    },
+    {
+      "identityKey": "c62d0780531ce96353a434bff7c2db89aae110c6",
+      "sheet": {
+        "title": "A Haunting in Venice",
+        "runtime": "1:43:00",
+        "directors": "Kenneth Branagh"
+      },
+      "records": [
+        {
+          "runtime": 103,
+          "titles": {
+            "sort": "Hercule Poirot 2023"
+          },
+          "publishedKey": "945729-103"
         }
       ]
     }
