@@ -1591,4 +1591,25 @@ public class StyleContractTests
         Assert.Matches(@"border-style\s*:\s*(?!solid)\w+", rule.Groups["body"].Value);
         Assert.DoesNotMatch(@"(?<!border-)color\s*:", rule.Groups["body"].Value);
     }
+
+    /// <remarks>
+    /// The two invalid-box rules are duplicated on purpose (scoped CSS does not travel between a page and a
+    /// component), so nothing but this keeps them one design. Only the DECLARATIONS are compared: the
+    /// selectors differ by design.
+    /// </remarks>
+    [Fact]
+    public void TheTwoInvalidNameBoxRulesDeclareTheSameBorder()
+    {
+        string Border(string file, string folder)
+        {
+            var css = WithoutComments(WebRoot.Read(folder, file));
+            var body = Regex.Match(css, @"\.list-name\[aria-invalid=""true""\]\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+            var width = Regex.Match(body, @"border-width\s*:\s*(?<v>[^;]+)").Groups["v"].Value.Trim();
+            var style = Regex.Match(body, @"border-style\s*:\s*(?<v>[^;]+)").Groups["v"].Value.Trim();
+            Assert.True(width.Length > 0 && style.Length > 0, $"{file} declares no border on the invalid name box.");
+            return $"{width} {style}";
+        }
+
+        Assert.Equal(Border("ListChoices.razor.css", "Components"), Border("Lists.razor.css", "Pages"));
+    }
 }

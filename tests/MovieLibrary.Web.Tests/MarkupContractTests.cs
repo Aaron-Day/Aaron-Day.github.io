@@ -604,7 +604,10 @@ public class MarkupContractTests
         // rating group is thirteen more controls on each, so the film page went 5 to 18 and the series
         // page 8 to 21, and the total 110 to 136. Then the LISTS section on those same two pages, whose
         // chips and add buttons were once a checkbox per list and are now ONE control however many lists
-        // there are: the disclosure that opens the add panel -- 19 and 22, and the total 138. Everything
+        // there are. That is true of the LISTS and not of the MEMBERSHIPS: a scope whose document put the
+        // title in three lists would also count three chip remove buttons. These scopes hold no
+        // memberships, which is the only reason the floor is stable. The one control is the disclosure
+        // that opens the add panel -- 19 and 22, and the total 138. Everything
         // else the section holds is out of reach of the count either way: the panel is rendered but
         // `hidden` while closed, and MarkupRules.InHiddenSubtree excludes everything under `hidden`, so a
         // scope with twenty lists in it still counts exactly one control there, and these scopes' own

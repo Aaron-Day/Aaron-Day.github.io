@@ -140,10 +140,11 @@ public class ListChoicesTests : BunitContext
     /// <remarks>
     /// The panel is a NAMED group, so a reader arriving in it hears what it is for before the first button.
     /// role="group" is not a live region, so the house rule against them is untouched -- and it is
-    /// asserted here as well, because a panel that gained one would speak on every render.
+    /// asserted here as well, because a panel that gained one would speak on every render. The same test
+    /// holds the other half: the panel is a list of buttons, never a select or a radio group.
     /// </remarks>
     [Fact]
-    public async Task ThePanelIsANamedGroupAndNotALiveRegion()
+    public async Task ThePanelIsANamedGroupWithNoLiveRegionAndNoSelectOrRadio()
     {
         storage.Json = ThreeListsFilmInTwo;
 
@@ -151,7 +152,7 @@ public class ListChoicesTests : BunitContext
         var panel = cut.Find("#list-add-panel");
 
         Assert.Equal("group", panel.GetAttribute("role"));
-        Assert.Equal("Add this title to a list, or make a new list", panel.GetAttribute("aria-label"));
+        Assert.Equal(ListChoices.AddPanelName, panel.GetAttribute("aria-label"));
         Assert.Empty(cut.FindAll("[aria-live], [role=alert], [role=status], [role=log]"));
 
         // Never a multi-select and never a radio group: the shapes refused in this class's remarks.

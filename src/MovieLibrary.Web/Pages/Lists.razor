@@ -109,7 +109,15 @@
                        per row and kept unique, and the list's name is already beside it on screen. *@
                     <label>
                         <span class="visually-hidden">New name for @name</span>
+                        @* The refusal is a DESCRIPTION, not part of the label: the label above stays the
+                           name, and a refused rename adds the sentence and the invalid state the way the
+                           make box does. Both attributes are gated on the SAME predicate as the paragraph
+                           (RowRefused), so the reference never dangles -- not while a delete question is
+                           up either. The id is prefixed so it is a valid fragment whatever the list's id
+                           looks like. *@
                         <input type="text" class="list-name" autocomplete="off" value="@NameShown(id, name)"
+                               aria-describedby="@(RowRefused(id) ? RowProblemId(id) : null)"
+                               aria-invalid="@(RowRefused(id) ? "true" : null)"
                                @oninput="e => OnRenameTyped(id, e)" />
                     </label>
 
@@ -129,9 +137,9 @@
                     @* A rename that was refused, said in text beside the row that refused it. It is
                        spoken as well, for the reason CreateAsync gives: focus is on the button the owner
                        just pressed, and nothing would read a sentence that appeared beside it. *@
-                    @if (rowProblem is { } refused && refused.Id == id && confirming != id)
+                    @if (RowRefused(id) && rowProblem is { } refused)
                     {
-                        <p class="list-problem">@refused.Sentence</p>
+                        <p id="@RowProblemId(id)" class="list-problem">@refused.Sentence</p>
                     }
 
                     @if (confirming == id)
@@ -548,6 +556,12 @@
 
     /// <summary>The sentence under the Delete question for one list, counted when it is asked.</summary>
     private string ConfirmSentence(string id, string name) => ConfirmFor(name, Preferences.CountIn(id));
+
+    /// <summary>True while this row shows a refused rename: the one predicate the sentence, aria-invalid and aria-describedby share.</summary>
+    private bool RowRefused(string id) => rowProblem?.Id == id && confirming != id;
+
+    /// <summary>The refusal paragraph's id, prefixed so it is a valid id fragment whatever the list's id is.</summary>
+    private static string RowProblemId(string id) => "row-problem-" + id;
 
     /// <summary>
     /// Renames the list, or says why it cannot be renamed.

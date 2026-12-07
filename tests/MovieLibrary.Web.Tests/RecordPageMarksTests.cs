@@ -245,7 +245,7 @@ public class RecordPageMarksTests : BunitContext
         var section = cut.FindAll(".page-section")[^1];
 
         Assert.Equal(
-            "Add this title to a list, or make a new list",
+            ListChoices.AddPanelName,
             section.QuerySelector("div.list-marks div[role=group]")!.GetAttribute("aria-label"));
         Assert.Equal(
             ["Add to Christmas", "Add to Rainy Sunday"],

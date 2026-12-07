@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using Microsoft.Playwright;
 using MovieLibrary.Web.A11y.Harness;
+using MovieLibrary.Web.Components;
 using MovieLibrary.Web.Models;
 using Xunit.Abstractions;
 
@@ -753,7 +754,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         Assert.Equal("true", await toggle.GetAttributeAsync("aria-expanded"));
         Assert.True(await panel.IsVisibleAsync(), "The open add panel is not visible.");
         Assert.Equal(1, await session.Page.GetByRole(
-            AriaRole.Group, new PageGetByRoleOptions { Name = "Add this title to a list, or make a new list", Exact = true }).CountAsync());
+            AriaRole.Group, new PageGetByRoleOptions { Name = ListChoices.AddPanelName, Exact = true }).CountAsync());
         Assert.Equal(1, await panel.GetByLabel("Name for a new list").CountAsync());
 
         var scan = await AxeScan.OfAsync(session.Page, "a record page with the add panel open", output);

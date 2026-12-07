@@ -114,7 +114,7 @@
 
     @* role="group" AND A NAME, so a reader arriving in the panel hears what it is for before the first
        button. A group is not a live region, so nothing here is announced by being rendered. *@
-    <div id="list-add-panel" class="list-add-panel" role="group" aria-label="Add this title to a list, or make a new list"
+    <div id="list-add-panel" class="list-add-panel" role="group" aria-label="@AddPanelName"
          hidden="@(!open)">
         @foreach (var list in Addable)
         {
@@ -207,6 +207,9 @@
 
     /// <summary>What the disclosure button is called, in both states: aria-expanded says which.</summary>
     internal const string AddControlName = "Add to a list or make a new one";
+
+    /// <summary>What the panel's group is called: one constant, so a test asserts this string and not a copy.</summary>
+    internal const string AddPanelName = "Add this title to a list, or make a new list";
 
     /// <summary>What the make button is called: it says what is made and what is filed in it.</summary>
     internal const string MakeLabel = "Make list and add this title";

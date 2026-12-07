@@ -271,6 +271,55 @@ public class ListsPageTests : BunitContext
     }
 
     /// <remarks>
+    /// SC 3.3.1 / 4.1.2 for a ROW's name box, the same lifecycle the make box has: no description and no
+    /// invalid state at rest, both on a refused rename pointing at the row's own sentence, and both gone
+    /// once he types again. The id is prefixed so it is a valid fragment whatever the list's id is.
+    /// </remarks>
+    [Fact]
+    public async Task ARefusedRenameMarksTheRowsBoxInvalidAndPointsAtItsSentenceUntilHeTypesAgain()
+    {
+        var (cut, _) = At(ListWithTwoTitles);
+        var box = () => cut.Find("ul.list-rows input");
+
+        Assert.Null(box().GetAttribute("aria-describedby"));
+        Assert.Null(box().GetAttribute("aria-invalid"));
+
+        await box().InputAsync(new ChangeEventArgs { Value = "   " });
+        await cut.Find("ul.list-rows button").ClickAsync();
+
+        var sentence = cut.Find("p.list-problem");
+        Assert.Equal("row-problem-l1", sentence.Id);
+        Assert.Equal("row-problem-l1", box().GetAttribute("aria-describedby"));
+        Assert.Equal("true", box().GetAttribute("aria-invalid"));
+
+        await box().InputAsync(new ChangeEventArgs { Value = "Yule" });
+
+        Assert.Empty(cut.FindAll("p.list-problem"));
+        Assert.Null(box().GetAttribute("aria-describedby"));
+        Assert.Null(box().GetAttribute("aria-invalid"));
+    }
+
+    /// <remarks>
+    /// A delete question on the same row hides the refusal sentence, so the box must stop pointing at it
+    /// too: Rename stays pressable while the question is up, and a refusal made then must not leave an
+    /// aria-describedby naming a paragraph that is not rendered.
+    /// </remarks>
+    [Fact]
+    public async Task ADeleteQuestionOnTheRowLeavesNoDanglingDescriptionOnItsBox()
+    {
+        var (cut, _) = At(ListWithTwoTitles);
+
+        await cut.FindAll("ul.list-rows button")[1].ClickAsync();
+        await cut.Find("ul.list-rows input").InputAsync(new ChangeEventArgs { Value = "   " });
+        await cut.FindAll("ul.list-rows button")[0].ClickAsync();
+
+        Assert.NotEmpty(cut.FindAll("p.list-confirm"));
+        Assert.Empty(cut.FindAll("p.list-problem"));
+        Assert.Null(cut.Find("ul.list-rows input").GetAttribute("aria-describedby"));
+        Assert.Null(cut.Find("ul.list-rows input").GetAttribute("aria-invalid"));
+    }
+
+    /// <remarks>
     /// A list's own name is not a duplicate of itself, which is the store's rule: correcting the capitals
     /// of a name is a rename and not a refusal, where taking another list's name is refused.
     /// </remarks>
