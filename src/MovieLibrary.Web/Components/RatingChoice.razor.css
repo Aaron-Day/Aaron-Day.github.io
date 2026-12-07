@@ -186,6 +186,25 @@
   .rating-options input:focus ~ .rating-tip { visibility: visible; }
 }
 
+/* THE TOOLTIP'S POINTER ROUTE, AND IT IS (hover: hover) AND NOT A BARE :hover: a bare :hover sticks
+   after a tap, and a stuck tip would sit over the row until something else was tapped. Same ruling as
+   the favorite control's disc tint and the tile's underline.
+
+   IT IS NOT IN THE (forced-colors: none) BLOCK BELOW, WHICH IS WHERE IT USED TO LIVE, AND THAT WAS A
+   LEVEL A DEFECT RATHER THAN AN UNTIDINESS. That block excludes the PREVIEW, because the preview is a
+   fill-COLOUR cue and forced colors flattens it to one system colour. visibility is not a forced
+   property, and this tip's --panel2, --line-strong and --txt are forced correctly on their own, so the
+   tip never had a reason to be in there: it was swept in with the rules it happened to sit beside. The
+   cost was that a forced-colors reader WITH A MOUSE had no route to the only visible text this control
+   has. The legend is clipped, the digit beside each star is clipped, the star is aria-hidden,
+   :focus-visible answers the keyboard and not a pointer, and the plain :focus rule above is fenced to
+   coarse pointers -- so what was left was ten unlabelled stars, which is the SC 3.3.2 Labels or
+   Instructions failure the block above exists to prevent, at LEVEL A, landing on exactly the population
+   forced colors exists for. */
+@media (hover: hover) {
+  .rating-options label:hover .rating-tip { visibility: visible; }
+}
+
 /* THE PREVIEW, AND IT IS WRITTEN BACKWARDS ON PURPOSE. CSS reaches forward along siblings and never
    back, so "fill the hovered star and every star to its LEFT" has no direct form. Filling the whole row
    while it is hovered and then emptying everything AFTER the hovered cell says the same thing with two
@@ -194,20 +213,20 @@
 
    THE SCORE IS HIDDEN WHILE THE ROW IS HOVERED, which is what the owner asked for and is a real cost:
    the saved value is unreadable for as long as the pointer is in the row, so comparing "what I have"
-   with "what I am about to set" means leaving the row. The tooltip is what answers the second half.
+   with "what I am about to set" means leaving the row. The tooltip above answers the second half.
 
    (hover: hover) AND NOT A BARE :hover. A bare :hover sticks after a tap, and a stuck hover here would
    hide a saved score indefinitely rather than merely leaving a control looking pressed. Same ruling as
    the favorite control's disc tint and the tile's underline.
 
-   AND (forced-colors: none) WITH IT. The preview and the score differ by fill COLOUR, and forced colors
+   AND (forced-colors: none) WITH IT, WHICH NOW COVERS ONLY THESE TWO PREVIEW RULES AND NOT THE TOOLTIP
+   -- see the block above for why sweeping the tip in here was a Level A defect. The preview and the
+   score differ by fill COLOUR, and forced colors
    replaces both with one system colour -- so in that mode a preview and a saved score would be pixel
    identical, and the row would change length when the pointer left with nothing to say why. Excluding
    the preview there leaves the score visible and honest at all times; a reader in that mode loses the
    preview and loses nothing they could have trusted. */
 @media (hover: hover) and (forced-colors: none) {
-  .rating-options label:hover .rating-tip { visibility: visible; }
-
   .rating-options:hover label .rating-star {
     fill: var(--line-strong); stroke: var(--line-strong);
     filter: none;

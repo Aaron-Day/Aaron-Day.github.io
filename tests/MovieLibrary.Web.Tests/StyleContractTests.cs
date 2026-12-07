@@ -1432,6 +1432,18 @@ public class StyleContractTests
     /// to the tip at all. The media query fences it to coarse pointers, so no mouse reaches it and the
     /// heart's ruling stands untouched.
     /// </para>
+    /// <para>
+    /// <b>AND THE HOVER ROUTE IS IN A BLOCK OF ITS OWN, which it was not and which was a LEVEL A
+    /// DEFECT.</b> It used to share <c>@media (hover: hover) and (forced-colors: none)</c> with the two
+    /// preview rules, and that second condition is the preview's alone: the preview is a fill-COLOUR cue
+    /// that forced colors flattens, while <c>visibility</c> is not a forced property at all. Swept in
+    /// with them, the tip was withheld from a forced-colors reader using a MOUSE -- the keyboard route is
+    /// <c>:focus-visible</c> and the remaining <c>:focus</c> route is fenced to coarse pointers, so that
+    /// reader was left with the ten unlabelled stars this test exists to prevent. The assertion that was
+    /// here could not see it: <c>(hover: hover) and (forced-colors: none)</c> CONTAINS
+    /// <c>@media (hover: hover)</c>, so a substring check on the context passed over the defect for as
+    /// long as it existed. That is why the check below is a DoesNotContain and not a tighter Contains.
+    /// </para>
     /// </remarks>
     [Fact]
     public void TheRatingTooltipIsRevealedByHoverByFocusAndByACoarsePointer()
@@ -1456,6 +1468,14 @@ public class StyleContractTests
         // THE POINTER ROUTE, fenced behind (hover: hover) so a tap cannot leave a tip stuck open.
         var pointer = Assert.Single(shown, d => d.Selector.Contains(":hover", StringComparison.Ordinal));
         Assert.Contains("@media (hover: hover)", pointer.Context, StringComparison.Ordinal);
+
+        // AND NOT FENCED BEHIND FORCED COLORS WITH IT, which is a regression case and not a tidiness
+        // rule. This rule sat inside `(hover: hover) and (forced-colors: none)` for several builds,
+        // alongside the preview rules that belong there, and the assertion above passed the whole time
+        // because that context contains `@media (hover: hover)` as a substring. What it cost is in the
+        // remarks: a forced-colors reader with a MOUSE had no route to the only visible text this
+        // control has, which is this test's own Level A criterion failing for one whole mode.
+        Assert.DoesNotContain("forced-colors", pointer.Context, StringComparison.Ordinal);
 
         // AND THE TOUCH ROUTE: plain :focus, and only where no mouse can reach it.
         var touch = Assert.Single(
