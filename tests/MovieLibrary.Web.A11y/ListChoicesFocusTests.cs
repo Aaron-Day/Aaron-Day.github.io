@@ -24,8 +24,6 @@ namespace MovieLibrary.Web.A11y;
 [Collection(BrowserCollection.Name)]
 public class ListChoicesFocusTests(BrowserGate gate, ITestOutputHelper output)
 {
-    private static string FilmAddress => "/movies/" + Catalog.FirstKey;
-
     /// <summary>Opens the film page with three lists, the film being in the ones named.</summary>
     private async Task<PageSession> WithTitleInAsync(params string[] ids)
     {
@@ -40,7 +38,7 @@ public class ListChoicesFocusTests(BrowserGate gate, ITestOutputHelper output)
             "if (!localStorage.getItem('movieLibrary.preferences.v1')) localStorage.setItem('movieLibrary.preferences.v1', "
             + JsonSerializer.Serialize(document) + ");");
 
-        await session.GotoAsync(FilmAddress);
+        await session.GotoAsync(Site.FilmUrl);
         await session.SubjectAsync();
 
         return session;

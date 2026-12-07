@@ -105,7 +105,7 @@
        already in every one, the panel holds only the text box and "Add to a list" alone would promise
        something it does not contain. *@
     <button type="button" class="list-add" aria-expanded="@(open ? "true" : "false")"
-            aria-controls="list-add-panel" @ref="addButton" @onclick="ToggleOpen">
+            aria-controls="list-add-panel" @onclick="ToggleOpen">
         <svg class="list-add-plus" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
             <path d="M8 3 V13 M3 8 H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                   fill="none" />
@@ -262,7 +262,6 @@
     private string typed = string.Empty;
     private string? refusal;
 
-    private ElementReference addButton;
     private ElementReference nameBox;
     private ElementReference noneNote;
 
@@ -280,8 +279,15 @@
     // lets us reach through an ElementReference captured at render. Capturing an index would mean
     // re-resolving it against a DOM we cannot query from C#; holding the reference by list id is stable
     // because the items are @key-ed, and the id is read from the PRE-press order, so the move needs no
-    // arithmetic after the render. @ref="map[id]" compiles to an indexer assignment. Entries for removed
-    // items go stale and are never read: the destination is always a survivor, re-captured every render.
+    // arithmetic after the render. @ref="map[id]" compiles to an indexer assignment.
+    //
+    // ENTRIES FOR REMOVED ITEMS GO STALE AND ARE NEVER CLEANED OUT, which is exactly what makes the
+    // TryGetValue lookups in OnAfterRenderAsync load-bearing rather than defensive. They are never READ,
+    // because the destination is always an item that SURVIVES the press: on the normal path its id comes
+    // from the pre-press order, and in the stale fallback from the post-write model. And an entry captured
+    // at an EARLIER render is still current, because @key makes the renderer RETAIN the element rather than
+    // patch a new one into its place, so the capture it already made still points at the same live node --
+    // @ref assignment does NOT re-run for every element on every render.
     private readonly Dictionary<string, ElementReference> chipButtons = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ElementReference> addButtons = new(StringComparer.Ordinal);
 
@@ -317,11 +323,19 @@
     /// </remarks>
     private static string? Neighbour(IReadOnlyList<TitleList> before, string id)
     {
+        // ONE search that stops at the first match -- the ids are unique. A plain loop and not FindIndex
+        // (`before` is IReadOnlyList, which has none) and not IndexOf, which would use TitleList's
+        // structural equality and compare Name as well as Id. Ordinal, matching the comparer the keyed
+        // reference dictionaries above are built with.
         var at = -1;
 
         for (var i = 0; i < before.Count; i++)
         {
-            if (before[i].Id == id) at = i;
+            if (string.Equals(before[i].Id, id, StringComparison.Ordinal))
+            {
+                at = i;
+                break;
+            }
         }
 
         if (at < 0) return null;
@@ -469,6 +483,10 @@
     /// write, the rollback and the refusal callback are the ones every membership change goes through -- then hands
     /// the page the sentence, and only if the write was kept.
     /// </summary>
+    /// <remarks>
+    /// ONE MORE DECISION: removing a chip while the panel is open silently gains an "Add to X" button in
+    /// the panel. Nothing announces that; the Said sentence covers the removal, which is the fact that matters.
+    /// </remarks>
     private async Task RemoveAsync(string listId)
     {
         var name = Preferences.Lists.FirstOrDefault(l => l.Id == listId)?.Name;
@@ -527,6 +545,18 @@
     /// be put to it: anything but a successful create WITH its list is a refusal and never reaches the
     /// membership write, so a future outcome cannot become a null dereference in a UI handler.
     /// </summary>
+    /// <remarks>
+    /// MOMENT 5, A REFUSED NAME: focus deliberately stays. The make button survives its own press, the
+    /// refusal renders beside the box, aria-invalid and aria-describedby attach to the box, and Warned
+    /// speaks it, which meets SC 3.3.1 without a move. Do NOT "improve" this by focusing the box: the
+    /// sentence would be spoken twice (once by the description on arrival, once by the alert), the
+    /// reasoning for Warned in the markup would evaporate, and on the Enter-in-the-box path focus is
+    /// ALREADY there, so no description change is announced and Warned is the only channel left.
+    /// <para>
+    /// MOMENT 6, A SUCCESSFUL MAKE-AND-ADD AND THE MadeButNotAdded PARTIAL: focus stays on the make button,
+    /// which survives both, and the two Warned/Refused calls join into one utterance.
+    /// </para>
+    /// </remarks>
     internal async Task FinishMakeAsync(ListEdit result, TitleList? made, string asked)
     {
         switch (result)
@@ -636,25 +666,6 @@
         // offer and the Said sentence is already the fallback -- so it is dropped by name, not by accident.
         if (target is { } element) _ = await PageFocus.Outright(element);
     }
-
-    // MOMENT 5, A REFUSED NAME (FinishMakeAsync): focus deliberately stays. The make button survives its
-    // own press, the refusal renders beside the box, aria-invalid and aria-describedby attach to the box,
-    // and Warned speaks it, which meets SC 3.3.1 without a move. Do NOT "improve" this by focusing the box:
-    // the sentence would be spoken twice (once by the description on arrival, once by the alert), the
-    // reasoning for Warned in the markup would evaporate, and on the Enter-in-the-box path focus is
-    // ALREADY there, so no description change is announced and Warned is the only channel left.
-    // MOMENT 6, A SUCCESSFUL MAKE-AND-ADD AND THE MadeButNotAdded PARTIAL: focus stays on the make button,
-    // which survives both, and the two Warned/Refused calls join into one utterance.
-    //
-    // ONE MORE DECISION: removing a chip while the panel is open silently gains an "Add to X" button in
-    // the panel. Nothing announces that; the Said sentence covers the removal, which is the fact that matters.
-    //
-    // UNCERTAINTIES, for the device list beside the Safari note in PageFocus: how reliably real assistive
-    // technology announces a programmatically focused tabindex="-1" paragraph (high across NVDA, JAWS in
-    // browse mode and VoiceOver, and this repo relies on it in three places; JAWS forms mode and older
-    // pairs unverified); whether localStorage.setItem through interop is non-yielding on every runtime this
-    // ships to (see TryToggleAsync); and the exact interleaving of a focus announcement with an assertive
-    // region landing 100 ms later. Each is the safer branch whichever way it falls.
 
     /// <summary>
     /// Adds or removes one membership, drawing it before the write and putting it back if the browser

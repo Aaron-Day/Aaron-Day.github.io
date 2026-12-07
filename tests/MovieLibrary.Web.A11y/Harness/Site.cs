@@ -71,5 +71,13 @@ internal static class Site
     /// </summary>
     public static string ShowUrl => Filled("/tv/{Slug}");
 
+    /// <summary>
+    /// The film page's own address, for a test that wants THAT page. Through <see cref="Filled"/> and not
+    /// spelled again, for the reason <see cref="ShowUrl"/> gives and because two files had typed it out
+    /// separately: a gate that scanned one film here and a different one there would agree with itself only
+    /// by accident.
+    /// </summary>
+    public static string FilmUrl => Filled("/movies/{Key}");
+
     public static IEnumerable<object[]> AddressData() => Addresses().Select(a => new object[] { a });
 }

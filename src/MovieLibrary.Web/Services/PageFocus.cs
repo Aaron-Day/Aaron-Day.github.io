@@ -23,6 +23,26 @@ namespace MovieLibrary.Web.Services;
 /// the button, and the alternative -- adding the button to the keepers -- would hand focus back to a control
 /// the user may have deliberately left. One for Task 9's device list.
 /// </para>
+/// <para>
+/// THE REST OF TASK 9'S DEVICE LIST, which is why this reads as a list: each of these is a question only
+/// real assistive technology on real runtimes can answer, and each is recorded here so that the one task
+/// that will have the devices has a single place to look. <b>Each is the safer branch whichever way it
+/// falls</b> -- nothing below needs changing to be correct, only confirming.
+/// <list type="bullet">
+/// <item>
+/// How reliably real assistive technology announces a programmatically focused <c>tabindex="-1"</c>
+/// paragraph. High across NVDA, JAWS in browse mode and VoiceOver, and this repo relies on it in three
+/// places; JAWS forms mode and older pairs unverified.
+/// </item>
+/// <item>
+/// Whether <c>localStorage.setItem</c> through interop is non-yielding on every runtime this ships to. See
+/// <c>ListChoices.TryToggleAsync</c>, which states the invariant that rests on it.
+/// </item>
+/// <item>
+/// The exact interleaving of a focus announcement with an assertive region landing 100 ms later.
+/// </item>
+/// </list>
+/// </para>
 /// </remarks>
 internal static class PageFocus
 {

@@ -762,7 +762,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>The film page address these states use: the one record Catalog furnishes for it.</summary>
-    private static string FilmAddress => "/movies/" + Catalog.FirstKey;
+    private static string FilmAddress => Site.FilmUrl;
 
     private static string ShowAddress => Site.ShowUrl;
 

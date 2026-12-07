@@ -685,6 +685,58 @@ public class SourceContractTests
     }
 
     /// <summary>
+    /// <c>ListChoices</c> moves focus only through <c>PageFocus</c>, pinned by route and not only by the
+    /// behaviour its own tests observe.
+    /// </summary>
+    /// <remarks>
+    /// <b>THE REPO-WIDE FORM OF THIS RULE IS NOT TRUE TODAY and a test asserting it would be red on
+    /// arrival.</b> Ten raw <c>X.FocusAsync()</c> calls live under <c>src/</c> outside <c>PageFocus.cs</c>:
+    /// <c>Components/FacetPanel.razor</c> (which catches <c>InvalidOperationException</c> itself and argues
+    /// in its own remarks for doing so), <c>Layout/MainLayout.razor</c>, <c>Layout/NavMenu.razor</c>, four
+    /// in <c>Pages/Lists.razor</c>, and three in the editor project (<c>Components/RecordForm.razor</c>,
+    /// <c>Components/Worklist.razor</c>, <c>Pages/RecordEditor.razor</c>). <c>PageFocus</c>'s own remarks
+    /// say every focus move on every page goes through it, which is the intent and not yet the state;
+    /// narrowing this to the one rule that IS true beats shipping one that cannot pass.
+    /// <para>
+    /// What is pinned is the component whose own comment makes the claim. <c>ListChoices</c> raises
+    /// <c>Warned</c> and <c>Refused</c> on the very events it now moves focus on, so a focus call that threw
+    /// would reveal <c>#blazor-error-ui</c> and its assertive role -- two assertive sources for one event,
+    /// which is the failure the whole of its focus work exists to avoid. Its prose therefore writes the
+    /// method's name WITHOUT parentheses on purpose: this is a text scan, and a comment quoting the call
+    /// would fail the rule exactly as the call would.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void ListChoicesMovesFocusOnlyThroughPageFocus()
+    {
+        const string pattern = @"\w+\.FocusAsync\(";
+
+        var component = WebRoot.Read("Components", "ListChoices.razor");
+        var keeper = WebRoot.Read("Services", "PageFocus.cs");
+
+        // Rule T1. A rule whose subject went missing or empty would pass over nothing, so the component is
+        // asserted to be one that really does move focus: "no raw call" is only worth asserting of a file
+        // that focuses something.
+        Assert.Contains("PageFocus.Outright", component);
+        Assert.Contains("Focus.NoneNote", component);
+
+        // The POSITIVE CONTROL, and it is why the keeper is read at all: the one call allowed to be raw is
+        // still written here, and the pattern below demonstrably catches that exact text. Without this a
+        // pattern that had stopped matching anything would pass the assertion that follows in silence.
+        Assert.Contains("await element.FocusAsync();", keeper);
+        Assert.Matches(pattern, "await element.FocusAsync();");
+
+        Assert.Empty(Regex.Matches(component, pattern));
+
+        // Rule T4: the pattern is what gets mutated, not the assertion, so the forms it must catch -- and
+        // the ones it must not -- are pinned here rather than left to a scan that finds none of them.
+        Assert.Matches(pattern, "await chip.FocusAsync();");
+        Assert.Matches(pattern, "_ = noneNote.FocusAsync(preventScroll: true);");
+        Assert.DoesNotMatch(pattern, "if (target is { } element) _ = await PageFocus.Outright(element);");
+        Assert.DoesNotMatch(pattern, "// Through PageFocus.Outright and never a raw FocusAsync: this");
+    }
+
+    /// <summary>
     /// Nothing is vendored under <c>wwwroot/lib</c> that <c>index.html</c> does not load.
     /// </summary>
     /// <remarks>
