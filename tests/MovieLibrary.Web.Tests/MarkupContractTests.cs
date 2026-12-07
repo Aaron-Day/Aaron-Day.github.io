@@ -602,12 +602,16 @@ public class MarkupContractTests
         // 11 to 15 on the series wall, whose fixture holds four series -- and the total went from 100 to
         // 110. Then the record pages: a Your library section with one favorite button and a twelve-option
         // rating group is thirteen more controls on each, so the film page went 5 to 18 and the series
-        // page 8 to 21, and the total 110 to 136. Then the LISTS section on those same two pages, which
-        // in these scopes holds no group at all: the fixture document has no lists in it, so what renders
-        // is the sentence saying where lists are made, and its link is the one control it adds -- 19 and
-        // 22, and the total 138. A scope with lists in it would count one checkbox per list instead, so
-        // this floor is measured on the page a FIRST visit sees. The two scopes still on 5 are the ones
-        // whose record is not in the stub catalog: they render the missing-record state and no marks.
+        // page 8 to 21, and the total 110 to 136. Then the LISTS section on those same two pages, whose
+        // chips and add buttons were once a checkbox per list and are now ONE control however many lists
+        // there are: the disclosure that opens the add panel -- 19 and 22, and the total 138. Everything
+        // else the section holds is out of reach of the count either way: the panel is rendered but
+        // `hidden` while closed, and MarkupRules.InHiddenSubtree excludes everything under `hidden`, so a
+        // scope with twenty lists in it still counts exactly one control there, and these scopes' own
+        // document has none. (The sentence that once pointed at the lists page, and its link, were
+        // deleted when the panel learned to make a list; the disclosure took that link's place in the
+        // count, which is why the number did not move.) The two scopes still on 5 are the ones whose
+        // record is not in the stub catalog: they render the missing-record state and no marks.
         //
         // THEN THE LISTS PAGE, which moved the number twice over in one task. Its own scope was 8 -- six
         // in the shell and the two controls that make a list, since the fixture document holds no lists to

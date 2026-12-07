@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Bunit;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Web.Components;
 using MovieLibrary.Web.Models;
@@ -150,8 +151,12 @@ public class ListChoicesTests : BunitContext
         var panel = cut.Find("#list-add-panel");
 
         Assert.Equal("group", panel.GetAttribute("role"));
-        Assert.Equal("Add this title to a list", panel.GetAttribute("aria-label"));
+        Assert.Equal("Add this title to a list, or make a new list", panel.GetAttribute("aria-label"));
         Assert.Empty(cut.FindAll("[aria-live], [role=alert], [role=status], [role=log]"));
+
+        // Never a multi-select and never a radio group: the shapes refused in this class's remarks.
+        Assert.Empty(cut.FindAll("select"));
+        Assert.Empty(cut.FindAll("input[type=radio]"));
     }
 
     /// <remarks>
@@ -184,16 +189,52 @@ public class ListChoicesTests : BunitContext
 
         var said = new List<string>();
         var cut = await ChoicesAsync(said: said);
+        var before = storage.Writes;
 
         await OpenAsync(cut);
         await cut.Find("button.list-add-to").ClickAsync();
 
+        Assert.Equal(before + 1, storage.Writes);
         Assert.Equal(["Christmas", "Rainy Sunday", "Rewatch"],
             cut.FindAll("span.list-chip-name").Select(s => s.TextContent.Trim()));
         Assert.Equal(["Added to Rainy Sunday."], said);
         Assert.Empty(cut.FindAll("button.list-add-to"));
         Assert.Equal("true", cut.Find("button.list-add").GetAttribute("aria-expanded"));
         Assert.False(cut.Find("#list-add-panel").HasAttribute("hidden"));
+        Assert.True(Store.IsInList(TitleKind.Film, Film, "l2"));
+    }
+
+    /// <remarks>
+    /// <b>The headline affordance: the panel stays open so several lists can be added in a row.</b> Two
+    /// different add buttons are pressed in sequence, the second being the button that was SECOND when the
+    /// first was pressed. Each press files under the list it names, writes once and speaks once, and the
+    /// panel is still open and now offers nothing. It is also the nearest a bUnit test gets to the
+    /// position-diffing defect the key guards, which the source test below holds.
+    /// </remarks>
+    [Fact]
+    public async Task SeveralListsCanBeAddedInARowFromTheOpenPanel()
+    {
+        storage.Json = "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"}],\"films\":{}}";
+
+        var said = new List<string>();
+        var cut = await ChoicesAsync(said: said);
+        var before = storage.Writes;
+
+        await OpenAsync(cut);
+        Assert.Equal(["Add to Christmas", "Add to Rainy Sunday"], cut.FindAll("button.list-add-to").Select(b => b.TextContent.Trim()));
+
+        await cut.Find("button.list-add-to").ClickAsync();
+
+        Assert.Equal(["Add to Rainy Sunday"], cut.FindAll("button.list-add-to").Select(b => b.TextContent.Trim()));
+
+        await cut.Find("button.list-add-to").ClickAsync();
+
+        Assert.Equal(["Added to Christmas.", "Added to Rainy Sunday."], said);
+        Assert.Equal(before + 2, storage.Writes);
+        Assert.Equal(["Christmas", "Rainy Sunday"], cut.FindAll("span.list-chip-name").Select(s => s.TextContent.Trim()));
+        Assert.Empty(cut.FindAll("button.list-add-to"));
+        Assert.Equal("true", cut.Find("button.list-add").GetAttribute("aria-expanded"));
+        Assert.True(Store.IsInList(TitleKind.Film, Film, "l1"));
         Assert.True(Store.IsInList(TitleKind.Film, Film, "l2"));
     }
 
@@ -209,7 +250,13 @@ public class ListChoicesTests : BunitContext
     {
         var text = WebRoot.Read("Components", "ListChoices.razor");
 
-        Assert.Matches(@"<button[^>]*class=""list-add-to""[^>]*@key=""id""|<button[^>]*@key=""id""[^>]*class=""list-add-to""", text);
+        // The whole tag, whatever order its attributes are in: [^>] cannot be used, because the tag holds
+        // the => of its own handler.
+        var tag = Regex.Match(
+            text, @"<button\b(?:(?!</button>).)*?class=""list-add-to""(?:(?!</button>).)*</button>", RegexOptions.Singleline);
+
+        Assert.True(tag.Success, "No add button was found.");
+        Assert.Contains(@"@key=""id""", tag.Value);
     }
 
     /// <remarks>
@@ -502,6 +549,9 @@ public class ListChoicesTests : BunitContext
         storage.Gate = gate;
 
         var first = cut.Find("button.list-make-add").ClickAsync();
+
+        Assert.False(first.IsCompleted, "The first press is not in flight, so the making guard is not what is under test.");
+
         await cut.Find("button.list-make-add").ClickAsync();
 
         gate.SetResult();

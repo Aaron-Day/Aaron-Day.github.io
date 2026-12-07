@@ -60,6 +60,7 @@
            attribute comes and goes with the paragraph it names. *@
         <input id="new-list-name" type="text" class="list-name" autocomplete="off"
                aria-describedby="@(problem is null ? null : "new-list-problem")"
+               aria-invalid="@(problem is null ? null : "true")"
                value="@typed" @oninput="OnTyped" @ref="nameBox" />
 
         <button type="button" class="list-make-go" @onclick="CreateAsync">Make this list</button>

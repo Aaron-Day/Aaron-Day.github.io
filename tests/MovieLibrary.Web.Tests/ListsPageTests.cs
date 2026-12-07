@@ -150,12 +150,14 @@ public class ListsPageTests : BunitContext
         var (cut, clock) = At();
 
         Assert.Null(cut.Find("#new-list-name").GetAttribute("aria-describedby"));
+        Assert.Null(cut.Find("#new-list-name").GetAttribute("aria-invalid"));
 
         await cut.Find("button.list-make-go").ClickAsync();
         clock.Advance(Announcer.SettleDelay);
 
         Assert.Equal(Lists.NeedsAName, cut.Find("#new-list-problem").TextContent.Trim());
         Assert.Equal("new-list-problem", cut.Find("#new-list-name").GetAttribute("aria-describedby"));
+        Assert.Equal("true", cut.Find("#new-list-name").GetAttribute("aria-invalid"));
         Assert.Equal(Lists.NeedsAName, cut.Find("#alert-region").TextContent);
         Assert.Empty(Store.Lists);
         Assert.Equal(0, Storage.Writes);
@@ -196,6 +198,7 @@ public class ListsPageTests : BunitContext
 
         Assert.Empty(cut.FindAll("#new-list-problem"));
         Assert.Null(cut.Find("#new-list-name").GetAttribute("aria-describedby"));
+        Assert.Null(cut.Find("#new-list-name").GetAttribute("aria-invalid"));
     }
 
     // ============================================================ renaming one

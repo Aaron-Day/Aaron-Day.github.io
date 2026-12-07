@@ -78,4 +78,4 @@
 /* The refusal takes the panel's width and a prose measure, and carries its weight as well as the box's
    border: a red sentence and a black one differ in colour alone (SC 1.4.1), and the sentence itself says
    what is wrong. */
-.list-problem { flex: 1 1 100%; margin: 0; max-width: 40ch; font-weight: 600; }
+.list-problem { margin: 0; max-width: 40ch; font-weight: 600; }

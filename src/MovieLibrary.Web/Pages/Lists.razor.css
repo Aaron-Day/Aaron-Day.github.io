@@ -21,6 +21,11 @@
   font: inherit; color: var(--txt); background: var(--panel2);
 }
 
+/* A REFUSED NAME IS SHOWN BY SHAPE, not by a colour swap: a thicker border in a different style, so a
+   reader who cannot tell two colours apart still sees the box change (SC 1.4.1). aria-invalid says the same
+   thing to a screen reader and the sentence below the box says what is wrong. */
+.list-name[aria-invalid="true"] { border-width: 4px; border-style: double; }
+
 /* The size, beside the name box in a row that wraps. No flex-basis: it is three words and must not claim
    a line of its own, and no margin -- the row's own gap spaces it. Not a control, not a target. */
 .list-size { flex: 0 0 auto; }

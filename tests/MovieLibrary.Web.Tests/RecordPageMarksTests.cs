@@ -245,7 +245,7 @@ public class RecordPageMarksTests : BunitContext
         var section = cut.FindAll(".page-section")[^1];
 
         Assert.Equal(
-            "Add this title to a list",
+            "Add this title to a list, or make a new list",
             section.QuerySelector("div.list-marks div[role=group]")!.GetAttribute("aria-label"));
         Assert.Equal(
             ["Add to Christmas", "Add to Rainy Sunday"],
@@ -439,5 +439,36 @@ public class RecordPageMarksTests : BunitContext
 
         Assert.Equal(ListChoices.MadeAndAdded("Noir"), spoken.StatusText);
         Assert.Equal(string.Empty, spoken.AlertText);
+    }
+
+    /// <remarks>
+    /// <b>Two callbacks, one utterance, in an order the reader can use.</b> A list made whose membership
+    /// write is refused fires <c>Refused</c> and <c>Warned</c> inside one handler. The assertive channel
+    /// accumulates, so the two sentences are delivered together after the settle delay -- and that rests
+    /// on a single call site, so a channel that became latest-wins would lose the cause while every
+    /// component test stayed green. The fact comes first ("was made, but this title was not added") and the
+    /// generic storage sentence second: thirty-odd words of prose must not precede the news.
+    /// </remarks>
+    [Theory]
+    [InlineData(AnnouncerTestExtensions.FilmAddress)]
+    [InlineData(AnnouncerTestExtensions.ShowAddress)]
+    public async Task AListMadeButNotFiledIsSpokenAsBothSentencesWithTheFactFirst(string address)
+    {
+        var (cut, clock) = At(address, TwoLists);
+
+        await cut.Find("button.list-add").ClickAsync();
+        await cut.Find("input.list-name").InputAsync(new ChangeEventArgs { Value = "Noir" });
+        Storage.RefuseAfterNextWrite();
+        await cut.Find("button.list-make-add").ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        var spoken = Services.GetRequiredService<Announcer>();
+        var fact = spoken.AlertText.IndexOf(ListChoices.MadeButNotAdded("Noir"), StringComparison.Ordinal);
+        var cause = spoken.AlertText.IndexOf(FavoriteButton.CouldNotSave, StringComparison.Ordinal);
+
+        Assert.True(fact >= 0, spoken.AlertText);
+        Assert.True(cause >= 0, spoken.AlertText);
+        Assert.True(fact < cause, spoken.AlertText);
+        Assert.Equal(string.Empty, spoken.StatusText);
     }
 }

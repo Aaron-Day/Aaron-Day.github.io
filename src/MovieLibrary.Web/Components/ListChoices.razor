@@ -114,7 +114,7 @@
 
     @* role="group" AND A NAME, so a reader arriving in the panel hears what it is for before the first
        button. A group is not a live region, so nothing here is announced by being rendered. *@
-    <div id="list-add-panel" class="list-add-panel" role="group" aria-label="Add this title to a list"
+    <div id="list-add-panel" class="list-add-panel" role="group" aria-label="Add this title to a list, or make a new list"
          hidden="@(!open)">
         @foreach (var list in Addable)
         {
@@ -288,9 +288,9 @@
     {
         var name = Preferences.Lists.FirstOrDefault(l => l.Id == listId)?.Name;
 
-        await ToggleAsync(listId, wanted: true);
+        var kept = await ToggleAsync(listId, wanted: true);
 
-        if (name is not null && member.Contains(listId)) await Said.InvokeAsync(AddedTo(name));
+        if (name is not null && kept) await Said.InvokeAsync(AddedTo(name));
     }
 
     /// <summary>
@@ -343,9 +343,9 @@
     {
         var name = Preferences.Lists.FirstOrDefault(l => l.Id == listId)?.Name;
 
-        await ToggleAsync(listId, wanted: false);
+        var kept = await ToggleAsync(listId, wanted: false);
 
-        if (name is null || member.Contains(listId)) return;
+        if (name is null || !kept) return;
 
         await Said.InvokeAsync(Chips.Count == 0 ? RemovedFromLast(name) : RemovedFrom(name));
     }
@@ -383,8 +383,10 @@
 
         if (!await TryToggleAsync(made.Id, wanted: true))
         {
-            await Refused.InvokeAsync();
+            // The fact first, the cause second: the assertive channel joins the two into one utterance,
+            // and the reader needs to hear that the list exists before the generic storage sentence.
             await Warned.InvokeAsync(MadeButNotAdded(made.Name));
+            await Refused.InvokeAsync();
             return;
         }
 
@@ -407,9 +409,13 @@
     /// Adds or removes one membership, drawing it before the write and putting it back if the browser
     /// refuses -- the same order <c>FavoriteButton</c> argues for.
     /// </summary>
-    private async Task ToggleAsync(string listId, bool wanted)
+    private async Task<bool> ToggleAsync(string listId, bool wanted)
     {
-        if (!await TryToggleAsync(listId, wanted)) await Refused.InvokeAsync();
+        var kept = await TryToggleAsync(listId, wanted);
+
+        if (!kept) await Refused.InvokeAsync();
+
+        return kept;
     }
 
     /// <summary>

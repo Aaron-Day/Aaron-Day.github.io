@@ -1574,4 +1574,21 @@ public class StyleContractTests
         Assert.Matches(@"border-style\s*:\s*(?!solid)\w+", rule.Groups["body"].Value);
         Assert.DoesNotMatch(@"(?<!border-)color\s*:", rule.Groups["body"].Value);
     }
+
+    /// <remarks>
+    /// The lists page's own name box is refused by the same two store rules, so it gets the same shape
+    /// change: scoped CSS does not travel, so the rule is declared in that page's stylesheet as well.
+    /// </remarks>
+    [Fact]
+    public void AnInvalidNameBoxOnTheListsPageChangesItsBorderAndNotJustItsColour()
+    {
+        var css = WithoutComments(WebRoot.Read("Pages", "Lists.razor.css"));
+
+        var rule = Regex.Match(css, @"\.list-name\[aria-invalid=""true""\]\s*\{(?<body>[^}]*)\}");
+
+        Assert.True(rule.Success, "No rule styles the invalid name box on the lists page.");
+        Assert.Matches(@"border-width\s*:\s*[3-9]px", rule.Groups["body"].Value);
+        Assert.Matches(@"border-style\s*:\s*(?!solid)\w+", rule.Groups["body"].Value);
+        Assert.DoesNotMatch(@"(?<!border-)color\s*:", rule.Groups["body"].Value);
+    }
 }

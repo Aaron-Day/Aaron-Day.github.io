@@ -743,6 +743,9 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
 
         Assert.Equal(1, await toggle.CountAsync());
         Assert.Equal("false", await toggle.GetAttributeAsync("aria-expanded"));
+        // IsVisibleAsync is false for a missing element too, so the panel's PRESENCE is asserted on its own:
+        // aria-controls must never point at nothing, and "hidden" must not be confused with "absent".
+        Assert.Equal(1, await panel.CountAsync());
         Assert.False(await panel.IsVisibleAsync(), "The closed add panel is visible: nothing is hiding it.");
 
         await toggle.ClickAsync();
@@ -750,7 +753,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         Assert.Equal("true", await toggle.GetAttributeAsync("aria-expanded"));
         Assert.True(await panel.IsVisibleAsync(), "The open add panel is not visible.");
         Assert.Equal(1, await session.Page.GetByRole(
-            AriaRole.Group, new PageGetByRoleOptions { Name = "Add this title to a list", Exact = true }).CountAsync());
+            AriaRole.Group, new PageGetByRoleOptions { Name = "Add this title to a list, or make a new list", Exact = true }).CountAsync());
         Assert.Equal(1, await panel.GetByLabel("Name for a new list").CountAsync());
 
         var scan = await AxeScan.OfAsync(session.Page, "a record page with the add panel open", output);
