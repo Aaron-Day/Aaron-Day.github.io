@@ -1113,21 +1113,50 @@ public class ListChoicesTests : BunitContext
     }
 
     /// <remarks>
-    /// MOMENT 3. A refused write restores the pressed control and an assertive sentence is already on its
-    /// way, which a focus move would interrupt: nothing moves, for either press.
+    /// MOMENT 3, the remove half. A refused write restores the pressed control and an assertive sentence is
+    /// already on its way, which a focus move would interrupt: nothing moves.
+    /// <para>
+    /// <b>THE FILM IS IN TWO LISTS ON PURPOSE, and the seed is what makes this test worth having.</b> On a
+    /// film in exactly ONE list, a mutant that drops the <c>kept</c> guard aims at a destination that is not
+    /// on the page, so the test "fails" by throwing -- which proves only that something blew up, not that
+    /// focus stayed put. With two chips the rollback restores both, the mutant aims at a chip that really is
+    /// there, focus really moves, and <c>Assert.Empty</c> fails as an ASSERTION. Those are not the same
+    /// grade of evidence.
+    /// </para>
+    /// <para>
+    /// <b>And it is one press, not two.</b> One test asserting Empty after an add AND a remove passes if
+    /// either press alone is correct, so the two halves are two tests.
+    /// </para>
     /// </remarks>
     [Fact]
-    public async Task ARefusedWriteMovesNoFocus()
+    public async Task ARefusedRemoveMovesNoFocus()
     {
-        storage.Json = ThreeListsFilmInOne;
+        storage.Json = ThreeListsFilmInTwo;
+        var cut = await ChoicesAsync();
+
+        storage.Refuse = true;
+        await cut.FindAll("button.list-chip-remove")[0].ClickAsync();
+
+        Assert.Empty(Focused());
+
+        // The rollback really did restore it, which is what makes the destination a mutant would aim at a
+        // real element and the assertion above a measurement of focus rather than of a crash.
+        Assert.Equal(2, cut.FindAll("button.list-chip-remove").Count);
+    }
+
+    /// <remarks>MOMENT 3, the add half. Same reasoning, same seed: the refused button comes back.</remarks>
+    [Fact]
+    public async Task ARefusedAddMovesNoFocus()
+    {
+        storage.Json = ThreeListsFilmInTwo;
         var cut = await ChoicesAsync();
         await OpenAsync(cut);
 
         storage.Refuse = true;
         await cut.Find("button.list-add-to").ClickAsync();
-        await cut.Find("button.list-chip-remove").ClickAsync();
 
         Assert.Empty(Focused());
+        Assert.Single(cut.FindAll("button.list-add-to"));
     }
 
     /// <remarks>
