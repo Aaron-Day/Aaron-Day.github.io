@@ -452,7 +452,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 /* The refusal takes the panel's width and a prose measure, and carries its weight as well as the box's
    border: a red sentence and a black one differ in colour alone (SC 1.4.1), and the sentence itself says
    what is wrong. */
-.list-problem[b-cueco2bpcb] { flex: 1 1 100%; margin: 0; max-width: 40ch; font-weight: 600; }
+.list-problem[b-cueco2bpcb] { margin: 0; max-width: 40ch; font-weight: 600; }
 /* /Components/PosterGrid.razor.rz.scp.css */
 /* SC 1.4.10 Reflow requires this to be usable at 320 CSS px with no two-dimensional scrolling. It does NOT
    require two columns -- one column is the canonical Reflow outcome and is fully conformant. The
@@ -1257,6 +1257,11 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
   border: 2px solid var(--line-strong); border-radius: 6px;
   font: inherit; color: var(--txt); background: var(--panel2);
 }
+
+/* A REFUSED NAME IS SHOWN BY SHAPE, not by a colour swap: a thicker border in a different style, so a
+   reader who cannot tell two colours apart still sees the box change (SC 1.4.1). aria-invalid says the same
+   thing to a screen reader and the sentence below the box says what is wrong. */
+.list-name[aria-invalid="true"][b-6p0x9a7xev] { border-width: 4px; border-style: double; }
 
 /* The size, beside the name box in a row that wraps. No flex-basis: it is three words and must not claim
    a line of its own, and no margin -- the row's own gap spaces it. Not a control, not a target. */
