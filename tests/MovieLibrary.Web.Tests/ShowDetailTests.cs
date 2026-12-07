@@ -203,7 +203,7 @@ public class ShowDetailTests : BunitContext
         Assert.Empty(Seasons(cut));
         // "Your library" is the poster frame's hidden heading, first in the document and present whatever the
         // record holds, so it is named here rather than filtered out.
-        Assert.Equal(["Your library", "Details", "Lists"], Text(cut, "h2"));
+        Assert.Equal(["Your library", "Details"], Text(cut, "h2"));
         Assert.Equal(["Genre", "First aired"], Text(cut, ".facts dt"));
     }
 
@@ -238,8 +238,8 @@ public class ShowDetailTests : BunitContext
     }
 
     /// <remarks>
-    /// SC 3.2.3 Consistent Navigation and SC 3.2.4 Consistent Identification: "Lists",
-    /// "Details" and "Additional information" say the same thing about a series as about a film, at the same
+    /// SC 3.2.3 Consistent Navigation and SC 3.2.4 Consistent Identification: "Details" and
+    /// "Additional information" say the same thing about a series as about a film, at the same
     /// level and in the same order, so a reader who has learned one page has learned the other. "Seasons" is
     /// the only heading with no counterpart, because a film has no seasons -- and the owner's own two
     /// sections come first on both, which is the half of this that he notices.
@@ -257,10 +257,9 @@ public class ShowDetailTests : BunitContext
             .FindAll("h2").Select(h => h.TextContent.Trim()).ToList();
 
         Assert.Equal(
-            ["Your library", "Seasons", "Details", "Additional information", "Lists"], Text(series, "h2"));
+            ["Your library", "Seasons", "Details", "Additional information"], Text(series, "h2"));
 
         Assert.Equal("Your library", filmHeadings.FirstOrDefault());
-        Assert.Contains("Lists", filmHeadings);
         Assert.Contains("Details", filmHeadings);
         Assert.Contains("Additional information", filmHeadings);
 

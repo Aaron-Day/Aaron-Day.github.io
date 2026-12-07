@@ -136,14 +136,19 @@
                cap moved to 15rem. It is inside the frame rather than after it so the stars stay with the
                poster at every width.
 
-               BOTH OF THE OWNER'S MARKS ARE NOW ON THE ARTWORK, and the hidden "Your library" h2 at the top
+               ALL THREE OF THE OWNER'S MARKS ARE NOW ON THE ARTWORK, and the hidden "Your library" h2 at the top
                of this frame is the heading they share. That is the grouping this page's comment warned
                would have to come back if a second control ever joined the heart up here -- and a second
                one has. Neither is unlabelled either: the heart carries "Favorite, Se7en, 1995" as its own
                name and the group carries "Your rating out of 10" as a legend a screen reader reads with
-               every option. A THIRD control joins under the same heading; either of these losing its name
-               is where this stops being true. *@
+               every option. The lists joined them under the same heading; either of the first two losing
+               its name is where this stops being true. *@
             <RatingChoice Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Refused="OnStorageRefused" />
+
+            @* AND THE LISTS, the third mark, last in the frame for the reason FilmDetail.razor gives at
+               length: a third child of the .show-art grid would begin a new row below the seasons. *@
+            <ListChoices Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I"
+                         Refused="OnStorageRefused" Said="OnListSaid" Warned="OnListWarned" />
         </div>
 
         @* THE WRAPPER EXISTS FOR min-width: 0, which has to be page-scoped: .page-section is app.css's
@@ -289,19 +294,6 @@
             </dl>
         </div>
     }
-
-    @* AND THE LISTS, LAST ON THE PAGE AND THE ONLY ONE OF THE OWNER'S CONTROLS STILL UNDER A
-       HEADING. It used to sit above the seasons beside the score; the score moved onto the poster
-       and took the heading with it, so this was moved to the foot rather than left interrupting the
-       build's reading of the sheet. Membership is about a set of lists that exists across the whole
-       library and is edited on a page of its own, which is why it was never folded in with the
-       score even when they were neighbours. *@
-    <div class="page-section">
-        <h2>Lists</h2>
-
-        <ListChoices Kind="TitleKind.Series" Key="@Slug" TmdbId="s.I" Refused="OnStorageRefused" Said="OnListSaid"
-                     Warned="OnListWarned" />
-    </div>
 }
 
 @code {

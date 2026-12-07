@@ -43,18 +43,20 @@ public class RecordPageMarksTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>BOTH OF THE OWNER'S MARKS ARE ON THE ARTWORK NOW AND NEITHER HAS A HEADING.</b> This rule has
-    /// been rewritten twice as they moved: first the heart left the "Your library" section for the
+    /// <b>ALL THREE OF THE OWNER'S MARKS ARE ON THE ARTWORK NOW, UNDER ONE HIDDEN HEADING.</b> This rule has
+    /// been rewritten three times as they moved: first the heart left the "Your library" section for the
     /// poster's upper-right corner, then the score followed it as ten stars under the poster, and the
-    /// section was deleted once it covered nothing. Both halves are asserted together rather than one at a
-    /// time -- a control that fell out of the frame and back into the page body would otherwise pass, and
+    /// section was deleted once it covered nothing; then the lists left the foot of the page, where they sat
+    /// under a visible "Lists" heading of their own, for the bottom of the same frame. The pieces are
+    /// asserted together rather than one at a time -- a control that fell out of the frame and back into
+    /// the page body would otherwise pass, and
     /// so would one that vanished from the page entirely, which is what a frame placed inside a posterless
     /// record's <c>@if</c> would do.
     /// <para>
     /// <b>What that gives up is the grouping, and the names are what pay for it.</b> A reader navigating by
     /// heading no longer finds the marks at all: the heart carries "Favorite, Se7en, 1995" as its own
     /// accessible name and the group carries "Your rating out of 10" as a legend read with every option.
-    /// A THIRD control in this frame, or either of these losing its name, is where that stops holding.
+    /// A FOURTH control in this frame, or any of these losing its name, is where that stops holding.
     /// </para>
     /// <para>
     /// The frame's class differs per page because the two posters have different caps, so it is a theory
@@ -76,12 +78,12 @@ public class RecordPageMarksTests : BunitContext
         Assert.DoesNotContain(
             "Your library", cut.FindAll(".page-section h2").Select(h => h.TextContent.Trim()));
 
-        // IN THE FRAME, AND BOTH DIRECT CHILDREN OF IT. The heart anywhere inside would still be
+        // IN THE FRAME, AND ALL THREE DIRECT CHILDREN OF IT. The heart anywhere inside would still be
         // positioned against the frame, so for the heart the containing block is what matters -- but the
-        // stars are in the ordinary flow and would sit a full screen away if they were placed after the
-        // frame instead, because .film-art is a two-column grid and a third child of it begins a new row
-        // below the whole blurb. Four children exactly, in order: the heading, the artwork, the heart and
-        // the score.
+        // stars and the lists are in the ordinary flow and would sit a full screen away if they were placed
+        // after the frame instead, because .film-art is a two-column grid and a third child of it begins a
+        // new row below the whole blurb. Five children exactly, in order: the heading, the artwork, the
+        // heart, the score and the lists.
         var art = cut.Find(frame);
 
         Assert.NotNull(art.QuerySelector(":scope > button.tile-fav"));
@@ -90,12 +92,19 @@ public class RecordPageMarksTests : BunitContext
             "Your rating out of 10", art.QuerySelector("fieldset legend")!.TextContent.Trim());
 
         // NAMED IN ORDER, not counted. The heading is first so it is read before the artwork it labels --
-        // free, because the poster is alt="" -- and the heart's and the score's own comments explain why
-        // they are in the frame rather than after it: .film-art is a two-column grid, so a third child of
-        // the GRID starts a new row below the whole blurb.
+        // free, because the poster is alt="" -- and the heart's, the score's and the lists' own comments
+        // explain why they are in the frame rather than after it: .film-art is a two-column grid, so a
+        // third child of the GRID starts a new row below the whole blurb.
         Assert.Equal(
-            ["h2", "img", "button", "fieldset"],
+            ["h2", "img", "button", "fieldset", "div"],
             art.Children.Select(c => c.LocalName).ToList());
+
+        Assert.NotNull(art.QuerySelector(":scope > div.list-marks"));
+
+        // AND NOWHERE ELSE. The lists had a .page-section and an h2 of their own at the foot of the page;
+        // leaving that behind as well would be two places to file a title from, one of which nobody would
+        // keep true. The hidden "Your library" heading in this frame is the entry point now.
+        Assert.DoesNotContain("Lists", cut.FindAll(".page-section h2").Select(h => h.TextContent.Trim()));
 
         var heading = art.QuerySelector(":scope > h2")!;
 
@@ -228,32 +237,31 @@ public class RecordPageMarksTests : BunitContext
     // ============================================================ the lists
 
     /// <remarks>
-    /// <b>A SECOND section, under its own heading, and second in the order.</b> Membership is not a third
-    /// control about this one title: a list is a set that exists across the whole library and is edited on
-    /// a page of its own, so it gets a heading a reader can navigate to. Second rather than first because
-    /// the star and the score are about the record in front of him and the lists are about everything else.
+    /// <b>MEMBERSHIP IS THE THIRD OF THE OWNER'S MARKS ON THE ARTWORK</b>, under the frame's hidden "Your
+    /// library" heading with the heart and the score. It used to be a section of its own under a visible
+    /// "Lists" heading at the foot of the page; this asserts what the block offers now that it sits in the
+    /// poster frame: the add panel under its name, and one button per list to add the title to.
     /// </remarks>
     [Theory]
     [InlineData(AnnouncerTestExtensions.FilmAddress)]
     [InlineData(AnnouncerTestExtensions.ShowAddress)]
-    public void EveryRecordPageOffersItsListsUnderASecondHeading(string address)
+    public void EveryRecordPageOffersItsListsOnTheArtwork(string address)
     {
         var (cut, _) = At(address, TwoLists);
 
-        Assert.Equal("Lists", cut.FindAll(".page-section h2")[^1].TextContent.Trim());
-
-        var section = cut.FindAll(".page-section")[^1];
+        var marks = cut.Find(".list-marks");
 
         Assert.Equal(
             ListChoices.AddPanelName,
-            section.QuerySelector("div.list-marks div[role=group]")!.GetAttribute("aria-label"));
+            marks.QuerySelector("div[role=group]")!.GetAttribute("aria-label"));
         Assert.Equal(
             ["Add to Christmas", "Add to Rainy Sunday"],
-            section.QuerySelectorAll("button.list-add-to").Select(b => b.TextContent.Trim()));
+            marks.QuerySelectorAll("button.list-add-to").Select(b => b.TextContent.Trim()));
     }
 
     /// <remarks>
-    /// With no lists the section is still there and still has its heading, because a reader who has never
+    /// Membership is now the third of the owner's marks on the artwork, under the frame's hidden "Your
+    /// library" heading, and with no lists made the block is still present, because a reader who has never
     /// made a list is the reader who most needs a way to make one. What it holds is the sentence saying the
     /// title is in none, and the disclosure whose panel makes the first list -- never an empty group, which
     /// is a tab stop that leads nowhere, and no longer a link away from the record.
@@ -261,16 +269,17 @@ public class RecordPageMarksTests : BunitContext
     [Theory]
     [InlineData(AnnouncerTestExtensions.FilmAddress)]
     [InlineData(AnnouncerTestExtensions.ShowAddress)]
-    public void WithNoListsTheSectionIsStillThereAndCanMakeTheFirstList(string address)
+    public void WithNoListsTheBlockIsStillThereAndCanMakeTheFirstList(string address)
     {
         var (cut, _) = At(address);
-        var section = cut.FindAll(".page-section")[^1];
+        var marks = cut.Find(".list-marks");
 
-        Assert.Equal("Lists", section.QuerySelector("h2")!.TextContent.Trim());
-        Assert.Empty(section.QuerySelectorAll("fieldset"));
-        Assert.Equal(ListChoices.NotInAnyList, section.QuerySelector("p.list-chips-none")!.TextContent.Trim());
-        Assert.NotNull(section.QuerySelector("button.list-add"));
-        Assert.NotNull(section.QuerySelector("#list-add-panel input.list-name"));
+        // Anchored at the lists block and not the frame, which holds the score's fieldset: this says "the
+        // move did not nest the score inside the lists block", which is worth keeping.
+        Assert.Empty(marks.QuerySelectorAll("fieldset"));
+        Assert.Equal(ListChoices.NotInAnyList, marks.QuerySelector("p.list-chips-none")!.TextContent.Trim());
+        Assert.NotNull(marks.QuerySelector("button.list-add"));
+        Assert.NotNull(marks.QuerySelector("#list-add-panel input.list-name"));
     }
 
     /// <remarks>

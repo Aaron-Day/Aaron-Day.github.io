@@ -2,9 +2,19 @@
    look itself is declared once in app.css and nothing here repeats it. */
 
 /* THE CHIPS. A row that wraps, because a list's name is the owner's words and no column width can be
-   promised. min-width: 0 on the item and overflow-wrap on the name are both load-bearing in Task 8, when
-   this block moves into a 15rem poster column that is forbidden from clipping: without them a long name
-   paints over the column beside it. */
+   promised. min-width: 0 on the item and overflow-wrap: anywhere on the name are both load-bearing now
+   that this block sits in a 15rem poster column forbidden from clipping: without them a long name paints
+   over the column beside it and forces the document to scroll sideways -- SC 1.4.10 Reflow, Level AA.
+   Neither one is sufficient alone.
+
+   ANYWHERE AND NEVER break-word, AND THEY ARE NOT INTERCHANGEABLE. break-word is the more familiar
+   spelling and a swap would read as tidying. It breaks a long word once the box is already too small, but
+   it does NOT reduce the element's MIN-CONTENT contribution, and anywhere does. The name is a flex item
+   at min-width: auto, so min-content IS its automatic minimum size: under break-word the floor stays the
+   longest word, the li's min-width: 0 has nothing smaller to shrink to, and the overflow comes straight
+   back with nothing on screen to say so until ReflowTests fails at a width nobody is looking at.
+   word-break: break-all is not the substitute either -- it reduces min-content, and it breaks names that
+   would have fitted. */
 .list-chips {
   list-style: none; margin: 0 0 .5rem; padding: 0;
   display: flex; flex-wrap: wrap; gap: .5rem;
@@ -68,6 +78,14 @@
   padding: .25rem .5rem;
   border: 2px solid var(--line-strong); border-radius: 6px;
   font: inherit; color: var(--txt); background: var(--panel2);
+}
+
+/* THE PANEL'S BUTTONS ARE SENTENCES and the column is 240px, so they take the panel's width and wrap
+   inside it rather than setting their own. align-items: start on the panel would otherwise leave each
+   one as wide as its label, and "Add to Rainy Sunday" is wider than the column it sits in. */
+.list-add-to, .list-make-add {
+  align-self: stretch; max-inline-size: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* A REFUSED NAME IS SHOWN BY SHAPE, not by a colour swap: the border gets thicker and changes style, so a

@@ -124,7 +124,7 @@
             @* THE GROUPING, BACK. The comment under the score records what the move onto the artwork cost:
                the heart and the score each lost their heading, and a reader navigating by heading had no
                entry point to any of the owner's own controls. This is one heading for all three -- the
-               third one, the lists, joins them below -- and it is the same two words the score used to sit
+               third one, the lists, joins them here -- and it is the same two words the score used to sit
                under, so a reader who learned them finds them again.
                VISUALLY HIDDEN, which the owner chose: the poster column IS the grouping on screen, and a
                visible word for it would label what a sighted reader can already see. Same ruling as the
@@ -158,10 +158,22 @@
                while both of the owner's own controls sat on the artwork under no heading at all, named only
                by their own names -- the group says "Your rating out of 10" in its legend, which is what a
                screen reader reads with every option. The hidden h2 at the top of this frame is the first
-               half of the answer to a THIRD control here needing the grouping back: it names the group
-               before it grows. *@
+               half of the answer to a THIRD control here needing the grouping back, and that third
+               control has arrived: it names the group the lists joined. *@
             <RatingChoice Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I"
                           Refused="OnStorageRefused" />
+
+            @* AND THE LISTS, the third of the owner's marks on this artwork and the reason the hidden
+               heading above covers more than the poster. INSIDE the frame, like the heart and the score
+               and for the same reason: .film-art is a two-column grid, so a third child of the GRID
+               begins a new row below the whole blurb, and these would sit a screen away from the poster
+               they belong to.
+               It used to be a .page-section of its own at the foot of the page under a visible "Lists"
+               heading, back when membership was a column of checkboxes that no 240px track could hold.
+               Chips and one disclosure fit, which is what made this placement possible. The 240px is
+               every width, not just the wide one: this frame's max-width is unconditional. *@
+            <ListChoices Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I"
+                         Refused="OnStorageRefused" Said="OnListSaid" Warned="OnListWarned" />
         </div>
 
         <div class="film-blurb">
@@ -329,23 +341,6 @@
             </dl>
         </div>
     }
-
-    @* AND THE LISTS, LAST ON THE PAGE AND UNDER A VISIBLE HEADING OF THEIR OWN. The heart and the stars sit
-       under the poster frame's hidden "Your library" h2 instead; this group is the one whose heading is
-       shown, because it is a section of the page and not a mark on the artwork.
-       It used to follow "Your library" near the top; that section held the score, the score moved onto
-       the poster, and the heading went with it -- so this one was moved to the foot rather than left as
-       a lone pair of controls interrupting TMDB's own text. Membership is about the owner's LISTS, a set
-       that exists across the whole library and is edited on a page of its own, which is why it was never
-       folded in with the score even when they were neighbours. A reader who wants "which of my lists is
-       this in" reads one heading to find it, and a reader who has no lists reads a sentence saying where
-       lists are made instead of tabbing through a group that cannot be used. *@
-    <div class="page-section">
-        <h2>Lists</h2>
-
-        <ListChoices Kind="TitleKind.Film" Key="@f.K" TmdbId="f.I" Refused="OnStorageRefused" Said="OnListSaid"
-                     Warned="OnListWarned" />
-    </div>
 }
 
 @code {

@@ -405,6 +405,37 @@ public class StyleContractTests
     private static IReadOnlyList<(string Path, string Text)> Stylesheets() =>
         WebRoot.FilesWithEditor("app.css", "*.razor.css").ToList();
 
+    private const string AnyOverflowDeclaration = @"(?<![-\w])overflow(-x|-y|-block|-inline)?\s*:";
+
+    /// <remarks>
+    /// <b>NEITHER RECORD COLUMN MAY SCROLL, AND THE REASON IS NOT TIDINESS.</b> The project's only SC 2.4.11
+    /// Focus Not Obscured (Minimum) mitigation is <c>html { scroll-padding-bottom }</c> in app.css, which
+    /// governs the ROOT scrollport. ListChoices moves focus on every press and <c>element.focus()</c> scrolls
+    /// its destination into view in every scrolling box up the chain, so an <c>overflow</c> on the poster
+    /// column or on the component's own root would scroll a chip into view with nothing reserved and land it
+    /// under the fixed error bar. Reserving padding on that column instead is not available: both frames
+    /// forbid clipping so the star row's tooltip can escape upward. Every value but <c>visible</c> is
+    /// refused, including <c>clip</c>, which is not a scroll container and still cuts the tooltip off.
+    /// <para>
+    /// COMMENTS ARE STRIPPED FIRST, because all three sheets say the word "overflow" in prose -- including
+    /// the comments that forbid it -- and a raw match would fail on them. And the pattern must not reach
+    /// <c>overflow-wrap</c>: the <c>.list-chip-name</c> rule declares it on the chip name, it is what keeps
+    /// a long list name from forcing horizontal scroll in a 15rem column (SC 1.4.10), and a test that
+    /// flagged it would invite its deletion.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData("Pages", "FilmDetail.razor.css")]
+    [InlineData("Pages", "ShowDetail.razor.css")]
+    [InlineData("Components", "ListChoices.razor.css")]
+    public void TheOwnersColumnNeverDeclaresOverflow(string folder, string sheet)
+    {
+        var css = Regex.Replace(
+            WebRoot.Read(folder, sheet), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+
+        Assert.DoesNotMatch(AnyOverflowDeclaration, css);
+    }
+
     /// <remarks>
     /// The motion rule driven against CSS written here, good and bad, because app.css contains one guard
     /// shape and the contract above can only ever prove what this one file happens to contain. The first

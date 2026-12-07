@@ -40,10 +40,19 @@
    toggle.
 
    ONE ROOT ELEMENT, which a later task needs: a component renders its markup inline, so chips, a button
-   and a panel loose in the frame would be three of its children instead of one. This wrapper declares no
-   position, transform, filter, contain, will-change or container-type -- any of those would become the
-   heart's containing block once this sits inside the poster frame. It holds the chips and the disclosure
-   and nothing else, in every state. *@
+   and a panel loose in the frame would be three of its children instead of one. It holds the chips and the
+   disclosure and nothing else, in every state.
+
+   AND IT DECLARES NO overflow, WHICH IS THE ONE THAT MATTERS now that it sits in the poster frame.
+   app.css reserves scroll-padding-bottom on html for the fixed error bar (app.css:166-176), and that
+   governs the ROOT scrollport only: a box here that scrolled would scroll one of this component's own
+   focus destinations into view with nothing reserved, under the bar -- SC 2.4.11 Focus Not Obscured
+   (Minimum), Level AA -- and on overflow: hidden no pointer gesture could scroll it back out.
+   It declares no position, transform, filter, contain, will-change or container-type either, but NOT
+   because they would become the heart's containing block. They would not: this div is the heart's SIBLING
+   in that frame, and only the frame itself and any element between it and the heart can be that
+   containing block. Keeping them off here is conservative housekeeping and not a constraint; the frame's
+   own comment states the real rule. *@
 <div class="list-marks">
     @if (Chips.Count > 0)
     {
