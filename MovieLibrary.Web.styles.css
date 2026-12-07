@@ -376,9 +376,19 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    look itself is declared once in app.css and nothing here repeats it. */
 
 /* THE CHIPS. A row that wraps, because a list's name is the owner's words and no column width can be
-   promised. min-width: 0 on the item and overflow-wrap on the name are both load-bearing in Task 8, when
-   this block moves into a 15rem poster column that is forbidden from clipping: without them a long name
-   paints over the column beside it. */
+   promised. min-width: 0 on the item and overflow-wrap: anywhere on the name are both load-bearing now
+   that this block sits in a 15rem poster column forbidden from clipping: without them a long name paints
+   over the column beside it and forces the document to scroll sideways -- SC 1.4.10 Reflow, Level AA.
+   Neither one is sufficient alone.
+
+   ANYWHERE AND NEVER break-word, AND THEY ARE NOT INTERCHANGEABLE. break-word is the more familiar
+   spelling and a swap would read as tidying. It breaks a long word once the box is already too small, but
+   it does NOT reduce the element's MIN-CONTENT contribution, and anywhere does. The name is a flex item
+   at min-width: auto, so min-content IS its automatic minimum size: under break-word the floor stays the
+   longest word, the li's min-width: 0 has nothing smaller to shrink to, and the overflow comes straight
+   back with nothing on screen to say so until ReflowTests fails at a width nobody is looking at.
+   word-break: break-all is not the substitute either -- it reduces min-content, and it breaks names that
+   would have fitted. */
 .list-chips[b-cueco2bpcb] {
   list-style: none; margin: 0 0 .5rem; padding: 0;
   display: flex; flex-wrap: wrap; gap: .5rem;
@@ -442,6 +452,14 @@ select[b-9jfn63vvns] { align-self: flex-start; }
   padding: .25rem .5rem;
   border: 2px solid var(--line-strong); border-radius: 6px;
   font: inherit; color: var(--txt); background: var(--panel2);
+}
+
+/* THE PANEL'S BUTTONS ARE SENTENCES and the column is 240px, so they take the panel's width and wrap
+   inside it rather than setting their own. align-items: start on the panel would otherwise leave each
+   one as wide as its label, and "Add to Rainy Sunday" is wider than the column it sits in. */
+.list-add-to[b-cueco2bpcb], .list-make-add[b-cueco2bpcb] {
+  align-self: stretch; max-inline-size: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* A REFUSED NAME IS SHOWN BY SHAPE, not by a colour swap: the border gets thicker and changes style, so a
@@ -1160,9 +1178,36 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    ten 24px stars are exactly 240px, so the row ends where the poster ends. 15rem is therefore a
    MEASUREMENT and not a taste, and RatingChoice.razor.css derives the other half of it.
 
-   NO overflow: hidden, EVER: the heart's focus ring is pulled INSIDE its own button, but the star row's
-   tooltip is painted above the row in a strip reserved for it, and clipping this box would cut the tip
-   off on the stars nearest the top. */
+   IT HOLDS THE LISTS TOO NOW, so this is the owner's whole column: the hidden heading, the artwork, the
+   heart, the score and the list chips. The name "poster frame" is historical.
+
+   THE CONTAINING-BLOCK RULE, STATED EXACTLY, because the loose form of it is wrong and the loose form is
+   the one that gets enforced. The heart is position: absolute, so its containing block is its nearest
+   POSITIONED ANCESTOR, which is this element. Only this element, and anything BETWEEN it and the heart,
+   can take that job -- so only they are forbidden position other than static, transform, translate,
+   rotate, scale, perspective, filter, backdrop-filter, contain, will-change of any of those, and
+   container-type. The heart has no wrapper today and must not be given one.
+
+   A SIBLING OF THE HEART MAY DECLARE EVERY ONE OF THEM, and two already do. RatingChoice puts
+   position: relative on .rating-options label, where it is the tooltip's containing block and
+   LOAD-BEARING (RatingChoice.razor.css:70-81), and filter: drop-shadow on .rating-star (:132-135).
+   div.list-marks is a sibling as well. Do NOT "fix" either of those to satisfy this rule: taking that
+   position: relative away moves the tip's containing block up to this frame, the tip then paints over the
+   poster instead of into the strip reserved for it, and SC 1.4.13's "does not obscure" exemption goes with
+   it -- which is the whole reason that tip owes no dismiss mechanism (RatingChoice.razor.css:43-49).
+
+   AND NO overflow, EVER -- NOT hidden, NOT auto, NOT scroll, NOT clip -- which is now two rules in one.
+   The old reason stands: the star row's tooltip is painted above the row in a strip reserved for it, and
+   any clipping box cuts the tip off on the stars nearest the top. The new one arrived with the lists.
+   app.css reserves scroll-padding-bottom on html for the fixed error bar (app.css:166-176) and that
+   governs the ROOT scrollport only. ListChoices moves focus on every press -- to a neighbouring chip, to
+   the empty-state paragraph, to an add button, to the name box -- and element.focus() scrolls its
+   destination into view in every scrolling box between it and the viewport. Give this column an overflow
+   and the nearest of those boxes is this one, which reserves nothing: the focused control comes to rest
+   under the bar, SC 2.4.11 Focus Not Obscured (Minimum), Level AA, failed by layout and not by the focus
+   code. Worse on hidden, which is a scroll container no pointer gesture can scroll: a chip pushed out of
+   this box could not be scrolled back by wheel or scrollbar at all. scroll-padding on this element was
+   the alternative and the tooltip rule above forecloses it. StyleContractTests pins the absence. */
 .film-poster-frame[b-mzt8387tcu] { position: relative; width: 100%; max-width: 15rem; }
 
 /* display: block IS LOAD-BEARING AND NOT TIDYING. These two used to be direct children of .film-art,
@@ -1569,9 +1614,39 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    while the frame held nothing but the poster. The film page's frame carries the same number for the same
    reason, and RatingChoice.razor.css derives the other half of it.
 
-   NO overflow: hidden, EVER. Besides restarting the margin collapse above, it would clip anything drawn
-   outside the border box -- and the star row's tooltip is painted above the row in a strip reserved for
-   it, which would be cut off at this box's top edge. */
+   IT HOLDS THE LISTS TOO NOW, so this is the owner's whole column: the hidden heading, the artwork, the
+   heart, the score and the list chips. The name "poster frame" is historical.
+
+   THE CONTAINING-BLOCK RULE, STATED EXACTLY, because the loose form of it is wrong and the loose form is
+   the one that gets enforced. The heart is position: absolute, so its containing block is its nearest
+   POSITIONED ANCESTOR, which is this element. Only this element, and anything BETWEEN it and the heart,
+   can take that job -- so only they are forbidden position other than static, transform, translate,
+   rotate, scale, perspective, filter, backdrop-filter, contain, will-change of any of those, and
+   container-type. The heart has no wrapper today and must not be given one.
+
+   A SIBLING OF THE HEART MAY DECLARE EVERY ONE OF THEM, and two already do. RatingChoice puts
+   position: relative on .rating-options label, where it is the tooltip's containing block and
+   LOAD-BEARING (RatingChoice.razor.css:70-81), and filter: drop-shadow on .rating-star (:132-135).
+   div.list-marks is a sibling as well. Do NOT "fix" either of those to satisfy this rule: taking that
+   position: relative away moves the tip's containing block up to this frame, the tip then paints over the
+   poster instead of into the strip reserved for it, and SC 1.4.13's "does not obscure" exemption goes with
+   it -- which is the whole reason that tip owes no dismiss mechanism (RatingChoice.razor.css:43-49).
+
+   AND NO overflow, EVER -- NOT hidden, NOT auto, NOT scroll, NOT clip -- which is now two rules in one.
+   The old reason stands: the star row's tooltip is painted above the row in a strip reserved for it, and
+   any clipping box cuts the tip off on the stars nearest the top. The new one arrived with the lists.
+   app.css reserves scroll-padding-bottom on html for the fixed error bar (app.css:166-176) and that
+   governs the ROOT scrollport only. ListChoices moves focus on every press -- to a neighbouring chip, to
+   the empty-state paragraph, to an add button, to the name box -- and element.focus() scrolls its
+   destination into view in every scrolling box between it and the viewport. Give this column an overflow
+   and the nearest of those boxes is this one, which reserves nothing: the focused control comes to rest
+   under the bar, SC 2.4.11 Focus Not Obscured (Minimum), Level AA, failed by layout and not by the focus
+   code. Worse on hidden, which is a scroll container no pointer gesture can scroll: a chip pushed out of
+   this box could not be scrolled back by wheel or scrollbar at all. scroll-padding on this element was
+   the alternative and the tooltip rule above forecloses it. StyleContractTests pins the absence.
+
+   THIS PAGE HAS A SECOND REASON, the margin collapse recorded above: this frame is a grid item, so any
+   overflow would also restart a collapse the layout depends on. */
 .show-poster-frame[b-24uezls7k1] { position: relative; width: 100%; max-width: 15rem; }
 
 /* The placeholder this page had none of until the heart moved onto the poster: with no else arm, a
