@@ -341,8 +341,32 @@ public class RecordPageMarksTests : BunitContext
 
         var spoken = Services.GetRequiredService<Announcer>();
 
-        Assert.Equal(ListChoices.RemovedFromLast("Christmas"), spoken.StatusText);
+        Assert.Equal(ListChoices.RemovedFrom("Christmas"), spoken.StatusText);
         Assert.Equal(string.Empty, spoken.AlertText);
+    }
+
+    /// <remarks>
+    /// The page re-renders the component with the same title when it is handed the sentence, so a focus
+    /// intent cleared on EVERY parameter set would be wiped before it was used. This is the one test that
+    /// goes through a real page and so is the one that sees it: the last focus move is the paragraph.
+    /// </remarks>
+    [Theory]
+    [InlineData(AnnouncerTestExtensions.FilmAddress, "films", AnnouncerTestExtensions.FilmKey)]
+    [InlineData(AnnouncerTestExtensions.ShowAddress, "series", AnnouncerTestExtensions.ShowSlug)]
+    public async Task RemovingTheLastChipOnARecordPageMovesFocusToTheParagraphThatReplacesIt(
+        string address, string half, string key)
+    {
+        var (cut, clock) = At(address, InChristmas(half, key));
+
+        await cut.Find("button.list-chip-remove").ClickAsync();
+        clock.Advance(Announcer.SettleDelay);
+
+        var moves = JSInterop.Invocations
+            .Where(i => i.Identifier == "Blazor._internal.domWrapper.focus")
+            .Select(i => ((ElementReference)i.Arguments[0]!).Id)
+            .ToList();
+
+        Assert.Equal(cut.Find("p.list-chips-none").GetAttribute("blazor:elementreference"), moves[^1]);
     }
 
     /// <remarks>
@@ -358,7 +382,7 @@ public class RecordPageMarksTests : BunitContext
 
         await cut.Find("button.list-chip-remove").ClickAsync();
         clock.Advance(Announcer.SettleDelay);
-        Assert.Equal(ListChoices.RemovedFromLast("Christmas"), spoken.StatusText);
+        Assert.Equal(ListChoices.RemovedFrom("Christmas"), spoken.StatusText);
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("/tv/" + AnnouncerTestExtensions.BareShowSlug);
         await cut.InvokeAsync(() => { });
@@ -392,7 +416,7 @@ public class RecordPageMarksTests : BunitContext
         await cut.Find("button.list-chip-remove").ClickAsync();
         clock.Advance(Announcer.SettleDelay);
 
-        Assert.Equal(ListChoices.RemovedFromLast("Christmas"), spoken.StatusText);
+        Assert.Equal(ListChoices.RemovedFrom("Christmas"), spoken.StatusText);
     }
 
     /// <remarks>

@@ -54,7 +54,41 @@ public class ListChoicesTests : BunitContext
 
     private readonly FakePreferenceStorage storage;
 
-    public ListChoicesTests() => this.storage = this.AddPreferences();
+    public ListChoicesTests()
+    {
+        this.storage = this.AddPreferences();
+
+        // Every press that removes its own control now moves focus, which is an interop call.
+        JSInterop.Mode = JSRuntimeMode.Loose;
+    }
+
+    /// <summary>Three lists, and the film is in the first only: two buttons to add it to.</summary>
+    private const string ThreeListsFilmInOne =
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"},"
+        + "{\"id\":\"l3\",\"name\":\"Rewatch\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\"]}}}";
+
+    /// <summary>Three lists, and the film is in all of them: a chip with a neighbour on each side.</summary>
+    private const string ThreeListsFilmInAll =
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"},"
+        + "{\"id\":\"l3\",\"name\":\"Rewatch\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\",\"l2\",\"l3\"]}}}";
+
+    private const string FocusCall = "Blazor._internal.domWrapper.focus";
+
+    /// <summary>The element reference of every element focus was moved to, in order.</summary>
+    private List<string> Focused() =>
+    [
+        .. JSInterop.Invocations.Where(i => i.Identifier == FocusCall)
+            .Select(i => ((ElementReference)i.Arguments[0]!).Id),
+    ];
+
+    /// <remarks>
+    /// Read BEFORE any press or open: a retained element's attribute reads back empty after a re-render in bUnit,
+    /// so the destination is identified by the id it had when it was picked.
+    /// </remarks>
+    private static string Ref(Bunit.IRenderedComponent<ListChoices> cut, string selector, int at = 0) =>
+        cut.FindAll(selector)[at].GetAttribute("blazor:elementreference")!;
 
     private PreferenceStore Store => Services.GetRequiredService<PreferenceStore>();
 
@@ -1001,11 +1035,11 @@ public class ListChoicesTests : BunitContext
     }
 
     /// <remarks>
-    /// Removing the LAST chip says both facts in the same breath -- that it was removed, and that the title
-    /// is now in none -- and in ONE call, because a second call would replace the first.
+    /// Removing the LAST chip says only what was removed: the paragraph it moves focus to says the rest on
+    /// arrival, so the two channels stay independent and losing either still informs.
     /// </remarks>
     [Fact]
-    public async Task RemovingTheLastChipSaysTheTitleIsNowInNoListInTheSameSentence()
+    public async Task RemovingTheLastChipSaysOnlyWhatWasRemovedBecauseTheParagraphSaysTheRest()
     {
         storage.Json = TwoListsFilmInOne;
 
@@ -1014,8 +1048,207 @@ public class ListChoicesTests : BunitContext
 
         await cut.Find("button.list-chip-remove").ClickAsync();
 
-        Assert.Equal(["Removed from Christmas. Not in any of your lists."], said);
+        Assert.Equal(["Removed from Christmas."], said);
         Assert.Empty(cut.FindAll("ul.list-chips"));
         Assert.Equal(ListChoices.NotInAnyList, cut.Find("p.list-chips-none").TextContent.Trim());
+    }
+
+    // ================================================================ where focus goes
+
+    /// <remarks>
+    /// MOMENT 1. The pressed chip is destroyed by its own press, so focus goes to the remove button that
+    /// now stands where it stood: the next chip, and for the last one the previous.
+    /// </remarks>
+    [Fact]
+    public async Task RemovingAChipMovesFocusToTheRemoveButtonThatTakesItsPlace()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+        var cut = await ChoicesAsync();
+
+        var second = Ref(cut, "button.list-chip-remove", 1);
+
+        await cut.FindAll("button.list-chip-remove")[0].ClickAsync();
+
+        Assert.Equal([second], Focused());
+        Assert.Equal("Rewatch", cut.Find("span.list-chip-name").TextContent.Trim());
+    }
+
+    /// <remarks>With a neighbour on each side the NEXT one wins, which two chips cannot tell apart.</remarks>
+    [Fact]
+    public async Task RemovingAMiddleChipMovesFocusToTheNextOneNotThePrevious()
+    {
+        storage.Json = ThreeListsFilmInAll;
+        var cut = await ChoicesAsync();
+        var third = Ref(cut, "button.list-chip-remove", 2);
+
+        await cut.FindAll("button.list-chip-remove")[1].ClickAsync();
+
+        Assert.Equal([third], Focused());
+    }
+
+    [Fact]
+    public async Task RemovingTheLastOfSeveralChipsMovesFocusToThePreviousOne()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+        var cut = await ChoicesAsync();
+
+        var first = Ref(cut, "button.list-chip-remove", 0);
+
+        await cut.FindAll("button.list-chip-remove")[1].ClickAsync();
+
+        Assert.Equal([first], Focused());
+        Assert.Equal("Christmas", cut.Find("span.list-chip-name").TextContent.Trim());
+    }
+
+    /// <remarks>MOMENT 2. The paragraph whose tabindex is -1 for exactly this.</remarks>
+    [Fact]
+    public async Task RemovingTheLastChipMovesFocusToTheNotInAnyListParagraph()
+    {
+        storage.Json = TwoListsFilmInOne;
+        var cut = await ChoicesAsync();
+
+        await cut.Find("button.list-chip-remove").ClickAsync();
+
+        Assert.Equal([Ref(cut, "p.list-chips-none")], Focused());
+    }
+
+    /// <remarks>
+    /// MOMENT 3. A refused write restores the pressed control and an assertive sentence is already on its
+    /// way, which a focus move would interrupt: nothing moves, for either press.
+    /// </remarks>
+    [Fact]
+    public async Task ARefusedWriteMovesNoFocus()
+    {
+        storage.Json = ThreeListsFilmInOne;
+        var cut = await ChoicesAsync();
+        await OpenAsync(cut);
+
+        storage.Refuse = true;
+        await cut.Find("button.list-add-to").ClickAsync();
+        await cut.Find("button.list-chip-remove").ClickAsync();
+
+        Assert.Empty(Focused());
+    }
+
+    /// <remarks>
+    /// MOMENT 4. Not the disclosure, which sits before the panel and would collapse it on a second press.
+    /// The add button now standing where the pressed one stood, and the previous one for the last.
+    /// </remarks>
+    [Fact]
+    public async Task AddingMovesFocusToTheAddButtonThatTakesItsPlace()
+    {
+        storage.Json = ThreeListsFilmInOne;
+        var cut = await ChoicesAsync();
+        var second = Ref(cut, "button.list-add-to", 1);
+        await OpenAsync(cut);
+
+        await cut.FindAll("button.list-add-to")[0].ClickAsync();
+
+        Assert.Equal([second], Focused());
+        Assert.Equal("Add to Rewatch", cut.Find("button.list-add-to").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task AddingTheLastOfSeveralMovesFocusToThePreviousAddButton()
+    {
+        storage.Json = ThreeListsFilmInOne;
+        var cut = await ChoicesAsync();
+        var first = Ref(cut, "button.list-add-to", 0);
+        await OpenAsync(cut);
+
+        await cut.FindAll("button.list-add-to")[1].ClickAsync();
+
+        Assert.Equal([first], Focused());
+        Assert.Equal("Add to Rainy Sunday", cut.Find("button.list-add-to").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task AddingTheLastAddableListMovesFocusToTheNameBox()
+    {
+        storage.Json = TwoListsFilmInOne;
+        var cut = await ChoicesAsync();
+        var box = Ref(cut, "input.list-name");
+        await OpenAsync(cut);
+
+        await cut.Find("button.list-add-to").ClickAsync();
+
+        Assert.Equal([box], Focused());
+        Assert.Equal("true", cut.Find("button.list-add").GetAttribute("aria-expanded"));
+    }
+
+    /// <remarks>
+    /// The panel is always rendered and only hidden, so its elements always have references and a focus
+    /// call on one does nothing, silently. Nothing may be queued into a closed panel.
+    /// </remarks>
+    [Fact]
+    public async Task NothingIsFocusedInsideAPanelThatIsClosed()
+    {
+        storage.Json = TwoListsFilmInOne;
+        var cut = await ChoicesAsync();
+
+        await cut.Find("button.list-add-to").ClickAsync();
+
+        Assert.Empty(Focused());
+    }
+
+    /// <remarks>
+    /// MOMENTS 5 AND 6. The make button survives its own press and the refusal is described on the box and
+    /// spoken, so focus stays put on a refusal, on a success and on the made-but-not-added partial.
+    /// </remarks>
+    [Fact]
+    public async Task MakingAListMovesNoFocusWhetherItWasRefusedOrSucceeded()
+    {
+        storage.Json = TwoLists;
+        var cut = await ChoicesAsync();
+        await OpenAsync(cut);
+
+        await cut.Find("button.list-make-add").ClickAsync();
+        await TypeAsync(cut, "Christmas");
+        await cut.Find("button.list-make-add").ClickAsync();
+        await TypeAsync(cut, "Fresh");
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        Assert.Contains("Fresh", cut.FindAll("span.list-chip-name").Select(n => n.TextContent.Trim()));
+        Assert.Empty(Focused());
+    }
+
+    /// <remarks>
+    /// A focus call that throws would reveal the error bar, a second assertive source: the move goes
+    /// through PageFocus.Outright, which swallows it, and the sentence is still spoken.
+    /// </remarks>
+    [Fact]
+    public async Task AFocusCallThatThrowsIsSwallowedAndTheSentenceIsStillSpoken()
+    {
+        storage.Json = TwoListsFilmInOne;
+        JSInterop.SetupVoid(FocusCall, _ => true).SetException(new Microsoft.JSInterop.JSException("gone"));
+        var said = new List<string>();
+        var cut = await ChoicesAsync(said: said);
+
+        await cut.Find("button.list-chip-remove").ClickAsync();
+
+        Assert.Equal(["Removed from Christmas."], said);
+    }
+
+    /// <remarks>
+    /// A press followed at once by a route change must not move focus on the render that now shows a
+    /// different title. The intent is pending while Said runs, so the change is made from inside it.
+    /// </remarks>
+    [Fact]
+    public async Task AFocusIntentDoesNotSurviveARouteToAnotherTitle()
+    {
+        storage.Json = TwoListsFilmInOne;
+        await Store.LoadAsync();
+        Bunit.IRenderedComponent<ListChoices>? cut = null;
+
+        cut = Render<ListChoices>(p => p
+            .Add(x => x.Kind, TitleKind.Film)
+            .Add(x => x.Key, Film)
+            .Add(x => x.TmdbId, FilmId)
+            .Add(x => x.Said, EventCallback.Factory.Create<string>(this, _ =>
+                cut!.Render(q => q.Add(x => x.Key, "999-99").Add(x => x.TmdbId, 999)))));
+
+        await cut.Find("button.list-chip-remove").ClickAsync();
+
+        Assert.Empty(Focused());
     }
 }

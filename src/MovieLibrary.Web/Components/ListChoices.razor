@@ -56,7 +56,7 @@
                 <li @key="id">
                     <span class="list-chip-name">@name</span>
 
-                    <button type="button" class="list-chip-remove" @onclick="() => RemoveAsync(id)">
+                    <button type="button" class="list-chip-remove" @ref="chipButtons[id]" @onclick="() => RemoveAsync(id)">
                         <svg class="list-chip-x" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
                             <path d="M3 3 L13 13 M13 3 L3 13" stroke="currentColor" stroke-width="2"
                                   stroke-linecap="round" fill="none" />
@@ -72,8 +72,9 @@
         @* A SENTENCE AND NOT AN EMPTY LIST. "list, 0 items" is a control that leads nowhere.
            tabindex="-1" so that when the last chip is removed and this replaces the list, focus has
            somewhere to be sent: a paragraph that cannot take focus gives it nothing. Kind-neutral
-           wording, so one sentence serves a film and a series. *@
-        <p class="list-chips-none" tabindex="-1">@NotInAnyList</p>
+           wording, so one sentence serves a film and a series. Removing the last chip DOES send focus
+           here (see the code block), and the sentence is the outcome the reader hears on arrival. *@
+        <p class="list-chips-none" tabindex="-1" @ref="noneNote">@NotInAnyList</p>
     }
 
     @* ADDING, BEHIND ONE CONTROL. Twenty lists were twenty tab stops on every record page, whether or not
@@ -129,7 +130,7 @@
                showing: A leaves the set, and unkeyed Blazor would patch the focused first button into
                "Add to B" and delete the last, so focus would sit on a button that silently changed
                meaning and the next Enter would add a list the reader never chose. *@
-            <button type="button" class="list-add-to" @key="id" @onclick="() => AddAsync(id)">@AddLabel(name)</button>
+            <button type="button" class="list-add-to" @key="id" @ref="addButtons[id]" @onclick="() => AddAsync(id)">@AddLabel(name)</button>
         }
 
         @* AND MAKING ONE FROM HERE, which is why the owner no longer has to leave the record to file it.
@@ -196,12 +197,6 @@
     /// <summary>What the PAGE says after a removal. One sentence, handed over finished.</summary>
     internal static string RemovedFrom(string list) => $"Removed from {list}.";
 
-    /// <summary>
-    /// What the PAGE says when the removal left the title in no list. The status channel keeps only the
-    /// latest utterance, so both facts travel in one sentence rather than in two calls.
-    /// </summary>
-    internal static string RemovedFromLast(string list) => $"Removed from {list}. {NotInAnyList}";
-
     /// <summary>What the PAGE says after an addition from the panel's list of buttons.</summary>
     internal static string AddedTo(string list) => $"Added to {list}.";
 
@@ -250,10 +245,63 @@
     private string typed = string.Empty;
     private string? refusal;
 
-    // Held for the focus work that follows this change: the disclosure button, the name box and the keyed
-    // add buttons are what it moves focus between.
     private ElementReference addButton;
     private ElementReference nameBox;
+    private ElementReference noneNote;
+
+    // FOCUS, AND WHY THERE IS ANY. "A press that cannot change anything is not offered" (see the markup)
+    // means the pressed control NEVER survives its own press: the chip leaves, the Add button leaves, and
+    // nothing left behind carries aria-pressed or any state saying what happened. So each press needs BOTH
+    // a focus move and a sentence -- without the move focus drops to <body> and a keyboard or screen-reader
+    // reader starts again from the top of the page; the sentence alone cannot tell him where he is.
+    //
+    // Criteria that bear: 2.4.3 Focus Order, 2.4.7 Focus Visible, 2.4.11 Focus Not Obscured, 4.1.2 Name Role
+    // Value. 3.2.1 does NOT: it governs a change of context caused by RECEIVING focus, and every move here
+    // is caused by ACTIVATION, which 3.2.1 and 3.2.2 both exclude.
+    //
+    // KEYED REFERENCES AND NOT AN INDEX. The destination is another chip or add button, which Blazor only
+    // lets us reach through an ElementReference captured at render. Capturing an index would mean
+    // re-resolving it against a DOM we cannot query from C#; holding the reference by list id is stable
+    // because the items are @key-ed, and the id is read from the PRE-press order, so the move needs no
+    // arithmetic after the render. @ref="map[id]" compiles to an indexer assignment. Entries for removed
+    // items go stale and are never read: the destination is always a survivor, re-captured every render.
+    private readonly Dictionary<string, ElementReference> chipButtons = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ElementReference> addButtons = new(StringComparer.Ordinal);
+
+    private enum Focus { None, Chip, NoneNote, AddButton, NameBox }
+
+    // Where the NEXT render puts focus, set by the handler and consumed in OnAfterRenderAsync because the
+    // destination may only exist after that render. Announcer.cs:28-33 already guarantees the order the
+    // reader wants -- a message is not written when requested, the region is emptied and the text lands
+    // SettleDelay later -- so the realised order is render, focus move, sentence ~100 ms later. Do NOT move
+    // Said into OnAfterRenderAsync to "fix" that order.
+    private Focus moveFocus;
+    private string? moveTo;
+
+    private void Aim(Focus where, string? id = null)
+    {
+        moveFocus = where;
+        moveTo = id;
+    }
+
+    /// <summary>
+    /// The id of the item that will stand where <paramref name="at"/> stood once it is gone: the next one,
+    /// or the previous one when it was last, or null when it was the only one.
+    /// </summary>
+    private static string? Neighbour(IReadOnlyList<TitleList> before, string id)
+    {
+        var at = -1;
+
+        for (var i = 0; i < before.Count; i++)
+        {
+            if (before[i].Id == id) at = i;
+        }
+
+        if (at < 0) return null;
+        if (at + 1 < before.Count) return before[at + 1].Id;
+
+        return at > 0 ? before[at - 1].Id : null;
+    }
 
     /// <summary>The lists this title is NOT in: the only ones an Add can change.</summary>
     private IReadOnlyList<TitleList> Addable =>
@@ -290,8 +338,19 @@
     private async Task AddAsync(string listId)
     {
         var name = Preferences.Lists.FirstOrDefault(l => l.Id == listId)?.Name;
+        var next = Neighbour(Addable, listId);
 
         var kept = await ToggleAsync(listId, wanted: true);
+
+        // MOMENT 4. Focus follows the WRITE (kept) and not the sentence (name): if the write succeeded the
+        // pressed button is gone either way. It goes to the add button now standing where that one stood,
+        // and to the name box when none is left -- the only thing still to do in the panel. NOT the
+        // disclosure: it sits BEFORE the panel in document order, controls the panel the reader is working
+        // in, and a reflexive second Space would collapse it and wipe the refusal state. A further add is
+        // constructive and undone by one chip press, so landing on it is safe. A refusal (kept false)
+        // restores the pressed button and an assertive sentence is already on its way, which a focus move
+        // would interrupt: focus stays.
+        if (kept) Aim(next is null ? Focus.NameBox : Focus.AddButton, next);
 
         if (name is not null && kept) await Said.InvokeAsync(AddedTo(name));
     }
@@ -345,12 +404,31 @@
     private async Task RemoveAsync(string listId)
     {
         var name = Preferences.Lists.FirstOrDefault(l => l.Id == listId)?.Name;
+        var next = Neighbour(Chips, listId);
 
         var kept = await ToggleAsync(listId, wanted: false);
 
+        // MOMENTS 1, 2 AND 3. The intent is keyed on `kept` ALONE and sits above the `name is null` return:
+        // if the write succeeded the chip is gone whether or not a name was found, and nothing speaking
+        // must not mean nothing moving, or focus falls to <body>, the very defect this exists to fix. On a
+        // refusal the rollback restores the chip, an assertive sentence is already on its way, and a move
+        // would interrupt it, so focus stays.
+        //
+        // Moment 1: the remove button now in the pressed one's place, or the previous one when it was last.
+        // Landing on another remove button undoes nothing, it would remove a DIFFERENT list, which is the
+        // mode the reader is in. ACCEPTED HAZARD: a reader holding Enter, or double-pressing, removes a
+        // second membership. The price is one press to restore, and the list's name is spoken on arrival.
+        // Moment 2: the last chip. Its paragraph, whose tabindex="-1" exists for exactly this and whose
+        // text IS the outcome, so a lost sentence still leaves the state heard. A mouse press correctly
+        // gets no ring (:focus-visible matches a programmatic move only after keyboard use); not a 2.4.7
+        // failure, see app.css on .no-match p.
+        if (kept) Aim(next is null ? Focus.NoneNote : Focus.Chip, next);
+
         if (name is null || !kept) return;
 
-        await Said.InvokeAsync(Chips.Count == 0 ? RemovedFromLast(name) : RemovedFrom(name));
+        // The paragraph says "Not in any of your lists." on arrival, so the sentence need not: the two
+        // channels stay independent and losing either still informs.
+        await Said.InvokeAsync(RemovedFrom(name));
     }
 
     /// <summary>
@@ -403,10 +481,64 @@
     /// </summary>
     protected override void OnParametersSet()
     {
+        // A press followed at once by a route change must not move focus on the render that now shows a
+        // different title: a record page keeps this instance across titles, and the intent is an instance
+        // field. (Handing the page its sentence does not re-set the parameters before the intent is used;
+        // the page-level test in RecordPageMarksTests holds that.)
+        Aim(Focus.None);
+
         member.Clear();
 
         foreach (var id in Preferences.For(Kind, Key).ListIds) member.Add(id);
     }
+
+    /// <summary>Moves focus where the last press said, once the render that makes the destination exists.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var (where, id) = (moveFocus, moveTo);
+        Aim(Focus.None);
+
+        // THE CLOSED-PANEL GUARD: the panel is always rendered and closed with `hidden`, so
+        // nameBox and the add buttons are always CONFIGURED references. A focus call on one while the
+        // panel is closed does not throw, it silently does nothing and leaves focus wherever it was, the
+        // quietest failure there is. Never move into the panel unless it is open.
+        if (where is Focus.AddButton or Focus.NameBox && !open) return;
+
+        ElementReference? target = where switch
+        {
+            Focus.Chip when id is not null && chipButtons.TryGetValue(id, out var chip) => chip,
+            Focus.NoneNote => noneNote,
+            Focus.AddButton when id is not null && addButtons.TryGetValue(id, out var add) => add,
+            Focus.NameBox => nameBox,
+            _ => null,
+        };
+
+        // Through PageFocus.Outright and never a raw FocusAsync: this component raises Warned and Refused
+        // on events it now also moves focus on, and a focus call that threw would reveal the error bar,
+        // a second assertive source for one event. Not IfUnmoved: the pressed control is gone, so there
+        // is nothing to ask the keeper helper. The result is not acted on -- there is no second route to
+        // offer and the Said sentence is already the fallback -- so it is dropped by name, not by accident.
+        if (target is { } element) _ = await PageFocus.Outright(element);
+    }
+
+    // MOMENT 5, A REFUSED NAME (FinishMakeAsync): focus deliberately stays. The make button survives its
+    // own press, the refusal renders beside the box, aria-invalid and aria-describedby attach to the box,
+    // and Warned speaks it, which meets SC 3.3.1 without a move. Do NOT "improve" this by focusing the box:
+    // the sentence would be spoken twice (once by the description on arrival, once by the alert), the
+    // reasoning for Warned in the markup would evaporate, and on the Enter-in-the-box path focus is
+    // ALREADY there, so no description change is announced and Warned is the only channel left.
+    // MOMENT 6, A SUCCESSFUL MAKE-AND-ADD AND THE MadeButNotAdded PARTIAL: focus stays on the make button,
+    // which survives both, and the two Warned/Refused calls join into one utterance.
+    //
+    // ONE MORE DECISION: removing a chip while the panel is open silently gains an "Add to X" button in
+    // the panel. Nothing announces that; the Said sentence covers the removal, which is the fact that matters.
+    //
+    // UNCERTAINTIES, for the device list beside the Safari note in PageFocus: how reliably real assistive
+    // technology announces a programmatically focused tabindex="-1" paragraph (high across NVDA, JAWS in
+    // browse mode and VoiceOver, and this repo relies on it in three places; JAWS forms mode and older
+    // pairs unverified); whether localStorage.setItem through interop is non-yielding on every runtime this
+    // ships to (see TryToggleAsync); and the exact interleaving of a focus announcement with an assertive
+    // region landing 100 ms later. Each is the safer branch whichever way it falls.
 
     /// <summary>
     /// Adds or removes one membership, drawing it before the write and putting it back if the browser
@@ -428,6 +560,13 @@
     /// </summary>
     private async Task<bool> TryToggleAsync(string listId, bool wanted)
     {
+        // AN INVARIANT RESTS HERE. `member` is changed first and the write awaited, so the pressed control
+        // is already gone from the model. If that await ever yielded, Blazor would render at the yield with
+        // the chip gone, destroy the pressed button, drop focus to <body>, and then roll back, leaving focus
+        // on <body> with nothing to move it. On WASM in-process interop a synchronous JS function completes
+        // before the returned task is awaited, so there is exactly one render and this cannot happen. But
+        // IPreferenceStorage is an interface and nothing pins the write as non-yielding: a storage that
+        // yields is a known hazard here, not a silent regression. No per-id machinery defends against it.
         if (wanted) member.Add(listId);
         else member.Remove(listId);
 
