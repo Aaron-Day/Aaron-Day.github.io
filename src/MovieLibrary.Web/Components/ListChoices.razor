@@ -200,6 +200,23 @@
     /// <summary>What the PAGE says after an addition from the panel's list of buttons.</summary>
     internal static string AddedTo(string list) => $"Added to {list}.";
 
+    /// <summary>
+    /// What the PAGE says when the pressed chip's list had already been deleted somewhere else. NAME-FREE
+    /// because nothing left in the store knows what that list was called, and a sentence that named it would
+    /// have to invent the name; polite, through <see cref="Said"/>, because the removal SUCCEEDED and an
+    /// assertive sentence would report a success as a problem.
+    /// </summary>
+    /// <remarks>PROVISIONAL WORDING, awaiting the owner's approval. Assert this constant, never its text.</remarks>
+    internal const string ListWasDeleted = "That list was deleted.";
+
+    /// <summary>
+    /// What the PAGE says when the pressed "Add to" button's list had already been deleted somewhere else:
+    /// both facts, because "that list was deleted" alone leaves the reader to wonder whether the title went
+    /// into it first. Name-free and polite for the reasons <see cref="ListWasDeleted"/> gives.
+    /// </summary>
+    /// <remarks>PROVISIONAL WORDING, awaiting the owner's approval. Assert this constant, never its text.</remarks>
+    internal const string ListWasDeletedNothingAdded = "That list was deleted, so nothing was added.";
+
     /// <summary>What the disclosure button is called, in both states: aria-expanded says which.</summary>
     internal const string AddControlName = "Add to a list or make a new one";
 
@@ -285,9 +302,16 @@
     }
 
     /// <summary>
-    /// The id of the item that will stand where <paramref name="at"/> stood once it is gone: the next one,
-    /// or the previous one when it was last, or null when it was the only one.
+    /// The id of the item that will stand where <paramref name="id"/> stood once it is gone: the next one,
+    /// or the previous one when it was last, or null.
     /// </summary>
+    /// <remarks>
+    /// <b>NULL MEANS TWO DIFFERENT THINGS and a caller that treats them as one is wrong.</b> It is returned
+    /// both when the id was the ONLY item and when the id is not in <paramref name="before"/> AT ALL -- the
+    /// stale case, where the list was deleted elsewhere while this panel was on screen and other items
+    /// remain. Decide the empty-state destination on the POST-WRITE count and never on this being null; see
+    /// <see cref="RemoveAsync"/> and <see cref="AddAsync"/>, which both read the surviving collection.
+    /// </remarks>
     private static string? Neighbour(IReadOnlyList<TitleList> before, string id)
     {
         var at = -1;
@@ -340,19 +364,60 @@
         var name = Preferences.Lists.FirstOrDefault(l => l.Id == listId)?.Name;
         var next = Neighbour(Addable, listId);
 
+        // THE STALE CASE, DETECTED BEFORE THE WRITE, and `name is null` detects it EXACTLY. Chips and add
+        // buttons are both drawn from Preferences.Lists -- Chips is its intersection with `member`, Addable
+        // the complement -- so a rendered control's list id is always in the store at render time. `name` is
+        // looked up from Preferences.Lists at PRESS time, so a null name can only mean the list left the
+        // store in between: the lists page deleted it, nothing re-rendered this component (the store raises
+        // no change event), and a button for a list that no longer exists is still on screen.
+        //
+        // Detected here and NOT by widening TryToggleAsync's catch, which would conflate "the browser
+        // refused the write" with "the list is gone" and make the refusal sentence misreport the second as
+        // the first. The write itself would throw: SetMembershipAsync's existence guard raises
+        // ArgumentException when `member` is true, synchronously, from a method that is not async, and
+        // TryToggleAsync's filter is PreferenceStorageException alone -- so it escapes to #blazor-error-ui,
+        // which carries an assertive role, for an event this component is already speaking on. Worse, the
+        // optimistic member.Add has run and the rollback is skipped, leaving a dangling id in the model.
+        if (name is null)
+        {
+            AimIntoPanel(next);
+            await Said.InvokeAsync(ListWasDeletedNothingAdded);
+
+            return;
+        }
+
         var kept = await ToggleAsync(listId, wanted: true);
 
-        // MOMENT 4. Focus follows the WRITE (kept) and not the sentence (name): if the write succeeded the
-        // pressed button is gone either way. It goes to the add button now standing where that one stood,
-        // and to the name box when none is left -- the only thing still to do in the panel. NOT the
-        // disclosure: it sits BEFORE the panel in document order, controls the panel the reader is working
-        // in, and a reflexive second Space would collapse it and wipe the refusal state. A further add is
-        // constructive and undone by one chip press, so landing on it is safe. A refusal (kept false)
-        // restores the pressed button and an assertive sentence is already on its way, which a focus move
-        // would interrupt: focus stays.
-        if (kept) Aim(next is null ? Focus.NameBox : Focus.AddButton, next);
+        // MOMENT 4. Focus follows the WRITE (kept): if the write succeeded the pressed button is gone. It
+        // goes to the add button now standing where that one stood, and to the name box when none is left --
+        // the only thing still to do in the panel. NOT the disclosure: it sits BEFORE the panel in document
+        // order, controls the panel the reader is working in, and a reflexive second Space would collapse it
+        // and wipe the refusal state. A further add is constructive and undone by one chip press, so landing
+        // on it is safe. A refusal (kept false) restores the pressed button and an assertive sentence is
+        // already on its way, which a focus move would interrupt: focus stays.
+        if (kept) AimIntoPanel(next);
 
-        if (name is not null && kept) await Said.InvokeAsync(AddedTo(name));
+        if (kept) await Said.InvokeAsync(AddedTo(name));
+    }
+
+    /// <summary>
+    /// Aims focus at what the panel offers after an add: the button now standing where the pressed one
+    /// stood, or the name box when the press left nothing to add to.
+    /// </summary>
+    /// <remarks>
+    /// The branch is decided on the POST-WRITE <see cref="Addable"/> and never on
+    /// <paramref name="next"/> being null, which also means "the pressed id was not in the pre-press order"
+    /// -- see <see cref="Neighbour"/>. When buttons remain but <paramref name="next"/> names none of them,
+    /// the first survivor is the destination: its id is read from the same post-write collection that
+    /// decided the branch, so the element is guaranteed to exist on the very render whose
+    /// <see cref="OnAfterRenderAsync"/> consumes the intent.
+    /// </remarks>
+    private void AimIntoPanel(string? next)
+    {
+        var left = Addable;
+
+        if (left.Count == 0) Aim(Focus.NameBox);
+        else Aim(Focus.AddButton, next ?? left[0].Id);
     }
 
     /// <summary>
@@ -408,27 +473,50 @@
 
         var kept = await ToggleAsync(listId, wanted: false);
 
-        // MOMENTS 1, 2 AND 3. The intent is keyed on `kept` ALONE and sits above the `name is null` return:
-        // if the write succeeded the chip is gone whether or not a name was found, and nothing speaking
-        // must not mean nothing moving, or focus falls to <body>, the very defect this exists to fix. On a
-        // refusal the rollback restores the chip, an assertive sentence is already on its way, and a move
-        // would interrupt it, so focus stays.
+        // MOMENTS 1, 2 AND 3. The intent is keyed on `kept` ALONE and sits above the sentence: if the write
+        // succeeded the chip is gone whether or not a name was found, and nothing speaking must not mean
+        // nothing moving, or focus falls to <body>, the very defect this exists to fix. On a refusal the
+        // rollback restores the chip, an assertive sentence is already on its way, and a move would
+        // interrupt it, so focus stays -- EXCEPT in the stale case below, where the rollback puts the id
+        // back in `member` but Chips is Preferences.Lists intersected with `member` and the list is gone
+        // from the store, so the chip CANNOT come back: the pressed button is destroyed and focus drops to
+        // <body> while an assertive refusal plays. Two independent races, and the second is not worth new
+        // code: a stale remove passes the store's guard, so `kept` is false here only if the browser also
+        // refused the write.
         //
         // Moment 1: the remove button now in the pressed one's place, or the previous one when it was last.
         // Landing on another remove button undoes nothing, it would remove a DIFFERENT list, which is the
         // mode the reader is in. ACCEPTED HAZARD: a reader holding Enter, or double-pressing, removes a
         // second membership. The price is one press to restore, and the list's name is spoken on arrival.
-        // Moment 2: the last chip. Its paragraph, whose tabindex="-1" exists for exactly this and whose
-        // text IS the outcome, so a lost sentence still leaves the state heard. A mouse press correctly
-        // gets no ring (:focus-visible matches a programmatic move only after keyboard use); not a 2.4.7
-        // failure, see app.css on .no-match p.
-        if (kept) Aim(next is null ? Focus.NoneNote : Focus.Chip, next);
+        // Moment 2: the last chip -- decided on the POST-WRITE count and NOT on `next` being null, which
+        // also means "the pressed id was not in the pre-press order" (see Neighbour). Its paragraph, whose
+        // tabindex="-1" exists for exactly this and whose text IS the outcome, so a lost sentence still
+        // leaves the state heard; how reliably assistive technology announces it is open -- see the
+        // uncertainties beside the Safari note in PageFocus. A mouse press correctly gets no ring
+        // (:focus-visible matches a programmatic move only after keyboard use); not a 2.4.7 failure, see
+        // app.css on .no-match p. When chips remain but `next` names none of them, the first survivor is
+        // the destination: its id comes from the same post-write Chips that decided the branch, so the
+        // element is guaranteed to exist on the very render whose OnAfterRenderAsync consumes the intent.
+        if (kept)
+        {
+            var left = Chips;
 
-        if (name is null || !kept) return;
+            if (left.Count == 0) Aim(Focus.NoneNote);
+            else Aim(Focus.Chip, next ?? left[0].Id);
+        }
 
-        // The paragraph says "Not in any of your lists." on arrival, so the sentence need not: the two
-        // channels stay independent and losing either still informs.
-        await Said.InvokeAsync(RemovedFrom(name));
+        if (!kept) return;
+
+        // ONE SENTENCE PER PRESS, INCLUDING THE STALE ONE. The licence for a silent move rests on the
+        // empty-state paragraph being a second channel, and that paragraph does not exist while chips
+        // remain: a reader who heard only "Remove from Y, button" on arrival cannot tell "removed, the
+        // confirmation was lost" from "nothing happened". Said and never Warned -- the remove SUCCEEDED, so
+        // an assertive sentence would report a success as a problem and would collide with the focus
+        // announcement in exactly the interleaving the uncertainty list calls unverified.
+        //
+        // On the normal path the paragraph says "Not in any of your lists." on arrival, so the sentence
+        // need not: the two channels stay independent and losing either still informs.
+        await Said.InvokeAsync(name is null ? ListWasDeleted : RemovedFrom(name));
     }
 
     /// <summary>
@@ -504,10 +592,22 @@
         // quietest failure there is. Never move into the panel unless it is open.
         if (where is Focus.AddButton or Focus.NameBox && !open) return;
 
+        // THE NoneNote GUARD IS STRUCTURAL and not about any one bug: the other three destinations are
+        // already conditional (two on TryGetValue, one on `open`), and this was the only one that could hand
+        // Outright an UNCONFIGURED reference. It is derived from the same pure read that decided the aim --
+        // Chips.Count == 0 -- rather than from a field, because a field set where the paragraph renders and
+        // not cleared where it does not would read true after the paragraph had gone, which is the same
+        // crash in mirror image.
+        //
+        // The two failures are not the same grade, and that asymmetry is the reason this guard exists. A
+        // reference to a REMOVED element degrades to a JSException, which Move catches. A reference that was
+        // NEVER configured throws InvalidOperationException from ElementReference.FocusAsync synchronously,
+        // in C#, before any interop -- and Move's net is interop-shaped, so it escapes and reveals
+        // #blazor-error-ui: a second assertive source for an event this component already speaks on.
         ElementReference? target = where switch
         {
             Focus.Chip when id is not null && chipButtons.TryGetValue(id, out var chip) => chip,
-            Focus.NoneNote => noneNote,
+            Focus.NoneNote when Chips.Count == 0 => noneNote,
             Focus.AddButton when id is not null && addButtons.TryGetValue(id, out var add) => add,
             Focus.NameBox => nameBox,
             _ => null,

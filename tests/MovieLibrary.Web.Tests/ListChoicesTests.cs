@@ -1251,4 +1251,97 @@ public class ListChoicesTests : BunitContext
 
         Assert.Empty(Focused());
     }
+    // ======================================= a list deleted elsewhere while the panel is on screen
+
+    /// <remarks>
+    /// <b>THE STALE CASE, and it is reachable.</b> A list this title is in can be deleted from the lists
+    /// page while a record page's panel is on screen, and nothing re-renders this component for it: the
+    /// store raises no change event, so the chip for the gone list is still drawn and still pressable.
+    /// <para>
+    /// The press used to aim <c>Focus.NoneNote</c> -- <c>Neighbour</c> returns null for "not in the list at
+    /// all" exactly as it does for "it was the only one" -- at a paragraph that is NOT rendered, because
+    /// other chips remain. That is a default <c>ElementReference</c>, whose <c>FocusAsync</c> throws
+    /// <c>InvalidOperationException</c> synchronously, which <c>PageFocus.Move</c>'s interop-shaped net
+    /// does not catch, so the error bar appears: a second assertive source for one event.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task RemovingAChipWhoseListWasDeletedElsewhereMovesFocusToASurvivingChip()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+        var cut = await ChoicesAsync();
+
+        var surviving = Ref(cut, "button.list-chip-remove", 1);
+
+        Assert.Equal(ListEdit.Done, await Store.DeleteListAsync("l1"));
+
+        await cut.FindAll("button.list-chip-remove")[0].ClickAsync();
+
+        Assert.Equal([surviving], Focused());
+
+        // The paragraph is the destination only when NO chip is left, which is the whole of the fix: here
+        // one chip survives, so the paragraph is not rendered and must not have been aimed at.
+        Assert.Empty(cut.FindAll("p.list-chips-none"));
+    }
+
+    /// <remarks>
+    /// The same press speaks, and politely. Every press owes the reader BOTH a move and a sentence, and the
+    /// licence for a lost sentence rests on the empty-state paragraph being a second channel -- which does
+    /// not exist while chips remain. Name-free, because the store no longer knows the name.
+    /// </remarks>
+    [Fact]
+    public async Task RemovingAChipWhoseListWasDeletedElsewhereSaysSoPolitelyAndWithoutTheName()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+        var said = new List<string>();
+        var warned = new List<string>();
+        var cut = await ChoicesAsync(said: said, warned: warned);
+
+        Assert.Equal(ListEdit.Done, await Store.DeleteListAsync("l1"));
+
+        await cut.FindAll("button.list-chip-remove")[0].ClickAsync();
+
+        Assert.Equal([ListChoices.ListWasDeleted], said);
+        Assert.Empty(warned);
+    }
+
+    /// <remarks>
+    /// <b>The ADD path has the same precondition and a worse ending.</b>
+    /// <c>PreferenceStore.SetMembershipAsync</c>'s existence guard fires only when <c>member</c> is true, so
+    /// a stale REMOVE passes straight through while a stale ADD throws <c>ArgumentException</c> -- and
+    /// synchronously, from a method that is not async, so it lands in <c>TryToggleAsync</c>'s try, whose
+    /// filter is <c>PreferenceStorageException</c> alone. It escapes, the error bar appears, and the
+    /// optimistic <c>member.Add</c> has already run with the rollback skipped.
+    /// <para>
+    /// The fix detects it before the write, on <c>name is null</c>, which is an exact detector: a rendered
+    /// control's list id is always in the store at render time, so a null name at press time means the list
+    /// left in between.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task AddingToAListDeletedElsewhereMovesFocusSpeaksAndWritesNothing()
+    {
+        storage.Json = ThreeListsFilmInOne;
+        var said = new List<string>();
+        var warned = new List<string>();
+        var cut = await ChoicesAsync(said: said, warned: warned);
+
+        var surviving = Ref(cut, "button.list-add-to", 1);
+        await OpenAsync(cut);
+
+        Assert.Equal(ListEdit.Done, await Store.DeleteListAsync("l2"));
+
+        await cut.FindAll("button.list-add-to")[0].ClickAsync();
+
+        Assert.Equal([surviving], Focused());
+        Assert.Equal([ListChoices.ListWasDeletedNothingAdded], said);
+        Assert.Empty(warned);
+
+        // No dangling membership of a list that no longer exists. The component's own `member` set is
+        // private and a dangling id in it is invisible through the markup -- Chips and Addable both
+        // intersect Preferences.Lists -- so what is asserted here is the record the store actually holds,
+        // which is also the only copy that outlives the page.
+        Assert.DoesNotContain("l2", Store.For(TitleKind.Film, Film).ListIds);
+        Assert.Equal(["Add to Rewatch"], cut.FindAll("button.list-add-to").Select(b => b.TextContent.Trim()));
+    }
 }
