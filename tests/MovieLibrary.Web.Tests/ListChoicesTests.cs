@@ -447,6 +447,40 @@ public class ListChoicesTests : BunitContext
     }
 
     /// <remarks>
+    /// <b>A deliberate press must always have an outcome.</b> The ignore-guard exists for the accidental
+    /// second press straight after a success. Closing and reopening the panel is a deliberate act, so the
+    /// press after it is a new one and gets the refusal: without this the reader heard nothing at all, on
+    /// a button that is neither disabled nor aria-disabled. The same applies after a refused add, where
+    /// the flag is set before the membership write.
+    /// </remarks>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnEmptyPressAfterClosingAndReopeningThePanelIsRefusedAloud(bool membershipRefused)
+    {
+        storage.Json = TwoLists;
+
+        var said = new List<string>();
+        var warned = new List<string>();
+        var cut = await ChoicesAsync(said: said, warned: warned);
+
+        await OpenAsync(cut);
+        await TypeAsync(cut, "Noir");
+        if (membershipRefused) storage.RefuseAfterNextWrite();
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        warned.Clear();
+
+        await OpenAsync(cut);
+        await OpenAsync(cut);
+        await cut.Find("button.list-make-add").ClickAsync();
+
+        Assert.Equal([MovieLibrary.Web.Pages.Lists.NeedsAName], warned);
+        Assert.Equal("true", cut.Find("input.list-name").GetAttribute("aria-invalid"));
+        Assert.Single(cut.FindAll("#list-add-problem"));
+    }
+
+    /// <remarks>
     /// <b>The other double press: the second arrives while the first write is still in flight.</b> The box
     /// is only emptied after the create lands, so the second press would still see "Noir" in it and the
     /// store would answer DuplicateName -- an assertive "You already have a list called Noir" a moment

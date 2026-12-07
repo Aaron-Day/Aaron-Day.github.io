@@ -258,12 +258,16 @@
 
     /// <summary>
     /// Opens or closes the panel. A refusal is cleared either way: it described a box the reader has since
-    /// left, and reopening the panel would bring the old sentence and its description back.
+    /// left, and reopening the panel would bring the old sentence and its description back. So is the
+    /// just-made guard, for the same reason: it exists for the ACCIDENTAL second press straight after a
+    /// success, and closing then reopening is a deliberate act whose next press must have an outcome --
+    /// left set, it ignored that press and the reader heard nothing at all.
     /// </summary>
     private void ToggleOpen()
     {
         open = !open;
         refusal = null;
+        justMade = false;
     }
 
     private void OnTyped(ChangeEventArgs e)
