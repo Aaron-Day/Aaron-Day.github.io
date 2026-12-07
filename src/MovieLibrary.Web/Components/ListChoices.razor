@@ -295,6 +295,9 @@
     private Focus moveFocus;
     private string? moveTo;
 
+    /// <summary>Which title the last parameter supply was for, so a re-supply of the SAME one is told from a route.</summary>
+    private (TitleKind Kind, string Key)? shown;
+
     private void Aim(Focus where, string? id = null)
     {
         moveFocus = where;
@@ -573,7 +576,20 @@
         // different title: a record page keeps this instance across titles, and the intent is an instance
         // field. (Handing the page its sentence does not re-set the parameters before the intent is used;
         // the page-level test in RecordPageMarksTests holds that.)
-        Aim(Focus.None);
+        //
+        // ONLY WHEN THE TITLE ACTUALLY CHANGED, and the condition is the whole point. Parameters are
+        // re-supplied on ANY parent render, so an unconditional clear also discards a LIVE intent -- a
+        // parent StateHasChanged between the press and OnAfterRenderAsync would silently kill the focus
+        // move, with nothing on screen to say so and nothing to tell the reader from a press that did
+        // nothing. Today's call order happens not to re-supply in that window, which is why no test went
+        // red for the unconditional form; the next parent change is free to, so the choice is pinned by
+        // AFocusIntentSurvivesTheSameTitleBeingSuppliedAgain and not left to the call order. On the FIRST
+        // supply there is no intent to protect, so either branch is correct there.
+        var showing = (Kind, Key);
+
+        if (shown != showing) Aim(Focus.None);
+
+        shown = showing;
 
         member.Clear();
 

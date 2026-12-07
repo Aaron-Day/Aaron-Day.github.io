@@ -1344,4 +1344,33 @@ public class ListChoicesTests : BunitContext
         Assert.DoesNotContain("l2", Store.For(TitleKind.Film, Film).ListIds);
         Assert.Equal(["Add to Rewatch"], cut.FindAll("button.list-add-to").Select(b => b.TextContent.Trim()));
     }
+
+    /// <remarks>
+    /// <b>A re-supply of the SAME title must not discard a live focus intent.</b> The clear in
+    /// <c>OnParametersSet</c> is there for ONE case -- a press followed at once by a route change to a
+    /// different title -- and an unconditional one also fires on any re-supply of the same parameters, so a
+    /// parent calling StateHasChanged between the press and the render would silently kill the focus move
+    /// with nothing on screen to say so. Today's call order happens not to do that; the next parent change
+    /// is free to, which is why the choice is pinned here rather than left to the call order.
+    /// </remarks>
+    [Fact]
+    public async Task AFocusIntentSurvivesTheSameTitleBeingSuppliedAgain()
+    {
+        storage.Json = ThreeListsFilmInTwo;
+        await Store.LoadAsync();
+        Bunit.IRenderedComponent<ListChoices>? cut = null;
+
+        cut = Render<ListChoices>(p => p
+            .Add(x => x.Kind, TitleKind.Film)
+            .Add(x => x.Key, Film)
+            .Add(x => x.TmdbId, FilmId)
+            .Add(x => x.Said, EventCallback.Factory.Create<string>(this, _ =>
+                cut!.Render(q => q.Add(x => x.Key, Film).Add(x => x.TmdbId, FilmId)))));
+
+        var surviving = Ref(cut, "button.list-chip-remove", 1);
+
+        await cut.FindAll("button.list-chip-remove")[0].ClickAsync();
+
+        Assert.Equal([surviving], Focused());
+    }
 }
