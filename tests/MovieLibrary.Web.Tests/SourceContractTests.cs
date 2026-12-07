@@ -709,7 +709,7 @@ public class SourceContractTests
     [Fact]
     public void ListChoicesMovesFocusOnlyThroughPageFocus()
     {
-        const string pattern = @"\w+\.FocusAsync\(";
+        const string pattern = @"\.FocusAsync\(";
 
         var component = WebRoot.Read("Components", "ListChoices.razor");
         var keeper = WebRoot.Read("Services", "PageFocus.cs");
@@ -732,6 +732,15 @@ public class SourceContractTests
         // the ones it must not -- are pinned here rather than left to a scan that finds none of them.
         Assert.Matches(pattern, "await chip.FocusAsync();");
         Assert.Matches(pattern, "_ = noneNote.FocusAsync(preventScroll: true);");
+
+        // NO \w+ BEFORE THE DOT, and that is the whole point of these three. The pattern was written
+        // \w+\.FocusAsync\( and silently let through every form whose receiver does not end in a word
+        // character -- which is EXACTLY how a raw call in this component would be written, because its
+        // destinations are dictionary lookups: chipButtons[id] and addButtons[id]. A rule that cannot see
+        // the one shape the file would actually use is a rule that passes over nothing.
+        Assert.Matches(pattern, "_ = chipButtons[id].FocusAsync();");
+        Assert.Matches(pattern, "await element!.FocusAsync();");
+        Assert.Matches(pattern, "_ = (target ?? nameBox).FocusAsync();");
         Assert.DoesNotMatch(pattern, "if (target is { } element) _ = await PageFocus.Outright(element);");
         Assert.DoesNotMatch(pattern, "// Through PageFocus.Outright and never a raw FocusAsync: this");
     }

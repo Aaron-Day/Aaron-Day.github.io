@@ -11,6 +11,19 @@
 /// </remarks>
 internal static class Scripts
 {
+    /// <summary>
+    /// The two colors a fully transparent outline computes to, for reading the color leg of
+    /// <see cref="FocusRing"/>'s output. <c>transparent</c> is defined as <c>rgba(0, 0, 0, 0)</c>, and the
+    /// keyword survives in some computed-style readings.
+    /// </summary>
+    /// <remarks>
+    /// It lives beside the script whose output it interprets, and not in the class that first needed it,
+    /// because a second caller copying the list is how two readings of one measurement come to disagree --
+    /// the reason the class remarks give for gathering the scripts here at all. A ring test that checks
+    /// style and thickness but not color passes a fully transparent outline, which draws nothing.
+    /// </remarks>
+    public static readonly string[] InvisibleRingColours = ["rgba(0, 0, 0, 0)", "transparent"];
+
     /// <summary>Whether the grid holds exactly this many tiles.</summary>
     public const string TileCountIs =
         "n => document.querySelectorAll(\"ul.grid[role=list] > li\").length === n";

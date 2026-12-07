@@ -366,6 +366,12 @@ public class RecordPageMarksTests : BunitContext
             .Select(i => ((ElementReference)i.Arguments[0]!).Id)
             .ToList();
 
+        // BEFORE the index, so a lost intent fails as a focus measurement and not as an
+        // ArgumentOutOfRangeException out of moves[^1]. This is the only test that drives the intent
+        // through a real page, and the component's own comment cites it as holding that claim, so a
+        // crash here would read as a broken test rather than as the regression it is.
+        Assert.NotEmpty(moves);
+
         Assert.Equal(cut.Find("p.list-chips-none").GetAttribute("blazor:elementreference"), moves[^1]);
     }
 

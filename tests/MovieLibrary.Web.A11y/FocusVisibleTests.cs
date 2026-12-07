@@ -78,12 +78,6 @@ namespace MovieLibrary.Web.A11y;
 public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
 {
     /// <summary>
-    /// The two colors a fully transparent outline computes to. <c>transparent</c> is defined as
-    /// <c>rgba(0, 0, 0, 0)</c>, and the keyword survives in some computed-style readings.
-    /// </summary>
-    private static readonly string[] Invisible = ["rgba(0, 0, 0, 0)", "transparent"];
-
-    /// <summary>
     /// Both nav layouts, both page types, and the two states that add controls of their own.
     /// </summary>
     /// <remarks>
@@ -183,7 +177,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             // one the header calls the commonest regression in a Bootstrap-based app, failed with
             // `Expected: Not "none" / Actual: "none"` and no context, while the two exotic shapes got full
             // prose. Which of the three shapes was found is now said in the message.
-            var outlineDraws = style != "none" && thickness != "0px" && !Invisible.Contains(color);
+            var outlineDraws = style != "none" && thickness != "0px" && !Scripts.InvisibleRingColours.Contains(color);
 
             // A shadow counts when it is drawn in something. The computed value serializes its color, so
             // `box-shadow: 0 0 0 3px transparent` - the exact mirror of the transparent outline - reads as

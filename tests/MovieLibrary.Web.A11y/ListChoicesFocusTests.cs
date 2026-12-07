@@ -78,8 +78,14 @@ public class ListChoicesFocusTests(BrowserGate gate, ITestOutputHelper output)
         var ring = await session.Page.EvaluateAsync<string[]>(Scripts.FocusRing);
         output.WriteLine(string.Join(" | ", ring));
 
-        Assert.True(ring[1] != "none" && ring[2] != "0px",
-            "The paragraph focused after the last chip was removed paints no outline: " + string.Join(" | ", ring)
+        // THREE LEGS AND NOT TWO. ring[3] is outlineColor, and without it `outline: 3px solid transparent`
+        // keeps this row green while drawing nothing -- the same fully transparent ring FocusVisibleTests
+        // treats as invisible, read through the one list both tests now share. This paragraph is not a tab
+        // stop, so this row is its ONLY ring coverage in the gate: a leg missing here is not caught anywhere.
+        Assert.True(
+            ring[1] != "none" && ring[2] != "0px" && !Scripts.InvisibleRingColours.Contains(ring[3]),
+            "The paragraph focused after the last chip was removed paints no visible outline: "
+            + string.Join(" | ", ring)
             + ". It is not a tab stop, so no other test in the gate would notice.");
     }
 
