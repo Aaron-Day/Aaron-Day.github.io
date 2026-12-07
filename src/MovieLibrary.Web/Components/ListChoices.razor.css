@@ -42,6 +42,52 @@
 
 .list-chip-x { width: 1rem; height: 1rem; }
 
+/* THE X IS PAINTED WHEN IT IS WANTED, which is the owner's call, and the pattern is the heart's at
+   FavoriteButton.razor.css:144-196.
+   OPACITY ONLY, never visibility, display, width or margin. Two reasons at once: a control hidden by
+   visibility or display is neither focusable nor in the accessibility tree, so a keyboard reader could not
+   reach it -- SC 2.1.1 Keyboard, Level A -- and a focus call on it does not throw, it silently does
+   nothing; and a reveal that changed LAYOUT would reflow the chip's text and move the pointer's own target
+   out from under it. The box is identical in both states and only paint moves, which is what the
+   .list-chip-remove rule above already promises in those words.
+   KEYED OFF THE CHIP, which is this button's ancestor: :hover matches an element whose DESCENDANT is under
+   the pointer, so the pointer cannot reach this 44x44 box without having already revealed it, and the
+   invisible box lies wholly inside the chip's own border box with no other target under it. That is the
+   mechanism RatingChoice.razor.css:140-148 reasons out for its tooltip. SC 1.4.13 Content on Hover or
+   Focus has no subject here -- nothing is revealed BESIDE a trigger, this control is rendered, focusable
+   and named at rest -- and if it had one the Dismissable exemption would hold anyway, because the glyph
+   paints inside a box reserved for it at rest and so obscures and replaces nothing. FocusVisibleTests'
+   remarks set out that reading; the heart makes this same reveal and claims 1.4.13 nowhere.
+   PLAIN :focus AND NOT :focus-visible, WHICH IS THE OPPOSITE OF THE HEART'S CHOICE AND IS THE CHOICE
+   RatingChoice.razor.css:181-184 MAKES FOR ITS OWN TIP, because the two are answering different questions.
+   There, :focus-visible exists to stop a mouse click pinning a revealed heart open -- and that control
+   SURVIVES its own press. This one never does: "a press that cannot change anything is not offered", so
+   the chip is destroyed and the component moves focus to a NEIGHBOURING chip's remove button, a control
+   the reader did not press. A mouse-initiated move matches no keyboard heuristic, so under :focus-visible
+   the app would put focus on a button at opacity 0 -- no glyph, and no ring either, because opacity
+   composites the outline with the element, which is the defect RatingChoice.razor.css:86-89 records for a
+   clip and FavoriteButton.razor.css:23-31 for paint order: a computed style that still reports a 3px ring
+   over a screen showing nothing. The cost is that a mouse-pressed removal leaves the neighbour's x painted
+   until focus moves, and that is the signal rather than the heart's regression: there is no pressed
+   control left to pin open. The ring itself still keys off app.css's one :focus-visible and is unchanged.
+   AND IT IS INSIDE THIS BLOCK, because outside it nothing hides the control and the rule would be dead
+   style. */
+@media (hover: hover) {
+  .list-chip-remove { opacity: 0; }
+
+  .list-chips li:hover .list-chip-remove,
+  .list-chip-remove:focus { opacity: 1; }
+}
+
+/* AND A FINGER GETS IT BACK. Not hover: none -- a touchscreen laptop matches hover: hover and still has a
+   finger, and that machine is the one FavoriteButton reasons out at :186-193: a tap landing on an
+   invisible 44x44 button. any-pointer: coarse asks whether ANY pointer here is a finger, which is the
+   question that matters. The cost is a pair of devices painting every x, which is the state this control
+   would otherwise have shipped in. */
+@media (any-pointer: coarse) {
+  .list-chip-remove { opacity: 1; }
+}
+
 .list-chips-none { margin: 0; }
 
 /* THE DISCLOSURE BUTTON keeps the base button's box and its 44px target; the plus is a glyph and the

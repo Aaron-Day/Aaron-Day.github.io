@@ -3,13 +3,17 @@ using Microsoft.Playwright;
 namespace MovieLibrary.Web.A11y.Harness;
 
 /// <summary>
-/// One browser and one server for the whole test run, shared through a single xunit collection.
+/// One browser and one server for the whole test run, shared through a single xunit collection -- plus a
+/// second browser launched lazily for the coarse-pointer rows, because a touchscreen laptop's pointer
+/// features come from a launch flag and cannot be set on a context.
 /// </summary>
 /// <remarks>
 /// <para>
 /// One collection for every class in this project, which means the classes do not run in parallel. That is
 /// deliberate: these tests measure layout at five viewports and read <c>document.activeElement</c>, and both
 /// are cheaper and steadier with one browser answering one page at a time than with a browser per class.
+/// The coarse-pointer browser is the one exception and it answers one page at a time as well; serial
+/// execution is also what makes <see cref="CoarseBrowserAsync"/>'s unguarded lazy assignment safe.
 /// </para>
 /// <para>
 /// <b>Nothing in here throws when the harness is missing.</b> <see cref="InitializeAsync"/> returns having done
@@ -21,6 +25,7 @@ public sealed class BrowserGate : IAsyncLifetime
 {
     private IPlaywright? playwright;
     private IBrowser? browser;
+    private IBrowser? coarseBrowser;
     private SiteServer? server;
 
     /// <summary>The origin the published site is answering on, with no trailing slash.</summary>
@@ -43,21 +48,49 @@ public sealed class BrowserGate : IAsyncLifetime
         }
 
         playwright = await Playwright.CreateAsync();
-        browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+        browser = await LaunchAsync();
+    }
+
+    private Task<IBrowser> LaunchAsync(params string[] args) =>
+        playwright!.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
         {
             Channel = Gate.Channel,   // null means Playwright's own Chromium
             Headless = true,
+            Args = args,
         });
-    }
+
+    /// <summary>
+    /// A second browser, launched on first use, that reports a touchscreen LAPTOP's pointer features.
+    /// </summary>
+    /// <remarks>
+    /// <b>A launch flag and not a context option, MEASURED.</b> <c>HasTouch</c> reports
+    /// <c>(hover: none)</c> and <c>(pointer: coarse)</c> -- a phone -- and no CDP media emulation can put
+    /// <c>hover</c> back, because <c>Emulation.setEmulatedMedia</c> does not honour that feature. The Blink
+    /// setting is read once at launch: <c>availablePointerTypes=6</c> is coarse | fine, so
+    /// <c>(any-pointer: coarse)</c> matches while the primary pointer stays a hovering mouse.
+    /// </remarks>
+    private async Task<IBrowser> CoarseBrowserAsync() =>
+        coarseBrowser ??= await LaunchAsync("--blink-settings=availablePointerTypes=6");
 
     /// <summary>
     /// A fresh browser context sized to one viewport, wrapped in the helpers the state drivers need. Every
     /// test opens its own: a context carries the route interceptions that produce the Loading and Failed
     /// states, and those must not leak into the next test.
     /// </summary>
-    public async Task<PageSession> OpenAsync(int width = 1280, int height = 1024)
+    /// <param name="coarsePointer">
+    /// Opens the context in a browser where <c>any-pointer: coarse</c> matches AND <c>hover: hover</c> still
+    /// does -- the touchscreen LAPTOP, which is the query this project's controls ask. NOT <c>IsMobile</c>
+    /// and NOT <c>HasTouch</c>: both set <c>hover: none</c> as well, which is a PHONE, and these reveals
+    /// exist for the machine with a finger and a mouse. Under a phone the hide never applies, so the
+    /// coarse-pointer restore could be deleted with every assertion still passing.
+    /// <see cref="Scripts.PointerFacts"/> is how a test proves which machine it got, and the finger row
+    /// asserts both features. Default false, so every existing caller still gets the mouse it was written for.
+    /// </param>
+    public async Task<PageSession> OpenAsync(int width = 1280, int height = 1024, bool coarsePointer = false)
     {
-        var context = await browser!.NewContextAsync(new BrowserNewContextOptions
+        var host = coarsePointer ? await CoarseBrowserAsync() : browser!;
+
+        var context = await host.NewContextAsync(new BrowserNewContextOptions
         {
             ViewportSize = new ViewportSize { Width = width, Height = height },
 
@@ -109,9 +142,13 @@ public sealed class BrowserGate : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
+        // THE COARSE BROWSER GOES LAST, and the order is the whole point: it is the newest and least
+        // load-bearing of these, so a throw while closing it cannot strand the primary browser, the
+        // Playwright instance or the server undisposed.
         if (browser is not null) await browser.CloseAsync();
-        playwright?.Dispose();
         if (server is not null) await server.DisposeAsync();
+        if (coarseBrowser is not null) await coarseBrowser.CloseAsync();
+        playwright?.Dispose();
     }
 }
 

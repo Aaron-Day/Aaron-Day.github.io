@@ -828,4 +828,20 @@ internal static class Scripts
                           + " [" + (el.getAttribute("role") || "no role")
                           + "/" + (el.getAttribute("aria-live") || "no aria-live") + "]")
         """;
+
+    /// <summary>
+    /// What the pointer media features say, in a fixed order: <c>(hover: hover)</c>, then
+    /// <c>(any-pointer: coarse)</c>.
+    /// </summary>
+    /// <remarks>
+    /// Read from <c>matchMedia</c> and not inferred from the context's own options, for the reason
+    /// <see cref="OrientationFacts"/> gives about <c>screen.orientation</c>: a harness flag and the media
+    /// feature a stylesheet branches on are two different things, and the controls in this project ask the
+    /// second. A touchscreen LAPTOP matches both, and it is the machine the chip's reveal and the heart's
+    /// are written for; a phone matches only the second, and under a phone the <c>(hover: hover)</c> block
+    /// never applies -- so a test that did not read this would pass with the restore deleted.
+    /// </remarks>
+    public const string PointerFacts = """
+        () => [matchMedia("(hover: hover)").matches, matchMedia("(any-pointer: coarse)").matches]
+        """;
 }

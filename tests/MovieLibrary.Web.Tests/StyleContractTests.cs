@@ -1465,6 +1465,66 @@ public class StyleContractTests
 
         Assert.Equal(3, shown.Count);
     }
+
+    /// <summary>
+    /// A chip's remove control is hidden only where a pointer can hover, and every way back to it is
+    /// declared.
+    /// </summary>
+    /// <remarks>
+    /// <b>The third instance of the house's hide-and-reveal, and a browser cannot see two of its legs.</b>
+    /// <c>ListChoicesFocusTests</c> measures what a mouse and a finger get. What no page the gate opens can
+    /// show is that the hide is FENCED to <c>(hover: hover)</c> -- a device with a fine pointer and no
+    /// hover, which this gate never opens, would otherwise have the x invisible for good, SC 2.1.1
+    /// Keyboard, Level A -- and that the restore comes LATER IN THE FILE than the hide, which is the only
+    /// reason it wins: both are <c>(0,1,0)</c> and a media query adds no specificity. The heart's restore
+    /// carries <c>[aria-pressed="false"]</c> and outranks its hide on specificity; this one has nothing to
+    /// carry, so the order is the whole mechanism and a reorder is silent in every computed style.
+    /// </remarks>
+    [Fact]
+    public void AChipsRemoveControlIsHiddenOnlyWhereAPointerCanHoverAndIsRevealedByHoverFocusAndAFinger()
+    {
+        var css = WithoutComments(WebRoot.Read("Components", "ListChoices.razor.css"));
+
+        // THE HIDE, AND IT IS opacity. Named explicitly rather than by absence, so a future display: none
+        // reads as a failure here instead of as a silently passing test.
+        var hide = Assert.Single(
+            Declarations(css).ToList(),
+            d => Regex.IsMatch(d.Declaration, @"^opacity\s*:\s*0$"));
+
+        Assert.Contains(".list-chip-remove", hide.Selector, StringComparison.Ordinal);
+        Assert.Contains("@media (hover: hover)", hide.Context, StringComparison.Ordinal);
+        Assert.DoesNotMatch(
+            @"\.list-chip-remove[^{]*\{[^}]*(display\s*:\s*none|visibility\s*:\s*hidden)", css);
+
+        // THE CHIP REVEALS IT, not the button itself: the pointer cannot reach a 44x44 invisible box
+        // without having crossed the element that paints it.
+        Assert.Contains(".list-chips li:hover .list-chip-remove", css, StringComparison.Ordinal);
+
+        // AND PLAIN :focus, WITH THE HYPHEN PINNED THE OTHER WAY ROUND FROM THE HEART'S. Task 7 moves
+        // focus to a NEIGHBOURING chip's remove button on every press; a mouse-initiated move matches no
+        // keyboard heuristic, so under :focus-visible the app would put focus on a control at opacity 0 --
+        // no glyph and no ring, because opacity composites the outline too. The stylesheet says why at
+        // greater length, and RatingChoice makes the same divergence for its own tip.
+        Assert.Matches(@"\.list-chip-remove:focus\s*\{\s*opacity\s*:\s*1", css);
+        Assert.DoesNotMatch(@"\.list-chip-remove:focus-visible", css);
+
+        Assert.Contains("@media (any-pointer: coarse)", css, StringComparison.Ordinal);
+
+        Assert.True(
+            css.IndexOf("@media (any-pointer: coarse)", StringComparison.Ordinal)
+                > css.IndexOf("@media (hover: hover)", StringComparison.Ordinal),
+            "The restore and the hide are both (0,1,0) and a media query adds no specificity, so the "
+                + "restore wins only because it comes later in the file. Reordering the two blocks hides "
+                + "every x on a touchscreen laptop, with nothing in any computed style to say why.");
+
+        // 0 OR 1 AND NOTHING BETWEEN. A half-painted control is the obvious softening and is the one thing
+        // this rule may never become.
+        Assert.All(
+            Regex.Matches(css, @"opacity\s*:\s*([^;}]+)").Select(m => m.Groups[1].Value.Trim()),
+            value => Assert.True(value is "0" or "1",
+                "`opacity: " + value + "` is a half-painted control: the x is painted or it is not."));
+    }
+
     /// <summary>
     /// The token one declaration paints with, e.g. <c>bg</c> from <c>fill: var(--bg)</c>.
     /// </summary>
