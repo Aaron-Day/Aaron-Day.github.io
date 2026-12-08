@@ -135,25 +135,38 @@ public static class JobSummary
 
         sb.AppendLine().AppendLine($"### Hidden ({N(hidden.Count)})").AppendLine();
         sb.AppendLine("These were left out of the catalog on purpose. Clear `hidden` in `record-store.json` to " +
-                      "publish one again; its TMDB match is still cached, so un-hiding costs no request.")
+                      "publish one again; its TMDB match is still cached, so un-hiding costs no request. A line " +
+                      "that ends in `deleted` is a series file the site no longer serves, not a record with a " +
+                      "flag to clear: it went because nothing published claims it any more.")
           .AppendLine();
 
         Section(sb, "Records", hidden, capped);
     }
 
     /// <summary>
-    /// Orphan series files the run could not remove. Its own section, not part of Hidden: a deleted orphan is the
+    /// Orphan series files the run did not remove. Its own section, not part of Hidden: a deleted orphan is the
     /// owner's decision carried out, but one still on disk is a fault, and "clear hidden" is wrong advice for it.
     /// </summary>
+    /// <remarks>
+    /// The copy names every cause because the WRITER CANNOT TELL THEM APART. <c>PruneOrphans</c> stands down on
+    /// <c>shows.Count == 0</c>, and a Shows tab that lost its rows and a library whose every series is hidden
+    /// reach it as the same state - the second is this branch's own feature, so "check the tab" alone would be
+    /// useless advice that reprinted every run for ever. Distinguishing them would mean passing the hidden count
+    /// into <c>WriteAsync</c>; naming both and giving the manual delete as the way out is the cheaper honest
+    /// answer, and the only one that ends the section.
+    /// </remarks>
     private static void AppendStale(StringBuilder sb, IReadOnlyList<string> stale, bool capped)
     {
         if (stale.Count == 0) return;
 
         sb.AppendLine().AppendLine($"### Stale series files ({N(stale.Count)})").AppendLine();
-        sb.AppendLine("No published series claims these and the run could not remove them, so the site is still " +
-                      "serving them. A run that published no series at all leaves every one of them alone on " +
-                      "purpose: check the Sheet's 'Shows' tab is still there and re-run. Otherwise a file was in " +
-                      "use and the next run will retry it.")
+        sb.AppendLine("No published series claims these and this run did not remove them, so the site is still " +
+                      "serving them. A run that publishes no series at all leaves every one alone on purpose, " +
+                      "rather than emptying the folder - which happens both when the Sheet's 'Shows' tab has lost " +
+                      "its rows AND when every series it lists is hidden. Check the tab first; if the library " +
+                      "really has no published series, delete these files yourself, because no run will. " +
+                      "Otherwise one file was in use or read-only: a lock clears by itself and the next run " +
+                      "retries it, a read-only file does not.")
           .AppendLine();
 
         Section(sb, "Files", stale, capped);

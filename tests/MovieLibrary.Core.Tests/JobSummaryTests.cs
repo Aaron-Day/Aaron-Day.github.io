@@ -413,11 +413,22 @@ public class JobSummaryTests
     [Fact]
     public void TheHiddenSectionNamesEveryRecordAndIsNotCountedAsReview()
     {
-        var page = Page(Healthy() with { Hidden = ["Blade Runner: The Final Cut → hidden", "Wonderfalls → hidden"] });
+        // The review queue is NON-EMPTY on purpose. With Healthy()'s empty one, "Needs review" can never be
+        // printed at all, so asserting its absence pins nothing - which is what this test did until measured.
+        // One review line and two hidden ones: the heading has to read 1, and the hidden lines have to be
+        // somewhere else on the page.
+        var page = Page(Healthy() with
+        {
+            Review = Queue(films: ["Solaris → no match"]),
+            Hidden = ["Blade Runner: The Final Cut → hidden", "Wonderfalls → hidden"],
+        });
 
         Assert.Contains("### Hidden (2)", page);
         Assert.Contains("Blade Runner: The Final Cut", page);
-        Assert.DoesNotContain("Needs review", page);   // the heading the hidden lines must NOT appear under
+        Assert.Contains("Wonderfalls", page);              // "every record", so both and not just the first
+
+        Assert.Contains("### Needs review (1)", page);     // the one review line, and not three
+        Assert.DoesNotContain("### Needs review (3)", page);
     }
 
     [Fact]

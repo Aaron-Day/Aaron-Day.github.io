@@ -40,8 +40,11 @@ public sealed record JobReport(
     /// <c>CatalogReconciler</c>'s duplicate-key collapse, which ranks hidden last on purpose so the tie keeps
     /// a visible member - so the row is dropped as a duplicate before the hidden partition ever sees it, and
     /// the run reports it in the collapse note ("duplicate key ...: kept X, dropped Y") rather than here. The
-    /// site publishes the right thing either way; only the attribution differs. Hiding one cut of a film whose
-    /// other cut has the same runtime is the case that does this.</para>
+    /// site publishes the right thing either way; only the attribution differs. The key is the TMDB id and the
+    /// WHOLE-MINUTE runtime (<c>RecordKey</c>), so the case that does this is hiding one cut of a film whose
+    /// other cut shares its id and rounds to the same minute - 1:57:10 and 1:57:40 are both 117. A tie whose
+    /// members are ALL hidden lands here once: the kept row reaches this list and its siblings are dropped with
+    /// the same collapse note.</para>
     /// </remarks>
     public required IReadOnlyList<string> Hidden { get; init; }
 
