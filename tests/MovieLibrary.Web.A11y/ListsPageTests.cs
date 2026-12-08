@@ -286,56 +286,138 @@ public class ListsPageTests(BrowserGate gate, ITestOutputHelper output)
         Assert.Equal(stored, saved);
     }
 
+    /// <summary>Reads the house look off every button the page is currently rendering.</summary>
+    private const string Boxes = """
+        () => Array.from(document.querySelectorAll('main button')).map(b => {
+            const s = getComputedStyle(b);
+            return b.textContent.trim().replace(/\s+/g, ' ')
+                + '|' + s.borderTopWidth
+                + '|' + s.borderTopStyle
+                + '|' + s.borderTopColor
+                + '|' + s.borderRightColor
+                + '|' + s.borderBottomColor
+                + '|' + s.borderLeftColor
+                + '|' + Math.round(b.getBoundingClientRect().height);
+        })
+        """;
+
+    /// <remarks>
+    /// <b>The subjects are NAMED, which is the half the single-state version was missing.</b> The
+    /// assertions below return only the WRONG buttons, so an empty answer reads identically whether every
+    /// boundary is right or no button was found at all -- the rule
+    /// <c>ControlBoundaryTests</c> states for itself and this one did not. The count is EXACT rather than
+    /// a floor: this page's buttons are fully enumerable per state, so a new one must be ruled on here
+    /// rather than measured silently.
+    /// </remarks>
+    private async Task AssertHouseLookAsync(PageSession session, string state, string[] expected)
+    {
+        var boxes = await session.Page.EvaluateAsync<string[]>(Boxes);
+        var names = boxes.Select(b => b.Split('|')[0]).ToList();
+
+        output.WriteLine(state + ": " + string.Join(", ", names));
+
+        foreach (var want in expected)
+            Assert.True(names.Any(n => n.StartsWith(want, StringComparison.Ordinal)),
+                "With " + state + ", no button in main reads \"" + want + "\". The buttons found were: "
+                + string.Join(", ", names) + ". Either the control moved or this state no longer renders "
+                + "it, and the house-look assertions below would then pass over whatever is left.");
+
+        Assert.True(boxes.Length == expected.Length,
+            "With " + state + ", main holds " + boxes.Length + " buttons and this rule names "
+            + expected.Length + ": " + string.Join(", ", names) + ". A button this list does not name has "
+            + "never had its boundary or its target measured. Add it here once its look is ruled on.");
+
+        foreach (var box in boxes)
+        {
+            var parts = box.Split('|');
+            var who = "With " + state + ", the button \"" + parts[0] + "\"";
+
+            Assert.True(parts[1] == "2px",
+                who + " has a " + parts[1] + " border, not the 2px the house boundary is.");
+            Assert.True(parts[2] == "solid",
+                who + " draws its border " + parts[2] + ", not the solid of the house boundary; outset is "
+                + "the browser's own.");
+            Assert.True(parts[3] != "rgba(0, 0, 0, 0)" && parts[3] != "transparent",
+                who + " has a transparent border color (" + parts[3] + "), so its boundary cannot be seen.");
+            Assert.True(parts[3] == parts[4] && parts[3] == parts[5] && parts[3] == parts[6],
+                who + " has border colors " + parts[3] + ", " + parts[4] + ", " + parts[5] + ", "
+                + parts[6] + " (top, right, bottom, left); the house boundary is one color on all sides.");
+            Assert.True(
+                int.Parse(parts[7], System.Globalization.CultureInfo.InvariantCulture) >= 44,
+                who + " is " + parts[7] + "px tall, under the 44 this project's --touch asks for.");
+        }
+    }
+
     /// <remarks>
     /// This page's buttons looked like the browser's own until the base rule existed: no boundary and no
     /// 44px box, nothing in common with the retry button or the facet panel's Clear all filters. The
     /// RENDERED box is measured rather than the stylesheet, so a rule that is present but outranked fails
     /// here too.
+    /// <para>
+    /// <b>IT MEASURED ONE STATE AND THE STATE IT MEASURED HAD NO ROWS IN IT.</b> This opened a fresh
+    /// context, went to /lists and measured -- and a fresh context has empty <c>localStorage</c>, so the
+    /// page rendered "No lists yet." and no row existed. The probe had therefore never measured a
+    /// <b>Rename</b> or a <b>Delete</b> button: the page's most numerous controls, and the only ones that
+    /// repeat per row. That is not a gap in some exotic revealed state, it is the page as the owner sees
+    /// it every day. <c>Assert.NotEmpty</c> was a floor of one and passed comfortably on the three
+    /// buttons that were there.
+    /// </para>
+    /// <para>
+    /// <b>And axe does not cover what was missing.</b> The reasoning used to be that axe's
+    /// <c>target-size</c> picks up the action-revealed states, so only the boundary half over-claimed.
+    /// axe's rule implements <b>SC 2.5.8 at 24px</b> (measured: <c>{minSize:24}</c> in the bundle, and
+    /// <c>AxeBundleTests</c> pins it). The 44 asserted here is a HOUSE rule that axe has never checked.
+    /// Both halves were uncovered in every state below, not just the boundary half.
+    /// </para>
+    /// <para>
+    /// <b>Four states, and why not more.</b> S3 and S4 compose -- checking a file never touches the
+    /// delete question -- but S2's Delete button is REPLACED by the two answers in S3, so no single sweep
+    /// can see every button this page has. The states deliberately left out: a refused rename adds a
+    /// paragraph and <c>aria-invalid</c> on an input and changes no button's box; the storage-refused and
+    /// export-failed states add paragraphs only; the applied-import state only removes buttons. Measuring
+    /// those would be coverage theatre.
+    /// </para>
     /// </remarks>
     [BrowserFact]
     public async Task EveryButtonOnThisPageCarriesTheHouseBoundaryAndTarget()
     {
-        await using var session = await gate.OpenAsync();
-        await session.GotoAsync("/lists");
-        await session.BootedAsync();
-
-        var boxes = await session.Page.EvaluateAsync<string[]>(
-            """
-            () => Array.from(document.querySelectorAll('main button')).map(b => {
-                const s = getComputedStyle(b);
-                return b.textContent.trim().slice(0, 24)
-                    + '|' + s.borderTopWidth
-                    + '|' + s.borderTopStyle
-                    + '|' + s.borderTopColor
-                    + '|' + s.borderRightColor
-                    + '|' + s.borderBottomColor
-                    + '|' + s.borderLeftColor
-                    + '|' + Math.round(b.getBoundingClientRect().height);
-            })
-            """);
-
-        Assert.NotEmpty(boxes);
-
-        foreach (var box in boxes)
+        // S1, the empty page. Its own session, because WithOneListAsync cannot un-make the list.
+        await using (var empty = await gate.OpenAsync())
         {
-            var parts = box.Split('|');
+            await empty.GotoAsync("/lists");
+            await empty.BootedAsync();
 
-            Assert.True(
-                parts[1] == "2px",
-                $"The button \"{parts[0]}\" has a {parts[1]} border, not the 2px the house boundary is.");
-            Assert.True(
-                parts[2] == "solid",
-                $"The button \"{parts[0]}\" draws its border {parts[2]}, not the solid of the house "
-                    + "boundary; outset is the browser's own.");
-            Assert.True(
-                parts[3] != "rgba(0, 0, 0, 0)" && parts[3] != "transparent",
-                $"The button \"{parts[0]}\" has a transparent border color ({parts[3]}), so its boundary cannot be seen.");
-            Assert.True(
-                parts[3] == parts[4] && parts[3] == parts[5] && parts[3] == parts[6],
-                $"The button \"{parts[0]}\" has border colors {parts[3]}, {parts[4]}, {parts[5]}, {parts[6]} (top, right, bottom, left); the house boundary is one color on all four sides.");
-            Assert.True(
-                int.Parse(parts[7], System.Globalization.CultureInfo.InvariantCulture) >= 44,
-                $"The button \"{parts[0]}\" is {parts[7]}px tall, under the 44 this project's --touch asks for.");
+            await AssertHouseLookAsync(empty, "no lists yet",
+                ["Make this list", "Save a copy", "Check this file"]);
         }
+
+        // S2, the page with a row in it -- the state this rule never reached.
+        await using var session = await WithOneListAsync();
+
+        string[] always = ["Make this list", "Save a copy", "Check this file"];
+
+        await AssertHouseLookAsync(session, "one list, the row at rest",
+            [.. always, "Rename " + Made, "Delete " + Made]);
+
+        // S3. Delete is gone in this state, replaced by the two answers, so this sweep is the only place
+        // either answer's box is ever measured.
+        await Delete(session).ClickAsync();
+        await Confirm(session).WaitForAsync();
+
+        await AssertHouseLookAsync(session, "the delete question up",
+            [.. always, "Rename " + Made, "Yes, delete it - " + Made, "No, keep it - " + Made]);
+
+        await Keep(session).ClickAsync();
+        await Delete(session).WaitForAsync();
+
+        // S4. Both answers are irreversible, so their boxes are the ones it costs most to get wrong.
+        await ChooseAsync(session, AnExportedFile);
+        await Button(session, "Check this file").ClickAsync();
+        await session.Page.Locator(".import-answers button").First.WaitForAsync();
+
+        await AssertHouseLookAsync(session, "a file checked",
+            [.. always, "Rename " + Made, "Delete " + Made,
+                "Add these to what is on this device",
+                "Replace everything on this device with this file"]);
     }
 }
