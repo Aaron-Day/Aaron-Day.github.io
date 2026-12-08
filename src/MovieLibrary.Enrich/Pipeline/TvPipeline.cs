@@ -14,7 +14,8 @@ using MovieLibrary.Enrich.Tmdb;
 namespace MovieLibrary.Enrich.Pipeline;
 
 public sealed record TvPipelineResult(
-    IReadOnlyList<ShowRecord> Shows, IReadOnlyList<string> ReviewQueue, bool StoppedOnBudget);
+    IReadOnlyList<ShowRecord> Shows, IReadOnlyList<string> ReviewQueue, bool StoppedOnBudget,
+    IReadOnlyList<string> Hidden);
 
 /// <summary>
 /// A series' TMDB details as stored in <c>tv/{id}/series.json</c>, stamped with when they were fetched so the
@@ -129,6 +130,7 @@ public sealed class TvPipeline(
         EnsureSlugsAreUsable(allSeries.Select(s => (s.Name, s.Slug)));
 
         var shows = new List<ShowRecord>(allSeries.Count);
+        var hidden = new List<string>();
         var done = 0;
 
         foreach (var (name, slug, genre, group) in allSeries)
@@ -150,6 +152,16 @@ public sealed class TvPipeline(
 
             var over = bound.Series.TryGetValue(IdentityKey.ForSeriesName(name), out var entry) ? entry.Record : null;
 
+            if (over?.Hidden == true)
+            {
+                // AFTER the resolve and the seasons, on purpose: matching is unchanged, so a hidden series keeps
+                // its TMDB payloads fresh in the cache and un-hiding never spends a request. Reading the override
+                // above ResolveSeriesAsync would save requests now and make the owner pay full price later.
+                hidden.Add($"{name} → hidden by the record store, so it was not published");
+                progress?.Report(new PassProgress { Done = ++done, Total = allSeries.Count });
+                continue;
+            }
+
             shows.Add(Apply(over, new ShowRecord(
                 I: series.Id ?? 0,
                 T: name,
@@ -166,7 +178,7 @@ public sealed class TvPipeline(
             progress?.Report(new PassProgress { Done = ++done, Total = allSeries.Count });
         }
 
-        return new TvPipelineResult(shows, review, tmdb.BudgetExhausted);
+        return new TvPipelineResult(shows, review, tmdb.BudgetExhausted, hidden);
     }
 
     /// <summary>

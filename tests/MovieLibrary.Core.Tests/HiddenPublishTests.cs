@@ -159,4 +159,67 @@ public class HiddenPublishTests
         Assert.DoesNotContain(Note, h.Summary, StringComparison.Ordinal);
         Assert.Single(h.IdsByTitle("movies.json"));
     }
+
+    // ---- series -------------------------------------------------------------------------------------------
+
+    private const string Wonderfalls = "Wonderfalls";
+
+    /// <summary>Two series TMDB knows by id and by search; every episode runs 44 minutes.</summary>
+    private static RunHarness SeriesLibrary()
+    {
+        var h = new RunHarness();
+        h.MoviesCsv = RunLibrary.Movies(RunLibrary.Fargo);   // the run refuses an empty Movies tab
+        h.ShowsCsv = RunLibrary.Shows(
+            ("Season 1, Episode 1: Pilot", "Fringe", "Sci-Fi"),
+            ("Season 1, Episode 1: Wax Lion", Wonderfalls, "Comedy"));
+        var tv = new FakeTv()
+            .Add(new FakeShow(1705, "Fringe", [new FakeSeason(1, ["Pilot"])]))
+            .Add(new FakeShow(1639, Wonderfalls, [new FakeSeason(1, ["Wax Lion"])]));
+        h.Tmdb = req => req.RequestUri!.AbsolutePath == "/3/search/movie"
+            ? TestPipeline.Json(TestPipeline.EmptyResults)
+            : tv.Respond(req);
+        return h;
+    }
+
+    [Fact]
+    public async Task AHiddenSeriesIsNotPublishedInTheIndex()
+    {
+        using var h = SeriesLibrary();
+        h.WriteStore(RunLibrary.Store(
+            series: [("Fringe", 1705)],
+            hiddenSeries: [(Wonderfalls, 1639)],
+            version: 3));
+
+        var result = await h.RunAsync();
+        Assert.True(result.ExitCode == 0, h.Err.ToString() + h.Out);
+
+        var shows = h.IdsByTitle("shows.json");
+        Assert.Contains("Fringe", shows.Keys);
+        Assert.DoesNotContain(Wonderfalls, shows.Keys);
+    }
+
+    [Fact]
+    public async Task AHiddenSeriesStillSpendsItsRequestsSoUnHidingIsFree()
+    {
+        // The cost named in the task's preamble, PINNED. A future reader who "optimises" the skip in has to
+        // delete this test to do it, and deleting it is the decision this records. The spec: matching is
+        // unchanged, so a hidden record keeps its TMDB match in the cache and un-hiding never spends a request.
+        using var h = SeriesLibrary();
+        h.WriteStore(RunLibrary.Store(
+            series: [("Fringe", 1705)],
+            hiddenSeries: [(Wonderfalls, 1639)],
+            version: 3));
+
+        var result = await h.RunAsync();
+        Assert.True(result.ExitCode == 0, h.Err.ToString() + h.Out);
+
+        var paths = h.TmdbHandler.Requests.Select(r => r.RequestUri!.AbsolutePath).ToList();
+        Assert.Contains("/3/tv/1639", paths);
+        Assert.Contains("/3/tv/1639/season/1", paths);
+
+        // What un-hiding would read. A forced id writes no cache INDEX entry (only a searched match does),
+        // so the payloads are the thing to look for.
+        Assert.True(File.Exists(Path.Combine(h.CacheDir, "tv", "1639", "series.json")));
+        Assert.True(File.Exists(Path.Combine(h.CacheDir, "tv", "1639", "season-1.json")));
+    }
 }
