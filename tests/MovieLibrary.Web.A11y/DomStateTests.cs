@@ -324,7 +324,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// role alert, log or status, and the landmarks) as a region - so the region rule finds the text already
     /// inside one. Nor is this a state where the rule has a subject and the others do not: region is
     /// <c>{selector: "body *"}</c> with no matcher, so it has subjects in EVERY state, which is why it is in
-    /// AxeScan.AlwaysApplicable. Both facts are read from the axe-core 4.10.2 bundle.
+    /// AxeScan.AlwaysApplicable. Both facts are read from the axe-core 4.14.0 bundle.
     /// <para>
     /// <b>This state got harder after Task 5.</b> Movies.razor answers both "/" and "/movies", so navigating
     /// between them changes no page type and the route announcer stays empty. The way in is a page-type
