@@ -323,7 +323,7 @@ public sealed class EditorContractTests
 
         // 85, MEASURED 2026-12-08, and the three it gained are the disclosure panel's own aria-labelledby --
         // one per open-row scope, and there are three such scopes. It read 82 until then, and that number was
-        // taken while the panel's attribute was misspelled: the array and the markup both said aria-labeledby,
+        // taken while the panel's attribute was renamed: the array and the markup both said aria-labeledby,
         // so the reference matched and was counted, and the floor recorded the count of a live defect.
         //
         // WHICH MEANS THIS FLOOR WAS NOT THE LOCKSTEP DETECTOR IT LOOKED LIKE. Fixing the array without the
@@ -343,14 +343,21 @@ public sealed class EditorContractTests
     }
 
     /// <remarks>
-    /// THE EDITOR IS WHY THIS RULE IS STATIC. axe's aria-valid-attr would catch a misspelled attribute in a
-    /// browser, and the browser gate runs it as a hard failure -- but the gate cannot reach this project by
-    /// construction, twice over: MovieLibrary.Web references the editor in Debug alone, and the gate publishes
-    /// Release, so there is no editor assembly and no route in the scanned payload; and even a Debug publish
-    /// would render RecordEditor's not-local page, because a standalone WebAssembly app takes its environment
-    /// from a dev server's header and a static host sends none. So this test is not a duplicate of the gate.
-    /// It is the only thing that checks ARIA attribute names in the editor at all, and it exists because the
-    /// editor shipped aria-labeledby on its disclosure panel for the whole life of the component.
+    /// THE EDITOR IS WHY THIS RULE IS STATIC, but not because a browser could never reach it -- an earlier
+    /// version of this remark said that and overstated it, which is the same failure as the floor below.
+    /// axe's aria-valid-attr is a wcag2a rule and the gate asserts that tag, so a browser WOULD catch a
+    /// misspelled attribute. What is true: the CI gate does not reach the editor as it is pointed today,
+    /// because MovieLibrary.Web references the editor in Debug alone while the gate publishes Release, so
+    /// there is no editor assembly and no route in the scanned payload. That is how the gate is aimed, not a
+    /// law of the harness -- A11Y_BASE_URL (Harness/Gate.cs) points the browser at any running server and
+    /// bypasses the static host entirely, and the editor has been scanned that way twice by hand.
+    /// <para>
+    /// What this test gives that those scans do not: it runs on every build, in Release, over all seven
+    /// states, with no publish, no server and no Debug artefact. And it exists for a defect a scan DID catch
+    /// and a gate would have swallowed -- see the history in MarkupRules.EveryAriaAttributeIsARealOne: the
+    /// attribute was written correctly, proved correct by one of those scans, and then renamed by a
+    /// repo-wide American-English spelling pass.
+    /// </para>
     /// </remarks>
     [Fact]
     public void EveryAriaAttributeInTheEditorIsARealAriaAttribute()

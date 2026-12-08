@@ -317,8 +317,9 @@ public sealed class WorklistTests
         Assert.Equal("group", panel.GetAttribute("role"));
         Assert.Equal("-1", panel.GetAttribute("tabindex"));
 
-        // TWO Ls, named in its own assertion rather than only read through a selector. The panel shipped
-        // aria-labeledby for the whole of this component's life, which is not an attribute at all, so it had no
+        // TWO Ls, named in its own assertion rather than only read through a selector. The panel was written
+        // with the real attribute and later had it renamed to aria-labeledby by a repo-wide American-English
+        // spelling pass (789bd57) -- one L is not an attribute at all, so for 8 days the panel had no
         // accessible name and arrived silent. Reading the attribute straight into Find() did catch that -- an
         // empty selector matches nothing and bUnit's Find throws -- but it reported it as "no element matched
         // [id='']", which sends the next author looking for a missing title span instead of at the attribute.

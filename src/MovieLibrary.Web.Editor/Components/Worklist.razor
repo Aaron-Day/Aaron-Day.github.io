@@ -99,11 +99,17 @@
                 @* A GROUP, not a landmark and not a dialog, and the role is load-bearing rather than decoration:
                    a bare div is role generic, ARIA PROHIBITS aria-labelledby on generic, and the name is
                    therefore computed and then dropped -- so the record's title would never be spoken on arrival,
-                   which is the one thing A24 moves focus here to provide. TWO Ls, and this comment stood over one L
-                   for the whole of this component's life: aria-labeledby is not an attribute, so the panel had no
-                   accessible name at all and arrived silently -- the exact end state the role was chosen to avoid,
-                   reached by a different route, which is why the paragraph read as true while the markup was broken.
-                   MarkupRules.EveryAriaAttributeIsARealOne is what makes the next one of these fail a build.
+                   which is the one thing A24 moves focus here to provide. TWO Ls, AND THIS WAS WRITTEN CORRECTLY
+                   AND LATER BROKEN, which is a different and worse story than a typo. 716784f wrote it with two Ls;
+                   301087a's hand-run axe scan confirmed the name computed from it (Chromium's own CDP reported the
+                   panel as role group with a computed name sourced from this attribute); then 789bd57, "chore: use
+                   American English spelling throughout", rewrote aria-labelledby to aria-labeledby across 191 files
+                   -- treating a W3C attribute name as a British spelling. It is not an attribute at all with one L,
+                   so for the 8 days after that the panel had NO accessible name and arrived silent: the exact end
+                   state this role was chosen to avoid, reached by a route nobody was watching.
+                   A text substitution cannot tell a word from an identifier. The same commit also turned
+                   Bootstrap's .initialism class into .initializm. That is why the control is a closed allowlist of
+                   real ARIA names -- MarkupRules.EveryAriaAttributeIsARealOne -- and not a spell-checker exemption.
                    "group" is the only naming-capable container role that is not a landmark; a landmark would put
                    one per open row into the landmark list, which the stylesheet refuses on the same ground.
                    tabindex of minus one makes it a focus TARGET and not a stop, which is what keeps a collapsed

@@ -728,13 +728,26 @@ internal static class MarkupRules
     /// complains -- it is an unknown attribute, which is legal everywhere -- so the name is simply never
     /// computed and the control arrives silent.
     /// <para>
-    /// This project shipped exactly that for the whole life of a component: <c>Worklist.razor</c>'s disclosure
-    /// panel carried <c>aria-labeledby</c>, one L, so the record's title was never spoken when focus landed on
-    /// it. Three string literals inside THIS file carried the same misspelling, which is why nothing here
-    /// caught it: the rule engine agreed with the bug it was grading. axe's <c>aria-valid-attr</c> would have
-    /// caught it in a browser, but the editor is unreachable by the browser gate by construction -- its
-    /// assembly is Debug-only (<c>MovieLibrary.Web.csproj</c>) and the gate publishes Release -- so a static
-    /// rule is not a duplicate of that gate, it is the only thing that covers the editor at all.
+    /// THE DEFECT THIS WAS WRITTEN FOR WAS NOT A TYPO, AND THAT IS THE WHOLE POINT. <c>Worklist.razor</c>'s
+    /// disclosure panel was written with the real attribute (<c>716784f</c>) and a hand-run axe scan confirmed
+    /// the name computed from it (<c>301087a</c>). Then <c>789bd57</c>, "chore: use American English spelling
+    /// throughout", rewrote <c>aria-labelledby</c> to <c>aria-labeledby</c> across 191 files -- treating a W3C
+    /// attribute name as a British spelling -- and the panel had no accessible name for the 8 days that
+    /// followed. A text substitution cannot tell a word from an identifier: the same commit turned Bootstrap's
+    /// <c>.initialism</c> class into <c>.initializm</c>.
+    /// <para>
+    /// So the rule is a CLOSED LIST OF REAL NAMES rather than a dictionary exemption, and that is also why the
+    /// three literals this file used to carry were the real hazard: a substitution pass renames the rule engine
+    /// and the markup in one stroke, so the engine goes on agreeing with the bug it is grading. One
+    /// <c>const</c> cannot be half-renamed; three literals were.
+    /// </para>
+    /// <para>
+    /// axe's <c>aria-valid-attr</c> would catch this in a browser, and it is a <c>wcag2a</c> rule the gate
+    /// asserts (<c>AxeBundleTests</c> pins that). The gate does not reach the editor TODAY -- the editor
+    /// assembly is Debug-only (<c>MovieLibrary.Web.csproj</c>) and the gate publishes Release -- but that is a
+    /// matter of how the gate is pointed, not a law: <c>A11Y_BASE_URL</c> aims the harness at any running
+    /// server, and the editor has in fact been scanned that way twice. What this rule gives that a scan does
+    /// not is that it runs on every build, in Release, with no artefact and no server.
     /// </para>
     /// </summary>
     public static IReadOnlyList<string> EveryAriaAttributeIsARealOne(IElement scope) =>
