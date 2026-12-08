@@ -142,7 +142,8 @@ public class CatalogWriterTests : IDisposable
     [Fact]
     public async Task APruneNeverTouchesAFileOutsideTheTvFolderOrAFileItDidNotRecognise()
     {
-        // A run with NO series is the case a sweep by exclusion gets wrong: it would take the whole folder.
+        // The scoping, with a real library published: only *.json, only directly under tv/. Everything else in
+        // the folder is some other tool's or the owner's, and the prune owns one folder and one extension.
         PlantTv("wonderfalls.json");
         PlantTv("README.md", "notes");
         PlantTv("fringe.json.bak", "backup");
@@ -151,8 +152,9 @@ public class CatalogWriterTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, "unrelated.json"), "{}");
         var writer = new CatalogWriter(_dir);
 
-        await writer.WriteAsync([Movie(348, "Alien")], [], Meta(), default);
+        await writer.WriteAsync([Movie(348, "Alien")], [Show("Fringe", "fringe")], Meta(), default);
 
+        Assert.True(File.Exists(TvFile("fringe.json")));                  // published this run
         Assert.False(File.Exists(TvFile("wonderfalls.json")));            // the one orphan
         Assert.Equal(["tv/wonderfalls.json"], writer.Pruned);
         Assert.True(File.Exists(TvFile("README.md")));                    // not *.json
@@ -161,6 +163,29 @@ public class CatalogWriterTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_dir, "unrelated.json")));   // outside tv/
         foreach (var name in new[] { "movies.json", "shows.json", "meta.json" })
             Assert.True(File.Exists(Path.Combine(_dir, name)), name);
+    }
+
+    [Fact]
+    public async Task ARunThatPublishesNoSeriesAtAllPrunesNothing()
+    {
+        // The catastrophic shape, and the reason the prune cannot be keyed to the slugs alone: with no slugs the
+        // keep set is empty, so EVERY file here is an orphan and a library of 124 series would be deleted in one
+        // run. EnrichRun refuses a Movies tab with no rows and has no equivalent for shows, so a renamed or
+        // unshared Shows tab reaches the writer as a perfectly valid library with no television in it.
+        PlantTv("fringe.json");
+        PlantTv("wonderfalls.json");
+        var writer = new CatalogWriter(_dir);
+
+        await writer.WriteAsync([Movie(348, "Alien")], [], Meta(), default);
+
+        Assert.True(File.Exists(TvFile("fringe.json")));
+        Assert.True(File.Exists(TvFile("wonderfalls.json")));
+        Assert.Empty(writer.Pruned);
+
+        // And the films DID publish: this is a guard on the prune, not a refusal of the run. A writer that threw
+        // or returned early would pass the three assertions above for the wrong reason.
+        Assert.True(File.Exists(Path.Combine(_dir, "movies.json")));
+        Assert.Contains("Alien", await File.ReadAllTextAsync(Path.Combine(_dir, "movies.json")));
     }
 
     [Fact]

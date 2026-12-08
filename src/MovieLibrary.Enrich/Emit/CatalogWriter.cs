@@ -77,8 +77,9 @@ public sealed class CatalogWriter(string outputRoot)
     /// had already been published. A series that was renamed, dropped from the Sheet or HIDDEN leaves a
     /// tv/{slug}.json that nothing references, and the output root is COMMITTED: CI checks the last build's files
     /// out, so the folder is never clean and an orphan would keep serving episodes for a show that appears nowhere.
-    /// Orphans are therefore deleted after every file of this run is in place; see <c>PruneOrphans</c>. Only
-    /// <c>*.writing</c> files, abandoned by a run that was killed, are swept before the write.</para>
+    /// Orphans are therefore deleted after every file of this run is in place, unless the run publishes no series
+    /// at all; see <c>PruneOrphans</c>. Only <c>*.writing</c> files, abandoned by a run that was killed, are
+    /// swept before the write.</para>
     /// </remarks>
     /// <exception cref="AttributionException">
     /// <see cref="CatalogMeta.Attribution"/> is not exactly <see cref="CatalogMeta.TmdbAttribution"/>. Nothing is
@@ -220,6 +221,17 @@ public sealed class CatalogWriter(string outputRoot)
     /// </remarks>
     private List<string> PruneOrphans(IReadOnlyList<ShowRecord> shows)
     {
+        // A run that publishes NO series at all is the shape a renamed, moved or unshared Shows tab makes, and
+        // nothing upstream stops it: EnrichRun refuses a Movies tab with no rows (RequireAFilmLibrary) and has no
+        // equivalent for shows, because a library with no television is legitimate and a film library with no
+        // films is not. Keying the prune to the published slugs does NOT make that case safe - with no slugs the
+        // keep set is empty and every file here is an orphan - so the zero case is refused explicitly: this run
+        // prunes nothing and waits for one with a library to compare against. The cost is that a library that
+        // really does drop to zero series keeps its old files until the folder is cleared by hand, which is what
+        // every run did before pruning existed. Zero and not a percentage, for RequireAFilmLibrary's reason: a
+        // drop floor would be better still, and the zero case is the catastrophic one and is free.
+        if (shows.Count == 0) return [];
+
         var keep = shows.Select(s => s.Slug + ".json").ToHashSet(StringComparer.OrdinalIgnoreCase);
         var pruned = new List<string>();
 
