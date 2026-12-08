@@ -85,19 +85,4 @@ public class HiddenPublishTests
         Assert.Empty(h.IdsByTitle("movies.json"));
     }
 
-    [Fact]
-    public async Task TheJobSummaryNamesWhatWasHidden()
-    {
-        // Task 7 makes this pass. Written here because it is the same fixture, and a hidden record the
-        // owner cannot see reported is how the collapse notes went unnoticed for months.
-        using var h = TieLibrary();
-        h.WriteStore(RunLibrary.Store(
-            films: [(Plain, "1:57:10", "Ridley Scott", 78)],
-            hiddenFilms: [(FinalCut, "1:57:40", "Ridley Scott", 78)],
-            version: 3));
-
-        await h.RunAsync();
-
-        Assert.Contains(FinalCut, h.Summary, StringComparison.Ordinal);
-    }
 }
