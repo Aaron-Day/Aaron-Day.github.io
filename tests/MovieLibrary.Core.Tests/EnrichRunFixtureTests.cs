@@ -102,7 +102,8 @@ public class EnrichRunFixtureTests
             .SelectMany(f => f.GetProperty("g").EnumerateArray().Select(g => g.GetInt32()))
             .ToHashSet();
         Assert.Equal(
-            FixtureGenerator.Genres.Where(kv => carried.Contains(kv.Key)).OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}={kv.Value}"),
+            FixtureGenerator.Genres.Where(kv => carried.Contains(kv.Key))
+                            .OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}={kv.Value}"),
             genres.OrderBy(kv => int.Parse(kv.Key)).Select(kv => $"{kv.Key}={kv.Value}"));
     }
 

@@ -563,9 +563,17 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
         // an ordinary budget stop, which Step C calls the normal development path, and failing it would be this guard
         // firing where its own reason does not reach. Nothing is risked by the exemption: a budget-stopped run is
         // never deployable, so a blank facet cannot reach the site through it.
-        // Otherwise it cannot false-positive: a fixture run is handed FixtureGenerator.Genres, which is never empty
-        // (19 names over the real library), and a run that matched nothing at all has matched.Count 0.
-        if (!c.StoppedOnBudget && matched.Count > 0 && c.Genres.Count == 0)
+        // Otherwise it cannot false-positive: a fixture run's films carry genres from FixtureGenerator.Genres, so
+        // the table below is non-empty for it (pinned by EnrichRunFixtureTests), and a run that matched nothing at
+        // all has matched.Count 0.
+        // READ FROM THE NARROWED TABLE, which is the one the facet is drawn from. c.Genres is accumulated during
+        // the record build, for every row the Sheet has - including rows the collapse drops and rows the store
+        // hides - so it can name a genre no published film carries. Guarding on it leaves the hole this guard
+        // exists to close: every published matched film with no genres, one hidden row whose payload still has
+        // one, c.Genres non-empty, guard silent, facet blank, deployed.
+        var genres = GenreMap.ForMeta(c.Genres, c.Movies);
+
+        if (!c.StoppedOnBudget && matched.Count > 0 && genres.Count == 0)
             throw new FatalRunException(
                 $"FATAL: {matched.Count} film(s) matched on TMDB, but not one genre name came back.",
                 "The genre facet would be empty for the whole library, so nothing was written. TMDB has changed or " +
@@ -576,7 +584,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
             MovieCount: c.Movies.Count,
             ShowCount: c.Shows.Count,
             TotalEpisodeCount: c.Shows.Sum(s => s.TotalEpisodes),
-            Genres: GenreMap.ForMeta(c.Genres, c.Movies),
+            Genres: genres,
             Attribution: CatalogMeta.TmdbAttribution,
             ReviewQueue: [],                      // deliberately empty: see the remark on this method
             OwnedEpisodeCount: c.Shows.Sum(s => s.OwnedEpisodes),

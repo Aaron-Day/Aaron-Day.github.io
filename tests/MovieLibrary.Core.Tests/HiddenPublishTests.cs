@@ -253,13 +253,16 @@ public class HiddenPublishTests
             fringeOwned = fringe.GetProperty("ownedEpisodes").GetInt32();
         }
 
+        // BEFORE the equalities, so a fixture that stopped giving Fringe episodes fails by name instead of
+        // letting two "0 == 0" assertions pass and reporting the sanity check as the fault.
+        Assert.True(fringeTotal > 0 && fringeOwned > 0, "the fixture must give Fringe episodes, or the counts below compare zeros");
+
         using var doc = h.Json("meta.json");
         var meta = doc.RootElement;
         Assert.Equal(1, meta.GetProperty("movieCount").GetInt32());
         Assert.Equal(1, meta.GetProperty("showCount").GetInt32());
         Assert.Equal(fringeTotal, meta.GetProperty("totalEpisodeCount").GetInt32());
         Assert.Equal(fringeOwned, meta.GetProperty("ownedEpisodeCount").GetInt32());
-        Assert.True(fringeTotal > 0 && fringeOwned > 0, "the fixture must give Fringe episodes, or the two lines above compare zeros");
     }
 
     [Fact]
@@ -284,5 +287,34 @@ public class HiddenPublishTests
         var genres = doc.RootElement.GetProperty("genres").EnumerateObject().Select(p => p.Name).ToList();
         Assert.DoesNotContain("27", genres);   // the hidden film's own genre: a facet with nothing behind it
         Assert.Contains("80", genres);         // the map is still built, and kept what the published film carries
+        Assert.Contains("53", genres);         // both of the published film's, not just the first
+    }
+
+    [Fact]
+    public async Task AHiddenRowsGenresCannotKeepTheBlankFacetGuardQuiet()
+    {
+        // The hole narrowing opened, and the reason the FATAL guard reads the PUBLISHED table. c.Genres is
+        // accumulated for every Sheet row, so a hidden row's payload alone can keep it non-empty while the facet
+        // the site draws is empty. Fargo is matched by search and its details carry NO genres; Blade Runner is
+        // hidden and carries 27. Guard on c.Genres and this run publishes a blank facet and exits 0.
+        using var h = new RunHarness();
+        h.MoviesCsv = RunLibrary.Movies(RunLibrary.Fargo, (Plain, "1:57:10", "Ridley Scott", "Sci-Fi"));
+        h.WriteStore(RunLibrary.Store(
+            hiddenFilms: [(Plain, "1:57:10", "Ridley Scott", 78)],
+            version: 3));
+
+        var noGenres = RunLibrary.FargoDetails.Replace(
+            """"genres":[{"id":80,"name":"Crime"},{"id":53,"name":"Thriller"}]"""", """"genres":[]"""");
+        Assert.DoesNotContain("\"id\":80", noGenres);   // the fixture edit landed, or this test proves nothing
+
+        var fargo = RunLibrary.FargoOnly(details: noGenres);
+        h.Tmdb = req => req.RequestUri!.AbsolutePath == "/3/movie/78"
+            ? TestPipeline.Json(RunLibrary.DetailsWithCredits(78, Plain))
+            : fargo(req);
+
+        var result = await h.RunAsync();
+
+        Assert.NotEqual(0, result.ExitCode);
+        Assert.Contains("not one genre name came back", h.Err.ToString() + h.Out, StringComparison.Ordinal);
     }
 }
