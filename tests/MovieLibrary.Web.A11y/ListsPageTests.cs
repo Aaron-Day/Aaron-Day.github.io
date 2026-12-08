@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using MovieLibrary.Web.A11y.Harness;
 using Xunit.Abstractions;
 
@@ -325,7 +325,8 @@ public class ListsPageTests(BrowserGate gate, ITestOutputHelper output)
                 $"The button \"{parts[0]}\" has a {parts[1]} border, not the 2px the house boundary is.");
             Assert.True(
                 parts[2] == "solid",
-                $"The button \"{parts[0]}\" has a {parts[2]} border style, not the solid of the house boundary; outset is the browser's own.");
+                $"The button \"{parts[0]}\" draws its border {parts[2]}, not the solid of the house "
+                    + "boundary; outset is the browser's own.");
             Assert.True(
                 parts[3] != "rgba(0, 0, 0, 0)" && parts[3] != "transparent",
                 $"The button \"{parts[0]}\" has a transparent border color ({parts[3]}), so its boundary cannot be seen.");

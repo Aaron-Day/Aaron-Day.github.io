@@ -303,10 +303,17 @@
     private enum Focus { None, Chip, NoneNote, AddButton, NameBox }
 
     // Where the NEXT render puts focus, set by the handler and consumed in OnAfterRenderAsync because the
-    // destination may only exist after that render. Announcer.cs:28-33 already guarantees the order the
-    // reader wants -- a message is not written when requested, the region is emptied and the text lands
-    // SettleDelay later -- so the realised order is render, focus move, sentence ~100 ms later. Do NOT move
-    // Said into OnAfterRenderAsync to "fix" that order.
+    // destination may only exist after that render. The sentence does land after the focus move, and
+    // Announcer.cs:9-15 is the part that describes why: a message is not written when it is requested --
+    // the region is emptied first and the text arrives a render later.
+    // WHAT ORDERS THE TWO IS THE SINGLE-THREADED EVENT LOOP AND NOT THAT GAP. This comment used to cite
+    // Announcer.cs:28-33 as "already guarantees the order" and to quote ~100 ms as the realised delay.
+    // That paragraph says the opposite in as many words -- "it is not the ordering mechanism, and nobody
+    // should read 100 ms as load-bearing for ordering" -- and it is reasoning about the NAVIGATION chain,
+    // not an activation handler like this one. Announcer.cs:17-26 is the other half: the timer is anchored
+    // to the render that carries the clear, so the delay is not a figure to rely on here either.
+    // So: do NOT move Said into OnAfterRenderAsync to "fix" an order that is not in question, and do not
+    // put a duration back into this comment as though it were the guarantee.
     private Focus moveFocus;
     private string? moveTo;
 

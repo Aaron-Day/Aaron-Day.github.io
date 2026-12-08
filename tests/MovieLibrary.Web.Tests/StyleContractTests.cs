@@ -632,8 +632,11 @@ public class StyleContractTests
     /// The ONE place a focus ring is suppressed, and the file's own statement of why there is no second.
     /// </summary>
     /// <remarks>
-    /// SC 2.4.7 Focus Visible, Level AA. app.css:53 declares
-    /// <c>#main-content:focus { outline: none; }</c> under the focus-ring rule at :50, and that one is
+    /// SC 2.4.7 Focus Visible, Level AA. app.css declares one <c>#main-content:focus { outline: none; }</c>
+    /// under its focus-ring rule -- cited by SELECTOR and not by line, because the two line numbers that
+    /// used to be here (:53 for the declaration, :50 for the rule above it) both pointed into the middle of
+    /// an unrelated token comment, and the second of them had drifted further when this effort inserted
+    /// above it. That one suppression is
     /// legitimate: <c>&lt;main tabindex="-1"&gt;</c> is not keyboard operable, so 2.4.7 has no claim on it,
     /// and the move is one the USER asked for by activating the skip link - a ring round the whole of
     /// &lt;main&gt; would only be noise. The declaration at :334 says in prose that the precedent does NOT
@@ -673,10 +676,11 @@ public class StyleContractTests
         Assert.Equal("wwwroot/css/app.css", only.Path);
         Assert.True(only.Selector == "#main-content:focus",
             "The one permitted focus-ring suppression in this project is `#main-content:focus { outline: "
-            + "none; }` at app.css:53, which is legitimate because <main tabindex=\"-1\"> is not keyboard "
+            + "none; }` in app.css, which is legitimate because <main tabindex=\"-1\"> is not keyboard "
             + "operable and SC 2.4.7 Focus Visible (Level AA) has no claim on it. This one is on `"
-            + only.Selector + "` in " + only.Path + ": `" + only.Declaration + ";`. app.css:334 already "
-            + "states why that precedent does not extend - .catalog-state is focused PROGRAMMATICALLY, by "
+            + only.Selector + "` in " + only.Path + ": `" + only.Declaration + ";`. The `.catalog-state` "
+            + "note in app.css already states why that precedent does not extend - it is focused "
+            + "PROGRAMMATICALLY, by "
             + "the page, because the fetch failed, so the ring is the only thing telling a sighted user "
             + "where their keyboard now is. Read that comment before adding a second.");
 

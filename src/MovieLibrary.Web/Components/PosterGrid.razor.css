@@ -81,8 +81,10 @@
 }
 
 /* Hover only where a pointer can hover: on a touch screen :hover sticks after the tap and the button stays
-   lit until something else is tapped. The same shape as .try-again:hover and .clear-filters:hover in
-   app.css, and the same token. A GREYED BUTTON IS EXCLUDED BY SELECTOR: it does nothing when pressed, so
+   lit until something else is tapped. The same shape as the base button:hover inside @media (hover: hover)
+   at app.css:163, and the same token. (This named .try-again:hover and .clear-filters:hover until 959a2ab
+   "one base button rule" folded both into that base rule, which left this pointing at two selectors the
+   app no longer has anywhere.) A GREYED BUTTON IS EXCLUDED BY SELECTOR: it does nothing when pressed, so
    lighting its edge under the pointer would promise a page that is not there. --accent is 11.92:1 on --bg
    and clears SC 1.4.11's 3:1 as a boundary. */
 @media (hover: hover) {

@@ -1,4 +1,4 @@
-using Bunit;
+﻿using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
@@ -349,6 +349,10 @@ public class ListsPageTests : BunitContext
         + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\"]}},"
         + "\"series\":{\"the-bureau\":{\"i\":60000,\"lists\":[\"l1\"]}}}";
 
+    /// <summary>
+    /// The document a delete is worth asking about TWICE OVER: two lists, and only the first has titles in
+    /// it - so one row's delete needs confirming and the other's does not.
+    /// </summary>
     private const string TwoListsOneWithTitles =
         "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"}],"
         + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\"]}},"
