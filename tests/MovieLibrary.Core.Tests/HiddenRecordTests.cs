@@ -86,6 +86,26 @@ public class HiddenRecordTests
     }
 
     [Fact]
+    public void AnExplicitHiddenFalseIsREADRatherThanRefused()
+    {
+        // The flag is skipped when WRITING a default, so no file this project saves carries "hidden": false
+        // -- and the owner hand-edits record-store.json, so one he typed himself must still be read rather
+        // than refused. The reader uses UnmappedMemberHandling.Disallow, which throws on any member it does
+        // not know, so what this pins is that "hidden" is KNOWN whatever the writer chooses to emit: rename
+        // the JSON property and this line stops parsing at all.
+        // MEASURED, because the obvious reading of it is wrong: JsonIgnoreCondition.Always does NOT make
+        // Disallow throw here -- the member stays mapped and the value is silently discarded, which fails
+        // the three tests that read a true and leaves this one green. The ignore condition's blast radius
+        // is writing and reading VALUES, not whether the name is accepted.
+        var store = Read("""
+            { "version": 3, "films": [ { "identityKey": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+              "records": [ { "tmdbId": 78, "hidden": false } ] } ] }
+            """);
+
+        Assert.False(Assert.Single(Assert.Single(store.Films).Records).Hidden);
+    }
+
+    [Fact]
     public void TheShapeMessageNamesHiddenAndTheCurrentVersion()
     {
         // The message is the only written-down copy of the file's shape a hand-editor meets. It used to
