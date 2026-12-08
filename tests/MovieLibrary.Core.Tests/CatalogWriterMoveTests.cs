@@ -307,4 +307,25 @@ public class CatalogWriterMoveTests : IDisposable
         }
         finally { held?.Dispose(); }
     }
+
+    [Theory]
+    [InlineData("tv/new-series.json")]   // the series phase: a failure before the index
+    [InlineData("shows.json")]           // the index phase
+    [InlineData("meta.json")]            // the commit marker, last
+    public async Task NothingIsPrunedWhenAMoveFailed(string failing)
+    {
+        // A run that could not publish its own files must not delete the previous run's: that would turn a
+        // partial failure into data loss. The orphan here belongs to the build that is still serving.
+        await V1Async();
+        File.WriteAllText(Path.Combine(_dir, "tv", "gone.json"), "{\"stale\":true}");
+        var spy = new MoveSpy(_dir, (name, _) => name == Path.Combine(failing.Split('/')) ? new IOException("held") : null);
+        var writer = new CatalogWriter(_dir, spy.Move, TimeSpan.Zero);
+
+        await Assert.ThrowsAsync<IOException>(() =>
+            writer.WriteAsync([Film(2)], [Series("alias", 10), Series("new-series", 11)], Meta(1, 2), default));
+
+        Assert.True(writer.MovesBegan);
+        Assert.True(File.Exists(Path.Combine(_dir, "tv", "gone.json")));
+        Assert.Empty(writer.Pruned);
+    }
 }

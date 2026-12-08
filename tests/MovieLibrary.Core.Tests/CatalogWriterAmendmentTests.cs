@@ -141,7 +141,7 @@ public class CatalogWriterAmendmentTests : IDisposable
     }
 
     [Fact]
-    public async Task ATempFileFromACrashedRunIsSweptButARealOldSeriesFileIsLeftAlone()
+    public async Task ATempFileFromACrashedRunIsSweptAndARealOrphanSeriesFileIsPruned()
     {
         Directory.CreateDirectory(Path.Combine(_dir, "tv"));
         await File.WriteAllTextAsync(Path.Combine(_dir, "movies.json.writing"), "{half a fi");
@@ -149,12 +149,11 @@ public class CatalogWriterAmendmentTests : IDisposable
         // These two names this run never writes, so only the sweep can remove them.
         await File.WriteAllTextAsync(Path.Combine(_dir, "gone.json.writing"), "{half a fi");
         await File.WriteAllTextAsync(Path.Combine(_dir, "tv", "gone-series.json.writing"), "{half a fi");
-        await File.WriteAllTextAsync(Path.Combine(_dir, "tv", "dropped-series.json"), "{}");   // stale cleanup is not wanted
+        await File.WriteAllTextAsync(Path.Combine(_dir, "tv", "dropped-series.json"), "{}");   // an orphan: the output root is committed, so it is pruned after the moves
 
         await WriteAsync([Film(348, "Alien")], [Series("alias")]);
 
-        Assert.Equal(["meta.json", "movies.json", "shows.json", Path.Combine("tv", "alias.json"),
-                      Path.Combine("tv", "dropped-series.json")], AllFiles());
+        Assert.Equal(["meta.json", "movies.json", "shows.json", Path.Combine("tv", "alias.json")], AllFiles());
     }
 
     // ---- slugs name files, so the writer is the last gate (D made a clash fail late instead of overwriting) ----

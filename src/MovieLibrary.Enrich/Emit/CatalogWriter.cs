@@ -26,6 +26,12 @@ public sealed class CatalogWriter(string outputRoot)
     public bool MovesBegan { get; private set; }
 
     /// <summary>
+    /// The served names (<c>tv/{slug}.json</c>) of the orphan series files the last <see cref="WriteAsync"/> deleted.
+    /// Empty before a write, after a run that deleted nothing, and after one whose moves failed: a healthy run is quiet.
+    /// </summary>
+    public IReadOnlyList<string> Pruned { get; private set; } = [];
+
+    /// <summary>
     /// The attribution sentence was not <see cref="CatalogMeta.TmdbAttribution"/>. It has a type of its own because it
     /// is a developer error, where the <see cref="InvalidDataException"/>s raised here are operator ones: a caller
     /// that blames all of them on the Shows tab sends the owner to fix a title that is not wrong. It cannot derive
@@ -68,9 +74,11 @@ public sealed class CatalogWriter(string outputRoot)
     /// finishing beats stopping half way.</para>
     /// <para>Slugs name files, so they are checked here too, before anything is written (<c>TvPipeline</c> checks them
     /// first, before it spends a request): a clash would otherwise surface late, as a failed move after other files
-    /// had already been published. Files from earlier runs are not deleted: a series that was renamed or dropped
-    /// keeps its old tv file until the folder is cleared (CI starts from a clean checkout). Only <c>*.writing</c>
-    /// files, abandoned by a run that was killed, are swept.</para>
+    /// had already been published. A series that was renamed, dropped from the Sheet or HIDDEN leaves a
+    /// tv/{slug}.json that nothing references, and the output root is COMMITTED: CI checks the last build's files
+    /// out, so the folder is never clean and an orphan would keep serving episodes for a show that appears nowhere.
+    /// Orphans are therefore deleted after every file of this run is in place; see <c>PruneOrphans</c>. Only
+    /// <c>*.writing</c> files, abandoned by a run that was killed, are swept before the write.</para>
     /// </remarks>
     /// <exception cref="AttributionException">
     /// <see cref="CatalogMeta.Attribution"/> is not exactly <see cref="CatalogMeta.TmdbAttribution"/>. Nothing is
@@ -125,12 +133,18 @@ public sealed class CatalogWriter(string outputRoot)
                 await MoveWithRetryAsync(staged[0].Temp, staged[0].Final);
                 staged.RemoveAt(0);
             }
+
+            // ORPHANS LAST, and only once every file this run publishes is in place. The output root is
+            // committed and CI checks it out, so a dropped, renamed or hidden series keeps serving its old
+            // tv/{slug}.json from the last build unless it is deleted here. After the moves because a run
+            // that failed to publish must not delete the build that is still serving.
+            Pruned = PruneOrphans(shows);
         }
         finally
         {
             // Best effort, one file at a time: a temp that is still held open makes its delete throw, and that must
             // neither replace the exception already in flight nor stop the deletes after it.
-            foreach (var (temp, _) in staged) TryDelete(temp);
+            foreach (var (temp, _) in staged) _ = TryDelete(temp);
         }
     }
 
@@ -185,10 +199,39 @@ public sealed class CatalogWriter(string outputRoot)
         _ => false
     };
 
-    private static void TryDelete(string path)
+    /// <summary>True when the file is gone (deleted, or never there); false when a held handle or a permission refused it.</summary>
+    private static bool TryDelete(string path)
     {
-        try { File.Delete(path); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* leave it for the next run's sweep */ }
+        try { File.Delete(path); return true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* leave it for the next run's sweep */ return false; }
+    }
+
+    /// <summary>
+    /// Deletes the <c>tv/*.json</c> files no published series claims, and returns their served names.
+    /// </summary>
+    /// <remarks>
+    /// <b>Keyed to the published slugs, not to "files this run wrote".</b> The two are the same today and would
+    /// stop being the same the moment anything else writes into tv/, and a sweep by exclusion is the shape that
+    /// deletes the whole folder on a run that legitimately has no series.
+    /// <para>Only <c>*.json</c> directly under <c>tv/</c>. Not recursive, so nothing outside the one folder
+    /// this writer owns can be reached, and a non-JSON file there is left alone.</para>
+    /// <para>Best effort per file, like <see cref="TryDelete"/>: a held handle leaves the orphan for the next
+    /// run rather than failing a build whose catalog is already published and sound.</para>
+    /// </remarks>
+    private List<string> PruneOrphans(IReadOnlyList<ShowRecord> shows)
+    {
+        var keep = shows.Select(s => s.Slug + ".json").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var pruned = new List<string>();
+
+        foreach (var path in Directory.EnumerateFiles(Path.Combine(outputRoot, "tv"), "*.json").ToList())
+        {
+            var name = Path.GetFileName(path);
+            if (keep.Contains(name)) continue;
+            if (!TryDelete(path)) continue;
+            pruned.Add("tv/" + name);
+        }
+
+        return pruned;
     }
 
     private static void EnsureSlugsAreUsable(IReadOnlyList<ShowRecord> shows)

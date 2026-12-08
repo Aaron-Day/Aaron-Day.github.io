@@ -100,4 +100,78 @@ public class CatalogWriterTests : IDisposable
         var json = await File.ReadAllTextAsync(Path.Combine(_dir, "movies.json"));
         Assert.DoesNotContain("\n  ", json);
     }
+
+    // ---- Orphan pruning. Every test here works in its own temp _dir, never under src/. ----
+
+    private string TvFile(string name) => Path.Combine(_dir, "tv", name);
+
+    private void PlantTv(string name, string content = "{\"stale\":true}")
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "tv"));
+        File.WriteAllText(TvFile(name), content);
+    }
+
+    [Fact]
+    public async Task AnOrphanSeriesFileIsDeleted()
+    {
+        PlantTv("wonderfalls.json");
+
+        await new CatalogWriter(_dir).WriteAsync([], [Show("Fringe", "fringe")], Meta(), default);
+
+        Assert.True(File.Exists(TvFile("fringe.json")));
+        Assert.False(File.Exists(TvFile("wonderfalls.json")));
+    }
+
+    [Fact]
+    public async Task PrunedNamesWhatItDeletedAndNothingElse()
+    {
+        // The report line in Task 7 is drawn from this, so an empty list on a clean run is part of the contract:
+        // a healthy run must stay quiet.
+        PlantTv("wonderfalls.json");
+        var writer = new CatalogWriter(_dir);
+        Assert.Empty(writer.Pruned);   // before any write
+
+        await writer.WriteAsync([], [Show("Fringe", "fringe")], Meta(), default);
+        Assert.Equal(["tv/wonderfalls.json"], writer.Pruned);
+
+        var quiet = new CatalogWriter(_dir);
+        await quiet.WriteAsync([], [Show("Fringe", "fringe")], Meta(), default);
+        Assert.Empty(quiet.Pruned);    // nothing left to delete: a healthy run reports nothing
+    }
+
+    [Fact]
+    public async Task APruneNeverTouchesAFileOutsideTheTvFolderOrAFileItDidNotRecognise()
+    {
+        // A run with NO series is the case a sweep by exclusion gets wrong: it would take the whole folder.
+        PlantTv("wonderfalls.json");
+        PlantTv("README.md", "notes");
+        PlantTv("fringe.json.bak", "backup");
+        Directory.CreateDirectory(Path.Combine(_dir, "tv", "nested"));
+        File.WriteAllText(Path.Combine(_dir, "tv", "nested", "deep.json"), "{}");
+        File.WriteAllText(Path.Combine(_dir, "unrelated.json"), "{}");
+        var writer = new CatalogWriter(_dir);
+
+        await writer.WriteAsync([Movie(348, "Alien")], [], Meta(), default);
+
+        Assert.False(File.Exists(TvFile("wonderfalls.json")));            // the one orphan
+        Assert.Equal(["tv/wonderfalls.json"], writer.Pruned);
+        Assert.True(File.Exists(TvFile("README.md")));                    // not *.json
+        Assert.True(File.Exists(TvFile("fringe.json.bak")));              // not *.json
+        Assert.True(File.Exists(Path.Combine(_dir, "tv", "nested", "deep.json")));   // not recursive
+        Assert.True(File.Exists(Path.Combine(_dir, "unrelated.json")));   // outside tv/
+        foreach (var name in new[] { "movies.json", "shows.json", "meta.json" })
+            Assert.True(File.Exists(Path.Combine(_dir, name)), name);
+    }
+
+    [Fact]
+    public async Task APublishedSlugIsKeptWhateverItsCase()
+    {
+        // Case-insensitive like EnsureSlugsAreUsable: on Windows and macOS these are one file.
+        PlantTv("Fringe.json");
+
+        var writer = new CatalogWriter(_dir);
+        await writer.WriteAsync([], [Show("Fringe", "fringe")], Meta(), default);
+
+        Assert.Empty(writer.Pruned);
+    }
 }
