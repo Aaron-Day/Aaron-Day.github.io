@@ -1,4 +1,4 @@
-@page "/lists"
+﻿@page "/lists"
 @using System.Globalization
 @inject PreferenceStore Preferences
 @inject Announcer Announcer
@@ -114,9 +114,37 @@
                            make box does. Both attributes are gated on the SAME predicate as the paragraph
                            (RowRefused), so the reference never dangles -- not while a delete question is
                            up either. The id is prefixed so it is a valid fragment whatever the list's id
-                           looks like. *@
+                           looks like.
+
+                           AND THE ROW'S SIZE IS DESCRIBED HERE TOO, which is the only way a reader in
+                           forms mode ever hears it. It is plain text in the row, associated with nothing:
+                           a span is not a tab stop, and a reader who tabs from this box to Rename passes
+                           straight over it. This box is the row's FIRST tab stop and its one
+                           description-bearing control, so the description is the row's context channel --
+                           not a claim that the count describes renaming, which it does not. Rename gets
+                           no copy of it for that reason; Delete's confirmation sentence does carry the
+                           count, because there the count is the decision.
+
+                           THE REFUSAL COMES FIRST IN THE TOKEN LIST, and order here is announcement
+                           order rather than document order. aria-invalid is announced on the same focus,
+                           so what follows it must be the explanation of it: "invalid entry", "3 titles",
+                           "a list needs a name" breaks a two-part message in half. This is the opposite
+                           answer to Found(ImportReport) below, which puts its counts before its choice,
+                           and the principle is the same one -- say first what the reader has to act on.
+                           There the counts are the decision; here the refusal is.
+
+                           THE SIZE REFERENCE IS UNCONDITIONAL, unlike the refusal beside it, and that is
+                           safe rather than a breach of the dangling-idref rule stated above: the size
+                           span is rendered in EVERY row in every state, so there is no state in which
+                           this half of the reference points at nothing.
+
+                           DO NOT MOVE span.list-size INSIDE THIS LABEL. All text in a wrapping label
+                           contributes to the accessible NAME of the control it wraps, so a tidy-up that
+                           did it in one line would weld the count onto the name -- which would make this
+                           control's name change when membership changes, and "New name for Christmas, 3
+                           titles" is not what a voice-control user can say. *@
                         <input type="text" class="list-name" autocomplete="off" value="@NameShown(id, name)"
-                               aria-describedby="@(RowRefused(id) ? RowProblemId(id) : null)"
+                               aria-describedby="@RowDescribedBy(id)"
                                aria-invalid="@(RowRefused(id) ? "true" : null)"
                                @oninput="e => OnRenameTyped(id, e)" />
                     </label>
@@ -128,7 +156,10 @@
                        Counted when it is asked, like the delete question counts it -- PreferenceStore's
                        own remarks refuse a cached count, because a cached one is a second answer that can
                        disagree with the first. *@
-                    <span class="list-size">@Count(Preferences.CountIn(id), "title", "titles")</span>
+                    @* Broken at the attribute and not inside the element: whitespace between the tag and
+                       the text would become part of what the description reads. *@
+                    <span id="@RowSizeId(id)"
+                          class="list-size">@Count(Preferences.CountIn(id), "title", "titles")</span>
 
                     <button type="button" @onclick="() => RenameAsync(id)">
                         Rename<span class="visually-hidden">@(" " + name)</span>
@@ -562,6 +593,21 @@
 
     /// <summary>The refusal paragraph's id, prefixed so it is a valid id fragment whatever the list's id is.</summary>
     private static string RowProblemId(string id) => "row-problem-" + id;
+
+    /// <summary>The size span's id, prefixed for the same reason the refusal paragraph's is.</summary>
+    private static string RowSizeId(string id) => "row-size-" + id;
+
+    /// <summary>
+    /// What the row's name box is described by: its size always, and the refusal first when there is one.
+    /// </summary>
+    /// <remarks>
+    /// A SPACE-SEPARATED LIST, which aria-describedby takes and which MarkupRules.Ids reads -- this is the
+    /// first multi-id reference on the site, so it is also the first thing to prove that reader is not
+    /// decorative. The refusal leads because aria-invalid is announced on the same focus and the
+    /// description that follows it has to be the explanation of it.
+    /// </remarks>
+    private string RowDescribedBy(string id) =>
+        RowRefused(id) ? RowProblemId(id) + " " + RowSizeId(id) : RowSizeId(id);
 
     /// <summary>
     /// Renames the list, or says why it cannot be renamed.

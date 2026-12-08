@@ -271,9 +271,19 @@ public class ListsPageTests : BunitContext
     }
 
     /// <remarks>
-    /// SC 3.3.1 / 4.1.2 for a ROW's name box, the same lifecycle the make box has: no description and no
-    /// invalid state at rest, both on a refused rename pointing at the row's own sentence, and both gone
-    /// once he types again. The id is prefixed so it is a valid fragment whatever the list's id is.
+    /// SC 3.3.1 / 4.1.2 for a ROW's name box, the same lifecycle the make box has: the invalid state
+    /// absent at rest, set on a refused rename with the box pointing at the row's own sentence, and both
+    /// gone once he types again. The ids are prefixed so they are valid fragments whatever the list's id
+    /// is.
+    /// <para>
+    /// <b>The DESCRIPTION's lifecycle is not the invalid state's, and that is the difference to read for.</b>
+    /// The box is described by the row's SIZE at all times -- it is the row's one description-bearing tab
+    /// stop, and a reader in forms mode has no other way to hear the count -- so aria-describedby is never
+    /// absent. A refusal is PREPENDED to it rather than replacing it: announcement order follows the token
+    /// order, aria-invalid is announced on the same focus, and what follows that has to be the explanation
+    /// of it rather than "3 titles". Asserting the whole attribute string, not Contains, so a silent
+    /// reorder fails here.
+    /// </para>
     /// </remarks>
     [Fact]
     public async Task ARefusedRenameMarksTheRowsBoxInvalidAndPointsAtItsSentenceUntilHeTypesAgain()
@@ -281,7 +291,8 @@ public class ListsPageTests : BunitContext
         var (cut, _) = At(ListWithTwoTitles);
         var box = () => cut.Find("ul.list-rows input");
 
-        Assert.Null(box().GetAttribute("aria-describedby"));
+        Assert.Equal("row-size-l1", box().GetAttribute("aria-describedby"));
+        Assert.Equal("row-size-l1", cut.Find("ul.list-rows span.list-size").Id);
         Assert.Null(box().GetAttribute("aria-invalid"));
 
         await box().InputAsync(new ChangeEventArgs { Value = "   " });
@@ -289,13 +300,13 @@ public class ListsPageTests : BunitContext
 
         var sentence = cut.Find("p.list-problem");
         Assert.Equal("row-problem-l1", sentence.Id);
-        Assert.Equal("row-problem-l1", box().GetAttribute("aria-describedby"));
+        Assert.Equal("row-problem-l1 row-size-l1", box().GetAttribute("aria-describedby"));
         Assert.Equal("true", box().GetAttribute("aria-invalid"));
 
         await box().InputAsync(new ChangeEventArgs { Value = "Yule" });
 
         Assert.Empty(cut.FindAll("p.list-problem"));
-        Assert.Null(box().GetAttribute("aria-describedby"));
+        Assert.Equal("row-size-l1", box().GetAttribute("aria-describedby"));
         Assert.Null(box().GetAttribute("aria-invalid"));
     }
 
@@ -315,8 +326,25 @@ public class ListsPageTests : BunitContext
 
         Assert.NotEmpty(cut.FindAll("p.list-confirm"));
         Assert.Empty(cut.FindAll("p.list-problem"));
-        Assert.Null(cut.Find("ul.list-rows input").GetAttribute("aria-describedby"));
+
+        // THE SIZE REFERENCE STAYS AND THE REFUSAL'S IS GONE, which is the whole point of reading the
+        // attribute rather than its presence: "row-problem-l1 row-size-l1" here would name a paragraph
+        // this state does not render, and an assertion that the attribute is merely non-null would pass
+        // on exactly that. The size span is rendered in every row in every state, so this half can never
+        // dangle.
+        Assert.Equal("row-size-l1", cut.Find("ul.list-rows input").GetAttribute("aria-describedby"));
         Assert.Null(cut.Find("ul.list-rows input").GetAttribute("aria-invalid"));
+
+        // AND THE RULE ITSELF OVER THIS RENDER, because the page-side contract cannot reach this markup.
+        // MarkupContractTests.EveryIdReferenceResolvesToAnIdInTheSameRender renders /lists in its route
+        // sweep, but a default render of this page has NO LISTS -- "No lists yet." -- so the row, its
+        // describedby and both of its ids never exist in the scope that rule walks. The row is the site's
+        // first multi-id reference and this is the only place the resolution rule is pointed at it.
+        var root = cut.Find("ul.list-rows").Closest("div")!;
+        Assert.Empty(MarkupRules.EveryIdReferenceResolves(root));
+        Assert.True(MarkupRules.FailableIdReferences(root).Count >= 1,
+            "The resolution rule found no failable id reference in this render, so the assertion above "
+            + "passed over nothing. The row's name box carries one.");
     }
 
     /// <remarks>
