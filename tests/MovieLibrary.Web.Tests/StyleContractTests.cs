@@ -1118,9 +1118,22 @@ public class StyleContractTests
 
         // .clear-filters no longer declares the look: it inherits it from the bare button rule, which is
         // where the same three tokens .try-again reads now live.
-        Assert.Matches(@"(?<![\w.#-])button\s*\{[^}]*min-width\s*:\s*var\(--touch\)", css);
-        Assert.Matches(@"(?<![\w.#-])button\s*\{[^}]*min-height\s*:\s*var\(--touch\)", css);
-        Assert.Matches(@"(?<![\w.#-])button\s*\{[^}]*border\s*:\s*2px solid var\(--line-strong\)", css);
+        //
+        // THE SELECTOR IS COMPARED, NOT PATTERN-MATCHED, and that is the fix to a real hole. This read
+        // `(?<![\w.#-])button\s*\{` against the whole sheet, and the lookbehind only refuses a character
+        // welded to the word -- a SPACE is not in that set, so any descendant rule ending in `button {`
+        // (`.pager button {`, `.foo button {`) satisfied a guard whose whole subject is the BARE base rule.
+        // The tokens would then be pinned on some other rule while the base rule carried none of them, and
+        // every button in the app would render the browser's own look with this test green.
+        var baseButton = Assert.Single(
+            Regex.Matches(css, @"([^{}]+)\{([^{}]*)\}")
+                .Where(m => Regex.Replace(m.Groups[1].Value, @"\s+", " ").Trim() == "button")
+                .Select(m => m.Groups[2].Value)
+                .ToList());
+
+        Assert.Matches(@"min-width\s*:\s*var\(--touch\)", baseButton);
+        Assert.Matches(@"min-height\s*:\s*var\(--touch\)", baseButton);
+        Assert.Matches(@"border\s*:\s*2px solid var\(--line-strong\)", baseButton);
         Assert.Matches(@"\.no-match p\s*\{[^}]*line-height\s*:\s*1\.5", css);
     }
 
@@ -1412,6 +1425,16 @@ public class StyleContractTests
         // the attribute so it outranks the hide", which was never true of an attribute the hide carries
         // too. Reordering the two blocks is the plausible tidy-up, and it would leave an invisible 44x44
         // button over every poster corner on a touchscreen laptop, silent in every computed style.
+
+        // ONE HOVER BLOCK, AND THAT IS WHAT MAKES THE ORDER ASSERTION BELOW MEAN ANYTHING. It compares the
+        // coarse block against IndexOf("@media (hover: hover)") -- the FIRST such block -- so on its own a
+        // SECOND (hover: hover) block added after the coarse one and carrying the hide would satisfy it
+        // while the control stayed invisible. RatingChoice.razor.css already has two such blocks, so the
+        // shape is not hypothetical; it has just not reached this file. Pinning the count to one makes the
+        // first block the only block, which is the cheap way to close that without indexing declaration
+        // text that could appear more than once.
+        Assert.Single(Regex.Matches(css, @"@media\s*\(hover:\s*hover\)"));
+
         Assert.True(
             css.IndexOf("@media (any-pointer: coarse)", StringComparison.Ordinal)
                 > css.IndexOf("@media (hover: hover)", StringComparison.Ordinal),
@@ -1551,6 +1574,10 @@ public class StyleContractTests
         Assert.DoesNotMatch(@"\.list-chip-remove:focus-visible", css);
 
         Assert.Contains("@media (any-pointer: coarse)", css, StringComparison.Ordinal);
+
+        // ONE HOVER BLOCK, which is what makes the order assertion below bite -- see the heart's test for
+        // why the IndexOf form alone could be satisfied by a second block carrying the hide.
+        Assert.Single(Regex.Matches(css, @"@media\s*\(hover:\s*hover\)"));
 
         Assert.True(
             css.IndexOf("@media (any-pointer: coarse)", StringComparison.Ordinal)
@@ -1713,6 +1740,59 @@ public class StyleContractTests
         return (0.2126 * channels[0]) + (0.7152 * channels[1]) + (0.0722 * channels[2]);
     }
 
+    /// <summary>
+    /// Does one rule block carry the whole house button look? Every token is read in each spelling a
+    /// browser obeys, because a copy is a copy whichever way it is written: <c>!important</c> after the
+    /// value, the border shorthand in any order, the border as three longhands, and
+    /// <c>background-color</c> for <c>background</c>. TWO OF THREE IS NOT A COPY -- see the measured
+    /// reason in the caller.
+    /// </summary>
+    private static bool CarriesTheButtonLook(string body)
+    {
+        var bg = Regex.IsMatch(body, @"(?<![\w-])background(-color)?\s*:\s*transparent\s*(!important)?\s*(;|$)");
+        var txt = Regex.IsMatch(body, @"(?<![\w-])color\s*:\s*var\(--txt\)\s*(!important)?\s*(;|$)");
+
+        // The shorthand in any order, then the longhand spelling of the same three values.
+        var border =
+            Regex.IsMatch(
+                body,
+                @"(?<![\w-])border\s*:\s*(?=[^;}]*\b2px\b)(?=[^;}]*\bsolid\b)"
+                + @"(?=[^;}]*var\(--line-strong\))[^;}]*(;|$)")
+            || (Regex.IsMatch(body, @"(?<![\w-])border-width\s*:\s*2px\s*(!important)?\s*(;|$)")
+                && Regex.IsMatch(body, @"(?<![\w-])border-style\s*:\s*solid\s*(!important)?\s*(;|$)")
+                && Regex.IsMatch(body, @"(?<![\w-])border-color\s*:\s*var\(--line-strong\)\s*(!important)?\s*(;|$)"));
+
+        return bg && txt && border;
+    }
+
+    /// <summary>
+    /// Rule T4 and T5 over this predicate: every spelling of the copy that a browser would honour is
+    /// pinned as accepted, and the near-misses that must stay accepted-as-not-a-copy are pinned as
+    /// rejected. The first row is the one real carrier, <c>app.css: button</c>, verbatim.
+    /// </summary>
+    [Theory]
+    [InlineData("background: transparent; color: var(--txt); border: 2px solid var(--line-strong);", true)]
+    [InlineData("background: transparent !important; color: var(--txt); border: 2px solid var(--line-strong);", true)]
+    [InlineData("background-color: transparent; color: var(--txt); border: 2px solid var(--line-strong);", true)]
+    [InlineData("background: transparent; color: var(--txt); border: solid 2px var(--line-strong);", true)]
+    [InlineData("background: transparent; color: var(--txt); border: var(--line-strong) solid 2px !important;", true)]
+    [InlineData(
+        "background: transparent; color: var(--txt); border-width: 2px; border-style: solid;"
+        + " border-color: var(--line-strong);",
+        true)]
+    [InlineData("border: 2px solid var(--line-strong); color: var(--txt); background: transparent", true)]
+    [InlineData("background: transparent; color: var(--txt);", false)]
+    [InlineData("color: var(--txt); border: 2px solid var(--line-strong);", false)]
+    [InlineData("background: transparent; color: var(--txt); border: 2px dotted var(--line-strong);", false)]
+    [InlineData("background: transparent; color: var(--txt); border: 3px solid var(--line-strong);", false)]
+    [InlineData("background: transparent; color: var(--txt); border: 12px solid var(--line-strong);", false)]
+    [InlineData("background: transparent; color: var(--txt); border: 2px solid var(--line);", false)]
+    [InlineData("background: transparent; color: var(--txt); border-width: 2px; border-style: solid;", false)]
+    [InlineData("background: var(--panel); color: var(--txt); border: 2px solid var(--line-strong);", false)]
+    [InlineData("background: transparent; background-color: var(--txt); border: 2px solid var(--line-strong);", false)]
+    public void CarriesTheButtonLookReadsEverySpellingOfTheCopyAndNoNearMiss(string body, bool expected) =>
+        Assert.Equal(expected, CarriesTheButtonLook(body));
+
     /// <remarks>
     /// The house button look belongs to the base `button` rule and to nothing else. It was written
     /// five times before, across two projects -- .try-again and .clear-filters, .nav-toggle, the RecordForm
@@ -1726,17 +1806,26 @@ public class StyleContractTests
         // Rule-block-wise, not adjacency-wise: a block carries the look when it holds all three
         // declarations in any order with anything between them, and the blocks are counted across
         // every stylesheet, so a second copy inside app.css itself is refused as well as a copy elsewhere.
-        var look = new[]
-        {
-            @"(?<![\w-])background\s*:\s*transparent\s*(;|$)",
-            @"(?<![\w-])color\s*:\s*var\(--txt\)\s*(;|$)",
-            @"(?<![\w-])border\s*:\s*2px\s+solid\s+var\(--line-strong\)\s*(;|$)",
-        };
-
+        //
+        // EACH TOKEN IS MATCHED IN EVERY SPELLING A BROWSER OBEYS, which is the fix to three ways a real
+        // sixth copy walked past the old patterns. (a) `!important` after the value: `background:
+        // transparent !important` failed `\s*(;|$)` and was not a copy to this test, though it is the most
+        // aggressive copy there is. (b) The border shorthand reordered: `border: solid 2px
+        // var(--line-strong)` is the same computed border and `2px\s+solid` never saw it, so the tokens are
+        // now required as a SET inside the one declaration rather than in that sequence. (c) The border
+        // written as longhands: three declarations with the same three values, which the shorthand pattern
+        // cannot see at all. `background-color` is accepted beside `background` for the same reason.
+        //
+        // A PARTIAL COPY IS DELIBERATELY NOT FLAGGED, and the reason is measured rather than assumed: a
+        // two-of-three rule fires on TEN blocks that are legitimately shaped this way -- among them
+        // `input[type="search"], select`, `.list-add-panel .list-name`, `.pager button`, `.page-size
+        // select`, `.worklist-row` and `#blazor-error-ui .dismiss` -- because inputs and selects share the
+        // house boundary with buttons by design while setting their own background. Two of three is the
+        // house, not a copy of the button; all three is the copy.
         var carriers = Stylesheets()
             .SelectMany(s => Regex.Matches(WithoutComments(s.Text), @"([^{}]+)\{([^{}]*)\}")
                 .Select(m => (s.Path, Selector: Regex.Replace(m.Groups[1].Value.Trim(), @"\s+", " "), Body: m.Groups[2].Value)))
-            .Where(b => look.All(d => Regex.IsMatch(b.Body, d)))
+            .Where(b => CarriesTheButtonLook(b.Body))
             .Select(b => $"{b.Path}: {b.Selector}")
             .Order(StringComparer.Ordinal)
             .ToList();
