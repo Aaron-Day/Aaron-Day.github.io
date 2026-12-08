@@ -1639,8 +1639,6 @@ public class StyleContractTests
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToList();
 
-        Assert.NotEmpty(revealed);
-
         var expected = new[]
         {
             "Components/FavoriteButton.razor.css :: .tile-fav:focus-visible",
@@ -1661,9 +1659,22 @@ public class StyleContractTests
         var arrived = revealed.Except(expected, StringComparer.Ordinal).ToList();
         var gone = expected.Except(revealed, StringComparer.Ordinal).ToList();
 
-        Assert.True(arrived.Count == 0 && gone.Count == 0,
+        // DUPLICATES ARE COUNTED SEPARATELY, because Except is set-based and would not see them. A
+        // second rule with the same selector and the same declaration -- which is what a careless re-add
+        // looks like, and is exactly the shape Task 10a's hoist left in RatingChoice.razor.css -- leaves
+        // both differences empty while the list grows. The Assert.Equal below would still fail, but with
+        // a bare collection diff and none of the message this test exists to print. This was the one
+        // mutation that bypassed it.
+        var duplicated = revealed
+            .GroupBy(x => x, StringComparer.Ordinal)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key + " (x" + g.Count() + ")")
+            .ToList();
+
+        Assert.True(arrived.Count == 0 && gone.Count == 0 && duplicated.Count == 0,
             "The set of things this app reveals on hover or focus has CHANGED, and SC 1.4.13 Content on "
-            + "Hover or Focus is Level AA. Arrived: " + Show(arrived) + ". Gone: " + Show(gone) + ". "
+            + "Hover or Focus is Level AA. Arrived: " + Show(arrived) + ". Gone: " + Show(gone)
+            + ". Declared twice: " + Show(duplicated) + ". "
             + "Nothing here says the change is wrong -- this is a lockstep detector, not a style rule. "
             + "Re-reason the SC 1.4.13 paragraph in MovieLibrary.Web.A11y.FocusVisibleTests' remarks: it "
             + "rules, per revealed element, on Dismissable, Hoverable and Persistent, it records the "
