@@ -284,7 +284,7 @@ public class ShowDetailTests : BunitContext
         foreach (var season in Seasons(cut))
         {
             Assert.Empty(season.QuerySelectorAll("li a, li button, li input, li select, li [tabindex]"));
-            Assert.Empty(season.QuerySelectorAll("li [aria-label], li [aria-labeledby], li [role]"));
+            Assert.Empty(season.QuerySelectorAll("li [aria-label], li [aria-labelledby], li [role]"));
         }
 
         // The disclosures themselves, so the assertion above is not reading an empty section: three summary

@@ -321,7 +321,18 @@ public sealed class EditorContractTests
     {
         TheScopesAreTheSevenStatesTheyAreNamedFor();
 
-        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 82,
+        // 85, MEASURED 2026-12-08, and the three it gained are the disclosure panel's own aria-labelledby --
+        // one per open-row scope, and there are three such scopes. It read 82 until then, and that number was
+        // taken while the panel's attribute was misspelled: the array and the markup both said aria-labeledby,
+        // so the reference matched and was counted, and the floor recorded the count of a live defect.
+        //
+        // WHICH MEANS THIS FLOOR WAS NOT THE LOCKSTEP DETECTOR IT LOOKED LIKE. Fixing the array without the
+        // markup takes the total to exactly 82 -- measured, not reasoned -- and `total >= floor` passes on
+        // equality, so a half-fix would have gone through green. The headroom happened to equal the panel's
+        // own reference count. The real detectors are EveryAriaAttributeInTheEditorIsARealAriaAttribute for
+        // the markup side and MarkupRuleTests' IdReferenceAttributes check for the array side; this floor
+        // only answers "is the rule still looking at the references it was written for".
+        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 85,
             "The labels, descriptions and aria-controls in the worklist and the open forms are the "
             + "references. Fewer means a label or description was removed, so whatever it provided is no "
             + "longer checked to resolve; losing the search block alone takes two per ready scope.");
@@ -330,4 +341,36 @@ public sealed class EditorContractTests
             "An attribute pointing at an id that is not in the render is silently ignored, so whatever it "
             + "was providing is simply absent.");
     }
+
+    /// <remarks>
+    /// THE EDITOR IS WHY THIS RULE IS STATIC. axe's aria-valid-attr would catch a misspelled attribute in a
+    /// browser, and the browser gate runs it as a hard failure -- but the gate cannot reach this project by
+    /// construction, twice over: MovieLibrary.Web references the editor in Debug alone, and the gate publishes
+    /// Release, so there is no editor assembly and no route in the scanned payload; and even a Debug publish
+    /// would render RecordEditor's not-local page, because a standalone WebAssembly app takes its environment
+    /// from a dev server's header and a static host sends none. So this test is not a duplicate of the gate.
+    /// It is the only thing that checks ARIA attribute names in the editor at all, and it exists because the
+    /// editor shipped aria-labeledby on its disclosure panel for the whole life of the component.
+    /// </remarks>
+    [Fact]
+    public void EveryAriaAttributeInTheEditorIsARealAriaAttribute()
+    {
+        TheScopesAreTheSevenStatesTheyAreNamedFor();
+
+        Subjects(s => MarkupRules.ElementsWithAnAriaAttribute(s).Count, "element carrying an aria- attribute",
+            AriaAttributeFloor,
+            "The worklist rows, the open panel and the form's own controls carry them. Fewer means a state "
+            + "stopped rendering what it is named for, and the rule is then reading less of the editor.");
+
+        NoViolations(MarkupRules.EveryAriaAttributeIsARealOne,
+            "An attribute whose name is not an ARIA attribute is an error nowhere -- unknown attributes are "
+            + "legal -- so whatever it was meant to provide is absent and silent.");
+    }
+
+    /// <summary>
+    /// Measured across the seven scopes on 2026-12-08, not guessed: 42 elements carry an aria- attribute. A
+    /// floor over ELEMENTS INSPECTED and not over violations found, because a floor over violations reads zero
+    /// the moment the misspelling is fixed and the rule then checks nothing for ever while printing green.
+    /// </summary>
+    private const int AriaAttributeFloor = 42;
 }

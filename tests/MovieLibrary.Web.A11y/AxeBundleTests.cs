@@ -5,8 +5,9 @@ using Deque.AxeCore.Commons;
 namespace MovieLibrary.Web.A11y;
 
 /// <summary>
-/// The axe-core bundle this project actually runs, and the five facts about it that
-/// <see cref="Harness.AxeScan"/>'s prose reasons from.
+/// The axe-core bundle this project actually runs, and the facts about it that
+/// <see cref="Harness.AxeScan"/>'s prose -- and, for the last two, MarkupRules' static ARIA rule in the other
+/// test project -- reason from.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -86,7 +87,7 @@ public class AxeBundleTests
 
     /// <summary>
     /// The rule scan found the bundle's rules at all. A FLOOR and not a count: axe adds rules between
-    /// versions, and the four claims below are each about a named rule, so a new unrelated rule is not
+    /// versions, and the rule claims below are each about a NAMED rule, so a new unrelated rule is not
     /// this test's business. Without the floor, a regex that stopped matching would make every claim
     /// below pass over an empty set -- this project's most repeated defect.
     /// </summary>
@@ -101,7 +102,8 @@ public class AxeBundleTests
             + nameof(Rules) + " and every claim in this class is now being made over nothing.");
 
         // The ones the claims below are about, so a rename cannot make this class vacuous either.
-        foreach (var id in new[] { "target-size", "color-contrast", "list", "color-contrast-enhanced" })
+        foreach (var id in new[]
+                 { "target-size", "color-contrast", "list", "color-contrast-enhanced", "aria-valid-attr" })
             Assert.Contains(id, rules.Select(r => r.Id), StringComparer.Ordinal);
     }
 
@@ -173,5 +175,60 @@ public class AxeBundleTests
 
         Assert.True(rule.Success, "The list rule object was not found in the bundle.");
         Assert.Contains("matches:\"no-role-matches\"", rule.Groups["body"].Value, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// <b>Claim 5: aria-valid-attr is a wcag2a rule, so a misspelled ARIA attribute is a HARD failure here.</b>
+    /// This is the premise <c>MarkupRules.EveryAriaAttributeIsARealOne</c> rests on when it says it is not a
+    /// duplicate of this gate. The static rule exists because the gate cannot REACH the editor -- Debug-only
+    /// assembly, Release publish -- not because the gate would let a misspelling through. If the tag ever
+    /// leaves this rule, the gate stops failing on one and the static rule becomes the only check for the
+    /// whole app rather than for the editor alone, which is worth knowing.
+    /// </summary>
+    [Fact]
+    public void AMisspelledAriaAttributeIsAHardFailureInThisGate()
+    {
+        Assert.Contains("aria-valid-attr", WithTag(Bundle(), "wcag2a"), StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// <b>Claim 6: axe knows 52 ARIA attribute names.</b> THE ONLY LOCKSTEP AVAILABLE between this project and
+    /// MovieLibrary.Web.Tests, which hold the bundle and the static rule respectively and reference each other
+    /// nowhere. <c>MarkupRules.AriaAttributes</c> mirrors this table, taken from it by brace-matching, and the
+    /// count is the one fact both files can state. When a newer axe adds a name -- ARIA 1.3's
+    /// aria-colindextext and aria-rowindextext are the two it does NOT yet carry -- this fails, and the message
+    /// says where to go. Deliberately an equality and not a floor: a name REMOVED matters as much as one added,
+    /// because the static rule would then be stricter than axe and start crying wolf on markup axe accepts.
+    /// </summary>
+    [Fact]
+    public void AxesAriaAttributeTableIsTheSizeMarkupRulesMirrors()
+    {
+        var js = Bundle();
+        var start = js.IndexOf("{\"aria-actions\":{", StringComparison.Ordinal);
+
+        Assert.True(start >= 0,
+            "The ariaAttrs table was not found by its first key. axe's validateAttr reads this table and "
+            + "nothing else, so if it has moved or been renamed, find it before trusting MarkupRules.");
+
+        var depth = 0;
+        var end = start;
+        while (true)
+        {
+            if (js[end] == '{') depth++;
+            else if (js[end] == '}' && --depth == 0) break;
+            end++;
+        }
+
+        var names = Regex.Matches(js[start..(end + 1)], @"""(aria-[a-z]+)"":\{")
+            .Select(m => m.Groups[1].Value)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Equal(52, names.Count);
+
+        // The spelling that shipped wrong, and the one that shipped, so this cannot pass over a table that
+        // parsed into something unrelated.
+        Assert.Contains("aria-labelledby", names, StringComparer.Ordinal);
+        Assert.DoesNotContain("aria-labeledby", names, StringComparer.Ordinal);
     }
 }

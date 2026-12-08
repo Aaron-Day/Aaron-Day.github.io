@@ -104,7 +104,7 @@ public sealed class WorklistTests
         Assert.All(cut.FindAll("button.worklist-row"), toggle =>
         {
             Assert.False(toggle.HasAttribute("aria-label"));
-            Assert.False(toggle.HasAttribute("aria-labeledby"));
+            Assert.False(toggle.HasAttribute("aria-labelledby"));
         });
     }
 
@@ -130,7 +130,7 @@ public sealed class WorklistTests
             Assert.Equal("button", toggle.GetAttribute("type"));
             Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
             Assert.False(toggle.HasAttribute("aria-label"));
-            Assert.False(toggle.HasAttribute("aria-labeledby"));
+            Assert.False(toggle.HasAttribute("aria-labelledby"));
             Assert.StartsWith("row-", toggle.GetAttribute("aria-controls"), StringComparison.Ordinal);
         });
         Assert.All(cut.FindAll("ul.worklist > li"), li => Assert.Equal("button", Assert.Single(TabStops.Stops(li)).LocalName));
@@ -272,7 +272,7 @@ public sealed class WorklistTests
         Assert.False(input.HasAttribute("placeholder"));
         Assert.Single(cut.FindAll("search"));
         Assert.False(cut.Find("search").HasAttribute("aria-label"));
-        Assert.False(cut.Find("search").HasAttribute("aria-labeledby"));
+        Assert.False(cut.Find("search").HasAttribute("aria-labelledby"));
     }
 
     [Fact]
@@ -309,14 +309,25 @@ public sealed class WorklistTests
 
         Assert.Equal("div", panel.LocalName);
 
-        // NOT a bare generic, and the distinction is the whole point: ARIA prohibits aria-labeledby on role
+        // NOT a bare generic, and the distinction is the whole point: ARIA prohibits aria-labelledby on role
         // generic, so the name asserted below would be computed and then dropped, and the confirmation A24
         // moves focus here to give -- "you opened the record you meant to", on a 285-row list -- would never
         // be spoken. "group" names without being a landmark, and it is outside MarkupRules.LeafWidgetRoles,
         // so the panel is still neither a leaf widget nor a nested-widget outer element.
         Assert.Equal("group", panel.GetAttribute("role"));
         Assert.Equal("-1", panel.GetAttribute("tabindex"));
-        var named = cut.Find($"[id='{panel.GetAttribute("aria-labeledby")}']");
+
+        // TWO Ls, named in its own assertion rather than only read through a selector. The panel shipped
+        // aria-labeledby for the whole of this component's life, which is not an attribute at all, so it had no
+        // accessible name and arrived silent. Reading the attribute straight into Find() did catch that -- an
+        // empty selector matches nothing and bUnit's Find throws -- but it reported it as "no element matched
+        // [id='']", which sends the next author looking for a missing title span instead of at the attribute.
+        var namedBy = panel.GetAttribute("aria-labelledby");
+        Assert.False(string.IsNullOrWhiteSpace(namedBy),
+            "The panel has no aria-labelledby, so role=group computes no name and the record's title is never "
+            + "spoken when focus arrives. Check the spelling before the markup: aria-labeledby is silent.");
+
+        var named = cut.Find($"[id='{namedBy}']");
         Assert.Equal("Fight Club", named.TextContent.Trim());
         Assert.Equal(1, h.Context.JSInterop.Invocations.Count(i => i.Identifier.EndsWith("focus", StringComparison.Ordinal)));
     }

@@ -185,7 +185,7 @@ public class MarkupRuleTests
     [InlineData("<a href=\"/x\"><img src=\"i.png\" alt=\"Open the film\" width=\"1\" height=\"1\"></a>")]
     [InlineData("<label for=\"q\">Search</label><input type=\"text\" id=\"q\">")]
     [InlineData("<label>Search <input type=\"text\"></label>")]
-    [InlineData("<span id=\"lbl\">Search</span><input type=\"text\" aria-labeledby=\"lbl\">")]
+    [InlineData("<span id=\"lbl\">Search</span><input type=\"text\" aria-labelledby=\"lbl\">")]
     [InlineData("<input type=\"submit\" value=\"Apply\">")]
     [InlineData("<input type=\"submit\">")]
     [InlineData("<button type=\"button\" title=\"Dismiss\"></button>")]
@@ -209,7 +209,7 @@ public class MarkupRuleTests
     public void TheAccessibleNameRulePrefersAriaLabeledByOverEverythingElse()
     {
         var control = Markup("<span id=\"real\">Director</span>"
-                             + "<input type=\"text\" id=\"q\" aria-labeledby=\"real\" aria-label=\"ignored\" "
+                             + "<input type=\"text\" id=\"q\" aria-labelledby=\"real\" aria-label=\"ignored\" "
                              + "placeholder=\"also ignored\">")
             .QuerySelector("input")!;
 
@@ -317,7 +317,7 @@ public class MarkupRuleTests
     // ------------------------------------------------------------------ id references
 
     [Theory]
-    [InlineData("<input type=\"text\" aria-labeledby=\"gone\">")]
+    [InlineData("<input type=\"text\" aria-labelledby=\"gone\">")]
     [InlineData("<input type=\"text\" aria-describedby=\"gone\">")]
     [InlineData("<div role=\"group\" aria-owns=\"gone\"></div>")]
     [InlineData("<label for=\"gone\">Search</label>")]
@@ -332,10 +332,10 @@ public class MarkupRuleTests
         // and would also miss the real case below, where only the second id is missing.
         Allows(MarkupRules.EveryIdReferenceResolves(Markup(
             "<span id=\"a\">Title</span><span id=\"b\">required</span>"
-            + "<input type=\"text\" aria-labeledby=\"a b\">")));
+            + "<input type=\"text\" aria-labelledby=\"a b\">")));
 
         Flags(MarkupRules.EveryIdReferenceResolves(Markup(
-                  "<span id=\"a\">Title</span><input type=\"text\" aria-labeledby=\"a gone\">")),
+                  "<span id=\"a\">Title</span><input type=\"text\" aria-labelledby=\"a gone\">")),
               "gone");
     }
 
@@ -391,5 +391,85 @@ public class MarkupRuleTests
             + "<input type=\"text\" id=\"q\" aria-describedby=\"hint\">");
 
         Assert.Equal(3, MarkupRules.FailableIdReferences(markup).Count);
+    }
+
+    // ------------------------------------------------------------------ real ARIA attribute names
+
+    [Theory]
+    [InlineData("<div role=\"group\" aria-labeledby=\"t\"></div>", "aria-labelledby")]      // the one that shipped
+    [InlineData("<div role=\"group\" aria-lablledby=\"t\"></div>", "aria-labelledby")]      // two edits out
+    [InlineData("<input aria-decribedby=\"h\">", "aria-describedby")]
+    [InlineData("<input aria-require=\"true\">", "aria-required")]
+    [InlineData("<div aria-role=\"button\"></div>", "not an ARIA attribute")]                // role is not aria-role
+    [InlineData("<div aria-hidden-focus=\"true\"></div>", "not an ARIA attribute")]           // an axe RULE name
+    [InlineData("<div aria-=\"\"></div>", "not an ARIA attribute")]
+    public void AMisspelledAriaAttributeIsFlaggedAndTheMessagePointsAtTheRealName(string html, string mustMention)
+        => Flags(MarkupRules.EveryAriaAttributeIsARealOne(Markup(html)), mustMention);
+
+    /// <remarks>
+    /// The near-misses matter more than the hits. aria-describedat was a real ARIA 1.1 PROPOSAL and axe carries
+    /// it in a separate table marked unsupported, so it is exactly the shape of name a reader would wave
+    /// through; data-* is the convention the closed list is accused of blocking and does not touch; and
+    /// aria-braillelabel is an ARIA 1.3 name axe 4.14.0 already knows, which pins that this list tracks axe
+    /// rather than a hand-read of ARIA 1.2.
+    /// </remarks>
+    [Theory]
+    [InlineData("<div role=\"group\" aria-labelledby=\"t\"></div>")]
+    [InlineData("<input aria-describedby=\"h\" aria-invalid=\"true\" aria-required=\"true\">")]
+    [InlineData("<div aria-braillelabel=\"x\" aria-description=\"y\" aria-actions=\"z\"></div>")]
+    [InlineData("<div aria-grabbed=\"false\" aria-dropeffect=\"none\"></div>")]
+    [InlineData("<div data-labeledby=\"t\" data-whatever=\"x\" role=\"group\"></div>")]
+    [InlineData("<div class=\"aria-ish\" id=\"aria-labeledby\"></div>")]
+    public void EveryRealAriaAttributeIsAllowedAndNothingOutsideThePrefixIsTouched(string html)
+        => Allows(MarkupRules.EveryAriaAttributeIsARealOne(Markup(html)));
+
+    [Theory]
+    [InlineData("<div aria-describedat=\"u\"></div>", "aria-describedby")]
+    [InlineData("<div aria-colindextext=\"x\"></div>", "aria-colindex")]
+    public void AnAriaNameAxeDoesNotCarryIsFlagged(string html, string mustMention)
+        => Flags(MarkupRules.EveryAriaAttributeIsARealOne(Markup(html)), mustMention);
+
+    /// <remarks>
+    /// The rule above catches a misspelling in MARKUP. It cannot catch one in a string literal inside
+    /// MarkupRules itself, which is where three of the four instances of this bug actually lived --
+    /// AccessibleName, HasAuthorLabel and this array all read "aria-labeledby", so the engine agreed with the
+    /// defect it was grading. This is the eight lines that would have caught the array on the day it was
+    /// written. "for" is in it on purpose: it is a host-language IDREF attribute, not an ARIA one.
+    /// </remarks>
+    /// <remarks>
+    /// The other half of the lockstep with <c>AxeBundleTests</c>, which has the axe bundle and asserts that
+    /// axe's own table holds 52 names. This project has the mirror and cannot see that bundle; that project
+    /// cannot see this list. The count is the one fact both can state, so both literals move together or one
+    /// of the two tests fails. Without this half, the mirror could be edited freely and only axe moving would
+    /// ever be noticed.
+    /// </remarks>
+    [Fact]
+    public void TheAriaAllowlistHoldsEveryNameAxeCarriesAndTheCountIsPinnedOnThisSideToo()
+    {
+        Assert.Equal(52, MarkupRules.AriaAttributeCount);
+
+        // Spot members rather than the whole list: enough that a list which parsed into something unrelated,
+        // or lost its ARIA 1.3 names, cannot pass on the count alone.
+        foreach (var name in new[]
+                 { "aria-labelledby", "aria-describedby", "aria-braillelabel", "aria-actions", "aria-grabbed" })
+            Assert.True(MarkupRules.IsAnAriaAttribute(name), name + " left the allowlist.");
+
+        Assert.False(MarkupRules.IsAnAriaAttribute("aria-labeledby"));
+    }
+
+    [Fact]
+    public void EveryIdReferenceAttributeIsARealAriaAttributeOrTheHostLanguageFor()
+    {
+        var notReal = MarkupRules.IdReferenceAttributes
+            .Where(a => a != "for" && !MarkupRules.IsAnAriaAttribute(a))
+            .ToList();
+
+        Assert.True(notReal.Count == 0,
+            "MarkupRules.IdReferenceAttributes names attributes that do not exist, so the id-reference rule "
+            + "silently reads nothing for them: " + string.Join(", ", notReal));
+
+        Assert.Contains("for", MarkupRules.IdReferenceAttributes);
+        Assert.True(MarkupRules.IdReferenceAttributes.Length >= 5,
+            "The array lost an attribute, so whatever it pointed at is no longer checked to resolve.");
     }
 }

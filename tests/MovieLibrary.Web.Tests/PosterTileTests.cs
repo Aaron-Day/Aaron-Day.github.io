@@ -311,7 +311,7 @@ public class PosterTileTests : BunitContext
     {
         var root = MarkupRules.Parse(RenderTile(Film()).Markup);
 
-        Assert.Empty(root.QuerySelectorAll("[aria-label], [aria-labeledby], [title]"));
+        Assert.Empty(root.QuerySelectorAll("[aria-label], [aria-labelledby], [title]"));
     }
 
     /// <remarks>
@@ -325,7 +325,7 @@ public class PosterTileTests : BunitContext
     {
         var root = MarkupRules.Parse(RenderStarredTile(Film()).Markup);
 
-        Assert.Empty(root.QuerySelectorAll("[aria-label], [aria-labeledby], [title]"));
+        Assert.Empty(root.QuerySelectorAll("[aria-label], [aria-labelledby], [title]"));
         Assert.NotNull(root.QuerySelector("button.tile-fav"));   // T1: the subject is really there
     }
 

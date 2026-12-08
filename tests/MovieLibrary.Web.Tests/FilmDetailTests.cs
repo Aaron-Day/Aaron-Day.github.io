@@ -342,7 +342,7 @@ public class FilmDetailTests : BunitContext
         // No label on the list. The count a reader announces is the list's own, and "3 items" in a label
         // would be a number to keep in step with the markup for no benefit.
         Assert.False(list.HasAttribute("aria-label"));
-        Assert.False(list.HasAttribute("aria-labeledby"));
+        Assert.False(list.HasAttribute("aria-labelledby"));
     }
 
     /// <remarks>
@@ -402,7 +402,7 @@ public class FilmDetailTests : BunitContext
         var (cut, _) = RenderFilm();
         var list = cut.Find("ul.film-cast");
 
-        Assert.Empty(list.QuerySelectorAll("a, button, [tabindex], [title], [aria-label], [aria-labeledby]"));
+        Assert.Empty(list.QuerySelectorAll("a, button, [tabindex], [title], [aria-label], [aria-labelledby]"));
     }
 
     // ============================================================ the facts

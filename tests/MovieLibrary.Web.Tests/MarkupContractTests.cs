@@ -387,7 +387,7 @@ public class MarkupContractTests
     /// both are outside 2.5.3 rather than passing it.
     /// TASK 8 DID NOT CHANGE THAT, and the reason is worth keeping. Its filter controls are the first that are
     /// labeled and visibly captioned at once, but they are named by a native label -- a label[for] or a
-    /// wrapping label -- and carry no aria-label or aria-labeledby, so ElementsWhoseLabelReplacesVisibleText
+    /// wrapping label -- and carry no aria-label or aria-labelledby, so ElementsWhoseLabelReplacesVisibleText
     /// does not collect them. They would not be subjects if it did: the rule asks what text the CONTROL shows,
     /// an input has none, and the caption sits in the label beside it. The skip therefore stands, and the day
     /// a control is given an author label over visible text of its own is the day it ends.
@@ -505,6 +505,27 @@ public class MarkupContractTests
             "An attribute pointing at an id that is not in the render is silently ignored, so whatever it "
             + "was providing -- a name, a description, a relationship -- is simply absent, with nothing "
             + "anywhere reporting an error.");
+    }
+
+    /// <remarks>
+    /// The subject count is ELEMENTS CARRYING an aria- attribute and not violations found, which is the only
+    /// shape that keeps working after the bug is fixed: a floor over violations reads zero the moment the fix
+    /// lands, and the rule then passes over nothing for ever while still printing green.
+    /// </remarks>
+    [Fact]
+    public void EveryAriaAttributeInEveryScopeIsARealAriaAttribute()
+    {
+        TheRouteSetIsWhatItShouldBe();
+
+        Subjects(s => MarkupRules.ElementsWithAnAriaAttribute(s).Count, EveryScope(),
+            "element carrying an aria- attribute",
+            "The nav toggle, the live regions and every disclosure carry them, so none at all means the "
+            + "scopes are not rendering the app.");
+
+        NoViolations(MarkupRules.EveryAriaAttributeIsARealOne, EveryScope(),
+            "An attribute whose name is not an ARIA attribute is not an error anywhere -- unknown attributes "
+            + "are legal, so the browser, the build and the validator all stay silent -- and whatever it was "
+            + "meant to provide is simply absent.");
     }
 
     /// <remarks>

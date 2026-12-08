@@ -280,7 +280,7 @@ public class DegradedRecordTests : BunitContext
             // No label either: the badge's words are on screen, and an aria-label would let the visible
             // text and the announced text diverge. No title attribute, which is the same defect with a
             // tooltip on it.
-            Assert.Empty(tile.QuerySelectorAll("[aria-label], [aria-labeledby], [title]"));
+            Assert.Empty(tile.QuerySelectorAll("[aria-label], [aria-labelledby], [title]"));
         }
     }
 

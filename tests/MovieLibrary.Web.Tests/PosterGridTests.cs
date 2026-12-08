@@ -246,7 +246,7 @@ public class PosterGridTests : BunitContext
         // carrying "60 items" would be a number to keep in step with the markup for no benefit, and it
         // would manufacture an SC 2.5.3 subject. The list's OWN attributes, not its subtree's.
         Assert.False(list.HasAttribute("aria-label"));
-        Assert.False(list.HasAttribute("aria-labeledby"));
+        Assert.False(list.HasAttribute("aria-labelledby"));
     }
 
     /// <remarks>

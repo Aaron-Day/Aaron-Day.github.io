@@ -28,6 +28,16 @@ internal static class MarkupRules
 {
     private static readonly HtmlParser Parser = new();
 
+    /// <summary>
+    /// The naming attribute, spelled once. TWO Ls -- and this file carried THREE independent string literals of
+    /// it, all spelled with one, which is how the rule engine came to agree with a bug in the markup it was
+    /// grading: <see cref="AccessibleName"/> read it, <c>HasAuthorLabel</c> read it, and
+    /// <see cref="IdReferenceAttributes"/> listed it. A const cannot half-land the way three literals did, and
+    /// <c>MarkupRuleTests</c> asserts every entry of that array is a real ARIA name, which is the test that
+    /// would have caught the array on the day it was written.
+    /// </summary>
+    private const string LabelledBy = "aria-labelledby";
+
     /// <summary>Parses a markup fragment into a subtree the rules can be run over.</summary>
     public static IElement Parse(string markup) =>
         Parser.ParseDocument("<!DOCTYPE html><html><body>" + markup + "</body></html>").Body!;
@@ -201,7 +211,7 @@ internal static class MarkupRules
 
     /// <summary>
     /// An element's accessible name, by the part of the accname algorithm this app can reach:
-    /// aria-labeledby, then aria-label, then the native name, then title. aria-hidden subtrees are
+    /// aria-labelledby, then aria-label, then the native name, then title. aria-hidden subtrees are
     /// excluded throughout; .visually-hidden text is NOT, because it is in the accessibility tree.
     /// Not a conforming accname implementation -- it has no CSS, so it cannot see generated content or a
     /// display:none set by a stylesheet rather than inline. Task 4b computes the real one from the browser.
@@ -210,9 +220,9 @@ internal static class MarkupRules
     {
         var root = SelfAndAncestors(e).Last();
 
-        if (e.GetAttribute("aria-labeledby") is { } labeledBy && !string.IsNullOrWhiteSpace(labeledBy))
+        if (e.GetAttribute(LabelledBy) is { } labelledBy && !string.IsNullOrWhiteSpace(labelledBy))
         {
-            var referenced = Ids(labeledBy)
+            var referenced = Ids(labelledBy)
                 .Select(id => ById(root, id))
                 .Where(target => target is not null)
                 .Select(target => TextOf(target!, visibleOnly: false));
@@ -513,12 +523,23 @@ internal static class MarkupRules
     /// criterion entirely, because there is nothing a speech user could be reading off the screen.
     /// <para>
     /// Narrower than the criterion, and knowingly so: "author label" here means aria-label or
-    /// aria-labeledby only. A control named by title, or by a &lt;label&gt; whose text differs from the
+    /// aria-labelledby only. A control named by title, or by a &lt;label&gt; whose text differs from the
     /// caption beside it, is a 2.5.3 subject and is not collected -- so the rule under-reports rather than
     /// crying wolf. Task 8's filter controls are the first that will have labels at all, and label[for] is
     /// the case to widen this to then.
     /// </para>
     /// </summary>
+    /// <remarks>
+    /// THE NON-WIDGET EXCLUSION IS LOAD-BEARING, not incidental to how this happens to be written. Worklist's
+    /// disclosure panel satisfies both predicates below on its own terms -- it has an author label, and its
+    /// visible text is the whole open form -- and the ONLY thing keeping it out is that
+    /// <see cref="InteractiveElements"/> reads tab-order semantics, so tabindex="-1" is not interactive.
+    /// Widening this set to programmatic focus targets (the note above contemplates widening it to label[for])
+    /// would make 2.5.3 fail on that panel at once, on correct markup: its name is the film's title and its
+    /// visible text is a form. There is no speech command to match against a container you cannot activate, so
+    /// a focusable non-widget is outside the criterion -- widen for label[for] if you like, but not for
+    /// tabindex="-1".
+    /// </remarks>
     public static IReadOnlyList<IElement> ElementsWhoseLabelReplacesVisibleText(IElement scope) =>
         InteractiveElements(scope)
             .Where(e => HasAuthorLabel(e) && TextOf(e, visibleOnly: true).Length > 0)
@@ -526,7 +547,7 @@ internal static class MarkupRules
 
     private static bool HasAuthorLabel(IElement e) =>
         !string.IsNullOrWhiteSpace(e.GetAttribute("aria-label"))
-        || !string.IsNullOrWhiteSpace(e.GetAttribute("aria-labeledby"));
+        || !string.IsNullOrWhiteSpace(e.GetAttribute(LabelledBy));
 
     /// <summary>
     /// SC 2.5.3 Label in Name, Level A -- Level A, not AA. Someone driving the page by voice says the words
@@ -572,9 +593,9 @@ internal static class MarkupRules
                 + "afterwards has to be renumbered against it. Use 0, or -1 for a programmatic focus target.")
             .ToList();
 
-    private static readonly string[] IdReferenceAttributes =
+    internal static readonly string[] IdReferenceAttributes =
     {
-        "aria-labeledby", "aria-describedby", "aria-owns", "aria-controls", "for",
+        LabelledBy, "aria-describedby", "aria-owns", "aria-controls", "for",
     };
 
     /// <summary>
@@ -619,7 +640,7 @@ internal static class MarkupRules
     /// <summary>
     /// Not a criterion of its own: a dangling reference breaks whichever criterion the attribute was
     /// serving -- 1.3.1 for a label or a description, 4.1.2 for a name -- and it breaks it silently,
-    /// because an unresolved IDREF is an error nowhere. The plan named only aria-controls; aria-labeledby,
+    /// because an unresolved IDREF is an error nowhere. The plan named only aria-controls; aria-labelledby,
     /// aria-describedby, aria-owns and for are the ones that cost a control its name or its description.
     /// <para>
     /// One exception, named and shared: <see cref="IsExemptCollapsedControls"/>. The subjects come from
@@ -635,4 +656,131 @@ internal static class MarkupRules
                 + "element with that id is in this render. The attribute is silently ignored, so whatever "
                 + "it was providing -- a name, a description, a relationship -- is simply absent.")
             .ToList();
+
+    /// <summary>
+    /// Every ARIA attribute name there is, as axe-core 4.14.0 knows them -- 52 of them, and that number is
+    /// asserted rather than remembered. This file's own rule for a judgement call is "settle it by what axe
+    /// does", because a rule stricter here than there cries wolf; so the authority is the table axe's own
+    /// <c>validateAttr</c> consults (<c>standards.ariaAttrs</c>) and not the ARIA spec read by hand. Taken from
+    /// the shipped bundle by brace-matching that table, so it is measured and not transcribed from memory.
+    /// <para>
+    /// WHY A CLOSED LIST AND NOT A SPELLING HEURISTIC. "Within one edit of a real attribute" would have caught
+    /// aria-labeledby and nothing else: aria-lablledby and a transposition-plus-drop are two edits away, and a
+    /// rule for defects already seen is not worth writing. The usual objection to a closed list -- that it
+    /// rejects a legitimate custom attribute -- does not apply to this prefix: ARIA reserves aria-*, and HTML
+    /// gives data-* to anyone who wants a convention of their own, so there is no correct markup this refuses.
+    /// </para>
+    /// <para>
+    /// IT FAILS CLOSED, WITH AN ESCAPE HATCH IN THE MESSAGE. The real risk is not a false positive but going
+    /// stale: ARIA 1.3 adds names, and axe 4.14.0 already carries four of them (aria-actions, aria-description,
+    /// aria-braillelabel, aria-brailleroledescription) while NOT carrying aria-colindextext or
+    /// aria-rowindextext. When a newer axe adds a name, <c>AxeBundleTests</c> fails on the table's size and
+    /// sends the author here -- that is the lockstep across the two test projects, which cannot reference each
+    /// other. Until then a name outside this list is a defect, and the violation message says how to widen it.
+    /// </para>
+    /// <para>
+    /// WHAT THIS DOES NOT CHECK, so nobody reads it as the whole of ARIA validity: whether the attribute is
+    /// permitted on this element's role (axe's aria-allowed-attr), whether its VALUE is well formed
+    /// (aria-valid-attr-value), and whether a role's required attributes are present (aria-required-attr).
+    /// Those need the role model and belong to the browser gate, which has it. This rule answers one question:
+    /// is this a real attribute name at all.
+    /// </para>
+    /// </summary>
+    private static readonly HashSet<string> AriaAttributes = new(StringComparer.Ordinal)
+    {
+        "aria-actions", "aria-activedescendant", "aria-atomic", "aria-autocomplete", "aria-braillelabel",
+        "aria-brailleroledescription", "aria-busy", "aria-checked", "aria-colcount", "aria-colindex", "aria-colspan",
+        "aria-controls", "aria-current", "aria-describedby", "aria-description", "aria-details", "aria-disabled",
+        "aria-dropeffect", "aria-errormessage", "aria-expanded", "aria-flowto", "aria-grabbed", "aria-haspopup",
+        "aria-hidden", "aria-invalid", "aria-keyshortcuts", "aria-label", "aria-labelledby", "aria-level",
+        "aria-live", "aria-modal", "aria-multiline", "aria-multiselectable", "aria-orientation", "aria-owns",
+        "aria-placeholder", "aria-posinset", "aria-pressed", "aria-readonly", "aria-relevant", "aria-required",
+        "aria-roledescription", "aria-rowcount", "aria-rowindex", "aria-rowspan", "aria-selected", "aria-setsize",
+        "aria-sort", "aria-valuemax", "aria-valuemin", "aria-valuenow", "aria-valuetext",
+    };
+
+    /// <summary>
+    /// How many names the allowlist holds. HALF OF A LOCKSTEP ACROSS TWO TEST PROJECTS that reference each
+    /// other nowhere: <c>AxeBundleTests</c> has the axe bundle and asserts its table holds 52 names; this
+    /// project has the mirror, and <c>MarkupRuleTests</c> asserts this count is 52 against the same literal.
+    /// Neither can see the other's list, so the number is the only thing they can agree on -- and both
+    /// literals have to move together, in whichever direction axe moves.
+    /// </summary>
+    internal static int AriaAttributeCount => AriaAttributes.Count;
+
+    /// <summary>Whether <paramref name="name"/> is a real ARIA attribute name.</summary>
+    internal static bool IsAnAriaAttribute(string name) => AriaAttributes.Contains(name);
+
+    /// <summary>
+    /// Elements carrying at least one <c>aria-</c> attribute. THE SUBJECT COUNT FOR THE RULE BELOW, and it
+    /// counts what was inspected rather than what was wrong, which is the difference between a contract and a
+    /// decoration: a floor over violations is zero the moment the bug is fixed, and the rule then passes over
+    /// nothing for ever.
+    /// </summary>
+    public static IReadOnlyList<IElement> ElementsWithAnAriaAttribute(IElement scope) =>
+        scope.QuerySelectorAll("*")
+            .Where(e => e.Attributes.Any(a => a.Name.StartsWith("aria-", StringComparison.Ordinal)))
+            .ToList();
+
+    /// <summary>
+    /// SC 4.1.2 Name, Role, Value, Level A, by way of the thing that silently costs a control its name: an
+    /// attribute whose name is not an ARIA attribute at all. Nothing in a browser, a validator or a build
+    /// complains -- it is an unknown attribute, which is legal everywhere -- so the name is simply never
+    /// computed and the control arrives silent.
+    /// <para>
+    /// This project shipped exactly that for the whole life of a component: <c>Worklist.razor</c>'s disclosure
+    /// panel carried <c>aria-labeledby</c>, one L, so the record's title was never spoken when focus landed on
+    /// it. Three string literals inside THIS file carried the same misspelling, which is why nothing here
+    /// caught it: the rule engine agreed with the bug it was grading. axe's <c>aria-valid-attr</c> would have
+    /// caught it in a browser, but the editor is unreachable by the browser gate by construction -- its
+    /// assembly is Debug-only (<c>MovieLibrary.Web.csproj</c>) and the gate publishes Release -- so a static
+    /// rule is not a duplicate of that gate, it is the only thing that covers the editor at all.
+    /// </para>
+    /// </summary>
+    public static IReadOnlyList<string> EveryAriaAttributeIsARealOne(IElement scope) =>
+        ElementsWithAnAriaAttribute(scope)
+            .SelectMany(e => e.Attributes
+                .Select(a => a.Name)
+                .Where(n => n.StartsWith("aria-", StringComparison.Ordinal) && !IsAnAriaAttribute(n))
+                .Select(n => Describe(e) + " has \"" + n + "\", which is not an ARIA attribute. "
+                    + NearestAriaAttribute(n) + "Nothing rejects an unknown attribute -- not the browser, not "
+                    + "the build -- so whatever it was meant to provide is absent and silent. If it is a real "
+                    + "attribute from a newer ARIA version, add it to MarkupRules.AriaAttributes and say which "
+                    + "version added it."))
+            .ToList();
+
+    /// <summary>
+    /// The closest real attribute name, as a HINT inside the message and never as the rule: edit distance is
+    /// useful for telling an author what they meant and useless as a gate, because the next misspelling may be
+    /// two edits out. Silent when nothing is close, rather than offering a bad guess.
+    /// </summary>
+    private static string NearestAriaAttribute(string name)
+    {
+        var nearest = AriaAttributes
+            .Select(a => (Name: a, Distance: EditDistance(name, a)))
+            .OrderBy(x => x.Distance)
+            .ThenBy(x => x.Name, StringComparer.Ordinal)
+            .First();
+
+        return nearest.Distance <= 3 ? "Did you mean \"" + nearest.Name + "\"? " : "";
+    }
+
+    private static int EditDistance(string a, string b)
+    {
+        var previous = Enumerable.Range(0, b.Length + 1).ToArray();
+        var current = new int[b.Length + 1];
+
+        for (var i = 1; i <= a.Length; i++)
+        {
+            current[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+                current[j] = Math.Min(
+                    Math.Min(previous[j] + 1, current[j - 1] + 1),
+                    previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+
+            (previous, current) = (current, previous);
+        }
+
+        return previous[b.Length];
+    }
 }

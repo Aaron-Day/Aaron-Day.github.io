@@ -97,14 +97,20 @@
             @if (open)
             {
                 @* A GROUP, not a landmark and not a dialog, and the role is load-bearing rather than decoration:
-                   a bare div is role generic, ARIA PROHIBITS aria-labeledby on generic, and the name is
+                   a bare div is role generic, ARIA PROHIBITS aria-labelledby on generic, and the name is
                    therefore computed and then dropped -- so the record's title would never be spoken on arrival,
-                   which is the one thing A24 moves focus here to provide. "group" is the only naming-capable
-                   container role that is not a landmark; a landmark would put one per open row into the landmark
-                   list, which the stylesheet refuses on the same ground. tabindex of minus one makes it a focus
-                   TARGET and not a stop, which is what keeps a collapsed row at one stop; the name is the row's
-                   title, so the reader speaks the record's name as focus arrives and nothing needs announcing. *@
-                <div id="@FieldsId(k)" class="worklist-panel" role="group" tabindex="-1" aria-labeledby="@TitleId(k)" @ref="panel">
+                   which is the one thing A24 moves focus here to provide. TWO Ls, and this comment stood over one L
+                   for the whole of this component's life: aria-labeledby is not an attribute, so the panel had no
+                   accessible name at all and arrived silently -- the exact end state the role was chosen to avoid,
+                   reached by a different route, which is why the paragraph read as true while the markup was broken.
+                   MarkupRules.EveryAriaAttributeIsARealOne is what makes the next one of these fail a build.
+                   "group" is the only naming-capable container role that is not a landmark; a landmark would put
+                   one per open row into the landmark list, which the stylesheet refuses on the same ground.
+                   tabindex of minus one makes it a focus TARGET and not a stop, which is what keeps a collapsed
+                   row at one stop; the name is the row's title, so the reader speaks the record's name as focus
+                   arrives and nothing needs announcing. *@
+                <div id="@FieldsId(k)" class="worklist-panel" role="group" tabindex="-1"
+                     aria-labelledby="@TitleId(k)" @ref="panel">
                     @RowContent?.Invoke(row)
                     <button type="button" class="worklist-close" @onclick="() => CloseAsync(k)">Close this record</button>
                 </div>
