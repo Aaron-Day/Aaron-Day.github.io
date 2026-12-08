@@ -194,8 +194,11 @@ public sealed class FieldDraftTests
             draft.TmdbId.Typed = typed;
             draft.Runtime.Typed = typed;
 
+            // The suggestion has to be one he can carry out: this field's override box is gone, so the
+            // sentence names the control that is actually there, from the constant its legend renders from.
             Assert.Equal(
-                "Enter a TMDB id of 1 or more. To say there is no match at all, untick the override instead.",
+                "Enter a TMDB id of 1 or more. To say there is no match at all, choose a different option "
+                + "under \"" + FieldDraft.MatchLegend + "\" instead.",
                 draft.ProblemFor(draft.TmdbId));
             Assert.Equal("Enter a runtime of 1 minute or more.", draft.ProblemFor(draft.Runtime));
         }
@@ -285,10 +288,14 @@ public sealed class FieldDraftTests
     [Fact]
     public void AnIdAndACandidateListCannotBothBeOverridden()
     {
-        // Saved WITH a shortlist, which is the only state the chooser exists in: A31 offers the ids he already
-        // saw as values, so the field opens pre-filled and the chooser's undecided radio is the checked one.
+        // Saved WITH a shortlist, which is the state A31's per-candidate shortcuts exist in: it offers the ids
+        // he already saw as values, so the field opens pre-filled and the shortlist option is the checked one.
         var draft = RecordDraft.For(Film(), new RecordOverride(Candidates: [807, 808], Runtime: 139));
         Assert.True(draft.Undecided);
+        Assert.Equal(RecordDraft.MatchDecision.Shortlist, draft.Decided);
+
+        // SET BY HAND, because this is the one state the decision control cannot produce. Reaching it needs
+        // code that writes an Overridden directly, which is what this guard is for.
         draft.TmdbId.Overridden = true;
         draft.TmdbId.Typed = "550";
 
@@ -296,6 +303,15 @@ public sealed class FieldDraftTests
         Assert.NotNull(problem);
         Assert.Contains("opposite things", problem, StringComparison.Ordinal);
         Assert.True(draft.AnyProblem);
+
+        // NO DECISION, so no radio in the group is checked and all three of them are a live press. Reporting
+        // this as Id instead would check the radio whose press fires nothing, leaving the error that says to
+        // choose an option naming the one control that cannot act on it.
+        Assert.Null(draft.Decided);
+        Assert.False(draft.LeftAlone);
+        Assert.False(draft.ChoseOwnId);
+        Assert.False(draft.Undecided);
+        Assert.False(draft.Chose(807));
 
         // The reader's rule, asserted rather than assumed, so the field message and the rule cannot drift apart.
         Assert.Contains("opposite things",
@@ -313,6 +329,118 @@ public sealed class FieldDraftTests
         Assert.False(draft.AnyProblem);
         Assert.True(draft.Undecided);
         Assert.Equal([807, 808], draft.Build(139, null).Candidates!);
+    }
+
+    /// <summary>
+    /// The three-way decision, which is what the two override checkboxes became. Every press writes BOTH
+    /// booleans, so the pair the test above has to set by hand is not reachable by pressing things -- and
+    /// exactly one of the four readers is true in each of the three states.
+    /// </summary>
+    /// <remarks>
+    /// The states are walked in a cycle rather than from a fresh draft each time, because the defect this
+    /// replaces was not a single bad state: it was that two independent booleans let a SEQUENCE of presses
+    /// arrive somewhere neither press meant. A per-state test would pass on two booleans as well.
+    /// </remarks>
+    [Fact]
+    public void EveryMatchDecisionWritesBothFieldsSoNoSequenceOfPressesCanSetThePair()
+    {
+        var draft = RecordDraft.For(Film(), new RecordOverride(Candidates: [807, 808], Runtime: 139));
+
+        void OnlyOne(bool alone, bool ownId, bool shortlist, int chosen = 0)
+        {
+            Assert.Equal(alone, draft.LeftAlone);
+            Assert.Equal(ownId, draft.ChoseOwnId);
+            Assert.Equal(shortlist, draft.Undecided);
+            Assert.Equal(chosen != 0, draft.Chose(chosen));
+            Assert.False(draft.TmdbId.Overridden && draft.Candidates.Overridden);
+            Assert.NotNull(draft.Decided);
+            Assert.DoesNotContain(
+                "opposite", draft.ProblemFor(draft.Candidates) ?? "", StringComparison.Ordinal);
+        }
+
+        draft.Decide(RecordDraft.MatchDecision.Id);
+        draft.TmdbId.Typed = "550";
+        OnlyOne(alone: false, ownId: true, shortlist: false);
+        Assert.Equal(RecordDraft.MatchDecision.Id, draft.Decided);
+
+        // The shortlist comes back FILLED from what was offered, which is A31's "never re-ask", and the id's
+        // text is gone rather than sitting in a field whose override is clear -- an error he did not make.
+        draft.Decide(RecordDraft.MatchDecision.Shortlist);
+        OnlyOne(alone: false, ownId: false, shortlist: true);
+        Assert.Equal("807, 808", draft.Candidates.Typed);
+        Assert.Equal("", draft.TmdbId.Typed);
+
+        // A candidate shortcut is the Id decision with that candidate's value, so its own radio takes the
+        // check from the generic option rather than both being checked.
+        draft.Choose(808);
+        OnlyOne(alone: false, ownId: false, shortlist: false, chosen: 808);
+        Assert.False(draft.Chose(807));
+        Assert.Equal("", draft.Candidates.Typed);
+
+        // Typing over a chosen candidate moves the check to the generic option, because the value is no
+        // longer that candidate's. Nothing about the decision changed.
+        draft.TmdbId.Typed = "550";
+        OnlyOne(alone: false, ownId: true, shortlist: false);
+
+        draft.Decide(RecordDraft.MatchDecision.Alone);
+        OnlyOne(alone: true, ownId: false, shortlist: false);
+        Assert.Equal("", draft.TmdbId.Typed);
+        Assert.Equal("", draft.Candidates.Typed);
+        Assert.False(draft.AnyProblem);
+
+        // And leaving it alone really does write nothing, rather than an entry that says nothing.
+        Assert.Null(draft.Build(139, null).TmdbId);
+        Assert.Null(draft.Build(139, null).Candidates);
+    }
+
+    /// <summary>
+    /// The two Match fields carry no override checkbox, so their "typed but not saved" error cannot tell him
+    /// to tick one. It names the decision option that WOULD save the value, which is the only instruction he
+    /// can carry out: SC 3.3.3 asks the suggestion to be one, not merely to be present.
+    /// </summary>
+    [Fact]
+    public void TheMatchFieldsErrorsNameTheDecisionOptionAndNeverACheckboxTheyDoNotHave()
+    {
+        var draft = RecordDraft.For(Film(), null);
+
+        Assert.Equal(FieldDraft.DecideMatchById, draft.TmdbId.GoverningChoice);
+        Assert.Equal(FieldDraft.KeepShortlist, draft.Candidates.GoverningChoice);
+
+        // Every other field still has a box of its own, and still says so.
+        foreach (var field in draft.Fields.Where(f => f.GoverningChoice.Length == 0))
+        {
+            field.Typed = "whatever";
+            Assert.Contains("Tick that box", field.Problem!, StringComparison.Ordinal);
+            Assert.Contains(field.OverrideLabel, field.Problem!, StringComparison.Ordinal);
+            field.Typed = string.Empty;
+        }
+
+        draft.TmdbId.Typed = "550";
+        var onTheId = draft.ProblemFor(draft.TmdbId);
+        Assert.NotNull(onTheId);
+        Assert.DoesNotContain("Tick", onTheId, StringComparison.Ordinal);
+        Assert.DoesNotContain(draft.TmdbId.OverrideLabel, onTheId, StringComparison.Ordinal);
+        Assert.Contains(FieldDraft.DecideMatchById, onTheId, StringComparison.Ordinal);
+        Assert.Contains(FieldDraft.MatchLegend, onTheId, StringComparison.Ordinal);
+
+        draft.Candidates.Typed = "807, 808";
+        var onTheList = draft.ProblemFor(draft.Candidates);
+        Assert.NotNull(onTheList);
+        Assert.Contains(FieldDraft.KeepShortlist, onTheList, StringComparison.Ordinal);
+        Assert.DoesNotContain("Tick", onTheList, StringComparison.Ordinal);
+
+        // The two options are told apart by their first words, which is the whole repair: "Override TMDB id"
+        // and "Override candidate ids" were not.
+        Assert.NotEqual(
+            FieldDraft.DecideMatchById.Split(' ')[0], FieldDraft.KeepShortlist.Split(' ')[0],
+            StringComparer.Ordinal);
+        Assert.NotEqual(
+            FieldDraft.LeaveMatchAlone.Split(' ')[0], FieldDraft.KeepShortlist.Split(' ')[0],
+            StringComparer.Ordinal);
+
+        // Choosing the option the error names is what clears it, so the instruction is literally true.
+        draft.Decide(RecordDraft.MatchDecision.Id);
+        Assert.Null(draft.ProblemFor(draft.TmdbId));
     }
 
     /// <summary>

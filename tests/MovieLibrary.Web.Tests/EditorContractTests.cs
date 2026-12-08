@@ -213,7 +213,10 @@ public sealed class EditorContractTests
     {
         TheScopesAreTheSevenStatesTheyAreNamedFor();
 
-        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 95,
+        // 98, measured from the tree on 2026-12-08 after the match decision replaced two override
+        // checkboxes with a radio group: 95 before, +3. NOT derived from the old number -- a count that
+        // looks arithmetic is exactly where the 82/85 error came from.
+        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 98,
             "The nested-widget rule loops over these. Fewer means worklist rows, search, filter or form "
             + "controls stopped rendering as widgets in the ready scopes.");
 
@@ -226,9 +229,12 @@ public sealed class EditorContractTests
     {
         TheScopesAreTheSevenStatesTheyAreNamedFor();
 
-        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 99,
+        // 108, measured from the tree on 2026-12-08. The floor said 99 while the tree held 105, so nine
+        // controls -- the whole search block and more -- could have stopped rendering with this rule still
+        // green. A floor is only a drop detector if it is the number the tree actually has.
+        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 108,
             "The accessible-name rule loops over these. Fewer means controls stopped rendering in the ready "
-            + "scopes, for instance the whole worklist search block (24 of the 99); the contract below "
+            + "scopes, for instance the whole worklist search block (24 of the 108); the contract below "
             + "names the ones that must not go missing.");
 
         NoViolations(MarkupRules.EveryInteractiveElementHasAnAccessibleName,
@@ -307,6 +313,8 @@ public sealed class EditorContractTests
     {
         TheScopesAreTheSevenStatesTheyAreNamedFor();
 
+        // 20, and re-measured at 20 after the match decision: the radio group adds no focus target with a
+        // tabindex of its own, because a radio group's focus is the platform's to manage.
         Subjects(s => MarkupRules.ElementsWithATabIndex(s).Count, "element with a tabindex", 20,
             "The heading and the state container carry tabindex minus one in every state, and the worklist "
             + "and form add the rest. Fewer means a focus target lost its tabindex, and the positive-tabindex "
@@ -321,6 +329,12 @@ public sealed class EditorContractTests
     {
         TheScopesAreTheSevenStatesTheyAreNamedFor();
 
+        // 94, RE-MEASURED after the match decision rather than derived: 85 before, +9. The two override
+        // checkboxes it removed were wrapping labels with no for attribute, so they held no reference, and
+        // the consequence paragraph it MOVED kept its id and its one reference. What it ADDED is three per
+        // open-row scope -- the two governed fields' "saved only while" sentences and the one description on
+        // the option that clears both boxes -- across the three such scopes.
+        //
         // 85, MEASURED 2026-12-08, and the three it gained are the disclosure panel's own aria-labelledby --
         // one per open-row scope, and there are three such scopes. It read 82 until then, and that number was
         // taken while the panel's attribute was renamed: the array and the markup both said aria-labeledby,
@@ -332,7 +346,7 @@ public sealed class EditorContractTests
         // own reference count. The real detectors are EveryAriaAttributeInTheEditorIsARealAriaAttribute for
         // the markup side and MarkupRuleTests' IdReferenceAttributes check for the array side; this floor
         // only answers "is the rule still looking at the references it was written for".
-        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 85,
+        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 94,
             "The labels, descriptions and aria-controls in the worklist and the open forms are the "
             + "references. Fewer means a label or description was removed, so whatever it provided is no "
             + "longer checked to resolve; losing the search block alone takes two per ready scope.");
@@ -379,5 +393,12 @@ public sealed class EditorContractTests
     /// floor over ELEMENTS INSPECTED and not over violations found, because a floor over violations reads zero
     /// the moment the misspelling is fixed and the rule then checks nothing for ever while printing green.
     /// </summary>
-    private const int AriaAttributeFloor = 42;
+    /// <remarks>
+    /// 45 as re-measured the same day, after the match decision: 42 before, and the three it gained are one
+    /// aria-describedby per open-row scope, on the option that clears both boxes. The radio group itself adds
+    /// nothing, which is the point of using a fieldset, a legend and real radios rather than ARIA -- and the
+    /// three were re-measured rather than reasoned about, because the whole value of a floor is that it is
+    /// the tree's own number and not a number that looks derivable.
+    /// </remarks>
+    private const int AriaAttributeFloor = 45;
 }

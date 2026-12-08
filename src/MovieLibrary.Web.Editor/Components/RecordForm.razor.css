@@ -46,7 +46,27 @@ legend { float: none; width: auto; margin: 0 0 .5rem; padding: 0;
 input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; height: 1.5rem; margin: 0;
   accent-color: var(--accent); }
 
-.record-options { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+/* THE MATCH DECISION IS ONE OPTION PER LINE. A wrapping row was right for "Use 807" and "Use 808" and is
+   wrong now that three of the options are a sentence each: wrapped long labels leave a reader guessing which
+   words belong to which radio, and the consequence paragraph between them would sit BESIDE a label rather
+   than under the option it is about. One column also keeps the options in the order the markup states them
+   at every width.
+
+   min-width AND overflow-wrap, both measured. A flex item will not shrink below the size its content needs,
+   and the text inside each label is an anonymous flex item whose automatic minimum is its min-content width
+   -- so at 320px with 200% text a label measured 199px inside a 141px box and its right edge crossed the
+   fieldset's border by 34px. min-width alone does not fix it, because the floor it overrides is not what is
+   binding; overflow-wrap: anywhere is, because unlike break-word it lowers the min-content width itself.
+   Re-measured after: every child 141px wide and inside the border, at 320x640 and at 320x640 with 200%
+   text, with scrollWidth equal to clientWidth both ways. */
+.record-options { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+
+/* overflow-wrap and deliberately NOT min-width on the label: --touch is its target floor, and an explicit
+   min-width already replaces a flex item's automatic minimum, so the floor was never what bound the width.
+   min-width: 0 there would give up the floor and fix nothing. */
+.record-options > label { overflow-wrap: anywhere; }
+
+.record-options > p { min-width: 0; overflow-wrap: anywhere; }
 
 /* At least 16px COMPUTED, whatever the reader's root size: iOS Safari zooms the page when a field under 16px
    takes focus, and that zoom breaks reflow. max() rather than 1rem alone, because 1rem is 14px for a reader
@@ -86,7 +106,16 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
    The look itself (transparent background, 2px --line-strong border, the --touch box) is the one base
    `button` rule in wwwroot/css/app.css; this block keeps only what is its own. */
 .record-save, .record-folder, .record-add, .record-remove {
-  align-self: flex-start; font: inherit; line-height: 1.5; border-radius: 6px; cursor: pointer; }
+  align-self: flex-start; font: inherit; line-height: 1.5; border-radius: 6px; cursor: pointer;
+
+  /* FOUND BY MEASURING, and older than the decision group: at 320px with 200% text the save control reads
+     "Download corrections file", and a flex item will not shrink below the minimum its content needs -- the
+     text inside is an anonymous flex item whose automatic minimum is its min-content width. The button came
+     out 223px inside a 190px column and its right edge crossed the panel's by 33px. It never reached the
+     viewport, which is why scrollWidth-against-clientWidth readings had not caught it. `anywhere` and not
+     `break-word`, because only `anywhere` lowers the min-content width itself; min-width is untouched, so
+     the --touch floor the base button rule sets still stands. */
+  overflow-wrap: anywhere; }
 
 /* The one container every save outcome is reported through, success and failure alike. It takes focus, so it
    keeps the global focus ring: a programmatic move is the case where the ring is the only thing telling a
@@ -133,7 +162,14 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
      768x1024  2 columns and 2; at 200% text, 1 and 1
      320x640   1 column, and 1 at 200% text
    scrollWidth equalled clientWidth at every width, and no element's right edge passed the viewport at 320
-   either way -- which is the pair of readings SC 1.4.10 Reflow and SC 1.4.4 Resize Text turn on. */
+   either way -- which is the pair of readings SC 1.4.10 Reflow and SC 1.4.4 Resize Text turn on.
+
+   RE-MEASURED at 320x640 with the Match group's decision block, which was added after the table above and
+   sits outside this grid: scrollWidth 320 against clientWidth 320, one column, zero elements past the
+   viewport, plain and at 200% text. The viewport reading is not the whole check, though, and this is what
+   that table missed: a panel is inset, so an element can overflow its own BOX by 34px and still not reach
+   x=320. Every child of the decision group was measured against the group's own right edge as well -- see
+   the .record-options block below, which is where that reading found something. */
 .record-fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));

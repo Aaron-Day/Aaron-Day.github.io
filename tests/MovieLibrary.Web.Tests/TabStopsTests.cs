@@ -20,6 +20,20 @@ public class TabStopsTests
     public void AnOpenDisclosureKeepsItsSummaryAndEverythingInside() =>
         Assert.Equal(3, Count("<details open><summary>G</summary><input type=checkbox><input type=checkbox></details>"));
 
+    /// <summary>
+    /// One stop per NAME, unconditionally -- which is right for every group either page renders and wrong for
+    /// one the HTML Standard allows and neither page produces.
+    /// </summary>
+    /// <remarks>
+    /// A radio group with NO checked member makes every member sequentially focusable, so the fragment below
+    /// is really three stops in a browser and this helper says one. That is a deliberate limit and not an
+    /// oversight: every radio group on either page has exactly one checked member in every state it reaches,
+    /// and two tests hold it to that -- <c>RecordFormTests.PressingAnyOptionLeavesExactlyOneCheckedRadioAnd
+    /// ItIsTheOnePressed</c> for the editor's match decision, which is the only group whose state machine can
+    /// express "none", and <c>DegradedRecordTests.TheConfidenceFilterDefaultsToAllTitles</c> for the public
+    /// site's. Modelling the unchecked case would add a branch to a helper that counts stops for pages where
+    /// the case cannot arise, and the branch itself would then be the untested thing.
+    /// </remarks>
     [Fact]
     public void ARadioGroupIsOneStopAndASecondGroupIsAnother() =>
         Assert.Equal(2, Count("<input type=radio name=a><input type=radio name=a><input type=radio name=b>"));

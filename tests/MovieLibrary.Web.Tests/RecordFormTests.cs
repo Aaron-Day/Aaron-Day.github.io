@@ -113,7 +113,8 @@ public sealed class RecordFormTests
     }
 
     /// <summary>
-    /// The candidates field says what ticking it DECIDES, and the input is actually described by it.
+    /// The shortlist says what choosing it DECIDES, where it is chosen, and the candidates input is actually
+    /// described by that sentence.
     /// </summary>
     /// <remarks>
     /// <para><b>The ASSOCIATION is the assertion, not the string.</b> n5's lesson on this very page was that
@@ -121,11 +122,15 @@ public sealed class RecordFormTests
     /// checks that the candidates input's own aria-describedby names the paragraph, that the paragraph is the
     /// constant, and that the TMDB id input is NOT described by it. A paragraph on the page that no input
     /// points at is a sentence nobody is told.</para>
-    /// <para><b>And that it survives the tick</b>, which is the whole reason it is not in the state sentence:
-    /// the state sentence stops saying it at exactly the moment the owner is about to save.</para>
+    /// <para><b>And that it survives the choice</b>, which is the whole reason it is not in the state
+    /// sentence: the state sentence stops saying it at exactly the moment the owner is about to save.</para>
+    /// <para><b>Where it RENDERS moved with 3.2</b> -- into the decision group, beside the option it is
+    /// about, because that is where the choice is now made. The described-by reference did not move, which
+    /// is the point of referring by id: the paragraph is before the input in the document and the
+    /// association is unaffected.</para>
     /// </remarks>
     [Fact]
-    public async Task TheCandidatesFieldSaysWhatItDecidesAndSaysItAfterTheBoxIsTicked()
+    public async Task TheShortlistSaysWhatItDecidesAndSaysItAfterTheChoiceIsMade()
     {
         await using var h = new Harness();
         var cut = h.Render(Draft());
@@ -143,8 +148,28 @@ public sealed class RecordFormTests
             (cut.Find($"[id='{Id("tmdb-id")}']").GetAttribute("aria-describedby") ?? "").Split(' '),
             StringComparer.Ordinal);
 
-        // It names the other control by its rendered label, so no reader has to resolve "the box above".
-        Assert.Contains("\"Override TMDB id\"", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
+        // It renders INSIDE the decision group, beside the option it is about, and not in the candidates
+        // field's own container -- the choice is made in the group, so the consequence belongs there.
+        Assert.NotNull(decides.Closest("fieldset.record-chooser"));
+        Assert.Null(decides.Closest("div.record-field"));
+
+        // Immediately after the option it is about, and inside the option list rather than after it, so it
+        // stays under that option if another is ever added below.
+        Assert.Equal(Id("match-shortlist"),
+                     decides.PreviousElementSibling!.QuerySelector("input")!.Id, StringComparer.Ordinal);
+        Assert.Contains("record-options", decides.ParentElement!.ClassName ?? "");
+
+        // It names the other option by its rendered label, so no reader has to resolve "the option above",
+        // and from the same constant the radio renders from, so a reword cannot leave this pointing at a
+        // label that is gone.
+        Assert.Contains(
+            "\"" + FieldDraft.DecideMatchById + "\"", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
+        Assert.Contains(
+            "\"" + FieldDraft.MatchLegend + "\"", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
+        Assert.Equal(
+            FieldDraft.DecideMatchById,
+            cut.Find($"[id='{Id("match-own-id")}']").Closest("label")!.TextContent.Trim(),
+            StringComparer.Ordinal);
 
         // AND IT SAYS WHAT THE FIELD IS FOR, not only what it does. The owner read what it does, saved
         // correctly with it, and still asked what it was even for -- because nothing said who would want a
@@ -154,8 +179,8 @@ public sealed class RecordFormTests
         Assert.Contains("review notes", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
         Assert.Contains("no TMDB request", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
 
-        // STILL THERE ONCE TICKED. The state sentence is not, which is why this needed an id of its own.
-        cut.Find($"[id='{Id("candidates-override")}']").Change(true);
+        // STILL THERE ONCE CHOSEN. The state sentence is not, which is why this needed an id of its own.
+        cut.Find($"[id='{Id("match-shortlist")}']").Change(true);
 
         Assert.Equal(FieldDraft.DecidesNoMatch,
                      cut.Find($"[id='{Id("candidates-decides")}']").TextContent.Trim(), StringComparer.Ordinal);
@@ -315,8 +340,9 @@ public sealed class RecordFormTests
     {
         await using var h = new Harness();
 
-        // WITH A SHORTLIST SAVED, so the chooser's radios are inside the duplicate-name check below. Without
-        // one the chooser does not render at all and the check was asked of a form that had no radios in it.
+        // WITH A SHORTLIST SAVED, so the per-candidate shortcuts are inside the duplicate-name check below
+        // as well as the three decision options. The group itself always renders now; before 3.2 it did not,
+        // and without a saved shortlist this check was asked of a form that had no radios in it at all.
         var draft = Draft(new RecordOverride(Candidates: [807, 808], Runtime: 139));
         draft.AddExtra();
         draft.AddExtra();
@@ -324,7 +350,8 @@ public sealed class RecordFormTests
         draft.Extras[2].Name = "collection";
         var cut = h.Render(draft);
 
-        Assert.Equal(3, cut.FindAll("fieldset.record-chooser input[type=radio]").Count);
+        // Three decision options plus one shortcut per offered id.
+        Assert.Equal(5, cut.FindAll("fieldset.record-chooser input[type=radio]").Count);
 
         // Both halves of A29, not either/or: the legend names the group and is NOT part of an input's
         // accessible name, so without unique label text twelve inputs are all called "Field name".
@@ -429,36 +456,297 @@ public sealed class RecordFormTests
         Assert.Equal(add, ((ElementReference)Focuses(h)[^1].Arguments[0]!).Id);
     }
 
+    /// <summary>
+    /// 3.2: the match is ONE decision, so it is one radio group, and it is there whether or not a shortlist
+    /// has been saved. It used to render only once candidates were ALREADY in the file, which left the two
+    /// override checkboxes as the only way to decide a record's first correction -- and those two boxes,
+    /// sharing their first word and meaning opposite things, are the defect. Neither field has one now.
+    /// </summary>
+    /// <remarks>
+    /// The group is asserted in BOTH states, because "always rendered" is the fix and a test that only ever
+    /// renders the saved-shortlist draft would have passed before the fix too. The per-candidate shortcuts
+    /// are still conditional, and that is A31 rather than 3.2: there is nothing to offer until he has seen
+    /// some ids.
+    /// </remarks>
     [Fact]
-    public async Task CandidatesAreOfferedAsARadioGroupWithAnUndecidedOptionAndNothingIsRetyped()
+    public async Task TheMatchDecisionIsOneRadioGroupThatIsAlwaysThereAndNeitherFieldHasACheckbox()
+    {
+        await using var h = new Harness();
+
+        // FIRST CORRECTION, nothing saved: the decision is still offered, and that is the repair.
+        var fresh = h.Render(Draft());
+        var freshGroup = fresh.Find("fieldset.record-chooser");
+        Assert.Equal(
+            [FieldDraft.LeaveMatchAlone, FieldDraft.DecideMatchById, FieldDraft.KeepShortlist],
+            freshGroup.QuerySelectorAll("input[type=radio]")
+                .Select(r => r.Closest("label")!.TextContent.Trim()).ToList());
+        Assert.True(fresh.Find($"[id='{Id("match-alone")}']").HasAttribute("checked"));
+
+        // The two boxes that caused this are gone, and every other field still has its own.
+        Assert.Empty(fresh.FindAll($"[id='{Id("tmdb-id-override")}']"));
+        Assert.Empty(fresh.FindAll($"[id='{Id("candidates-override")}']"));
+        Assert.Equal(7, fresh.FindAll("input[type=checkbox]").Count);
+
+        var draft = Draft(new RecordOverride(Candidates: [807, 808], Runtime: 139));
+        var cut = h.Render(draft);
+
+        var group = cut.Find("fieldset.record-chooser");
+        Assert.Equal(FieldDraft.MatchLegend, group.QuerySelector("legend")!.TextContent.Trim());
+
+        // NOT the legend of the fieldset around it: a reader entering this group hears both names, and two
+        // nested groups called the same thing name neither.
+        Assert.NotEqual(
+            FieldDraft.MatchLegend,
+            group.Closest("fieldset:not(.record-chooser)")!.QuerySelector("legend")!.TextContent.Trim(),
+            StringComparer.Ordinal);
+
+        var radios = group.QuerySelectorAll("input[type=radio]").ToList();
+        Assert.Equal(5, radios.Count);
+
+        // ONE NAME ACROSS ALL FIVE, which is what makes them one decision: the id options and the shortlist
+        // option in two groups would be two decisions, and both could be checked at once -- the exact state
+        // the two checkboxes allowed.
+        Assert.All(radios, r => Assert.Equal($"row-{K}-match", r.GetAttribute("name")));
+        Assert.Equal(
+            [FieldDraft.LeaveMatchAlone, FieldDraft.DecideMatchById, "Use 807", "Use 808",
+             FieldDraft.KeepShortlist],
+            radios.Select(r => r.Closest("label")!.TextContent.Trim()).ToList());
+
+        // A31: the ids he already saw are pre-filled and offered as values. Nothing is retyped.
+        Assert.Equal("807, 808", cut.Find($"[id='{Id("candidates")}']").GetAttribute("value"));
+        Assert.True(radios[4].HasAttribute("checked"));
+        Assert.Equal(1, radios.Count(r => r.HasAttribute("checked")));
+
+        // Not buttons: A32 forbids a focus move on choosing, so with buttons nothing would announce the
+        // change and A48 leaves no region to fix it with. The checked state IS the announcement.
+        var focuses = Focuses(h).Count;
+        cut.Find($"[id='{Id("match-use-807")}']").Change(true);
+        Assert.Equal(focuses, Focuses(h).Count);
+        Assert.Equal("807", cut.Find($"[id='{Id("tmdb-id")}']").GetAttribute("value"));
+        Assert.Equal(string.Empty, cut.Find($"[id='{Id("candidates")}']").GetAttribute("value"));
+        Assert.Equal(0, h.Saves);
+
+        // STILL EXACTLY ONE CHECKED, after a press that rewrote both fields. Two checkboxes could not say
+        // this: the whole point of one group is that the platform enforces it.
+        Assert.Equal(
+            1,
+            cut.Find("fieldset.record-chooser").QuerySelectorAll("input[type=radio]")
+                .Count(r => r.HasAttribute("checked")));
+    }
+
+    /// <summary>
+    /// EVERY RADIO, EVERY STATE: pressing one leaves exactly one checked attribute in the group and it is on
+    /// the element pressed. The per-radio assertions elsewhere cannot say this -- each of them passes while
+    /// the group as a whole is wrong -- and two of this control's rules exist only because of states this
+    /// table reaches: ChoseOwnId's subtraction of the offered ids, and Decide's refusal to be a no-op.
+    /// </summary>
+    /// <remarks>
+    /// The no-op is the subtle one and it is a 4.1.2 contradiction rather than a wrong value. Pressing "Use
+    /// the TMDB id I enter below" while "Use 807" is checked sets booleans that are already set: the render
+    /// tree comes out identical, Blazor emits no DOM edit, and the browser's own native check move stands
+    /// with nothing behind it -- the group SHOWS the option he pressed and the component still reads the
+    /// other one. The announcement and the component disagree until some later press happens to differ.
+    /// </remarks>
+    [Fact]
+    public async Task PressingAnyOptionLeavesExactlyOneCheckedRadioAndItIsTheOnePressed()
     {
         await using var h = new Harness();
         var draft = Draft(new RecordOverride(Candidates: [807, 808], Runtime: 139));
         var cut = h.Render(draft);
 
-        var group = cut.Find("fieldset.record-chooser");
-        Assert.Equal("Candidate TMDB ids", group.QuerySelector("legend")!.TextContent.Trim());
+        string[] every =
+            ["match-alone", "match-own-id", "match-use-807", "match-use-808", "match-shortlist"];
 
-        var radios = group.QuerySelectorAll("input[type=radio]").ToList();
-        Assert.Equal(3, radios.Count);
-        Assert.All(radios, r => Assert.Equal($"row-{K}-candidate", r.GetAttribute("name")));
-        Assert.Equal(
-            ["Use 807", "Use 808", "Keep all of these as candidates, undecided"],
-            radios.Select(r => r.Closest("label")!.TextContent.Trim()).ToList());
+        // Every ORDERED PAIR, so each option is pressed from each of the states the others leave behind --
+        // which is what makes this a sequence test and not five independent ones. The defect this control
+        // replaces was reachable only by a sequence.
+        foreach (var from in every)
+        {
+            foreach (var to in every)
+            {
+                cut.Find($"[id='{Id(from)}']").Change(true);
+                cut.Find($"[id='{Id(to)}']").Change(true);
 
-        // A31: the ids he already saw are pre-filled and offered as values. Nothing is retyped.
+                var checkedNow = cut.Find("fieldset.record-chooser")
+                    .QuerySelectorAll("input[type=radio]")
+                    .Where(r => r.HasAttribute("checked"))
+                    .Select(r => r.Id)
+                    .ToList();
+
+                Assert.Equal([Id(to)], checkedNow);
+                Assert.False(draft.TmdbId.Overridden && draft.Candidates.Overridden,
+                    $"{from} then {to} set both overrides, which is the state this control exists to make "
+                    + "unreachable.");
+            }
+        }
+
+        // AND THE PAIR, which no sequence of presses can produce, so it is set by hand: no radio is checked,
+        // which is what makes all five of them a live press, and any one of them resolves it.
+        draft.TmdbId.Overridden = true;
+        draft.Candidates.Overridden = true;
+        var paired = h.Render(draft);
+        Assert.DoesNotContain(
+            paired.Find("fieldset.record-chooser").QuerySelectorAll("input[type=radio]"),
+            r => r.HasAttribute("checked"));
+
+        foreach (var option in every)
+        {
+            draft.TmdbId.Overridden = true;
+            draft.Candidates.Overridden = true;
+            var escape = h.Render(draft);
+            escape.Find($"[id='{Id(option)}']").Change(true);
+
+            Assert.False(draft.TmdbId.Overridden && draft.Candidates.Overridden,
+                option + " did not get out of the both-overridden state, so the error telling him to choose "
+                + "an option names a control that cannot act on it.");
+        }
+    }
+
+    /// <summary>
+    /// SC 3.3.7 Redundant Entry. A radio group selects as it TRAVERSES, so a keyboard reader who arrows down
+    /// the options to read them runs every handler on the way past -- and the option that leaves the match to
+    /// the build empties both boxes. Arrowing back is not an undo unless the text was kept.
+    /// </summary>
+    /// <remarks>
+    /// The worst case is the first correction, which is the case this whole control exists for: with nothing
+    /// offered, the shortlist refill has nothing to refill from, so a shortlist he had just typed would come
+    /// back blank and the field would then report that nothing is entered. The override checkbox this
+    /// replaces never did this -- FieldDraft.Tick leaves the text alone on the way out, deliberately.
+    /// </remarks>
+    [Fact]
+    public async Task ArrowingPastTheOptionsDoesNotDestroyWhatHeTyped()
+    {
+        await using var h = new Harness();
+
+        // FIRST CORRECTION: nothing offered, so there is nothing to refill a shortlist from.
+        var draft = Draft();
+        var cut = h.Render(draft);
+
+        cut.Find($"[id='{Id("match-shortlist")}']").Change(true);
+        cut.Find($"[id='{Id("candidates")}']").Input("807, 808");
+
+        cut.Find($"[id='{Id("match-alone")}']").Change(true);
+        Assert.Equal("", cut.Find($"[id='{Id("candidates")}']").GetAttribute("value"));
+
+        cut.Find($"[id='{Id("match-shortlist")}']").Change(true);
         Assert.Equal("807, 808", cut.Find($"[id='{Id("candidates")}']").GetAttribute("value"));
-        Assert.True(radios[2].HasAttribute("checked"));
-        Assert.False(radios[0].HasAttribute("checked"));
+        Assert.Null(draft.ProblemFor(draft.Candidates));
 
-        // Not buttons: A32 forbids a focus move on choosing, so with buttons nothing would announce the
-        // change and A48 leaves no region to fix it with. The checked state IS the announcement.
-        var focuses = Focuses(h).Count;
-        radios[0].Change(true);
-        Assert.Equal(focuses, Focuses(h).Count);
-        Assert.Equal("807", cut.Find($"[id='{Id("tmdb-id")}']").GetAttribute("value"));
-        Assert.Equal(string.Empty, cut.Find($"[id='{Id("candidates")}']").GetAttribute("value"));
-        Assert.Equal(0, h.Saves);
+        // The id side, and over the option that would otherwise have replaced it with a prefill.
+        cut.Find($"[id='{Id("match-own-id")}']").Change(true);
+        cut.Find($"[id='{Id("tmdb-id")}']").Input("550");
+        cut.Find($"[id='{Id("match-alone")}']").Change(true);
+        cut.Find($"[id='{Id("match-own-id")}']").Change(true);
+        Assert.Equal("550", cut.Find($"[id='{Id("tmdb-id")}']").GetAttribute("value"));
+
+        // AND AN OFFERED ID IS NEVER WHAT COMES BACK. It has a radio of its own, so it was never typed and
+        // is never lost; keeping it would overwrite the id he really did enter.
+        var offered = Draft(new RecordOverride(Candidates: [807, 808], Runtime: 139));
+        var second = h.Render(offered);
+
+        second.Find($"[id='{Id("match-own-id")}']").Change(true);
+        second.Find($"[id='{Id("tmdb-id")}']").Input("550");
+        second.Find($"[id='{Id("match-use-807")}']").Change(true);
+        Assert.Equal("807", second.Find($"[id='{Id("tmdb-id")}']").GetAttribute("value"));
+
+        second.Find($"[id='{Id("match-own-id")}']").Change(true);
+        Assert.Equal("550", second.Find($"[id='{Id("tmdb-id")}']").GetAttribute("value"));
+    }
+
+    /// <summary>
+    /// SC 3.3.2. A field whose override box was taken away must carry the instruction the box WAS: always
+    /// rendered, naming the choice that saves it, and in its own described-by list. Otherwise the box saves
+    /// nothing until a choice is made and the only string saying so is an error he reaches by making the
+    /// mistake first.
+    /// </summary>
+    /// <remarks>
+    /// The partition is driven off the FIELD and not off its group, which is why it can be asserted in one
+    /// place: every checkbox belongs to a field whose GoverningChoice is empty, and every field with one has
+    /// no checkbox, has the sentence, and names it. A field moved under the decision control later cannot be
+    /// half-done.
+    /// </remarks>
+    [Fact]
+    public async Task EveryFieldEitherHasAnOverrideBoxOrTheSentenceThatReplacedIt()
+    {
+        await using var h = new Harness();
+        var draft = Draft();
+        var cut = h.Render(draft);
+
+        var governed = draft.Fields.Where(f => f.GoverningChoice.Length > 0).ToList();
+        Assert.Equal(2, governed.Count);
+
+        var boxes = cut.FindAll("input[type=checkbox]");
+        Assert.Equal(draft.Fields.Count - governed.Count, boxes.Count);
+
+        foreach (var (slug, field) in new[]
+                 {
+                     ("tmdb-id", draft.TmdbId), ("candidates", draft.Candidates),
+                     ("display-title", draft.DisplayTitle), ("sort-title", draft.SortTitle),
+                     ("year", draft.Year), ("runtime", draft.Runtime), ("directors", draft.Directors),
+                     ("apple-genre", draft.AppleGenre), ("purchase-info", draft.PurchaseInfo),
+                 })
+        {
+            var described = (cut.Find($"[id='{Id(slug)}']").GetAttribute("aria-describedby") ?? "")
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            if (field.GoverningChoice.Length == 0)
+            {
+                Assert.Single(cut.FindAll($"[id='{Id(slug + "-override")}']"));
+                Assert.Empty(cut.FindAll($"[id='{Id(slug + "-governed")}']"));
+                Assert.DoesNotContain(Id(slug + "-governed"), described, StringComparer.Ordinal);
+                continue;
+            }
+
+            Assert.Empty(cut.FindAll($"[id='{Id(slug + "-override")}']"));
+
+            var sentence = Assert.Single(cut.FindAll($"[id='{Id(slug + "-governed")}']"));
+            Assert.Equal(field.GovernedSentence, sentence.TextContent.Trim(), StringComparer.Ordinal);
+            Assert.Contains(Id(slug + "-governed"), described, StringComparer.Ordinal);
+
+            // It names the choice, from the same constant the radio renders from, and the group it is in.
+            Assert.Contains(field.GoverningChoice, field.GovernedSentence, StringComparison.Ordinal);
+            Assert.Contains(FieldDraft.MatchLegend, field.GovernedSentence, StringComparison.Ordinal);
+            Assert.Equal(
+                field.GoverningChoice,
+                cut.Find($"[id='{Id(field.Shape == FieldShape.Candidates ? "match-shortlist" : "match-own-id")}']")
+                    .Closest("label")!.TextContent.Trim(),
+                StringComparer.Ordinal);
+
+            // The state sentence is still ids[0] (A27, M5) and this one does not displace it.
+            Assert.Equal(Id(slug + "-state"), described[0], StringComparer.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// Every described-by on a radio resolves to an element with text, in the same render. The contract rule
+    /// that resolves ids looks at the whole editor; this is the other half, and it is on the radios because
+    /// the A40 loop beside it only ever walked the nine value inputs.
+    /// </summary>
+    [Fact]
+    public async Task EveryDescribedByOnARadioResolvesToASentenceThatIsThere()
+    {
+        await using var h = new Harness();
+        var cut = h.Render(Draft(new RecordOverride(Candidates: [807, 808], Runtime: 139)));
+
+        var radios = cut.FindAll("fieldset.record-chooser input[type=radio]");
+        Assert.Equal(5, radios.Count);
+
+        // Exactly one of them carries a description: the option whose effect is said nowhere else.
+        var described = radios.Where(r => r.HasAttribute("aria-describedby")).ToList();
+        Assert.Equal(Id("match-alone"), Assert.Single(described).Id, StringComparer.Ordinal);
+
+        foreach (var radio in described)
+            foreach (var id in radio.GetAttribute("aria-describedby")!
+                         .Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                Assert.NotEmpty(cut.Find($"[id='{id}']").TextContent.Trim());
+
+        // And the long one is NOT on a radio. In a radio group the arrow key that would move past it is the
+        // key that changes the selection, so ninety words there are re-read on every arrival with no way to
+        // cut them off, and the sentence exists to be read BEFORE the press rather than as part of it.
+        Assert.All(radios, r => Assert.DoesNotContain(
+            Id("candidates-decides"),
+            (r.GetAttribute("aria-describedby") ?? "").Split(' '),
+            StringComparer.Ordinal));
     }
 
     [Fact]
@@ -472,7 +760,7 @@ public sealed class RecordFormTests
         cut.Find($"[id='{Id("display-title-override")}']").Change(true);
         cut.Find($"[id='{Id("display-title")}']").Input("Se7en");
         cut.Find($"[id='{Id("display-title")}']").Blur();
-        cut.FindAll("fieldset.record-chooser input[type=radio]")[0].Change(true);
+        cut.Find($"[id='{Id("match-use-807")}']").Change(true);
         cut.Find($"[id='{Id("extra-1-name")}']").Input("collection");
         cut.Find($"[id='{Id("extra-1-name")}']").Blur();
 
@@ -532,8 +820,11 @@ public sealed class RecordFormTests
         // The exact set, so a field added later without a decision fails this test rather than shipping.
         string[] expected =
         [
-            Id("tmdb-id-override"), Id("tmdb-id"), Id("candidates-override"), Id("candidates"),
-            Id("candidate-807"), Id("candidate-undecided"),
+            // The decision comes first and the two fields it governs follow it, with no override box of
+            // their own: that order is what makes "the id I enter below" true, and the two missing boxes
+            // are 3.2 itself.
+            Id("match-alone"), Id("match-own-id"), Id("match-use-807"), Id("match-shortlist"),
+            Id("tmdb-id"), Id("candidates"),
             Id("display-title-override"), Id("display-title"), Id("sort-title-override"), Id("sort-title"),
             Id("year-override"), Id("year"), Id("runtime-override"), Id("runtime"),
             Id("directors-override"), Id("directors"),
@@ -652,6 +943,12 @@ public sealed class RecordFormTests
         var chooser = cut.Find("fieldset.record-chooser");
         Assert.Null(chooser.Closest("div.record-fields"));
         Assert.Equal("fieldset", chooser.ParentElement!.LocalName);
+
+        // AND IT COMES BEFORE THEM, which is contracted and not incidental: its id option says "the id I
+        // enter below", and below the fields that would point back up. The other order also puts the two
+        // state sentences the press rewrites BEHIND him, with the next tab stop on the save control.
+        Assert.Equal("div", chooser.NextElementSibling!.LocalName);
+        Assert.Contains("record-fields", chooser.NextElementSibling!.ClassName ?? "");
         Assert.Null(cut.Find("button.record-remove").Closest("div.record-fields"));
         Assert.Null(cut.Find("button.record-add").Closest("div.record-fields"));
 

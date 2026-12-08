@@ -230,13 +230,22 @@
         // KEYED ON THE CANDIDATES AND NOT ON A MISSING ID. A record correcting only a runtime or a title
         // asserts no id either, and the build applies those, so the id is the wrong question. Candidates may
         // sit beside those corrections, which is why this claims nothing beyond the match.
+        //
+        // THE CONTROLS ARE NAMED FROM THE CONSTANTS THE RADIOS RENDER FROM, not as literals. This sentence
+        // used to quote "Override candidate ids", "Candidate TMDB ids" and "Override TMDB id" -- three
+        // labels, all three of which 3.2 removed or renamed. A sentence telling him to go and press
+        // something that no longer exists is worse than one that says nothing, and this is the sentence he
+        // repeated back as his account of what he had done.
+        //
+        // AND THE COST CLAUSE COMES FROM THE CONSTANT TOO. n5 claimed in a comment that this sentence and
+        // FieldDraft.DecidesNoMatch use "the same words", and nothing measured it: they had already drifted
+        // to "and will not search" against "and it will not search". One constant, asserted in both files.
         if (saved?.Candidates is { Length: > 0 } ids)
-            return $"Saved. {name} in {folder} now holds {Spell(ids)} under \"Override candidate ids\" and "
-                   + "no TMDB id, so this save decides no match: the next build will publish this record "
-                   + "with no TMDB match, and it will not search for one, because a search would only find "
-                   + "the ids you have already seen. The row keeps the badge it has and still needs a "
-                   + "decision -- choose one of the \"Candidate TMDB ids\" options and save again, or enter "
-                   + "the id under \"Override TMDB id\" instead.";
+            return $"Saved. {name} in {folder} now holds {Spell(ids)} as a shortlist and no TMDB id, so this "
+                   + $"save decides no match: {FieldDraft.NoMatchPublished}, because a search would only "
+                   + "find the ids you have already seen. The row keeps the badge it has and still needs a "
+                   + $"decision -- under \"{FieldDraft.MatchLegend}\", choose one of the ids now offered "
+                   + $"there, or \"{FieldDraft.DecideMatchById}\", and save again.";
 
         return $"Saved. {name} in {folder} holds this correction, and the next build will apply it.";
     }

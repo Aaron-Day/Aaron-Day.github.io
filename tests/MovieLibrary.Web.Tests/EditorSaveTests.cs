@@ -111,6 +111,14 @@ public sealed class EditorSaveTests
     private static void Tick(IRenderedComponent<RecordEditor> cut, string slug, bool on = true, string key = FightKey) =>
         cut.Find($"[id='row-{key}-{slug}-override']").Change(on);
 
+    /// <summary>
+    /// The Match decision control: one of "alone", "own-id" or "shortlist". It stands in for <see cref="Tick"/>
+    /// on the two Match fields, which carry no override box of their own -- two boxes sharing their first word
+    /// and meaning opposite things is the defect this control exists to make unrepresentable.
+    /// </summary>
+    private static void Decide(IRenderedComponent<RecordEditor> cut, string option, string key = FightKey) =>
+        cut.Find($"[id='row-{key}-match-{option}']").Change(true);
+
     private static void Fill(IRenderedComponent<RecordEditor> cut, string slug, string text, string key = FightKey) =>
         cut.Find($"[id='row-{key}-{slug}']").Input(text);
 
@@ -127,7 +135,7 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         Press(cut);
 
@@ -160,7 +168,7 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         Press(cut);
 
@@ -179,7 +187,7 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         Press(cut);
         Fill(cut, "tmdb-id", "550");
@@ -257,10 +265,12 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        // Both halves: the box is unticked AND the value cleared. A value left in a field whose override is
-        // clear is a field error by design, not a silent drop, so the save would otherwise refuse.
-        Tick(cut, "tmdb-id", on: false);
-        Fill(cut, "tmdb-id", "");
+        // ONE press does both halves. A value left in a field whose override is clear is a field error by
+        // design, not a silent drop, so the save would refuse if the choice left the text behind -- which is
+        // why the decision control clears it, and is asserted here rather than worked around with a Fill.
+        Decide(cut, "alone");
+
+        Assert.Equal("", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value"));
         Press(cut);
 
         Assert.Empty(Parse(Assert.Single(page.Written)).Films);
@@ -313,7 +323,7 @@ public sealed class EditorSaveTests
         Assert.Equal(RecordForm.DownloadMechanismSentence, cut.Find($"[id='row-{FightKey}-grant']").TextContent);
         Assert.Equal(RecordForm.DownloadNoBackupSentence, cut.Find($"[id='row-{FightKey}-backup']").TextContent);
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         cut.Find("button.record-save").Click();
 
@@ -340,7 +350,7 @@ public sealed class EditorSaveTests
         await using var page = new Page(runtime: new LocalDirectoryTests.FailingImportRuntime());
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         cut.Find("button.record-save").Click();
 
@@ -385,7 +395,7 @@ public sealed class EditorSaveTests
         var state = cut.Find("p.record-state").GetAttribute("blazor:elementreference");
         var before = page.Focuses.Count;
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         Press(cut);
 
@@ -409,7 +419,7 @@ public sealed class EditorSaveTests
             .SetException(new JSException("the element has gone"));
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         Press(cut);
 
@@ -460,7 +470,7 @@ public sealed class EditorSaveTests
         await using var page = new Page();
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         var before = page.Focuses.Count;
 
@@ -533,7 +543,7 @@ public sealed class EditorSaveTests
 
         Assert.StartsWith("2 records need attention", cut.Find("p.worklist-counts").TextContent, StringComparison.Ordinal);
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         Press(cut);
 
@@ -553,7 +563,7 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        Tick(cut, "candidates");
+        Decide(cut, "shortlist");
         Fill(cut, "candidates", "807, 808");
         Press(cut);
 
@@ -574,7 +584,7 @@ public sealed class EditorSaveTests
         await using var page = new Page(movies: [Fight, Seven]);
         page.Writes.SetResult(true);
         var cut = page.Open();
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         Press(cut);
 
@@ -635,7 +645,7 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        Tick(cut, "candidates");
+        Decide(cut, "shortlist");
         Fill(cut, "candidates", "807, 808");
         Press(cut);
 
@@ -644,7 +654,19 @@ public sealed class EditorSaveTests
         Assert.StartsWith("Saved.", said, StringComparison.Ordinal);
         Assert.DoesNotContain("the next build will apply it", said, StringComparison.Ordinal);
         Assert.Contains("807, 808", said, StringComparison.Ordinal);
-        Assert.Contains("Override candidate ids", said, StringComparison.Ordinal);
+        Assert.Contains(FieldDraft.MatchLegend, said, StringComparison.Ordinal);
+        Assert.Contains(FieldDraft.DecideMatchById, said, StringComparison.Ordinal);
+
+        // n5's "the same words" claim, measured in both directions rather than asserted in a comment: one
+        // constant carries the cost, and what he reads before the press is recognizable in what he reads
+        // after the save because it is literally the same string.
+        Assert.Contains(FieldDraft.NoMatchPublished, said, StringComparison.Ordinal);
+        Assert.Contains(FieldDraft.NoMatchPublished, FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
+
+        // It tells him to go and press something that EXISTS. The three labels this sentence used to quote
+        // were all removed or renamed by the decision control, and a sentence naming a gone control is
+        // worse than one naming none.
+        Assert.DoesNotContain("Override", said, StringComparison.Ordinal);
         Assert.Contains("will not search", said, StringComparison.Ordinal);
     }
 
@@ -659,13 +681,13 @@ public sealed class EditorSaveTests
         await using var page = new Page();
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         cut.Find("button.worklist-close").Click();
         Page.Toggle(cut, FightKey).Click();
 
         Assert.Equal("807", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value"));
-        Assert.NotNull(cut.Find($"[id='row-{FightKey}-tmdb-id-override']").GetAttribute("checked"));
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-own-id']").GetAttribute("checked"));
     }
 
     /// <summary>
@@ -852,7 +874,7 @@ public sealed class EditorSaveTests
             .SetException(new JSException("the element has gone"));
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         Press(cut);
         Press(cut);
@@ -878,7 +900,7 @@ public sealed class EditorSaveTests
             .SetException(new JSException("the element has gone"));
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         Press(cut);
 
@@ -939,7 +961,7 @@ public sealed class EditorSaveTests
 
         // Pre-filled from what was saved, and never re-asked for.
         Assert.Equal("807", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value"));
-        Assert.NotNull(cut.Find($"[id='row-{FightKey}-tmdb-id-override']").GetAttribute("checked"));
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-own-id']").GetAttribute("checked"));
 
         // And the correction is not named as matching no published record, because it matches this one.
         Assert.DoesNotContain(
@@ -988,7 +1010,7 @@ public sealed class EditorSaveTests
         // Unbound: there is nothing to pre-fill from, so the form opens as if this were a first correction.
         Assert.Equal("", cut.Find($"[id='row-{SevenKey}-tmdb-id']").GetAttribute("value"));
 
-        Tick(cut, "tmdb-id", key: SevenKey);
+        Decide(cut, "own-id", key: SevenKey);
         Fill(cut, "tmdb-id", "809", key: SevenKey);
         Press(cut);
 
@@ -1010,9 +1032,15 @@ public sealed class EditorSaveTests
 
     /// <summary>
     /// m10's neighbour, and the shortlist half of A31: candidates he entered and saved were offered back as
-    /// radios only after a reload, because the chooser's list was captured once when the draft was built. After
+    /// radios only after a reload, because the offered list was captured once when the draft was built. After
     /// a save the draft is rebuilt from the record that was written, so the row shows what the file says.
     /// </summary>
+    /// <remarks>
+    /// The decision control itself is always there -- it is how the match is decided at all -- so what this
+    /// asserts is the per-candidate SHORTCUTS appearing, which are the part A31 is about. Asserting the
+    /// fieldset's absence, as this did while the whole control was gated on an already-saved shortlist, would
+    /// now pass for the wrong reason on the first half and fail on the second.
+    /// </remarks>
     [Fact]
     public async Task CandidatesHeJustSavedAreOfferedAsValuesWithoutWaitingForAReload()
     {
@@ -1020,16 +1048,17 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        Assert.Empty(cut.FindAll("fieldset.record-chooser"));
+        Assert.Single(cut.FindAll("fieldset.record-chooser"));
+        Assert.Empty(cut.FindAll($"[id^='row-{FightKey}-match-use-']"));
 
-        Tick(cut, "candidates");
+        Decide(cut, "shortlist");
         Fill(cut, "candidates", "807, 808");
         Press(cut);
 
-        Assert.Single(cut.FindAll("fieldset.record-chooser"));
-        Assert.NotNull(cut.Find($"[id='row-{FightKey}-candidate-807']"));
-        Assert.NotNull(cut.Find($"[id='row-{FightKey}-candidate-808']"));
-        Assert.NotNull(cut.Find($"[id='row-{FightKey}-candidate-undecided']").GetAttribute("checked"));
+        Assert.Equal(2, cut.FindAll($"[id^='row-{FightKey}-match-use-']").Count);
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-use-807']"));
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-use-808']"));
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-shortlist']").GetAttribute("checked"));
     }
 
     /// <summary>
@@ -1043,14 +1072,15 @@ public sealed class EditorSaveTests
         await using var page = new Page(store: null);
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
 
         cut.Find("button.try-again").Click();
         Page.Toggle(cut, FightKey).Click();
 
         Assert.Equal("", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value"));
-        Assert.Null(cut.Find($"[id='row-{FightKey}-tmdb-id-override']").GetAttribute("checked"));
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-alone']").GetAttribute("checked"));
+        Assert.Null(cut.Find($"[id='row-{FightKey}-match-own-id']").GetAttribute("checked"));
     }
 
     /// <summary>
@@ -1089,7 +1119,7 @@ public sealed class EditorSaveTests
         // looked like a first correction of a fresh row.
         Assert.Equal("", cut.Find($"[id='row-{first.K}-tmdb-id']").GetAttribute("value"));
 
-        Tick(cut, "tmdb-id", key: first.K);
+        Decide(cut, "own-id", key: first.K);
         Fill(cut, "tmdb-id", "550", key: first.K);
         Press(cut);
 
@@ -1158,7 +1188,7 @@ public sealed class EditorSaveTests
             .SetException(new JSException("the element has gone"));
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         Press(cut);
 
@@ -1237,7 +1267,7 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        Tick(cut, "tmdb-id");
+        Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
         Press(cut);
 
@@ -1297,9 +1327,8 @@ public sealed class EditorSaveTests
         Assert.Empty(page.Written);
         Assert.Equal(RecordEditor.NothingToSaveSentence, Outcome(cut));
 
-        // The step shorter: unticking the id must not take the runtime with it.
-        Tick(cut, "tmdb-id", on: false, key: rebuilt.K);
-        Fill(cut, "tmdb-id", "", key: rebuilt.K);
+        // The step shorter: leaving the match to the build must not take the runtime with it.
+        Decide(cut, "alone", key: rebuilt.K);
         Press(cut);
 
         var film = Assert.Single(Parse(Assert.Single(page.Written)).Films);
@@ -1425,15 +1454,16 @@ public sealed class EditorSaveTests
 
         // Nothing was read, so the form shows no correction at all: this is the state he was typing around.
         Assert.Equal("", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value"));
-        Assert.Null(cut.Find($"[id='row-{FightKey}-tmdb-id-override']").GetAttribute("checked"));
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-alone']").GetAttribute("checked"));
+        Assert.Null(cut.Find($"[id='row-{FightKey}-match-own-id']").GetAttribute("checked"));
 
         cut.Find("button.record-folder").Click();
 
-        // One press, and the saved id is in the box with its override ticked.
+        // One press, and the saved id is in the box with the id decision checked.
         cut.WaitForAssertion(() =>
             Assert.Equal("807", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value")));
 
-        Assert.NotNull(cut.Find($"[id='row-{FightKey}-tmdb-id-override']").GetAttribute("checked"));
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-own-id']").GetAttribute("checked"));
         Assert.Equal("Saving to: MovieLibrary", Grant(cut));
         Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
 

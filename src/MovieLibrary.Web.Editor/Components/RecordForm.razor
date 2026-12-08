@@ -57,22 +57,139 @@
 
                 @* THE FIELDS TILE ACROSS THE WIDTH, two or three to a row where there is room for them, and
                    this wrapper is why: the grid cannot go on the fieldset itself, whose box the platform
-                   builds around the legend, and it must not reach the chooser below, which is a group of its
+                   builds around the legend, and it must not reach the decision group above, which is a group of its
                    own and wants the whole width. Every sentence a field carries stays exactly where it was
                    and stays visible -- what changes is that ten fields' worth of them no longer run in one
                    column 1,300px long, with the Save control and whichever field he opened the row for
                    below the fold. app.css owns no rule for this; the sheet beside this file does. *@
+                @if (group.Chooser)
+                {
+                    @* THE MATCH IS ONE DECISION, SO IT IS ONE RADIO GROUP, and it renders ALWAYS -- that is
+                       3.2. It used to render only once a shortlist had ALREADY been saved, so on a record's
+                       first correction the two override checkboxes were the only way to decide the match,
+                       and those two boxes are what the owner got wrong. Three booleans' worth of state in
+                       two independent checkboxes let a SEQUENCE of presses reach a pair that means nothing;
+                       RecordDraft.Decide writes both of them on every press, so the pair is not reachable by
+                       pressing things at all.
+
+                       NOT A ROW OF BUTTONS. Choosing may not move focus (A32), so with buttons focus would
+                       stay where it was while both fields' values and both state sentences changed with
+                       nothing to announce them -- and no live region exists in this file to fix that with
+                       (A48). A radio's checked state IS the announcement. It announces the SETTING he
+                       changed, though, and never the consequences, which is why the one option whose
+                       consequence is said nowhere else carries a description and why the two fields render
+                       after this group: the next tab stop is the id field, whose described-by list opens
+                       with the state sentence this press just rewrote.
+
+                       ONE GROUP, ONE NAME, FLAT. The per-candidate shortcuts are the id decision with the
+                       value filled in, so they share this group's name and sit beside it. A nested fieldset
+                       around them would announce a group of three while the platform went on counting "3 of
+                       5" from the name, and a reader would hear the two disagree.
+
+                       IT COMES FIRST, above the two fields it governs. The id option names the field it
+                       takes its value from as the one BELOW, which is only true in this order; below the
+                       fields it would point back UP, which is the return journey this form refuses for its
+                       errors. And the decision is what the fields mean: choosing clears or fills them, so a
+                       reader travelling forward meets the cause before the effect. *@
+                    <fieldset class="record-chooser">
+                        <legend>@FieldDraft.MatchLegend</legend>
+                        <div class="record-options">
+                            <label>
+                                <input type="radio" id="@IdFor("match", "alone")" name="@IdFor("match")"
+                                       checked="@Draft.LeftAlone"
+                                       aria-describedby="@IdFor("match", "alone-cost")"
+                                       @onchange="() => Draft.Decide(RecordDraft.MatchDecision.Alone)" />
+                                @FieldDraft.LeaveMatchAlone
+                            </label>
+
+                            @* THE ONE OPTION WHOSE EFFECT IS SAID NOWHERE ELSE, so it is the one option with a
+                               description. It takes text out of both boxes and sets it aside, and neither
+                               field's own sentence can say that: both of them sit below this group and are
+                               read on arrival, which is after the press. *@
+                            <p id="@IdFor("match", "alone-cost")" class="record-field-format">
+                                @FieldDraft.AloneCost
+                            </p>
+
+                            <label>
+                                <input type="radio" id="@IdFor("match", "own-id")" name="@IdFor("match")"
+                                       checked="@Draft.ChoseOwnId"
+                                       @onchange="() => Draft.Decide(RecordDraft.MatchDecision.Id)" />
+                                @FieldDraft.DecideMatchById
+                            </label>
+
+                            @* A31: the ids he has already seen are offered as VALUES rather than asked for
+                               again. Each is the id decision carrying that id, which is why they share this
+                               group's name and not one of their own -- two groups would be two decisions. *@
+                            @foreach (var offered in Draft.Offered)
+                            {
+                                var candidate = offered;
+                                <label>
+                                    <input type="radio" id="@IdFor("match", "use-" + Spell(candidate))"
+                                           name="@IdFor("match")" checked="@Draft.Chose(candidate)"
+                                           @onchange="() => Draft.Choose(candidate)" />
+                                    Use @Spell(candidate)
+                                </label>
+                            }
+
+                            <label>
+                                <input type="radio" id="@IdFor("match", "shortlist")" name="@IdFor("match")"
+                                       checked="@Draft.Undecided"
+                                       @onchange="() => Draft.Decide(RecordDraft.MatchDecision.Shortlist)" />
+                                @FieldDraft.KeepShortlist
+                            </label>
+
+                            @* WHAT THE SHORTLIST COSTS, SAID BEFORE THE PRESS (SC 3.3.2), immediately after
+                               the option it is about -- inside this list and not after it, so that it stays
+                               under that option if another is ever added below. Not on that radio's
+                               described-by: it is ninety words, and a reader arrowing through the options
+                               would hear all of them every time the check passed over this one, in a group
+                               where the key that would cut the speech off is the key that changes the
+                               selection. It keeps its id and stays in the candidates input's described-by
+                               list, which is where a reader in forms mode meets it -- after the choice and
+                               before the save. An id is a reference and not a position. *@
+                            <p id="@IdFor("candidates", "decides")" class="record-field-format">
+                                @FieldDraft.DecidesNoMatch
+                            </p>
+                        </div>
+                    </fieldset>
+                }
+
                 <div class="record-fields">
                 @foreach (var (slug, field) in group.Fields)
                 {
                     <div class="record-field">
                         @* A wrapping label needs no for attribute, and the checkbox's words are not the
-                           input's: two controls sharing one accessible name is not navigable. *@
-                        <label class="record-toggle">
-                            <input type="checkbox" id="@IdFor(slug, "override")" checked="@field.Overridden"
-                                   @onchange="e => Toggle(field, e)" />
-                            @field.OverrideLabel
-                        </label>
+                           input's: two controls sharing one accessible name is not navigable.
+
+                           NOT RENDERED FOR THE TWO MATCH FIELDS, which is the whole of 3.2: their two boxes
+                           said "Override TMDB id" and "Override candidate ids", sat one above the other,
+                           shared their first word and meant opposite things -- an id is a decision, a
+                           shortlist is the absence of one. The owner ticked the wrong one on his first real
+                           correction and every step after it was a valid save. The decision is one radio
+                           group above instead, and FieldDraft.GoverningChoice is how each of those two
+                           fields knows to name that group in its own error rather than a box it has not
+                           got. *@
+                        @if (field.GoverningChoice.Length == 0)
+                        {
+                            <label class="record-toggle">
+                                <input type="checkbox" id="@IdFor(slug, "override")"
+                                       checked="@field.Overridden" @onchange="e => Toggle(field, e)" />
+                                @field.OverrideLabel
+                            </label>
+                        }
+                        else
+                        {
+                            @* WHAT STANDS IN THE BOX'S PLACE. The checkbox WAS an instruction: always
+                               rendered, above the caption, naming the field. Without this the input saves
+                               nothing until a choice is made and nothing on screen or in its description
+                               says so -- the only string that does is its error, which he reaches by typing
+                               and then leaving the field, so the instruction would arrive after the mistake
+                               (SC 3.3.2). It is also where the box was, so the field's shape is unchanged
+                               for a sighted reader coming back to it. *@
+                            <p id="@IdFor(slug, "governed")" class="record-field-format">
+                                @field.GovernedSentence
+                            </p>
+                        }
 
                         <label for="@IdFor(slug)">@field.Label</label>
                         @* Integer fields are text with a numeric input mode and never type=number: spinner
@@ -92,15 +209,11 @@
 
                         @if (field.Shape == FieldShape.Candidates)
                         {
-                            @* WHAT THIS BOX DECIDES, BEFORE THE PRESS, in a fourth described-by id. It has its
-                               own id on purpose: the state sentence stops saying this the moment the box is
-                               ticked, which is when it matters most, and ListShape below doubles as this
-                               field's own error and must not grow a paragraph. It comes BEFORE the format,
-                               because the format prevents a mistake this field catches and this prevents the
-                               one it cannot -- ticking the wrong box is a fully valid save. *@
-                            <p id="@IdFor(slug, "decides")" class="record-field-format">@FieldDraft.DecidesNoMatch</p>
-
-                            @* The format BEFORE the attempt, in a third described-by id. *@
+                            @* The format BEFORE the attempt, in a third described-by id. What the shortlist
+                               DECIDES is a fourth, and it is rendered up in the decision group, beside the
+                               option it is about -- this field is where the ids are typed, not where the
+                               choice is made. It stays in this input's described-by list all the same: he
+                               comes here to type them, which is after the choice and before the save. *@
                             <p id="@IdFor(slug, "format")" class="record-field-format">@FieldDraft.ListShape</p>
                         }
 
@@ -120,35 +233,6 @@
                 }
                 </div>
 
-                @if (group.Chooser && Draft.Offered.Count > 0)
-                {
-                    @* THE SHORTLIST IS A RADIO GROUP AND NOT A ROW OF BUTTONS. Choosing a candidate may not
-                       move focus, so with buttons focus would stay where it was while the id field and both
-                       state sentences changed with nothing to announce them, and this page's one polite
-                       region belongs to the worklist. A radio's checked state is the announcement, natively.
-                       It also makes the id/candidates exclusion structural rather than a rule to remember,
-                       and it keeps the undecided shortlist, which is the whole point of offering it. *@
-                    <fieldset class="record-chooser">
-                        <legend>Candidate TMDB ids</legend>
-                        <div class="record-options">
-                            @foreach (var offered in Draft.Offered)
-                            {
-                                var candidate = offered;
-                                <label>
-                                    <input type="radio" id="@IdFor("candidate", Spell(candidate))"
-                                           name="@IdFor("candidate")" checked="@Draft.Chose(candidate)"
-                                           @onchange="() => Draft.Choose(candidate)" />
-                                    Use @Spell(candidate)
-                                </label>
-                            }
-                            <label>
-                                <input type="radio" id="@IdFor("candidate-undecided")" name="@IdFor("candidate")"
-                                       checked="@Draft.Undecided" @onchange="() => Draft.Choose(null)" />
-                                Keep all of these as candidates, undecided
-                            </label>
-                        </div>
-                    </fieldset>
-                }
             </fieldset>
         }
 
@@ -392,8 +476,15 @@
     {
         var ids = IdFor(slug, "state");
 
-        // Both of the candidates field's permanent paragraphs, in reading order: what the box decides, then the
-        // format. ids[0] stays the state sentence (A27, M5) and the error is appended after these by the caller.
+        // WHICH CHOICE SAVES THIS FIELD AT ALL, for the two fields whose override box the decision group
+        // replaced. Second in the list, because the state sentence says which state the field is IN and this
+        // says what governs it, and ids[0] stays the state sentence (A27, M5).
+        if (field.GoverningChoice.Length > 0) ids += " " + IdFor(slug, "governed");
+
+        // Both of the candidates field's permanent paragraphs, in reading order: what the choice decides, then
+        // the format. The first of the two renders inside the decision group, which is where the choice is
+        // made; this list names it by id, and an id is a reference rather than a position. The error is
+        // appended after these by the caller.
         if (field.Shape == FieldShape.Candidates)
             ids += " " + IdFor(slug, "decides") + " " + IdFor(slug, "format");
         if (Draft.ShowProblem(field)) ids += " " + IdFor(slug, "error");
