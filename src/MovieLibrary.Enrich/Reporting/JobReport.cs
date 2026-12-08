@@ -35,6 +35,13 @@ public sealed record JobReport(
     /// <remarks>
     /// <b>Required rather than defaulted</b>, following <see cref="ReviewQueue"/>'s own rule: there are two
     /// construction sites, and a default would let a run that hid fifty records report nothing at all.
+    /// <para><b>Not every hidden record reaches this list, and the heading's count is not "records you
+    /// hid".</b> MEASURED: a hidden row that shares a published key with a visible one loses
+    /// <c>CatalogReconciler</c>'s duplicate-key collapse, which ranks hidden last on purpose so the tie keeps
+    /// a visible member - so the row is dropped as a duplicate before the hidden partition ever sees it, and
+    /// the run reports it in the collapse note ("duplicate key ...: kept X, dropped Y") rather than here. The
+    /// site publishes the right thing either way; only the attribution differs. Hiding one cut of a film whose
+    /// other cut has the same runtime is the case that does this.</para>
     /// </remarks>
     public required IReadOnlyList<string> Hidden { get; init; }
 
