@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace MovieLibrary.Core.Store;
 
 /// <summary>The three titles one record can have. Raw lives on the sheet; these two override what the site shows.</summary>
@@ -45,6 +47,17 @@ public sealed record SheetEcho(string Title = "", string Runtime = "", string Di
 /// in the window before the next build runs; the derived key matches after it, when store and published output
 /// finally agree. Dropping either one re-opens the hole.</para>
 /// </param>
+/// <param name="Hidden">
+/// Leave this record out of the published catalog entirely. The record still matches, still reconciles and
+/// still collapses duplicate keys; it is dropped at publish, so hiding the longest-titled row of a tie
+/// surfaces the row that currently loses rather than leaving a hole where the record was. The TMDB match
+/// stays in the cache, so un-hiding costs no request, and the owner's ratings, favourites and list
+/// memberships are keyed by record key and are not touched, so un-hiding restores every one.
+/// <para><b>Not nullable, unlike every other member here, and that is deliberate.</b> The others are
+/// nullable because omitting one means "the pipeline decides" - there is no sensible default for a TMDB id.
+/// Absent here means NOT hidden, which is a real default and the only one under which a version 1 or 2 file
+/// keeps meaning what it meant. So <c>false</c>, and no hand migration.</para>
+/// </param>
 public sealed record RecordOverride(
     int? TmdbId = null,
     int[]? Candidates = null,
@@ -55,7 +68,8 @@ public sealed record RecordOverride(
     string? AppleGenre = null,
     string? PurchaseInfo = null,
     string? PublishedKey = null,
-    Dictionary<string, string>? Extra = null);
+    Dictionary<string, string>? Extra = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hidden = false);
 
 /// <summary>One sheet row on the Movies tab, and the one or more records it should publish.</summary>
 public sealed record FilmEntry
@@ -82,9 +96,11 @@ public sealed record SeriesEntry
     public string? Note { get; init; }
 
     /// <summary>
-    /// Only <c>TmdbId</c>, <c>Candidates</c>, <c>Titles</c> and <c>Extra</c> are meaningful. Runtime, year,
-    /// directors and purchase info are per-episode or absent for a series, and <c>ShowRecord</c> has no fields
-    /// for them, so the reader rejects them rather than accepting a value it would silently drop.
+    /// Only <c>TmdbId</c>, <c>Candidates</c>, <c>Titles</c>, <c>Extra</c> and <c>Hidden</c> are meaningful.
+    /// Runtime, year, directors and purchase info are per-episode or absent for a series, and
+    /// <c>ShowRecord</c> has no fields for them, so the reader rejects them rather than accepting a value it
+    /// would silently drop. <c>Hidden</c> needs no exemption to be accepted: the reader names the film-only
+    /// members it refuses and says nothing about the rest.
     /// </summary>
     public required RecordOverride Record { get; init; }
 }
@@ -102,12 +118,14 @@ public sealed record SeriesEntry
 public sealed record RecordStore
 {
     /// <summary>What a save writes. A store read at an older version is upgraded to this on load.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     /// <summary>
     /// The oldest version this build still reads. Version 1 has no <see cref="RecordOverride.PublishedKey"/>
-    /// anywhere, which is indistinguishable from version 2 with the member omitted -- so the upgrade is nothing
-    /// but the version number, and the reader does it rather than asking anyone to migrate a file by hand.
+    /// and version 2 no <see cref="RecordOverride.Hidden"/>, and in both cases an omitted member is
+    /// indistinguishable from the default the member's own contract already allows - so each upgrade is
+    /// nothing but the version number, and the reader does it rather than asking anyone to migrate a file by
+    /// hand.
     /// </summary>
     public const int OldestReadableVersion = 1;
 

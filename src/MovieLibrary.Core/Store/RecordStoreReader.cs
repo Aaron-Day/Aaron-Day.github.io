@@ -124,10 +124,11 @@ public static class RecordStoreReader
             // on its own without any external file, and ExampleFileName is one that is actually committed.
             throw new RecordStoreException(
                 $"'{whatItIs}' could not be read as a record store: {ex.Message} The file is " +
-                "{ \"version\": 2, \"films\": [...], \"series\": [...] }; a film entry takes \"identityKey\", " +
+                $"{{ \"version\": {RecordStore.CurrentVersion.ToString(CultureInfo.InvariantCulture)}, " +
+                "\"films\": [...], \"series\": [...] }; a film entry takes \"identityKey\", " +
                 "\"sheet\", \"note\" and \"records\", a series entry the same with one \"record\"; a record " +
                 "takes \"tmdbId\" or \"candidates\" but never both, plus \"runtime\", \"titles\", " +
-                "\"year\", \"directors\", \"appleGenre\", \"purchaseInfo\", \"extra\" and " +
+                "\"year\", \"directors\", \"appleGenre\", \"purchaseInfo\", \"extra\", \"hidden\" and " +
                 "\"publishedKey\" (which the editor writes and a hand-editor leaves out), all " +
                 "optional; and \"sheet\" takes " +
                 "\"title\", \"runtime\" and \"directors\". Every name is camelCase, comments and trailing " +
@@ -139,9 +140,9 @@ public static class RecordStoreReader
         if (store is null)
             throw new RecordStoreException($"'{whatItIs}' could not be read as a record store: the body was JSON null.");
 
-        // A RANGE, and not an equality. Version 2 added RecordOverride.PublishedKey and nothing else, so a
-        // version 1 file is a version 2 file with that member omitted everywhere -- which the member's own
-        // contract already allows. Rejecting it would mean hand-migrating a file whose content needs no change.
+        // A RANGE, and not an equality. Version 2 added RecordOverride.PublishedKey and version 3 Hidden, and
+        // nothing else, so an older file is a current one with those members omitted everywhere -- which each
+        // member's own contract already allows. Rejecting it would mean hand-migrating a file whose content needs no change.
         // The range is still CLOSED at the top: a file from a NEWER build may use members this one would have to
         // drop, and UnmappedMemberHandling.Disallow has already refused it by then with a worse message, so the
         // version is checked first to say what actually happened.

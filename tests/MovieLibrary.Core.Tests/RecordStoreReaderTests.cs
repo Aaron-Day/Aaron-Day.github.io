@@ -80,7 +80,7 @@ public class RecordStoreReaderTests
     }
 
     [Theory]
-    [InlineData("{ \"version\": 3, \"films\": [], \"series\": [] }", "version 3")]
+    [InlineData("{ \"version\": 4, \"films\": [], \"series\": [] }", "version 4")]
     [InlineData("not json at all", "could not be read")]
     public void AStoreThatIsNotAReadableVersionOrNotJsonIsRejected(string json, string mustSay)
         => Assert.Contains(mustSay, Rejected(json).Message, StringComparison.OrdinalIgnoreCase);
@@ -264,7 +264,7 @@ public class RecordStoreReaderTests
 
     [Fact]
     public void AMissingVersionIsRejectedWithTheFixSpelledOut()
-        => Assert.Contains("Set \"version\": 2",
+        => Assert.Contains("Set \"version\": " + RecordStore.CurrentVersion.ToString(CultureInfo.InvariantCulture),
                            Rejected("{ \"films\": [], \"series\": [] }").Message, StringComparison.Ordinal);
 
     [Theory]

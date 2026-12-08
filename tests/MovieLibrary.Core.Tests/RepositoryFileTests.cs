@@ -206,6 +206,10 @@ public class RepositoryFileTests
         Assert.Equal(3, expanded.Select(r => (r.TmdbId, r.Runtime)).Distinct().Count());
         Assert.Equal("9000004-95", expanded[0].PublishedKey);
 
+        // The example hides ONE film of the bundle, which is the case the per-record granularity exists for:
+        // the hidden record is hidden and its siblings are not. Named so that dropping the line fails.
+        Assert.Equal([false, true, false], expanded.Select(r => r.Hidden).ToArray());
+
         var series = Assert.Single(store.Series).Record;
         Assert.Equal(9000007, series.TmdbId);
         Assert.Equal("Lanterns of Brackwater (2019)", series.Titles!.Display);
