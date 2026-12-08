@@ -32,6 +32,15 @@ public sealed class CatalogWriter(string outputRoot)
     public IReadOnlyList<string> Pruned { get; private set; } = [];
 
     /// <summary>
+    /// The served names of the orphan series files this <see cref="WriteAsync"/> left on disk: every
+    /// <c>tv/*.json</c> a run that published no series declined to touch, and any single file whose delete was
+    /// refused. Reported beside <see cref="Pruned"/> so that a prune which did not happen cannot read as a run
+    /// with nothing to prune - the two are indistinguishable from <see cref="Pruned"/> alone, and one of them
+    /// means a committed folder is still serving a show that appears nowhere.
+    /// </summary>
+    public IReadOnlyList<string> NotPruned { get; private set; } = [];
+
+    /// <summary>
     /// The attribution sentence was not <see cref="CatalogMeta.TmdbAttribution"/>. It has a type of its own because it
     /// is a developer error, where the <see cref="InvalidDataException"/>s raised here are operator ones: a caller
     /// that blames all of them on the Shows tab sends the owner to fix a title that is not wrong. It cannot derive
@@ -101,6 +110,11 @@ public sealed class CatalogWriter(string outputRoot)
 
         EnsureSlugsAreUsable(shows);
 
+        // Both describe THIS write. A writer is meant to be used once per run, but a second write that threw
+        // before the prune would otherwise still be reporting the first one's deletions.
+        Pruned = [];
+        NotPruned = [];
+
         Directory.CreateDirectory(outputRoot);
         Directory.CreateDirectory(Path.Combine(outputRoot, "tv"));
 
@@ -139,7 +153,7 @@ public sealed class CatalogWriter(string outputRoot)
             // committed and CI checks it out, so a dropped, renamed or hidden series keeps serving its old
             // tv/{slug}.json from the last build unless it is deleted here. After the moves because a run
             // that failed to publish must not delete the build that is still serving.
-            Pruned = PruneOrphans(shows);
+            (Pruned, NotPruned) = PruneOrphans(shows);
         }
         finally
         {
@@ -204,46 +218,55 @@ public sealed class CatalogWriter(string outputRoot)
     private static bool TryDelete(string path)
     {
         try { File.Delete(path); return true; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* leave it for the next run's sweep */ return false; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the caller decides: left for the next run */ return false; }
     }
 
     /// <summary>
-    /// Deletes the <c>tv/*.json</c> files no published series claims, and returns their served names.
+    /// Deletes the <c>tv/*.json</c> files no published series claims. Returns their served names, and the names
+    /// of the orphans it left alone.
     /// </summary>
     /// <remarks>
-    /// <b>Keyed to the published slugs, not to "files this run wrote".</b> The two are the same today and would
-    /// stop being the same the moment anything else writes into tv/, and a sweep by exclusion is the shape that
-    /// deletes the whole folder on a run that legitimately has no series.
+    /// <b>The keep set is the published slugs, and that alone is not a safety net.</b> With no slugs the keep set
+    /// is empty and every file here is an orphan, so the run that publishes no series at all is refused
+    /// separately, below. What keying to the slugs does buy is independence from "files this run wrote": the two
+    /// sets are the same today and stop being the same the moment anything else writes into tv/.
     /// <para>Only <c>*.json</c> directly under <c>tv/</c>. Not recursive, so nothing outside the one folder
     /// this writer owns can be reached, and a non-JSON file there is left alone.</para>
+    /// <para><b>Case.</b> The keep set ignores case because CI runs on Linux, where <c>Fringe.json</c> and
+    /// <c>fringe.json</c> are two files, while on the owner's Windows they are one: an ignore-case set can miss
+    /// an orphan whose case drifted, and can never delete the file this run just published. Slug case is already
+    /// unified by <see cref="EnsureSlugsAreUsable"/>, so the miss needs a build older than that rule.</para>
     /// <para>Best effort per file, like <see cref="TryDelete"/>: a held handle leaves the orphan for the next
-    /// run rather than failing a build whose catalog is already published and sound.</para>
+    /// run rather than failing a build whose catalog is already published and sound - and says so in the
+    /// returned <c>NotPruned</c>, so the run reports the orphan it could not remove.</para>
+    /// <para>A fixture run reaches this too, but <c>EnrichOptions</c> points <c>--fixtures</c> at <c>dev-data</c>
+    /// unless <c>--out</c> says otherwise, so a synthetic catalog cannot prune the real folder by default.</para>
     /// </remarks>
-    private List<string> PruneOrphans(IReadOnlyList<ShowRecord> shows)
+    private (List<string> Pruned, List<string> Left) PruneOrphans(IReadOnlyList<ShowRecord> shows)
     {
+        var files = Directory.EnumerateFiles(Path.Combine(outputRoot, "tv"), "*.json").ToList();
+
         // A run that publishes NO series at all is the shape a renamed, moved or unshared Shows tab makes, and
         // nothing upstream stops it: EnrichRun refuses a Movies tab with no rows (RequireAFilmLibrary) and has no
         // equivalent for shows, because a library with no television is legitimate and a film library with no
-        // films is not. Keying the prune to the published slugs does NOT make that case safe - with no slugs the
-        // keep set is empty and every file here is an orphan - so the zero case is refused explicitly: this run
-        // prunes nothing and waits for one with a library to compare against. The cost is that a library that
-        // really does drop to zero series keeps its old files until the folder is cleared by hand, which is what
-        // every run did before pruning existed. Zero and not a percentage, for RequireAFilmLibrary's reason: a
-        // drop floor would be better still, and the zero case is the catastrophic one and is free.
-        if (shows.Count == 0) return [];
+        // films is not. Deleting here would take every series file the last build published, so this run deletes
+        // nothing and reports what it left. Zero and not a percentage, for RequireAFilmLibrary's reason: the
+        // zero case is the catastrophic one and is free. A Shows tab that drops from 124 rows to 1 still prunes
+        // 123 files, and only a floor read from the last build would catch that.
+        if (shows.Count == 0) return ([], [.. files.Select(f => "tv/" + Path.GetFileName(f))]);
 
         var keep = shows.Select(s => s.Slug + ".json").ToHashSet(StringComparer.OrdinalIgnoreCase);
         var pruned = new List<string>();
+        var left = new List<string>();
 
-        foreach (var path in Directory.EnumerateFiles(Path.Combine(outputRoot, "tv"), "*.json").ToList())
+        foreach (var path in files)
         {
             var name = Path.GetFileName(path);
             if (keep.Contains(name)) continue;
-            if (!TryDelete(path)) continue;
-            pruned.Add("tv/" + name);
+            (TryDelete(path) ? pruned : left).Add("tv/" + name);
         }
 
-        return pruned;
+        return (pruned, left);
     }
 
     private static void EnsureSlugsAreUsable(IReadOnlyList<ShowRecord> shows)

@@ -308,6 +308,29 @@ public class CatalogWriterMoveTests : IDisposable
         finally { held?.Dispose(); }
     }
 
+    [Fact]
+    public async Task AReusedWriterDoesNotStillReportTheFirstWritesPrune()
+    {
+        // "The orphans this write deleted" has to mean THIS write. One writer per run is the intent, but a
+        // second write that dies before the prune would otherwise hand the job summary the first write's
+        // deletions, naming files that this run did not touch and that are already gone.
+        await V1Async();
+        File.WriteAllText(Path.Combine(_dir, "tv", "gone.json"), "{\"stale\":true}");
+        var failing = false;
+        var spy = new MoveSpy(_dir, (name, _) => failing && name == "meta.json" ? new IOException("held") : null);
+        var writer = new CatalogWriter(_dir, spy.Move, TimeSpan.Zero);
+
+        await writer.WriteAsync([Film(2)], [Series("alias", 10)], Meta(1, 1), default);
+        Assert.Equal(["tv/gone.json"], writer.Pruned);
+
+        failing = true;
+        await Assert.ThrowsAsync<IOException>(() =>
+            writer.WriteAsync([Film(2)], [Series("alias", 10)], Meta(1, 1), default));
+
+        Assert.Empty(writer.Pruned);     // not the first write's list
+        Assert.Empty(writer.NotPruned);
+    }
+
     [Theory]
     [InlineData("tv/new-series.json")]   // the series phase: a failure before the index
     [InlineData("shows.json")]           // the index phase

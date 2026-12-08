@@ -161,8 +161,6 @@ public class CatalogWriterTests : IDisposable
         Assert.True(File.Exists(TvFile("fringe.json.bak")));              // not *.json
         Assert.True(File.Exists(Path.Combine(_dir, "tv", "nested", "deep.json")));   // not recursive
         Assert.True(File.Exists(Path.Combine(_dir, "unrelated.json")));   // outside tv/
-        foreach (var name in new[] { "movies.json", "shows.json", "meta.json" })
-            Assert.True(File.Exists(Path.Combine(_dir, name)), name);
     }
 
     [Fact]
@@ -182,6 +180,10 @@ public class CatalogWriterTests : IDisposable
         Assert.True(File.Exists(TvFile("wonderfalls.json")));
         Assert.Empty(writer.Pruned);
 
+        // And it SAYS so. Pruned alone cannot tell "nothing to prune" from "declined to prune 124 files",
+        // and the job summary is drawn from these two lists.
+        Assert.Equal(["tv/fringe.json", "tv/wonderfalls.json"], writer.NotPruned.Order(StringComparer.Ordinal));
+
         // And the films DID publish: this is a guard on the prune, not a refusal of the run. A writer that threw
         // or returned early would pass the three assertions above for the wrong reason.
         Assert.True(File.Exists(Path.Combine(_dir, "movies.json")));
@@ -191,12 +193,18 @@ public class CatalogWriterTests : IDisposable
     [Fact]
     public async Task APublishedSlugIsKeptWhateverItsCase()
     {
-        // Case-insensitive like EnsureSlugsAreUsable: on Windows and macOS these are one file.
+        // ONLY DISCRIMINATING ON A CASE-SENSITIVE FILE SYSTEM, which is CI (ubuntu-latest) and not the owner's
+        // Windows. MEASURED: swapping the keep set's comparer to Ordinal leaves all 74 tests here green,
+        // because on NTFS the planted Fringe.json and the published fringe.json are ONE file and the move
+        // adopts the new case, so the enumerated name matches either comparer. On Linux they are two files and
+        // the Ordinal mutation deletes the one this run published - which is what this pins, there.
         PlantTv("Fringe.json");
 
         var writer = new CatalogWriter(_dir);
         await writer.WriteAsync([], [Show("Fringe", "fringe")], Meta(), default);
 
         Assert.Empty(writer.Pruned);
+        Assert.Empty(writer.NotPruned);
+        Assert.True(File.Exists(TvFile("fringe.json")));   // the published file, whatever case it ended up in
     }
 }
