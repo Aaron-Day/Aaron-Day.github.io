@@ -22,7 +22,8 @@ public class JobSummaryTests
         Films: 1457, Series: 122, TotalEpisodes: 13850, OwnedEpisodes: 9120,
         RequestsUsed: 38, MaxRequests: 40, StoppedOnBudget: false, Fixtures: false,
         Review: ReviewQueue.Empty, MatchedFilms: 1400, FilmsWithEmptyCast: 0, CastMembersSkipped: 0,
-        Bands: new BandCounts(Confident: 1300, Uncertain: 100, Unmatched: 57));   // 1,457, the Films count above
+        Bands: new BandCounts(Confident: 1300, Uncertain: 100, Unmatched: 57))   // 1,457, the Films count above
+    { Hidden = [], Stale = [] };
 
     /// <summary>The Actions step summary page: capped per section.</summary>
     private static string Page(JobReport r) => JobSummary.Build(r).StepSummary;
@@ -399,5 +400,63 @@ public class JobSummaryTests
 
         Assert.Contains("**0** confident", text);
         Assert.Contains("**1,457** not matched", text);
+    }
+
+    // ---- hidden records and stale series files ---------------------------------------------------------
+
+    [Fact]
+    public void TheHiddenSectionIsAbsentFromAQuietRun()
+    {
+        Assert.DoesNotContain("Hidden", Page(Healthy()));   // a healthy run is quiet: the project's own rule
+    }
+
+    [Fact]
+    public void TheHiddenSectionNamesEveryRecordAndIsNotCountedAsReview()
+    {
+        var page = Page(Healthy() with { Hidden = ["Blade Runner: The Final Cut → hidden", "Wonderfalls → hidden"] });
+
+        Assert.Contains("### Hidden (2)", page);
+        Assert.Contains("Blade Runner: The Final Cut", page);
+        Assert.DoesNotContain("Needs review", page);   // the heading the hidden lines must NOT appear under
+    }
+
+    [Fact]
+    public void TheHiddenSectionIsCappedOnThePageAndCompleteInTheLog()
+    {
+        // The same rule every review section follows, for the same reason: the page is a fixed thing to skim
+        // and the log is the only complete record. 200 lines in, 150 on the page, 200 in the log.
+        var r = Healthy() with { Hidden = Lines(200, "hidden") };
+
+        Assert.Contains("hidden 150", Page(r));
+        Assert.DoesNotContain("hidden 151", Page(r));
+        Assert.Contains("hidden 200", Log(r));
+    }
+
+    [Fact]
+    public void TheStaleSectionIsAbsentFromAQuietRun()
+    {
+        Assert.DoesNotContain("Stale series files", Page(Healthy()));
+    }
+
+    [Fact]
+    public void StaleSeriesFilesAreNamedUnderTheirOwnHeadingAndNotAsHidden()
+    {
+        // A stale file can occur with nothing hidden, so the two sections are independent: this run hides nothing.
+        var page = Page(Healthy() with { Stale = ["tv/wonderfalls.json", "tv/the-wire.json"] });
+
+        Assert.Contains("### Stale series files (2)", page);
+        Assert.Contains("tv/wonderfalls.json", page);
+        Assert.Contains("tv/the-wire.json", page);
+        Assert.DoesNotContain("### Hidden", page);
+        Assert.DoesNotContain("Needs review", page);
+    }
+
+    [Fact]
+    public void HiddenRecordsWithNoStaleFilesPrintNoStaleSection()
+    {
+        var page = Page(Healthy() with { Hidden = ["Wonderfalls → hidden"] });
+
+        Assert.Contains("### Hidden (1)", page);
+        Assert.DoesNotContain("Stale series files", page);
     }
 }

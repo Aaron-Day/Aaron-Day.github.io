@@ -24,4 +24,24 @@ public sealed record JobReport(
     ReviewQueue Review,
     int MatchedFilms, int FilmsWithEmptyCast, int CastMembersSkipped,
     BandCounts Bands,
-    string? CacheSaveError = null);
+    string? CacheSaveError = null)
+{
+    /// <summary>
+    /// One line per record the record store hid, plus the orphan files the prune deleted. The owner's own
+    /// decisions, carried out - NOT review items, which is why they are not a fourth
+    /// <see cref="ReviewQueue"/> group: that type's Count is the "Needs review" heading, and a deliberate
+    /// hide counted there would read as something that went wrong.
+    /// </summary>
+    /// <remarks>
+    /// <b>Required rather than defaulted</b>, following <see cref="ReviewQueue"/>'s own rule: there are two
+    /// construction sites, and a default would let a run that hid fifty records report nothing at all.
+    /// </remarks>
+    public required IReadOnlyList<string> Hidden { get; init; }
+
+    /// <summary>
+    /// The orphan <c>tv/*.json</c> files this run could NOT remove (<c>CatalogWriter.NotPruned</c>). Unlike
+    /// <see cref="Hidden"/> this is a fault, not a decision carried out: the site is still serving a show no
+    /// published series claims. Required for the same reason as <see cref="Hidden"/>.
+    /// </summary>
+    public required IReadOnlyList<string> Stale { get; init; }
+}

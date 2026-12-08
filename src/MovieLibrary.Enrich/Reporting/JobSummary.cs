@@ -94,6 +94,8 @@ public static class JobSummary
         }
 
         AppendReview(sb, r.Review, capped);
+        AppendHidden(sb, r.Hidden, capped);
+        AppendStale(sb, r.Stale, capped);
 
         return sb.ToString();
     }
@@ -120,6 +122,41 @@ public static class JobSummary
         Section(sb, "Record store", queue.OverrideNotes, capped);
         Section(sb, "Films", queue.Films, capped);
         Section(sb, "Series", queue.Series, capped);
+    }
+
+    /// <summary>
+    /// What the record store hid, under its own heading. Capped like a review section and for the same reason;
+    /// <see cref="Section"/> is reused so the cap, the count and the truncation notice cannot drift from it.
+    /// The count appears on the heading and again on the section line, as it does under "Needs review".
+    /// </summary>
+    private static void AppendHidden(StringBuilder sb, IReadOnlyList<string> hidden, bool capped)
+    {
+        if (hidden.Count == 0) return;
+
+        sb.AppendLine().AppendLine($"### Hidden ({N(hidden.Count)})").AppendLine();
+        sb.AppendLine("These were left out of the catalog on purpose. Clear `hidden` in `record-store.json` to " +
+                      "publish one again; its TMDB match is still cached, so un-hiding costs no request.")
+          .AppendLine();
+
+        Section(sb, "Records", hidden, capped);
+    }
+
+    /// <summary>
+    /// Orphan series files the run could not remove. Its own section, not part of Hidden: a deleted orphan is the
+    /// owner's decision carried out, but one still on disk is a fault, and "clear hidden" is wrong advice for it.
+    /// </summary>
+    private static void AppendStale(StringBuilder sb, IReadOnlyList<string> stale, bool capped)
+    {
+        if (stale.Count == 0) return;
+
+        sb.AppendLine().AppendLine($"### Stale series files ({N(stale.Count)})").AppendLine();
+        sb.AppendLine("No published series claims these and the run could not remove them, so the site is still " +
+                      "serving them. A run that published no series at all leaves every one of them alone on " +
+                      "purpose: check the Sheet's 'Shows' tab is still there and re-run. Otherwise a file was in " +
+                      "use and the next run will retry it.")
+          .AppendLine();
+
+        Section(sb, "Files", stale, capped);
     }
 
     /// <summary>One section, printed only when it has lines so a healthy run stays quiet.</summary>

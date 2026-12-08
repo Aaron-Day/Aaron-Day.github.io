@@ -53,6 +53,30 @@ public class HiddenPublishTests
     }
 
     [Fact]
+    public async Task TheJobSummaryNamesWhatWasHiddenAndSaysWhy()
+    {
+        // The phrase, not the title, and a hidden film that is NOT in a duplicate-key tie. Measured: with the
+        // tie library (a hidden Final Cut beside a visible Blade Runner) the collapse drops the hidden row
+        // before it can be reported hidden, and the summary says "dropped ..." from the collapse note alone -
+        // so a title assertion there passes with the whole hidden report missing, which is how this test was
+        // written wrongly in Task 3. Here Fargo shares no key with anything, so only the hidden report can
+        // name it.
+        using var h = new RunHarness();
+        h.MoviesCsv = RunLibrary.Movies(RunLibrary.Fargo, (Plain, "1:57:10", "Ridley Scott", "Sci-Fi"));
+        h.WriteStore(RunLibrary.Store(
+            films: [(Plain, "1:57:10", "Ridley Scott", 78)],
+            hiddenFilms: [(RunLibrary.Fargo.Title, RunLibrary.Fargo.Runtime, RunLibrary.Fargo.Directors, 275)],
+            version: 3));
+        h.Tmdb = ForcedOnly();
+
+        await h.RunAsync();
+
+        Assert.Contains("### Hidden (1)", h.Summary, StringComparison.Ordinal);
+        Assert.Contains("hidden by the record store, so it was not published", h.Summary, StringComparison.Ordinal);
+        Assert.Contains("Fargo", h.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task HidingTheKeptRowOfACollapseTieSurfacesTheRowThatPreviouslyLost()
     {
         // The collapse keeps the longest title, which is the Final Cut - so hiding it must leave the plain cut
@@ -196,6 +220,45 @@ public class HiddenPublishTests
         var shows = h.IdsByTitle("shows.json");
         Assert.Contains("Fringe", shows.Keys);
         Assert.DoesNotContain(Wonderfalls, shows.Keys);
+    }
+
+    [Fact]
+    public async Task AnOrphanSeriesFileTheRunDeletedIsReportedHiddenNotStale()
+    {
+        // Pins the Pruned half of the report wiring at the run level: JobSummaryTests only proves the section
+        // prints what it is handed, not that EnrichRun hands it the writer's lists.
+        using var h = SeriesLibrary();
+        Directory.CreateDirectory(Path.Combine(h.OutDir, "tv"));
+        File.WriteAllText(Path.Combine(h.OutDir, "tv", "ghost.json"), "{}");
+        h.WriteStore(RunLibrary.Store(series: [("Fringe", 1705)], version: 3));
+
+        var result = await h.RunAsync();
+        Assert.True(result.ExitCode == 0, h.Err.ToString() + h.Out);
+
+        Assert.False(h.Wrote("tv/ghost.json"));
+        Assert.Contains("tv/ghost.json → deleted: no published series claims it", h.Summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("Stale series files", h.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnOrphanSeriesFileLeftOnDiskIsReportedStaleNotHidden()
+    {
+        // A run that publishes no series at all declines to prune (CatalogWriterTests pins why), so the orphan
+        // is still served. That is a fault, and it must reach the summary as one: under Hidden it would read as
+        // the owner's own decision, with the wrong advice.
+        using var h = new RunHarness();
+        h.MoviesCsv = RunLibrary.Movies(RunLibrary.Fargo);
+        h.Tmdb = ForcedOnly();
+        Directory.CreateDirectory(Path.Combine(h.OutDir, "tv"));
+        File.WriteAllText(Path.Combine(h.OutDir, "tv", "ghost.json"), "{}");
+
+        var result = await h.RunAsync();
+        Assert.True(result.ExitCode == 0, h.Err.ToString() + h.Out);
+
+        Assert.True(h.Wrote("tv/ghost.json"));
+        Assert.Contains("### Stale series files (1)", h.Summary, StringComparison.Ordinal);
+        Assert.Contains("tv/ghost.json", h.Summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("### Hidden", h.Summary, StringComparison.Ordinal);
     }
 
     [Fact]
