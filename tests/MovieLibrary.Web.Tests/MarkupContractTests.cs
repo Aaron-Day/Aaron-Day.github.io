@@ -529,6 +529,47 @@ public class MarkupContractTests
     }
 
     /// <remarks>
+    /// The sibling of the rule above, and the half of ARIA validity a static engine can also answer: whether
+    /// the attribute is ALLOWED where it is. The one real defect of this class in this project was in the
+    /// editor rather than here -- a bare div with an aria-labelledby, 301087a -- but the shell has eight
+    /// named elements of its own, so this scope is where the rule proves it is pointed at the real app.
+    /// </remarks>
+    [Fact]
+    public void EveryNameInEveryScopeSitsOnARoleThatPermitsIt()
+    {
+        TheRouteSetIsWhatItShouldBe();
+
+        Subjects(s => MarkupRules.ElementsWithANamingAttribute(s).Count, EveryScope(),
+            "element carrying aria-label or aria-labelledby",
+            "The nav landmark, the pager, the list chips and the add panel all carry one, so none at all "
+            + "means the scopes are not rendering the app.");
+
+        NoViolations(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne, EveryScope(),
+            "A name on a role that forbids one is computed and then dropped, so the element arrives silent "
+            + "while the markup looks right -- no browser, no validator and no build says a word.");
+    }
+
+    /// <remarks>
+    /// The ROLE half of SC 4.1.2, and the rule the two above lean on: both of them read a declared role, so
+    /// a token that is not a role would send them to the wrong answer. ARIA ignores such a token, nothing
+    /// reports it, and the element keeps its implicit role.
+    /// </remarks>
+    [Fact]
+    public void EveryRoleInEveryScopeIsARealRole()
+    {
+        TheRouteSetIsWhatItShouldBe();
+
+        Subjects(s => MarkupRules.ElementsWithARole(s).Count, EveryScope(),
+            "element carrying a role attribute",
+            "The nav drawer, the pager and the list chips all declare one, so none at all means the scopes "
+            + "are not rendering the app.");
+
+        NoViolations(MarkupRules.EveryRoleIsARealRole, EveryScope(),
+            "A token that is not a role is ignored by ARIA and reported by nothing, so the element keeps its "
+            + "implicit role and every attribute written for the role that was meant is silently inert.");
+    }
+
+    /// <remarks>
     /// WHETHER THE CONTRACTS ABOVE ACTUALLY SEE THE FILMS PAGE, measured rather than assumed. Every rule in
     /// this class renders the app through <c>AnnouncerTestExtensions.AddAnnouncer</c>, so whether the films
     /// page reaches READY inside these scopes depends entirely on what that helper registers. If it ever

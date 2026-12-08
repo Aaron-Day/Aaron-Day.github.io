@@ -132,12 +132,30 @@ internal static class MarkupRules
     /// elements this app and the tasks after it use. Not a full HTML-AAM mapping; an element whose role is
     /// not known returns null and is simply not a widget for these rules' purposes.
     /// </summary>
-    public static string? RoleOf(IElement e)
-    {
-        if (e.GetAttribute("role") is { } declared && !string.IsNullOrWhiteSpace(declared))
-            return declared.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+    public static string? RoleOf(IElement e) => DeclaredRole(e) ?? ImplicitRole(e);
 
-        return e.LocalName switch
+    /// <summary>
+    /// The role the markup states, first token only, LOWERCASED. Null when there is no role attribute, which
+    /// is a different answer from "no role" and is why <see cref="RoleForNaming"/> needs it separately: the
+    /// violation message has to say whether the role it is refusing was written by hand or inherited from the
+    /// tag, and those get different advice.
+    /// <para>
+    /// LOWERCASED BECAUSE A ROLE TOKEN IS MATCHED WITHOUT REGARD TO CASE, which was measured rather than
+    /// assumed: <c>&lt;div role="Group" aria-label&gt;</c> and <c>role="GROUP"</c> both come back from a real
+    /// axe run as PASSES, identical to the lowercase spelling. Comparing the token as written would have
+    /// made every role set in this file -- the leaf widgets, the prohibited thirteen, the allowlist -- miss
+    /// a role spelled in another case, and would have had the rules below call <c>role="Group"</c> both
+    /// not-a-role and a dropped name. Invariant lowercase, like the input types above, because this runs
+    /// under en-US here and invariant in CI.
+    /// </para>
+    /// </summary>
+    private static string? DeclaredRole(IElement e) =>
+        e.GetAttribute("role") is { } declared && !string.IsNullOrWhiteSpace(declared)
+            ? declared.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()
+            : null;
+
+    private static string? ImplicitRole(IElement e) =>
+        e.LocalName switch
         {
             "a" or "area" => e.HasAttribute("href") ? "link" : null,
             "button" => "button",
@@ -146,7 +164,6 @@ internal static class MarkupRules
             "input" => InputRole(e),
             _ => null,
         };
-    }
 
     private static string? InputRole(IElement e) =>
         (e.GetAttribute("type") ?? "text").ToLowerInvariant() switch
@@ -796,4 +813,379 @@ internal static class MarkupRules
 
         return previous[b.Length];
     }
+    /// <summary>
+    /// The role tokens a role attribute may hold: the 100 names axe-core 4.14.0's role table carries, less
+    /// the 12 it marks <c>type:"abstract"</c> -- command, composite, input, landmark, range, roletype,
+    /// section, sectionhead, select, structure, widget, window -- which ARIA says an author must never write
+    /// on an element. 88 remain. Both numbers were measured by brace-matching that table out of the shipped
+    /// bundle, and the list below was generated from the measurement rather than typed.
+    /// <para>
+    /// WHY A ROLE LIST BELONGS IN THIS FILE. A token that is not a role is not an error anywhere -- ARIA
+    /// says to ignore it, the browser ignores it, the build says nothing -- and the element quietly keeps its
+    /// implicit role. <c>role="gruop"</c> on the Worklist panel is 301087a with a misspelling in place of an
+    /// omission: role generic, the name dropped, nothing reporting it. This file already carries the history
+    /// of a repo-wide spelling pass mangling <c>aria-labelledby</c> across 191 files; the same accident
+    /// applied to a role token was invisible to every rule here until this list existed.
+    /// </para>
+    /// </summary>
+    private static readonly HashSet<string> Roles = new(StringComparer.Ordinal)
+    {
+        "alert", "alertdialog", "application", "article", "banner", "blockquote", "button", "caption", "cell",
+        "checkbox", "code", "columnheader", "combobox", "comment", "complementary", "contentinfo", "definition",
+        "deletion", "dialog", "directory", "document", "emphasis", "feed", "figure", "form", "grid", "gridcell",
+        "group", "heading", "image", "img", "insertion", "link", "list", "listbox", "listitem", "log", "main",
+        "mark", "marquee", "math", "menu", "menubar", "menuitem", "menuitemcheckbox", "menuitemradio", "meter",
+        "navigation", "none", "note", "option", "paragraph", "presentation", "progressbar", "radio", "radiogroup",
+        "region", "row", "rowgroup", "rowheader", "scrollbar", "search", "searchbox", "sectionfooter",
+        "sectionheader", "separator", "slider", "spinbutton", "status", "strong", "subscript", "suggestion",
+        "superscript", "switch", "tab", "table", "tablist", "tabpanel", "term", "text", "textbox", "time", "timer",
+        "toolbar", "tooltip", "tree", "treegrid", "treeitem",
+    };
+
+    /// <summary>
+    /// How many role tokens the allowlist holds. The third lockstep with <c>AxeBundleTests</c>, which has
+    /// the bundle and asserts 100 keys of which 12 are abstract. Neither project can see the other's half.
+    /// </summary>
+    internal static int RoleCount => Roles.Count;
+
+    /// <summary>Whether <paramref name="role"/> is a role an author may write on an element.</summary>
+    internal static bool IsARealRole(string role) => Roles.Contains(role);
+
+    /// <summary>Elements carrying a role attribute. The subject count for the rule below.</summary>
+    public static IReadOnlyList<IElement> ElementsWithARole(IElement scope) =>
+        scope.QuerySelectorAll("[role]")
+            .Where(e => (e.GetAttribute("role") ?? "").Trim().Length > 0)
+            .ToList();
+
+    /// <summary>
+    /// SC 4.1.2 Name, Role, Value, Level A, the ROLE half: a token that is not a role at all. ARIA says to
+    /// ignore it, so the element keeps its implicit role and every ARIA attribute written for the role that
+    /// was meant silently applies to something else -- or, where the implicit role forbids a name, is
+    /// dropped. axe catches this as <c>aria-allowed-role</c> and <c>aria-roles</c>; this runs on every
+    /// build, in Release, with no server, over the editor the gate does not reach.
+    /// <para>
+    /// AN ABSTRACT ROLE COUNTS AS NOT A ROLE, which is not pedantry: ARIA says authors MUST NOT use one,
+    /// and a browser resolving <c>role="widget"</c> or <c>role="section"</c> gives the element its implicit
+    /// role exactly as it does for a typo. axe's own <c>getExplicitRole</c> rejects them the same way.
+    /// </para>
+    /// </summary>
+    public static IReadOnlyList<string> EveryRoleIsARealRole(IElement scope) =>
+        ElementsWithARole(scope)
+            .SelectMany(e => (e.GetAttribute("role") ?? "")
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                // Lowercased to compare and reported AS WRITTEN, so the author can find the token: a role
+                // is matched without regard to case (measured -- role="Group" passes axe exactly as
+                // role="group" does), and a message naming a token that appears nowhere in the file is a
+                // message that wastes the reader's time.
+                .Where(token => !IsARealRole(token.ToLowerInvariant()))
+                .Select(token => Describe(e) + " has role=\"" + token + "\", which is not a role an author "
+                    + "may write. ARIA says to ignore it, so the element keeps its implicit role: nothing "
+                    + "reports an error, and whatever the role was for -- the semantics, and any aria- "
+                    + "attribute that only means something on it -- is silently absent. If it is a real "
+                    + "role from a newer ARIA version, add it to MarkupRules.Roles and say which version "
+                    + "added it; if it is abstract, an author may not use it at all."))
+            .ToList();
+
+    // ---------------------------------------------------------------- a name the role forbids
+
+    /// <summary>
+    /// The two attributes an author names an element with, spelled from the const rather than written out, so
+    /// a substitution pass cannot rename one of them and leave the engine agreeing with the bug it grades.
+    /// <para>
+    /// TWO AND NOT FOUR, and the other two are gaps named rather than hidden. axe's eleven inline entries
+    /// prohibit <c>aria-actions</c> beside the two labels: it is ARIA 1.3-only, appears nowhere in this app,
+    /// and is not a name. ARIA's prohibited block for generic also lists <c>aria-roledescription</c>, which
+    /// is dropped just as silently -- but it is in none of axe's prohibitedAttrs arrays, so adding it here
+    /// would make the rule stricter than the table it derives from. If one is ever written in this repo, the
+    /// honest fix is to measure what axe does with it rather than to reason about it.
+    /// </para>
+    private static readonly string[] NamingAttributes = { "aria-label", LabelledBy };
+
+    /// <summary>
+    /// The roles axe-core 4.14.0 carries a <c>prohibitedAttrs</c> entry for: thirteen, measured out of the
+    /// shipped bundle's role table rather than read off the ARIA spec by hand. Eleven of them name
+    /// <c>["aria-actions","aria-label","aria-labelledby"]</c> inline; <c>none</c> and <c>presentation</c> share
+    /// one hoisted object naming the two label attributes.
+    /// <para>
+    /// <c>term</c> and <c>time</c> are absent, and the version this table tracks is why. ARIA 1.2 gives both
+    /// <c>Name From: author</c> and no prohibited block at all; it is the ARIA 1.3 editor's draft that makes
+    /// them prohibited. axe 4.14.0's table is VERSION-MIXED -- <c>mark</c>, <c>suggestion</c> and
+    /// <c>aria-actions</c> are all 1.3-only and all three are in the thirteen above, while term and time sit
+    /// at their 1.2 values -- so "ARIA 1.2 against axe" is the wrong axis for the disagreement and an
+    /// earlier draft of this paragraph had it backwards. A browser run settles that the table is axe's real
+    /// behaviour here and not just its data: <c>&lt;dt aria-label&gt;</c>, which is role term, comes back a
+    /// PASS.
+    /// </para>
+    /// <para>
+    /// WHICH ROLES PROHIBIT A NAME IS SETTLED BY AXE, AND THE SEVERITY IS NOT. The standing rule in this
+    /// file -- a rule stricter than the browser gate cries wolf -- governs the SET: prohibiting a name where
+    /// axe permits one would fail correct markup. It does not govern how loudly this rule reports what axe
+    /// also objects to, which is a house decision taken deliberately and recorded against the rule itself.
+    /// Keeping those two apart is the difference between a principle and a slogan used to settle whichever
+    /// way is convenient.
+    /// </para>
+    /// <para>
+    /// THE TABLE ANSWERS FOR A DECLARED ROLE AND NOTHING ELSE. axe has a second branch for an element with
+    /// no role -- its messages are "cannot be used with role X" against "cannot be used on X elements with
+    /// no valid role attribute" -- and that branch is wider than the table: measured in Edge,
+    /// <c>&lt;time aria-label&gt;</c> is reported through it, because axe maps no implicit role to
+    /// &lt;time&gt; at all, while role <c>time</c> itself permits a name. The two branches are the two
+    /// <see cref="RoleForNaming"/> has.
+    /// </para>
+    /// <para>
+    /// <c>generic</c> is NOT in axe's table, and that absence is measured too rather than assumed -- axe's
+    /// <c>aria-prohibited-attr</c> check handles the no-role case in its own code, not from the table.
+    /// <see cref="RolesThatProhibitAName"/> puts it back, because the no-role case is the defect this rule
+    /// exists for.
+    /// </para>
+    /// </summary>
+    private static readonly string[] AxeProhibitsANameOn =
+    {
+        "caption", "code", "deletion", "emphasis", "insertion", "mark", "none", "paragraph", "presentation",
+        "strong", "subscript", "superscript", "suggestion",
+    };
+
+    /// <summary>
+    /// axe's table, for the half of the lockstep that lives in this project. <c>AxeBundleTests</c> holds the
+    /// bundle and asserts the table's own size; the two projects reference each other nowhere, so the list
+    /// and its size are all they can agree on, and both move together or one of the two tests fails.
+    /// </summary>
+    internal static IReadOnlyList<string> AxeNameProhibitingRoles => AxeProhibitsANameOn;
+
+    /// <summary>
+    /// What the rule actually consults, DERIVED from axe's table so the two cannot drift: axe's thirteen,
+    /// less <c>none</c> and <c>presentation</c>, plus <c>generic</c>.
+    /// <para>
+    /// WHY none AND presentation COME OUT. aria-label and aria-labelledby are global ARIA properties, and
+    /// ARIA's presentational role conflict resolution says an element with <c>role="none"</c> or
+    /// <c>role="presentation"</c> that carries a global ARIA property does not get that role at all: the
+    /// implicit role applies instead. So "presentation prohibits a name" is never the reason a name is
+    /// dropped -- the question always devolves to the implicit role, which is what
+    /// <see cref="RoleForNaming"/> does. Flagging the declared role would also be WRONG on
+    /// <c>&lt;nav role="presentation" aria-label="Main"&gt;</c>, which resolves to navigation and may be
+    /// named. axe's own message confirms the resolution and then goes further than this rule does: for
+    /// <c>&lt;nav role="presentation" aria-label="n"&gt;</c> it says "not well supported with role
+    /// NAVIGATION" -- it names navigation, not presentation -- and still reports it, on support grounds
+    /// rather than on permission. This rule allows it, because ARIA permits a name on navigation. Narrower
+    /// than axe is the safe direction; stricter is the one that cries wolf.
+    /// </para>
+    /// <para>
+    /// WHY generic GOES IN: commit 301087a. <c>Worklist.razor</c>'s disclosure panel was a bare
+    /// <c>&lt;div tabindex="-1" aria-labelledby="..."&gt;</c>. A bare div is role generic, generic prohibits a
+    /// name, so the record's title was computed and then discarded -- and <c>TryFocus(panel)</c> does move
+    /// focus there, so the confirmation requirement A24 records Aaron choosing, at the price of a keypress,
+    /// could not happen. Nothing automated caught it: <c>aria-prohibited-attr</c> is not in
+    /// <c>AxeScan.IncompleteIsAFailure</c>, the browser gate does not reach the editor, and this engine had no
+    /// equivalent rule. This is that rule, and the fix it asks for is the one that shipped -- a role, not a
+    /// deletion.
+    /// </para>
+    /// </summary>
+    private static readonly HashSet<string> RolesThatProhibitAName =
+        AxeProhibitsANameOn
+            .Except(new[] { "none", "presentation" }, StringComparer.Ordinal)
+            .Append("generic")
+            .ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>Whether a role forbids an author-supplied name.</summary>
+    internal static bool ProhibitsAName(string role) => RolesThatProhibitAName.Contains(role);
+
+    /// <summary>
+    /// The implicit role of the HTML elements whose role forbids a name. An OPEN list, and the direction of
+    /// its incompleteness is the point: a tag it does not name is simply not flagged.
+    /// <para>
+    /// Failing closed is right for attribute NAMES -- ARIA reserves the whole <c>aria-</c> prefix, so a name
+    /// outside the allowlist is always a defect. It is wrong here, because most of HTML maps to a role that
+    /// MAY be named: section, li, td, form, img, nav, table, dialog, figure, every heading. A closed list
+    /// would flag correct markup on every tag it had not been told about, which is the crying wolf this file
+    /// refuses. The browser gate has the full HTML-AAM mapping; this is the subset a static rule can state
+    /// and be right about.
+    /// </para>
+    /// <para>
+    /// b, i, u, small, q, pre, abbr, cite, label, data, samp, bdi and bdo sit here beside div and span,
+    /// which is the trap worth naming: they look like semantics and carry none of it into the accessibility
+    /// tree. HTML-AAM gives abbr, cite and label no corresponding role at all -- a browser exposes them as
+    /// generic, and axe reports every one through its no-role branch -- and maps the rest to generic
+    /// outright. <c>s</c> is NOT one of them: HTML-AAM 3.5.110 maps it to <c>deletion</c>, and this table
+    /// said generic until that was checked. The flag was right either way and the message named the wrong
+    /// role, which is the kind of error only a reader of the output would ever have caught.
+    /// </para>
+    /// <para>
+    /// MEASURED AND LEFT OUT, each for its own reason, so the next reader does not re-measure:
+    /// &lt;time&gt; and &lt;dd&gt;, which axe does report -- time through a <c>namingProhibited</c> flag in
+    /// its html-elms table, dd as role definition -- because ARIA in HTML maps time to role <c>time</c> and
+    /// dd to role <c>definition</c>, and NEITHER role is in axe's prohibited table. Flagging them would
+    /// make this table disagree with the set it derives from. &lt;dt&gt;, &lt;li&gt;, &lt;td&gt; and
+    /// &lt;section&gt; need no decision at all: axe passes all four, measured.
+    /// </para>
+    /// <para>
+    /// AND ONE DEFECT SHAPE THIS TABLE CANNOT EXPRESS: <c>kbd</c> and <c>var</c> have no corresponding role
+    /// in HTML-AAM and are marked Naming Prohibited by ARIA in HTML, so there is no role name to put in a
+    /// message about them. They are omitted rather than given a role they do not have.
+    /// </para>
+    /// </summary>
+    private static readonly Dictionary<string, string> ImplicitRolesThatProhibitAName =
+        new(StringComparer.Ordinal)
+        {
+            ["div"] = "generic", ["span"] = "generic", ["b"] = "generic", ["i"] = "generic",
+            ["u"] = "generic", ["small"] = "generic", ["q"] = "generic",
+            ["pre"] = "generic", ["abbr"] = "generic", ["cite"] = "generic", ["label"] = "generic",
+            ["data"] = "generic", ["samp"] = "generic", ["bdi"] = "generic", ["bdo"] = "generic",
+            ["p"] = "paragraph", ["em"] = "emphasis", ["strong"] = "strong",
+            ["code"] = "code", ["mark"] = "mark", ["sub"] = "subscript", ["sup"] = "superscript",
+            ["del"] = "deletion", ["s"] = "deletion", ["ins"] = "insertion",
+            ["caption"] = "caption", ["figcaption"] = "caption",
+        };
+
+    /// <summary>
+    /// The role a NAME is judged against: the declared role, except a token that is not a role at all and
+    /// except <c>none</c> and <c>presentation</c>, which a naming attribute resolves away (see
+    /// <see cref="RolesThatProhibitAName"/>); otherwise the implicit role, from the table above, then
+    /// <c>&lt;a&gt;</c>/<c>&lt;area&gt;</c> without an href, then the widget mapping
+    /// <see cref="RoleOf"/> uses.
+    /// <para>
+    /// A TOKEN THAT IS NOT A ROLE IS NOT A ROLE, which closes the hole a typo would otherwise open:
+    /// <c>&lt;div role="gruop" aria-labelledby="t"&gt;</c> is ignored by ARIA, the element is generic, and
+    /// the name is dropped. Reading the token as written would have let a misspelling rescue a name that is
+    /// not actually exposed -- the Worklist defect with a mangled role in place of a missing one.
+    /// <see cref="EveryRoleIsARealRole"/> reports the token itself.
+    /// </para>
+    /// <para>
+    /// IT READS THE DECLARED ROLE, NOT THE COMPUTED ONE, and that is the ceiling on a static rule. There is
+    /// no CSS here and no full HTML-AAM mapping, so an element whose role depends on its context -- a td
+    /// inside a presentational table, an li outside a list, anything a stylesheet has re-laid -- is not
+    /// resolved, and an unknown tag returns null and is left alone. The browser gate computes the real role.
+    /// What this gives that a scan does not is that it runs on every build, in Release, with no server.
+    /// </para>
+    /// </summary>
+    public static string? RoleForNaming(IElement e)
+    {
+        var declared = RealDeclaredRole(e);
+
+        if (declared is not null && declared != "none" && declared != "presentation")
+            return declared;
+
+        if (ImplicitRolesThatProhibitAName.TryGetValue(e.LocalName, out var prose))
+            return prose;
+
+        // An <a> or <area> with no href is generic -- HTML-AAM 3.5.3 and 3.5.7, and ARIA in HTML marks both
+        // Naming Prohibited. It is kept out of the table above because the table is keyed by tag name alone
+        // and this one turns on an attribute, and out of ImplicitRole because that answers for RoleOf, whose
+        // widget rules read "not a link" from the null it returns today.
+        if (e.LocalName is "a" or "area" && !e.HasAttribute("href"))
+            return "generic";
+
+        return ImplicitRole(e);
+    }
+
+    /// <summary>The declared role if it is a role an author may write, otherwise null.</summary>
+    private static string? RealDeclaredRole(IElement e) =>
+        DeclaredRole(e) is { } declared && IsARealRole(declared) ? declared : null;
+
+    /// <summary>
+    /// Elements carrying aria-label or aria-labelledby. THE SUBJECT COUNT for the rule below: it counts what
+    /// was inspected and not what was wrong, which is the difference between a contract and a decoration --
+    /// a floor over violations is zero the moment the bug is fixed, and the rule then passes over nothing for
+    /// ever.
+    /// </summary>
+    public static IReadOnlyList<IElement> ElementsWithANamingAttribute(IElement scope) =>
+        scope.QuerySelectorAll("*")
+            .Where(e => NamingAttributes.Any(e.HasAttribute))
+            .ToList();
+
+    /// <summary>
+    /// SC 4.1.2 Name, Role, Value, Level A, by way of the OTHER way a name is lost in silence: the attribute
+    /// is real and spelled right, and the role it sits on forbids an author-supplied name, so the name is
+    /// computed and then thrown away. Its sibling rule
+    /// <see cref="EveryAriaAttributeIsARealOne"/> answers "is this a real attribute name"; this one answers
+    /// "is a name allowed here at all".
+    /// <para>
+    /// HIDDEN SUBTREES ARE NOT SKIPPED, unlike the rules about what a reader can perceive today. Being
+    /// hidden is not one of the things that could make this markup correct -- the name is dropped whenever
+    /// the element is shown -- and the one real instance of this defect was on a panel that is hidden until
+    /// a row is expanded, which is to say hidden in exactly the state a scan of a quiet page would catch it
+    /// in. Its sibling rule counts hidden elements for the same reason.
+    /// </para>
+    /// <para>
+    /// WHY THIS IS A BUILD FAILURE WHEN THE BROWSER GATE WOULD NOT FAIL ON IT, measured in Edge against
+    /// the real bundle over a page carrying thirty of these cases: axe reported every single one as
+    /// INCOMPLETE -- "aria-label attribute is not well supported on \"div\" elements with no valid role
+    /// attribute" -- and not one as a violation. <c>aria-prohibited-attr</c> is not in
+    /// <c>AxeScan.IncompleteIsAFailure</c>, so the gate cannot fail on this class at all, however it is
+    /// pointed. That is the gap this rule fills, and it makes it a HOUSE RULE and not an echo of axe: a
+    /// name whose support axe itself calls inconsistent is not a name this project relies on, so the
+    /// element gets a role instead. 301087a is that decision already taken once, by hand, on the one
+    /// instance that reached a user.
+    /// </para>
+    /// <para>
+    /// AN EMPTY VALUE IS NOT FLAGGED. aria-label="" names nothing, so there is no name to drop and nothing
+    /// to tell the author that they cannot have; the id-reference rule has the empty aria-labelledby case.
+    /// </para>
+    /// </summary>
+    public static IReadOnlyList<string> EveryNamingAttributeSitsOnARoleThatPermitsOne(IElement scope) =>
+        ElementsWithANamingAttribute(scope)
+            .Where(e => RoleForNaming(e) is { } role && ProhibitsAName(role) && !AnAncestorTakesTheName(e))
+            .SelectMany(e => NamingAttributes
+                .Where(a => (e.GetAttribute(a) ?? "").Trim().Length > 0)
+                .Select(a => NameTheRoleForbids(e, a)))
+            .ToList();
+
+    /// <summary>
+    /// The roles whose own name comes FROM THEIR CONTENTS, among the leaf widgets this engine knows. A name
+    /// on a generic-role element inside one of these is not dropped -- it is consumed: accname computes the
+    /// ancestor's name by recursing into each child and taking that child's own name, so the aria-label on
+    /// the span in <c>&lt;button&gt;&lt;span aria-label="Close"&gt;x&lt;/span&gt;&lt;/button&gt;</c> becomes
+    /// the BUTTON's name. Without this exemption the rule flags that shape, which is correct markup, and its
+    /// message states the opposite of what happens. axe exempts it too, by the closest ancestor's role TYPE
+    /// being widget.
+    /// <para>
+    /// The five leaf widgets whose name comes from the AUTHOR rather than from their contents -- textbox,
+    /// searchbox, slider, spinbutton, scrollbar -- are deliberately absent, because inside one of those the
+    /// descendant's name really is dropped. axe's exemption is by role type and so covers them; this one
+    /// does not, which is the one place this rule is stricter than axe. Stated rather than hidden: no such
+    /// markup exists here, and the day it does, the fix is axe's nameFromContent table, measured.
+    /// </para>
+    /// </summary>
+    private static readonly HashSet<string> NamedFromTheirContents = new(StringComparer.Ordinal)
+    {
+        "button", "link", "checkbox", "radio", "switch", "tab", "option",
+        "menuitem", "menuitemcheckbox", "menuitemradio",
+    };
+
+    private static bool AnAncestorTakesTheName(IElement e) =>
+        e.ParentElement is not null
+        && SelfAndAncestors(e.ParentElement)
+            .Any(a => RoleForNaming(a) is { } role && NamedFromTheirContents.Contains(role));
+
+    /// <summary>
+    /// The violation message: what was written, which role is refusing it, that the name is dropped in
+    /// silence, and the fix -- which for the no-role case is a role and NOT a deletion, because deleting the
+    /// attribute keeps the markup tidy and discards what the name was for.
+    /// </summary>
+    private static string NameTheRoleForbids(IElement e, string attribute)
+    {
+        var role = RoleForNaming(e)!;
+        var declared = DeclaredRole(e);
+
+        var cause = declared == role
+            ? "its role is declared " + role
+            : declared is null
+                ? "a bare <" + e.LocalName + "> is role " + role
+                : !IsARealRole(declared)
+                    ? "role=\"" + declared + "\" is not a role an author may write, so ARIA ignores it and "
+                      + "the <" + e.LocalName + "> is role " + role
+                    : "role=\"" + declared + "\" is resolved away by the name itself -- ARIA's "
+                      + "presentational role conflict -- leaving role " + role;
+
+        var fix = declared == role
+            ? "A role that forbids a name cannot carry one, so one of the two is wrong: change the role to "
+              + "one that may be named, or take the name off."
+            : "Give the element a role that permits a name -- role=\"group\" is what Worklist.razor's "
+              + "disclosure panel carries, for exactly this reason -- rather than deleting the attribute, "
+              + "which tidies the markup and throws away what the name was for.";
+
+        return Describe(e) + " has \"" + attribute + "\", and " + cause + ", which forbids an "
+            + "author-supplied name. The name is computed and then DROPPED: nothing announces it, and no "
+            + "browser, no validator and no build says a word. " + fix;
+    }
+
 }

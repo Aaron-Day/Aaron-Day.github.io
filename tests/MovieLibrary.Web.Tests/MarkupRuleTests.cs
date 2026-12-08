@@ -472,4 +472,291 @@ public class MarkupRuleTests
         Assert.True(MarkupRules.IdReferenceAttributes.Length >= 5,
             "The array lost an attribute, so whatever it pointed at is no longer checked to resolve.");
     }
+    // ------------------------------------------------------------------ a name the role forbids
+
+    /// <remarks>
+    /// The first case is the defect verbatim, as Worklist.razor shipped it for eight days: a bare div with a
+    /// tabindex and an aria-labelledby, which a hand-run axe scan reported and nothing in the build did.
+    /// </remarks>
+    [Theory]
+    [InlineData("<div class=\"worklist-panel\" tabindex=\"-1\" aria-labelledby=\"t\"></div>", "role generic")]
+    [InlineData("<div class=\"worklist-panel\" tabindex=\"-1\" aria-labelledby=\"t\"></div>", "role=\"group\"")]
+    [InlineData("<span aria-label=\"Close\"></span>", "role generic")]
+    [InlineData("<pre aria-label=\"Output\">x</pre>", "role generic")]
+    [InlineData("<b aria-label=\"x\">y</b>", "role generic")]
+    [InlineData("<p aria-label=\"Summary\">x</p>", "role paragraph")]
+    [InlineData("<em aria-label=\"x\">y</em>", "role emphasis")]
+    [InlineData("<strong aria-label=\"x\">y</strong>", "role strong")]
+    [InlineData("<code aria-label=\"x\">y</code>", "role code")]
+    [InlineData("<sup aria-label=\"x\">y</sup>", "role superscript")]
+    // The three HTML-AAM gives no role to at all, so a browser exposes them as generic and axe reports
+    // every one of them through its no-role branch. Measured, not assumed.
+    [InlineData("<abbr aria-label=\"WCAG\">x</abbr>", "role generic")]
+    [InlineData("<cite aria-label=\"x\">y</cite>", "role generic")]
+    [InlineData("<label aria-label=\"x\">y</label>", "role generic")]
+    public void ANameOnARoleThatForbidsOneIsFlagged(string html, string mustMention)
+        => Flags(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne(Markup(html)), mustMention);
+
+    /// <remarks>
+    /// A role written by hand gets different advice from one inherited from the tag: there is nothing to add,
+    /// so the author is told that the role and the name cannot both be right.
+    /// </remarks>
+    [Theory]
+    [InlineData("<div role=\"paragraph\" aria-label=\"x\"></div>", "declared paragraph")]
+    [InlineData("<div role=\"paragraph\" aria-label=\"x\"></div>", "one of the two is wrong")]
+    [InlineData("<div role=\"mark\" aria-labelledby=\"t\"></div>", "declared mark")]
+    public void ANameOnADeclaredRoleThatForbidsOneSaysSoAndDoesNotAskForAnotherRole(string html, string mustMention)
+        => Flags(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne(Markup(html)), mustMention);
+
+    /// <remarks>
+    /// role="presentation" plus a name is the case where the DECLARED role is not the one that decides: the
+    /// name is a global ARIA property, so ARIA's presentational role conflict throws the role away and the
+    /// implicit one applies. On a div that is generic, which still forbids the name; on a nav it is
+    /// navigation, which permits it, and the test below keeps that from being flagged.
+    /// </remarks>
+    [Theory]
+    [InlineData("<div role=\"presentation\" aria-label=\"x\"></div>", "presentational")]
+    [InlineData("<div role=\"none\" aria-label=\"x\"></div>", "leaving role generic")]
+    public void APresentationRoleIsResolvedAwayByTheNameAndTheImplicitRoleDecides(string html, string mustMention)
+        => Flags(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne(Markup(html)), mustMention);
+
+    /// <remarks>
+    /// The allowed cases are where this rule earns its keep or cries wolf. The first is the fix that shipped
+    /// at 301087a, so a rule that flagged it would be demanding the defect back. The rest are the tags an
+    /// open list protects: li, td, dt, section, nav and table all map to roles that MAY be named, and a
+    /// closed list of "tags I know about" would have failed every one of them. td and dt arrive inside the
+    /// elements that own them, because the parser drops a bare one -- see
+    /// <see cref="TheAllowedCasesThatNeedAWrapperActuallyReachTheTree"/>, which is there because this very
+    /// list was covering nothing for td.
+    /// </remarks>
+    [Theory]
+    [InlineData("<div role=\"group\" tabindex=\"-1\" aria-labelledby=\"t\"></div>")]
+    [InlineData("<div role=\"Group\" aria-label=\"Mixed case is still group\"></div>")]
+    [InlineData("<nav aria-label=\"Main\"></nav>")]
+    [InlineData("<nav role=\"presentation\" aria-label=\"Main\"></nav>")]
+    [InlineData("<ul role=\"list\" aria-label=\"Lists this title is on\"></ul>")]
+    [InlineData("<li aria-label=\"x\"></li><section aria-label=\"z\"></section>")]
+    [InlineData("<table aria-label=\"Films\"><tr><td aria-label=\"y\">c</td></tr></table>"
+                + "<dl><dt aria-label=\"t\">term</dt></dl>")]
+    // Measured: axe passes dt (role term) and reports time and dd through roles its own prohibited table
+    // does not carry. Flagging any of the three would make this rule stricter than its authority.
+    [InlineData("<dl><dt aria-label=\"x\">t</dt><dd aria-label=\"y\">d</dd></dl>")]
+    [InlineData("<time aria-label=\"2026\">last year</time>")]
+    [InlineData("<button type=\"button\" aria-label=\"Close\"></button>")]
+    [InlineData("<input type=\"text\" aria-label=\"Search\">")]
+    [InlineData("<div aria-label=\"\"></div><span aria-labelledby=\"   \"></span>")]
+    [InlineData("<div class=\"panel\"><p>Prose with no attribute at all.</p></div>")]
+    public void ANamePermittedByTheRoleIsNotFlagged(string html)
+        => Allows(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne(Markup(html)));
+
+    /// <remarks>
+    /// Hidden is not skipped, and the one real instance of this defect is why: the panel it was on is hidden
+    /// until a row is expanded, so a rule that waved hidden subtrees through would have waved that one
+    /// through too.
+    /// </remarks>
+    [Fact]
+    public void ANameTheRoleForbidsIsFlaggedInsideAHiddenSubtreeToo()
+        => Flags(
+            MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne(
+                Markup("<div aria-hidden=\"true\"><div aria-label=\"Dropped anyway\"></div></div>")),
+            "role generic");
+
+    [Fact]
+    public void BothNamingAttributesOnOneForbiddenElementAreReportedSeparately()
+    {
+        var violations = MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne(
+            Markup("<div aria-label=\"a\" aria-labelledby=\"t\"></div>"));
+
+        Assert.Equal(2, violations.Count);
+        Assert.Contains(violations, v => v.Contains("\"aria-label\"", StringComparison.Ordinal));
+        Assert.Contains(violations, v => v.Contains("\"aria-labelledby\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheNamingSubjectCountCountsEveryElementOnceIncludingHiddenOnes()
+    {
+        var markup = Markup(
+            "<div role=\"group\" aria-label=\"a\" aria-labelledby=\"t\"></div>"
+            + "<nav aria-label=\"Main\"></nav>"
+            + "<div aria-hidden=\"true\"><span aria-label=\"x\"></span></div>"
+            + "<p>no attribute here</p>");
+
+        Assert.Equal(3, MarkupRules.ElementsWithANamingAttribute(markup).Count);
+    }
+
+    /// <remarks>
+    /// The other half of the second lockstep with <c>AxeBundleTests</c>, which holds the bundle and asserts
+    /// axe's role table carries thirteen prohibitedAttrs entries. This project has the mirror and cannot see
+    /// that bundle; that project cannot see this list. Both literals move together, in whichever direction
+    /// axe moves, or one of the two tests fails.
+    /// </remarks>
+    [Fact]
+    public void TheNameProhibitingRolesMirrorAxesTableAndTheCountIsPinnedOnThisSideToo()
+    {
+        Assert.Equal(13, MarkupRules.AxeNameProhibitingRoles.Count);
+        Assert.Equal(13, MarkupRules.AxeNameProhibitingRoles.Distinct(StringComparer.Ordinal).Count());
+
+        foreach (var role in new[] { "paragraph", "code", "emphasis", "none", "presentation", "suggestion" })
+            Assert.Contains(role, MarkupRules.AxeNameProhibitingRoles, StringComparer.Ordinal);
+
+        // Three measured ABSENCES, all load-bearing. generic is not in axe's table at all -- its
+        // aria-prohibited-attr check handles the no-role case in code -- which is why the set the rule
+        // consults has to add it. term and time are prohibited by the ARIA 1.3 editor's draft -- NOT by 1.2,
+        // which gives both Name From: author -- and axe 4.14.0's table leaves them at their 1.2 values while
+        // carrying three 1.3-only entries (mark, suggestion, aria-actions). This engine follows the table,
+        // because prohibiting a name where axe permits one fails correct markup.
+        foreach (var role in new[] { "generic", "term", "time" })
+            Assert.DoesNotContain(role, MarkupRules.AxeNameProhibitingRoles, StringComparer.Ordinal);
+
+        // What the rule consults: axe's table, less the two a name resolves away, plus generic.
+        Assert.True(MarkupRules.ProhibitsAName("generic"), "the no-role case is the defect this rule is for.");
+        Assert.True(MarkupRules.ProhibitsAName("paragraph"));
+        Assert.False(MarkupRules.ProhibitsAName("none"), "a name resolves role=none away; see RoleForNaming.");
+        Assert.False(MarkupRules.ProhibitsAName("presentation"));
+        Assert.False(MarkupRules.ProhibitsAName("term"));
+        Assert.False(MarkupRules.ProhibitsAName("group"), "role=group is the fix the message recommends.");
+    }
+
+    /// <remarks>
+    /// The tags HTML-AAM maps to a naming-prohibited role that are NOT generic, and the two that only exist
+    /// inside another element -- which is the whole reason they are here and not in the theory above:
+    /// <c>Parse</c> wraps a fragment in a body, and the HTML5 "in body" insertion mode DROPS a bare
+    /// &lt;td&gt; or &lt;caption&gt; on the floor. A Flags case that vanishes fails loudly; an Allows case
+    /// that vanishes passes in silence, which is how the td in this file's own allow-list was covering
+    /// nothing for its first hour.
+    /// </remarks>
+    [Theory]
+    [InlineData("<s aria-label=\"x\">y</s>", "role deletion")]
+    [InlineData("<del aria-label=\"x\">y</del>", "role deletion")]
+    [InlineData("<ins aria-label=\"x\">y</ins>", "role insertion")]
+    [InlineData("<data aria-label=\"x\">y</data>", "role generic")]
+    [InlineData("<samp aria-label=\"x\">y</samp>", "role generic")]
+    [InlineData("<bdi aria-label=\"x\">y</bdi>", "role generic")]
+    [InlineData("<bdo aria-label=\"x\">y</bdo>", "role generic")]
+    [InlineData("<table><caption aria-label=\"x\">y</caption></table>", "role caption")]
+    [InlineData("<figure><figcaption aria-label=\"x\">y</figcaption></figure>", "role caption")]
+    [InlineData("<a aria-label=\"Close\">x</a>", "role generic")]
+    public void ANameOnATagWhoseImplicitRoleForbidsOneIsFlaggedWithThatRolesName(string html, string mustMention)
+        => Flags(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne(Markup(html)), mustMention);
+
+    /// <remarks>
+    /// An &lt;a&gt; WITH an href is a link and may be named, which is the pair that keeps the href condition
+    /// from being a free win: the rule has to read the attribute, not the tag.
+    /// </remarks>
+    [Fact]
+    public void AnAnchorWithAnHrefMayBeNamedAndOneWithoutMayNot()
+    {
+        Assert.Empty(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne(
+            Markup("<a href=\"/films\" aria-label=\"All films\">Films</a>")));
+
+        Assert.Single(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne(
+            Markup("<a aria-label=\"All films\">Films</a>")));
+    }
+
+    /// <remarks>
+    /// THE FALSE POSITIVE THIS RULE WOULD OTHERWISE PRODUCE, and the icon-control pattern it would have
+    /// flagged: accname computes a button's name by recursing into its children and taking each child's own
+    /// name, so the span's aria-label becomes the BUTTON's name. It is consumed, not dropped, and the
+    /// message would have said the opposite. The third case is the documented limit of the exemption: a
+    /// textbox's name comes from its author, not from its contents, so the descendant's name really is lost.
+    /// </remarks>
+    [Theory]
+    [InlineData("<button type=\"button\"><span aria-label=\"Close\">x</span></button>", 0)]
+    [InlineData("<a href=\"/x\"><span aria-label=\"Open the thing\">&gt;</span></a>", 0)]
+    [InlineData("<div role=\"option\"><em aria-label=\"Chosen\">y</em></div>", 0)]
+    [InlineData("<div role=\"textbox\"><span aria-label=\"Note\">y</span></div>", 1)]
+    public void ANameInsideAControlNamedFromItsContentsIsConsumedAndNotFlagged(string html, int expected)
+        => Assert.Equal(expected,
+            MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne(Markup(html)).Count);
+
+    // ------------------------------------------------------------------ a role that is not a role
+
+    /// <remarks>
+    /// THE WORKLIST DEFECT WITH A MISSPELLING INSTEAD OF AN OMISSION. role="gruop" is ignored by ARIA, the
+    /// div is generic, the name is dropped -- and the rule above read the token as written until this one
+    /// existed, so a typo rescued a name that is not exposed. An abstract role is the same case: ARIA says
+    /// an author must not write one, so a browser falls back to the implicit role exactly as for a typo.
+    /// </remarks>
+    [Theory]
+    [InlineData("<div role=\"gruop\" tabindex=\"-1\" aria-labelledby=\"t\"></div>", "not a role an author may write")]
+    [InlineData("<div role=\"gruop\" tabindex=\"-1\" aria-labelledby=\"t\"></div>", "role generic")]
+    [InlineData("<div role=\"widget\" aria-label=\"x\"></div>", "role generic")]
+    [InlineData("<div role=\"section\" aria-label=\"x\"></div>", "role generic")]
+    public void ATypoedOrAbstractRoleCannotRescueANameTheImplicitRoleForbids(string html, string mustMention)
+        => Flags(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne(Markup(html)), mustMention);
+
+    [Theory]
+    [InlineData("<div role=\"gruop\"></div>", "gruop")]
+    [InlineData("<div role=\"widget\"></div>", "widget")]           // abstract: an author may not use it
+    [InlineData("<div role=\"section\"></div>", "section")]          // abstract, and looks entirely plausible
+    [InlineData("<div role=\"banana group\"></div>", "banana")]      // one bad token in a valid list
+    public void ARoleThatIsNotARoleIsFlagged(string html, string mustMention)
+        => Flags(MarkupRules.EveryRoleIsARealRole(Markup(html)), mustMention);
+
+    [Theory]
+    [InlineData("<div role=\"group\"></div><ul role=\"list\"></ul><div role=\"presentation\"></div>")]
+    [InlineData("<div role=\"none\"></div><div role=\"sectionfooter\"></div><div role=\"suggestion\"></div>")]
+    [InlineData("<div role=\"switch button\"></div>")]
+    [InlineData("<div role=\"  group  \"></div>")]
+    // MEASURED, not assumed: role="Group" and role="GROUP" both come back from a real axe run as passes,
+    // identical to the lowercase spelling, so a role is matched without regard to case. Flagging either
+    // would be a false positive, and judging a NAME against "Group" would be a second one.
+    [InlineData("<div role=\"Group\" aria-label=\"x\"></div><div role=\"GROUP\" aria-label=\"y\"></div>")]
+    [InlineData("<div class=\"role\" data-role=\"nonsense\"></div>")]
+    public void ARealRoleIsNotFlagged(string html)
+        => Allows(MarkupRules.EveryRoleIsARealRole(Markup(html)));
+
+    /// <remarks>
+    /// The third lockstep with <c>AxeBundleTests</c>, which has the bundle and asserts its role table holds
+    /// 100 keys of which 12 are abstract. This project holds the 88 that remain.
+    /// </remarks>
+    [Fact]
+    public void TheRoleAllowlistIsAxesTableLessItsAbstractRolesAndTheCountIsPinnedHereToo()
+    {
+        Assert.Equal(88, MarkupRules.RoleCount);
+
+        foreach (var role in new[] { "group", "list", "none", "presentation", "sectionfooter", "suggestion" })
+            Assert.True(MarkupRules.IsARealRole(role), role + " left the role allowlist.");
+
+        // The twelve axe marks abstract. ARIA says an author must not write one, so none of them belongs in
+        // a list of tokens a role attribute may hold -- and "section" and "landmark" are the two that read
+        // like obvious everyday roles while being exactly as invalid as a typo.
+        foreach (var role in new[]
+                 {
+                     "command", "composite", "input", "landmark", "range", "roletype",
+                     "section", "sectionhead", "select", "structure", "widget", "window",
+                 })
+            Assert.False(MarkupRules.IsARealRole(role), role + " is abstract and is in the allowlist.");
+
+        Assert.False(MarkupRules.IsARealRole("gruop"));
+    }
+
+    [Fact]
+    public void TheRoleSubjectCountCountsElementsAndNotTokens()
+    {
+        var markup = Markup(
+            "<div role=\"group\"></div><ul role=\"list\"><li role=\"listitem\"></li></ul>"
+            + "<div role=\"\"></div><div></div>");
+
+        Assert.Equal(3, MarkupRules.ElementsWithARole(markup).Count);
+    }
+
+    /// <remarks>
+    /// A dropped fragment makes an Allows case pass over nothing, which is exactly what happened to the td
+    /// in the list above: <c>Parse</c> wraps in a body, the HTML5 body insertion mode ignores a bare
+    /// &lt;td&gt;, and the case was covering li and section alone. This asserts the wrapped markup reaches
+    /// the tree rather than trusting that it does.
+    /// </remarks>
+    [Fact]
+    public void TheAllowedCasesThatNeedAWrapperActuallyReachTheTree()
+    {
+        Assert.Equal(3, MarkupRules.ElementsWithANamingAttribute(
+            Markup("<table aria-label=\"Films\"><tr><td aria-label=\"y\">c</td></tr></table>"
+                   + "<dl><dt aria-label=\"t\">term</dt></dl>")).Count);
+
+        Assert.Equal(2, MarkupRules.ElementsWithANamingAttribute(
+            Markup("<table><caption aria-label=\"x\">y</caption></table>"
+                   + "<figure><figcaption aria-label=\"z\">c</figcaption></figure>")).Count);
+    }
+
 }

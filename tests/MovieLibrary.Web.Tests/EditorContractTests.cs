@@ -401,4 +401,70 @@ public sealed class EditorContractTests
     /// the tree's own number and not a number that looks derivable.
     /// </remarks>
     private const int AriaAttributeFloor = 45;
+
+    /// <remarks>
+    /// THE EDITOR IS WHERE THIS DEFECT ACTUALLY HAPPENED, which is why the rule exists and why the floor is
+    /// so small. <c>Worklist.razor</c>'s disclosure panel was a bare
+    /// <c>&lt;div tabindex="-1" aria-labelledby="..."&gt;</c> for eight days: role generic, which forbids a
+    /// name, so the record's title was computed and dropped while <c>TryFocus</c> moved focus there. A
+    /// hand-run axe scan found it (as an INCOMPLETE, which <c>AxeScan.IncompleteIsAFailure</c> does not cover
+    /// for this rule), the fix at 301087a added <c>role="group"</c>, and nothing in any build would have
+    /// caught it. This is the build-time rule that now would.
+    /// </remarks>
+    [Fact]
+    public void EveryNameInTheEditorSitsOnARoleThatPermitsIt()
+    {
+        TheScopesAreTheSevenStatesTheyAreNamedFor();
+
+        Subjects(s => MarkupRules.ElementsWithANamingAttribute(s).Count,
+            "element carrying aria-label or aria-labelledby", NamingAttributeFloor,
+            "The panel's own aria-labelledby is one per open-row scope and the remove control's aria-label "
+            + "is the fourth. Fewer means the panel stopped naming itself, which is the defect this rule "
+            + "exists for, or a state stopped rendering an open row at all.");
+
+        NoViolations(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne,
+            "A name on a role that forbids one is computed and then dropped, so the element arrives silent "
+            + "while the markup reads correctly and nothing anywhere reports an error.");
+    }
+
+    /// <summary>
+    /// Measured across the seven scopes on 2026-12-08: four elements carry a naming attribute -- the
+    /// disclosure panel in each of the three open-row scopes, and the remove control in the one scope that
+    /// has an extra field to remove.
+    /// </summary>
+    /// <remarks>
+    /// FOUR IS THE POINT, not a thin floor to apologise for. The editor names almost nothing by hand: every
+    /// field has a real label, every group a real legend, and both are read by the host language rather than
+    /// by an ARIA attribute. The two places that could not use a label -- a focusable container and an
+    /// icon-free control whose own text would repeat the field's -- are hand-named, and one of those two was
+    /// where the name was being dropped. A rule over four subjects is covering the whole population.
+    /// </remarks>
+    private const int NamingAttributeFloor = 4;
+
+    /// <remarks>
+    /// The role half, in the project where a mangled role token would do the most damage: the editor's
+    /// panel carries <c>role="group"</c> for one reason only -- to make the name it was given exposable --
+    /// and <c>role="gruop"</c> would read as a passing rule while putting the 301087a defect straight back.
+    /// </remarks>
+    [Fact]
+    public void EveryRoleInTheEditorIsARealRole()
+    {
+        TheScopesAreTheSevenStatesTheyAreNamedFor();
+
+        Subjects(s => MarkupRules.ElementsWithARole(s).Count, "element carrying a role attribute",
+            RoleFloor,
+            "The worklist's own role=\"list\" and the open panel's role=\"group\" are the subjects. Fewer "
+            + "means one of the two went, and the panel's is what makes its name exposable at all.");
+
+        NoViolations(MarkupRules.EveryRoleIsARealRole,
+            "A token that is not a role is ignored by ARIA and reported by nothing, so the element keeps "
+            + "its implicit role and whatever the role was for is silently absent.");
+    }
+
+    /// <summary>
+    /// Measured across the seven scopes on 2026-12-08: seven elements declare a role. One per scope that
+    /// renders the worklist (its <c>role="list"</c>) and a second in each of the three open-row scopes (the
+    /// panel's <c>role="group"</c>).
+    /// </summary>
+    private const int RoleFloor = 7;
 }

@@ -231,4 +231,149 @@ public class AxeBundleTests
         Assert.Contains("aria-labelledby", names, StringComparer.Ordinal);
         Assert.DoesNotContain("aria-labeledby", names, StringComparer.Ordinal);
     }
+    /// <summary>
+    /// <b>Claim 7: axe prohibits a name on thirteen roles.</b> THE SECOND LOCKSTEP with
+    /// MovieLibrary.Web.Tests, whose <c>MarkupRules.AxeProhibitsANameOn</c> mirrors this table and whose
+    /// <c>MarkupRuleTests</c> asserts the same thirteen on that side. Neither project can see the other's
+    /// half, so the list and its size are all they can agree on.
+    /// <para>
+    /// Read in TWO halves because the bundle stores it in two, which is measured and not guessed: eleven
+    /// roles carry <c>prohibitedAttrs</c> inline, and <c>none</c> and <c>presentation</c> share one hoisted
+    /// object the minifier lifted out, referenced as <c>name:b({},ident)</c>. A rewrite that moved either
+    /// half fails here rather than silently reading eleven and calling it the table.
+    /// </para>
+    /// <para>
+    /// <c>generic</c> IS DELIBERATELY ASSERTED ABSENT. axe's aria-prohibited-attr check handles the no-role
+    /// case in its own code, not from this table, and the static mirror therefore has to add generic itself
+    /// -- which is the one line of that mirror this test cannot cover, so it pins the reason instead.
+    /// Equality and not a floor, for the same reason as claim 6: a role REMOVED here would leave the static
+    /// rule stricter than axe, crying wolf on markup the browser gate accepts.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void AxeProhibitsANameOnTheThirteenRolesMarkupRulesMirrors()
+    {
+        var js = Bundle();
+        var start = js.IndexOf("{alert:{type:", StringComparison.Ordinal);
+
+        Assert.True(start >= 0,
+            "The role table was not found by its first key. Every prohibited-name claim MarkupRules makes "
+            + "reads this table, so if it has moved or been renamed, find it before trusting that mirror.");
+
+        var depth = 0;
+        var end = start;
+        while (true)
+        {
+            if (js[end] == '{') depth++;
+            else if (js[end] == '}' && --depth == 0) break;
+            end++;
+        }
+
+        var table = js[start..(end + 1)];
+
+        // Half one: the roles that carry the array inline. A role object holds no nested object, so the
+        // bounded [^{}]* cannot cross out of the one it started in.
+        var inline = Regex.Matches(table, @"(?<role>[a-z]+):\{[^{}]*prohibitedAttrs:\[(?<attrs>[^\]]*)\]")
+            .Select(m => (Role: m.Groups["role"].Value, Attrs: m.Groups["attrs"].Value))
+            .ToList();
+
+        // Half two: the hoisted object, and the roles that reference it through the minifier's copy helper.
+        var hoisted = Regex.Match(
+            js,
+            @"(?<ident>\w+)=\{type:""structure"",superclassRole:\[""structure""\],"
+            + @"prohibitedAttrs:\[(?<attrs>[^\]]*)\]\}");
+
+        Assert.True(hoisted.Success,
+            "The hoisted prohibitedAttrs object is gone. If axe now writes every role's array inline, the "
+            + "count below is all that has to hold -- but read the table before believing it.");
+
+        var shared = Regex.Matches(table, @"(?<role>[a-z]+):\w+\(\{\}," + hoisted.Groups["ident"].Value + @"\)")
+            .Select(m => m.Groups["role"].Value)
+            .ToList();
+
+        var roles = inline.Select(x => x.Role).Concat(shared).Order(StringComparer.Ordinal).ToList();
+
+        Assert.Equal(11, inline.Count);
+        Assert.Equal(2, shared.Count);
+        Assert.Equal(13, roles.Distinct(StringComparer.Ordinal).Count());
+
+        // Named members, so a parse that drifted onto something unrelated cannot pass on the count alone.
+        foreach (var role in new[] { "caption", "paragraph", "strong", "suggestion", "none", "presentation" })
+            Assert.Contains(role, roles, StringComparer.Ordinal);
+
+        // generic is NOT here, and MarkupRules.RolesThatProhibitAName adds it for that reason. term and time
+        // are prohibited by the ARIA 1.3 editor's draft and not by 1.2, and this table leaves them at their
+        // 1.2 values while carrying three 1.3-only entries -- mark, suggestion and aria-actions -- so it is
+        // version-mixed, and the static rule follows the table rather than a version.
+        foreach (var role in new[] { "generic", "term", "time" })
+            Assert.DoesNotContain(role, roles, StringComparer.Ordinal);
+
+        // What is prohibited is NAMING, which is the premise the mirror is built on: the two label
+        // attributes everywhere, and ARIA 1.3's aria-actions on the eleven.
+        Assert.All(inline, x => Assert.Equal("\"aria-actions\",\"aria-label\",\"aria-labelledby\"", x.Attrs));
+        Assert.Equal("\"aria-label\",\"aria-labelledby\"", hoisted.Groups["attrs"].Value);
+    }
+
+    /// <summary>
+    /// <b>Claim 8: axe knows 100 roles, 12 of them abstract.</b> THE THIRD LOCKSTEP with
+    /// MovieLibrary.Web.Tests, whose <c>MarkupRules.Roles</c> holds the 88 that remain -- the tokens a role
+    /// attribute may actually carry -- and whose <c>MarkupRuleTests</c> asserts that 88 on its own side.
+    /// <para>
+    /// WHY THE ABSTRACT TWELVE ARE SUBTRACTED RATHER THAN LISTED. ARIA says an author must not write an
+    /// abstract role on an element, and a browser resolving <c>role="widget"</c> or <c>role="section"</c>
+    /// falls back to the implicit role exactly as it does for a typo -- which is the whole point of the
+    /// static rule that consults the list. axe's own getExplicitRole rejects them the same way. Both
+    /// numbers are asserted, because 88 could also be reached by a table that lost twelve roles.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void AxesRoleTableIsTheSizeMarkupRulesAllowlistMirrors()
+    {
+        var js = Bundle();
+        var start = js.IndexOf("{alert:{type:", StringComparison.Ordinal);
+
+        Assert.True(start >= 0, "The role table was not found by its first key.");
+
+        var depth = 0;
+        var end = start;
+        while (true)
+        {
+            if (js[end] == '{') depth++;
+            else if (js[end] == '}' && --depth == 0) break;
+            end++;
+        }
+
+        var table = js[start..(end + 1)];
+
+        // A role object either opens with a brace or is the minifier's copy of a hoisted one, written
+        // name:helper({},ident) -- image, img, none and presentation are all spelled that way.
+        var roles = Regex.Matches(table, @"(?:[{,])(?<role>""?[a-zA-Z-]+""?):(?:\{|\w+\(\{\},)")
+            .Select(m => m.Groups["role"].Value.Trim('"'))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var abstractRoles = Regex.Matches(table, @"(?:[{,])(?<role>""?[a-zA-Z-]+""?):\{type:""abstract""")
+            .Select(m => m.Groups["role"].Value.Trim('"'))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Equal(100, roles.Count);
+        Assert.Equal(12, abstractRoles.Count);
+        Assert.Equal(88, roles.Except(abstractRoles, StringComparer.Ordinal).Count());
+
+        Assert.Equal(
+            new[]
+            {
+                "command", "composite", "input", "landmark", "range", "roletype",
+                "section", "sectionhead", "select", "structure", "widget", "window",
+            },
+            abstractRoles);
+
+        // Named concrete members, so a parse that drifted cannot pass on the counts alone. sectionfooter is
+        // ARIA 1.3 and carried here, which is the same version-mixing claim 7 records.
+        foreach (var role in new[] { "group", "list", "none", "presentation", "sectionfooter" })
+            Assert.Contains(role, roles, StringComparer.Ordinal);
+    }
+
 }
