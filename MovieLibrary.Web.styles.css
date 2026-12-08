@@ -268,6 +268,23 @@ select[b-9jfn63vvns] { align-self: flex-start; }
      for stops holding -- see the rim paragraph above. Half-opacity is the obvious softening and it is
      the one thing this rule may never become.
 
+     AND IT IS SC 1.4.13's ONE LIVE FAILURE IN THIS APP, WHICH THIS FILE HAD NEVER MENTIONED. The trigger
+     is an ANCESTOR -- the three frames named below -- so the revealed heart is content in addition to the
+     trigger rather than the trigger itself, and the criterion engages. Hoverable conforms (the heart sits
+     inside the frame that reveals it) and Persistent conforms. DISMISSABLE FAILS: there is no dismiss
+     mechanism, which is the literal shape of failure F114, and the "does not obscure or replace other
+     content" exemption turns on whether a 27px opaque disc over poster artwork counts. The normative
+     wording is unqualified and says it does; the Understanding gloss's "meaningful" is the gap an auditor
+     could read the other way. Do NOT reach for the poster's alt="" to rescue it: PosterTile.razor:37-39
+     gives the redundant-text ground for that empty alt and not the decoration ground, and the rim
+     paragraph above already commits this file to "a poster can be anything". The failure is NARROW -- a
+     hover-capable machine with NO coarse pointer, an ordinary mouse desktop, because the coarse block
+     below restores the heart at rest for a finger -- and it is real. The fix is the OWNER'S call, because
+     always-visible is the opposite of what he asked for: .superpowers/sdd/backlog.md item 2.5 holds the
+     four routes. FocusVisibleTests' remarks carry the full reasoning for all three of the app's reveals;
+     this is the cross-reference that stops the next reader concluding from silence that the question was
+     never asked.
+
      THE THREE FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
      "my positioned ancestor", and those three are the same three the file's opening comment lists; a
      fourth call site has to be added here by hand or its hearts never appear. StyleContractTests pins
@@ -300,7 +317,14 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    that machine is not hover-less. any-pointer: coarse asks the question that actually matters, which is
    whether ANY pointer on this device is a finger. Phones match it too and are already covered by not
    matching (hover: hover); the cost here is a pair of devices showing every heart, which is the state
-   the control shipped in for a year. The selector carries the attribute so it outranks the hide. */
+   the control shipped in for a year.
+
+   AND IT WINS ON SOURCE ORDER ALONE, WHICH IS NOT WHAT THIS COMMENT USED TO SAY. It claimed the selector
+   "carries the attribute so it outranks the hide" -- but the hide above is the IDENTICAL selector,
+   .tile-fav[aria-pressed="false"], so both rules are (0,2,0) and a media query contributes no specificity.
+   Nothing but the order of these two blocks makes this restore win, and a swap would be silent in every
+   computed style: an invisible 44x44 button back over every poster corner on a touchscreen laptop.
+   StyleContractTests pins the order. */
 @media (any-pointer: coarse) {
   .tile-fav[aria-pressed="false"][b-kxxvow5ov1] { opacity: 1; }
 }
@@ -428,10 +452,15 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    the pointer, so the pointer cannot reach this 44x44 box without having already revealed it, and the
    invisible box lies wholly inside the chip's own border box with no other target under it. That is the
    mechanism RatingChoice.razor.css:140-148 reasons out for its tooltip. SC 1.4.13 Content on Hover or
-   Focus has no subject here -- nothing is revealed BESIDE a trigger, this control is rendered, focusable
-   and named at rest -- and if it had one the Dismissable exemption would hold anyway, because the glyph
-   paints inside a box reserved for it at rest and so obscures and replaces nothing. FocusVisibleTests'
-   remarks set out that reading; the heart makes this same reveal and claims 1.4.13 nowhere.
+   Focus DOES have a subject here, and this comment used to say it had none. The trigger is the CHIP, an
+   ancestor, so what the hover reveals is content in addition to the trigger rather than the trigger
+   itself. All three requirements are met, and Dismissable is EXEMPT BY LAYOUT: min-width/min-height:
+   var(--touch) above sit outside this block, so the 44x44 box is reserved at rest and the only thing that
+   paints on reveal is a 16px glyph on transparent ground -- it obscures and replaces nothing. The ground
+   the old claim stood on, that the control is rendered, focusable and named at rest, is SC 2.1.1
+   Keyboard's answer and not this criterion's: 1.4.13's "becomes visible" is a VISUAL test, and opacity: 0
+   is not visible to the sighted readers it was written for. FocusVisibleTests' remarks carry the full
+   reasoning for all three subjects, including the heart's LIVE Dismissable failure.
    PLAIN :focus AND NOT :focus-visible, WHICH IS THE OPPOSITE OF THE HEART'S CHOICE AND IS THE CHOICE
    RatingChoice.razor.css:181-184 MAKES FOR ITS OWN TIP, because the two are answering different questions.
    There, :focus-visible exists to stop a mouse click pinning a revealed heart open -- and that control
