@@ -45,7 +45,11 @@
    holds the score -- see PressedAsync -- or pressing Delete or Backspace on it, which is KeyedAsync
    and is the keyboard's only route, since Space on a star that is already checked fires nothing at
    all. What that costs: the pointer gesture has no mirror in the key a reader would try first, and a
-   visible instruction saying so cannot be tied to the group without an id, which MarkupRules forbids.
+   visible instruction saying so has nowhere to live yet. This used to read "cannot be tied to the group
+   without an id, which MarkupRules forbids", and THAT IS NOT TRUE: nothing in MarkupRules forbids an id.
+   The only prohibition in that file is the positive-tabindex rule, and Lists.razor generates a per-row id
+   for exactly this purpose. The obstacle was invented, so if the instruction is ever written the way is
+   open -- a described-by paragraph, the way a list row's size is described.
    In browse mode the keys are Space and Enter rather than the arrows anyway.
 
    INTEGERS ONLY, 1 to 10. The loop starts at 1 and not at TitlePreference.MinRating, which is 0,
