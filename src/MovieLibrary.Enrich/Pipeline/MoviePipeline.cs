@@ -19,7 +19,8 @@ public sealed record MoviePipelineResult(
     IReadOnlyList<string> ReviewQueue,
     int RequestsUsed,
     bool StoppedOnBudget,
-    IReadOnlyDictionary<int, string> Genres);
+    IReadOnlyDictionary<int, string> Genres,
+    IReadOnlyList<string> Hidden);
 
 /// <summary>
 /// A film's TMDB details as stored in <c>movies/{id}.json</c>, stamped with when they were fetched so a
@@ -145,8 +146,13 @@ public sealed class MoviePipeline(
         // line has already been replaced by the reconciler: the one it had became false.
         var review = reconciled.Notes.Concat(reconciled.Films.Select(f => f.ReviewLine).OfType<string>()).ToList();
 
+        // Built from the resolved rows rather than the records: the sheet row is what the owner recognises.
+        var hidden = reconciled.Hidden
+            .Select(f => ResolvedFilm.Line(f.Row, "hidden by the record store, so it was not published"))
+            .ToList();
+
         return new MoviePipelineResult(
-            [.. reconciled.Films.Select(f => f.Record)], review, tmdb.RequestsUsed, tmdb.BudgetExhausted, genreNames);
+            [.. reconciled.Films.Select(f => f.Record)], review, tmdb.RequestsUsed, tmdb.BudgetExhausted, genreNames, hidden);
     }
 
     private static string Describe(MatchOutcome outcome, double confidence, int? tmdbId)
@@ -397,7 +403,8 @@ public sealed class MoviePipeline(
 
         // Kept beside the record, not on it: the cross-row rules need the sheet row, the identity key and the
         // title TMDB gave the film, and the published record carries none of them.
-        return new ResolvedFilm(Apply(over, record), row, title, key, tmdbTitle, fromOverride, reviewNote, position);
+        return new ResolvedFilm(Apply(over, record), row, title, key, tmdbTitle, fromOverride, reviewNote, position,
+            Hidden: over?.Hidden ?? false);
     }
 
     /// <summary>

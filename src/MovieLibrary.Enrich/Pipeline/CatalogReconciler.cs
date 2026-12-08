@@ -19,9 +19,15 @@ namespace MovieLibrary.Enrich.Pipeline;
 /// <param name="FromOverride">The owner forced this id from the record store, so no heuristic may withdraw it.</param>
 /// <param name="ReviewNote">Why a human should look at this row, without the row prefix; null when no one should.</param>
 /// <param name="Position">This record's 1-based place in its store entry; 1 for a row that publishes one record. Needed to rebuild the <c>u-</c> key.</param>
+/// <param name="Hidden">
+/// The owner marked this record hidden in the record store, so it is dropped before publish. It takes part in
+/// every rule above that point: a hidden row's id still speaks in <c>RejectConflictingIds</c>, its purchase
+/// info still merges in <c>CollapseDuplicateKeys</c>, and its being hidden is the FIRST key that collapse
+/// ranks by, so a tie with any visible member keeps a visible one.
+/// </param>
 internal sealed record ResolvedFilm(
     MovieRecord Record, SheetRow Row, NormalizedTitle SheetTitle, string IdentityKey,
-    string? TmdbTitle, bool FromOverride, string? ReviewNote, int Position = 1)
+    string? TmdbTitle, bool FromOverride, string? ReviewNote, int Position = 1, bool Hidden = false)
 {
     /// <summary>The note as the review queue shows it: <c>Title (runtime, directors) → note</c>.</summary>
     public string? ReviewLine => ReviewNote is null ? null : Line(Row, ReviewNote);
@@ -34,8 +40,11 @@ internal sealed record ResolvedFilm(
 /// lines are kept apart from the rows' own <see cref="ResolvedFilm.ReviewNote"/>s so the caller can put them FIRST: the
 /// job summary shows only the first <c>JobSummary.MaxReviewLinesPerSection</c> lines of a section, the real film queue is
 /// already past that, and lines appended at the end would be the ones cut, which would make a collapse silent.
+/// <para><see cref="Films"/> is what publishes; <see cref="Hidden"/> is what did not, because the owner hid it.
+/// A hidden row reached every rule that compares rows and none that only notes.</para>
 /// </summary>
-internal sealed record Reconciliation(IReadOnlyList<ResolvedFilm> Films, IReadOnlyList<string> Notes);
+internal sealed record Reconciliation(
+    IReadOnlyList<ResolvedFilm> Films, IReadOnlyList<string> Notes, IReadOnlyList<ResolvedFilm> Hidden);
 
 /// <summary>
 /// The rules that need the whole run resolved before they can apply: they compare one row against another, which
@@ -73,8 +82,16 @@ internal static class CatalogReconciler
         var notes = new List<string>();
         var result = RejectConflictingIds(films, notes);
         result = CollapseDuplicateKeys(result, notes);
+
+        // DROPPED HERE: after the rules that compare rows, before the rule that only notes. A hidden row has
+        // to reach the two rules above it - it owns an id and a purchase string that the visible rows' outcome
+        // depends on - and must NOT reach the one below, which exists to tell the owner that one film looks
+        // listed twice. A note about a record that is not published is a line he cannot act on.
+        var hidden = result.Where(f => f.Hidden).ToList();
+        result = [.. result.Where(f => !f.Hidden)];
+
         NoteProbableDuplicates(result, notes);
-        return new Reconciliation(result, notes);
+        return new Reconciliation(result, notes, hidden);
     }
 
     private static string Runtimes(IEnumerable<ResolvedFilm> films)
@@ -231,7 +248,12 @@ internal static class CatalogReconciler
         {
             var members = group.Select(i => (Index: i, Film: films[i])).ToList();
             var ranked = members
-                .OrderByDescending(m => m.Film.Record.T.Length)
+                // HIDDEN LAST, and this is the first key rather than a tie-break: a tie with any visible
+                // member must keep a visible one, or hiding the longest-titled row would leave a hole where
+                // the record was instead of surfacing the row that currently loses. All hidden is unchanged -
+                // the kept row is hidden too and the drop after these rules removes it.
+                .OrderBy(m => m.Film.Hidden)
+                .ThenByDescending(m => m.Film.Record.T.Length)
                 .ThenBy(m => m.Film.Record.T, StringComparer.Ordinal)
                 // Everything below is reachable only when the titles are byte-identical, and it exists for one reason: a sort
                 // that ties falls back to the order it was given, which is the sheet's order. Each step breaks a tie the

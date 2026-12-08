@@ -29,25 +29,41 @@ internal static class RunLibrary
     /// </summary>
     public static string Store(
         (string Title, string Runtime, string Directors, int TmdbId)[]? films = null,
-        (string Series, int TmdbId)[]? series = null)
+        (string Series, int TmdbId)[]? series = null,
+        (string Title, string Runtime, string Directors, int TmdbId)[]? hiddenFilms = null,
+        (string Series, int TmdbId)[]? hiddenSeries = null,
+        int version = 1)
         => JsonSerializer.Serialize(new
         {
-            version = 1,
+            version,
             films = (films ?? []).Select(f => new
             {
-                identityKey = IdentityKey.ForFilm(TitleNormalizer.Normalize(f.Title),
-                                                  RuntimeParser.FilmMinutes(f.Runtime),
-                                                  TitleNormalizer.NormalizeDirectors(f.Directors)),
+                identityKey = FilmKey(f),
                 sheet = new { title = f.Title, runtime = f.Runtime, directors = f.Directors },
-                records = new[] { new { tmdbId = f.TmdbId } },
-            }),
+                records = new[] { new { tmdbId = f.TmdbId, hidden = false } },
+            }).Concat((hiddenFilms ?? []).Select(f => new
+            {
+                identityKey = FilmKey(f),
+                sheet = new { title = f.Title, runtime = f.Runtime, directors = f.Directors },
+                records = new[] { new { tmdbId = f.TmdbId, hidden = true } },
+            })),
             series = (series ?? []).Select(s => new
             {
                 identityKey = IdentityKey.ForSeriesName(s.Series),
                 sheet = new { title = s.Series },
-                record = new { tmdbId = s.TmdbId },
-            }),
+                record = new { tmdbId = s.TmdbId, hidden = false },
+            }).Concat((hiddenSeries ?? []).Select(s => new
+            {
+                identityKey = IdentityKey.ForSeriesName(s.Series),
+                sheet = new { title = s.Series },
+                record = new { tmdbId = s.TmdbId, hidden = true },
+            })),
         });
+
+    private static string FilmKey((string Title, string Runtime, string Directors, int TmdbId) f)
+        => IdentityKey.ForFilm(TitleNormalizer.Normalize(f.Title),
+                               RuntimeParser.FilmMinutes(f.Runtime),
+                               TitleNormalizer.NormalizeDirectors(f.Directors));
 
     public static readonly (string Title, string Runtime, string Directors, string Genre) Fargo =
         ("Fargo", "1:38:00", "Joel Coen & Ethan Coen", "Thriller");
