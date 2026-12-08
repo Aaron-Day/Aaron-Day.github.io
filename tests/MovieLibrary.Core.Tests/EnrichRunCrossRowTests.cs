@@ -50,7 +50,7 @@ public class EnrichRunCrossRowTests
         Assert.Equal("78-117", Key("Blade Runner (The Final Cut)"));
         Assert.DoesNotContain(films, f => f.GetProperty("t").GetString() == "Blade Runner");   // the shorter title was dropped
         Assert.Equal(
-            "Blade Runner / Blade Runner: The Final Cut. Colección 2 películas / Warner Bros Firsts: Action & Adventure Bundle",
+            "Blade Runner / Blade Runner: The Final Cut. Colección 2 películas; Warner Bros Firsts: Action & Adventure Bundle",
             Film("Blade Runner (The Final Cut)").GetProperty("own").GetString());
         Assert.Equal(["1771-124", "1771-125"],
             films.Where(f => f.GetProperty("i").GetInt32() == 1771).Select(f => f.GetProperty("k").GetString()!).Order(StringComparer.Ordinal));

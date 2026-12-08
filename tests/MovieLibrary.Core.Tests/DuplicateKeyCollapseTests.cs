@@ -73,7 +73,7 @@ public class DuplicateKeyCollapseTests
     {
         var (films, _) = Run(Cut("A film", own: "Zeta Bundle"), Cut("A film, longer", own: "Alpha Bundle"), Cut("A film!", own: "Zeta Bundle"));
 
-        Assert.Equal("Alpha Bundle / Zeta Bundle", Assert.Single(films).Record.Own);
+        Assert.Equal("Alpha Bundle; Zeta Bundle", Assert.Single(films).Record.Own);
     }
 
     [Theory]
@@ -82,7 +82,7 @@ public class DuplicateKeyCollapseTests
     [InlineData("   ")]
     public void ABlankOwnOnOneRowAddsNeitherALeadingNorADoubledSeparator(string? blank)
     {
-        // the blank one is the LONGEST title and so the survivor, which is where a naive join would leave a leading " / "
+        // the blank one is the LONGEST title and so the survivor, which is where a naive join would leave a leading "; "
         var (films, _) = Run(Cut("Blade Runner", own: "Bundle"), Cut("Blade Runner (The Final Cut)", own: blank));
 
         Assert.Equal("Bundle", Assert.Single(films).Record.Own);
@@ -106,9 +106,14 @@ public class DuplicateKeyCollapseTests
         var survivor = Assert.Single(films).Record;
         Assert.Equal("Blade Runner (The Final Cut)", survivor.T);
         Assert.Equal("Sci-Fi & Fantasy", survivor.Ag);   // its own genre, not a merge of the two
+        // THE EXACT STRING, and it is the whole reason the separator is a semicolon. The first bundle's own name
+        // contains " / ", so with the old separator this read as three slash-separated segments and the boundary
+        // between the two purchases was invisible -- it misled a reader of this very file. Count the semicolons
+        // rather than only comparing, so a separator that joined nothing cannot pass on the literal alone.
         Assert.Equal(
-            "Blade Runner / Blade Runner: The Final Cut. Colección 2 películas / Warner Bros Firsts: Action & Adventure Bundle",
+            "Blade Runner / Blade Runner: The Final Cut. Colección 2 películas; Warner Bros Firsts: Action & Adventure Bundle",
             survivor.Own);
+        Assert.Equal(1, survivor.Own!.Split(CatalogReconciler.OwnSeparator).Length - 1);
         Assert.Equal("78-117", survivor.K);
     }
 
@@ -155,7 +160,7 @@ public class DuplicateKeyCollapseTests
 
         Assert.Equal(forward.T, reversed.T);
         Assert.Equal(forward.Own, reversed.Own);
-        Assert.Equal("A / B / C", forward.Own);
+        Assert.Equal("A; B; C", forward.Own);
     }
 
     [Fact]
@@ -335,4 +340,37 @@ public class DuplicateKeyCollapseTests
             FinalCut(own: "E", genre: "Action & Adventure", directors: "R. Scott", mc: 0.95),
             FinalCut(own: "F", genre: "Action & Adventure", directors: "R. Scott", mc: 0.95, rowRuntime: "1:57:29"),
             FinalCut(own: "G", genre: "Action & Adventure", directors: "R. Scott", mc: 0.95, note: "Flagged at 0.95, id 78"));
+
+    // ---- The separator ---------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The separator's whole job is to mark a boundary a reader can trust, so it must not occur INSIDE a purchase
+    /// name. The population that can ever be joined is exactly the collision groups -- a row that collapses with
+    /// nothing keeps its own Own untouched -- so <see cref="RealCollision.All"/>, measured against the published
+    /// catalog, IS the evidence base and not a sample of it.
+    /// <para>
+    /// The second assertion is the one that makes this a test rather than a hope: the old " / " separator DOES occur
+    /// inside one of those names, so restoring it fails here. Without that row the first assertion would pass for a
+    /// separator chosen by luck, and would keep passing after someone changed it back.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void NoPurchaseNameTheOwnerActuallyHasContainsTheSeparatorAndOneOfThemContainsTheOldOne()
+    {
+        var names = RealCollision.All
+            .SelectMany(c => c.Rows)
+            .Select(r => r.Own)
+            .Where(o => !string.IsNullOrWhiteSpace(o))
+            .Select(o => o!)
+            .ToList();
+
+        Assert.NotEmpty(names);
+
+        var colliding = names.Where(n => n.Contains(CatalogReconciler.OwnSeparator, StringComparison.Ordinal)).ToList();
+        Assert.True(colliding.Count == 0,
+            $"The separator \"{CatalogReconciler.OwnSeparator}\" occurs inside a purchase name the owner actually "
+            + "has, so a merged value cannot be read apart: " + string.Join(" | ", colliding));
+
+        Assert.Contains(names, n => n.Contains(" / ", StringComparison.Ordinal));
+    }
 }

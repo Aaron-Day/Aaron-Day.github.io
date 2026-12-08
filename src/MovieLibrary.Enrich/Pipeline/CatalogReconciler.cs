@@ -50,8 +50,23 @@ internal sealed record Reconciliation(IReadOnlyList<ResolvedFilm> Films, IReadOn
 /// </remarks>
 internal static class CatalogReconciler
 {
-    /// <summary>Joins the distinct <c>Own</c> values of a collapsed group.</summary>
-    internal const string OwnSeparator = " / ";
+    /// <summary>
+    /// Joins the distinct <c>Own</c> values of a collapsed group. A SEMICOLON and not " / ", and the reason is
+    /// measured rather than stylistic: Apple's own bundle names contain " / ". The owner's library holds
+    /// <c>"Blade Runner / Blade Runner: The Final Cut. Colección 2 películas"</c> as ONE purchase
+    /// (<c>RealCollision.BladeRunnerOwn</c>), so joining that row's value to its sibling's with " / " produced
+    /// three slash-separated segments standing for two bundles, and a reader -- this one -- took them for one
+    /// bundle name. <c>DuplicateKeyCollapseTests</c> pins both halves: that no purchase name the owner actually
+    /// has contains this separator, and that one of them DOES contain the old one, so going back fails a test
+    /// rather than quietly re-creating the ambiguity.
+    /// <para>
+    /// The joined value is FOR READING AND NOTHING ELSE. Nothing splits it today and nothing should: a bundle
+    /// name is free text from a spreadsheet and no printable separator is safe forever. Which rows merged is
+    /// recorded by the collapse note, which names every dropped title -- that is the machine-readable record,
+    /// and this string is the human one.
+    /// </para>
+    /// </summary>
+    internal const string OwnSeparator = "; ";
 
     public static Reconciliation Reconcile(IReadOnlyList<ResolvedFilm> films)
     {

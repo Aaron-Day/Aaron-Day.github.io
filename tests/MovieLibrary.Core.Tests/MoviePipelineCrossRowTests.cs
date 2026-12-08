@@ -127,7 +127,7 @@ public class MoviePipelineCrossRowTests
         var record = Assert.Single(result.Records);
         Assert.Equal(("78-117", "Blade Runner (The Final Cut)"), (record.K, record.T));
         Assert.Equal(
-            "Blade Runner / Blade Runner: The Final Cut. Colección 2 películas / Warner Bros Firsts: Action & Adventure Bundle",
+            "Blade Runner / Blade Runner: The Final Cut. Colección 2 películas; Warner Bros Firsts: Action & Adventure Bundle",
             record.Own);
         Assert.Equal(   // two agreeing rows on one id say nothing to rule 1; rule 2 then collapses them
             ["Blade Runner (The Final Cut) (1:57:29, Ridley Scott) → duplicate key 78-117: kept \"Blade Runner (The Final Cut)\", " +

@@ -94,7 +94,7 @@ public class CatalogReconcilerTests
 
         Assert.Equal(2, result.Films.Count);
         var survivor = Assert.Single(result.Films, f => f.Record.I == 78).Record;
-        Assert.Equal(("78-117", "Blade Runner (The Final Cut)", "Bundle A / Bundle B"), (survivor.K, survivor.T, survivor.Own));   // no Bundle C
+        Assert.Equal(("78-117", "Blade Runner (The Final Cut)", "Bundle A; Bundle B"), (survivor.K, survivor.T, survivor.Own));   // no Bundle C
         var rejected = Assert.Single(result.Films, f => f.Record.I == 0).Record;
         Assert.Equal(("Blade Runner 2049", "Bundle C"), (rejected.T, rejected.Own));   // unmatched, and it keeps its own purchase info
         Assert.StartsWith("u-", rejected.K, StringComparison.Ordinal);
