@@ -85,7 +85,7 @@ public class EnrichRunFixtureTests
     }
 
     [Fact]
-    public async Task AFixtureRunPublishesANonEmptyGenreMapThatIsTheGeneratorsOwnTable()
+    public async Task AFixtureRunPublishesTheGeneratorsTableNarrowedToTheGenresItsFilmsCarry()
     {
         using var h = Fixtures();
 
