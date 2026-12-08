@@ -570,6 +570,15 @@ public sealed class RecordDraft
 
         Fields = [TmdbId, Candidates, DisplayTitle, SortTitle, Year, Runtime, Directors, AppleGenre, PurchaseInfo];
 
+        // NOT a FieldDraft, and carried here BEFORE any control exists for it. Every other member of this
+        // class holds TEXT that may be unparsable, which is what a FieldDraft is for; a flag has no
+        // unparsable state. It is pre-filled and written back from the moment the store file can hold it,
+        // because the alternative is a save that silently UN-HIDES: the owner can hand-write "hidden": true
+        // today, and a draft that did not know the member would rebuild the record without it and drop the
+        // one correction he made by hand. The control that sets it comes later; losing the value does not
+        // wait for the control.
+        Hidden = saved?.Hidden ?? false;
+
         uncorrectedMinutes = uncorrected;
         loaded = Snapshot();
     }
@@ -601,7 +610,11 @@ public sealed class RecordDraft
     private string Snapshot() => string.Join(
         '\u001f',
         Fields.Select(f => (f.Overridden ? "1" : "0") + f.Typed)
-            .Concat(Extras.Select(r => r.Name + '\u001e' + r.Value)));
+            .Concat(Extras.Select(r => r.Name + '\u001e' + r.Value))
+            // The flag is part of the draft, so it is part of what Touched compares: a save whose only
+            // change is this one HAS changed something, and a page reading Touched would otherwise offer
+            // nothing to save.
+            .Append(Hidden ? "H1" : "H0"));
 
     /// <summary>
     /// The runtime this record has with NO correction in it: the row's own minutes, taken from the entry's
@@ -635,6 +648,12 @@ public sealed class RecordDraft
     }
 
     private int nextId;
+
+    /// <summary>
+    /// Leave this record out of the published catalog. Settable, because a form writes to it directly:
+    /// there is nothing to parse and so nothing to refuse.
+    /// </summary>
+    public bool Hidden { get; set; }
 
     public FieldDraft TmdbId { get; }
     public FieldDraft Candidates { get; }
@@ -981,7 +1000,8 @@ public sealed class RecordDraft
         AppleGenre: AppleGenre.AsText,
         PurchaseInfo: PurchaseInfo.AsText,
         PublishedKey: publishedKey,
-        Extra: ExtraRow.Map(Extras));
+        Extra: ExtraRow.Map(Extras),
+        Hidden: Hidden);
 
     /// <summary>
     /// Whether this draft corrects nothing, which is the page's cue to remove the entry rather than write one

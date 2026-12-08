@@ -52,6 +52,41 @@ public sealed class FieldDraftTests
     }
 
     [Fact]
+    public void ASavedHiddenFlagSurvivesADraftThatNeverShowsIt()
+    {
+        // THE WINDOW THIS CLOSES: the store file can hold "hidden" before any control sets it, and the
+        // owner hand-edits that file. A draft that did not carry the member would rebuild the record
+        // without it, so opening a hand-hidden record and pressing Save would publish it again -- a
+        // correction undone by the one tool that exists to make corrections, with nothing said.
+        var draft = RecordDraft.For(Film(), new RecordOverride(TmdbId: 550, Hidden: true));
+
+        Assert.True(draft.Hidden);
+        Assert.True(draft.Build(139, null).Hidden);
+
+        // And it is not mistaken for an untouched draft: nothing was typed, so a page offering Save only
+        // on a change must still see none.
+        Assert.False(draft.Touched);
+    }
+
+    [Fact]
+    public void AnEntryThatOnlyHidesIsAnEntryWorthKeeping()
+    {
+        // OverridesNothing is what deletes an entry that says nothing, and hiding IS saying something.
+        // A hide-only entry that read as empty would be deleted on the next save, un-hiding the record.
+        var draft = RecordDraft.For(Film());
+        draft.Hidden = true;
+
+        Assert.True(draft.Touched);
+        Assert.False(draft.OverridesNothing);
+        Assert.True(draft.Build(139, null).Hidden);
+
+        // Both directions, because un-hiding is the half that has to lose the entry: clear it again and
+        // the draft is back to correcting nothing.
+        draft.Hidden = false;
+        Assert.True(draft.OverridesNothing);
+    }
+
+    [Fact]
     public void AnOverriddenEmptyFieldIsAnOverrideToEmptyAndNotAnOmission()
     {
         var draft = RecordDraft.For(Film());

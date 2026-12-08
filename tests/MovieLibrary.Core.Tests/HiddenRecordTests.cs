@@ -20,6 +20,23 @@ public class HiddenRecordTests
     }
 
     [Fact]
+    public void AVersionTwoFileReadsWithHiddenFalseEverywhereAndNoMigration()
+    {
+        // The version the owner's real store is on today, so it is the one upgrade that actually happens
+        // to a file in use. Version 2 has publishedKey and no hidden, which is the whole difference.
+        var store = Read("""
+            { "version": 2, "films": [ { "identityKey": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+              "records": [ { "tmdbId": 78, "publishedKey": "78-117" } ] } ] }
+            """);
+
+        Assert.Equal(RecordStore.CurrentVersion, store.Version);
+
+        var record = Assert.Single(Assert.Single(store.Films).Records);
+        Assert.False(record.Hidden);
+        Assert.Equal("78-117", record.PublishedKey);   // and the member version 2 DID have is still read
+    }
+
+    [Fact]
     public void AVersionThreeFileRoundTripsHiddenOnOneRecordOfSeveral()
     {
         var store = Read("""
@@ -86,7 +103,7 @@ public class HiddenRecordTests
     }
 
     [Fact]
-    public void AnExplicitHiddenFalseIsREADRatherThanRefused()
+    public void AnExplicitHiddenFalseIsReadRatherThanRefused()
     {
         // The flag is skipped when WRITING a default, so no file this project saves carries "hidden": false
         // -- and the owner hand-edits record-store.json, so one he typed himself must still be read rather
@@ -95,8 +112,9 @@ public class HiddenRecordTests
         // the JSON property and this line stops parsing at all.
         // MEASURED, because the obvious reading of it is wrong: JsonIgnoreCondition.Always does NOT make
         // Disallow throw here -- the member stays mapped and the value is silently discarded, which fails
-        // the three tests that read a true and leaves this one green. The ignore condition's blast radius
-        // is writing and reading VALUES, not whether the name is accepted.
+        // four tests that read a true (three here and the example-store test in RepositoryFileTests) and
+        // leaves this one green. The ignore condition's blast radius is reading and writing VALUES, not
+        // whether the name is accepted. Renaming the JSON property is the mutation this test fails under.
         var store = Read("""
             { "version": 3, "films": [ { "identityKey": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
               "records": [ { "tmdbId": 78, "hidden": false } ] } ] }
@@ -110,9 +128,13 @@ public class HiddenRecordTests
     {
         // The message is the only written-down copy of the file's shape a hand-editor meets. It used to
         // hard-code "version": 2 while the range beside it was interpolated, so the two could disagree.
-        var ex = Assert.Throws<RecordStoreException>(() => Read("{ \"version\": 3, \"films\": 7 }"));
+        var ex = Assert.Throws<RecordStoreException>(
+            () => Read($"{{ \"version\": {RecordStore.CurrentVersion}, \"films\": 7 }}"));
 
         Assert.Contains("\"hidden\"", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("\"version\": 3", ex.Message, StringComparison.Ordinal);
+
+        // The CONSTANT and not a literal 3, which is what the name promises: a literal here would come
+        // loose at the next version bump and fail for a reason that has nothing to do with the message.
+        Assert.Contains($"\"version\": {RecordStore.CurrentVersion}", ex.Message, StringComparison.Ordinal);
     }
 }
