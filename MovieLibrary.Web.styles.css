@@ -441,7 +441,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 .list-chip-x[b-cueco2bpcb] { width: 1rem; height: 1rem; }
 
 /* THE X IS PAINTED WHEN IT IS WANTED, which is the owner's call, and the pattern is the heart's at
-   FavoriteButton.razor.css:144-196.
+   FavoriteButton.razor.css:144-201.
    OPACITY ONLY, never visibility, display, width or margin. Two reasons at once: a control hidden by
    visibility or display is neither focusable nor in the accessibility tree, so a keyboard reader could not
    reach it -- SC 2.1.1 Keyboard, Level A -- and a focus call on it does not throw, it silently does
@@ -914,39 +914,83 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    16px, where 15rem is under 240px while the SC's 24 stays in CSS px -- and there `flex: 0 0 auto`
    with a min-width makes the row overflow its frame instead of shrinking its targets. That overflow
    is visible, is still inside the viewport at 320px, and is the failure worth having of the two. */
-.rating[b-1i71361t6q] { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.rating[b-1i71361t6q] { border: 0; padding: 0; margin: 0; min-inline-size: 0; --tip-line: 1.4; }
 
 /* NO RULE FOR THE LEGEND, AND ITS ABSENCE IS DELIBERATE. It used to be sized and weighted here; it now
    carries visually-hidden, whose declarations are !important, so anything written here would be dead
    style on an element 1px square. The legend is the group's NAME and nothing else -- see the component
    for why it is clipped rather than deleted. */
 
-/* THE MARGIN IS THE TOOLTIP'S RESERVED STRIP and is the reason the tooltip needs no Escape key. SC
-   1.4.13 Content on Hover or Focus asks that content shown on hover be dismissable, UNLESS it does not
-   obscure or replace other content. A tip painted over the stars would obscure the very indicator it
-   describes and would owe a dismiss mechanism; painted into a strip reserved for it, it covers nothing
-   and the exemption holds. IN em AND NEVER px: the tip's own text scales with the root font and with a
-   user's text-spacing override, and a px reserve would let it grow out of its strip and back over the
-   stars, taking the exemption with it.
+/* THE RESERVED STRIP IS AN ELEMENT AND NOT A LENGTH, AND THAT IS THE WHOLE FIX. SC 1.4.13 Content on
+   Hover or Focus asks that content shown on hover be dismissable, UNLESS it does not obscure or replace
+   other content. The tip is absolutely positioned above this row, so something else has to hold the strip
+   it paints into; a tip painted over the poster above would obscure it and would owe a dismiss mechanism
+   this component has not got, and a tip painted over the stars would obscure the very indicator it
+   describes. .rating-reserve is a LINE BOX carrying no font-size of its own, so it inherits exactly what
+   the tip inherits, and reserve equals tip BY CONSTRUCTION rather than by a constant somebody derived
+   once against one set of browser settings.
 
-   THE STRIP IS MARGIN AND NOT PADDING, AND THAT IS A BUG FIX RATHER THAN A STYLE. :hover matches over
-   an element's BORDER BOX, which includes its padding. While this reserve was padding, resting the
+   A LENGTH CANNOT DO THIS JOB, MEASURED, and this reserve was a length until it was. A user-agent
+   minimum-font-size setting raises the size text is RENDERED at -- it is a style adjustment to the
+   computed size, which getComputedStyle then reports -- while font-relative LENGTHS keep resolving against
+   the SPECIFIED size. So the tip grew and the reserve did not. Measured in Edge via
+   `--blink-settings=minimumFontSize=20,minimumLogicalFontSize=20`, against a 16px root:
+
+                                       tip box     reserve     daylight
+     default                           24.39px     24.39px      6.00px
+     minimum font size 20px            30.00px     30.00px      6.00px
+     minimum 20px + line-height 1.5    32.00px     32.00px      6.00px
+     line-height: 1.5 !important       26.00px     26.00px      6.00px
+
+   The old reserve was margin-top: 1.6rem = 25.6px in every one of those rows. Against a 30px tip at a
+   20px minimum that is 4.4px of the POSTER obscured, and against a 32px tip with a text-spacing override
+   on top of the clamp it is 6.4px -- so the exemption this comment used to assert as settled fact was
+   true only while the reader left two settings alone. `em` instead of `rem` would not have helped: the
+   clamp moves neither, which is why the old wording here ("IN em AND NEVER px", written in rem) was not
+   merely misnaming the unit, it was resting the argument on a distinction that does not protect anything.
+
+   A REAL ELEMENT AND NOT ::before, ALSO MEASURED. A pseudo-element is not matched by the universal
+   selector, so a reader's `* { line-height: 1.5 !important }` reached the tip and not a ::before spacer:
+   tip 26.00px against spacer 24.39px, daylight down to 4.39px. With a real span the override lands on
+   both and all four rows above hold exactly. It also lets the spacer say aria-hidden out loud rather than
+   relying on how a browser exposes generated content.
+
+   AND NOT SIMPLY A BIGGER LENGTH. The browsers' own settings offer a minimum up to about 24px, where the
+   tip is 35.6px; by policy or command line the minimum is unbounded. Any fixed reserve is a conformance
+   claim with a silent precondition, which is exactly the defect this replaced.
+
+   THE STRIP IS NOT PADDING ON .rating-options, AND THAT IS A BUG FIX RATHER THAN A STYLE. :hover matches
+   over an element's BORDER BOX, which includes its padding. While this reserve was padding, resting the
    pointer anywhere in the 240px-wide strip ABOVE the row matched .rating-options:hover without matching
-   any label:hover -- so the preview below filled all ten stars and the rule that empties everything
-   after the hovered cell matched nothing to empty. The row read as a 10/10 preview, over a saved score
-   the preview had just painted over, and the strip is exactly the ground a pointer crosses on its way
-   to the tooltip. Measured in the running app on 2026-11-30. Margin is outside the border box, so the
-   reserve is still there and :hover no longer reaches it.
+   any label:hover -- so the preview below filled all ten stars and the rule that empties everything after
+   the hovered cell matched nothing to empty. The row read as a 10/10 preview over a saved score the
+   preview had just painted over. Measured in the running app on 2026-11-30. The reserve then became a
+   margin, outside the border box; it is now a SIBLING of .rating-options, outside that element entirely,
+   so hovering the strip matches .rating:hover (no rule) and the false preview cannot recur either way.
 
-   AND 1.6em IS THE WHOLE GAP NOW, WHICH IT WAS NOT WHILE THE LEGEND WAS ON SCREEN. A legend is laid out
-   in the fieldset's BORDER rather than its content flow, so this margin used to start level with the
-   legend's text instead of below it: the real clearance was 8px, the tip is 19.5px tall, and it rose
-   into the legend and covered the bottom of its glyphs. That needed 2.6em and half a rem on top. With
-   the legend clipped there is nothing between the poster above and this row, so the reserve is back to
-   one job -- holding the tip clear of the POSTER, which is the content it would otherwise obscure, and
-   obscuring content is what costs 1.4.13 its exemption and owes a dismiss mechanism this tip has not
-   got. 1.6em is 25.6px against a 19.5px tip: measured at 6px of daylight under the poster. */
-.rating-options[b-1i71361t6q] { display: flex; margin-top: 1.6rem; }
+   THE 6px MARGIN MAY BE A FIXED LENGTH and is the one number here that need not scale: losing it to a
+   clamp costs clearance, not overlap, and the invariant the gate asserts is that the tip's top edge does
+   not pass the fieldset's. It is daylight under the poster and nothing depends on its size.
+
+   AND THE STRIP HAS ONE JOB NOW, WHICH IT DID NOT WHILE THE LEGEND WAS ON SCREEN. A legend is laid out in
+   the fieldset's BORDER rather than its content flow, so the old margin started level with the legend's
+   text instead of below it and the tip rose into the legend's glyphs; that needed a larger reserve and is
+   why the number here was once 2.6em. With the legend clipped there is nothing between the poster and
+   this row, and .rating-reserve is the fieldset's first in-flow child.
+
+   --tip-line IS DECLARED ON THE FIELDSET ABOVE, beside its reset, so there is one .rating rule and
+   the token is in scope for both the reserve and the tip. */
+
+/* Shared with .rating-tip rather than copied: the two must carry the SAME line-height or the lockstep
+   above is approximate, and a reader's override has to land on both. */
+.rating-reserve[b-1i71361t6q] {
+  display: block;
+  line-height: var(--tip-line);
+  border-block: 1px solid transparent;  /* stands in for the tip's own 1px top and bottom */
+  margin-bottom: 6px;
+}
+
+.rating-options[b-1i71361t6q] { display: flex; }
 
 /* THE CELL IS THE TARGET AND THE STAR IS SMALLER THAN IT. 14px of glyph in a 24px cell leaves 5px of
    background on every side, which is what lets the focus ring below sit inside the cell without ever
@@ -1038,7 +1082,12 @@ select[b-9jfn63vvns] { align-self: flex-start; }
   border: 1px solid var(--line-strong);
   background: var(--panel2);
   color: var(--txt);
-  font-size: .8rem; line-height: 1.4;
+  /* NO font-size, AND THAT IS DELIBERATE. This was .8rem. It is the only visible text this control has
+     and the only route to any text at all on a coarse pointer, and text carrying the whole labelling
+     burden of a control should not be set below the body text around it -- 12.8px is also squarely inside
+     the band readers raise with a minimum-font-size setting, which is what made this tip outgrow its
+     strip. Inheriting is also what lets .rating-reserve match it without either one naming a size. */
+  line-height: var(--tip-line);
   white-space: nowrap;
   visibility: hidden;
 }
