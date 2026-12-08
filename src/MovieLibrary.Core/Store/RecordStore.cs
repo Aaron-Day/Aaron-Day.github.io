@@ -97,10 +97,11 @@ public sealed record SeriesEntry
 
     /// <summary>
     /// Only <c>TmdbId</c>, <c>Candidates</c>, <c>Titles</c>, <c>Extra</c> and <c>Hidden</c> are meaningful.
-    /// Runtime, year, directors and purchase info are per-episode or absent for a series, and
-    /// <c>ShowRecord</c> has no fields for them, so the reader rejects them rather than accepting a value it
-    /// would silently drop. <c>Hidden</c> needs no exemption to be accepted: the reader names the film-only
-    /// members it refuses and says nothing about the rest.
+    /// Runtime, year, directors, purchase info and the Apple genre are per-episode, absent for a series or
+    /// read from the series' own Sheet rows, and <c>ShowRecord</c> has no field an entry could set, so the
+    /// reader rejects them rather than accepting a value it would silently drop. <c>Hidden</c> needs no
+    /// exemption to be accepted: the reader names the film-only members it refuses and says nothing about
+    /// the rest.
     /// </summary>
     public required RecordOverride Record { get; init; }
 }
