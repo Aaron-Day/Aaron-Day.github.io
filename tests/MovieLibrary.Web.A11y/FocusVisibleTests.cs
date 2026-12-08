@@ -80,11 +80,23 @@ namespace MovieLibrary.Web.A11y;
 /// <para>
 /// <b>Per subject. <c>.rating-tip</c>:</b> Hoverable conforms - the tip is a DESCENDANT of the hovered
 /// label, and <c>bottom: 100%</c> puts its edge flush on the label's, so there is no non-hovering gap to
-/// cross. Persistent conforms. Dismissable is <b>exempt</b>, because the tip paints into
-/// <c>.rating-options</c>'s <c>margin-top</c> reserve, which is empty flow space - the Understanding
-/// page's own "appears over white space" wording. <c>RatingChoice.razor.css:43-49</c> and
-/// <c>:140-148</c> reason both out, and that file was citing this criterion by number while this
-/// paragraph said the criterion had no subject anywhere.
+/// cross. Persistent conforms. Dismissable is <b>exempt</b>, because the tip paints into a strip reserved
+/// for it, which is empty flow space - the Understanding page's own "appears over white space" wording.
+/// <c>RatingChoice.razor.css:43-101</c> and <c>:197-212</c> reason both out, and that file was citing
+/// this criterion by number while this paragraph said the criterion had no subject anywhere.
+/// </para>
+/// <para>
+/// <b>AND THAT EXEMPTION WAS CONDITIONAL UNTIL IT WAS MEASURED, which is the correction worth keeping.</b>
+/// The reserve was <c>.rating-options</c>'s <c>margin-top: 1.6rem</c> - a LENGTH. A reader's
+/// minimum-font-size setting raises the size text is RENDERED at without moving any font-relative length,
+/// so the tip outgrew the strip and painted 4.41px over the POSTER at a 20px minimum, measured. The
+/// exemption asserted here, and asserted at length in that stylesheet, held only while the reader left
+/// that setting alone - and no assertion in either suite could fail, because every stylesheet rule in this
+/// project reads declarations and the defect was in the arithmetic BETWEEN two of them. The reserve is now
+/// an element whose height is a line box inheriting what the tip inherits, so it is clamped by the same
+/// number: see <see cref="MovieLibrary.Web.A11y.RatingReserveTests"/>, which asserts the property - the
+/// tip's top edge never passes the fieldset's - in a browser with the clamp applied. The exemption now
+/// rests on a construction rather than on a setting, and the 4.41px overlap is that rule's mutation proof.
 /// </para>
 /// <para>
 /// <b><c>.list-chip-remove</c>:</b> all three met. Dismissable is exempt and the exemption is <b>earned by
@@ -122,7 +134,7 @@ namespace MovieLibrary.Web.A11y;
 /// the heart and the chip's x at rest, so on a touchscreen laptop nothing becomes visible and then hidden
 /// and the criterion is not engaged for those readers at all. <b>The rating tip is different and the
 /// distinction matters:</b> its coarse block <b>adds a trigger</b>
-/// (<c>.rating-options input:focus ~ .rating-tip</c>, <c>RatingChoice.razor.css:185-186</c>) and does
+/// (<c>.rating-options input:focus ~ .rating-tip</c>, <c>RatingChoice.razor.css:234-235</c>) and does
 /// <b>not</b> restore the tip, so the tip is still hidden at rest there and still fully in scope. The
 /// coarse block restores TWO of the three. It does not restore all three.
 /// </para>

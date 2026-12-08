@@ -26,6 +26,7 @@ public sealed class BrowserGate : IAsyncLifetime
     private IPlaywright? playwright;
     private IBrowser? browser;
     private IBrowser? coarseBrowser;
+    private IBrowser? clampedBrowser;
     private SiteServer? server;
 
     /// <summary>The origin the published site is answering on, with no trailing slash.</summary>
@@ -73,6 +74,42 @@ public sealed class BrowserGate : IAsyncLifetime
         coarseBrowser ??= await LaunchAsync("--blink-settings=availablePointerTypes=6");
 
     /// <summary>
+    /// The minimum font size <see cref="ClampedBrowserAsync"/> emulates, in CSS px. 20 because it is above
+    /// the 16px root this app renders at, so the clamp is unambiguously in force -- a value at or below the
+    /// root would leave a test unable to tell an applied clamp from no clamp at all.
+    /// </summary>
+    public const int MinimumFontSize = 20;
+
+    /// <summary>
+    /// A third browser, launched on first use, with the reader's MINIMUM FONT SIZE raised -- the Chrome and
+    /// Edge setting, not a zoom and not a text-spacing override.
+    /// </summary>
+    /// <remarks>
+    /// <b>A launch flag for the same reason the coarse pointer needs one: Blink reads the setting once at
+    /// launch, and no context option or CDP call sets it.</b> Both flags together, because
+    /// <c>minimumFontSize</c> governs absolute sizes and <c>minimumLogicalFontSize</c> the keyword ones.
+    /// <para>
+    /// <b>What it changes, MEASURED, because it is narrower than it sounds.</b> The clamp raises the
+    /// computed font size text is RENDERED at, and <c>getComputedStyle</c> reports the raised value --
+    /// but font-relative LENGTHS keep resolving against the SPECIFIED size, so <c>em</c> and <c>rem</c>
+    /// margins, paddings and widths do not move at all. Anything whose height is a line box grows; any
+    /// reserve written as a length does not. That asymmetry is a defect generator, it is invisible in
+    /// every stylesheet assertion this project makes, and it is why this browser exists: see
+    /// <c>RatingChoice.razor.css</c>'s reserve comment and
+    /// <see cref="MovieLibrary.Web.A11y.RatingReserveTests"/>.
+    /// </para>
+    /// <para>
+    /// A test using it MUST assert the clamp took before measuring anything else. A flag Blink stopped
+    /// honouring would leave the row measuring an ordinary page and reporting a clean pass over a check
+    /// that never ran, which is the failure <c>TextOverrideTests</c> guards the same way.
+    /// </para>
+    /// </remarks>
+    private async Task<IBrowser> ClampedBrowserAsync() =>
+        clampedBrowser ??= await LaunchAsync(
+            "--blink-settings=minimumFontSize=" + MinimumFontSize
+            + ",minimumLogicalFontSize=" + MinimumFontSize);
+
+    /// <summary>
     /// A fresh browser context sized to one viewport, wrapped in the helpers the state drivers need. Every
     /// test opens its own: a context carries the route interceptions that produce the Loading and Failed
     /// states, and those must not leak into the next test.
@@ -86,9 +123,17 @@ public sealed class BrowserGate : IAsyncLifetime
     /// <see cref="Scripts.PointerFacts"/> is how a test proves which machine it got, and the finger row
     /// asserts both features. Default false, so every existing caller still gets the mouse it was written for.
     /// </param>
-    public async Task<PageSession> OpenAsync(int width = 1280, int height = 1024, bool coarsePointer = false)
+    public async Task<PageSession> OpenAsync(
+        int width = 1280, int height = 1024, bool coarsePointer = false, bool clampedFont = false)
     {
-        var host = coarsePointer ? await CoarseBrowserAsync() : browser!;
+        // Not both: each is a separate browser process, and a test asking for both is asking for a machine
+        // that does not exist here rather than getting one silently picked for it.
+        Assert.False(coarsePointer && clampedFont,
+            "coarsePointer and clampedFont are separate browsers. Ask for one.");
+
+        var host = coarsePointer ? await CoarseBrowserAsync()
+            : clampedFont ? await ClampedBrowserAsync()
+            : browser!;
 
         var context = await host.NewContextAsync(new BrowserNewContextOptions
         {
@@ -148,6 +193,7 @@ public sealed class BrowserGate : IAsyncLifetime
         if (browser is not null) await browser.CloseAsync();
         if (server is not null) await server.DisposeAsync();
         if (coarseBrowser is not null) await coarseBrowser.CloseAsync();
+        if (clampedBrowser is not null) await clampedBrowser.CloseAsync();
         playwright?.Dispose();
     }
 }

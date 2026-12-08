@@ -43,7 +43,7 @@
 .list-chip-x { width: 1rem; height: 1rem; }
 
 /* THE X IS PAINTED WHEN IT IS WANTED, which is the owner's call, and the pattern is the heart's at
-   FavoriteButton.razor.css:144-196.
+   FavoriteButton.razor.css:144-201.
    OPACITY ONLY, never visibility, display, width or margin. Two reasons at once: a control hidden by
    visibility or display is neither focusable nor in the accessibility tree, so a keyboard reader could not
    reach it -- SC 2.1.1 Keyboard, Level A -- and a focus call on it does not throw, it silently does

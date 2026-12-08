@@ -59,6 +59,21 @@
 <fieldset class="rating">
     <legend class="visually-hidden">Your rating out of 10</legend>
 
+    @* THE TOOLTIP'S RESERVED STRIP, AND IT IS AN EMPTY ELEMENT BECAUSE A LENGTH CANNOT DO THIS JOB. The
+       tip is absolutely positioned above the row, so the strip it paints into has to be reserved by
+       something else; that used to be a margin, and a margin is a LENGTH. A user-agent minimum-font-size
+       setting raises the size text is RENDERED at without moving any font-relative length, so the tip grew
+       past a reserve that could not grow with it and painted over the poster. This element is a LINE BOX
+       carrying no font-size of its own, so it inherits whatever the tip inherits and is clamped by the same
+       number: reserve equals tip by construction rather than by a constant somebody derived once. The
+       stylesheet has the measurements and the criterion.
+
+       U+200B, a zero-width space, because a line box needs text to exist at all and this one must occupy no
+       width. aria-hidden because it is a spacer: it says nothing, and an empty name on a span would be
+       noise in the fieldset the legend already names. It sits between the legend and the row rather than
+       inside .rating-options, which is a flex container where it would become an eleventh flex item. *@
+    <span class="rating-reserve" aria-hidden="true">&#8203;</span>
+
     <div class="rating-options">
         @for (var value = 1; value <= TitlePreference.MaxRating; value++)
         {
