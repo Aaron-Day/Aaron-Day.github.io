@@ -222,4 +222,67 @@ public class HiddenPublishTests
         Assert.True(File.Exists(Path.Combine(h.CacheDir, "tv", "1639", "series.json")));
         Assert.True(File.Exists(Path.Combine(h.CacheDir, "tv", "1639", "season-1.json")));
     }
+
+    // ---- counts and the genre map -------------------------------------------------------------------------
+
+    [Fact]
+    public async Task EveryCountInMetaExcludesHiddenRecords()
+    {
+        // One run, four assertions. The two films are unmatched (SeriesLibrary's search is empty) which is fine:
+        // every Sheet row is published whether or not TMDB matched it, so movieCount still counts them.
+        using var h = SeriesLibrary();
+        h.MoviesCsv = RunLibrary.Movies(RunLibrary.Fargo, (Plain, "1:57:10", "Ridley Scott", "Sci-Fi"));
+        // Fargo is NOT forced: a forced id 275 counts as matched, SeriesLibrary has no /3/movie/275, and the
+        // genre guard then (measured) throws FATAL because a matched film came back with no genres.
+        h.WriteStore(RunLibrary.Store(
+            series: [("Fringe", 1705)],
+            hiddenFilms: [(Plain, "1:57:10", "Ridley Scott", 78)],
+            hiddenSeries: [(Wonderfalls, 1639)],
+            version: 3));
+
+        var result = await h.RunAsync();
+        Assert.True(result.ExitCode == 0, h.Err.ToString() + h.Out);
+
+        // Fringe's own numbers, read off the published index rather than hard-coded: the assertion is "the hidden
+        // series contributed nothing", and a literal would pass for the wrong reason if the fixture changed.
+        int fringeTotal, fringeOwned;
+        using (var shows = h.Json("shows.json"))
+        {
+            var fringe = Assert.Single(shows.RootElement.EnumerateArray());
+            fringeTotal = fringe.GetProperty("totalEpisodes").GetInt32();
+            fringeOwned = fringe.GetProperty("ownedEpisodes").GetInt32();
+        }
+
+        using var doc = h.Json("meta.json");
+        var meta = doc.RootElement;
+        Assert.Equal(1, meta.GetProperty("movieCount").GetInt32());
+        Assert.Equal(1, meta.GetProperty("showCount").GetInt32());
+        Assert.Equal(fringeTotal, meta.GetProperty("totalEpisodeCount").GetInt32());
+        Assert.Equal(fringeOwned, meta.GetProperty("ownedEpisodeCount").GetInt32());
+        Assert.True(fringeTotal > 0 && fringeOwned > 0, "the fixture must give Fringe episodes, or the two lines above compare zeros");
+    }
+
+    [Fact]
+    public async Task AGenreOnlyAHiddenFilmCarriesIsNotInTheGenreMap()
+    {
+        // Fargo is matched by search and carries 80 Crime and 53 Thriller. Blade Runner is resolved only by the
+        // forced id 78, is hidden, and carries 27 Horror, which no other film does.
+        using var h = new RunHarness();
+        h.MoviesCsv = RunLibrary.Movies(RunLibrary.Fargo, (Plain, "1:57:10", "Ridley Scott", "Sci-Fi"));
+        h.WriteStore(RunLibrary.Store(
+            hiddenFilms: [(Plain, "1:57:10", "Ridley Scott", 78)],
+            version: 3));
+        var fargo = RunLibrary.FargoOnly();
+        h.Tmdb = req => req.RequestUri!.AbsolutePath == "/3/movie/78"
+            ? TestPipeline.Json(RunLibrary.DetailsWithCredits(78, Plain))
+            : fargo(req);
+
+        var result = await h.RunAsync();
+        Assert.True(result.ExitCode == 0, h.Err.ToString() + h.Out);
+
+        using var doc = h.Json("meta.json");
+        var genres = doc.RootElement.GetProperty("genres").EnumerateObject().Select(p => p.Name).ToList();
+        Assert.DoesNotContain("27", genres);   // the hidden film's own genre: a facet with nothing behind it
+        Assert.Contains("80", genres);         // the map is still built, and kept what the published film carries
+    }
 }

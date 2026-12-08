@@ -93,8 +93,16 @@ public class EnrichRunFixtureTests
 
         var genres = MetaGenres(h);
         Assert.NotEmpty(genres);
+
+        // The generator's table narrowed to the genres a PUBLISHED fixture film carries: meta.genres is the genre
+        // facet, so it names no genre with no film behind it. Measured: the generator's table has 12, 14 and 16,
+        // which no fixture film carries, so the whole table is not what is published.
+        using var movies = h.Json("movies.json");
+        var carried = movies.RootElement.EnumerateArray()
+            .SelectMany(f => f.GetProperty("g").EnumerateArray().Select(g => g.GetInt32()))
+            .ToHashSet();
         Assert.Equal(
-            FixtureGenerator.Genres.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}={kv.Value}"),
+            FixtureGenerator.Genres.Where(kv => carried.Contains(kv.Key)).OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}={kv.Value}"),
             genres.OrderBy(kv => int.Parse(kv.Key)).Select(kv => $"{kv.Key}={kv.Value}"));
     }
 

@@ -576,7 +576,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
             MovieCount: c.Movies.Count,
             ShowCount: c.Shows.Count,
             TotalEpisodeCount: c.Shows.Sum(s => s.TotalEpisodes),
-            Genres: GenreMap.ForMeta(c.Genres),
+            Genres: GenreMap.ForMeta(c.Genres, c.Movies),
             Attribution: CatalogMeta.TmdbAttribution,
             ReviewQueue: [],                      // deliberately empty: see the remark on this method
             OwnedEpisodeCount: c.Shows.Sum(s => s.OwnedEpisodes),
