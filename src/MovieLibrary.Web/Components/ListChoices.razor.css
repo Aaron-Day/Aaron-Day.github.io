@@ -54,10 +54,15 @@
    the pointer, so the pointer cannot reach this 44x44 box without having already revealed it, and the
    invisible box lies wholly inside the chip's own border box with no other target under it. That is the
    mechanism RatingChoice.razor.css:140-148 reasons out for its tooltip. SC 1.4.13 Content on Hover or
-   Focus has no subject here -- nothing is revealed BESIDE a trigger, this control is rendered, focusable
-   and named at rest -- and if it had one the Dismissable exemption would hold anyway, because the glyph
-   paints inside a box reserved for it at rest and so obscures and replaces nothing. FocusVisibleTests'
-   remarks set out that reading; the heart makes this same reveal and claims 1.4.13 nowhere.
+   Focus DOES have a subject here, and this comment used to say it had none. The trigger is the CHIP, an
+   ancestor, so what the hover reveals is content in addition to the trigger rather than the trigger
+   itself. All three requirements are met, and Dismissable is EXEMPT BY LAYOUT: min-width/min-height:
+   var(--touch) above sit outside this block, so the 44x44 box is reserved at rest and the only thing that
+   paints on reveal is a 16px glyph on transparent ground -- it obscures and replaces nothing. The ground
+   the old claim stood on, that the control is rendered, focusable and named at rest, is SC 2.1.1
+   Keyboard's answer and not this criterion's: 1.4.13's "becomes visible" is a VISUAL test, and opacity: 0
+   is not visible to the sighted readers it was written for. FocusVisibleTests' remarks carry the full
+   reasoning for all three subjects, including the heart's LIVE Dismissable failure.
    PLAIN :focus AND NOT :focus-visible, WHICH IS THE OPPOSITE OF THE HEART'S CHOICE AND IS THE CHOICE
    RatingChoice.razor.css:181-184 MAKES FOR ITS OWN TIP, because the two are answering different questions.
    There, :focus-visible exists to stop a mouse click pinning a revealed heart open -- and that control

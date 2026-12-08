@@ -30,19 +30,128 @@ namespace MovieLibrary.Web.A11y;
 /// not a reason to write one at the wrong level.
 /// </para>
 /// <para>
-/// <b>SC 1.4.13 Content on Hover or Focus is a DIFFERENT criterion, it is Level AA, and it has no subject
-/// in Part A.</b> The paragraph above carried the number 1.4.13 where it meant 2.4.13, which read as this
+/// <b>SC 1.4.13 Content on Hover or Focus is a DIFFERENT criterion, it is Level AA, and it now has THREE
+/// subjects.</b> The paragraph above carried the number 1.4.13 where it meant 2.4.13, which read as this
 /// project declining to gate an <b>AA</b> criterion on AAA grounds - the exact inversion of what it says.
-/// Both numbers are written out here so they cannot be transposed again. What 1.4.13 governs is additional
-/// content revealed BESIDE a trigger by hover or focus, and Part A has none: no <c>title</c> attribute
-/// anywhere in the markup, no tooltip, no popover, no <c>details</c>/<c>summary</c> and no hover-revealed
-/// panel, and the project's one <c>:hover</c> rule is
-/// <c>.try-again:hover { border-color: var(--accent) }</c> at app.css:373, which recolors a border and
-/// reveals nothing. The skip link is the near miss and is not a subject either: focus changes the
-/// presentation of the <b>trigger itself</b> rather than revealing content in addition to it. So 1.4.13's
-/// Dismissable, Hoverable and Persistent requirements have nothing here to apply to - and the day a
-/// control gains a tooltip they do, which is a real Level AA criterion coming into scope with nothing
-/// gating it. That is what this paragraph exists to tell the next reader.
+/// Both numbers are written out here so they cannot be transposed again.
+/// </para>
+/// <para>
+/// <b>What this paragraph used to say, and why it is worth knowing that it was wrong.</b> It said 1.4.13
+/// had no subject in Part A, and closed by predicting that "the day a control gains a tooltip they do".
+/// That day arrived, three times, and not one test failed. The inventory the claim rested on is false in
+/// four places. There IS a tooltip: <c>span.rating-tip</c> at <c>RatingChoice.razor:75</c>. There ARE
+/// <c>details</c>/<c>summary</c> elements: two facet groups in <c>FacetPanel.razor</c> and one per season
+/// in <c>ShowDetail.razor</c>. There ARE hover-revealed controls: the heart and, since the lists arrived,
+/// a chip's remove button. And <c>.try-again:hover</c> no longer exists: it was real when this paragraph
+/// was written, and <c>959a2ab</c> "one base button rule" folded it into the base <c>button:hover</c>
+/// inside <c>@media (hover: hover)</c> in app.css - which is worth naming, because that commit is what
+/// made this paragraph stale and nothing failed when it did. That base rule is one of TWELVE
+/// <c>:hover</c> rules spread over eight of the app's own stylesheets, rather than the only one there is.
+/// The single claim that survived is "no <c>title</c> attribute anywhere in the markup", and that one is
+/// still true.
+/// </para>
+/// <para>
+/// <b>The three subjects.</b> <c>.rating-tip</c> is a custom tooltip, which the criterion's <b>Note 2</b>
+/// names as the archetype of covered content. <c>.tile-fav</c> (the heart) and <c>.list-chip-remove</c>
+/// (a chip's x) are the non-obvious call, and they are subjects because <b>the hover trigger is an
+/// ANCESTOR</b> - <c>.tile</c>, <c>.film-poster-frame</c> or <c>.show-poster-frame</c> for the heart, the
+/// <c>li</c> for the x. What the hover reveals is therefore content in addition to the triggering
+/// component rather than the trigger itself. <b>Note 3</b>'s exclusion cannot be stretched into
+/// "revealing a pre-existing hidden component is never additional content", because Note 2 covers custom
+/// tooltips and a custom tooltip is also a pre-existing hidden component. The exclusion rests on
+/// <b>trigger identity</b>, not on pre-existence.
+/// </para>
+/// <para>
+/// <b>The skip link is still not a subject, and that is now citable rather than merely argued.</b> Note 3
+/// says the criterion "applies to content that appears in addition to the triggering component itself",
+/// and it names skip links as the excluded example, because they "do not present additional content".
+/// <c>app.css</c>'s <c>.skip-link:focus</c> is that exact case: focus changes the presentation of the
+/// <b>trigger itself</b> rather than revealing anything beside it.
+/// </para>
+/// <para>
+/// <b>The accessibility-tree argument is the right answer to a different criterion.</b> The Understanding
+/// page never mentions the DOM, the accessibility tree, <c>opacity</c>, <c>visibility</c> or
+/// <c>display</c>. "Becomes visible and then hidden" is a <b>visual</b> test, written for sighted
+/// beneficiaries - magnification, low vision - and an element at <c>opacity: 0</c> is not visible to
+/// them. That these controls are rendered, focusable and named at rest is <b>SC 2.1.1 Keyboard</b>'s
+/// answer, and is exactly why <c>opacity</c> was chosen over <c>display</c>; it decides nothing here.
+/// Symmetrically, the tip's <c>aria-hidden="true"</c> neither creates nor removes subject status.
+/// </para>
+/// <para>
+/// <b>Per subject. <c>.rating-tip</c>:</b> Hoverable conforms - the tip is a DESCENDANT of the hovered
+/// label, and <c>bottom: 100%</c> puts its edge flush on the label's, so there is no non-hovering gap to
+/// cross. Persistent conforms. Dismissable is <b>exempt</b>, because the tip paints into
+/// <c>.rating-options</c>'s <c>margin-top</c> reserve, which is empty flow space - the Understanding
+/// page's own "appears over white space" wording. <c>RatingChoice.razor.css:43-49</c> and
+/// <c>:140-148</c> reason both out, and that file was citing this criterion by number while this
+/// paragraph said the criterion had no subject anywhere.
+/// </para>
+/// <para>
+/// <b><c>.list-chip-remove</c>:</b> all three met. Dismissable is exempt and the exemption is <b>earned by
+/// layout</b>: <c>min-width</c> and <c>min-height: var(--touch)</c> sit OUTSIDE the hover block
+/// (<c>ListChoices.razor.css:36-41</c>), so the 44px box is reserved at rest and the only thing that
+/// paints on reveal is a 16px glyph on transparent ground. It obscures and replaces nothing.
+/// </para>
+/// <para>
+/// <b><c>.tile-fav</c>:</b> Hoverable and Persistent conform. <b>Dismissable FAILS.</b> There is no
+/// dismiss mechanism, which is the literal shape of failure <b>F114</b>, and the exemption turns on
+/// whether a 27px opaque disc appearing over poster artwork is "other content" - the normative wording,
+/// unqualified - or "purely decorative content", which is the Understanding gloss's "meaningful".
+/// <b>Do not reach for the poster's <c>alt=""</c> to rescue it:</b> <c>PosterTile.razor:37-39</c> gives
+/// the <b>redundant-text</b> ground for that empty alt, not the <b>decoration</b> ground, and
+/// <c>FavoriteButton.razor.css:68-74</c> already commits this project to "a poster can be anything" when
+/// it derives the disc rim's contrast floor from it. Both positions cannot be held at once.
+/// </para>
+/// <para>
+/// <b>Two forks are recorded here both ways rather than decided, because a confident single reading is
+/// what went stale the last time.</b> <b>(1) Subject status for the heart and the x.</b> The reading taken
+/// above is that an ancestor trigger makes the revealed control additional content. The alternative is
+/// that "additional content" means content <b>added</b>, so a control that is always present and only
+/// changes <c>opacity</c> presents nothing additional and the criterion never engages - on which reading
+/// all three are out of scope and Dismissable never arises at all. What defeats it in our view is Note 2,
+/// which would exclude ordinary custom tooltips by the same logic. Nothing in the SC settles it against
+/// us. <b>(2) The heart's exemption.</b> The normative SC says "does not obscure or replace <b>other
+/// content</b>", unqualified; the Understanding body's gloss says "does not replace or obscure other
+/// <b>meaningful</b> content (including the trigger element itself)". We took the normative wording,
+/// which is why the heart fails. An auditor working from the gloss could reach the other answer for a
+/// particular poster - but not for arbitrary artwork, which is what this app serves.
+/// </para>
+/// <para>
+/// <b>The heart's failure is narrow, and it is real.</b> It is specific to a hover-capable machine with
+/// no coarse pointer - an ordinary mouse desktop - because <c>@media (any-pointer: coarse)</c> restores
+/// the heart and the chip's x at rest, so on a touchscreen laptop nothing becomes visible and then hidden
+/// and the criterion is not engaged for those readers at all. <b>The rating tip is different and the
+/// distinction matters:</b> its coarse block <b>adds a trigger</b>
+/// (<c>.rating-options input:focus ~ .rating-tip</c>, <c>RatingChoice.razor.css:185-186</c>) and does
+/// <b>not</b> restore the tip, so the tip is still hidden at rest there and still fully in scope. The
+/// coarse block restores TWO of the three. It does not restore all three.
+/// </para>
+/// <para>
+/// <b>The heart's Dismissable is the OWNER'S call and this file invents no decision.</b> The accessible
+/// default - always visible - is the opposite of the stated requirement, that a wall of sixty hollow
+/// hearts is sixty invitations to a feature used on a few dozen titles.
+/// <c>.superpowers/sdd/backlog.md</c> item 2.5 holds the four routes and the mitigation worth weighing
+/// (a MARKED heart already covers that same 27px permanently, with no hover involved and 1.4.13 not
+/// engaged at all). Reference that item; do not settle it here.
+/// </para>
+/// <para>
+/// <b>What gates any of this, measured rather than assumed.</b> Nothing in either suite cited 1.4.13
+/// anywhere except this paragraph. The three reveals ARE pinned, by
+/// <c>StyleContractTests.TheRatingTooltipIsRevealedByHoverByFocusAndByACoarsePointer</c>,
+/// <c>AnUnmarkedHeartIsRevealedByEveryPointerAndByFocus</c> and
+/// <c>AChipsRemoveControlIsHiddenOnlyWhereAPointerCanHoverAndIsRevealedByHoverFocusAndAFinger</c> - but
+/// each of those is written as SC 3.3.2 or SC 2.1.1, and each asserts WHICH SELECTORS reveal, not
+/// Dismissable, Hoverable or Persistent. <b>And no assertion anywhere counts test rows.</b> Every numeric
+/// floor in both suites was read to check that, and not one of the thirty reads a <c>TheoryData</c> or a
+/// row count: they count stylesheets, routable addresses, entries in the gate's own fixture catalog,
+/// controls on a rendered page, and tab stops on one walk - which is what the <c>&gt;= 4</c> at the end of
+/// this file counts, and <c>ObscuredFocusTests</c>' seven-or-nine as well. No enumeration of CATEGORIES is
+/// offered here on purpose: the claim that matters is the one that was measured, which is that nothing
+/// counts rows. So this file's eight theory rows and <c>ListChoicesFocusTests</c>' six could all be
+/// deleted and both suites would stay green. What now fails when the inventory changes is
+/// <c>StyleContractTests.ExactlyThreeThingsAreRevealedByHoverOrFocus</c>, which pins the six declarations
+/// behind these three reveals and sends whoever adds a fourth straight back to this paragraph to
+/// re-reason it. That is what this paragraph exists to tell the next reader.
 /// </para>
 /// <para>
 /// <b>What satisfies this is a VISIBLE INDICATOR, not an outline.</b> SC 2.4.7 names no mechanism, and

@@ -752,7 +752,7 @@ public class StyleContractTests
         Assert.True(borders.Count >= 4,
             "This rule found " + borders.Count + " border declaration(s) on a selector that names a "
             + "control. There are at least four - .pager button, .nav-links ::deep a.active, "
-            + ".skip-link:focus and .try-again:hover - so fewer means NamesAControl stopped matching and "
+            + ".skip-link:focus and button:hover - so fewer means NamesAControl stopped matching and "
             + "the loop below passes over nothing. Found: "
             + string.Join("; ", borders.Select(b => b.Selector + " { " + b.Declaration + " }")));
 
@@ -1402,6 +1402,20 @@ public class StyleContractTests
         // over the poster. (hover: none) does not describe it; any-pointer: coarse does.
         Assert.Contains("@media (any-pointer: coarse)", css, StringComparison.Ordinal);
 
+        // AND THE RESTORE WINS ON SOURCE ORDER ALONE, WHICH THE STYLESHEET USED TO DENY. The hide and the
+        // restore are the IDENTICAL selector -- .tile-fav[aria-pressed="false"] on both -- so both are
+        // (0,2,0), and a media query adds no specificity. The comment there claimed the restore "carries
+        // the attribute so it outranks the hide", which was never true of an attribute the hide carries
+        // too. Reordering the two blocks is the plausible tidy-up, and it would leave an invisible 44x44
+        // button over every poster corner on a touchscreen laptop, silent in every computed style.
+        Assert.True(
+            css.IndexOf("@media (any-pointer: coarse)", StringComparison.Ordinal)
+                > css.IndexOf("@media (hover: hover)", StringComparison.Ordinal),
+            "The hide and the restore are the identical selector at (0,2,0) and a media query adds no "
+                + "specificity, so the restore wins only because it comes later in the file. Reordering "
+                + "the two blocks puts an invisible 44x44 button over every poster corner on a "
+                + "touchscreen laptop, with nothing in any computed style to say why.");
+
         // 0 OR 1 AND NOTHING BETWEEN - see the remarks.
         Assert.All(
             Regex.Matches(css, @"opacity\s*:\s*([^;}]+)").Select(m => m.Groups[1].Value.Trim()),
@@ -1496,9 +1510,13 @@ public class StyleContractTests
     /// show is that the hide is FENCED to <c>(hover: hover)</c> -- a device with a fine pointer and no
     /// hover, which this gate never opens, would otherwise have the x invisible for good, SC 2.1.1
     /// Keyboard, Level A -- and that the restore comes LATER IN THE FILE than the hide, which is the only
-    /// reason it wins: both are <c>(0,1,0)</c> and a media query adds no specificity. The heart's restore
-    /// carries <c>[aria-pressed="false"]</c> and outranks its hide on specificity; this one has nothing to
-    /// carry, so the order is the whole mechanism and a reorder is silent in every computed style.
+    /// reason it wins: both are <c>(0,1,0)</c> and a media query adds no specificity. <b>The heart is in
+    /// exactly the same position, which this remark used to deny.</b> It said the heart's restore "carries
+    /// <c>[aria-pressed="false"]</c> and outranks its hide on specificity" - but its HIDE carries that
+    /// attribute too, so those two are the identical selector at <c>(0,2,0)</c> and source order is the
+    /// whole mechanism there as well. <c>AnUnmarkedHeartIsRevealedByEveryPointerAndByFocus</c> now pins
+    /// that order for the same reason this test pins this one. A reorder is silent in every computed
+    /// style, in both files.
     /// </remarks>
     [Fact]
     public void AChipsRemoveControlIsHiddenOnlyWhereAPointerCanHoverAndIsRevealedByHoverFocusAndAFinger()
@@ -1543,6 +1561,85 @@ public class StyleContractTests
             Regex.Matches(css, @"opacity\s*:\s*([^;}]+)").Select(m => m.Groups[1].Value.Trim()),
             value => Assert.True(value is "0" or "1",
                 "`opacity: " + value + "` is a half-painted control: the x is painted or it is not."));
+    }
+
+    /// <summary>
+    /// Exactly three things in this app are revealed by hover or by focus, and the inventory is pinned so
+    /// that a fourth cannot appear unnoticed.
+    /// </summary>
+    /// <remarks>
+    /// <b>THIS IS A LOCKSTEP DETECTOR AND NOT A STYLE RULE.</b> SC 1.4.13 Content on Hover or Focus is
+    /// Level AA, and <c>MovieLibrary.Web.A11y.FocusVisibleTests</c> carries the project's reasoning about
+    /// which of these reveals the criterion governs and why. That reasoning is prose, so nothing makes it
+    /// false when the tree changes under it -- and it HAD gone false: it was written when the app had no
+    /// reveal at all, and three arrived without a single test failing. This test is the failure that
+    /// paragraph needed. It asserts no opinion about whether a reveal conforms; it asserts only that the
+    /// set has not changed, and its message sends the reader to the paragraph that must be re-reasoned.
+    /// <para>
+    /// The scan reads <c>visibility: visible</c> and <c>opacity: 1</c> under a <c>:hover</c> or
+    /// <c>:focus</c> selector, which is every mechanism this project uses to reveal something. A reveal
+    /// written some third way -- <c>display</c>, <c>clip-path</c>, a custom property -- would escape it,
+    /// and that is a known hole rather than a hidden one: the two mechanisms in use are pinned, and the
+    /// day a third is chosen this test is where to add it.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void ExactlyThreeThingsAreRevealedByHoverOrFocus()
+    {
+        var sheets = Stylesheets();
+
+        Assert.True(sheets.Count >= 17,
+            "This rule found " + sheets.Count + " stylesheets. There are seventeen: app.css, thirteen scoped "
+            + "component and page sheets in the web project and three in the editor. Fewer means the glob "
+            + "stopped finding them and the inventory below is empty rather than true.");
+
+        var revealed = sheets
+            .SelectMany(s => Declarations(WithoutComments(s.Text))
+                .Where(d => Regex.IsMatch(d.Selector, @":hover|:focus"))
+                .Where(d => Regex.IsMatch(d.Declaration, @"^(?:visibility\s*:\s*visible|opacity\s*:\s*1)$"))
+                // RemoveEmptyEntries, AND IT IS NOT OPTIONAL. A selector list spans several lines, so
+                // Selector holds a newline and an indent between its parts. String.Split() with no
+                // arguments splits on each whitespace CHARACTER and KEEPS the empty strings between
+                // them, so a plain Join put THREE spaces after every comma and the expectation below
+                // could never match. Collapsing here is what makes the pinned strings read as CSS, and
+                // it lets a reindent of the stylesheet -- which carries no meaning -- leave them alone.
+                .Select(d => s.Path + " :: " + string.Join(
+                    " ", d.Selector.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))))
+            .OrderBy(x => x, StringComparer.Ordinal)
+            .ToList();
+
+        Assert.NotEmpty(revealed);
+
+        var expected = new[]
+        {
+            "Components/FavoriteButton.razor.css :: .tile-fav:focus-visible",
+            "Components/FavoriteButton.razor.css :: .tile:hover .tile-fav, .film-poster-frame:hover "
+                + ".tile-fav, .show-poster-frame:hover .tile-fav",
+            "Components/ListChoices.razor.css :: .list-chips li:hover .list-chip-remove, "
+                + ".list-chip-remove:focus",
+            "Components/RatingChoice.razor.css :: .rating-options input:focus ~ .rating-tip",
+            "Components/RatingChoice.razor.css :: .rating-options input:focus-visible ~ .rating-tip",
+            "Components/RatingChoice.razor.css :: .rating-options label:hover .rating-tip",
+        };
+
+        // THE MESSAGE IS THE POINT OF THIS TEST. An Assert.Equal diff would print the two sets and say
+        // nothing about what to do with them; what a developer who has just added a fourth reveal needs
+        // is the address of the prose that now has to be re-reasoned.
+        static string Show(IReadOnlyList<string> set) => set.Count == 0 ? "none" : string.Join(" | ", set);
+
+        var arrived = revealed.Except(expected, StringComparer.Ordinal).ToList();
+        var gone = expected.Except(revealed, StringComparer.Ordinal).ToList();
+
+        Assert.True(arrived.Count == 0 && gone.Count == 0,
+            "The set of things this app reveals on hover or focus has CHANGED, and SC 1.4.13 Content on "
+            + "Hover or Focus is Level AA. Arrived: " + Show(arrived) + ". Gone: " + Show(gone) + ". "
+            + "Nothing here says the change is wrong -- this is a lockstep detector, not a style rule. "
+            + "Re-reason the SC 1.4.13 paragraph in MovieLibrary.Web.A11y.FocusVisibleTests' remarks: it "
+            + "rules, per revealed element, on Dismissable, Hoverable and Persistent, it records the "
+            + "heart's live Dismissable failure and the open decision behind it, and it is prose that "
+            + "nothing else in either suite makes false. Then update this expectation.");
+
+        Assert.Equal(expected, revealed);
     }
 
     /// <summary>
