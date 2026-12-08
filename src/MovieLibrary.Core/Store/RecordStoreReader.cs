@@ -245,12 +245,15 @@ public static class RecordStoreReader
             {
                 ("runtime", entry.Record.Runtime), ("year", entry.Record.Year),
                 ("directors", entry.Record.Directors), ("purchaseInfo", entry.Record.PurchaseInfo),
+                ("appleGenre", entry.Record.AppleGenre),
             }.Where(f => f.Value is not null).Select(f => f.Name).ToList();
 
             if (filmOnly.Count > 0)
                 throw new RecordStoreException(
                     $"{where} sets {string.Join(", ", filmOnly)}, which a series record has no field for " +
-                    "(runtime and year are per-episode, and a series has no directors or purchase info of its own). " +
+                    "(runtime and year are per-episode, a series has no directors or purchase info of its own, and its " +
+                    "genre is read from its own rows on the Shows tab, so an entry's \"appleGenre\" would have nothing " +
+                    "to apply to and would be dropped without a word). " +
                     "Remove them, or move this entry to \"films\" if it is a film.");
         }
     }

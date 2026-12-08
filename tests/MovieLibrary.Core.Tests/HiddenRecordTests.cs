@@ -88,6 +88,19 @@ public class HiddenRecordTests
     }
 
     [Fact]
+    public void ASeriesEntryMayNotSetAppleGenreEither()
+    {
+        // TvPipeline.Apply reads Titles and Extra and nothing else, so a series' appleGenre was accepted and
+        // silently dropped - which is what SeriesEntry's own doc comment says the reader refuses to do.
+        var ex = Assert.Throws<RecordStoreException>(() => Read("""
+            { "version": 3, "series": [ { "identityKey": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+              "record": { "tmdbId": 9000007, "appleGenre": "Drama" } } ] }
+            """));
+
+        Assert.Contains("appleGenre", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AnEntryThatOnlyHidesIsNotAnEntryThatOverridesNothing()
     {
         // RequireUsableRecord refuses `record == new RecordOverride()`. Hiding IS a correction, so the
