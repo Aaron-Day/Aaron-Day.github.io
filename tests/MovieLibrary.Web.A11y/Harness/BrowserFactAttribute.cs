@@ -32,3 +32,35 @@ public sealed class BrowserTheoryAttribute : TheoryAttribute
         set => parked = value;
     }
 }
+
+/// <summary>
+/// A <see cref="FactAttribute"/> for a scan of the EDITOR, which reports itself Skipped - with the two
+/// commands that would make it run - whenever <see cref="Gate.EditorUnavailable"/> says there is no browser
+/// or no dev server with the editor on it.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Same mechanism as <see cref="BrowserFactAttribute"/> and the same reasons; what differs is the condition.
+/// The editor is not in a Release payload and not at a static host, so it cannot be reached through
+/// <see cref="Gate.SiteRootVariable"/> or <see cref="Gate.BaseUrlVariable"/> at all, and a scan keyed to
+/// either would fail on every machine that followed their documented meaning rather than skipping.
+/// </para>
+/// <para>
+/// <b>These rows therefore SKIP in CI, and that is the design and not an oversight.</b>
+/// <c>.github/workflows/a11y.yml</c> sets <see cref="Gate.SiteRootVariable"/> and never
+/// <see cref="Gate.EditorUrlVariable"/>, so no pull request pays for a dev server, a Debug build or a scan of
+/// a screen that is not deployed. Rule T2 says a skipped test claims nothing, so this claims nothing there -
+/// and <c>GateAvailabilityTests.TheEditorSkipReasonNamesTheCommandsThatRunTheScan</c> is what keeps the skip
+/// legible rather than mute.
+/// </para>
+/// </remarks>
+public sealed class EditorScanAttribute : FactAttribute
+{
+    private string? parked;
+
+    public override string? Skip
+    {
+        get => parked ?? Gate.EditorUnavailable;
+        set => parked = value;
+    }
+}

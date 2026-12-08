@@ -57,6 +57,15 @@ internal static class Gate
 
     public static string? BaseUrl => Value(BaseUrlVariable);
 
+    /// <summary>
+    /// A running DEV SERVER with the editor on it. The editor scan reads this and nothing else; see
+    /// <see cref="EditorScanAttribute"/> for why it is a variable of its own rather than
+    /// <see cref="BaseUrlVariable"/>.
+    /// </summary>
+    public const string EditorUrlVariable = "A11Y_EDITOR_URL";
+
+    public static string? EditorUrl => Value(EditorUrlVariable);
+
     public static string? Channel => Value(ChannelVariable);
 
     /// <summary>True when this process looks like a CI run, where a silent skip is itself a defect.</summary>
@@ -69,6 +78,44 @@ internal static class Gate
     /// process environment and then reads this again, expecting the new answer.
     /// </remarks>
     public static string? Unavailable => NoSite() ?? NoBrowser();
+
+    /// <summary>
+    /// Null when the EDITOR scan can run; otherwise the reason, naming the two commands that make it run.
+    /// </summary>
+    /// <remarks>
+    /// <b>Site-independent, on purpose.</b> This asks for a browser and a dev server and says nothing about
+    /// <see cref="SiteRootVariable"/>, so the editor scan can be run on its own against nothing but
+    /// <c>dotnet run</c> - which is the whole workflow it exists for - without anyone having to publish a
+    /// Release site first. <c>BrowserGate.InitializeAsync</c> launches a browser when EITHER this or
+    /// <see cref="Unavailable"/> is satisfied, and serves the site only for the latter.
+    /// </remarks>
+    public static string? EditorUnavailable => NoBrowser() ?? NoEditor();
+
+    /// <summary>
+    /// Why there is no editor to scan, or null when there is one.
+    /// </summary>
+    /// <remarks>
+    /// The editor route is in the payload in Debug alone - MovieLibrary.Web references the editor project
+    /// under <c>Condition="'$(Configuration)' == 'Debug'"</c> - and the page's own second guard asks the host
+    /// environment, which a standalone WebAssembly app takes from the dev server's <c>Blazor-Environment</c>
+    /// header. So the editor exists on a dev server and nowhere else, and a Release site answers
+    /// <c>/editor</c> with the not-found page.
+    /// <para>
+    /// <b>That is why this is not <see cref="BaseUrlVariable"/>.</b> That variable's own documented meaning,
+    /// in <see cref="NoSite"/>'s message, is "a server already running the PUBLISHED site" - a Release
+    /// payload. An editor scan keyed to it would therefore FAIL, twice, for every reader who followed that
+    /// documentation, on a page that is not in the site they pointed it at. Gate exists to stop exactly that
+    /// cry-wolf failure, so the editor scan asks for the one thing it needs by name and skips otherwise.
+    /// </para>
+    /// </remarks>
+    private static string? NoEditor() =>
+        EditorUrl is not null
+            ? null
+            : "No editor to scan. The editor is in the payload in Debug alone and reads its environment from "
+              + "the dev server, so start the dev server and point "
+              + $"{EditorUrlVariable} at it: `dotnet run --project src/MovieLibrary.Web --launch-profile http` "
+              + $"then {EditorUrlVariable}=http://localhost:5255. A published Release site has no /editor in "
+              + $"it at all, which is why this is not {BaseUrlVariable}.";
 
     /// <summary>
     /// A configured path, made absolute. A relative value is resolved against the REPOSITORY ROOT rather

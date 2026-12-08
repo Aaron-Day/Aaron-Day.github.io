@@ -113,7 +113,16 @@ jobs:
           # rename it and a fully skipped run passes, this step goes green, and the summary below says
           # "every scan skipped" in a block nobody opens. Fifteen is the number of states the project
           # scans today; adding one means raising this, which is the point.
-          scans=$(grep -c '=== axe:' a11y.log || true)
+          #
+          # AND NOT THE EDITOR'S OWN SCANS. MovieLibrary.Web.A11y.EditorScanTests scans the editor against
+          # a dev server named by A11Y_EDITOR_URL, which this workflow does not set, so those rows skip here
+          # and contribute nothing today. The exclusion is not therefore redundant: this floor's whole job is
+          # to be un-bypassable, and a floor satisfiable by scans of a Debug-only screen that is never
+          # deployed would be satisfiable without the deployed site having been looked at at all. Every state
+          # that class scans is named with one prefix for the sake of this line, and
+          # GateAvailabilityTests.TheScanFloorInTheWorkflowCannotBeSatisfiedByEditorScans pins the two
+          # together so neither side can move alone.
+          scans=$(grep '=== axe:' a11y.log | grep -vc '=== axe: editor ' || true)
 
           # NORMALIZE THE COUNT BEFORE COMPARING IT. A guard whose whole purpose is to be un-bypassable
           # cannot be left to fail open on input it did not expect, and this one could: `|| true` is there

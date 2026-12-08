@@ -138,6 +138,74 @@ public class GateAvailabilityTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// The EDITOR scan's skip reason names the two commands that would make it run.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="EditorScanAttribute"/> skips on every machine that has not started a dev server, CI
+    /// included, so unlike the gate's own rows this one is nearly always skipped - which makes the reason
+    /// the only thing a reader ever sees from it. Rule T2 says a skipped test claims nothing; a skipped test
+    /// whose reason is mute also teaches nothing.
+    /// </remarks>
+    [Fact]
+    public void TheEditorSkipReasonNamesTheCommandsThatRunTheScan()
+    {
+        var reason = new EditorScanAttribute().Skip;
+        output.WriteLine(reason ?? "the editor scan can run");
+
+        Assert.Equal(Gate.EditorUnavailable, reason);
+
+        if (reason is null)
+        {
+            Assert.NotNull(Gate.EditorUrl);
+            return;
+        }
+
+        Assert.True(
+            reason.Contains(Gate.EditorUrlVariable, StringComparison.Ordinal)
+            || reason.Contains("playwright.ps1", StringComparison.Ordinal)
+            || reason.Contains(Gate.ChannelVariable, StringComparison.Ordinal),
+            "The editor scan's skip reason names neither the variable nor the install command that would "
+            + "make it run, so a reader seeing it skipped has nothing to act on. It said: " + reason);
+
+        Assert.Equal("parked by hand", new EditorScanAttribute { Skip = "parked by hand" }.Skip);
+    }
+
+    /// <summary>
+    /// The workflow's floor on how much was scanned counts the DEPLOYED site's states and cannot be
+    /// satisfied by editor scans, and the token it excludes them by is the one those states are named with.
+    /// </summary>
+    /// <remarks>
+    /// Two files that must agree and reference each other nowhere: a shell <c>grep</c> in a YAML file and a
+    /// C# constant. Rename the states and the exclusion silently stops excluding anything, which is a floor
+    /// that counts more than it should; change the grep and the exclusion silently excludes nothing, same
+    /// outcome. Neither failure shows up in a green run, so it is asserted here from both sides.
+    /// </remarks>
+    [Fact]
+    public void TheScanFloorInTheWorkflowCannotBeSatisfiedByEditorScans()
+    {
+        var root = Gate.RepositoryRoot();
+        Assert.NotNull(root);
+
+        var yaml = File.ReadAllText(Path.Combine(root, ".github", "workflows", "a11y.yml"));
+        var excluded = "=== axe: " + EditorScanTests.StatePrefix;
+
+        // The counting line itself, so the token cannot be satisfied by a mention in a comment.
+        var counter = yaml.ReplaceLineEndings().Split(Environment.NewLine)
+            .SingleOrDefault(l => l.Contains("scans=$(grep", StringComparison.Ordinal));
+
+        Assert.NotNull(counter);
+        output.WriteLine(counter.Trim());
+
+        Assert.Contains("'" + excluded + "'", counter, StringComparison.Ordinal);
+        Assert.Contains("grep -vc", counter, StringComparison.Ordinal);
+
+        // And the other side: every state that class scans carries the prefix the line excludes.
+        Assert.NotEmpty(EditorScanTests.States);
+        Assert.All(EditorScanTests.States, state =>
+            Assert.StartsWith(EditorScanTests.StatePrefix, state, StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// Whatever the gate says, it says how to act on it: a skip reason names the variable or the command
     /// that would make the run happen.
     /// </summary>

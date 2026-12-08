@@ -32,20 +32,35 @@ public sealed class BrowserGate : IAsyncLifetime
     /// <summary>The origin the published site is answering on, with no trailing slash.</summary>
     public string BaseUrl { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// Brings up whatever this run can have: the site and a browser, a browser alone, or nothing at all.
+    /// </summary>
+    /// <remarks>
+    /// <b>The two halves are independent, and that is what lets the editor scan run on its own.</b>
+    /// <see cref="Gate.EditorUnavailable"/> asks for a browser and a dev server and nothing about a published
+    /// site, so a run with <c>A11Y_EDITOR_URL</c> set and no <c>A11Y_SITE_ROOT</c> gets a browser, leaves
+    /// <see cref="BaseUrl"/> empty, and skips every <see cref="BrowserFactAttribute"/> row - which is correct:
+    /// those rows scan the published site, and there is none here to scan.
+    /// </remarks>
     public async Task InitializeAsync()
     {
-        if (Gate.Unavailable is not null) return;
+        var noSite = Gate.Unavailable;
 
-        if (Gate.BaseUrl is { } external)
+        if (noSite is not null && Gate.EditorUnavailable is not null) return;
+
+        if (noSite is null)
         {
-            BaseUrl = external.TrimEnd('/');
-        }
-        else
-        {
-            var root = Gate.SiteRoot!;
-            Catalog.WriteInto(root);
-            server = await SiteServer.StartAsync(root);
-            BaseUrl = server.BaseUrl;
+            if (Gate.BaseUrl is { } external)
+            {
+                BaseUrl = external.TrimEnd('/');
+            }
+            else
+            {
+                var root = Gate.SiteRoot!;
+                Catalog.WriteInto(root);
+                server = await SiteServer.StartAsync(root);
+                BaseUrl = server.BaseUrl;
+            }
         }
 
         playwright = await Playwright.CreateAsync();
@@ -123,8 +138,14 @@ public sealed class BrowserGate : IAsyncLifetime
     /// <see cref="Scripts.PointerFacts"/> is how a test proves which machine it got, and the finger row
     /// asserts both features. Default false, so every existing caller still gets the mouse it was written for.
     /// </param>
+    /// <param name="baseUrl">
+    /// An origin to resolve this session's addresses against, in place of <see cref="BaseUrl"/>. The editor
+    /// scan passes the dev server it was pointed at; everything else leaves it null and gets the published
+    /// site this fixture is serving.
+    /// </param>
     public async Task<PageSession> OpenAsync(
-        int width = 1280, int height = 1024, bool coarsePointer = false, bool clampedFont = false)
+        int width = 1280, int height = 1024, bool coarsePointer = false, bool clampedFont = false,
+        string? baseUrl = null)
     {
         // Not both: each is a separate browser process, and a test asking for both is asking for a machine
         // that does not exist here rather than getting one silently picked for it.
@@ -151,7 +172,7 @@ public sealed class BrowserGate : IAsyncLifetime
 
         await StubPostersAsync(context);
 
-        return new PageSession(await context.NewPageAsync(), context, BaseUrl);
+        return new PageSession(await context.NewPageAsync(), context, baseUrl ?? BaseUrl);
     }
 
     /// <summary>Answers every poster request from inside this process with a 1x1 PNG.</summary>
