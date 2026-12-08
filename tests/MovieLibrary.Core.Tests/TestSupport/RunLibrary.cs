@@ -60,7 +60,9 @@ internal static class RunLibrary
             })),
         });
 
-    private static string FilmKey((string Title, string Runtime, string Directors, int TmdbId) f)
+    /// <summary>The identity key an entry for one film is written under. Public so a test that needs a store
+    /// shape this builder does not offer (a purchase override, say) can still key its own JSON correctly.</summary>
+    public static string FilmKey((string Title, string Runtime, string Directors, int TmdbId) f)
         => IdentityKey.ForFilm(TitleNormalizer.Normalize(f.Title),
                                RuntimeParser.FilmMinutes(f.Runtime),
                                TitleNormalizer.NormalizeDirectors(f.Directors));

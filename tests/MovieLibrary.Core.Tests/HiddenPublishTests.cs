@@ -31,7 +31,7 @@ public class HiddenPublishTests
     }
 
     [Fact]
-    public async Task AHiddenFilmIsNotPublishedAndItsMatchStaysInTheCache()
+    public async Task AHiddenFilmIsNotPublishedAndItsTmdbPayloadStaysOnDisk()
     {
         using var h = new RunHarness();
         h.MoviesCsv = RunLibrary.Movies(RunLibrary.Fargo, (Plain, "1:57:10", "Ridley Scott", "Sci-Fi"));
@@ -85,4 +85,78 @@ public class HiddenPublishTests
         Assert.Empty(h.IdsByTitle("movies.json"));
     }
 
+    [Fact]
+    public async Task AHiddenRowsPurchaseInfoStillMergesIntoTheRowThatPublishes()
+    {
+        // WHERE THE DROP HAPPENS, pinned from the collapse side. A hidden row has to reach
+        // CollapseDuplicateKeys: the owner bought both cuts, and MergeOwn is what stops the survivor
+        // publishing only its own copy's purchase string. Move the partition ABOVE the collapse and this is
+        // the test that fails - the whole suite passed under that move until this existed, and the
+        // hidden-first ranking key became dead code with nothing to notice.
+        // The store is written by hand because the shared builder offers no purchase override, and the
+        // sheet gives every fixture row the same "Buy HD", which would make a merge indistinguishable
+        // from no merge.
+        using var h = TieLibrary();
+        h.WriteStore($$"""
+            { "version": 3, "films": [
+              { "identityKey": "{{RunLibrary.FilmKey((Plain, "1:57:10", "Ridley Scott", 78))}}",
+                "records": [ { "tmdbId": 78 } ] },
+              { "identityKey": "{{RunLibrary.FilmKey((FinalCut, "1:57:40", "Ridley Scott", 78))}}",
+                "records": [ { "tmdbId": 78, "hidden": true, "purchaseInfo": "Buy SD" } ] } ] }
+            """);
+
+        await h.RunAsync();
+
+        using var movies = h.Json("movies.json");
+        var film = Assert.Single(movies.RootElement.EnumerateArray().ToList());
+
+        Assert.Equal(Plain, film.GetProperty("t").GetString());      // the visible row publishes
+        var own = film.GetProperty("own").GetString() ?? "";
+        Assert.Contains("Buy HD", own, StringComparison.Ordinal);    // its own copy
+        Assert.Contains("Buy SD", own, StringComparison.Ordinal);    // and the hidden row's, merged in
+    }
+
+    [Fact]
+    public async Task AHiddenRowDoesNotEarnAProbableDuplicateNote()
+    {
+        // The same ordering claim from the other side. NoteProbableDuplicates exists to tell the owner that
+        // one film looks listed twice, which is a line he can act on - and a line about a record that is not
+        // published is not. Move the partition BELOW that rule and this test is what fails.
+        // Two rows, same title and id, runtimes that do NOT collide (117 and 125), so the collapse leaves
+        // both and the note rule sees a pair.
+        var rows = new (string, string, string, string)[]
+        {
+            (Plain, "1:57:10", "Ridley Scott", "Sci-Fi"),
+            (Plain, "2:05:00", "Ridley Scott", "Sci-Fi"),
+        };
+
+        const string Note = "probably one film listed twice";
+
+        // The CONTROL first, because without it this test would pass over a rule that never fires at all.
+        using (var visible = new RunHarness())
+        {
+            visible.MoviesCsv = RunLibrary.Movies(rows);
+            visible.Tmdb = ForcedOnly();
+            visible.WriteStore(RunLibrary.Store(
+                films: [(Plain, "1:57:10", "Ridley Scott", 78), (Plain, "2:05:00", "Ridley Scott", 78)],
+                version: 3));
+
+            await visible.RunAsync();
+
+            Assert.Contains(Note, visible.Summary, StringComparison.Ordinal);
+        }
+
+        using var h = new RunHarness();
+        h.MoviesCsv = RunLibrary.Movies(rows);
+        h.Tmdb = ForcedOnly();
+        h.WriteStore(RunLibrary.Store(
+            films: [(Plain, "1:57:10", "Ridley Scott", 78)],
+            hiddenFilms: [(Plain, "2:05:00", "Ridley Scott", 78)],
+            version: 3));
+
+        await h.RunAsync();
+
+        Assert.DoesNotContain(Note, h.Summary, StringComparison.Ordinal);
+        Assert.Single(h.IdsByTitle("movies.json"));
+    }
 }
