@@ -304,4 +304,93 @@ public sealed class RecordEditorTests
         Assert.Empty(failed.FindAll("ul.worklist"));
         Assert.Single(failed.FindAll("details.editor-help"));
     }
+
+    // ---- The hidden-records section (Task 8, step 7) ----
+
+    private static FilmEntry HiddenEntry(string key, string title = "") => new()
+    {
+        IdentityKey = key,
+        Sheet = new SheetEcho(Title: title),
+        Records = [new RecordOverride(TmdbId: 999, Runtime: 100, Hidden: true)],
+    };
+
+    /// <summary>
+    /// Names the store file from the constant and not a literal, says the instruction ONCE for the section,
+    /// and makes the section a div with its own h2 that is a sibling of the worklist's h2, never a region.
+    /// </summary>
+    [Fact]
+    public async Task HiddenRecordsGetOneSectionWithItsOwnHeadingBesideTheWorklistsHeading()
+    {
+        var (context, source) = Page(StoreOf(HiddenEntry(new string('c', 40), "Hollow Moon"), HiddenEntry(new string('d', 40), "Other")));
+        await using var _ = context;
+        source.Movies = [Uncertain];
+
+        var cut = EditorPage.Render(context);
+        cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
+
+        var section = cut.Find("div.hidden-records");
+        Assert.Empty(cut.FindAll("section"));
+        Assert.Equal(RecordEditor.HiddenHeading, section.QuerySelector("h2")!.TextContent);
+        Assert.Equal(RecordEditor.HiddenCountSentence(2), section.QuerySelectorAll("p")[0].TextContent);
+        Assert.Equal(2, section.QuerySelectorAll("p").Length);
+        Assert.Contains(RecordStoreReader.DefaultFileName, section.QuerySelectorAll("p")[1].TextContent, StringComparison.Ordinal);
+        Assert.Equal("list", section.QuerySelector("ul")!.GetAttribute("role"));
+        Assert.Equal(2, section.QuerySelectorAll("li").Length);
+        Assert.StartsWith("Hollow Moon", section.QuerySelectorAll("li")[0].TextContent, StringComparison.Ordinal);
+
+        // TWO h2s, both children of the same parent as the h1's siblings, and the worklist's follows the section.
+        var headings = cut.FindAll("h2").Select(h => h.TextContent).ToList();
+        Assert.Equal([RecordEditor.HiddenHeading, RecordEditor.WorklistHeading], headings);
+        Assert.Single(cut.FindAll("h1"));
+        var worklistHeading = cut.FindAll("h2").Single(h => h.TextContent == RecordEditor.WorklistHeading);
+        Assert.Same(cut.Find("h1").ParentElement, section.ParentElement);
+        Assert.Same(cut.Find("h1").ParentElement, worklistHeading.ParentElement);
+    }
+
+    [Fact]
+    public async Task AHiddenRecordWithAnEmptySheetEchoIsListedByItsIdentityKeyAndNotAsAnEmptyItem()
+    {
+        var key = new string('c', 40);
+        var (context, source) = Page(StoreOf(HiddenEntry(key)));
+        await using var _ = context;
+        source.Movies = [Uncertain];
+
+        var cut = EditorPage.Render(context);
+        cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
+
+        Assert.Equal(key, Assert.Single(cut.FindAll("div.hidden-records li")).TextContent);
+    }
+
+    [Fact]
+    public async Task WithNothingHiddenThereIsNoSectionAndNoHeadingForIt()
+    {
+        var (context, source) = Page(StoreOf());
+        await using var _ = context;
+        source.Movies = [Uncertain];
+
+        var cut = EditorPage.Render(context);
+        cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
+
+        Assert.Empty(cut.FindAll(".hidden-records"));
+        Assert.DoesNotContain(RecordEditor.HiddenHeading, cut.FindAll("h2").Select(h => h.TextContent));
+    }
+
+    /// <summary>
+    /// THE FOCUS STEAL. A hidden record with no published row must not count toward NeedsAttention: if it did,
+    /// the page would move focus to the state container on every load. Counted from the interop log: the focus
+    /// helper is called only when a problem is being reported.
+    /// </summary>
+    [Fact]
+    public async Task AHiddenUnpublishedRecordDoesNotMoveFocusOnLoad()
+    {
+        var (context, source) = Page(StoreOf(HiddenEntry(new string('c', 40), "Hollow Moon")));
+        await using var _ = context;
+        source.Movies = [Uncertain];
+
+        var cut = EditorPage.Render(context);
+        cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
+        cut.WaitForState(() => cut.FindAll(".hidden-records").Count == 1);
+
+        Assert.DoesNotContain(context.JSInterop.Invocations, i => i.Identifier == "movieLibrary.focusIfUnmoved");
+    }
 }

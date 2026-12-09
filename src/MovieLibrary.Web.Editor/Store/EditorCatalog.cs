@@ -36,14 +36,14 @@ public sealed class EditorCatalog(ICatalogSource catalog, LocalDirectory directo
 
         // A failed fetch is not an empty worklist. Nothing downstream may read "no rows" as "nothing to do".
         if (state != CatalogState.Ready)
-            return store.With(CatalogState.Failed, [], false, []);
+            return store.With(CatalogState.Failed, [], false, [], []);
 
         var synthetic = meta?.Fixtures ?? false;
 
         // A refused store leaves nothing editable: saving over a file this tool could not read is how a
         // hand-made correction gets destroyed.
         if (store.Kind == StoreReading.Refused)
-            return store.With(CatalogState.Ready, [], synthetic, []);
+            return store.With(CatalogState.Ready, [], synthetic, [], []);
 
         var bound = Bind(store.Draft, movies);
         var rows = movies.Select(m => Link(m, bound)).ToList();
@@ -55,12 +55,31 @@ public sealed class EditorCatalog(ICatalogSource catalog, LocalDirectory directo
         // the second neither shown nor named. Asked of the entry as a whole it would still miss one record of a
         // multi-record entry whose siblings bound, so the entry is reported when ANY of its records went unbound.
         var claimed = bound.Values.ToHashSet();
+
+        // A HIDDEN RECORD IS NOT UNPLACEABLE. After a build its key is in no published record, so its slot
+        // never binds, and UnplaceableSentence would tell the owner to fix the one thing here that is working
+        // exactly as he asked. NeedsAttention counts Unplaceable, so it would also move focus to that false
+        // problem report on every load. PER SLOT and not per entry, for the reason given above: an Apple row
+        // publishing four films can have one hidden and three published, and asking the question of the
+        // entry as a whole would lose a genuinely unplaceable sibling.
+        bool Unbound(FilmEntry f, int p) => !claimed.Contains(new RecordSlot(f, p)) && !f.Records[p - 1].Hidden;
+
         var unplaceable = store.Draft.Store.Films
-            .Where(f => f.Records.Count == 0
-                        || Enumerable.Range(1, f.Records.Count).Any(p => !claimed.Contains(new RecordSlot(f, p))))
+            .Where(f => f.Records.Count == 0 || Enumerable.Range(1, f.Records.Count).Any(p => Unbound(f, p)))
             .ToList();
 
-        return store.With(CatalogState.Ready, rows, synthetic, unplaceable);
+        // And what IS hidden, from the STORE, because the published catalog no longer holds it after a build.
+        // Slots and not entries, same reason. The stored sheet echo is the owner's own Apple row, which is what
+        // he recognises, and it can be empty on a hand-written entry (SheetEcho's members default to ""), so
+        // the identity key stands in as the visible name rather than rendering an item with no text.
+        var hiddenRecords = store.Draft.Store.Films
+            .SelectMany(f => Enumerable.Range(1, f.Records.Count)
+                .Where(p => f.Records[p - 1].Hidden)
+                .Select(p => new HiddenRecord(
+                    f, p, string.IsNullOrWhiteSpace(f.Sheet.Title) ? f.IdentityKey : f.Sheet.Title)))
+            .ToList();
+
+        return store.With(CatalogState.Ready, rows, synthetic, unplaceable, hiddenRecords);
     }
 
     /// <summary>The ONE place a record's key is decided. Entry present: through the entry. Absent: the fallback.</summary>
@@ -345,11 +364,11 @@ public sealed class EditorCatalog(ICatalogSource catalog, LocalDirectory directo
     {
         public EditorState With(
             CatalogState catalogState, IReadOnlyList<WorklistRow> rows, bool synthetic,
-            IReadOnlyList<FilmEntry> unplaceable) =>
+            IReadOnlyList<FilmEntry> unplaceable, IReadOnlyList<HiddenRecord> hiddenRecords) =>
             new(catalogState, rows, Draft, Kind, Problem, Folder, Supported, synthetic,
                 rows.Count(r => r.Band == Confidence.Unmatched),
                 rows.Count(r => r.Band == Confidence.Uncertain),
                 rows.Count(r => r.Band == Confidence.Confident),
-                unplaceable, Renewable);
+                unplaceable, hiddenRecords, Renewable);
     }
 }

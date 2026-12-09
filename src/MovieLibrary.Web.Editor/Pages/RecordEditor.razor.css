@@ -26,3 +26,8 @@
 .editor-help p { max-width: 80ch; line-height: 1.5; margin: .75rem 0 0; }
 
 .editor-help { margin-top: 1rem; }
+
+/* The hidden-records section: prose and a plain list, so it needs a line length and nothing else. The
+   markers are left as the browser draws them, and the list still declares its role in markup. */
+.hidden-records p { max-width: 80ch; line-height: 1.5; }
+.hidden-records ul { max-width: 80ch; line-height: 1.5; }

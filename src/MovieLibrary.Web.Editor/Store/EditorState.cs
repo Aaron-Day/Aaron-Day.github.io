@@ -35,6 +35,18 @@ public sealed record WorklistRow(
     MovieRecord Movie, string IdentityKey, Confidence Band, string? Badge, FilmEntry? Entry,
     int Position = 1, bool Corrected = false, bool Hidden = false);
 
+/// <summary>
+/// One record the store hides, named from the STORE and not from the catalog: after a build a hidden record
+/// is in no published file, so there is no <see cref="WorklistRow"/> for it and no row to open.
+/// </summary>
+/// <param name="Entry">The store entry that holds it.</param>
+/// <param name="Position">
+/// Which of <see cref="FilmEntry.Records"/> is hidden, 1-based. Shown to the owner when the entry holds more
+/// than one, because he has to clear <c>hidden</c> on the right one of several.
+/// </param>
+/// <param name="Title">The entry's stored sheet title, or its identity key when the echo is empty.</param>
+public sealed record HiddenRecord(FilmEntry Entry, int Position, string Title);
+
 /// <summary>What reading the store file produced. Three answers, because the third is the dangerous one.</summary>
 public enum StoreReading
 {
@@ -67,6 +79,13 @@ public sealed record EditorState(
     int Uncertain,
     int Confident,
     IReadOnlyList<FilmEntry> Unplaceable,
+
+    /// <summary>
+    /// Every record the store hides, read from the STORE. Deliberately not part of <see cref="Unplaceable"/>
+    /// and not counted by the page's needs-attention test: a hidden, unpublished record is how the owner asked
+    /// for the library to be.
+    /// </summary>
+    IReadOnlyList<HiddenRecord> HiddenRecords,
 
     /// <summary>
     /// The remembered folder's name while a renewal is worth offering: a handle is kept in this browser but

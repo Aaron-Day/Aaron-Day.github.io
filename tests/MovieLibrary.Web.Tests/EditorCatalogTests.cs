@@ -554,4 +554,73 @@ public sealed class EditorCatalogTests
         Assert.False(EditorCatalog.IsHidden(entry, 3));
         Assert.False(EditorCatalog.IsHidden(null, 1));
     }
+
+    // ---- Hidden records with no row (Task 8, steps 6 and 7) ----
+
+    /// <summary>
+    /// After a build a hidden record is in no published file, so its slot never binds. It must NOT be reported
+    /// as unplaceable (the owner asked for it, and NeedsAttention counts Unplaceable), and it MUST be listed
+    /// from the store, because there is no row to show it.
+    /// </summary>
+    [Fact]
+    public async Task AHiddenEntryWithNoPublishedRecordIsNotUnplaceableAndIsListedAsHidden()
+    {
+        var hidden = new FilmEntry
+        {
+            IdentityKey = KeyB,
+            Sheet = new SheetEcho(Title: "Hollow Moon"),
+            Records = [new RecordOverride(TmdbId: 999, Runtime: 100, Hidden: true)],
+        };
+
+        var state = await Load([Film(807, "Se7en", 127, 0.5)], StoreOf(EntryFor(KeyA, 807, 127), hidden));
+
+        // Guard the fixture: the entry really is unbound, so only the hidden carve-out can explain the absence.
+        Assert.DoesNotContain(state.Rows, r => r.Entry?.IdentityKey == KeyB);
+        Assert.Empty(state.Unplaceable);
+
+        var listed = Assert.Single(state.HiddenRecords);
+        Assert.Equal(KeyB, listed.Entry.IdentityKey);
+        Assert.Equal(1, listed.Position);
+        Assert.Equal("Hollow Moon", listed.Title);
+    }
+
+    /// <summary>
+    /// The carve-out is PER SLOT. One record of the entry is hidden and its sibling is genuinely unbound (no
+    /// published record, not hidden): the entry must still be reported, or a real unplaceable correction goes
+    /// silent behind a hidden neighbour.
+    /// </summary>
+    [Fact]
+    public async Task AHiddenRecordDoesNotHideItsUnboundSiblingFromUnplaceable()
+    {
+        var entry = new FilmEntry
+        {
+            IdentityKey = KeyB,
+            Records =
+            [
+                new RecordOverride(TmdbId: 999, Runtime: 100, Hidden: true),
+                new RecordOverride(TmdbId: 998, Runtime: 101),
+            ],
+        };
+
+        var state = await Load([Film(807, "Se7en", 127, 0.5)], StoreOf(entry));
+
+        Assert.Equal(KeyB, Assert.Single(state.Unplaceable).IdentityKey);
+        var listed = Assert.Single(state.HiddenRecords);
+        Assert.Equal(1, listed.Position);
+    }
+
+    /// <summary>SheetEcho's members default to empty, so a hand-written entry has no title to show.</summary>
+    [Fact]
+    public async Task AHiddenRecordWithAnEmptySheetEchoIsNamedByItsIdentityKey()
+    {
+        var entry = new FilmEntry
+        {
+            IdentityKey = KeyB,
+            Records = [new RecordOverride(TmdbId: 999, Runtime: 100, Hidden: true)],
+        };
+
+        var state = await Load([Film(807, "Se7en", 127, 0.5)], StoreOf(entry));
+
+        Assert.Equal(KeyB, Assert.Single(state.HiddenRecords).Title);
+    }
 }
