@@ -867,7 +867,12 @@
             Draft = next,
             Rows = s.Rows
                 .Select(r => ReferenceEquals(r, row)
-                    ? r with { Entry = entry, Corrected = EditorCatalog.IsCorrected(entry, r.Position), Hidden = EditorCatalog.IsHidden(entry, r.Position) }
+                    ? r with
+                      {
+                          Entry = entry,
+                          Corrected = EditorCatalog.IsCorrected(entry, r.Position),
+                          Hidden = EditorCatalog.IsHidden(entry, r.Position),
+                      }
                     : r)
                 .ToList(),
         };
