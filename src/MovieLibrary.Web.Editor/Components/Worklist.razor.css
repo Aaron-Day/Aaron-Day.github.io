@@ -92,8 +92,11 @@ select { align-self: flex-start; }
    an edge, never by a tint alone. */
 .worklist-badge-corrected { border-color: var(--line-strong); color: var(--txt); }
 /* The fourth word: same --line-strong border and --txt on --panel as the badge above (15.03:1, no new token),
-   told from Corrected by a NON-colour channel, a dashed edge, as well as by its words. Under forced colors
-   the block below flattens the colours and the dashed style survives with the words. */
+   told from Corrected by a NON-colour channel, a dashed edge, as well as by its words. The dashed style is
+   RESTATED inside the forced-colors block below, and has to be: that block sets the `border` SHORTHAND, which
+   resets border-style to solid, and it is later at equal specificity, so this declaration alone loses there
+   and the two badges would differ by their words only. Measured by reading the cascade, and pinned by a
+   source-order test in WorklistTests. */
 .worklist-badge-hidden { border-color: var(--line-strong); border-style: dashed; color: var(--txt); }
 
 /* The revealed region. A plain block: it carries no landmark role, because one landmark per open row would
@@ -106,6 +109,10 @@ select { align-self: flex-start; }
 
 @media (forced-colors: active) {
   .worklist-badge { border: 1px solid CanvasText; color: CanvasText; background: Canvas; }
+  /* After the shorthand above, which would otherwise have flattened it to solid. The system colours are
+     forced here and cannot be relied on to tell two badges apart, so the edge is the one cue left besides
+     the words. */
+  .worklist-badge-hidden { border-style: dashed; }
 }
 
 /* Hover only where a pointer can hover: on a touch screen :hover sticks after the tap. */

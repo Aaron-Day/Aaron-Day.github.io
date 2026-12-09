@@ -832,7 +832,9 @@ public sealed class RecordFormTests
             Id("purchase-info-override"), Id("purchase-info"),
             Id("extra-1-name"), Id("extra-1-value"),
 
-            // The hide box: last, and with no id of its own, because its described-by points FROM it.
+            // The hide box: last, and with no id of its own. The reason is the WRAPPING LABEL -- the label
+            // encloses the input, so no `for` and therefore no id is needed to name it. Its described-by
+            // points FROM the box AT the consequence paragraph, which is the paragraph's id, not the box's.
             "",
         ];
 

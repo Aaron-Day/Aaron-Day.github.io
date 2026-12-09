@@ -50,8 +50,15 @@
 
         @* NOT IN Draft.Fields, so the loop above would drop it silently from this view. Prose, never a
            disabled or aria-disabled box: readonly does nothing to a checkbox, so there is nothing to make
-           inert and a fake control would be worse than none. *@
-        <p class="record-told"><span class="record-told-name">@HiddenLabel</span> @(Draft.Hidden ? HiddenToldYes : HiddenToldNo)</p>
+           inert and a fake control would be worse than none.
+           ONLY WHERE A STORE WAS READ. NotRead and Refused both leave the draft empty by construction, so
+           Hidden is false for a reason that has nothing to do with the file, and "No, this record stays in
+           the published catalog" would be a claim about a file nobody read. Those two states are what the
+           page's own load-state container says, above the list, which this file does not repeat. *@
+        @if (Store == StoreReading.Read)
+        {
+            <p class="record-told"><span class="record-told-name">@HiddenLabel</span> @(Draft.Hidden ? HiddenToldYes : HiddenToldNo)</p>
+        }
     }
     else
     {
@@ -342,22 +349,30 @@
 </div>
 
 @code {
+    /// <summary>The hide box's visible words, which are its accessible name: a verb phrase, never the badge word.</summary>
+    internal const string HiddenLabel = "Leave this record out of the published catalog";
+
+    /// <summary>
+    /// The consequence, said BEFORE the press and always on screen. <c>const</c> and not <c>static readonly</c>
+    /// so a test can name it in <c>InlineData</c>; the badge word is interpolated from its own const, so a
+    /// lower-case copy here cannot disagree with what the row renders.
+    /// </summary>
+    internal const string HiddenConsequence =
+        "The next build leaves this record out of the published catalog. Until then it keeps its row and "
+        + $"carries the {Worklist.HiddenBadge} badge. Nothing is lost: scores, favourites and list memberships "
+        + "are kept, and the record comes back when hidden is cleared.";
+
+    /// <summary>The hide state in words, for the read-only view, which has no control to read a state off.</summary>
+    internal const string HiddenToldYes = "Yes. The next build leaves this record out of the published catalog.";
+
+    /// <inheritdoc cref="HiddenToldYes"/>
+    internal const string HiddenToldNo = "No. This record stays in the published catalog.";
+
     /// <summary>
     /// Why nothing can be changed, where nothing can be. It names the page's own container rather than
     /// repeating its sentence: that sentence is a load state, it is already on screen above the list, and two
     /// copies of one reason are two things to keep in step.
     /// </summary>
-    internal const string HiddenLabel = "Leave this record out of the published catalog";
-
-    internal static readonly string HiddenConsequence =
-        $"The next build leaves this record out of the published catalog. Until then it keeps its row and "
-        + $"carries the {Worklist.HiddenBadge} badge. Nothing is lost: scores, favourites and list memberships "
-        + "are kept, and the record comes back when hidden is cleared.";
-
-    internal const string HiddenToldYes = "Yes. The next build leaves this record out of the published catalog.";
-
-    internal const string HiddenToldNo = "No. This record stays in the published catalog.";
-
     internal const string NotEditableSentence =
         "This record cannot be corrected, for the reason given at the top of the page. The values below are "
         + "what the site shows.";
