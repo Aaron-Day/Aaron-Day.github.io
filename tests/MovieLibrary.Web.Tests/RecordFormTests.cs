@@ -1064,9 +1064,12 @@ public sealed class RecordFormTests
         var draft = Draft();
         var cut = h.Render(draft);
 
-        // The page's other checkbox tests dispatch the change event alone, and so does this one. The control
-        // has ONE handler (change), so there is no second event whose order could matter; that was reasoned
-        // from the markup and not measured in a browser.
+        // The page's other checkbox tests dispatch the change event alone, and so does this one. MEASURED in
+        // Edge against the dev server, because the count here is not obvious: a real click on this box fires
+        // THREE events, click then input then change, not one. The single dispatch is still faithful because
+        // only change is BOUND -- there is no @oninput or @onclick on the box -- so the two events this test
+        // leaves out reach no handler, and the draft after a real click matches what it asserts here. If an
+        // input or click handler is ever added, this test stops covering the control and has to send them.
         Assert.False(draft.Hidden);
         HideBox(cut).Change(true);
         Assert.True(draft.Hidden);

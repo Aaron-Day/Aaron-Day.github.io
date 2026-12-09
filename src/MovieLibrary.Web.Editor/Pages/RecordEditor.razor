@@ -121,7 +121,7 @@
     /// a record the catalog no longer publishes has no row to open; the two routes back are named, and so is
     /// what survives.
     /// </summary>
-    internal static string HiddenInstruction =>
+    internal const string HiddenInstruction =
         "These records are left out of the published catalog because they were hidden on purpose, so nothing "
         + "here needs fixing. There is no control for them on this page, because a record the catalog no longer "
         + $"publishes has no row to open. To bring one back, open {RecordStoreReader.DefaultFileName}, find the "
