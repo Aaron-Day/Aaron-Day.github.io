@@ -94,6 +94,7 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
 .record-locked, .record-told { margin: 0 0 .5rem; max-width: 68ch; color: var(--txt); line-height: 1.5; }
 .record-told-name { font-weight: 600; }
 
+.record-hide { display: flex; flex-direction: column; gap: .25rem; min-width: 0; margin: 0 0 1rem; }
 .record-save-area { display: flex; flex-direction: column; gap: .5rem; min-width: 0; margin: 0 0 .5rem; }
 
 .record-grant, .record-backup { margin: 0; max-width: 68ch; color: var(--txt); line-height: 1.5; }

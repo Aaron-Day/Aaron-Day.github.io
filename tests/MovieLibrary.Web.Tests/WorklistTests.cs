@@ -177,7 +177,7 @@ public sealed class WorklistTests
         const string title = "The Lord of the Rings: The Fellowship of the Ring";
         var cut = h.Render([Row(Film(120, title, 178, 0.85)), Row(Film(120, title, 228, 0.85)), Uncertain, Unmatched]);
 
-        cut.FindAll("input[name=worklist-band]")[3].Change(true);   // All records: the pair is confident
+        cut.FindAll("input[name=worklist-band]")[4].Change(true);   // All records: the pair is confident
 
         var names = cut.FindAll("button.worklist-row").Select(NameOf).ToList();
 
@@ -542,5 +542,89 @@ public sealed class WorklistTests
         Assert.NotEmpty(files);
         foreach (var file in files)
             Assert.DoesNotMatch(@"tabindex\s*=\s*""[1-9]", File.ReadAllText(file));
+    }
+
+    // ---- Hidden records (Task 8, steps 2-4) ----
+
+    private static WorklistRow Hide(WorklistRow row) => row with { Hidden = true };
+
+    private static readonly WorklistRow Quiet = Row(Film(603, "The Matrix", 136, 1.0));
+
+    private static List<string> Titles(IRenderedComponent<Worklist> cut) =>
+        cut.FindAll(".worklist-title").Select(t => t.TextContent).ToList();
+
+    private static List<string> BadgesOf(IRenderedComponent<Worklist> cut, WorklistRow row) =>
+        Assert.Single(cut.FindAll("button.worklist-row"), b => b.GetAttribute("aria-controls") == $"row-{row.Movie.K}-fields")
+            .QuerySelectorAll(".worklist-badge").Select(b => b.TextContent).ToList();
+
+    [Fact]
+    public async Task AHiddenRowWearsTheHiddenBadgeAndNothingElseWhenItIsConfident()
+    {
+        await using var h = new Harness();
+        var hidden = Hide(Quiet);
+        var cut = h.Render([hidden, Uncertain]);
+
+        cut.FindAll("input[name=worklist-band]")[4].Change(true);   // All records
+
+        Assert.Equal([Worklist.HiddenBadge], BadgesOf(cut, hidden));
+        Assert.Equal(["Hidden"], BadgesOf(cut, hidden));   // the const is not what is under test, the word is
+        Assert.Equal("Hidden", Assert.Single(cut.FindAll(".worklist-badge-hidden")).TextContent);
+    }
+
+    [Fact]
+    public async Task HiddenIsHeardBeforeTheOtherBadgeAndNeverReplacesIt()
+    {
+        await using var h = new Harness();
+        var corrected = Hide(Uncertain with { Corrected = true });
+        var unmatched = Hide(Unmatched);
+        var cut = h.Render([corrected, unmatched, Second]);
+
+        // Hidden leads in both pairs, and the band word or Corrected still follows it.
+        Assert.Equal([Worklist.HiddenBadge, Worklist.CorrectedBadge], BadgesOf(cut, corrected));
+        Assert.Equal([Worklist.HiddenBadge, ConfidenceBand.BadgeFor(Confidence.Unmatched)!], BadgesOf(cut, unmatched));
+        Assert.Equal([ConfidenceBand.BadgeFor(Confidence.Uncertain)!], BadgesOf(cut, Second));
+    }
+
+    [Fact]
+    public async Task TheHiddenRadioIsFourthOfFiveBeforeAllRecordsAndRendersTheBadgesOwnWord()
+    {
+        await using var h = new Harness();
+        var cut = h.Render([Quiet]);
+
+        var labels = cut.FindAll("input[name=worklist-band]").Select(r => r.ParentElement!.TextContent.Trim()).ToList();
+
+        Assert.Equal(5, labels.Count);
+        Assert.Equal(Worklist.HiddenBadge, labels[3]);
+        Assert.Equal("All records", labels[4]);
+    }
+
+    [Fact]
+    public async Task TheHiddenBandShowsExactlyTheHiddenRowsAndNoOthers()
+    {
+        await using var h = new Harness();
+        var hidden = Hide(Quiet);
+        var hiddenToo = Hide(Unmatched);
+        var cut = h.Render([hidden, hiddenToo, Uncertain, Second]);
+
+        cut.FindAll("input[name=worklist-band]")[3].Change(true);   // Hidden
+
+        // By title, and the rows that are NOT hidden are asserted absent: under a fall-through to "show
+        // everything" all four titles would be here and the count of the hidden two would still be right.
+        var shown = Titles(cut);
+        Assert.Equal(["Lost Reel", "The Matrix"], shown.OrderBy(t => t, StringComparer.Ordinal).ToList());
+        Assert.DoesNotContain("Fight Club", shown);
+        Assert.DoesNotContain("Se7en", shown);
+    }
+
+    [Fact]
+    public async Task AHiddenRowIsNotCountedAsNeedingAttentionButStaysInTheList()
+    {
+        await using var h = new Harness();
+        var cut = h.Render([Hide(Uncertain), Unmatched, Second]);
+
+        // Fight Club is uncertain and would make three; it is hidden, so two. The row is still listed.
+        Assert.Contains("2 records need attention", cut.Find(".worklist-counts").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Fight Club", Titles(cut));
+        Assert.Equal(3, Titles(cut).Count);
     }
 }

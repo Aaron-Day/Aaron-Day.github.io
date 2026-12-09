@@ -511,4 +511,27 @@ public sealed class EditorCatalogTests
         // And the correction nobody could place is NAMED rather than silently absent.
         Assert.Equal(KeyB, Assert.Single(state.Unplaceable).IdentityKey);
     }
+
+    /// <summary>
+    /// A hidden record is still in the published catalog until the next build, so it has a row, and that row
+    /// has to say what the build will do. Only the entry's OWN record at the bound position counts: the
+    /// neighbour binds to nothing and stays unhidden.
+    /// </summary>
+    [Fact]
+    public async Task ARowWhoseEntryIsHiddenSaysSoAndItsNeighbourDoesNot()
+    {
+        var published = Film(9000004, "Hollow Moon", 95, 1.0, "Various");
+        var other = Film(9000005, "Other Film", 100, 1.0, "Various");
+
+        var entry = new FilmEntry
+        {
+            IdentityKey = KeyA,
+            Records = [new RecordOverride(TmdbId: 9000004, Runtime: 95, PublishedKey: published.K, Hidden: true)],
+        };
+
+        var state = await Load([published, other], StoreOf(entry));
+
+        Assert.True(state.Rows.Single(r => r.Movie.K == published.K).Hidden);
+        Assert.False(state.Rows.Single(r => r.Movie.K == other.K).Hidden);
+    }
 }

@@ -485,7 +485,7 @@ public sealed class RecordFormTests
         // The two boxes that caused this are gone, and every other field still has its own.
         Assert.Empty(fresh.FindAll($"[id='{Id("tmdb-id-override")}']"));
         Assert.Empty(fresh.FindAll($"[id='{Id("candidates-override")}']"));
-        Assert.Equal(7, fresh.FindAll("input[type=checkbox]").Count);
+        Assert.Equal(8, fresh.FindAll("input[type=checkbox]").Count);   // seven override boxes and the hide box
 
         var draft = Draft(new RecordOverride(Candidates: [807, 808], Runtime: 139));
         var cut = h.Render(draft);
@@ -676,7 +676,7 @@ public sealed class RecordFormTests
         Assert.Equal(2, governed.Count);
 
         var boxes = cut.FindAll("input[type=checkbox]");
-        Assert.Equal(draft.Fields.Count - governed.Count, boxes.Count);
+        Assert.Equal(draft.Fields.Count - governed.Count + 1, boxes.Count);   // +1: the hide box, which is not a field
 
         foreach (var (slug, field) in new[]
                  {
@@ -831,6 +831,9 @@ public sealed class RecordFormTests
             Id("apple-genre-override"), Id("apple-genre"),
             Id("purchase-info-override"), Id("purchase-info"),
             Id("extra-1-name"), Id("extra-1-value"),
+
+            // The hide box: last, and with no id of its own, because its described-by points FROM it.
+            "",
         ];
 
         Assert.Equal(expected, cut.FindAll("input").Select(i => i.Id).ToArray());
@@ -994,4 +997,101 @@ public sealed class RecordFormTests
         h.Context.JSInterop.Invocations
             .Where(i => i.Identifier.EndsWith("focus", StringComparison.Ordinal))
             .ToList();
+
+    // ---- Hidden records (Task 8, step 1) ----
+
+    private static IElement HideBox(IRenderedComponent<RecordForm> cut) =>
+        cut.Find(".record-hide input[type=checkbox]");
+
+    [Fact]
+    public async Task TheHideBoxIsOneNativeCheckboxInItsOwnBlockAfterEveryGroupAndBeforeSave()
+    {
+        await using var h = new Harness();
+        var cut = h.Render(Draft());
+
+        var box = HideBox(cut);
+        var label = box.Closest("label")!;
+
+        Assert.Equal(RecordForm.HiddenLabel, label.TextContent.Trim());
+        Assert.StartsWith("Leave", label.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.False(box.HasAttribute("role"));
+        Assert.False(box.HasAttribute("aria-checked"));
+        Assert.False(box.HasAttribute("aria-label"));
+        Assert.False(label.HasAttribute("for"));
+
+        // Not in a group: one box is not a fieldset, and a fieldset of one reads "1 of 1".
+        Assert.Null(box.Closest("fieldset"));
+
+        // Document order: every fieldset, then the box, then the save area.
+        var all = cut.FindAll("fieldset, .record-hide, .record-save-area").Select(e => e.LocalName == "fieldset" ? "f" : e.ClassList.First()).ToList();
+        Assert.Equal(["record-hide", "record-save-area"], all.SkipWhile(n => n == "f").ToList());
+        Assert.DoesNotContain("f", all.SkipWhile(n => n == "f"));
+    }
+
+    [Fact]
+    public async Task TheHideBoxIsDescribedByOnePermanentSentenceThatSaysTheConsequenceBeforeThePress()
+    {
+        await using var h = new Harness();
+        var cut = h.Render(Draft());
+
+        var box = HideBox(cut);
+        var id = Assert.Single((box.GetAttribute("aria-describedby") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        Assert.Equal(Id("hidden-consequence"), id);
+
+        var sentence = cut.Find($"[id='{id}']");
+        Assert.Equal("p", sentence.LocalName);
+        Assert.Contains("record-field-format", sentence.ClassList);
+        Assert.Equal(RecordForm.HiddenConsequence, sentence.TextContent.Trim());
+        Assert.Contains("next build leaves this record out of the published catalog", sentence.TextContent, StringComparison.Ordinal);
+        Assert.Contains($"{Worklist.HiddenBadge} badge", sentence.TextContent, StringComparison.Ordinal);
+        Assert.Contains("scores, favourites and list memberships are kept", sentence.TextContent, StringComparison.Ordinal);
+
+        // Rendered whether or not the box is ticked, and not read on every Save focus.
+        var save = cut.Find("button.record-save").GetAttribute("aria-describedby")!;
+        Assert.DoesNotContain(id, save.Split(' '), StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task TickingAndClearingTheHideBoxMovesTheDraftBothWays()
+    {
+        await using var h = new Harness();
+        var draft = Draft();
+        var cut = h.Render(draft);
+
+        // The page's other checkbox tests dispatch the change event alone, and so does this one. The control
+        // has ONE handler (change), so there is no second event whose order could matter; that was reasoned
+        // from the markup and not measured in a browser.
+        Assert.False(draft.Hidden);
+        HideBox(cut).Change(true);
+        Assert.True(draft.Hidden);
+        Assert.True(HideBox(cut).HasAttribute("checked"));
+
+        HideBox(cut).Change(false);
+        Assert.False(draft.Hidden);
+        Assert.False(HideBox(cut).HasAttribute("checked"));
+    }
+
+    [Fact]
+    public async Task ASavedHiddenRecordOpensWithTheBoxTicked()
+    {
+        await using var h = new Harness();
+        var cut = h.Render(Draft(new RecordOverride(Hidden: true)));
+
+        Assert.True(HideBox(cut).HasAttribute("checked"));
+    }
+
+    [Theory]
+    [InlineData(false, RecordForm.HiddenToldNo)]
+    [InlineData(true, RecordForm.HiddenToldYes)]
+    public async Task WhereNothingIsEditableTheHideStateIsProseAndThereIsNoCheckbox(bool hidden, string told)
+    {
+        await using var h = new Harness();
+        var cut = h.Render(Draft(new RecordOverride(Hidden: hidden)), editable: false);
+
+        Assert.Empty(cut.FindAll("input"));
+        Assert.Empty(cut.FindAll("[disabled], [aria-disabled]"));
+
+        var line = Assert.Single(cut.FindAll("p.record-told"), p => p.TextContent.Contains(RecordForm.HiddenLabel, StringComparison.Ordinal));
+        Assert.Contains(told, line.TextContent, StringComparison.Ordinal);
+    }
 }

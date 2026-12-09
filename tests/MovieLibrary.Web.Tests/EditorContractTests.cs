@@ -293,8 +293,8 @@ public sealed class EditorContractTests
 
             Assert.True(controls.Any(e => e.Id == "worklist-query"), scope.Where + " lost the search input.");
             Assert.True(controls.Any(e => e.Id == "worklist-sort"), scope.Where + " lost the sort select.");
-            Assert.True(controls.Count(e => e.GetAttribute("name") == "worklist-band") == 4,
-                scope.Where + " should offer four band radios.");
+            Assert.True(controls.Count(e => e.GetAttribute("name") == "worklist-band") == 5,
+                scope.Where + " should offer five band radios.");
             Assert.True(controls.Any(e => e.ClassList.Contains("worklist-row")), scope.Where + " lost its row.");
 
             foreach (var id in new[] { "worklist-query", "worklist-sort" })

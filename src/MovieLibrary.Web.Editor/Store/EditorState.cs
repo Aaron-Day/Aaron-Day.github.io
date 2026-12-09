@@ -26,9 +26,14 @@ namespace MovieLibrary.Web.Editor.Store;
 /// waiting for the next build" -- Confident returns null -- and the two band words may not be written in this
 /// project's files at all, in any case, so the third word is the editor's own and is named here once.</para>
 /// </param>
+/// <param name="Hidden">
+/// Whether this record's store entry says hidden, so the next build leaves it out of the published catalog.
+/// The row exists only until then: the catalog is not rebuilt, so the record is still published and still here,
+/// and the badge says what the build will do. Set in EditorCatalog.Link and in RecordEditor.Rebadge.
+/// </param>
 public sealed record WorklistRow(
     MovieRecord Movie, string IdentityKey, Confidence Band, string? Badge, FilmEntry? Entry,
-    int Position = 1, bool Corrected = false);
+    int Position = 1, bool Corrected = false, bool Hidden = false);
 
 /// <summary>What reading the store file produced. Three answers, because the third is the dangerous one.</summary>
 public enum StoreReading

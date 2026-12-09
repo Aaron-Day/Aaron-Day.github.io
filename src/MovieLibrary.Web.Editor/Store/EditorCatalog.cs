@@ -78,7 +78,8 @@ public sealed class EditorCatalog(ICatalogSource catalog, LocalDirectory directo
         var position = found ? slot.Position : 1;
 
         return new WorklistRow(
-            movie, key, band, ConfidenceBand.BadgeFor(band), entry, position, IsCorrected(entry, position));
+            movie, key, band, ConfidenceBand.BadgeFor(band), entry, position, IsCorrected(entry, position),
+            IsHidden(entry, position));
     }
 
     /// <summary>
@@ -90,6 +91,12 @@ public sealed class EditorCatalog(ICatalogSource catalog, LocalDirectory directo
         entry is not null
         && position >= 1 && position <= entry.Records.Count
         && entry.Records[position - 1].TmdbId is not null;
+
+    /// <summary>Whether the entry's record at <paramref name="position"/> says hidden.</summary>
+    public static bool IsHidden(FilmEntry? entry, int position) =>
+        entry is not null
+        && position >= 1 && position <= entry.Records.Count
+        && entry.Records[position - 1].Hidden;
 
     /// <summary>One record of one entry. The entry is compared by reference: two entries are two entries even when equal.</summary>
     private readonly record struct RecordSlot(FilmEntry Entry, int Position)

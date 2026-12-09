@@ -47,6 +47,11 @@
         {
             <p class="record-told"><span class="record-told-name">@field.Label</span> @field.Describe()</p>
         }
+
+        @* NOT IN Draft.Fields, so the loop above would drop it silently from this view. Prose, never a
+           disabled or aria-disabled box: readonly does nothing to a checkbox, so there is nothing to make
+           inert and a fake control would be worse than none. *@
+        <p class="record-told"><span class="record-told-name">@HiddenLabel</span> @(Draft.Hidden ? HiddenToldYes : HiddenToldNo)</p>
     }
     else
     {
@@ -286,6 +291,21 @@
             <button type="button" class="record-add" @ref="addButton" @onclick="Add">Add a field</button>
         </fieldset>
 
+        @* LAST, AND OUTSIDE EVERY GROUP: the match decision comes first because choosing clears or fills the
+           fields it governs, and hiding governs no field, so it sits with the decisions that commit the
+           record. One checkbox is not a group, so there is no fieldset and no legend. The label is a verb
+           phrase because a bare state word has no polarity. The consequence is said BEFORE the press, by the
+           permanent sentence the box names itself as described by; that sentence is deliberately not in
+           SaveDescribedBy, which would read it on every Save focus even where nothing is hidden. *@
+        <div class="record-hide">
+            <label class="record-toggle">
+                <input type="checkbox" checked="@Draft.Hidden" aria-describedby="@IdFor("hidden", "consequence")"
+                       @onchange="e => Draft.Hidden = e.Value is true" />
+                @HiddenLabel
+            </label>
+            <p id="@IdFor("hidden", "consequence")" class="record-field-format">@HiddenConsequence</p>
+        </div>
+
         @* WHICH MECHANISM WILL BE USED IS SAID IN TEXT BEFORE HE PRESSES ANYTHING, and when the mechanism
            differs the control's NAME differs: one name for two behaviors tells him one thing and gives him
            another. The folder button stays in the DOM once a folder is granted, because the refusal message
@@ -327,6 +347,17 @@
     /// repeating its sentence: that sentence is a load state, it is already on screen above the list, and two
     /// copies of one reason are two things to keep in step.
     /// </summary>
+    internal const string HiddenLabel = "Leave this record out of the published catalog";
+
+    internal static readonly string HiddenConsequence =
+        $"The next build leaves this record out of the published catalog. Until then it keeps its row and "
+        + $"carries the {Worklist.HiddenBadge} badge. Nothing is lost: scores, favourites and list memberships "
+        + "are kept, and the record comes back when hidden is cleared.";
+
+    internal const string HiddenToldYes = "Yes. The next build leaves this record out of the published catalog.";
+
+    internal const string HiddenToldNo = "No. This record stays in the published catalog.";
+
     internal const string NotEditableSentence =
         "This record cannot be corrected, for the reason given at the top of the page. The values below are "
         + "what the site shows.";

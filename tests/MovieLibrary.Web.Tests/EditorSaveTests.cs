@@ -1591,4 +1591,50 @@ public sealed class EditorSaveTests
             return "MovieLibrary";
         }
     }
+
+    // ---- Hidden records (Task 8, steps 2 and 5) ----
+
+    [Fact]
+    public async Task SavingTheHideBoxBadgesTheRowHiddenFirstInPlaceAndSaysWhatTheBuildWillDo()
+    {
+        await using var page = new Page(movies: [Fight, Seven]);
+        page.Writes.SetResult(true);
+        var cut = page.Open();
+
+        cut.Find(".record-hide input[type=checkbox]").Change(true);
+        Press(cut);
+
+        var badges = Page.Toggle(cut, FightKey).QuerySelectorAll(".worklist-badge").Select(b => b.TextContent).ToList();
+        Assert.Equal([Worklist.HiddenBadge, ConfidenceBand.BadgeFor(Confidence.Uncertain)!], badges);
+
+        var said = Outcome(cut);
+        Assert.Contains("will leave it out of the published catalog", said, StringComparison.Ordinal);
+        Assert.Contains($"keeps its row and its {Worklist.HiddenBadge} badge", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("will apply it", said, StringComparison.Ordinal);
+
+        // The row stays in the list and no longer counts as needing attention: Se7en alone does.
+        Assert.StartsWith("1 record", cut.Find("p.worklist-counts").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Fight Club", cut.FindAll(".worklist-title").Select(t => t.TextContent));
+    }
+
+    [Fact]
+    public async Task ClearingTheHideBoxOnAHiddenRowTakesTheBadgeAwayAgain()
+    {
+        var entry = new FilmEntry
+        {
+            IdentityKey = new string('f', 40),
+            Records = [new RecordOverride(Hidden: true, PublishedKey: FightKey)],
+        };
+
+        await using var page = new Page(RecordStoreReader.Write(RecordStore.Empty with { Films = [entry] }), movies: [Fight, Seven]);
+        page.Writes.SetResult(true);
+        var cut = page.Open();
+
+        Assert.Contains(Worklist.HiddenBadge, Page.Toggle(cut, FightKey).QuerySelectorAll(".worklist-badge").Select(b => b.TextContent));
+
+        cut.Find(".record-hide input[type=checkbox]").Change(false);
+        Press(cut);
+
+        Assert.DoesNotContain(Worklist.HiddenBadge, Page.Toggle(cut, FightKey).QuerySelectorAll(".worklist-badge").Select(b => b.TextContent));
+    }
 }

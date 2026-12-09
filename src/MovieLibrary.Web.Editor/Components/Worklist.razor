@@ -42,6 +42,8 @@
                           @onchange="() => SetBand(WorklistBand.Unmatched)" /> @ConfidenceBand.BadgeFor(Confidence.Unmatched)</label>
             <label><input type="radio" name="worklist-band" checked="@(filter.Band == WorklistBand.Uncertain)"
                           @onchange="() => SetBand(WorklistBand.Uncertain)" /> @ConfidenceBand.BadgeFor(Confidence.Uncertain)</label>
+            <label><input type="radio" name="worklist-band" checked="@(filter.Band == WorklistBand.Hidden)"
+                          @onchange="() => SetBand(WorklistBand.Hidden)" /> @HiddenBadge</label>
             <label><input type="radio" name="worklist-band" checked="@(filter.Band == WorklistBand.All)"
                           @onchange="() => SetBand(WorklistBand.All)" /> All records</label>
         </div>
@@ -137,6 +139,13 @@
     /// </summary>
     internal const string CorrectedBadge = "Corrected";
 
+    /// <summary>
+    /// The fourth badge word, the editor's own for the same reason: Core has no word for "the next build leaves
+    /// this record out". The Hidden radio and the form's described-by sentence render this same const, so a
+    /// lower-case copy cannot disagree with the badge.
+    /// </summary>
+    internal const string HiddenBadge = "Hidden";
+
     internal const int FilterDebounceMs = 150;
     internal const int AnnounceDebounceMs = 750;
 
@@ -180,6 +189,10 @@
             }
 
             <span class="worklist-text">
+                @if (row.Hidden)
+                {
+                    <span class="worklist-badge worklist-badge-hidden">@HiddenBadge</span>
+                }
                 @if (row.Corrected)
                 {
                     <span class="worklist-badge worklist-badge-corrected">@CorrectedBadge</span>
@@ -264,6 +277,7 @@
             WorklistBand.Unmatched => r.Band == Confidence.Unmatched,
             WorklistBand.Uncertain => r.Band == Confidence.Uncertain,
             WorklistBand.NeedAttention => r.Band != Confidence.Confident,
+            WorklistBand.Hidden => r.Hidden,
             _ => true,
         });
 
@@ -286,8 +300,11 @@
     /// badge: the regions are visually hidden, so nothing spoken is ever a substitute for showing it. The row
     /// itself does NOT leave the filtered list -- the filter is still by band -- because in place keeps focus
     /// where he put it and needs no second announcement to explain where the row went.
+    /// <para>A HIDDEN row is excluded for the same reason and stays in the list for the same reason: deciding the
+    /// match of a record the next build will not publish is work with no consequence, and the Hidden badge is
+    /// what explains the gap between this count and the rows on screen.</para>
     /// </summary>
-    private int Attention(Func<WorklistRow, bool> which) => Rows.Count(r => !r.Corrected && which(r));
+    private int Attention(Func<WorklistRow, bool> which) => Rows.Count(r => !r.Corrected && !r.Hidden && which(r));
 
     private string CountsSentence =>
         $"{Attention(r => r.Band != Confidence.Confident):N0} records need attention: "

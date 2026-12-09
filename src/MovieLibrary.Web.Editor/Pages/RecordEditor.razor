@@ -240,12 +240,27 @@
         // AND THE COST CLAUSE COMES FROM THE CONSTANT TOO. n5 claimed in a comment that this sentence and
         // FieldDraft.DecidesNoMatch use "the same words", and nothing measured it: they had already drifted
         // to "and will not search" against "and it will not search". One constant, asserted in both files.
+        //
+        // A hidden record with a shortlist says BOTH: the candidates arm is a different consequence and
+        // wins the first sentence, and the hidden consequence is appended so neither is lost.
+        var hides = saved is { Hidden: true }
+            ? $" This record is also hidden: the next build will leave it out of the published catalog, and "
+              + $"until then it keeps its row and its {Worklist.HiddenBadge} badge."
+            : "";
+
         if (saved?.Candidates is { Length: > 0 } ids)
             return $"Saved. {name} in {folder} now holds {Spell(ids)} as a shortlist and no TMDB id, so this "
                    + $"save decides no match: {FieldDraft.NoMatchPublished}, because a search would only "
                    + "find the ids you have already seen. The row keeps the badge it has and still needs a "
                    + $"decision -- under \"{FieldDraft.MatchLegend}\", choose one of the ids now offered "
-                   + $"there, or \"{FieldDraft.DecideMatchById}\", and save again.";
+                   + $"there, or \"{FieldDraft.DecideMatchById}\", and save again." + hides;
+
+        // WHAT THE OWNER NEEDS CONFIRMED IS THE CONSEQUENCE: a hidden record is left out of the next build's
+        // published catalog, and until then it keeps its row and its badge. "Will apply it" is true and says
+        // neither. Keyed on the saved record alone, so it also covers a save that changes other fields.
+        if (saved is { Hidden: true })
+            return $"Saved. {name} in {folder} now hides this record: the next build will leave it out of the "
+                   + $"published catalog, and until then it keeps its row and its {Worklist.HiddenBadge} badge.";
 
         return $"Saved. {name} in {folder} holds this correction, and the next build will apply it.";
     }
@@ -852,7 +867,7 @@
             Draft = next,
             Rows = s.Rows
                 .Select(r => ReferenceEquals(r, row)
-                    ? r with { Entry = entry, Corrected = EditorCatalog.IsCorrected(entry, r.Position) }
+                    ? r with { Entry = entry, Corrected = EditorCatalog.IsCorrected(entry, r.Position), Hidden = EditorCatalog.IsHidden(entry, r.Position) }
                     : r)
                 .ToList(),
         };

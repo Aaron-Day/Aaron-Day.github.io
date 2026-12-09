@@ -10,6 +10,9 @@ public enum WorklistBand
 
     Uncertain,
 
+    /// <summary>Only the records whose store entry says hidden: the next build leaves these out.</summary>
+    Hidden,
+
     /// <summary>Every record, so any of the library is reachable and not only the worklist.</summary>
     All,
 }
