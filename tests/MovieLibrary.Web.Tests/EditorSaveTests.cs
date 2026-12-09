@@ -1617,6 +1617,31 @@ public sealed class EditorSaveTests
         Assert.Contains("Fight Club", cut.FindAll(".worklist-title").Select(t => t.TextContent));
     }
 
+    /// <summary>
+    /// The accepted departure from "one consequence per save": a record holding a candidate shortlist AND the
+    /// hidden flag. The candidates arm wins the first sentence, and the hidden clause is appended to it; drop
+    /// the append and the owner is told only about the shortlist while the record is also leaving the catalog.
+    /// </summary>
+    [Fact]
+    public async Task ASaveHoldingBothAShortlistAndTheHideFlagSaysBothConsequences()
+    {
+        await using var page = new Page(movies: [Fight, Seven]);
+        page.Writes.SetResult(true);
+        var cut = page.Open();
+
+        Decide(cut, "shortlist");
+        Fill(cut, "candidates", "807, 808");
+        cut.Find(".record-hide input[type=checkbox]").Change(true);
+        Press(cut);
+
+        var said = Outcome(cut);
+
+        Assert.Contains("as a shortlist and no TMDB id", said, StringComparison.Ordinal);
+        Assert.Contains("807, 808", said, StringComparison.Ordinal);
+        Assert.Contains("is also hidden", said, StringComparison.Ordinal);
+        Assert.Contains($"its {Worklist.HiddenBadge} badge", said, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ClearingTheHideBoxOnAHiddenRowTakesTheBadgeAwayAgain()
     {

@@ -1027,7 +1027,6 @@ public sealed class RecordFormTests
         // Document order: every fieldset, then the box, then the save area.
         var all = cut.FindAll("fieldset, .record-hide, .record-save-area").Select(e => e.LocalName == "fieldset" ? "f" : e.ClassList.First()).ToList();
         Assert.Equal(["record-hide", "record-save-area"], all.SkipWhile(n => n == "f").ToList());
-        Assert.DoesNotContain("f", all.SkipWhile(n => n == "f"));
     }
 
     [Fact]
@@ -1048,9 +1047,14 @@ public sealed class RecordFormTests
         Assert.Contains($"{Worklist.HiddenBadge} badge", sentence.TextContent, StringComparison.Ordinal);
         Assert.Contains("scores, favourites and list memberships are kept", sentence.TextContent, StringComparison.Ordinal);
 
-        // Rendered whether or not the box is ticked, and not read on every Save focus.
+        // Save's description list does not carry this sentence: it is read from the box, not on every Save focus.
         var save = cut.Find("button.record-save").GetAttribute("aria-describedby")!;
         Assert.DoesNotContain(id, save.Split(' '), StringComparer.Ordinal);
+
+        // Rendered whether or not the box is ticked: a second render with the box ticked still carries it.
+        var ticked = h.Render(Draft(new RecordOverride(Hidden: true)));
+        Assert.True(HideBox(ticked).HasAttribute("checked"));
+        Assert.Equal(RecordForm.HiddenConsequence, ticked.Find($"[id='{id}']").TextContent.Trim());
     }
 
     [Fact]
@@ -1095,5 +1099,23 @@ public sealed class RecordFormTests
 
         var line = Assert.Single(cut.FindAll("p.record-told"), p => p.TextContent.Contains(RecordForm.HiddenLabel, StringComparison.Ordinal));
         Assert.Contains(told, line.TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// NotRead and Refused leave the draft empty by construction, so its Hidden is false for a reason that has
+    /// nothing to do with the file. StoreReading.Read is the enum's default, which is why every other test in
+    /// this file renders the line without naming it.
+    /// </summary>
+    [Theory]
+    [InlineData(StoreReading.Read, true)]
+    [InlineData(StoreReading.Refused, false)]
+    [InlineData(StoreReading.NotRead, false)]
+    public async Task TheReadOnlyHideLineIsOnlyToldWhereAStoreWasRead(StoreReading store, bool told)
+    {
+        await using var h = new Harness();
+        var cut = h.Render(Draft(), editable: false, store: store);
+
+        var lines = cut.FindAll("p.record-told").Where(p => p.TextContent.Contains(RecordForm.HiddenLabel, StringComparison.Ordinal));
+        Assert.Equal(told ? 1 : 0, lines.Count());
     }
 }

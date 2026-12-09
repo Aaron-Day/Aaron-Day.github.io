@@ -577,12 +577,35 @@ public sealed class WorklistTests
         await using var h = new Harness();
         var corrected = Hide(Uncertain with { Corrected = true });
         var unmatched = Hide(Unmatched);
-        var cut = h.Render([corrected, unmatched, Second]);
+        var uncertain = Hide(Second);
+        var cut = h.Render([corrected, unmatched, uncertain]);
 
-        // Hidden leads in both pairs, and the band word or Corrected still follows it.
+        // Hidden leads in all three pairs (Corrected, Unmatched, Uncertain), and the other badge follows it.
         Assert.Equal([Worklist.HiddenBadge, Worklist.CorrectedBadge], BadgesOf(cut, corrected));
         Assert.Equal([Worklist.HiddenBadge, ConfidenceBand.BadgeFor(Confidence.Unmatched)!], BadgesOf(cut, unmatched));
-        Assert.Equal([ConfidenceBand.BadgeFor(Confidence.Uncertain)!], BadgesOf(cut, Second));
+        Assert.Equal([Worklist.HiddenBadge, ConfidenceBand.BadgeFor(Confidence.Uncertain)!], BadgesOf(cut, uncertain));
+    }
+
+    /// <summary>
+    /// The hidden badge's dashed edge is declared once, and the forced-colors block's `border` shorthand
+    /// resets border-style to solid at equal specificity, so the declaration has to come AGAIN after the last
+    /// shorthand. Read from the parsed rules in source order, never searched for in the file's text: the
+    /// stylesheet's own comments quote both `border:` and `border-style: dashed`.
+    /// </summary>
+    [Fact]
+    public void TheHiddenBadgesDashedEdgeIsDeclaredAfterTheLastBorderShorthandOnTheBadge()
+    {
+        var rules = Rules(Css()).ToList();
+
+        var lastShorthand = rules.FindLastIndex(r =>
+            r.Selector.Contains(".worklist-badge", StringComparison.Ordinal)
+            && !r.Selector.Contains("-hidden", StringComparison.Ordinal)
+            && System.Text.RegularExpressions.Regex.IsMatch(r.Body, @"(?<![-\w])border\s*:"));
+        Assert.True(lastShorthand >= 0, "no .worklist-badge rule declares the border shorthand");
+
+        Assert.Contains(rules.Skip(lastShorthand + 1), r =>
+            r.Selector.Contains(".worklist-badge-hidden", StringComparison.Ordinal)
+            && System.Text.RegularExpressions.Regex.IsMatch(r.Body, @"border-style\s*:\s*dashed"));
     }
 
     [Fact]

@@ -534,4 +534,24 @@ public sealed class EditorCatalogTests
         Assert.True(state.Rows.Single(r => r.Movie.K == published.K).Hidden);
         Assert.False(state.Rows.Single(r => r.Movie.K == other.K).Hidden);
     }
+
+    /// <summary>
+    /// The position guard on its own. The entry has two records and only the SECOND is hidden, so a rewrite
+    /// that asks "does any record hide" instead of "does THIS record hide" answers true for position 1 and
+    /// fails here; the single-record test above cannot tell the two apart.
+    /// </summary>
+    [Fact]
+    public void IsHiddenAnswersForTheRecordAtThePositionAskedAboutNotForTheWholeEntry()
+    {
+        var entry = new FilmEntry
+        {
+            IdentityKey = KeyA,
+            Records = [new RecordOverride(Runtime: 95), new RecordOverride(Runtime: 96, Hidden: true)],
+        };
+
+        Assert.False(EditorCatalog.IsHidden(entry, 1));
+        Assert.True(EditorCatalog.IsHidden(entry, 2));
+        Assert.False(EditorCatalog.IsHidden(entry, 3));
+        Assert.False(EditorCatalog.IsHidden(null, 1));
+    }
 }
