@@ -424,7 +424,10 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// </para>
     /// <para>
     /// <b>Not wired to any production caller yet, and when it is, <paramref name="keyOf"/> must be fed from the
-    /// STORED id set and not from the published catalog.</b> Hiding a record removes it from the published
+    /// PRE-HIDE, unfiltered record set and not from the published catalog, so that hidden records still count
+    /// toward ambiguity.</b> Not "the stored id set": the store holds an id only where a record carries an
+    /// override, and a hide-only entry need carry nothing but the flag, so reading ids from the store would
+    /// leave exactly the hidden record out of the count and collapse the ambiguity all over again. Hiding a record removes it from the published
     /// files, so two cuts that both carry TMDB id 78 become, with one of them hidden, a single published record
     /// carrying that id: <paramref name="keyOf"/> then resolves unambiguously to the VISIBLE cut, and the
     /// hidden cut's rating, favorite and list memberships are moved onto its sibling, leaving the record that

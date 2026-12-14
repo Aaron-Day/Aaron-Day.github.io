@@ -58,8 +58,10 @@ public sealed record JobReport(
     /// <summary>
     /// The orphan <c>tv/*.json</c> files this run DELETED (<c>CatalogWriter.Pruned</c>), one line each. Not
     /// records and not <see cref="Hidden"/> lines: a Sheet rename or a removed series deletes a file without
-    /// anyone hiding anything, so counting these as hidden records would be wrong. They are printed, under the
-    /// Hidden heading, in a section of their own. Required for the same reason as <see cref="Hidden"/>.
+    /// anyone hiding anything, so counting these as hidden records would be wrong. They print under their OWN
+    /// <c>### Series files removed</c> heading and never under Hidden, which would be the same mislabel one
+    /// level up: a run that hid nothing would head a list of deleted files with the word Hidden. Required for
+    /// the same reason as <see cref="Hidden"/>.
     /// </summary>
     public required IReadOnlyList<string> Removed { get; init; }
 }
