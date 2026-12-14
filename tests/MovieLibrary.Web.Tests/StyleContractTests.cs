@@ -88,38 +88,88 @@ public class StyleContractTests
     /// <remarks>
     /// This reads the file as text, and it has to: while the vendored Bootstrap is still loaded its identical rule
     /// masks this one, so a browser's computed style cannot tell whether app.css's copy works.
+    /// <para>
+    /// Both rules are pinned whole: the selector list of each, item by item, and the declarations of each, with
+    /// whitespace removed first so <c>display:none</c> and <c>display: none</c> are the same string. The
+    /// focusable half of each selector is compared in full, because a regex that stops at the first brace
+    /// swallows the rest of the list: dropping <c>:not(:focus-within)</c>, or the whole <c>:not(:focus)</c>
+    /// term, left an earlier version of this test green. Without <c>:not(:focus)</c> in the second rule the
+    /// skip link keeps <c>position: absolute !important</c> while focused, and the reveal that
+    /// <c>.skip-link:focus</c> provides is lost.
+    /// </para>
+    /// <para>
+    /// An unexpected extra declaration FAILS. The reason this rule exists is that it is byte-for-byte what
+    /// Bootstrap ships, so that deleting Bootstrap changes nothing; a ninth declaration is a departure from that
+    /// and should be made on purpose, by editing this test.
+    /// </para>
     /// </remarks>
     [Fact]
     public void AppCssOwnsTheVisuallyHiddenRuleAndItsShapeIsIntact()
     {
-        var css = Regex.Replace(AppCss, @"/\*.*?\*/", "", RegexOptions.Singleline);
-
-        // The rule whose selector list starts at .visually-hidden; its focusable twin shares the block.
-        var rules = Regex.Matches(css, @"(?<sel>[^{}]*)\{(?<body>[^{}]*)\}")
-            .Where(m => Regex.IsMatch(m.Groups["sel"].Value, @"(^|,)\s*\.visually-hidden\s*(,|$)"))
-            .ToList();
-        Assert.Single(rules);
-        var rule = rules[0];
-        var body = rule.Groups["body"].Value;
-
-        string[] declarations =
-        [
-            "width: 1px", "height: 1px", "padding: 0", "margin: -1px", "overflow: hidden",
-            "clip: rect(0, 0, 0, 0)", "white-space: nowrap", "border: 0",
-        ];
-        foreach (var declaration in declarations)
-            Assert.Matches(@"(^|[;\s])" + Regex.Escape(declaration) + @"\s*!important\s*;", body);
+        var rules = VisuallyHiddenRules();
+        Assert.Equal(2, rules.Count);
 
         // Each of these takes the text out of the accessibility tree, or stops this being a clip.
-        foreach (var banned in new[] { "display: none", "visibility: hidden", "opacity: 0", "clip-path", "content-visibility", "font-size: 0" })
-            Assert.DoesNotContain(banned, body);
+        foreach (var rule in rules)
+            foreach (var banned in new[] { "display:none", "visibility:hidden", "opacity:0", "clip-path", "content-visibility", "font-size:0" })
+                Assert.DoesNotContain(banned, string.Concat(rule.Declarations));
 
-        var selector = rule.Groups["sel"].Value;
-        Assert.Contains(".visually-hidden-focusable:not(:focus):not(:focus-within)", selector);
+        // The clip itself: width, height, padding, margin, overflow, clip, white-space and border, all !important.
+        Assert.Equal(
+            [".visually-hidden", ".visually-hidden-focusable:not(:focus):not(:focus-within)"],
+            rules[0].Selectors);
+        Assert.Equal(
+            [
+                "width:1px!important", "height:1px!important", "padding:0!important", "margin:-1px!important",
+                "overflow:hidden!important", "clip:rect(0,0,0,0)!important", "white-space:nowrap!important",
+                "border:0!important",
+            ],
+            rules[0].Declarations);
 
         // The absolute positioning is a separate rule with the :not(caption) carve-out; without it the 1px box
         // stays in flow.
-        Assert.Matches(@"\.visually-hidden:not\(caption\)[^{}]*\{[^{}]*position: absolute !important", css);
+        Assert.Equal(
+            [".visually-hidden:not(caption)", ".visually-hidden-focusable:not(:focus):not(:focus-within):not(caption)"],
+            rules[1].Selectors);
+        Assert.Equal(["position:absolute!important"], rules[1].Declarations);
+    }
+
+    /// <remarks>
+    /// The other half of the contract. app.css hides the skip link through the class, so the class has to be on
+    /// the element: delete it from the markup and the link is a permanent visible bar on every page, and no
+    /// other test notices (ShellTests asserts only skip-link, the href and the text; the browser gate's
+    /// <c>Exempt</c> simply stops applying). The class is read out of MainLayout.razor and then required to
+    /// appear in a selector of the rule above, so renaming it on either side alone fails here.
+    /// </remarks>
+    [Fact]
+    public void TheSkipLinkCarriesTheClassTheVisuallyHiddenRuleHidesItBy()
+    {
+        var layout = WebRoot.Read("Layout", "MainLayout.razor");
+        var link = Regex.Match(layout, @"<a\b[^>]*\bclass=""(?<classes>[^""]*)""[^>]*\bhref=""#main-content""");
+        Assert.True(link.Success, "MainLayout.razor has no <a class=\"...\" href=\"#main-content\"> skip link");
+
+        var classes = link.Groups["classes"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Contains("skip-link", classes);
+        Assert.Contains("visually-hidden-focusable", classes);
+
+        var cssSelectors = VisuallyHiddenRules().SelectMany(r => r.Selectors).ToList();
+        Assert.Contains(cssSelectors, sel => sel.StartsWith(".visually-hidden-focusable:not(:focus):not(:focus-within)"));
+    }
+
+    /// <summary>
+    /// Every rule in app.css whose selector list names <c>.visually-hidden</c> or <c>.visually-hidden-focusable</c>,
+    /// with comments removed, each selector and declaration stripped of all whitespace.
+    /// </summary>
+    private static List<(List<string> Selectors, List<string> Declarations)> VisuallyHiddenRules()
+    {
+        var css = Regex.Replace(AppCss, @"/\*.*?\*/", "", RegexOptions.Singleline);
+
+        return [.. Regex.Matches(css, @"(?<sel>[^{}]*)\{(?<body>[^{}]*)\}")
+            .Where(m => Regex.IsMatch(m.Groups["sel"].Value, @"\.visually-hidden(-focusable)?(?![\w-])"))
+            .Select(m => (
+                Selectors: m.Groups["sel"].Value.Split(',').Select(x => Regex.Replace(x, @"\s+", "")).ToList(),
+                Declarations: m.Groups["body"].Value.Split(';').Select(x => Regex.Replace(x, @"\s+", ""))
+                    .Where(x => x.Length > 0).ToList()))];
     }
 
     /// <remarks>
