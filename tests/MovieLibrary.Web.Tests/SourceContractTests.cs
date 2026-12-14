@@ -690,11 +690,12 @@ public class SourceContractTests
     /// </summary>
     /// <remarks>
     /// <b>THE REPO-WIDE FORM OF THIS RULE IS NOT TRUE TODAY and a test asserting it would be red on
-    /// arrival.</b> Ten raw <c>X.FocusAsync()</c> calls live under <c>src/</c> outside <c>PageFocus.cs</c>:
-    /// <c>Components/FacetPanel.razor</c> (which catches <c>InvalidOperationException</c> itself and argues
-    /// in its own remarks for doing so), <c>Layout/MainLayout.razor</c>, <c>Layout/NavMenu.razor</c>, four
-    /// in <c>Pages/Lists.razor</c>, and three in the editor project (<c>Components/RecordForm.razor</c>,
-    /// <c>Components/Worklist.razor</c>, <c>Pages/RecordEditor.razor</c>). <c>PageFocus</c>'s own remarks
+    /// arrival.</b> Four raw <c>X.FocusAsync()</c> calls live under <c>src/</c> outside <c>PageFocus.cs</c>,
+    /// one in each of four files: <c>Components/FacetPanel.razor</c> (which catches
+    /// <c>InvalidOperationException</c> itself and argues in its own remarks for doing so) and, in the editor
+    /// project, <c>Components/RecordForm.razor</c>, <c>Components/Worklist.razor</c> and
+    /// <c>Pages/RecordEditor.razor</c>. The skip link, the nav drawer and the four on <c>Pages/Lists.razor</c>
+    /// have been routed through <c>PageFocus.Outright</c>; every other hit of the text is prose that names the method. <c>PageFocus</c>'s own remarks
     /// say every focus move on every page goes through it, which is the intent and not yet the state;
     /// narrowing this to the one rule that IS true beats shipping one that cannot pass.
     /// <para>
@@ -777,6 +778,36 @@ public class SourceContractTests
         // The guard is on the case label, ahead of the call, and the lookup is not indexed or forgiven.
         Assert.Matches(@"case Focus\.DeleteButton when aimed is \{ \} row && deleteButtons\.TryGetValue\(row, out var button\):\s+_ = await PageFocus\.Outright\(button\);", page);
         Assert.DoesNotContain("deleteButtons[", page.Replace("@ref=\"deleteButtons[id]\"", ""));
+    }
+
+    /// <summary>
+    /// The skip link and the nav drawer's focus restore go through <c>PageFocus.Outright</c>, never raw and
+    /// never guarded.
+    /// </summary>
+    /// <remarks>
+    /// Never <c>IfUnmoved</c>: the skip link's reader stands on a control that is not a keeper, so the guard
+    /// would refuse every time (WCAG 2.4.1), and the drawer's restore would be a race on render
+    /// interleaving. Prose is stripped by <see cref="WebRoot.WithoutComments"/>, not edited to suit the scan.
+    /// </remarks>
+    [Theory]
+    [InlineData("MainLayout.razor")]
+    [InlineData("NavMenu.razor")]
+    public void TheShellMovesFocusOnlyThroughPageFocusOutright(string file)
+    {
+        const string pattern = @"\.FocusAsync\(";
+
+        var layout = WebRoot.WithoutComments(WebRoot.Read("Layout", file));
+        var keeper = WebRoot.Read("Services", "PageFocus.cs");
+
+        // Rule T1: the file really does move focus, so "no raw call" is said of something that focuses.
+        Assert.Contains("PageFocus.Outright", layout);
+
+        // Positive control: the pattern demonstrably matches the sanctioned raw call that lives in PageFocus.
+        Assert.Contains("await element.FocusAsync();", keeper);
+        Assert.Matches(pattern, "await element.FocusAsync();");
+
+        Assert.Empty(Regex.Matches(layout, pattern));
+        Assert.DoesNotContain("PageFocus.IfUnmoved(", layout);
     }
 
     /// <summary>
