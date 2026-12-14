@@ -490,26 +490,14 @@
         {
             focusPending = false;
 
-            try
-            {
-                await Js.InvokeAsync<bool>("movieLibrary.focusIfUnmoved", container, FocusKeepers);
-            }
-            catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException)
-            {
-            }
+            _ = await EditorFocus.IfUnmoved(Js, container);
         }
 
         if (retryLanded)
         {
             retryLanded = false;
 
-            try
-            {
-                await container.FocusAsync();
-            }
-            catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException)
-            {
-            }
+            _ = await EditorFocus.Outright(container);
         }
 
         if (disposed) return;
@@ -554,8 +542,6 @@
             }
         }
     }
-
-    private static readonly string[] FocusKeepers = ["#main-content", "#app h1"];
 
     // The report belongs to the save it came from, so it does not survive the row. The DRAFT does (M11).
     //

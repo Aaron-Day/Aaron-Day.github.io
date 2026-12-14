@@ -457,31 +457,19 @@
         // held focus is straight after a Close, and that is always followed by a deliberate move. So any later
         // edit that sets focusKey WITHOUT focusToggle drops focus to <body>, and the next Tab restarts above the
         // skip link. Set them together or not at all.
+        // The result is discarded: a failed move is swallowed in EditorFocus, and nothing here has a fallback to
+        // raise. An escape would reveal the host page's error bar, an assertive source of its own, on a page that
+        // has just done what the visitor asked.
         if (focusPanel && openKey is not null && Array.IndexOf(shownKeys, openKey) >= 0)
         {
             focusPanel = false;
             focusToggle = false;
-            await TryFocus(panel);
+            _ = await EditorFocus.Outright(panel);
         }
         else if (focusToggle)
         {
             focusToggle = false;
-            await TryFocus(focusSlot.Element);
-        }
-    }
-
-    /// <remarks>
-    /// Interop can fail, and an escape from here would reveal the host page's error bar, which carries an
-    /// assertive role of its own on a page that has just done what the visitor asked.
-    /// </remarks>
-    private static async Task TryFocus(ElementReference element)
-    {
-        try
-        {
-            await element.FocusAsync();
-        }
-        catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException)
-        {
+            _ = await EditorFocus.Outright(focusSlot.Element);
         }
     }
 
