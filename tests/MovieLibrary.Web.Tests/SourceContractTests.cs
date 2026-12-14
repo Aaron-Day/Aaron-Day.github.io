@@ -839,9 +839,6 @@ public class SourceContractTests
         (WebRoot.EditorPrefix + "Services/EditorFocus.cs", 1,
             "the editor's one sanctioned raw call, inside its own helper: the editor cannot reach PageFocus, "
             + "because the web project references the editor and EditorFocus's class remark states the circularity"),
-        ("Components/FacetPanel.razor", 1,
-            "THE DELIBERATE CARVE-OUT: raw, with a catch filter of its own. Converting it to PageFocus.Outright "
-            + "would drop that filter and manufacture the error-bar escape this rule exists to prevent"),
     ];
 
     /// <summary>

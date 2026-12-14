@@ -300,24 +300,10 @@
     /// first in DOM order and drawn unconditionally -- which is the only property this method needs and
     /// the reason there is no longer a choice to make here. It used to pick between two references on the
     /// same flag the markup rendered by, and two conditions that must agree are one edit from not.
+    /// It is a repair, and so never guarded: the button that was pressed removes itself.
     /// <para>
-    /// <c>InvalidOperationException</c> IS IN THE FILTER, and it is the one that would actually be thrown
-    /// rather than one that merely can be: <c>FocusAsync</c> on a default <c>ElementReference</c> -- one
-    /// whose <c>@ref</c> never bound because the element was not rendered -- throws it. An escape from
-    /// here would reveal the host page's error bar, an assertive source of its own, for something the
-    /// reader can live without; worse, focus would stay on the body while the button that was pressed has
-    /// already removed itself, which is the SC 2.4.3 Focus Order failure this method exists to prevent.
+    /// What is swallowed, and why, is <c>PageFocus.Outright</c>'s remark.
     /// </para>
     /// </remarks>
-    public async Task FocusFirstAsync()
-    {
-        try
-        {
-            await search.FocusAsync();
-        }
-        catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException
-                                      or InvalidOperationException)
-        {
-        }
-    }
+    public async Task FocusFirstAsync() => await PageFocus.Outright(search);
 }
