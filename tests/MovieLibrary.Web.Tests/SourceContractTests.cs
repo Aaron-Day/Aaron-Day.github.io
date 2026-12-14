@@ -942,6 +942,18 @@ public class SourceContractTests
     /// other filters guard other things (<c>Lists.razor</c>'s guards <c>OpenReadStream</c> and is
     /// deliberately narrower) and sweeping them in would make the narrower list read as drift.
     /// </para>
+    /// <para>
+    /// <b>THIS PINS AGREEMENT, NOT CONTENT, AND THAT IS NOT THE HOLE IT LOOKS LIKE.</b> All three filters
+    /// dropping a name together would keep this green -- so the obvious "improvement" is to assert the four
+    /// names here as well. Do not: the content is pinned by BEHAVIOUR, in
+    /// <c>PageFocusTests</c> and <c>EditorFocusTests</c>, which drive a default
+    /// <c>ElementReference</c> through each helper and watch the exception be swallowed. MEASURED, not
+    /// assumed: dropping <c>InvalidOperationException</c> from all three filters at once fails exactly those
+    /// two tests and leaves this one green, and dropping it from <c>FacetPanel</c> alone fails this one.
+    /// Between the two shapes every single-site and every all-sites divergence is caught, and a list of
+    /// names duplicated here would have to be edited every time the filter legitimately changed -- which is
+    /// how a rule stops meaning anything.
+    /// </para>
     /// </remarks>
     [Fact]
     public void TheCatchFiltersOnTheRawFocusSitesNameTheSameExceptions()
