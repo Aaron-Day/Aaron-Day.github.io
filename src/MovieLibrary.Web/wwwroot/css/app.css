@@ -93,6 +93,13 @@ button:focus:not(:focus-visible) { outline: 0; }
 [type=search] { -webkit-appearance: textfield; outline-offset: -2px; }
 textarea { resize: vertical; }
 
+/* The file input on the lists page. Its button is a pseudo-element, which a probe that reads computed style
+   per element cannot see, but without this the input sat 2.6px lower and its section grew by that much:
+   the button read a different line-height than the inherited font gives it. Two rules because a selector
+   list holding a pseudo the browser does not know is dropped whole; the prefixed one is for older WebKit. */
+::file-selector-button { font: inherit; -webkit-appearance: button; }
+::-webkit-file-upload-button { font: inherit; -webkit-appearance: button; }
+
 fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
 legend { float: left; width: 100%; padding: 0; margin-bottom: .5rem; font-size: calc(1.275rem + .3vw); line-height: inherit; }
 @media (min-width: 1200px) {

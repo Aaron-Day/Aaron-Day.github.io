@@ -2059,6 +2059,8 @@ public class StyleContractTests
         { "button cursor", "[type=button]:not(:disabled),[type=reset]:not(:disabled),[type=submit]:not(:disabled),button:not(:disabled){cursor:pointer;}" },
         { "search input appearance and outline offset", "[type=search]{-webkit-appearance:textfield;outline-offset:-2px;}" },
         { "textarea resize", "textarea{resize:vertical;}" },
+        { "file input button font", "::file-selector-button{font:inherit;-webkit-appearance:button;}" },
+        { "file input button font, prefixed", "::-webkit-file-upload-button{font:inherit;-webkit-appearance:button;}" },
         { "fieldset reset", "fieldset{min-width:0;padding:0;margin:0;border:0;}" },
         { "legend float, width, padding and fluid size", "legend{float:left;width:100%;padding:0;margin-bottom:.5rem;font-size:calc(1.275rem+.3vw);line-height:inherit;}" },
         { "legend size at 1200px", "@media(min-width:1200px){legend{font-size:1.5rem;}}" },
