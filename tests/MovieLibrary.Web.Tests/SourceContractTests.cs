@@ -788,20 +788,42 @@ public class SourceContractTests
     /// <remarks>
     /// Never <c>IfUnmoved</c>: the skip link's reader stands on a control that is not a keeper, so the guard
     /// would refuse every time (WCAG 2.4.1), and the drawer's restore would be a race on render
-    /// interleaving. Prose is stripped by <see cref="WebRoot.WithoutComments"/>, not edited to suit the scan.
+    /// interleaving.
+    /// <para>
+    /// <b>HOW MUCH PROSE IS ACTUALLY STRIPPED, because the honest answer is "not all of it".</b>
+    /// <see cref="WebRoot.WithoutComments"/> removes <c>@* *@</c> blocks and <c>///</c> lines and
+    /// deliberately leaves <c>//</c> alone, and BOTH of these files carry their focus justification in
+    /// <c>//</c> inside <c>@code</c>. So this scan is not comment-aware for the prose it most needs to
+    /// survive; it passes today only because neither comment happens to write <c>.FocusAsync(</c> or
+    /// <c>IfUnmoved(</c> with a parenthesis. That is luck, not design, and five files elsewhere DO name
+    /// <c>ElementReference.FocusAsync()</c> in prose with its parentheses, so the day a comment here does
+    /// the same is foreseeable. <b>The answer that day is to widen <c>WithoutComments</c> to <c>//</c>,
+    /// never to edit the comment</b> -- which is why <c>WithoutComments</c> records that it was left narrow
+    /// for want of a caller rather than on principle. Deciding it now, from two files, would settle a shared
+    /// definition under the pressure of one task; the repo-wide focus scan sees all fourteen prose sites and
+    /// is where it belongs.
+    /// </para>
+    /// <para>
+    /// Rule T1 is therefore pinned to the call WITH ITS ARGUMENT. The bare name <c>PageFocus.Outright</c>
+    /// appears in both files' comments (<c>MainLayout.razor:35</c>, <c>NavMenu.razor:77</c>), so a T1 asking
+    /// only for that would be satisfied by the prose: delete the call, add no raw one, and the
+    /// non-vacuity check still passes while the page moves no focus at all. No comment carries the
+    /// argument-bearing form.
+    /// </para>
     /// </remarks>
     [Theory]
-    [InlineData("MainLayout.razor")]
-    [InlineData("NavMenu.razor")]
-    public void TheShellMovesFocusOnlyThroughPageFocusOutright(string file)
+    [InlineData("MainLayout.razor", "PageFocus.Outright(mainElement)")]
+    [InlineData("NavMenu.razor", "PageFocus.Outright(toggleButton)")]
+    public void TheShellMovesFocusOnlyThroughPageFocusOutright(string file, string call)
     {
         const string pattern = @"\.FocusAsync\(";
 
         var layout = WebRoot.WithoutComments(WebRoot.Read("Layout", file));
         var keeper = WebRoot.Read("Services", "PageFocus.cs");
 
-        // Rule T1: the file really does move focus, so "no raw call" is said of something that focuses.
-        Assert.Contains("PageFocus.Outright", layout);
+        // Rule T1: the file really does move focus, so "no raw call" is said of something that focuses. The
+        // argument is part of the needle -- see the remark for what the bare name would have let through.
+        Assert.Contains(call, layout);
 
         // Positive control: the pattern demonstrably matches the sanctioned raw call that lives in PageFocus.
         Assert.Contains("await element.FocusAsync();", keeper);
