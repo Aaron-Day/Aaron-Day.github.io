@@ -49,8 +49,10 @@ public class SourceContractTests
     /// <para>
     /// T1: a glob that stopped matching would loop over nothing and pass, so the subject count has a floor
     /// and the newest files are named. Every hand-written .razor is failable here -- there is no
-    /// carve-out -- so the floor is the whole set: twenty-one today (seventeen in the web project, four
-    /// in the editor), and later tasks only add.
+    /// carve-out -- so the floor is the whole set rather than a subset of it, and later tasks only add.
+    /// The size is in the assertion and deliberately not in this sentence: a number written here goes
+    /// stale the next time a page is added, and a floor that silently lags the tree is recorded at
+    /// line 254 as a defect this repository has already had.
     /// </para>
     /// </remarks>
     [Fact]
