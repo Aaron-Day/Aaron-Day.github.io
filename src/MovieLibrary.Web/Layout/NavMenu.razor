@@ -73,6 +73,12 @@
     // When the target is a different page, FocusOnNavigate moves focus to that page's h1. When it is the page
     // already showing, FocusOnNavigate does not fire at all, so put focus back on the Menu button instead.
     // The activation is tracked from the click rather than from focus: Safari does not focus a link on tap.
+    //
+    // The move goes through PageFocus.Outright so a failure is swallowed rather than revealing
+    // #blazor-error-ui: this runs during LocationChanged, in the disposal race PageFocus names, on a
+    // component present on every page. It is unconditional, never PageFocus.IfUnmoved: at call time the
+    // active element is either the destroyed link or <body> depending on render interleaving, and Safari
+    // resolves it differently again, so the guard would be a race and not a safeguard.
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         var path = CurrentPath();
@@ -89,7 +95,7 @@
         if (!restoreFocus) return;
 
         restoreFocus = false;
-        await toggleButton.FocusAsync();
+        await PageFocus.Outright(toggleButton);
     }
 
     public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
