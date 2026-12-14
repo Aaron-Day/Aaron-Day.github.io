@@ -828,6 +828,161 @@ public class SourceContractTests
     }
 
     /// <summary>
+    /// The files allowed to hold a raw <c>.FocusAsync(</c> call, how many each holds, and why. Shared by the
+    /// allowlist scan and the filter-agreement test, so a raw call cannot be added without also being held to
+    /// the filter rule.
+    /// </summary>
+    private static readonly (string Path, int Calls, string Reason)[] RawFocusCalls =
+    [
+        ("Services/PageFocus.cs", 1,
+            "the web app's one sanctioned raw call, inside the helper every other web call site routes through"),
+        (WebRoot.EditorPrefix + "Services/EditorFocus.cs", 1,
+            "the editor's one sanctioned raw call, inside its own helper: the editor cannot reach PageFocus, "
+            + "because the web project references the editor and EditorFocus's class remark states the circularity"),
+        ("Components/FacetPanel.razor", 1,
+            "THE DELIBERATE CARVE-OUT: raw, with a catch filter of its own. Converting it to PageFocus.Outright "
+            + "would drop that filter and manufacture the error-bar escape this rule exists to prevent"),
+    ];
+
+    /// <summary>
+    /// A raw <c>ElementReference.FocusAsync()</c> call exists only in the files <see cref="RawFocusCalls"/>
+    /// names, once each, and every entry still holds its call.
+    /// </summary>
+    /// <remarks>
+    /// WHY THE RULE EXISTS. A focus move that throws and escapes reveals the host page's error bar, which
+    /// carries an assertive ARIA role -- a second assertive source for one event, alongside the announcer's
+    /// alert region. Every call site therefore goes through one helper per assembly that swallows the
+    /// failure. This test is what stops a site being un-converted: a new raw call fails here until someone
+    /// either routes it through the helper or adds it to the allowlist with a reason a reviewer can argue
+    /// with.
+    /// <para>
+    /// Both directions are asserted. A file that holds a call and is not listed fails, and a listed file
+    /// that no longer holds its call fails too, because a stale carve-out is an exemption nothing uses and
+    /// would silently cover the next call to appear in that file. Counts are per file for the same reason:
+    /// a second call in <c>PageFocus.cs</c> is a call that bypasses <c>Move</c>.
+    /// </para>
+    /// <para>
+    /// Comments are stripped by <see cref="WebRoot.WithoutComments"/>, never edited to suit the pattern:
+    /// ten places name the method in prose with its parentheses, in <c>@* *@</c>, <c>//</c> and <c>///</c>
+    /// comments. What this cannot catch: a focus move that never writes <c>.FocusAsync(</c>, such as
+    /// <c>InvokeVoidAsync("focus", ...)</c>, and a raw call after code on the same line as a <c>//</c>.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void NoRawFocusCallExistsOutsideTheAllowlist()
+    {
+        const string pattern = @"\.FocusAsync\(";
+
+        var files = WebRoot.FilesWithEditor("*.cs", "*.razor").ToList();
+        var paths = files.Select(f => f.Path).ToList();
+
+        // T1: a walk that stopped finding files would pass over nothing. Named as well as counted -- the
+        // floor can be met by the wrong files -- and the named ones are the allowlist's own subjects, the
+        // file whose justification is a // comment (the reason the stripper was widened), and the page with
+        // the most call sites to convert.
+        Assert.True(files.Count >= 50,
+            "This rule scanned " + files.Count + " files. Fewer than that means WebRoot.FilesWithEditor "
+            + "stopped finding them, not that the app shrank -- and a rule with no subjects passes over nothing.");
+        foreach (var (path, _, _) in RawFocusCalls) Assert.Contains(path, paths);
+        Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", paths);
+        Assert.Contains("Pages/Lists.razor", paths);
+
+        // Positive controls. The pattern matches a real call's text, so one that stopped matching anything
+        // cannot pass in silence; and the stripper really does remove each prose form the tree uses, so
+        // "no match" below is said of code. Synthetic strings, so rewording a real comment cannot break them.
+        Assert.Matches(pattern, "await element.FocusAsync();");
+        foreach (var prose in new[]
+                 {
+                     "@* for ElementReference.FocusAsync(), which *@",
+                     "    // ElementReference.FocusAsync() does not add tabindex",
+                     "    /// and <c>ElementReference.FocusAsync()</c> focuses",
+                 })
+        {
+            Assert.Matches(pattern, prose);
+            Assert.Empty(Regex.Matches(WebRoot.WithoutComments(prose), pattern));
+        }
+
+        var found = files
+            .Select(f => (f.Path, Calls: Regex.Matches(WebRoot.WithoutComments(f.Text), pattern).Count))
+            .Where(f => f.Calls > 0)
+            .ToDictionary(f => f.Path, f => f.Calls);
+
+        var unlisted = found.Keys.Except(RawFocusCalls.Select(e => e.Path)).OrderBy(p => p).ToList();
+        Assert.True(unlisted.Count == 0,
+            "A raw .FocusAsync( call in a file the allowlist does not name: " + string.Join(", ", unlisted)
+            + ". A focus move that throws and escapes reveals #blazor-error-ui, which carries an assertive role, "
+            + "so the failure is announced twice. Route the call through PageFocus.Outright / PageFocus.IfUnmoved "
+            + "(or EditorFocus in the editor). Add it to RawFocusCalls only with a reason, and give it a catch "
+            + "filter that agrees with the helpers'.");
+
+        foreach (var (path, calls, reason) in RawFocusCalls)
+        {
+            var actual = found.GetValueOrDefault(path);
+            Assert.True(actual == calls,
+                path + " holds " + actual + " raw .FocusAsync( call(s) and the allowlist says " + calls
+                + " (" + reason + "). A count that fell is a stale carve-out: delete the entry so it cannot "
+                + "quietly cover the next call. A count that rose is a call that bypasses the helper.");
+        }
+    }
+
+    /// <summary>
+    /// The catch filters on the raw-call sites -- every entry of <see cref="RawFocusCalls"/> -- name the
+    /// same set of exceptions.
+    /// </summary>
+    /// <remarks>
+    /// WHAT A DIVERGENCE MEANS. <c>FacetPanel</c>'s raw call is only safe because its own filter matches the
+    /// helpers': the helpers swallow a focus failure and so must it. A filter that fell behind -- say it
+    /// stopped naming <c>InvalidOperationException</c>, which is what <c>FocusAsync</c> throws on a default
+    /// reference -- would leave one component letting the exception escape and reveal <c>#blazor-error-ui</c>
+    /// where every other swallows, and the error bar carries an assertive role: the two-assertive-sources
+    /// failure this project forbids. The filters are compared as parsed sets, so re-wrapping the line cannot
+    /// fail this and dropping a name must.
+    /// <para>
+    /// Scoped to the allowlisted files, not to every <c>catch (Exception ex) when</c> under <c>src/</c>:
+    /// other filters guard other things (<c>Lists.razor</c>'s guards <c>OpenReadStream</c> and is
+    /// deliberately narrower) and sweeping them in would make the narrower list read as drift.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheCatchFiltersOnTheRawFocusSitesNameTheSameExceptions()
+    {
+        var files = WebRoot.FilesWithEditor("*.cs", "*.razor").ToDictionary(f => f.Path, f => f.Text);
+
+        // Positive control on the parser: wrapping and indentation differ between the real sites, and must
+        // not matter; a missing name must.
+        var flat = FilterOf("catch (Exception ex) when (ex is A or B or C) { }");
+        Assert.Equal(new[] { "A", "B", "C" }, flat);
+        Assert.Equal(flat, FilterOf("catch (Exception ex) when (ex is A or B\n                       or C)\n{ }"));
+        Assert.NotEqual(flat, FilterOf("catch (Exception ex) when (ex is A or B) { }"));
+
+        var filters = RawFocusCalls
+            .Select(e => (e.Path, Filter: FilterOf(WebRoot.WithoutComments(files[e.Path]))))
+            .ToList();
+
+        Assert.NotEmpty(filters);
+        var reference = filters[0];
+        Assert.NotEmpty(reference.Filter);
+
+        foreach (var (path, filter) in filters)
+            Assert.True(filter.SequenceEqual(reference.Filter),
+                path + " catches {" + string.Join(", ", filter) + "} but " + reference.Path + " catches {"
+                + string.Join(", ", reference.Filter) + "}. The raw call in FacetPanel is only safe because its "
+                + "filter matches the helpers': a filter that fell behind lets one component reveal "
+                + "#blazor-error-ui, an assertive source, where every other swallows.");
+    }
+
+    /// <summary>The exceptions named by the one <c>catch (Exception ex) when (ex is ...)</c> in the text, sorted.</summary>
+    private static string[] FilterOf(string code)
+    {
+        var all = Regex.Matches(code, @"catch\s*\(\s*Exception\s+ex\s*\)\s*when\s*\(\s*ex\s+is\s+([^)]*)\)");
+        Assert.Single(all);
+        return Regex.Split(all[0].Groups[1].Value.Trim(), @"\s+or\s+")
+            .Select(n => n.Trim())
+            .OrderBy(n => n, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    /// <summary>
     /// Nothing is vendored under <c>wwwroot/lib</c> that <c>index.html</c> does not load.
     /// </summary>
     /// <remarks>
