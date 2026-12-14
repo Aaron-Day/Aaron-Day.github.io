@@ -20,9 +20,10 @@ namespace MovieLibrary.Web.Tests;
 /// those is a way to lose a reader inside a layer; and there is no live region of the page's own, because
 /// the layout owns the one speaking channel.
 /// <para>
-/// Focus is NOT asserted here. <c>ElementReference.FocusAsync</c> is interop, which bUnit answers with a
-/// no-op, so the focus moves this page makes are pinned in the browser gate where a real browser can be
-/// asked what holds focus. What is asserted here is everything that is in the markup and in the document.
+/// Focus is NOT asserted here, with one exception that says what it is. <c>ElementReference.FocusAsync</c>
+/// is interop, which bUnit answers with a no-op, so the focus moves this page makes are pinned in the
+/// browser gate where a real browser can be asked what holds focus; the exception observes which reference
+/// was handed to that interop, never where focus ended up. What is asserted here is everything that is in the markup and in the document.
 /// </para>
 /// </remarks>
 public class ListsPageTests : BunitContext
@@ -1104,5 +1105,61 @@ public class ListsPageTests : BunitContext
             Assert.DoesNotContain(word, text, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("removed", text, StringComparison.OrdinalIgnoreCase);
         }
+    }
+
+    // ============================================================ where dismissing the question sends focus
+
+    private const string ThreeLists =
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"},{\"id\":\"l2\",\"name\":\"Rainy Sunday\"},"
+        + "{\"id\":\"l3\",\"name\":\"Rewatch\"}]}";
+
+    /// <summary>The element reference of every element focus was moved to, in order.</summary>
+    private List<string> Focused() =>
+    [
+        .. JSInterop.Invocations.Where(i => i.Identifier == "Blazor._internal.domWrapper.focus")
+            .Select(i => ((ElementReference)i.Arguments[0]!).Id),
+    ];
+
+    private static string DeleteRef(IRenderedComponent<MovieLibrary.Web.App> cut, int row) =>
+        cut.FindAll("ul.list-rows > li")[row].QuerySelector("button:last-of-type")!
+            .GetAttribute("blazor:elementreference") ?? string.Empty;
+
+    /// <remarks>
+    /// <b>The Delete button is captured once per ROW, and "No, keep it" has to find THIS row's.</b> The
+    /// <c>@ref</c> is inside the loop, so a single field would hold whichever row's button was created
+    /// last. <b>That was NOT observed to misbehave</b>: the renderer captures a reference only when the
+    /// element is created, and dismissing a question creates exactly the dismissed row's button, so the
+    /// field happened to agree. This test passes against the single field as well, and says so rather than
+    /// claiming otherwise; what it pins is the mechanism that replaced it, which does not depend on that
+    /// coincidence. Mutating the aim to another row's id turns it red.
+    /// <para>
+    /// THREE LISTS AND THE MIDDLE ONE, and never two: with two, the row that was asked is also the first or
+    /// the last. bUnit answers <c>FocusAsync</c> with a no-op, so what is asserted is WHICH reference the
+    /// page asked the browser to focus; where focus lands is the browser gate's business.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task KeepingItOnAMiddleRowFocusesThatRowsDeleteButtonAndNotTheLastRows()
+    {
+        var (cut, _) = At(ThreeLists);
+
+        // Read BEFORE the press: a retained element's attribute reads back empty after a re-render in
+        // bUnit, and the last row is retained across this one. The middle row's button is NEW afterwards.
+        var last = DeleteRef(cut, 2);
+
+        await cut.FindAll("ul.list-rows > li")[1].QuerySelector("button:last-of-type")!.ClickAsync();
+        var before = Focused().Count;
+
+        await cut.Find("button:contains('No, keep it - Rainy Sunday')").ClickAsync();
+
+        var middle = DeleteRef(cut, 1);
+
+        Assert.NotEmpty(middle);
+        Assert.NotEmpty(last);
+        Assert.NotEqual(middle, last);
+
+        var moves = Focused();
+        Assert.Equal(before + 1, moves.Count);
+        Assert.Equal(middle, moves[^1]);
     }
 }

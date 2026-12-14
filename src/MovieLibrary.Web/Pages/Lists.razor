@@ -193,13 +193,13 @@
                             Yes, delete it<span class="visually-hidden">@(" - " + name)</span>
                         </button>
 
-                        <button type="button" @onclick="StopConfirming">
+                        <button type="button" @onclick="() => StopConfirming(id)">
                             No, keep it<span class="visually-hidden">@(" - " + name)</span>
                         </button>
                     }
                     else
                     {
-                        <button type="button" @ref="deleteButton" @onclick="() => AskToDeleteAsync(id)">
+                        <button type="button" @ref="deleteButtons[id]" @onclick="() => AskToDeleteAsync(id)">
                             Delete<span class="visually-hidden">@(" " + name)</span>
                         </button>
                     }
@@ -520,7 +520,24 @@
     private ElementReference nameBox;
     private ElementReference confirmText;
     private ElementReference listsHeading;
-    private ElementReference deleteButton;
+
+    /// <summary>
+    /// Each row's Delete button by list id, because the <c>@ref</c> is inside the loop: one field there
+    /// would hold whichever row's button the renderer happened to create last, so "No, keep it" would
+    /// depend on creation order rather than on the row that was asked. Keyed exactly as
+    /// <c>ListChoices</c> keys <c>chipButtons</c> and <c>addButtons</c>.
+    /// </summary>
+    /// <remarks>
+    /// <b>A stale entry is harmless and is dropped where it is known.</b> The button of a row that is
+    /// asking is not in the DOM, and its entry is rewritten when the question is dismissed, before the
+    /// render that reads it. A list that is deleted loses its entry in <see cref="DeleteAsync"/>; one an
+    /// import replaced keeps an entry for an id that no row will ever look up. The read is by id and
+    /// through <c>TryGetValue</c>, so an absent entry moves nothing.
+    /// </remarks>
+    private readonly Dictionary<string, ElementReference> deleteButtons = new(StringComparer.Ordinal);
+
+    /// <summary>Which row's Delete button the next <see cref="Focus.DeleteButton"/> aims at.</summary>
+    private string? moveTo;
 
     /// <summary>Which element the next render has to put focus on, if any.</summary>
     /// <remarks>
@@ -589,7 +606,9 @@
         switch (wanted)
         {
             case Focus.Confirmation: await confirmText.FocusAsync(); break;
-            case Focus.DeleteButton: await deleteButton.FocusAsync(); break;
+            case Focus.DeleteButton when moveTo is { } row && deleteButtons.TryGetValue(row, out var button):
+                await button.FocusAsync();
+                break;
             case Focus.ListsHeading: await listsHeading.FocusAsync(); break;
             case Focus.ImportState: await importState.FocusAsync(); break;
         }
@@ -776,9 +795,10 @@
     /// re-rendered in place of the answers and focus on a removed node falls to the document body -- from
     /// where the reader's next Tab restarts above the skip link.
     /// </summary>
-    private void StopConfirming()
+    private void StopConfirming(string id)
     {
         confirming = null;
+        moveTo = id;
         moveFocus = Focus.DeleteButton;
     }
 
@@ -809,6 +829,7 @@
 
         confirming = null;
         renames.Remove(id);
+        deleteButtons.Remove(id);
         moveFocus = Focus.ListsHeading;
         Announcer.Status(Deleted(list.Name));
     }

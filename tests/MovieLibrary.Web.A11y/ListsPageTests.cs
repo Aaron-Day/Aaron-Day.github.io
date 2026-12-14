@@ -123,6 +123,51 @@ public class ListsPageTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <remarks>
+    /// <b>The Delete button the question came from is THIS row's.</b> Each row's button is captured by
+    /// list id, so dismissing the question on the MIDDLE of three lists has to return focus to the middle
+    /// row's Delete button. Three lists, never two: with two, the row that was asked is also the first or
+    /// the last. <b>This passed against the single captured field too</b>, in the same real Edge: the
+    /// renderer captures a reference only when the element is created, and dismissing a question creates
+    /// only the dismissed row's button. It pins the keyed mechanism; mutating the aim to the last row's id
+    /// turns it red. The lists are made through the page, as the rest of this file does.
+    /// </remarks>
+    [BrowserFact]
+    public async Task KeepingItOnTheMiddleRowPutsFocusBackOnThatRowsDeleteButton()
+    {
+        await using var session = await WithOneListAsync();
+
+        foreach (var name in new[] { "Rainy Sunday", "Rewatch" })
+        {
+            await session.Page.Locator("#new-list-name").FillAsync(name);
+            await session.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Make this list" })
+                .ClickAsync();
+            await session.Page.Locator("ul.list-rows > li").Nth(name == "Rainy Sunday" ? 1 : 2).WaitForAsync();
+        }
+
+        var rows = session.Page.Locator("ul.list-rows > li");
+        Assert.Equal(3, await rows.CountAsync());
+
+        await session.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Delete Rainy Sunday" })
+            .ClickAsync();
+        await session.Page.GetByRole(AriaRole.Button,
+            new PageGetByRoleOptions { Name = "No, keep it - Rainy Sunday" }).ClickAsync();
+        await session.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Delete Rainy Sunday" })
+            .WaitForAsync();
+
+        // Which ROW holds focus, and what that control is called: the two things that were wrong.
+        var focus = await session.Page.EvaluateAsync<string>(
+            "() => { const a = document.activeElement; const li = a && a.closest(\"ul.list-rows > li\");"
+            + " return (li ? Array.prototype.indexOf.call(li.parentElement.children, li) : -1) + \"|\""
+            + " + (a ? a.textContent.replace(/\\s+/g, \" \").trim() : \"\"); }");
+
+        Assert.True(focus == "1|Delete Rainy Sunday",
+            "Dismissing the question on the middle of three lists left focus at " + focus
+            + " (row index, then the control's name) instead of on row 1's \"Delete Rainy Sunday\". "
+            + "A Delete button captured once for every row would hand focus to a different row and have "
+            + "the reader hear the wrong list's name (SC 2.4.3, SC 4.1.2).");
+    }
+
+    /// <remarks>
     /// And the row itself goes. The heading is the nearest thing that survives a deletion -- it is there
     /// whether any lists are left -- so focus goes to it and the reader can walk what remains, with the
     /// announcer saying which list went.
