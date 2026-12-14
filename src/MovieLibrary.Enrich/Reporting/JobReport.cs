@@ -27,7 +27,7 @@ public sealed record JobReport(
     string? CacheSaveError = null)
 {
     /// <summary>
-    /// One line per record the record store hid, plus the orphan files the prune deleted. The owner's own
+    /// One line per record the record store hid (the files the prune deleted are <see cref="Removed"/>). The owner's own
     /// decisions, carried out - NOT review items, which is why they are not a fourth
     /// <see cref="ReviewQueue"/> group: that type's Count is the "Needs review" heading, and a deliberate
     /// hide counted there would read as something that went wrong.
@@ -54,4 +54,12 @@ public sealed record JobReport(
     /// published series claims. Required for the same reason as <see cref="Hidden"/>.
     /// </summary>
     public required IReadOnlyList<string> Stale { get; init; }
+
+    /// <summary>
+    /// The orphan <c>tv/*.json</c> files this run DELETED (<c>CatalogWriter.Pruned</c>), one line each. Not
+    /// records and not <see cref="Hidden"/> lines: a Sheet rename or a removed series deletes a file without
+    /// anyone hiding anything, so counting these as hidden records would be wrong. They are printed, under the
+    /// Hidden heading, in a section of their own. Required for the same reason as <see cref="Hidden"/>.
+    /// </summary>
+    public required IReadOnlyList<string> Removed { get; init; }
 }

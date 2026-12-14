@@ -222,6 +222,19 @@ public sealed class RecordEditorTests
         Assert.Single(cut.FindAll("button.try-again"));
     }
 
+    /// <summary>
+    /// The count is of hidden records that have NO ROW (hidden and unbound), not of every hidden record in the
+    /// file, so the sentence may not say they are "in" the file: with two such records and one hidden record that
+    /// still has a row it said 2 where the file holds 3.
+    /// </summary>
+    [Fact]
+    public void TheHiddenCountSentenceClaimsOnlyWhatItCounts()
+    {
+        Assert.Equal("1 film record is hidden and no longer published.", RecordEditor.HiddenCountSentence(1));
+        Assert.Equal("2 film records are hidden and no longer published.", RecordEditor.HiddenCountSentence(2));
+        Assert.DoesNotContain(RecordStoreReader.DefaultFileName, RecordEditor.HiddenCountSentence(2), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ACorrectionThatBelongsToNothingIsNamedByCountAndKeyAndNotLostInSilence()
     {
@@ -235,7 +248,51 @@ public sealed class RecordEditorTests
 
         var sentence = cut.Find(".catalog-state p").TextContent;
         Assert.Contains("1 correction", sentence, StringComparison.Ordinal);
-        Assert.Contains(stray.IdentityKey, sentence, StringComparison.Ordinal);
+
+        // Spoken as the hidden section speaks its keys: eight characters, not forty.
+        Assert.Contains("key starting cccccccc", sentence, StringComparison.Ordinal);
+        Assert.DoesNotContain(stray.IdentityKey, sentence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task UnplaceableCorrectionsWhoseKeysShareEightCharactersAreNamedByTheSameLongerPrefix()
+    {
+        var first = new FilmEntry { IdentityKey = "0f2a9c8b" + new string('1', 32), Records = [new RecordOverride(TmdbId: 999, Runtime: 100)] };
+        var second = new FilmEntry { IdentityKey = "0f2a9c8b" + "1" + new string('2', 31), Records = [new RecordOverride(TmdbId: 998, Runtime: 100)] };
+        var (context, source) = Page(StoreOf(first, second));
+        await using var _ = context;
+        source.Movies = [Uncertain];
+
+        var cut = EditorPage.Render(context);
+        cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
+
+        var sentence = cut.Find(".catalog-state p").TextContent;
+        Assert.Contains("key starting 0f2a9c8b11, key starting 0f2a9c8b12", sentence, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The prefix is unique among EVERY entry of the store, as its documentation says, and the series are
+    /// entries: a series key that agrees with a film key on eight characters lengthens the film's prefix.
+    /// </summary>
+    [Fact]
+    public async Task ASeriesKeyThatSharesEightCharactersWithAFilmKeyLengthensThePrefix()
+    {
+        var filmKey = "0f2a9c8b" + new string('1', 32);
+        var seriesKey = "0f2a9c8b" + new string('2', 32);
+        var text = RecordStoreReader.Write(RecordStore.Empty with
+        {
+            Films = [HiddenEntry(filmKey, "One")],
+            Series = [new SeriesEntry { IdentityKey = seriesKey, Record = new RecordOverride(TmdbId: 1396) }],
+        });
+        var (context, source) = Page(text);
+        await using var _ = context;
+        source.Movies = [Uncertain];
+
+        var cut = EditorPage.Render(context);
+        cut.WaitForState(() => cut.FindAll("div.hidden-records li").Count == 1);
+
+        // They agree on eight characters and differ on the ninth.
+        Assert.Equal(["One, key starting 0f2a9c8b1"], cut.FindAll("div.hidden-records li").Select(li => li.TextContent).ToList());
     }
 
     [Fact]

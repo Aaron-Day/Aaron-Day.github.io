@@ -571,6 +571,12 @@ public sealed class EditorSaveTests
             ConfidenceBand.BadgeFor(Confidence.Uncertain),
             Page.Toggle(cut, FightKey).QuerySelector(".worklist-badge")!.TextContent);
         Assert.StartsWith("2 records need attention", cut.Find("p.worklist-counts").TextContent, StringComparison.Ordinal);
+
+        // Nothing is hidden, and this sentence is his account of what his press did: it must not say otherwise.
+        // The clause about not being counted belongs to a record that IS hidden, and was once spliced in here
+        // unconditionally.
+        Assert.DoesNotContain("hidden", Outcome(cut), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("not counted", Outcome(cut), StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -1640,6 +1646,7 @@ public sealed class EditorSaveTests
         Assert.Contains("807, 808", said, StringComparison.Ordinal);
         Assert.Contains("is also hidden", said, StringComparison.Ordinal);
         Assert.Contains($"its {Worklist.HiddenBadge} badge", said, StringComparison.Ordinal);
+        Assert.Contains("not counted as needing attention", said, StringComparison.Ordinal);
     }
 
     [Fact]

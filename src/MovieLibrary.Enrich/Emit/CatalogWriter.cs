@@ -153,7 +153,19 @@ public sealed class CatalogWriter(string outputRoot)
             // committed and CI checks it out, so a dropped, renamed or hidden series keeps serving its old
             // tv/{slug}.json from the last build unless it is deleted here. After the moves because a run
             // that failed to publish must not delete the build that is still serving.
-            (Pruned, NotPruned) = PruneOrphans(shows);
+            //
+            // Its own try, because MovesBegan is already true here and a throw would reach the caller as "the
+            // catalog may be only partly published". It is not: every file is in place, and only the cleanup
+            // failed. So the failure is reported as an orphan check that did not happen, like a refused delete.
+            try
+            {
+                (Pruned, NotPruned) = PruneOrphans(shows);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Pruned = [];
+                NotPruned = [$"tv/ → could not be listed, so no orphan was checked or removed ({ex.GetType().Name})"];
+            }
         }
         finally
         {

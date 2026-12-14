@@ -113,8 +113,7 @@
 
     internal static string HiddenCountSentence(int count) =>
         (count == 1 ? "1 film record is" : $"{count:N0} film records are")
-        + $" hidden in {RecordStoreReader.DefaultFileName}, so the published catalog leaves "
-        + (count == 1 ? "it" : "them") + " out.";
+        + " hidden and no longer published.";
 
     /// <summary>
     /// Said once for the section and not once per record. Nothing is wrong, and there is no control because
@@ -307,15 +306,15 @@
         // A hidden record with a shortlist says BOTH: the candidates arm is a different consequence and
         // wins the first sentence, and the hidden consequence is appended so neither is lost.
         var hides = saved is { Hidden: true }
-            ? $" This record is also hidden: the next build will leave it out of the published catalog, and "
-              + $"until then it keeps its row and its {Worklist.HiddenBadge} badge."
+            ? $" This record is also hidden: the next build will leave it out of the published catalog, so it is "
+              + $"not counted as needing attention, and until then it keeps its row and its {Worklist.HiddenBadge} badge."
             : "";
 
         if (saved?.Candidates is { Length: > 0 } ids)
             return $"Saved. {name} in {folder} now holds {Spell(ids)} as a shortlist and no TMDB id, so this "
                    + $"save decides no match: {FieldDraft.NoMatchPublished}, because a search would only "
                    + "find the ids you have already seen. The row keeps the badge it has and still needs a "
-                   + $"decision, though not counted as needing attention while hidden -- under \"{FieldDraft.MatchLegend}\", choose one of the ids now offered "
+                   + $"decision -- under \"{FieldDraft.MatchLegend}\", choose one of the ids now offered "
                    + $"there, or \"{FieldDraft.DecideMatchById}\", and save again." + hides;
 
         // WHAT THE OWNER NEEDS CONFIRMED IS THE CONSEQUENCE: a hidden record is left out of the next build's
@@ -388,11 +387,16 @@
 
     // A correction he made that nothing published matches is not shown in the list, and silence about it would
     // lose it. The keys are the entries' own, so he can find them in the file.
-    private static string UnplaceableSentence(EditorState s) =>
-        (s.Unplaceable.Count == 1
-            ? "1 correction in the record store matches no published record, so it is not shown in the list: "
-            : $"{s.Unplaceable.Count:N0} corrections in the record store match no published record, so they are not shown in the list: ")
-        + string.Join(", ", s.Unplaceable.Select(f => f.IdentityKey)) + ".";
+    // Spoken as the hidden section speaks them, because both lists are on one load and a screen reader should not
+    // read eight characters for one list of store keys and forty for the other.
+    internal static string UnplaceableSentence(EditorState s)
+    {
+        var length = EditorCatalog.PrefixLengthFor(s.Draft.Store);
+        return (s.Unplaceable.Count == 1
+                ? "1 correction in the record store matches no published record, so it is not shown in the list: "
+                : $"{s.Unplaceable.Count:N0} corrections in the record store match no published record, so they are not shown in the list: ")
+               + string.Join(", ", s.Unplaceable.Select(f => $"key starting {KeyPrefix.Of(f.IdentityKey, length)}")) + ".";
+    }
 
     /// <summary>The button stays while a load is in flight: removing it would drop focus to the body.</summary>
     /// <remarks>

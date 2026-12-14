@@ -94,7 +94,7 @@ public static class JobSummary
         }
 
         AppendReview(sb, r.Review, capped);
-        AppendHidden(sb, r.Hidden, capped);
+        AppendHidden(sb, r.Hidden, r.Removed, capped);
         AppendStale(sb, r.Stale, capped);
 
         return sb.ToString();
@@ -129,18 +129,29 @@ public static class JobSummary
     /// <see cref="Section"/> is reused so the cap, the count and the truncation notice cannot drift from it.
     /// The count appears on the heading and again on the section line, as it does under "Needs review".
     /// </summary>
-    private static void AppendHidden(StringBuilder sb, IReadOnlyList<string> hidden, bool capped)
+    private static void AppendHidden(StringBuilder sb, IReadOnlyList<string> hidden, IReadOnlyList<string> removed, bool capped)
     {
-        if (hidden.Count == 0) return;
+        if (hidden.Count == 0 && removed.Count == 0) return;
 
-        sb.AppendLine().AppendLine($"### Hidden ({N(hidden.Count)})").AppendLine();
-        sb.AppendLine("These were left out of the catalog on purpose. Clear `hidden` in `record-store.json` to " +
-                      "publish one again; its TMDB match is still cached, so un-hiding costs no request. A line " +
-                      "that ends in `deleted` is a series file the site no longer serves, not a record with a " +
-                      "flag to clear: it went because nothing published claims it any more.")
-          .AppendLine();
+        // The count is of RECORDS: a deleted file is not one, so a run that hid nothing prints no number here.
+        sb.AppendLine().AppendLine(hidden.Count > 0 ? $"### Hidden ({N(hidden.Count)})" : "### Hidden").AppendLine();
 
-        Section(sb, "Records", hidden, capped);
+        if (hidden.Count > 0)
+        {
+            sb.AppendLine("These were left out of the catalog on purpose. Clear `hidden` in `record-store.json` to " +
+                          "publish one again; its TMDB match is still cached, so un-hiding costs no request.")
+              .AppendLine();
+            Section(sb, "Records", hidden, capped);
+        }
+
+        if (removed.Count > 0)
+        {
+            sb.AppendLine("These series files were deleted because no published series claims them any more. " +
+                          "Hiding a series does this, and so does renaming or removing one on the Shows tab; " +
+                          "there is no flag to clear.")
+              .AppendLine();
+            Section(sb, "Series files removed", removed, capped);
+        }
     }
 
     /// <summary>

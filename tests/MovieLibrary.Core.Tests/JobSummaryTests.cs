@@ -23,7 +23,7 @@ public class JobSummaryTests
         RequestsUsed: 38, MaxRequests: 40, StoppedOnBudget: false, Fixtures: false,
         Review: ReviewQueue.Empty, MatchedFilms: 1400, FilmsWithEmptyCast: 0, CastMembersSkipped: 0,
         Bands: new BandCounts(Confident: 1300, Uncertain: 100, Unmatched: 57))   // 1,457, the Films count above
-    { Hidden = [], Stale = [] };
+    { Hidden = [], Stale = [], Removed = [] };
 
     /// <summary>The Actions step summary page: capped per section.</summary>
     private static string Page(JobReport r) => JobSummary.Build(r).StepSummary;
@@ -460,6 +460,18 @@ public class JobSummaryTests
         Assert.Contains("tv/the-wire.json", page);
         Assert.DoesNotContain("### Hidden", page);
         Assert.DoesNotContain("Needs review", page);
+    }
+
+    [Fact]
+    public void RemovedSeriesFilesAreReportedButNeverCountedAsHiddenRecords()
+    {
+        var page = Page(Healthy() with { Removed = ["tv/wonderfalls.json → deleted: no published series claims it"] });
+
+        Assert.Contains("### Hidden", page, StringComparison.Ordinal);
+        Assert.Contains("**Series files removed (1)**", page, StringComparison.Ordinal);
+        Assert.Contains("tv/wonderfalls.json", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("### Hidden (", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("**Records", page, StringComparison.Ordinal);
     }
 
     [Fact]

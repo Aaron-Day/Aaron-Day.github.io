@@ -423,6 +423,15 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// because a later edit to the sheet can still resolve it and a deletion cannot be undone.
     /// </para>
     /// <para>
+    /// <b>Not wired to any production caller yet, and when it is, <paramref name="keyOf"/> must be fed from the
+    /// STORED id set and not from the published catalog.</b> Hiding a record removes it from the published
+    /// files, so two cuts that both carry TMDB id 78 become, with one of them hidden, a single published record
+    /// carrying that id: <paramref name="keyOf"/> then resolves unambiguously to the VISIBLE cut, and the
+    /// hidden cut's rating, favorite and list memberships are moved onto its sibling, leaving the record that
+    /// comes back on un-hiding with nothing attached. This is reasoning from how the published files are built,
+    /// not a measured failure: no code path reaches this method outside its tests.
+    /// </para>
+    /// <para>
     /// An unmatched record has no id at all (0 is written for them), so its entry can never be recovered
     /// this way. That is the trade <c>RecordKey</c> records for the hash form: it re-keys on any edit to the
     /// title, runtime or directors, and a record in that state exists to be fixed.

@@ -223,10 +223,11 @@ public class HiddenPublishTests
     }
 
     [Fact]
-    public async Task AnOrphanSeriesFileTheRunDeletedIsReportedHiddenNotStale()
+    public async Task AnOrphanSeriesFileTheRunDeletedIsReportedUnderItsOwnSectionNotAsAHiddenRecord()
     {
         // Pins the Pruned half of the report wiring at the run level: JobSummaryTests only proves the section
-        // prints what it is handed, not that EnrichRun hands it the writer's lists.
+        // prints what it is handed, not that EnrichRun hands it the writer's lists. Nothing here is hidden: this
+        // is what a series renamed on the Shows tab looks like, and it must not be counted as a hidden record.
         using var h = SeriesLibrary();
         Directory.CreateDirectory(Path.Combine(h.OutDir, "tv"));
         File.WriteAllText(Path.Combine(h.OutDir, "tv", "ghost.json"), "{}");
@@ -236,7 +237,12 @@ public class HiddenPublishTests
         Assert.True(result.ExitCode == 0, h.Err.ToString() + h.Out);
 
         Assert.False(h.Wrote("tv/ghost.json"));
+        // Still REPORTED: the owner sees that the run deleted a file.
         Assert.Contains("tv/ghost.json → deleted: no published series claims it", h.Summary, StringComparison.Ordinal);
+        Assert.Contains("**Series files removed (1)**", h.Summary, StringComparison.Ordinal);
+        // But not as a record: no count of records, no Records section.
+        Assert.DoesNotContain("**Records", h.Summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("### Hidden (", h.Summary, StringComparison.Ordinal);
         Assert.DoesNotContain("Stale series files", h.Summary, StringComparison.Ordinal);
     }
 
@@ -284,6 +290,93 @@ public class HiddenPublishTests
         // so the payloads are the thing to look for.
         Assert.True(File.Exists(Path.Combine(h.CacheDir, "tv", "1639", "series.json")));
         Assert.True(File.Exists(Path.Combine(h.CacheDir, "tv", "1639", "season-1.json")));
+    }
+
+    // ---- hidden records file no review lines --------------------------------------------------------------
+
+    /// <summary>Wonderfalls with one owned row TMDB's list does not have: a review line when it is published.</summary>
+    private static RunHarness SeriesWithAnUnplaceableRow()
+    {
+        var h = SeriesLibrary();
+        h.ShowsCsv = RunLibrary.Shows(
+            ("Season 1, Episode 1: Pilot", "Fringe", "Sci-Fi"),
+            ("Season 1, Episode 1: Wax Lion", Wonderfalls, "Comedy"),
+            ("Season 1, Episode 9: Not On TMDB", Wonderfalls, "Comedy"));
+        return h;
+    }
+
+    private const string NotOnTmdbsList = "owned row(s) not found on TMDB's list";
+
+    [Fact]
+    public async Task AHiddenSeriesFilesNoReviewLines()
+    {
+        // The CONTROL first: the same series, published, does file the line. Without it the assertion below
+        // passes over a fixture that never produced one.
+        using (var visible = SeriesWithAnUnplaceableRow())
+        {
+            visible.WriteStore(RunLibrary.Store(series: [("Fringe", 1705), (Wonderfalls, 1639)], version: 3));
+            await visible.RunAsync();
+            Assert.Contains(NotOnTmdbsList, visible.Summary, StringComparison.Ordinal);
+        }
+
+        using var h = SeriesWithAnUnplaceableRow();
+        h.WriteStore(RunLibrary.Store(series: [("Fringe", 1705)], hiddenSeries: [(Wonderfalls, 1639)], version: 3));
+
+        var result = await h.RunAsync();
+        Assert.True(result.ExitCode == 0, h.Err.ToString() + h.Out);
+
+        Assert.Contains("### Hidden (1)", h.Summary, StringComparison.Ordinal);   // it IS reported, as hidden
+        Assert.DoesNotContain(NotOnTmdbsList, h.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AHiddenFilmFilesNoReviewLines()
+    {
+        // Two candidates and no chosen id: the record stays unmatched and files "candidate(s), none chosen",
+        // a review line whenever the film is published. Built by hand because RunLibrary.Store always writes an id.
+        static string StoreWith(bool hidden) => System.Text.Json.JsonSerializer.Serialize(new
+        {
+            version = 3,
+            films = new object[]
+            {
+                new
+                {
+                    identityKey = RunLibrary.FilmKey((Plain, "1:57:10", "Ridley Scott", 0)),
+                    sheet = new { title = Plain, runtime = "1:57:10", directors = "Ridley Scott" },
+                    records = new[] { new { candidates = new[] { 78, 79 }, hidden } },
+                },
+                new
+                {
+                    identityKey = RunLibrary.FilmKey((RunLibrary.Fargo.Title, RunLibrary.Fargo.Runtime, RunLibrary.Fargo.Directors, 275)),
+                    sheet = new { title = RunLibrary.Fargo.Title, runtime = RunLibrary.Fargo.Runtime, directors = RunLibrary.Fargo.Directors },
+                    records = new[] { new { tmdbId = 275, hidden = false } },
+                },
+            },
+            series = Array.Empty<object>(),
+        });
+
+        static RunHarness Library(bool hidden)
+        {
+            var h = new RunHarness();
+            h.MoviesCsv = RunLibrary.Movies(RunLibrary.Fargo, (Plain, "1:57:10", "Ridley Scott", "Sci-Fi"));
+            h.Tmdb = ForcedOnly();
+            h.WriteStore(StoreWith(hidden));
+            return h;
+        }
+
+        using (var visible = Library(hidden: false))
+        {
+            var control = await visible.RunAsync();
+            Assert.True(control.ExitCode == 0, visible.Err.ToString() + visible.Out);
+            Assert.Contains("### Needs review", visible.Summary, StringComparison.Ordinal);   // the control
+        }
+
+        using var h = Library(hidden: true);
+        var result = await h.RunAsync();
+        Assert.True(result.ExitCode == 0, h.Err.ToString() + h.Out);
+
+        Assert.Contains("### Hidden (1)", h.Summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("### Needs review", h.Summary, StringComparison.Ordinal);
     }
 
     // ---- counts and the genre map -------------------------------------------------------------------------

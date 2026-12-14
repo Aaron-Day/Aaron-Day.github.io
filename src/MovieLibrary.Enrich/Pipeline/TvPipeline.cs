@@ -139,16 +139,19 @@ public sealed class TvPipeline(
 
             var owned = group.Select(r => EpisodeTitleParser.Parse(r.Title)).ToList();
             var series = await ResolveSeriesAsync(name, bound, now, ct);
-            foreach (var note in series.Notes) review.Add($"{name} → {note}");
+            // This series' lines are held back until the hidden guard below: a note about a record that is not
+            // published is a line the owner cannot act on, and the film path files none for a hidden film either.
+            var lines = new List<string>();
+            foreach (var note in series.Notes) lines.Add($"{name} → {note}");
 
             var loaded = series is { Id: { } id, Details: { } details }
                 ? await LoadSeasonsAsync(id, details, now, ct)
                 : new LoadedSeasons([], false);
-            if (loaded.Incomplete) review.Add($"{name} → seasons incomplete, request budget spent");
+            if (loaded.Incomplete) lines.Add($"{name} → seasons incomplete, request budget spent");
 
-            var placement = Place(loaded.Seasons, owned, name, review);
+            var placement = Place(loaded.Seasons, owned, name, lines);
             if (placement.Unplaced > 0 && series.Details is not null && !loaded.Incomplete)
-                review.Add($"{name} → {placement.Unplaced} owned row(s) not found on TMDB's list");
+                lines.Add($"{name} → {placement.Unplaced} owned row(s) not found on TMDB's list");
 
             var over = bound.Series.TryGetValue(IdentityKey.ForSeriesName(name), out var entry) ? entry.Record : null;
 
@@ -161,6 +164,8 @@ public sealed class TvPipeline(
                 progress?.Report(new PassProgress { Done = ++done, Total = allSeries.Count });
                 continue;
             }
+
+            review.AddRange(lines);
 
             shows.Add(Apply(over, new ShowRecord(
                 I: series.Id ?? 0,

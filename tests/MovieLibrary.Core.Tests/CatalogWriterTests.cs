@@ -191,6 +191,29 @@ public class CatalogWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task APruneThatCannotListTheFolderIsReportedAsNotPrunedAndNotAsAPartialPublish()
+    {
+        // meta.json is staged and moved last, so by the time it lands every file this run publishes is in place.
+        // Removing tv/ right after that move makes the prune's own directory listing throw, the one call in it
+        // that is not guarded per file. MovesBegan is already true by then, which is what turned that throw
+        // into "the catalog may be only partly published" when the catalog was in fact complete.
+        PlantTv("wonderfalls.json");
+        var writer = new CatalogWriter(_dir, (temp, final) =>
+        {
+            File.Move(temp, final, overwrite: true);
+            if (Path.GetFileName(final) == "meta.json") Directory.Delete(Path.Combine(_dir, "tv"), true);
+        }, TimeSpan.Zero);
+
+        await writer.WriteAsync([Movie(348, "Alien")], [Show("Fringe", "fringe")], Meta(), default);   // must not throw
+
+        Assert.True(writer.MovesBegan);
+        Assert.Empty(writer.Pruned);
+        var left = Assert.Single(writer.NotPruned);
+        Assert.StartsWith("tv/", left, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(_dir, "movies.json")));   // the films did publish
+    }
+
+    [Fact]
     public async Task APublishedSlugIsKeptWhateverItsCase()
     {
         // ONLY DISCRIMINATING ON A CASE-SENSITIVE FILE SYSTEM, which is CI (ubuntu-latest) and not the owner's

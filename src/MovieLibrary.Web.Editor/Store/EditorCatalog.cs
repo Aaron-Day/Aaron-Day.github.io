@@ -72,7 +72,7 @@ public sealed class EditorCatalog(ICatalogSource catalog, LocalDirectory directo
         // Slots and not entries, same reason. The stored sheet echo is the owner's own Apple row, which is what
         // he recognises, and it can be empty on a hand-written entry (SheetEcho's members default to ""), so
         // the identity key stands in as the visible name rather than rendering an item with no text.
-        var prefixLength = KeyPrefix.LengthFor(store.Draft.Store.Films.Select(f => f.IdentityKey));
+        var prefixLength = PrefixLengthFor(store.Draft.Store);
         var hiddenRecords = store.Draft.Store.Films
             .SelectMany(f => Enumerable.Range(1, f.Records.Count)
                 .Where(p => f.Records[p - 1].Hidden && !claimed.Contains(new RecordSlot(f, p)))
@@ -83,6 +83,13 @@ public sealed class EditorCatalog(ICatalogSource catalog, LocalDirectory directo
 
         return store.With(CatalogState.Ready, rows, synthetic, unplaceable, hiddenRecords);
     }
+
+    /// <summary>
+    /// The length every key on one screen is spoken at: the shortest that tells EVERY entry of the store apart,
+    /// series included, so a prefix found in one list never matches two entries in the file.
+    /// </summary>
+    internal static int PrefixLengthFor(RecordStore store) => KeyPrefix.LengthFor(
+        store.Films.Select(f => f.IdentityKey).Concat(store.Series.Select(s => s.IdentityKey)));
 
     /// <summary>The ONE place a record's key is decided. Entry present: through the entry. Absent: the fallback.</summary>
     /// <remarks>

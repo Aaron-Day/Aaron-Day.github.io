@@ -635,8 +635,10 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
             CastMembersSkipped: c.CastMembersSkipped,
             Bands: BandCounts.Of(c.Movies))
         {
-            // A deleted orphan joins the hidden lines because the owner should be able to see he caused it.
-            Hidden = [.. c.Hidden, .. services.Writer.Pruned.Select(p => $"{p} → deleted: no published series claims it")],
+            Hidden = [.. c.Hidden],
+            // A deleted orphan is reported so the owner can see the run removed a file, but it is not a hidden
+            // record: a Sheet rename deletes one with nothing hidden, so it has its own section and its own count.
+            Removed = [.. services.Writer.Pruned.Select(p => $"{p} → deleted: no published series claims it")],
             // An orphan LEFT on disk is a fault, not a decision, so it is not a Hidden line.
             Stale = services.Writer.NotPruned,
         };
