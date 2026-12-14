@@ -27,18 +27,20 @@ internal static class WebRoot
     /// array: two scans that must agree about what counts as prose are one edit from not agreeing, and the
     /// one that drifted would fail on a comment rather than on code.
     /// <para>
-    /// All three forms are needed, though NOT all for one reason, and the difference matters because a
-    /// caller that reads this remark as "the same reason" widens its own scan by accident.
-    /// <c>@* *@</c> is needed by BOTH kinds of caller: <c>PosterTile.razor</c> quotes the badge words the
-    /// degraded-record scan forbids, and the pages carrying a <c>tabindex="-1"</c> justification name
-    /// <c>ElementReference.FocusAsync()</c> in Razor comments. <c>///</c> and whole-line <c>//</c> are
-    /// needed by the raw-focus-call scan alone: its subjects include <c>///</c> lines in both focus helpers
-    /// and <c>//</c> lines in a page and a component, all naming that call WITH its parentheses, which is
-    /// the accurate way to write a method name. Nothing a scan forbids is quoted in a <c>///</c> line of
-    /// the degraded-record scan's own subjects. A scan that read those would
-    /// fail on the documentation that exists to stop the defect, and the cheap way out -- editing the prose
-    /// until the regex misses it -- degrades the explanation to suit the checker. That is the wrong
-    /// direction: the scan learns about comments, the comments do not learn about the scan.
+    /// All three forms are needed, and NOT all for one reason -- a caller reading this as "the same reason"
+    /// widens its own scan by accident, which is how the degraded-record scan came to accept a <c>//</c>
+    /// comment quoting a badge string. <c>@* *@</c>: <c>PosterTile.razor</c> quotes the badge words it is
+    /// scanned for, and the pages carrying a <c>tabindex="-1"</c> justification name
+    /// <c>ElementReference.FocusAsync()</c> in Razor comments. <c>///</c>: both focus helpers name that
+    /// call in their XML docs. Whole-line <c>//</c>: a page and a component name it too. Every one of those
+    /// writes the call WITH its parentheses, which is the accurate way to write a method name. A scan that
+    /// read them would fail on the documentation that exists to stop the defect, and the cheap way out --
+    /// editing the prose until the regex misses it -- degrades the explanation to suit the checker. That is
+    /// the wrong direction: the scan learns about comments, the comments do not learn about the scan.
+    /// <b>No count and no caller list here on purpose.</b> Several scans read this method and more will; an
+    /// earlier draft of this paragraph said <c>///</c> and <c>//</c> were needed by one scan "alone", which
+    /// was false the moment a second scan was made comment-aware -- two commits before the sentence was
+    /// written. Each caller states what IT reads.
     /// </para>
     /// <para>
     /// <b><c>//</c> is stripped because a caller arrived</b>: the repo-wide raw-focus-call scan reads every
