@@ -417,11 +417,15 @@ public class MoviesStateTests : BunitContext
     /// The guard, which is the whole reason the move goes through JavaScript rather than through
     /// ElementReference.FocusAsync(). The KEEPERS are the places the page itself puts focus; anything else
     /// means the user moved it, and the move is refused. The Try again button is deliberately not among them,
-    /// which is what makes criterion 7's second transition work -- a failed retry leaves the reader off the
-    /// rewritten container (on the button, or on <c>&lt;body&gt;</c> in Safari),
-    /// because the button is not a keeper and the helper refuses.
-    /// What this cannot prove: that the refusal actually happens. That is the JavaScript's job and belongs on
-    /// the device list with a real drawer open.
+    /// which is what makes criterion 7's second transition work: a failed retry leaves focus on the button,
+    /// the button is not a keeper, and the helper refuses. <b>Wherever a click focuses the button, which is
+    /// everywhere but Safari.</b> Safari leaves <c>document.activeElement</c> at <c>&lt;body&gt;</c>, which
+    /// <c>index.html</c> counts as UNMOVED, so there the helper agrees and the move happens -- the
+    /// <c>PageFocus</c> class remark records that as a sighted Safari user losing their place, and the
+    /// remark on <c>ARetryThatFailsAgainIsSpokenRatherThanMetWithSilence</c> says the same. An earlier pass
+    /// through this file wrote "or on &lt;body&gt; in Safari" INTO the refusal clause, which inverted it.
+    /// What this cannot prove: that the refusal actually happens, in the browsers where it IS the outcome.
+    /// That is the JavaScript's job and belongs on the device list with a real drawer open.
     /// </remarks>
     [Fact]
     public void TheFocusMoveIsOfferedOnlyThePlacesThePageItselfPutFocus()

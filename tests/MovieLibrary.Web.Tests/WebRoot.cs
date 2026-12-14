@@ -29,11 +29,13 @@ internal static class WebRoot
     /// <para>
     /// All three forms are needed, though NOT all for one reason, and the difference matters because a
     /// caller that reads this remark as "the same reason" widens its own scan by accident.
-    /// <c>@* *@</c> and <c>///</c> are needed because scanned COMPONENTS quote the strings their scans
-    /// forbid -- <c>PosterTile.razor</c> quotes the badge words it is scanned for. Whole-line <c>//</c> is
-    /// needed by a different caller: the repo-wide raw-focus-call scan, whose subjects include a <c>//</c>
-    /// comment naming <c>ElementReference.FocusAsync()</c> with its parentheses, which is the accurate way
-    /// to write a method call. A scan that read those would
+    /// <c>@* *@</c> is needed by BOTH kinds of caller: <c>PosterTile.razor</c> quotes the badge words the
+    /// degraded-record scan forbids, and the pages carrying a <c>tabindex="-1"</c> justification name
+    /// <c>ElementReference.FocusAsync()</c> in Razor comments. <c>///</c> and whole-line <c>//</c> are
+    /// needed by the raw-focus-call scan alone: its subjects include <c>///</c> lines in both focus helpers
+    /// and <c>//</c> lines in a page and a component, all naming that call WITH its parentheses, which is
+    /// the accurate way to write a method name. Nothing a scan forbids is quoted in a <c>///</c> line of
+    /// the degraded-record scan's own subjects. A scan that read those would
     /// fail on the documentation that exists to stop the defect, and the cheap way out -- editing the prose
     /// until the regex misses it -- degrades the explanation to suit the checker. That is the wrong
     /// direction: the scan learns about comments, the comments do not learn about the scan.
