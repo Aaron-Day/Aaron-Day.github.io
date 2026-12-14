@@ -37,6 +37,81 @@
 }
 
 /* ===========================================================================
+   Base: the reboot rules this app relied on
+   ---------------------------------------------------------------------------
+   Bootstrap 5.3.3's reboot, with the selectors and declarations of its minified file unchanged, so that
+   this file owns what the markup depends on. The list comes from a measurement: every element on seven routes
+   (including /editor, which exists only in a Debug build) had 37 computed properties and its bounding rect
+   read with the Bootstrap stylesheet enabled and again with it disabled. The rules below are the ones that
+   run showed the app depending on; a reboot rule it showed nothing for is not copied. An entry whose
+   effect the run could not isolate is kept for parity, and the one known case is named below.
+
+   Same selectors and no :where() on purpose: the component sheets were written against these
+   specificities.
+
+   WHERE THIS DIFFERS FROM BOOTSTRAP'S TEXT, AND WHY
+   - body: Bootstrap also sets font-family, color, text-align and background-color from --bs-* tokens. They
+     are left out: this file sets font-family, color and background further down, the run found no body
+     text-align difference, and the app's own CSS reads no --bs-* token.
+   - headings: Bootstrap's heading rule also sets color from --bs-heading-color, left out for the same
+     reason, and covers .h1 to .h6 as well as h1 to h6. No markup in src/ puts those classes on anything,
+     so the class forms are left out.
+   - -webkit-tap-highlight-color on body is that known case and was NOT among the measured properties: it
+     suppresses the grey flash a touch browser paints on a tap, which no desktop probe can see.
+
+   ORDER: Bootstrap loads before this file, so a tie of equal specificity goes to this file today. Inside
+   one file source order decides, so this section sits above the button { and a { rules below, which a
+   rule placed after them would outrank. */
+*, ::after, ::before { box-sizing: border-box; }
+
+body {
+  margin: 0; font-size: 1rem; font-weight: 400; line-height: 1.5;
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, h4, h5, h6 { margin-top: 0; margin-bottom: .5rem; font-weight: 500; line-height: 1.2; }
+h1 { font-size: calc(1.375rem + 1.5vw); }
+h2 { font-size: calc(1.325rem + .9vw); }
+@media (min-width: 1200px) {
+  h1 { font-size: 2.5rem; }
+  h2 { font-size: 2rem; }
+}
+
+p { margin-top: 0; margin-bottom: 1rem; }
+ol, ul { padding-left: 2rem; }
+dt { font-weight: 700; }
+dd { margin-bottom: .5rem; margin-left: 0; }
+img, svg { vertical-align: middle; }
+label { display: inline-block; }
+
+button, input, optgroup, select, textarea { margin: 0; font-family: inherit; font-size: inherit; line-height: inherit; }
+button, select { text-transform: none; }
+button { border-radius: 0; }
+button:focus:not(:focus-visible) { outline: 0; }
+[type=button], [type=reset], [type=submit], button { -webkit-appearance: button; }
+[type=button]:not(:disabled), [type=reset]:not(:disabled), [type=submit]:not(:disabled), button:not(:disabled) { cursor: pointer; }
+[type=search] { -webkit-appearance: textfield; outline-offset: -2px; }
+textarea { resize: vertical; }
+
+fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+legend { float: left; width: 100%; padding: 0; margin-bottom: .5rem; font-size: calc(1.275rem + .3vw); line-height: inherit; }
+@media (min-width: 1200px) {
+  legend { font-size: 1.5rem; }
+}
+legend + * { clear: left; }
+summary { display: list-item; cursor: pointer; }
+
+/* The browser's own [hidden] rule has no !important, so any author display value outranks it. The one
+   element in src/ that takes the attribute is ListChoices.razor's add-panel, which has such a value, and
+   ListChoices.razor.css re-asserts display: none on it as well. This rule is !important, so it also
+   applies to that panel and to any element that takes the attribute later. */
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { scroll-behavior: smooth; }
+}
+
+/* ===========================================================================
    Design tokens and the dark theme
    ---------------------------------------------------------------------------
    Measured against --bg: --txt 16.16:1, --dim 6.33:1, --accent 11.92:1, --accent2 7.40:1

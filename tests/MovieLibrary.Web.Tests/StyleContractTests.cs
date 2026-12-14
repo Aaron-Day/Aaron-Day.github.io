@@ -12,8 +12,10 @@ public class StyleContractTests
 
     private static string Root()
     {
-        var m = Regex.Match(AppCss, @":root\s*\{(?<body>[^}]*)\}");
-        Assert.True(m.Success, "app.css has no :root block");
+        // The block that carries the tokens, not the first :root: the base section opens with a
+        // :root { scroll-behavior } of its own, inside a media query.
+        var m = Regex.Match(AppCss, @":root\s*\{(?<body>[^}]*--bg\s*:[^}]*)\}");
+        Assert.True(m.Success, "app.css has no :root block that declares --bg");
         return m.Groups["body"].Value;
     }
 
@@ -756,7 +758,16 @@ public class StyleContractTests
                 .Select(d => new { sheet.Path, d.Selector, d.Declaration }))
             .ToList();
 
-        var only = Assert.Single(suppressions);
+        // The one other `outline: 0` is the reboot's own button:focus:not(:focus-visible) in app.css's base
+        // section. Its selector excludes keyboard focus by construction, so it takes the ring off a button
+        // only after a pointer press and never off the tab order; it is named here exactly, so a second
+        // exception of any other selector still fails.
+        var rebootException = suppressions
+            .Where(x => x.Path == "wwwroot/css/app.css" && x.Selector == "button:focus:not(:focus-visible)" && x.Declaration == "outline: 0")
+            .ToList();
+        Assert.Single(rebootException);
+
+        var only = Assert.Single(suppressions.Except(rebootException).ToList());
 
         Assert.Equal("wwwroot/css/app.css", only.Path);
         Assert.True(only.Selector == "#main-content:focus",
@@ -1210,10 +1221,14 @@ public class StyleContractTests
         // (`.pager button {`, `.foo button {`) satisfied a guard whose whole subject is the BARE base rule.
         // The tokens would then be pinned on some other rule while the base rule carried none of them, and
         // every button in the app would render the browser's own look with this test green.
+        //
+        // The base section above also has a bare `button { border-radius: 0 }`, which is the reboot and not
+        // the look, so the look is the one bare-button rule that sets a minimum width.
         var baseButton = Assert.Single(
             Regex.Matches(css, @"([^{}]+)\{([^{}]*)\}")
                 .Where(m => Regex.Replace(m.Groups[1].Value, @"\s+", " ").Trim() == "button")
                 .Select(m => m.Groups[2].Value)
+                .Where(body => Regex.IsMatch(body, @"min-width\s*:"))
                 .ToList());
 
         Assert.Matches(@"min-width\s*:\s*var\(--touch\)", baseButton);
@@ -2008,5 +2023,101 @@ public class StyleContractTests
         }
 
         Assert.Equal(Border("ListChoices.razor.css", "Components"), Border("Lists.razor.css", "Pages"));
+    }
+
+    // ---- The reboot rules app.css owns now, so that Bootstrap leaving cannot change a pixel ----
+
+    /// <summary>
+    /// app.css with comments removed and ALL whitespace removed, so a rule is compared by its tokens and
+    /// not by how it is wrapped. Every rule below is preceded by <c>}</c> or sits at the start of the text.
+    /// </summary>
+    private static string CompactAppCss() =>
+        Regex.Replace(WithoutComments(AppCss), @"\s+", "");
+
+    // The text is Bootstrap 5.3.3's own, minus the declarations the comment at the top of the base section
+    // says are left out. Each entry is one reliance group measured by the browser probe.
+    public static TheoryData<string, string> RebootGroups => new()
+    {
+        { "box-sizing on everything", "*,::after,::before{box-sizing:border-box;}" },
+        { "body margin, line-height, text-size-adjust and tap highlight",
+          "body{margin:0;font-size:1rem;font-weight:400;line-height:1.5;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;}" },
+        { "heading margins, weight and line-height", "h1,h2,h3,h4,h5,h6{margin-top:0;margin-bottom:.5rem;font-weight:500;line-height:1.2;}" },
+        { "h1 fluid size", "h1{font-size:calc(1.375rem+1.5vw);}" },
+        { "h2 fluid size", "h2{font-size:calc(1.325rem+.9vw);}" },
+        { "heading sizes at 1200px", "@media(min-width:1200px){h1{font-size:2.5rem;}h2{font-size:2rem;}}" },
+        { "paragraph margins", "p{margin-top:0;margin-bottom:1rem;}" },
+        { "list padding", "ol,ul{padding-left:2rem;}" },
+        { "dt weight", "dt{font-weight:700;}" },
+        { "dd margins", "dd{margin-bottom:.5rem;margin-left:0;}" },
+        { "image and svg alignment", "img,svg{vertical-align:middle;}" },
+        { "label display", "label{display:inline-block;}" },
+        { "form controls inherit the font", "button,input,optgroup,select,textarea{margin:0;font-family:inherit;font-size:inherit;line-height:inherit;}" },
+        { "button and select text-transform", "button,select{text-transform:none;}" },
+        { "button radius", "button{border-radius:0;}" },
+        { "button outline without keyboard focus", "button:focus:not(:focus-visible){outline:0;}" },
+        { "button appearance", "[type=button],[type=reset],[type=submit],button{-webkit-appearance:button;}" },
+        { "button cursor", "[type=button]:not(:disabled),[type=reset]:not(:disabled),[type=submit]:not(:disabled),button:not(:disabled){cursor:pointer;}" },
+        { "search input appearance and outline offset", "[type=search]{-webkit-appearance:textfield;outline-offset:-2px;}" },
+        { "textarea resize", "textarea{resize:vertical;}" },
+        { "fieldset reset", "fieldset{min-width:0;padding:0;margin:0;border:0;}" },
+        { "legend float, width, padding and fluid size", "legend{float:left;width:100%;padding:0;margin-bottom:.5rem;font-size:calc(1.275rem+.3vw);line-height:inherit;}" },
+        { "legend size at 1200px", "@media(min-width:1200px){legend{font-size:1.5rem;}}" },
+        { "legend successor clears the float", "legend+*{clear:left;}" },
+        { "summary marker and cursor", "summary{display:list-item;cursor:pointer;}" },
+        { "hidden attribute", "[hidden]{display:none!important;}" },
+        { "smooth scroll without a motion preference", "@media(prefers-reduced-motion:no-preference){:root{scroll-behavior:smooth;}}" },
+    };
+
+    /// <remarks>
+    /// <b>The base section is what lets Bootstrap go without moving a pixel.</b> A browser probe over seven
+    /// routes found these differences when the Bootstrap stylesheet was disabled; each theory row is one
+    /// of them, declared in app.css with Bootstrap's own text. The row is found by exact tokens after
+    /// comments and whitespace are removed, so a changed value fails rather than being "close enough".
+    /// <para>
+    /// ORDER IS PART OF THE CONTRACT. Inside one file, source order decides ties of equal specificity, so
+    /// every one of these has to sit BEFORE the base <c>button</c> look and the <c>a</c> link rule it
+    /// would otherwise outrank, and AFTER the visually-hidden rules that open the file.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(RebootGroups))]
+    public void AppCssDeclaresTheRebootRuleItUsedToInherit(string group, string compactRule)
+    {
+        var css = CompactAppCss();
+
+        var at = css.IndexOf("}" + compactRule, StringComparison.Ordinal);
+        Assert.True(at >= 0, $"app.css does not declare the reboot rule for: {group}  ({compactRule})");
+        Assert.True(css.IndexOf("}" + compactRule, at + 1, StringComparison.Ordinal) < 0,
+            $"app.css declares the reboot rule for '{group}' more than once.");
+
+        var hiddenRulesEnd = css.IndexOf(".visually-hidden-focusable:not(:focus):not(:focus-within):not(caption){position:absolute!important;}", StringComparison.Ordinal);
+        var buttonLook = css.IndexOf("}button{display:inline-flex", StringComparison.Ordinal);
+        var linkRule = css.IndexOf("}a{color:var(--accent2);text-decoration:underline;}", StringComparison.Ordinal);
+
+        // Zero-match guards: a landmark that is not found must fail here and not make "before" vacuously true.
+        Assert.True(hiddenRulesEnd >= 0, "the visually-hidden rules that open app.css were not found");
+        Assert.True(buttonLook >= 0, "the base button look was not found in app.css");
+        Assert.True(linkRule >= 0, "the base link rule was not found in app.css");
+
+        Assert.True(at > hiddenRulesEnd, $"the reboot rule for '{group}' must come after the visually-hidden rules.");
+        Assert.True(at < buttonLook, $"the reboot rule for '{group}' must come before the base button look, or it outranks it.");
+        Assert.True(at < linkRule, $"the reboot rule for '{group}' must come before the base link rule, or it outranks it.");
+    }
+
+    /// <remarks>
+    /// The four body declarations Bootstrap derives from --bs-* tokens are deliberately not copied: the app
+    /// owns its own font, color and background, and the point of the change is that nothing in the app's
+    /// stylesheets reads a --bs-* variable. A --bs-* reference creeping into a declaration (comments are
+    /// stripped first, so the explanation above the base section does not count) would have to be
+    /// deleted again when the vendored file goes.
+    /// </remarks>
+    [Fact]
+    public void AppCssReadsNoBootstrapTokenInADeclaration()
+    {
+        var css = WithoutComments(AppCss);
+
+        Assert.True(css.Length > 1000, "app.css came back almost empty, so this scan would match nothing.");
+        Assert.DoesNotContain("--bs-", css);
+        Assert.DoesNotContain("bootstrap", css, StringComparison.OrdinalIgnoreCase);
     }
 }
