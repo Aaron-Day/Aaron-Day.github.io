@@ -363,9 +363,18 @@ public class DegradedRecordTests : BunitContext
     /// <c>SourceContractTests</c>; this is the local name the theory below mutates through.
     /// </summary>
     /// <remarks>
-    /// All three forms are needed and for the same reason: this file's own comments quote the badge strings, name
-    /// the <c>I == 0</c> precedence and explain why the threshold is not spelled. A scan that read them
-    /// would fail on the documentation that exists to stop the defect.
+    /// What this scan's own subject needs is the Razor form: <c>PosterTile.razor</c> quotes "Needs review" and
+    /// "Not matched" in its <c>@* *@</c> blocks and names the <c>I == 0</c> precedence there, and a scan that read
+    /// them would fail on the documentation that exists to stop the defect. Both files also carry <c>///</c>,
+    /// which is stripped, but nothing a scan forbids is quoted in it today. Neither file has a whole-line
+    /// <c>//</c> comment. That form is stripped because a different caller needed it, which
+    /// <see cref="WebRoot.WithoutComments"/>'s own remark names (the repo-wide raw-focus-call scan reading
+    /// <c>RecordEditor.razor</c>).
+    /// <para>
+    /// The side effect lands here: widening the shared stripper relaxed this scan too. A future whole-line
+    /// <c>//</c> comment in <c>PosterTile.razor</c> or <c>TileView.cs</c> that quotes a badge string or the
+    /// threshold would no longer fail it.
+    /// </para>
     /// </remarks>
     private static string WithoutComments(string razor) => WebRoot.WithoutComments(razor);
 
