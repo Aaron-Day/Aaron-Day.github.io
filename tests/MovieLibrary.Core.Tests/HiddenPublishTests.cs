@@ -239,10 +239,11 @@ public class HiddenPublishTests
         Assert.False(h.Wrote("tv/ghost.json"));
         // Still REPORTED: the owner sees that the run deleted a file.
         Assert.Contains("tv/ghost.json → deleted: no published series claims it", h.Summary, StringComparison.Ordinal);
-        Assert.Contains("**Series files removed (1)**", h.Summary, StringComparison.Ordinal);
-        // But not as a record: no count of records, no Records section.
+        Assert.Contains("### Series files removed (1)", h.Summary, StringComparison.Ordinal);
+        // But not as a record, and under NO Hidden heading at all: nothing here was hidden, so a "Hidden"
+        // heading over this file would be the same mislabel as counting it, one level up.
         Assert.DoesNotContain("**Records", h.Summary, StringComparison.Ordinal);
-        Assert.DoesNotContain("### Hidden (", h.Summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("### Hidden", h.Summary, StringComparison.Ordinal);
         Assert.DoesNotContain("Stale series files", h.Summary, StringComparison.Ordinal);
     }
 

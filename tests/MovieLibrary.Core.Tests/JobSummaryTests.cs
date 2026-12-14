@@ -467,10 +467,11 @@ public class JobSummaryTests
     {
         var page = Page(Healthy() with { Removed = ["tv/wonderfalls.json → deleted: no published series claims it"] });
 
-        Assert.Contains("### Hidden", page, StringComparison.Ordinal);
-        Assert.Contains("**Series files removed (1)**", page, StringComparison.Ordinal);
+        Assert.Contains("### Series files removed (1)", page, StringComparison.Ordinal);
         Assert.Contains("tv/wonderfalls.json", page, StringComparison.Ordinal);
-        Assert.DoesNotContain("### Hidden (", page, StringComparison.Ordinal);
+        // No Hidden heading AT ALL, counted or bare: a run that hid nothing must not print one over a file
+        // that a Shows-tab rename deleted.
+        Assert.DoesNotContain("### Hidden", page, StringComparison.Ordinal);
         Assert.DoesNotContain("**Records", page, StringComparison.Ordinal);
     }
 

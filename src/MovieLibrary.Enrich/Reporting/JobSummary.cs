@@ -94,7 +94,8 @@ public static class JobSummary
         }
 
         AppendReview(sb, r.Review, capped);
-        AppendHidden(sb, r.Hidden, r.Removed, capped);
+        AppendHidden(sb, r.Hidden, capped);
+        AppendRemoved(sb, r.Removed, capped);
         AppendStale(sb, r.Stale, capped);
 
         return sb.ToString();
@@ -129,29 +130,35 @@ public static class JobSummary
     /// <see cref="Section"/> is reused so the cap, the count and the truncation notice cannot drift from it.
     /// The count appears on the heading and again on the section line, as it does under "Needs review".
     /// </summary>
-    private static void AppendHidden(StringBuilder sb, IReadOnlyList<string> hidden, IReadOnlyList<string> removed, bool capped)
+    private static void AppendHidden(StringBuilder sb, IReadOnlyList<string> hidden, bool capped)
     {
-        if (hidden.Count == 0 && removed.Count == 0) return;
+        if (hidden.Count == 0) return;
 
-        // The count is of RECORDS: a deleted file is not one, so a run that hid nothing prints no number here.
-        sb.AppendLine().AppendLine(hidden.Count > 0 ? $"### Hidden ({N(hidden.Count)})" : "### Hidden").AppendLine();
+        sb.AppendLine().AppendLine($"### Hidden ({N(hidden.Count)})").AppendLine();
+        sb.AppendLine("These were left out of the catalog on purpose. Clear `hidden` in `record-store.json` to " +
+                      "publish one again; its TMDB match is still cached, so un-hiding costs no request.")
+          .AppendLine();
 
-        if (hidden.Count > 0)
-        {
-            sb.AppendLine("These were left out of the catalog on purpose. Clear `hidden` in `record-store.json` to " +
-                          "publish one again; its TMDB match is still cached, so un-hiding costs no request.")
-              .AppendLine();
-            Section(sb, "Records", hidden, capped);
-        }
+        Section(sb, "Records", hidden, capped);
+    }
 
-        if (removed.Count > 0)
-        {
-            sb.AppendLine("These series files were deleted because no published series claims them any more. " +
-                          "Hiding a series does this, and so does renaming or removing one on the Shows tab; " +
-                          "there is no flag to clear.")
-              .AppendLine();
-            Section(sb, "Series files removed", removed, capped);
-        }
+    /// <summary>
+    /// Series files this run DELETED. Its own heading and not a section under Hidden, because a run that hid
+    /// nothing and merely lost a row from the Shows tab would otherwise print a "Hidden" heading over files
+    /// nothing hid - which is the same mislabel as counting them as records, one level up.
+    /// </summary>
+    private static void AppendRemoved(StringBuilder sb, IReadOnlyList<string> removed, bool capped)
+    {
+        if (removed.Count == 0) return;
+
+        sb.AppendLine().AppendLine($"### Series files removed ({N(removed.Count)})").AppendLine();
+        sb.AppendLine("These series files were deleted because no published series claims them any more. Hiding " +
+                      "a series does this, because a hidden series is not among the ones published and so no " +
+                      "published slug keeps its file; renaming or removing one on the Shows tab does it the same " +
+                      "way. There is no flag to clear for a file.")
+          .AppendLine();
+
+        Section(sb, "Files", removed, capped);
     }
 
     /// <summary>
@@ -172,7 +179,9 @@ public static class JobSummary
 
         sb.AppendLine().AppendLine($"### Stale series files ({N(stale.Count)})").AppendLine();
         sb.AppendLine("No published series claims these and this run did not remove them, so the site is still " +
-                      "serving them. A run that publishes no series at all leaves every one alone on purpose, " +
+                      "serving them - except a line naming the FOLDER rather than a file, which means the folder " +
+                      "could not be listed at all, so this run checked for orphans and found nothing out. A run " +
+                      "that publishes no series at all leaves every one alone on purpose, " +
                       "rather than emptying the folder - which happens both when the Sheet's 'Shows' tab has lost " +
                       "its rows AND when every series it lists is hidden. Check the tab first; if the library " +
                       "really has no published series, delete these files yourself, because no run will. " +
