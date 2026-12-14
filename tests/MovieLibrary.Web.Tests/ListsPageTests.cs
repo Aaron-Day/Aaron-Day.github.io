@@ -944,4 +944,165 @@ public class ListsPageTests : BunitContext
         Assert.Equal(SomethingToSave, Storage.Json);
         Assert.Equal(["Christmas"], Store.Lists.Select(l => l.Name));
     }
+
+    // ============================================================ the count matches what the reader can open
+
+    /// <summary>
+    /// One list with three titles stored: a published film, a published series, and a film whose key no
+    /// published file carries. The row can open two of them; the delete takes all three.
+    /// </summary>
+    private const string ThreeStoredTwoPublished =
+        "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"}],"
+        + "\"films\":{\"807-110\":{\"i\":807,\"lists\":[\"l1\"]},\"gone-9\":{\"i\":9,\"lists\":[\"l1\"]}},"
+        + "\"series\":{\"the-bureau\":{\"i\":60000,\"lists\":[\"l1\"]}}}";
+
+    private IRenderedComponent<MovieLibrary.Web.App> AtWithCatalog(
+        string document,
+        Func<Task<HttpResponseMessage>>? movies = null,
+        Func<Task<HttpResponseMessage>>? shows = null)
+    {
+        var (_, stub) = this.AddAnnouncerAndCatalog(movies ?? AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        if (shows is not null) stub.Serves(StubCatalog.Shows, shows);
+
+        Storage.Json = document;
+
+        return this.RenderAppAt("/lists");
+    }
+
+    private static string RowSize(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("ul.list-rows span.list-size").TextContent.Trim();
+
+    /// <remarks>
+    /// While either file is still coming the span reads a clause and no number, then the published count
+    /// replaces it. The span is the SAME NODE with the same id, and the name box's description names it
+    /// before and after: a conditional token would be a dangling reference. That the node itself is never
+    /// swapped is true by construction (the markup has one span and only its text varies) and is not
+    /// assertable through bUnit, which hands out a new wrapper on every lookup.
+    /// </remarks>
+    [Fact]
+    public async Task TheRowReadsAClauseUntilBothFilesAreInAndThenThePublishedCount()
+    {
+        var gate = new StubCatalog.Gate();
+        var cut = AtWithCatalog(
+            ThreeStoredTwoPublished,
+            gate.Holding(AnnouncerTestExtensions.Responder(CatalogOutcome.Ready)));
+
+        var span = cut.Find("ul.list-rows span.list-size");
+        var describedBefore = cut.Find("ul.list-rows input").GetAttribute("aria-describedby");
+
+        Assert.Equal(Lists.Counting, span.TextContent.Trim());
+        Assert.Equal("row-size-l1", span.Id);
+        Assert.Equal("row-size-l1", describedBefore);
+        Assert.DoesNotContain("\u2026", span.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("...", span.TextContent, StringComparison.Ordinal);
+
+        gate.Open();
+        cut.WaitForAssertion(() => Assert.Equal("2 titles", RowSize(cut)));
+
+        // Node identity is not assertable here (bUnit hands out a new wrapper per Find); what is: one span,
+        // the same tag and class, in the same place, and the id and description above unchanged.
+        Assert.Single(cut.FindAll("ul.list-rows span.list-size"));
+        Assert.Equal("SPAN", cut.Find("ul.list-rows span.list-size").TagName);
+        Assert.Equal("row-size-l1", cut.Find("ul.list-rows span.list-size").Id);
+        Assert.Equal(describedBefore, cut.Find("ul.list-rows input").GetAttribute("aria-describedby"));
+        Assert.Empty(cut.Find("#status-announcer").TextContent);
+        Assert.Empty(cut.Find("#alert-region").TextContent);
+    }
+
+    /// <remarks>
+    /// The two numbers in ONE render: the row says 2 and the confirmation says 3, and the confirmation says
+    /// why in the one clause it can truthfully say.
+    /// </remarks>
+    [Fact]
+    public async Task TheRowCountsWhatCanBeOpenedAndTheConfirmationCountsEverythingThatGoes()
+    {
+        var cut = AtWithCatalog(ThreeStoredTwoPublished);
+
+        Assert.Equal("2 titles", RowSize(cut));
+
+        await cut.FindAll("ul.list-rows button")[1].ClickAsync();
+
+        Assert.Equal(
+            "Delete Christmas? 3 titles come out of it, 1 of them not in the library at the moment, "
+            + "and this cannot be undone.",
+            cut.Find("p.list-confirm").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task WhenTheTwoCountsAgreeTheConfirmationIsExactlyAsItWas()
+    {
+        var cut = AtWithCatalog(ListWithTwoTitles);
+
+        Assert.Equal("2 titles", RowSize(cut));
+
+        await cut.FindAll("ul.list-rows button")[1].ClickAsync();
+
+        Assert.Equal(Lists.ConfirmFor("Christmas", 2), cut.Find("p.list-confirm").TextContent.Trim());
+        Assert.DoesNotContain("library", cut.Find("p.list-confirm").TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1, 1, "Delete Christmas? One title comes out of it, which is not in the library at the moment, and this cannot be undone.")]
+    [InlineData(5, 2, "Delete Christmas? 5 titles come out of it, 2 of them not in the library at the moment, and this cannot be undone.")]
+    [InlineData(5, 0, "Delete Christmas? 5 titles come out of it, and this cannot be undone.")]
+    public void TheConfirmationNamesTheDifferenceOnlyWhenThereIsOne(int titles, int missing, string expected) =>
+        Assert.Equal(expected, Lists.ConfirmFor("Christmas", titles, missing));
+
+    /// <remarks>
+    /// The library could not be loaded: the sentence is in the state container beside where the lists live,
+    /// the row shows the stored count (so no clause is needed in the confirmation), and nothing is spoken.
+    /// Either file failing is the failed state, because a published subset is not a usable count.
+    /// </remarks>
+    [Theory]
+    [InlineData(CatalogOutcome.Failed, CatalogOutcome.Ready)]
+    [InlineData(CatalogOutcome.Ready, CatalogOutcome.Failed)]
+    public async Task IfEitherFileFailsTheRowShowsTheStoredCountAndThePageSaysSo(
+        CatalogOutcome movies, CatalogOutcome shows)
+    {
+        var cut = AtWithCatalog(
+            ThreeStoredTwoPublished,
+            AnnouncerTestExtensions.Responder(movies),
+            AnnouncerTestExtensions.ShowsResponder(shows));
+
+        Assert.Equal("3 titles", RowSize(cut));
+        Assert.Contains(
+            Lists.LibraryUnavailable,
+            cut.FindAll(".lists-state p").Select(p => p.TextContent.Trim()));
+        Assert.Equal(Lists.WhereItLives, cut.Find(".lists-state p").TextContent.Trim());
+        Assert.Empty(cut.FindAll("button.try-again"));
+        Assert.Empty(cut.Find("#status-announcer").TextContent);
+        Assert.Empty(cut.Find("#alert-region").TextContent);
+
+        await cut.FindAll("ul.list-rows button")[1].ClickAsync();
+
+        Assert.Equal(Lists.ConfirmFor("Christmas", 3), cut.Find("p.list-confirm").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheSentenceIsAbsentWhenTheLibraryLoaded()
+    {
+        var cut = AtWithCatalog(ThreeStoredTwoPublished);
+
+        Assert.DoesNotContain(Lists.LibraryUnavailable, cut.Find(".lists-state").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// The browser cannot tell a record the owner withheld from a title that left the Sheet, so this page
+    /// names neither: its own strings carry no such word and make no claim about why a title is absent.
+    /// </remarks>
+    [Fact]
+    public void NoCopyOnThisPageNamesAReasonATitleIsMissing()
+    {
+        var word = string.Concat("hid", "den");
+
+        foreach (var text in new[]
+        {
+            Lists.Counting, Lists.LibraryUnavailable,
+            Lists.ConfirmFor("Christmas", 3, 1), Lists.ConfirmFor("Christmas", 1, 1),
+        })
+        {
+            Assert.DoesNotContain(word, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("removed", text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
 }

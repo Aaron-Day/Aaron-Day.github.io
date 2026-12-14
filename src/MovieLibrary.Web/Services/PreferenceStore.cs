@@ -183,6 +183,13 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// on one page, about a document of a few thousand entries at most, so it is counted when it is asked.
     /// A cached count would be a second answer that could disagree with the first.
     /// </para>
+    /// <para>
+    /// <b>This is the STORED total, and the number a list row shows is deliberately a different one.</b> A
+    /// membership stays stored when its record stops being published, which is what makes hiding a record
+    /// lossless; the delete question counts those too because they all go when the list does, while the row
+    /// counts only what the reader can open (<see cref="CountInPublished"/>). Do not unify the two: either
+    /// the row promises titles he cannot open, or the confirmation understates what he is about to lose.
+    /// </para>
     /// </remarks>
     public int CountIn(string listId)
     {
@@ -190,6 +197,36 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
         return document.Films.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal))
              + document.Series.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// How many of one list's titles the catalog still publishes - the number a row shows, because it is the
+    /// number the reader can act on.
+    /// </summary>
+    /// <remarks>
+    /// <b>Not the same as <see cref="CountIn"/>, and the difference is deliberate.</b> A membership is kept
+    /// when its record stops being published, which is what makes hiding a record reversible with nothing
+    /// lost; a row counting those would promise titles the reader cannot open. The DELETE question keeps the
+    /// stored total: what he is about to lose includes the memberships he cannot currently see.
+    /// <para><b>Two key spaces, never one combined set.</b> A film membership is keyed by the published
+    /// record key and a series by its slug - the same two keys <c>CatalogFilter</c> marks by - and one set
+    /// over both silently under- or over-counts the moment a slug collides with a key.</para>
+    /// <para>The caller passes the published keys because this type knows nothing about the catalog and must
+    /// not learn: it is the owner's saved state, read on every page, and a catalog dependency here would put
+    /// a network read behind every mark the site draws. Counted when asked, for the reason the remarks on
+    /// <see cref="CountIn"/> give: a cached count is a second answer that can disagree with the first.</para>
+    /// </remarks>
+    public int CountInPublished(string listId, IReadOnlySet<string> filmKeys, IReadOnlySet<string> seriesKeys)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(listId);
+        ArgumentNullException.ThrowIfNull(filmKeys);
+        ArgumentNullException.ThrowIfNull(seriesKeys);
+
+        return Count(document.Films, filmKeys) + Count(document.Series, seriesKeys);
+
+        int Count(Dictionary<string, TitlePreference> map, IReadOnlySet<string> published) =>
+            map.Count(e => published.Contains(e.Key)
+                           && e.Value.ListIds.Contains(listId, StringComparer.Ordinal));
     }
 
     private Dictionary<string, TitlePreference> Map(TitleKind kind) =>

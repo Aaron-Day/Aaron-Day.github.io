@@ -801,4 +801,50 @@ public class PreferenceStoreTests
         Assert.False(store.IsFavorite(TitleKind.Series, Series));
         Assert.Equal(["mine01"], store.For(TitleKind.Film, Film).ListIds);
     }
+
+    /// <remarks>
+    /// The pair is the point: <c>CountIn</c> is the stored total and <c>CountInPublished</c> is what the
+    /// catalog still holds, and a list with a member outside the published keys reads 3 and 2 at once. A test
+    /// of either alone would pass if the two were quietly unified.
+    /// </remarks>
+    [Fact]
+    public async Task CountInPublishedCountsOnlyMembersTheCatalogStillHolds()
+    {
+        var (store, _) = await LoadedAsync();
+        var (_, list) = await store.CreateListAsync("Christmas");
+
+        await store.SetMembershipAsync(TitleKind.Film, Film, FilmId, list!.Id, true);
+        await store.SetMembershipAsync(TitleKind.Film, Unmatched, 0, list.Id, true);
+        await store.SetMembershipAsync(TitleKind.Series, Series, 0, list.Id, true);
+
+        var films = new HashSet<string>([Film], StringComparer.Ordinal);
+        var series = new HashSet<string>([Series], StringComparer.Ordinal);
+
+        Assert.Equal(3, store.CountIn(list.Id));
+        Assert.Equal(2, store.CountInPublished(list.Id, films, series));
+        Assert.Equal(0, store.CountInPublished(list.Id, new HashSet<string>(), new HashSet<string>()));
+        Assert.Equal(0, store.CountInPublished("no-such-list", films, series));
+        Assert.Throws<ArgumentException>(() => store.CountInPublished(" ", films, series));
+    }
+
+    /// <remarks>
+    /// A series whose slug equals a film's published key, in the list, published as a series only. One
+    /// combined set would find the slug in it for the film membership as well and count 2; two sets count 1.
+    /// </remarks>
+    [Fact]
+    public async Task TheTwoKeySpacesAreNotInterchangeable()
+    {
+        var (store, _) = await LoadedAsync();
+        var (_, list) = await store.CreateListAsync("Christmas");
+
+        await store.SetMembershipAsync(TitleKind.Film, "shared-key", 1, list!.Id, true);
+        await store.SetMembershipAsync(TitleKind.Series, "shared-key", 2, list.Id, true);
+
+        var none = new HashSet<string>();
+        var published = new HashSet<string>(["shared-key"], StringComparer.Ordinal);
+
+        Assert.Equal(1, store.CountInPublished(list.Id, none, published));
+        Assert.Equal(1, store.CountInPublished(list.Id, published, none));
+        Assert.Equal(2, store.CountInPublished(list.Id, published, published));
+    }
 }

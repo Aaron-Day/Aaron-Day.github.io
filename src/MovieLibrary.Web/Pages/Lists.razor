@@ -4,6 +4,7 @@
 @inject Announcer Announcer
 @inject IPreferenceFile Files
 @inject TimeProvider Clock
+@inject CatalogService Catalog
 
 @* THE OWNER'S LISTS, MADE AND UNMADE HERE. Everything on this page is about the SET of lists; which
    titles are in them is on each record's own page, where the title is in front of him.
@@ -41,6 +42,13 @@
     @if (storageRefused)
     {
         <p>@FavoriteButton.CouldNotSave</p>
+    }
+
+    @* Plain text, never announced and never given focus: the reader did not ask for the catalog and
+       everything this page does for him works without it. It claims only what the page knows. *@
+    @if (sizes == SizeSource.Stored)
+    {
+        <p>@LibraryUnavailable</p>
     }
 </div>
 
@@ -159,7 +167,7 @@
                     @* Broken at the attribute and not inside the element: whitespace between the tag and
                        the text would become part of what the description reads. *@
                     <span id="@RowSizeId(id)"
-                          class="list-size">@Count(Preferences.CountIn(id), "title", "titles")</span>
+                          class="list-size">@RowSize(id)</span>
 
                     <button type="button" @onclick="() => RenameAsync(id)">
                         Rename<span class="visually-hidden">@(" " + name)</span>
@@ -334,14 +342,48 @@
     /// them would be a sentence that reads wrongly on one of the two.
     /// </para>
     /// </remarks>
-    internal static string ConfirmFor(string name, int titles) => titles switch
+    internal static string ConfirmFor(string name, int titles) => ConfirmFor(name, titles, 0);
+
+    /// <summary>
+    /// The same question when some of what comes out is not in the library at the moment.
+    /// </summary>
+    /// <remarks>
+    /// The row beside it counts only what the reader can open, so a bare "3 titles come out of it" under a
+    /// row reading "2 titles" is a contradiction he cannot reconcile, and a confirmation he cannot reconcile
+    /// is not information he can act on (SC 3.3.4). The clause says what the page knows - that many of the
+    /// saved titles are not in the library at the moment - and nothing about why.
+    /// </remarks>
+    internal static string ConfirmFor(string name, int titles, int notInLibrary)
     {
-        0 => $"Delete {name}? Nothing is in it, and this cannot be undone.",
-        1 => $"Delete {name}? One title comes out of it, and this cannot be undone.",
-        _ => string.Create(
-            CultureInfo.InvariantCulture,
-            $"Delete {name}? {titles} titles come out of it, and this cannot be undone."),
-    };
+        if (notInLibrary <= 0 || titles <= 0)
+        {
+            return titles switch
+            {
+                0 => $"Delete {name}? Nothing is in it, and this cannot be undone.",
+                1 => $"Delete {name}? One title comes out of it, and this cannot be undone.",
+                _ => string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Delete {name}? {titles} titles come out of it, and this cannot be undone."),
+            };
+        }
+
+        return titles == 1
+            ? $"Delete {name}? One title comes out of it, which is not in the library at the moment, "
+              + "and this cannot be undone."
+            : string.Create(
+                CultureInfo.InvariantCulture,
+                $"Delete {name}? {titles} titles come out of it, {notInLibrary} of them not in the library at the moment, and this cannot be undone.");
+    }
+
+    /// <summary>What a row's size reads until both library files are in, in words and with no ellipsis.</summary>
+    internal const string Counting = "Counting what is in it";
+
+    /// <summary>
+    /// Said beside <see cref="WhereItLives"/> when the library could not be loaded, and it claims only that.
+    /// </summary>
+    internal const string LibraryUnavailable =
+        "The library could not be loaded, so the sizes below count everything saved in this browser, "
+        + "whether or not the library still has it.";
 
     /// <summary>The largest file this page will read, in bytes, and the reason it has a limit at all.</summary>
     /// <remarks>
@@ -499,7 +541,45 @@
     protected override void OnInitialized() => Preferences.LoadNow();
 
     /// <summary>The fallback for a runtime that cannot read synchronously. A second call is a no-op.</summary>
-    protected override Task OnInitializedAsync() => Preferences.LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        await Preferences.LoadAsync();
+
+        // Both files together, as the films wall starts them. Partial success is the failed state: a
+        // published subset is not a usable count.
+        var moviesRequest = Catalog.GetMoviesAsync();
+        var showsRequest = Catalog.GetShowsAsync();
+        var movies = await moviesRequest;
+        var shows = await showsRequest;
+
+        if (movies.State == CatalogState.Ready && shows.State == CatalogState.Ready)
+        {
+            publishedFilms = new HashSet<string>(movies.Value.Select(m => m.K), StringComparer.Ordinal);
+            publishedSeries = new HashSet<string>(shows.Value.Select(x => x.Slug), StringComparer.Ordinal);
+            sizes = SizeSource.Published;
+        }
+        else
+        {
+            sizes = SizeSource.Stored;
+        }
+    }
+
+    /// <summary>Where the row's number comes from, which is also what the page may say about it.</summary>
+    private enum SizeSource
+    {
+        /// <summary>Both files are still being read: the row says so in words and shows no number.</summary>
+        Counting,
+
+        /// <summary>Both files are in: the row counts what they publish.</summary>
+        Published,
+
+        /// <summary>Either file could not be loaded: the row counts everything saved in this browser.</summary>
+        Stored,
+    }
+
+    private SizeSource sizes = SizeSource.Counting;
+    private IReadOnlySet<string> publishedFilms = new HashSet<string>();
+    private IReadOnlySet<string> publishedSeries = new HashSet<string>();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -586,7 +666,35 @@
     }
 
     /// <summary>The sentence under the Delete question for one list, counted when it is asked.</summary>
-    private string ConfirmSentence(string id, string name) => ConfirmFor(name, Preferences.CountIn(id));
+    private string ConfirmSentence(string id, string name)
+    {
+        var stored = Preferences.CountIn(id);
+
+        // The clause only when a published count is on the row to disagree with: while counting no number is
+        // shown, and when the library could not be loaded the row shows the stored count already.
+        var notInLibrary = sizes == SizeSource.Published
+            ? stored - Preferences.CountInPublished(id, publishedFilms, publishedSeries)
+            : 0;
+
+        return ConfirmFor(name, stored, notInLibrary);
+    }
+
+    /// <summary>
+    /// What the row's size span reads: a clause while the library is still being read, the count of what the
+    /// library publishes once both files are in, and the stored count when they could not be loaded.
+    /// </summary>
+    /// <remarks>
+    /// The span is the same element in every state and only its text changes, so the node a screen reader's
+    /// cursor may be on is never replaced and the description reference to it is never dangling. No number
+    /// is shown until it is the final one: a stored count replaced by a published one would be the same
+    /// words meaning two things with nothing on screen to tell them apart.
+    /// </remarks>
+    private string RowSize(string id) => sizes switch
+    {
+        SizeSource.Counting => Counting,
+        SizeSource.Published => Count(Preferences.CountInPublished(id, publishedFilms, publishedSeries), "title", "titles"),
+        _ => Count(Preferences.CountIn(id), "title", "titles"),
+    };
 
     /// <summary>True while this row shows a refused rename: the one predicate the sentence, aria-invalid and aria-describedby share.</summary>
     private bool RowRefused(string id) => rowProblem?.Id == id && confirming != id;

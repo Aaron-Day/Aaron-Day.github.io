@@ -525,6 +525,29 @@ public class CatalogFilterTests
             new[] { "Alpha" },
             await MarkedTitlesAsync(FilterState.Default.WithGenre(28, true) with { FavoritesOnly = true }));
 
+    /// <remarks>
+    /// <b>This passes before the count change and is a pin, not a demonstration.</b> The wall's list filter
+    /// walks the PUBLISHED items and asks the store about each, so a membership whose key is in no published
+    /// item has nothing to be shown as, whatever the store holds. Gamma and Theta are in the list; the
+    /// stored keys that no item carries stay stored and never appear.
+    /// </remarks>
+    [Fact]
+    public async Task AListNeverShowsAMembershipWhoseKeyIsInNoPublishedItem()
+    {
+        var marks = await MarkedAsync(
+            """
+            {"v":1,"lists":[{"id":"L1","name":"Rewatch"}],
+             "films":{"Gamma":{"i":13,"lists":["L1"]},
+                      "no-such-film":{"i":1,"lists":["L1"]}},
+             "series":{"no-such-series":{"i":2,"lists":["L1"]}}}
+            """);
+
+        var shown = CatalogFilter.Apply(Library, FilterState.Default with { ListId = Rewatch }, marks);
+
+        Assert.Equal(new[] { "Gamma" }, shown.Select(m => m.T).ToArray());
+        Assert.Equal(3, marks.CountIn(Rewatch));
+    }
+
     [Fact]
     public async Task AListNobodyHasPutAnythingInLeavesNothingRatherThanEverything()
     {
