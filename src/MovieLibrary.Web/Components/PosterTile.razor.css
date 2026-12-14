@@ -131,13 +131,13 @@
    than --line so that a badge that somehow lost its variant class could not end up with the 1.37:1 edge
    app.css reserves for decoration.
 
-   THIS FILE WAS NOT THE WHOLE STORY FOR .badge, AND ONE DECLARATION BELOW EXISTS FOR THAT REASON.
+   THIS FILE WAS NOT THE WHOLE STORY FOR .badge, AND FOUR DECLARATIONS BELOW EXIST FOR THAT REASON.
    Bootstrap 5.3.3 defines .badge itself (in lib/bootstrap/dist/css/bootstrap.min.css) and the class name
    collides on purpose -- it is the component's own name. The scoped selector this file compiles to,
    .badge[b-e4hbk2agnu], is (0,2,0) against Bootstrap's (0,1,0), so every property declared here wins over
    Bootstrap's: color, background, padding, font-size, font-weight, border and radius are this file's and
-   the measured contrast is unaffected. Four properties Bootstrap sets were NOT declared here and applied
-   by inheritance -- line-height: 1, text-align: center, white-space: nowrap and vertical-align: baseline.
+   the measured contrast is unaffected. Four properties Bootstrap sets were NOT declared here and came
+   from its rule instead -- line-height: 1, text-align: center, white-space: nowrap and vertical-align: baseline.
    They are declared here now, with Bootstrap's values, so the badge no longer depends on that stylesheet
    for them. Bootstrap's .badge:empty { display: none } is (0,2,0) too, so it ties on specificity and
    loses only on load order -- index.html loads this bundle after bootstrap. It never applies anyway:

@@ -434,8 +434,9 @@ public class DegradedRecordTests : BunitContext
     /// WHAT IT STILL CANNOT SEE, stated rather than left to be discovered: this is a single-file source
     /// scan, so a cue applied to <c>.badge-unmatched</c> from another stylesheet is invisible to it. The
     /// scoped rules in this file carry a <c>[b-...]</c> attribute and so win every property they declare,
-    /// but a property they do NOT declare can still be set from outside -- which is the collision the
-    /// comment at the top of the badge rules records for Bootstrap.
+    /// but a property they do NOT declare can still be set from outside -- which is the kind of collision
+    /// the comment at the top of the badge rules records for Bootstrap, whose four inherited properties
+    /// the scoped rules now declare themselves.
     /// </para>
     /// </remarks>
     private static List<(string Selector, string Body)> RulesMentioning(string css, string klass)
