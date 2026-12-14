@@ -689,17 +689,12 @@ public class SourceContractTests
     /// behaviour its own tests observe.
     /// </summary>
     /// <remarks>
-    /// <b>THE REPO-WIDE FORM OF THIS RULE IS STILL NOT TRUE, but it is now ONE carve-out and not four.</b>
-    /// Exactly one raw <c>X.FocusAsync()</c> call lives under <c>src/</c> outside the sanctioned helpers:
-    /// <c>Components/FacetPanel.razor</c>, which catches <c>InvalidOperationException</c> itself and argues
-    /// in its own remarks for doing so. There are TWO helpers rather than one because the editor cannot
-    /// reach this one -- <c>MovieLibrary.Web.Editor.Services.EditorFocus</c> states why the reference would
-    /// be circular -- so <c>PageFocus.cs</c> and <c>EditorFocus.cs</c> each hold the one raw call their own
-    /// assembly is allowed, and a test compares their keeper arrays by value. The skip link, the nav drawer,
-    /// the four on <c>Pages/Lists.razor</c> and all four editor copies have been routed; every other hit of
-    /// the text is prose that names the method. So <c>PageFocus</c>'s own claim that every focus move goes
-    /// through it is now true everywhere but <c>FacetPanel</c> -- still not the repo-wide rule, and
-    /// narrowing this to the one rule that IS true beats shipping one that cannot pass.
+    /// <b>THE REPO-WIDE FORM OF THIS RULE IS TRUE:</b> no raw <c>X.FocusAsync()</c> call lives under
+    /// <c>src/</c> outside the two sanctioned helpers, <c>PageFocus.cs</c> and <c>EditorFocus.cs</c>, and
+    /// <see cref="NoRawFocusCallExistsOutsideTheAllowlist"/> holds it for every file at once. There are TWO
+    /// helpers rather than one because the editor cannot reach this one --
+    /// <c>MovieLibrary.Web.Editor.Services.EditorFocus</c> states why the reference would be circular -- so
+    /// each holds the one raw call its own assembly is allowed, and a test compares their filters.
     /// <para>
     /// What is pinned is the component whose own comment makes the claim. <c>ListChoices</c> raises
     /// <c>Warned</c> and <c>Refused</c> on the very events it now moves focus on, so a focus call that threw
@@ -929,11 +924,11 @@ public class SourceContractTests
     /// same set of exceptions.
     /// </summary>
     /// <remarks>
-    /// WHAT A DIVERGENCE MEANS. <c>FacetPanel</c>'s raw call is only safe because its own filter matches the
-    /// helpers': the helpers swallow a focus failure and so must it. A filter that fell behind -- say it
-    /// stopped naming <c>InvalidOperationException</c>, which is what <c>FocusAsync</c> throws on a default
-    /// reference -- would leave one component letting the exception escape and reveal <c>#blazor-error-ui</c>
-    /// where every other swallows, and the error bar carries an assertive role: the two-assertive-sources
+    /// WHAT A DIVERGENCE MEANS. The two helpers are one rule written twice, because the editor cannot
+    /// reach <c>PageFocus</c>: both swallow a focus failure, and a filter that fell behind -- say it stopped
+    /// naming <c>InvalidOperationException</c>, which is what <c>FocusAsync</c> throws on a default
+    /// reference -- would leave one assembly letting the exception escape and reveal <c>#blazor-error-ui</c>
+    /// where the other swallows, and the error bar carries an assertive role: the two-assertive-sources
     /// failure this project forbids. The filters are compared as parsed sets, so re-wrapping the line cannot
     /// fail this and dropping a name must.
     /// <para>
@@ -942,22 +937,23 @@ public class SourceContractTests
     /// deliberately narrower) and sweeping them in would make the narrower list read as drift.
     /// </para>
     /// <para>
-    /// <b>THIS PINS AGREEMENT, NOT CONTENT, AND THAT IS NOT THE HOLE IT LOOKS LIKE.</b> All three filters
-    /// dropping a name together would keep this green -- so the obvious "improvement" is to assert the four
-    /// names here as well. Do not: the content is pinned by BEHAVIOUR, in
-    /// <c>PageFocusTests</c> and <c>EditorFocusTests</c>, which drive a default
-    /// <c>ElementReference</c> through each helper and watch the exception be swallowed. MEASURED, not
-    /// assumed: dropping <c>InvalidOperationException</c> from all three filters at once fails exactly those
-    /// two tests and leaves this one green, and dropping it from <c>FacetPanel</c> alone fails this one.
-    /// <b>MEASURED FOR THAT ONE NAME, AND THE GENERALISATION IS FALSE</b> -- said plainly because the first
-    /// draft of this paragraph claimed every all-sites divergence was caught. It is not: dropping
-    /// <c>TaskCanceledException</c> from all three at once leaves the whole project green, and nothing was
-    /// found that pins <c>ObjectDisposedException</c> at helper level either. Those two come back FROM the
-    /// browser, so pinning them needs a thrown interop failure and not a default reference, which is why
-    /// neither has a cheap unit test. <b>The gap is real and is recorded here rather than closed by
-    /// asserting the names in this test</b>, which would duplicate what the behaviour tests do prove for the
-    /// one name they cover and would need editing whenever the filter legitimately changed. Single-site
-    /// divergence, which is the drift this test exists for, is caught for EVERY name.
+    /// <b>THIS PINS AGREEMENT, NOT CONTENT, AND THAT IS NOT THE HOLE IT LOOKS LIKE.</b> Both filters
+    /// dropping a name together keeps this green, so the obvious "improvement" is to assert the four names
+    /// here as well. Do not: the content is pinned by BEHAVIOUR, and MEASURED per name by removing it from
+    /// both helpers at once (each name alone, every other name left in place):
+    /// <c>InvalidOperationException</c> fails <c>PageFocusTests</c> and <c>EditorFocusTests</c>, which drive
+    /// a default <c>ElementReference</c> through each helper, and leaves this test green;
+    /// <c>JSException</c> fails the many tests that make interop throw and assert nothing escapes (the
+    /// ones on <c>FacetPanel</c>, <c>ListChoices</c>, the Movies page and the editor's save row among them),
+    /// and leaves this test green; <b><c>TaskCanceledException</c> and <c>ObjectDisposedException</c> leave
+    /// the whole project green</b>, this test included. Those two come back FROM the browser, so pinning
+    /// them needs a thrown interop failure of that exact type, and no test throws one. <b>That gap is real
+    /// and is recorded here rather than closed by asserting the names in this test</b>, which would
+    /// duplicate what the behaviour tests prove for the other two and would need editing whenever the
+    /// filter legitimately changed. Dropping any one of the four names from ONE helper alone is the drift
+    /// this test exists for, and it fails here -- measured for <c>InvalidOperationException</c> from each
+    /// helper, <c>ObjectDisposedException</c> from each, and <c>TaskCanceledException</c> from
+    /// <c>PageFocus</c>.
     /// </para>
     /// </remarks>
     [Fact]
@@ -983,9 +979,9 @@ public class SourceContractTests
         foreach (var (path, filter) in filters)
             Assert.True(filter.SequenceEqual(reference.Filter),
                 path + " catches {" + string.Join(", ", filter) + "} but " + reference.Path + " catches {"
-                + string.Join(", ", reference.Filter) + "}. The raw call in FacetPanel is only safe because its "
-                + "filter matches the helpers': a filter that fell behind lets one component reveal "
-                + "#blazor-error-ui, an assertive source, where every other swallows.");
+                + string.Join(", ", reference.Filter) + "}. The editor's helper is a second copy of PageFocus's "
+                + "and is only safe while its filter matches: a filter that fell behind lets one assembly reveal "
+                + "#blazor-error-ui, an assertive source, where the other swallows.");
     }
 
     /// <summary>The exceptions named by the one <c>catch (Exception ex) when (ex is ...)</c> in the text, sorted.</summary>
