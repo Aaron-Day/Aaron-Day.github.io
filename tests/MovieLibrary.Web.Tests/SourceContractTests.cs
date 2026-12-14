@@ -689,15 +689,16 @@ public class SourceContractTests
     /// behaviour its own tests observe.
     /// </summary>
     /// <remarks>
-    /// <b>THE REPO-WIDE FORM OF THIS RULE IS NOT TRUE TODAY and a test asserting it would be red on
-    /// arrival.</b> Four raw <c>X.FocusAsync()</c> calls live under <c>src/</c> outside <c>PageFocus.cs</c>,
-    /// one in each of four files: <c>Components/FacetPanel.razor</c> (which catches
-    /// <c>InvalidOperationException</c> itself and argues in its own remarks for doing so) and, in the editor
-    /// project, <c>Components/RecordForm.razor</c>, <c>Components/Worklist.razor</c> and
-    /// <c>Pages/RecordEditor.razor</c>. The skip link, the nav drawer and the four on <c>Pages/Lists.razor</c>
-    /// have been routed through <c>PageFocus.Outright</c>; every other hit of the text is prose that
-    /// names the method. <c>PageFocus</c>'s own remarks
-    /// say every focus move on every page goes through it, which is the intent and not yet the state;
+    /// <b>THE REPO-WIDE FORM OF THIS RULE IS STILL NOT TRUE, but it is now ONE carve-out and not four.</b>
+    /// Exactly one raw <c>X.FocusAsync()</c> call lives under <c>src/</c> outside the sanctioned helpers:
+    /// <c>Components/FacetPanel.razor</c>, which catches <c>InvalidOperationException</c> itself and argues
+    /// in its own remarks for doing so. There are TWO helpers rather than one because the editor cannot
+    /// reach this one -- <c>MovieLibrary.Web.Editor.Services.EditorFocus</c> states why the reference would
+    /// be circular -- so <c>PageFocus.cs</c> and <c>EditorFocus.cs</c> each hold the one raw call their own
+    /// assembly is allowed, and a test compares their keeper arrays by value. The skip link, the nav drawer,
+    /// the four on <c>Pages/Lists.razor</c> and all four editor copies have been routed; every other hit of
+    /// the text is prose that names the method. So <c>PageFocus</c>'s own claim that every focus move goes
+    /// through it is now true everywhere but <c>FacetPanel</c> -- still not the repo-wide rule, and
     /// narrowing this to the one rule that IS true beats shipping one that cannot pass.
     /// <para>
     /// What is pinned is the component whose own comment makes the claim. <c>ListChoices</c> raises

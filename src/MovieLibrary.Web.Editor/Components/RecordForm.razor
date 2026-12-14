@@ -663,9 +663,11 @@
 
     /// <summary>Moves focus to the outcome container, whose own text is the report. True if the move happened.</summary>
     /// <remarks>
-    /// The answer is used, which is why every move in this class is read for its bool: the assertive fallback is
-    /// raised only where the move did not happen, and <see cref="EditorFocus"/> is what turns a failure into
-    /// that answer instead of an escape that would reveal the host page's error bar as a second spoken source.
+    /// The answer is used HERE, which is why this one returns it: the assertive fallback is raised only where
+    /// the move did not happen. Not every move in this class is read that way -- the two in
+    /// <c>OnAfterRenderAsync</c> discard theirs, because nothing announces a failure to focus the control an
+    /// add just created. <see cref="EditorFocus"/> is what turns a failure into an answer at all, instead of
+    /// an escape that would reveal the host page's error bar as a second spoken source.
     /// </remarks>
     public Task<bool> FocusOutcomeAsync() => EditorFocus.Outright(outcome);
 

@@ -18,8 +18,13 @@ public class EditorFocusTests
     /// that has just done what the visitor asked.
     /// <para>
     /// This test is why the editor's filter has four exceptions and not three. Every one of the four copies
-    /// it replaced caught the interop-shaped three alone, so a reference whose <c>@ref</c> never bound --
-    /// a slot for a row that was not rendered -- escaped all four. The first assertion pins the premise, so
+    /// it replaced caught the interop-shaped three alone, so a reference whose <c>@ref</c> never bound
+    /// escaped all four. That is not hypothetical here: <c>RecordForm.Slot(id)</c> CREATES a
+    /// <c>RefSlot</c> on demand when the id is unknown, and a fresh one holds a default
+    /// <see cref="ElementReference"/> -- so <c>FocusFirstProblemAsync</c>, which focuses
+    /// <c>Slot(IdFor(slug)).Element</c> for whichever field reports a problem, hands this filter exactly
+    /// that reference for a field the current render did not put on screen. The first assertion pins the
+    /// premise, so
     /// a framework upgrade that stopped throwing fails HERE and names the reason, rather than leaving the
     /// second assertion passing for ever over a filter that no longer catches anything.
     /// </para>

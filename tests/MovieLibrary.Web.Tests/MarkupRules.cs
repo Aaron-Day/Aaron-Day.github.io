@@ -972,7 +972,8 @@ internal static class MarkupRules
     /// <para>
     /// WHY generic GOES IN: commit 301087a. <c>Worklist.razor</c>'s disclosure panel was a bare
     /// <c>&lt;div tabindex="-1" aria-labelledby="..."&gt;</c>. A bare div is role generic, generic prohibits a
-    /// name, so the record's title was computed and then discarded -- and <c>TryFocus(panel)</c> does move
+    /// name, so the record's title was computed and then discarded -- and <c>EditorFocus.Outright(panel)</c>
+    /// (then spelled <c>TryFocus(panel)</c>) does move
     /// focus there, so the confirmation requirement A24 records Aaron choosing, at the price of a keypress,
     /// could not happen. Nothing automated caught it: <c>aria-prohibited-attr</c> is not in
     /// <c>AxeScan.IncompleteIsAFailure</c>, the browser gate does not reach the editor, and this engine had no

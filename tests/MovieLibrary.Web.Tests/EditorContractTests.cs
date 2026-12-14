@@ -406,7 +406,8 @@ public sealed class EditorContractTests
     /// THE EDITOR IS WHERE THIS DEFECT ACTUALLY HAPPENED, which is why the rule exists and why the floor is
     /// so small. <c>Worklist.razor</c>'s disclosure panel was a bare
     /// <c>&lt;div tabindex="-1" aria-labelledby="..."&gt;</c> for eight days: role generic, which forbids a
-    /// name, so the record's title was computed and dropped while <c>TryFocus</c> moved focus there. A
+    /// name, so the record's title was computed and dropped while the panel's focus move (then
+    /// <c>TryFocus</c>, now <c>EditorFocus.Outright</c>) landed on it. A
     /// hand-run axe scan found it (as an INCOMPLETE, which <c>AxeScan.IncompleteIsAFailure</c> does not cover
     /// for this rule), the fix at 301087a added <c>role="group"</c>, and nothing in any build would have
     /// caught it. This is the build-time rule that now would.

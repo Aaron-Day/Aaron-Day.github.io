@@ -7,6 +7,7 @@ using MovieLibrary.Core.Store;
 using MovieLibrary.Web.Editor;
 using MovieLibrary.Web.Editor.Components;
 using MovieLibrary.Web.Editor.Pages;
+using MovieLibrary.Web.Editor.Services;
 using MovieLibrary.Web.Editor.Store;
 
 namespace MovieLibrary.Web.Tests;
@@ -86,6 +87,15 @@ public sealed class RecordEditorTests
         Assert.Equal(2, focuses.Count);
         Assert.Equal(focuses[0], focuses[1]);
         Assert.Equal("-1", cut.Find(".catalog-state").GetAttribute("tabindex"));
+
+        // Argument 1 is the keeper list, and it has to BE the shared array and not merely look like one.
+        // EditorFocus.Keepers is compared with PageFocus.Keepers by value, so a literal spelled the same way
+        // would satisfy that pin and still drift from it the day a keeper is added -- this page would then
+        // refuse a move that every other page allows, with nothing on screen saying which was the odd one.
+        // The web side asserts the same argument in three places; this is the editor's.
+        Assert.All(
+            context.JSInterop.Invocations.Where(i => i.Identifier == "movieLibrary.focusIfUnmoved"),
+            i => Assert.Same(EditorFocus.Keepers, i.Arguments[1]));
     }
 
     [Fact]
