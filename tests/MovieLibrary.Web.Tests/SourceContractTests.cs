@@ -695,7 +695,8 @@ public class SourceContractTests
     /// <c>InvalidOperationException</c> itself and argues in its own remarks for doing so) and, in the editor
     /// project, <c>Components/RecordForm.razor</c>, <c>Components/Worklist.razor</c> and
     /// <c>Pages/RecordEditor.razor</c>. The skip link, the nav drawer and the four on <c>Pages/Lists.razor</c>
-    /// have been routed through <c>PageFocus.Outright</c>; every other hit of the text is prose that names the method. <c>PageFocus</c>'s own remarks
+    /// have been routed through <c>PageFocus.Outright</c>; every other hit of the text is prose that
+    /// names the method. <c>PageFocus</c>'s own remarks
     /// say every focus move on every page goes through it, which is the intent and not yet the state;
     /// narrowing this to the one rule that IS true beats shipping one that cannot pass.
     /// <para>
