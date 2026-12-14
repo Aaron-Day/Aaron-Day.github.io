@@ -950,8 +950,9 @@ public class SourceContractTests
     /// and leaves this test green; <b><c>TaskCanceledException</c> and <c>ObjectDisposedException</c> leave
     /// the whole project green</b>, this test included. Those two come back FROM the browser, so pinning
     /// them needs a thrown interop failure of that exact type, and no FOCUS test throws one -- scoped
-    /// deliberately, because <c>PreferenceInteropTests</c> does throw both, at preference interop, which
-    /// reaches neither helper. <b>That gap is real
+    /// deliberately, because <c>PreferenceInteropTests</c> does throw both, at preference interop, whose
+    /// own filter (<c>PreferenceStorage.Recoverable</c>) names those two and <c>JSException</c> and stops
+    /// there, reaching neither helper. <b>That gap is real
     /// and is recorded here rather than closed by asserting the names in this test</b>, which would
     /// duplicate what the behaviour tests prove for the other two and would need editing whenever the
     /// filter legitimately changed. Dropping any one of the four names from ONE helper alone is the drift

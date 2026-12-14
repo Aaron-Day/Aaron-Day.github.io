@@ -109,8 +109,9 @@ internal static class PageFocus
     /// the element was not rendered -- so a net shaped like interop misses it and <c>#blazor-error-ui</c> is
     /// revealed. It is the exception that CAN be thrown, not one any caller is known to throw: a caller
     /// whose target is always rendered cannot reach it after first render, and it takes either a
-    /// conditional <c>@ref</c> or a move attempted BEFORE first render to reach it at all. Every caller of this class can in principle hold such a reference,
-    /// which is why the filter is widened here rather than each caller guarding its own target, and the
+    /// conditional <c>@ref</c> or a move attempted BEFORE first render to reach it at all. Every caller
+    /// of this class can in principle hold such a reference, which is why the filter is widened here
+    /// rather than each caller guarding its own target, and the
     /// name costs one word in a filter against a second assertive source.
     /// </para>
     /// </remarks>

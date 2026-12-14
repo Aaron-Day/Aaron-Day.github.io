@@ -87,9 +87,14 @@ public class PreferenceInteropTests : BunitContext
     }
 
     /// <remarks>
-    /// The disposal race: the owner navigates while a write is in flight. It is the same list of three that
-    /// <c>PageFocus</c> catches, for the same reason -- an escape from interop reveals
-    /// <c>#blazor-error-ui</c>, which is an assertive region, over a page that is working.
+    /// The disposal race: the owner navigates while a write is in flight. <c>PreferenceStorage.Recoverable</c>
+    /// names the three ways interop itself dies -- <c>JSException</c>, <c>TaskCanceledException</c>,
+    /// <c>ObjectDisposedException</c> -- for the same reason <c>PageFocus.Move</c> swallows them: an escape
+    /// from interop reveals <c>#blazor-error-ui</c>, which is an assertive region, over a page that is
+    /// working. <c>Move</c>'s filter names a FOURTH, <c>InvalidOperationException</c>, which this one does
+    /// not need: that one is thrown by <c>ElementReference.FocusAsync</c> on a reference whose <c>@ref</c>
+    /// never bound, and nothing here holds an element reference. The lists are deliberately not the same
+    /// length; until fd8f46a they were, and this sentence said so.
     /// </remarks>
     [Theory]
     [InlineData(typeof(TaskCanceledException))]
