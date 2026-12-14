@@ -25,15 +25,18 @@
 @* "Lists", the same word as the nav link that leads here (SC 2.4.4, SC 3.2.4). NavMenu holds the link's
    word and MarkupContractTests pins the two against each other, so the pair cannot drift.
 
-   tabindex="-1" is for ElementReference.FocusAsync(), which does not add it and fails silently without it. *@
-<h1 tabindex="-1" @ref="heading">Lists</h1>
+   tabindex="-1" is the house rule on every route's h1, and MarkupContractTests pins it. It is NOT for
+   FocusOnNavigate, which sets the attribute itself when it is missing. Nothing on this page calls
+   FocusAsync on the h1 today, so it is declared for whatever moves focus here later, or for whatever
+   replaces FocusOnNavigate, not for a call that exists. *@
+<h1 tabindex="-1">Lists</h1>
 
 @* ONE stable container, as every other page has: the same element in every state, only its text changing.
    No live region of any kind in here -- no alert role, no status role, no log role, no live-region
    attribute (spelled in words, because SourceContractTests scans this file for the literal markers and a
    comment quoting one would fail exactly as the attribute would). The announcer the layout owns is the
    only speaking channel on the site. *@
-<div class="lists-state" tabindex="-1" @ref="stateContainer">
+<div class="lists-state">
     @* WHERE THIS IS KEPT, said before anything can be made, because it is the one thing about this page a
        reader cannot see for himself: the lists are in this browser on this device, and a phone will not
        have them. Not a warning and not an error -- a plain statement of where his work lives. *@
@@ -69,7 +72,7 @@
         <input id="new-list-name" type="text" class="list-name" autocomplete="off"
                aria-describedby="@(problem is null ? null : "new-list-problem")"
                aria-invalid="@(problem is null ? null : "true")"
-               value="@typed" @oninput="OnTyped" @ref="nameBox" />
+               value="@typed" @oninput="OnTyped" />
 
         <button type="button" class="list-make-go" @onclick="CreateAsync">Make this list</button>
     </div>
@@ -515,9 +518,6 @@
     private string importSentence = string.Empty;
 
     private ElementReference importState;
-    private ElementReference heading;
-    private ElementReference stateContainer;
-    private ElementReference nameBox;
     private ElementReference confirmText;
     private ElementReference listsHeading;
 
