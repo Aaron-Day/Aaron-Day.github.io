@@ -1029,4 +1029,18 @@ public class SourceContractTests
             + "\"em dash\" by some and swallowed by others -- and \"--\" in a comment, as the rest of these "
             + "two projects do.");
     }
+
+    [Fact]
+    public void TheEditorAndTheSiteAgreeOnWhichElementsFocusMayBeTakenFrom()
+    {
+        // Compared by VALUE, across the assembly boundary, and not as source text: two files can spell the same
+        // thing while one of them is read at runtime from somewhere else. The editor cannot reference
+        // PageFocus (Editor -> Web would be circular, and Core must stay free of JSInterop), so there are two
+        // arrays, and this is the only thing that keeps them one.
+        //
+        // WHAT A FAILURE MEANS is not that two arrays differ. It is that a reader would be handed focus on one
+        // route and refused it on the next, with nothing on screen saying which page was the odd one -- the
+        // argument PageFocus.Keepers makes for being one array, now spanning an assembly boundary.
+        Assert.Equal(MovieLibrary.Web.Services.PageFocus.Keepers, MovieLibrary.Web.Editor.Services.EditorFocus.Keepers);
+    }
 }
