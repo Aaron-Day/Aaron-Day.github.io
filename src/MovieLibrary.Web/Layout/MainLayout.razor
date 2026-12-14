@@ -34,7 +34,10 @@
     //
     // Through PageFocus.Outright, which is the raw move plus the one place a focus failure is swallowed. An
     // escape would reveal #blazor-error-ui, which carries an assertive role, and this layout owns the app's
-    // only role="alert" region above: two assertive sources for one event, which this project forbids.
+    // only assertive alert region above (named in words, not as the attribute, because
+    // SourceContractTests counts the literal markers in THIS file and a comment quoting one reads as a
+    // fourth region to that scan -- Pages/Lists.razor and Pages/FilmDetail.razor say the same of
+    // themselves): two assertive sources for one event, which this project forbids.
     // NEVER PageFocus.IfUnmoved. The reader is standing on the skip link and it is not a keeper, so the
     // guard would refuse every time and the link would do nothing, which is WCAG 2.4.1 gone.
     private async Task SkipToMain() => await PageFocus.Outright(mainElement);
