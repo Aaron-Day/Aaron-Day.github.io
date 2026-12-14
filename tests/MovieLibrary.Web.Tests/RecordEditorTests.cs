@@ -88,11 +88,17 @@ public sealed class RecordEditorTests
         Assert.Equal(focuses[0], focuses[1]);
         Assert.Equal("-1", cut.Find(".catalog-state").GetAttribute("tabindex"));
 
-        // Argument 1 is the keeper list, and it has to BE the shared array and not merely look like one.
-        // EditorFocus.Keepers is compared with PageFocus.Keepers by value, so a literal spelled the same way
-        // would satisfy that pin and still drift from it the day a keeper is added -- this page would then
-        // refuse a move that every other page allows, with nothing on screen saying which was the odd one.
-        // The web side asserts the same argument in three places; this is the editor's.
+        // Argument 1 is the keeper list, and it has to BE EditorFocus.Keepers rather than merely look like
+        // it. The cross-assembly pin compares EditorFocus.Keepers with PageFocus.Keepers by value, so a
+        // literal spelled the same way would satisfy that pin and still drift from it the day a keeper is
+        // added -- this page would then refuse a move that every other page allows, with nothing on screen
+        // saying which was the odd one.
+        // IDENTITY HERE, VALUE ON THE WEB SIDE, and the difference is deliberate rather than an oversight to
+        // be tidied. The four web assertions (FilmDetailTests, MoviesFilterTests, TvFilterTests,
+        // MoviesStateTests) all compare argument 1 with the literal pair, which is what PageFocus's own
+        // remark means by "the assertions live with the callers": they pin the VALUE that reaches interop.
+        // Between the two forms the editor is covered twice over -- identity to the call here, value through
+        // the pin chain -- so neither side wants converting to the other.
         Assert.All(
             context.JSInterop.Invocations.Where(i => i.Identifier == "movieLibrary.focusIfUnmoved"),
             i => Assert.Same(EditorFocus.Keepers, i.Arguments[1]));

@@ -19,12 +19,16 @@ public class EditorFocusTests
     /// <para>
     /// This test is why the editor's filter has four exceptions and not three. Every one of the four copies
     /// it replaced caught the interop-shaped three alone, so a reference whose <c>@ref</c> never bound
-    /// escaped all four. That is not hypothetical here: <c>RecordForm.Slot(id)</c> CREATES a
-    /// <c>RefSlot</c> on demand when the id is unknown, and a fresh one holds a default
-    /// <see cref="ElementReference"/> -- so <c>FocusFirstProblemAsync</c>, which focuses
-    /// <c>Slot(IdFor(slug)).Element</c> for whichever field reports a problem, hands this filter exactly
-    /// that reference for a field the current render did not put on screen. The first assertion pins the
-    /// premise, so
+    /// escaped all four. The shape that would do it is in the editor already: <c>RecordForm.Slot(id)</c>
+    /// CREATES a <c>RefSlot</c> on demand when the id is unknown, a fresh one holds a default
+    /// <see cref="ElementReference"/>, and <c>FocusFirstProblemAsync</c> hands
+    /// <c>Slot(IdFor(slug)).Element</c> straight to the filter for whichever field reports a problem --
+    /// iterating <c>Groups</c> and <c>Draft.Extras</c> and not the rendered tree. <b>What is verified is
+    /// that mechanism, not a reachable state that reaches it:</b> nobody has shown a render in which
+    /// <c>ProblemFor</c> is non-null while that field's input is absent, and the <c>!Editable</c> branch
+    /// that renders fields as prose is the candidate nobody has traced. Recorded at that strength on
+    /// purpose -- the filter is the right shape for a path the code allows, which is a different and weaker
+    /// claim than a bug nobody has triggered. The first assertion pins the premise, so
     /// a framework upgrade that stopped throwing fails HERE and names the reason, rather than leaving the
     /// second assertion passing for ever over a filter that no longer catches anything.
     /// </para>
