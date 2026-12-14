@@ -358,12 +358,12 @@ public class DegradedRecordTests : BunitContext
     }
 
     /// <summary>
-    /// Razor and XML-doc comments removed, so a scan reads code and not prose about it. The rule itself is
+    /// Razor, XML-doc and whole-line <c>//</c> comments removed, so a scan reads code and not prose about it. The rule itself is
     /// <see cref="WebRoot.WithoutComments"/>, shared with the focus-route scan in
     /// <c>SourceContractTests</c>; this is the local name the theory below mutates through.
     /// </summary>
     /// <remarks>
-    /// Both forms are needed and for the same reason: this file's own comments quote the badge strings, name
+    /// All three forms are needed and for the same reason: this file's own comments quote the badge strings, name
     /// the <c>I == 0</c> precedence and explain why the threshold is not spelled. A scan that read them
     /// would fail on the documentation that exists to stop the defect.
     /// </remarks>
@@ -379,6 +379,9 @@ public class DegradedRecordTests : BunitContext
     [InlineData("@*\n  Not matched\n*@x", "x")]
     [InlineData("    /// Not matched\n    private int x;", "\n    private int x;")]
     [InlineData("<span>Not matched</span>", "<span>Not matched</span>")]
+    [InlineData("    // Not matched\n    private int x;", "\n    private int x;")]
+    [InlineData("<a href=\"https://example.org/a\">Not matched</a>", "<a href=\"https://example.org/a\">Not matched</a>")]
+    [InlineData("    var u = \"https://x\"; // Not matched", "    var u = \"https://x\"; // Not matched")]
     public void TheCommentStripperRemovesCommentsAndNothingElse(string input, string expected) =>
         Assert.Equal(expected, WithoutComments(input));
 

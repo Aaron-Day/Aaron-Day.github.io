@@ -791,25 +791,18 @@ public class SourceContractTests
     /// would refuse every time (WCAG 2.4.1), and the drawer's restore would be a race on render
     /// interleaving.
     /// <para>
-    /// <b>HOW MUCH PROSE IS ACTUALLY STRIPPED, because the honest answer is "not all of it".</b>
-    /// <see cref="WebRoot.WithoutComments"/> removes <c>@* *@</c> blocks and <c>///</c> lines and
-    /// deliberately leaves <c>//</c> alone, and BOTH of these files carry their focus justification in
-    /// <c>//</c> inside <c>@code</c>. So this scan is not comment-aware for the prose it most needs to
-    /// survive; it passes today only because neither comment happens to write <c>.FocusAsync(</c> or
-    /// <c>IfUnmoved(</c> with a parenthesis. That is luck, not design, and five files elsewhere DO name
-    /// <c>ElementReference.FocusAsync()</c> in prose with its parentheses, so the day a comment here does
-    /// the same is foreseeable. <b>The answer that day is to widen <c>WithoutComments</c> to <c>//</c>,
-    /// never to edit the comment</b> -- which is why <c>WithoutComments</c> records that it was left narrow
-    /// for want of a caller rather than on principle. Deciding it now, from two files, would settle a shared
-    /// definition under the pressure of one task; the repo-wide focus scan sees all fourteen prose sites and
-    /// is where it belongs.
+    /// <b>WHAT IS STRIPPED.</b> <see cref="WebRoot.WithoutComments"/> removes <c>@* *@</c> blocks and
+    /// whole-line <c>//</c> and <c>///</c> comments, so the <c>//</c> justification both of these files
+    /// carry inside <c>@code</c> is prose to this scan and may write <c>.FocusAsync(</c> or
+    /// <c>IfUnmoved(</c> with a parenthesis. The stripper was widened to <c>//</c> when the repo-wide raw
+    /// call scan (<c>NoRawFocusCallExistsOutsideTheAllowlist</c>) arrived as its caller; a trailing comment after
+    /// code is still read as code.
     /// </para>
     /// <para>
-    /// Rule T1 is therefore pinned to the call WITH ITS ARGUMENT. The bare name <c>PageFocus.Outright</c>
-    /// appears in both files' comments (<c>MainLayout.razor:35</c>, <c>NavMenu.razor:77</c>), so a T1 asking
-    /// only for that would be satisfied by the prose: delete the call, add no raw one, and the
-    /// non-vacuity check still passes while the page moves no focus at all. No comment carries the
-    /// argument-bearing form.
+    /// Rule T1 is pinned to the call WITH ITS ARGUMENT, because the bare name <c>PageFocus.Outright</c> is
+    /// satisfied by prose: both files' comments name it (<c>MainLayout.razor:35</c>, <c>NavMenu.razor:77</c>).
+    /// Those comments are stripped now, but a needle that only the call can satisfy does not depend on the
+    /// stripper staying wide: delete the call and the non-vacuity check fails, whatever a comment says.
     /// </para>
     /// </remarks>
     [Theory]
