@@ -494,7 +494,7 @@
                 // On a FAILED RETRY focus is usually already on the Try again button, which is not a keeper, so
                 // the helper refuses, nothing moves, and this fires -- which is how criterion 8's promise that a
                 // user who retries and fails again is not met with silence survives the reordering. "Usually" is
-                // doing work in that sentence; see the remarks on PageFocus.Keepers.
+                // doing work in that sentence; see the PageFocus class remark.
                 // Raised here and NEVER from the click handler, so the clear that handler wrote has reached the
                 // DOM first and the announcer can anchor its settle delay to that render. Without the gap a
                 // repeated identical sentence is no DOM change at all.

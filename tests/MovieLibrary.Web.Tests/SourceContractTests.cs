@@ -694,8 +694,9 @@ public class SourceContractTests
     /// file in those two projects at once. It does not read <c>MovieLibrary.Core</c> or
     /// <c>MovieLibrary.Enrich</c>, and neither holds a component to move focus in: between them they carry
     /// no <c>.razor</c> file at all. For Core that is also pinned, by
-    /// <c>TheCoreProjectCarriesNoReferencesOfItsOwn</c> -- a project with no reference of its own cannot
-    /// name an <c>ElementReference</c>. <b>For Enrich nothing is pinned</b>: it is a console tool that
+    /// <c>TheCoreProjectCarriesNoReferencesOfItsOwn</c>, which reads that project's <c>PackageReference</c>
+    /// and <c>ProjectReference</c> elements; a <c>FrameworkReference</c> would pass it, and Core carries
+    /// none today. <b>For Enrich nothing is pinned</b>: it is a console tool that
     /// talks to TMDB, and the only rule on it is that the web project never references it
     /// (<c>TheWebProjectNeverReferencesTheEnrichProject</c>). Said plainly rather than implied, because a
     /// claim wider than what is asserted is what this whole rule exists to stop. There are TWO
@@ -857,9 +858,14 @@ public class SourceContractTests
     /// </summary>
     /// <remarks>
     /// SCOPE. The scan reads the <c>.cs</c> and <c>.razor</c> files of the web project and the editor
-    /// (<see cref="WebRoot.FilesWithEditor"/>), which are the two projects that can name an
-    /// <c>ElementReference</c>. Core and Enrich are not read: Core is pinned reference-free by
-    /// <c>TheCoreProjectCarriesNoReferencesOfItsOwn</c>, and Enrich references only Core.
+    /// (<see cref="WebRoot.FilesWithEditor"/>). Core and Enrich are not read, and neither carries a
+    /// <c>.razor</c> file at all, so neither holds a component whose focus could move. For Core that is
+    /// also pinned, by <c>TheCoreProjectCarriesNoReferencesOfItsOwn</c>. <b>For Enrich nothing is
+    /// pinned</b> beyond the web project never referencing it
+    /// (<c>TheWebProjectNeverReferencesTheEnrichProject</c>): it is a console tool, and no rule stops a
+    /// later author adding a reference to it. The same wording is in
+    /// <see cref="ListChoicesMovesFocusOnlyThroughPageFocus"/>; the two say the same thing because an
+    /// earlier pass fixed only one of them and left this paragraph claiming more than anything asserts.
     /// <para>
     /// WHY THE RULE EXISTS. A focus move that throws and escapes reveals the host page's error bar, which
     /// carries an assertive ARIA role -- a second assertive source for one event, alongside the announcer's

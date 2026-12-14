@@ -438,8 +438,9 @@ public class RecordPageMarksTests : BunitContext
     /// <b>The page half of the refusal seam, on BOTH pages.</b> <c>ListChoices</c> hands a refused name to
     /// the page through Warned and has no announcer; a page that dropped the attribute or its handler would
     /// leave the refusal visible beside the box and unspoken, with every component test green. The
-    /// ASSERTIVE channel is asserted and the polite one is asserted silent: focus is on the button that
-    /// was pressed, so a sentence that only appeared in a status region would be read late, if at all.
+    /// ASSERTIVE channel is asserted and the polite one is asserted silent: the reader is not on the box
+    /// the sentence describes, having pressed a button, so a sentence that only appeared in a status
+    /// region would be read late, if at all.
     /// </remarks>
     [Theory]
     [InlineData(AnnouncerTestExtensions.FilmAddress)]

@@ -27,10 +27,13 @@ internal static class WebRoot
     /// array: two scans that must agree about what counts as prose are one edit from not agreeing, and the
     /// one that drifted would fail on a comment rather than on code.
     /// <para>
-    /// All three comment forms are needed and for the same reason: this repository's files quote the very
-    /// strings and call shapes its scans forbid -- <c>DegradedRecordTests</c> quotes the badge strings, and
-    /// the files that carry a <c>tabindex="-1"</c> justification name <c>ElementReference.FocusAsync()</c>
-    /// with its parentheses, which is the accurate way to write a method call. A scan that read those would
+    /// All three forms are needed, though NOT all for one reason, and the difference matters because a
+    /// caller that reads this remark as "the same reason" widens its own scan by accident.
+    /// <c>@* *@</c> and <c>///</c> are needed because scanned COMPONENTS quote the strings their scans
+    /// forbid -- <c>PosterTile.razor</c> quotes the badge words it is scanned for. Whole-line <c>//</c> is
+    /// needed by a different caller: the repo-wide raw-focus-call scan, whose subjects include a <c>//</c>
+    /// comment naming <c>ElementReference.FocusAsync()</c> with its parentheses, which is the accurate way
+    /// to write a method call. A scan that read those would
     /// fail on the documentation that exists to stop the defect, and the cheap way out -- editing the prose
     /// until the regex misses it -- degrades the explanation to suit the checker. That is the wrong
     /// direction: the scan learns about comments, the comments do not learn about the scan.

@@ -356,7 +356,7 @@ public class MoviesStateTests : BunitContext
     /// Criterion 8 survives the reordering: a retry that fails again must not be met with silence. Focus is on
     /// the Try again button by then, the button is not a keeper, the helper refuses, and the alert fires because
     /// no move happened. (Where the browser does not focus a button on click the move happens instead and the
-    /// container is read -- still one utterance. See the remark on PageFocus.Keepers.)
+    /// container is read -- still one utterance. See the PageFocus class remark.)
     /// </remarks>
     [Fact]
     public async Task ARetryThatFailsAgainIsSpokenRatherThanMetWithSilence()
@@ -417,7 +417,8 @@ public class MoviesStateTests : BunitContext
     /// The guard, which is the whole reason the move goes through JavaScript rather than through
     /// ElementReference.FocusAsync(). The KEEPERS are the places the page itself puts focus; anything else
     /// means the user moved it, and the move is refused. The Try again button is deliberately not among them,
-    /// which is what makes criterion 7's second transition work -- a failed retry leaves focus on the button,
+    /// which is what makes criterion 7's second transition work -- a failed retry leaves the reader off the
+    /// rewritten container (on the button, or on <c>&lt;body&gt;</c> in Safari),
     /// because the button is not a keeper and the helper refuses.
     /// What this cannot prove: that the refusal actually happens. That is the JavaScript's job and belongs on
     /// the device list with a real drawer open.

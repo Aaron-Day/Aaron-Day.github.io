@@ -593,7 +593,7 @@
                 // region interrupts with identical text. On a FAILED RETRY focus is usually already on the Try
                 // again button, which is not a keeper, so the helper refuses, nothing moves, and this fires --
                 // which is how a reader who retries and fails again is not met with silence. "Usually" is doing
-                // work in that sentence; see the remarks on PageFocus.Keepers.
+                // work in that sentence; see the PageFocus class remark.
                 // movingFocus is in the condition because a render can arrive while the first pass's focus call
                 // is suspended at its await: that pass has not chosen a channel yet and this one must not
                 // choose for it.
