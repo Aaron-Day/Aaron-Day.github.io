@@ -90,6 +90,17 @@ internal static class PageFocus
     /// disposal race but does not close it, which is why <see cref="ObjectDisposedException"/> is in the
     /// list rather than being prevented.
     /// </para>
+    /// <para>
+    /// <see cref="InvalidOperationException"/> IS IN THE LIST FOR A DIFFERENT REASON from the other three,
+    /// and it is the one that would actually be thrown rather than one that merely can be. The other three
+    /// come back FROM the browser: a failed call, a cancelled one, a runtime torn down underneath it. This
+    /// one is thrown BEFORE interop, synchronously and in C#, by <c>ElementReference.FocusAsync</c> on a
+    /// default reference -- one whose <c>@ref</c> never bound because the element was not rendered -- so a
+    /// net shaped like interop misses it and <c>#blazor-error-ui</c> is revealed. <c>FacetPanel.razor</c>
+    /// (<c>FocusFirstAsync</c>) states the same argument for its own filter. Every caller of this class
+    /// can in principle hold such a reference, which is why the filter is widened here rather than each
+    /// caller guarding its own target.
+    /// </para>
     /// </remarks>
     private static async Task<bool> Move(Func<Task<bool>> move)
     {
@@ -97,7 +108,8 @@ internal static class PageFocus
         {
             return await move();
         }
-        catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException)
+        catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException
+                                  or InvalidOperationException)
         {
             return false;
         }
