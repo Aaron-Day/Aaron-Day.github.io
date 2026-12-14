@@ -31,7 +31,13 @@
     // href="#main-content" resolves against <base href="/">, so Blazor turns the click into an in-app
     // navigation to "/" and the query string is lost. Keep the real href for semantics and assistive
     // technology, stop Blazor intercepting the click, and focus the element directly instead.
-    private async Task SkipToMain() => await mainElement.FocusAsync();
+    //
+    // Through PageFocus.Outright, which is the raw move plus the one place a focus failure is swallowed. An
+    // escape would reveal #blazor-error-ui, which carries an assertive role, and this layout owns the app's
+    // only role="alert" region above: two assertive sources for one event, which this project forbids.
+    // NEVER PageFocus.IfUnmoved. The reader is standing on the skip link and it is not a keeper, so the
+    // guard would refuse every time and the link would do nothing, which is WCAG 2.4.1 gone.
+    private async Task SkipToMain() => await PageFocus.Outright(mainElement);
 
     // The announcer outlives every component, so the subscription is removed on dispose. A notification can come
     // from a timer callback outside the renderer's context, hence InvokeAsync.
