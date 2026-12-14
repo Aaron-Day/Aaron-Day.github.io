@@ -713,6 +713,12 @@
     /// the search box, which is always there, and <c>FacetPanel.FocusFirstAsync</c> is the one method
     /// that knows it.
     /// </para>
+    /// <para>
+    /// The move is made from this handler and not from <c>OnAfterRenderAsync</c>, which is not a defect -- the
+    /// target is not destroyed by the render, so the end state is the same either way -- but it rests on the
+    /// unpinned assumption that in-process interop does not yield, which <c>ListChoices.TryToggleAsync</c>
+    /// records as a known hazard ("AN INVARIANT RESTS HERE").
+    /// </para>
     /// </remarks>
     private async Task ClearAll()
     {

@@ -825,6 +825,10 @@
         // The button that was pressed is removed by the very change it made, and focus on a removed element
         // falls to the body: the next Tab would restart above the skip link. The search box is where the visitor
         // starts again, and it is always there.
+        // The move is made from here and not from OnAfterRenderAsync, which is not a defect -- the target is
+        // not destroyed by the render, so the end state is the same either way -- but it rests on the unpinned
+        // assumption that in-process interop does not yield, which ListChoices.TryToggleAsync records as a
+        // known hazard ("AN INVARIANT RESTS HERE").
         if (panel is not null) await panel.FocusFirstAsync();
     }
 
