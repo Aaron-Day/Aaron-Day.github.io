@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>Finds the web project's files by walking up to the solution file, as the Core tests do for wwwroot.</summary>
@@ -18,6 +20,29 @@ internal static class WebRoot
 
     public static string Read(params string[] relativePath) =>
         File.ReadAllText(Path.Combine(new[] { Project.Value }.Concat(relativePath).ToArray()));
+
+    /// <summary>Razor and XML-doc comments removed, so a scan reads code and not prose about it.</summary>
+    /// <remarks>
+    /// <b>One stripper, not one per test file</b>, on the same argument <c>PageFocus.Keepers</c> is one
+    /// array: two scans that must agree about what counts as prose are one edit from not agreeing, and the
+    /// one that drifted would fail on a comment rather than on code.
+    /// <para>
+    /// Both comment forms are needed and for the same reason: this repository's files quote the very strings
+    /// and call shapes its scans forbid -- <c>DegradedRecordTests</c> quotes the badge strings, and five
+    /// files carry a <c>tabindex="-1"</c> justification naming <c>ElementReference.FocusAsync()</c> with its
+    /// parentheses, which is the accurate way to write a method call. A scan that read those would fail on
+    /// the documentation that exists to stop the defect, and the cheap way out -- editing the prose until
+    /// the regex misses it -- degrades the explanation to suit the checker. That is the wrong direction:
+    /// the scan learns about comments, the comments do not learn about the scan.
+    /// </para>
+    /// <para>
+    /// <c>//</c> line comments are deliberately NOT stripped. No scan needs it yet, and widening this
+    /// without a caller would be a rule nothing asserts.
+    /// </para>
+    /// </remarks>
+    public static string WithoutComments(string source) =>
+        Regex.Replace(Regex.Replace(source, @"@\*.*?\*@", "", RegexOptions.Singleline),
+                      @"(?m)^[ \t]*///.*$", "");
 
     /// <summary>
     /// A file in another project under <c>src/</c>. Only for contracts about what the web payload drags in

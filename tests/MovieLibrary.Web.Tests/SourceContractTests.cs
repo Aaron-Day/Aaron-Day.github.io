@@ -760,7 +760,11 @@ public class SourceContractTests
     {
         const string pattern = @"\.FocusAsync\(";
 
-        var page = WebRoot.Read("Pages", "Lists.razor");
+        // Prose is stripped, not bent: this page's own markup comment names ElementReference.FocusAsync()
+        // WITH its parentheses, which is the accurate way to write a method call, and five other files carry
+        // the same tabindex="-1" justification. Making the regex miss them by editing them would degrade the
+        // explanation to suit the checker. WebRoot.WithoutComments is the one definition of what prose is.
+        var page = WebRoot.WithoutComments(WebRoot.Read("Pages", "Lists.razor"));
 
         // Rule T1 and the positive control: the page does move focus, and the pattern catches real text.
         Assert.Equal(4, Regex.Matches(page, @"PageFocus\.Outright\(").Count);

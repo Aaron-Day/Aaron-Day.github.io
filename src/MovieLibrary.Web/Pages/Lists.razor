@@ -25,7 +25,7 @@
 @* "Lists", the same word as the nav link that leads here (SC 2.4.4, SC 3.2.4). NavMenu holds the link's
    word and MarkupContractTests pins the two against each other, so the pair cannot drift.
 
-   tabindex="-1" is for ElementReference.FocusAsync, which does not add it and fails silently without it. *@
+   tabindex="-1" is for ElementReference.FocusAsync(), which does not add it and fails silently without it. *@
 <h1 tabindex="-1" @ref="heading">Lists</h1>
 
 @* ONE stable container, as every other page has: the same element in every state, only its text changing.

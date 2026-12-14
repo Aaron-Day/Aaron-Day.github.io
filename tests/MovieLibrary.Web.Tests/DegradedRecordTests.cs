@@ -357,15 +357,17 @@ public class DegradedRecordTests : BunitContext
         }
     }
 
-    /// <summary>Razor and XML-doc comments removed, so a scan reads code and not prose about it.</summary>
+    /// <summary>
+    /// Razor and XML-doc comments removed, so a scan reads code and not prose about it. The rule itself is
+    /// <see cref="WebRoot.WithoutComments"/>, shared with the focus-route scan in
+    /// <c>SourceContractTests</c>; this is the local name the theory below mutates through.
+    /// </summary>
     /// <remarks>
-    /// Both are needed and for the same reason: this file's own comments quote the badge strings, name the
-    /// <c>I == 0</c> precedence and explain why the threshold is not spelled. A scan that read them would
-    /// fail on the documentation that exists to stop the defect.
+    /// Both forms are needed and for the same reason: this file's own comments quote the badge strings, name
+    /// the <c>I == 0</c> precedence and explain why the threshold is not spelled. A scan that read them
+    /// would fail on the documentation that exists to stop the defect.
     /// </remarks>
-    private static string WithoutComments(string razor) =>
-        Regex.Replace(Regex.Replace(razor, @"@\*.*?\*@", "", RegexOptions.Singleline),
-                      @"(?m)^[ \t]*///.*$", "");
+    private static string WithoutComments(string razor) => WebRoot.WithoutComments(razor);
 
     /// <remarks>
     /// Rule T4 again, on the stripper itself: the rule is a pure function, so it is mutated directly
