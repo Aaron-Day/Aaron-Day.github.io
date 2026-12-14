@@ -947,26 +947,28 @@ public class SourceContractTests
     /// deliberately narrower) and sweeping them in would make the narrower list read as drift.
     /// </para>
     /// <para>
-    /// <b>THIS PINS AGREEMENT, NOT CONTENT, AND THAT IS NOT THE HOLE IT LOOKS LIKE.</b> Both filters
-    /// dropping a name together keeps this green, so the obvious "improvement" is to assert the four names
-    /// here as well. Do not: the content is pinned by BEHAVIOUR, and MEASURED per name by removing it from
-    /// both helpers at once (each name alone, every other name left in place):
-    /// <c>InvalidOperationException</c> fails <c>PageFocusTests</c> and <c>EditorFocusTests</c>, which drive
-    /// a default <c>ElementReference</c> through each helper, and leaves this test green;
-    /// <c>JSException</c> fails the many tests that make interop throw and assert nothing escapes (the
-    /// ones on <c>FacetPanel</c>, <c>ListChoices</c>, the Movies page and the editor's save row among them),
-    /// and leaves this test green; <b><c>TaskCanceledException</c> and <c>ObjectDisposedException</c> leave
-    /// the whole project green</b>, this test included. Those two come back FROM the browser, so pinning
-    /// them needs a thrown interop failure of that exact type, and no FOCUS test throws one -- scoped
-    /// deliberately, because <c>PreferenceInteropTests</c> does throw both, at preference interop, whose
-    /// own filter (<c>PreferenceStorage.Recoverable</c>) names those two and <c>JSException</c> and stops
-    /// there, reaching neither helper. <b>That gap is real
-    /// and is recorded here rather than closed by asserting the names in this test</b>, which would
-    /// duplicate what the behaviour tests prove for the other two and would need editing whenever the
-    /// filter legitimately changed. Dropping any one of the four names from ONE helper alone is the drift
-    /// this test exists for, and it fails here -- measured for <c>InvalidOperationException</c> from each
-    /// helper, <c>ObjectDisposedException</c> from each, and <c>TaskCanceledException</c> from
-    /// <c>PageFocus</c>.
+    /// <b>THIS PINS AGREEMENT AND CONTENT.</b> Each helper's filter must be exactly
+    /// <c>JSException</c>, <c>TaskCanceledException</c>, <c>ObjectDisposedException</c> and
+    /// <c>InvalidOperationException</c>, and the two must agree with each other. The content is asserted here
+    /// because for two of the four names nothing else can fail. MEASURED per name by removing it from both
+    /// helpers at once, every other name left in place:
+    /// <c>InvalidOperationException</c> is pinned by behaviour, and fails <c>PageFocusTests</c> and
+    /// <c>EditorFocusTests</c>, which drive a default <c>ElementReference</c> through each helper;
+    /// <c>JSException</c> is pinned by behaviour, and fails the tests that make interop throw and assert
+    /// nothing escapes (the ones on <c>FacetPanel</c>, <c>ListChoices</c>, the Movies page and the editor's
+    /// save row among them); <b><c>TaskCanceledException</c> and <c>ObjectDisposedException</c> are pinned
+    /// ONLY here</b>, and before the content was asserted dropping either from both helpers left the whole
+    /// project green. Those two come back FROM the browser, so pinning them by behaviour needs a thrown
+    /// interop failure of that exact type, and no FOCUS test throws one:
+    /// <c>PreferenceInteropTests</c> does throw both, at preference interop, whose own filter
+    /// (<c>PreferenceStorage.Recoverable</c>) names those two and <c>JSException</c> and stops there,
+    /// reaching neither helper. Dropping <c>ObjectDisposedException</c> from both would therefore have shipped a focus
+    /// escape on the disposal race, which is the second assertive source this project forbids, with every
+    /// test passing.
+    /// <para>
+    /// A legitimate change to the filter is expected to edit this test, and that is what the test is for: it
+    /// makes the change deliberate in one place rather than something that merely happens to leave the
+    /// suite green.
     /// </para>
     /// </remarks>
     [Fact]
@@ -988,6 +990,15 @@ public class SourceContractTests
         Assert.NotEmpty(filters);
         var reference = filters[0];
         Assert.NotEmpty(reference.Filter);
+
+        // CONTENT, not only agreement: see the remark. FilterOf sorts ordinally, so this is a set comparison.
+        // A legitimate change to the filter edits this line, on purpose.
+        string[] expected = ["InvalidOperationException", "JSException", "ObjectDisposedException", "TaskCanceledException"];
+        foreach (var (path, filter) in filters)
+            Assert.True(filter.SequenceEqual(expected),
+                path + " catches {" + string.Join(", ", filter) + "} but the contract is {"
+                + string.Join(", ", expected) + "}. Two of those four are pinned by no behaviour test, so this "
+                + "is the only thing that notices one go missing from BOTH helpers.");
 
         foreach (var (path, filter) in filters)
             Assert.True(filter.SequenceEqual(reference.Filter),
