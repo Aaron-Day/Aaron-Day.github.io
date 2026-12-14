@@ -676,9 +676,11 @@
     /// turns its answer into a sentence. A copy of the comparison here -- trimmed, case-insensitive --
     /// would be a second answer to the same question, and the one that lost would be invisible.
     /// <para>
-    /// The problem is SPOKEN as well as rendered, and unguarded: the owner's focus is in the box when he
-    /// presses the button, so a description that changed under him may never be read, and a second press
-    /// with the same empty box is a second refusal he has to hear. The announcer's alert region is the
+    /// The problem is SPOKEN as well as rendered, and unguarded: this page has no form, so the only way
+    /// here is to activate the button, and focus is on the BUTTON while aria-describedby is on the INPUT.
+    /// A description on an element the reader is not on is not read, so nothing would say the refusal
+    /// unless the announcer does, and a second press with the same empty box is a second refusal he has
+    /// to hear. The announcer's alert region is the
     /// layout's one speaking channel, which is why this page declares no region of its own.
     /// </para>
     /// </remarks>
