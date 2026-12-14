@@ -81,10 +81,45 @@ public class StyleContractTests
 \}", AppCss);
     }
 
+    /// <summary>
+    /// app.css owns <c>.visually-hidden</c>: the skip link and every screen-reader-only label name it, and it is
+    /// the rule's shape that keeps the text readable by assistive technology while it is off the screen.
+    /// </summary>
+    /// <remarks>
+    /// This reads the file as text, and it has to: while the vendored Bootstrap is still loaded its identical rule
+    /// masks this one, so a browser's computed style cannot tell whether app.css's copy works.
+    /// </remarks>
     [Fact]
-    public void BootstrapAlreadyDefinesVisuallyHiddenSoThereIsNoLocalCopy()
+    public void AppCssOwnsTheVisuallyHiddenRuleAndItsShapeIsIntact()
     {
-        Assert.DoesNotContain(".visually-hidden", AppCss.Replace("visually-hidden-focusable", ""));
+        var css = Regex.Replace(AppCss, @"/\*.*?\*/", "", RegexOptions.Singleline);
+
+        // The rule whose selector list starts at .visually-hidden; its focusable twin shares the block.
+        var rules = Regex.Matches(css, @"(?<sel>[^{}]*)\{(?<body>[^{}]*)\}")
+            .Where(m => Regex.IsMatch(m.Groups["sel"].Value, @"(^|,)\s*\.visually-hidden\s*(,|$)"))
+            .ToList();
+        Assert.Single(rules);
+        var rule = rules[0];
+        var body = rule.Groups["body"].Value;
+
+        string[] declarations =
+        [
+            "width: 1px", "height: 1px", "padding: 0", "margin: -1px", "overflow: hidden",
+            "clip: rect(0, 0, 0, 0)", "white-space: nowrap", "border: 0",
+        ];
+        foreach (var declaration in declarations)
+            Assert.Matches(@"(^|[;\s])" + Regex.Escape(declaration) + @"\s*!important\s*;", body);
+
+        // Each of these takes the text out of the accessibility tree, or stops this being a clip.
+        foreach (var banned in new[] { "display: none", "visibility: hidden", "opacity: 0", "clip-path", "content-visibility", "font-size: 0" })
+            Assert.DoesNotContain(banned, body);
+
+        var selector = rule.Groups["sel"].Value;
+        Assert.Contains(".visually-hidden-focusable:not(:focus):not(:focus-within)", selector);
+
+        // The absolute positioning is a separate rule with the :not(caption) carve-out; without it the 1px box
+        // stays in flow.
+        Assert.Matches(@"\.visually-hidden:not\(caption\)[^{}]*\{[^{}]*position: absolute !important", css);
     }
 
     /// <remarks>

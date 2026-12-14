@@ -1,4 +1,42 @@
 /* ===========================================================================
+   Base: screen-reader-only utilities
+   ---------------------------------------------------------------------------
+   These two rules are Bootstrap 5.3.3's own, with the selectors and declarations unchanged, so that
+   this file owns what the markup names directly. They are the first thing in the file on purpose: within
+   app.css, source order now decides ties of equal specificity, and base rules belong before the rules
+   that are meant to override them.
+
+   Unscoped on purpose. A component sheet would compile each selector to .visually-hidden[b-xxxx], which
+   matches only inside that one component; app.css is the global sheet.
+
+   Every !important stays. RatingChoice.razor.css says that declarations it wrote for the hidden legend
+   "would be dead" because these are !important, so the flags are a documented dependency.
+
+   visually-hidden-focusable is used by the skip link (MainLayout.razor). Its :not(:focus):not(:focus-within)
+   releases the element when it takes focus, and .skip-link:focus below supplies the revealed appearance.
+   Both :not() terms stay; the :not(caption) carve-out also stays so the text is identical to Bootstrap's.
+
+   The technique is clipping to 1px, not hiding. StyleContractTests asserts that this rule contains none of
+   display: none, visibility: hidden, opacity: 0, clip-path, content-visibility or font-size: 0, which are
+   the usual ways a rewrite stops being a clip. */
+.visually-hidden,
+.visually-hidden-focusable:not(:focus):not(:focus-within) {
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.visually-hidden:not(caption),
+.visually-hidden-focusable:not(:focus):not(:focus-within):not(caption) {
+  position: absolute !important;
+}
+
+/* ===========================================================================
    Design tokens and the dark theme
    ---------------------------------------------------------------------------
    Measured against --bg: --txt 16.16:1, --dim 6.33:1, --accent 11.92:1, --accent2 7.40:1
@@ -256,15 +294,6 @@ html { scroll-padding-bottom: max(6rem, var(--bar-max)); }
         content: var(--blazor-load-percentage-text, "Loading");
     }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-    color: var(--bs-secondary-color);
-    text-align: end;
-}
-
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-    text-align: start;
-}
-
 /* ===========================================================================
    TMDB attribution footer
    ---------------------------------------------------------------------------
@@ -283,8 +312,8 @@ html { scroll-padding-bottom: max(6rem, var(--bar-max)); }
    while the WASM payload downloads. Its one child is main#boot-main, and with
    JavaScript on that main has no in-flow children: .loading-progress and
    .loading-progress-text are position: absolute, the h1 and #boot-status
-   carry Bootstrap's visually-hidden class (its :not(caption) rule is
-   position: absolute !important), and the noscript sentence is not rendered.
+   carry the visually-hidden class (its :not(caption) rule, at the top of this
+   file, is position: absolute !important), and the noscript sentence is not rendered.
    So the main is zero-height, and it is #app's own flex: 1 0 auto below that
    fills the gap and pushes the footer down regardless. Without this the
    footer paints at the top of the viewport, above the spinner, and then jumps
