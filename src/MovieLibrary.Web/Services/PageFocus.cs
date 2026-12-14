@@ -67,9 +67,20 @@ internal static class PageFocus
 
     /// <summary>Moves focus to <paramref name="element"/> whatever holds it now.</summary>
     /// <remarks>
-    /// The successful retry only: the button the user was standing on has gone, so focus would otherwise
-    /// drop to <c>&lt;body&gt;</c>. Nothing to ask the helper here -- the control that had focus no longer
-    /// exists.
+    /// Serves two kinds of caller, and NEITHER is guarded, for different reasons.
+    /// <para>
+    /// A reader-requested move: the skip link. The control is not destroyed -- it is the thing the reader
+    /// pressed in order to move focus -- and the guard would refuse every time, because the reader is
+    /// standing on a control that is not a keeper, so the link would do nothing.
+    /// </para>
+    /// <para>
+    /// A repair: the reader's own action destroyed the focused element (the retry that succeeded, a
+    /// confirmation dismissed, the drawer closed), so focus would otherwise drop to <c>&lt;body&gt;</c>.
+    /// Here the guard is a race and not a refusal: at call time <c>activeElement</c> is either the destroyed
+    /// control or <c>&lt;body&gt;</c>, which is a keeper, depending on render interleaving, and Safari, which
+    /// never focuses a clicked button, resolves it differently again. "The control that had focus no longer
+    /// exists" is true of this kind only.
+    /// </para>
     /// </remarks>
     public static Task<bool> Outright(ElementReference element)
         => Move(async () => { await element.FocusAsync(); return true; });
