@@ -131,18 +131,17 @@
    than --line so that a badge that somehow lost its variant class could not end up with the 1.37:1 edge
    app.css reserves for decoration.
 
-   THIS FILE IS NOT THE WHOLE STORY FOR .badge. Bootstrap 5.3.3 defines .badge itself
-   (lib/bootstrap/dist/css/bootstrap.css, around :4831) and the class name collides on purpose -- it is the
-   component's own name. The scoped selector this file compiles to, .badge[b-e4hbk2agnu], is (0,2,0) against
-   Bootstrap's (0,1,0), so every property declared below wins: color, background, padding, font-size,
-   font-weight, border and radius are this file's and the measured contrast is unaffected. Four properties
-   Bootstrap sets are NOT declared here and do apply -- line-height: 1, text-align: center,
-   white-space: nowrap and vertical-align: baseline. None of them hurts a one-line badge today, and
-   white-space: nowrap is arguably wanted, but they are inherited and not chosen. Bootstrap's
-   .badge:empty { display: none } is (0,2,0) too, so it ties on specificity and loses only on load order --
-   index.html loads this bundle after bootstrap. It never applies anyway: ConfidenceBand.BadgeFor returns a
-   non-empty string or null, and the component renders nothing for null. (app.css reasons about Bootstrap
-   collisions in four places; this is the same house practice, in the one file that had no such note.)
+   THIS FILE WAS NOT THE WHOLE STORY FOR .badge, AND ONE DECLARATION BELOW EXISTS FOR THAT REASON.
+   Bootstrap 5.3.3 defines .badge itself (in lib/bootstrap/dist/css/bootstrap.min.css) and the class name
+   collides on purpose -- it is the component's own name. The scoped selector this file compiles to,
+   .badge[b-e4hbk2agnu], is (0,2,0) against Bootstrap's (0,1,0), so every property declared here wins over
+   Bootstrap's: color, background, padding, font-size, font-weight, border and radius are this file's and
+   the measured contrast is unaffected. Four properties Bootstrap sets were NOT declared here and applied
+   by inheritance -- line-height: 1, text-align: center, white-space: nowrap and vertical-align: baseline.
+   They are declared here now, with Bootstrap's values, so the badge no longer depends on that stylesheet
+   for them. Bootstrap's .badge:empty { display: none } is (0,2,0) too, so it ties on specificity and
+   loses only on load order -- index.html loads this bundle after bootstrap. It never applies anyway:
+   ConfidenceBand.BadgeFor returns a non-empty string or null, and the component renders nothing for null.
 
    Measured against --panel2, which is the badge's own background: --accent 10.22:1 and --accent2 6.35:1.
    Both clear the 4.5:1 that SC 1.4.3 Contrast (Minimum), Level AA, asks of this text, and both clear 3:1
@@ -171,6 +170,7 @@
 .badge {
   display: inline-block;
   margin-top: .25rem;
+  line-height: 1; text-align: center; white-space: nowrap; vertical-align: baseline;
   padding: .1rem .4rem; font-size: .8125rem; font-weight: 600;
   border: 1px solid var(--line-strong); border-radius: 4px;
   background: var(--panel2); color: var(--txt);
