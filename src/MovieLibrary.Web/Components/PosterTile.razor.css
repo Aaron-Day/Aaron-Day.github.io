@@ -66,8 +66,8 @@
    full: the edge is neither a user interface component nor a graphic required to understand the content,
    because the title beneath carries the whole meaning and the box has no state. Do not promote it to
    --line-strong; everything that IS a control's only boundary already uses that token.
-   Bootstrap's reboot sets box-sizing: border-box on everything, so the border eats a pixel of the image
-   rather than widening the tile and nothing about the grid's arithmetic moves. */
+   The base section in app.css sets box-sizing: border-box on everything, so the border eats a pixel of the
+   image rather than widening the tile and nothing about the grid's arithmetic moves. */
 .tile img { border: 1px solid var(--line); }
 
 /* --line is 1.37:1 on --bg and fails SC 1.4.11, which is fine here and only here. The placeholder is
@@ -102,8 +102,8 @@
 /* RUNTIME AND RATING. .85rem matches .tile-year rather than going smaller: app.css's rule is "Do not go
    below 0.8125rem", and this is secondary metadata of exactly the same weight as the year beside it, so a
    density pass that shrinks one must shrink both or neither. --dim is 6.33:1 on --bg, past SC 1.4.3's
-   4.5:1. Not opacity and not Bootstrap's .text-muted: opacity turns axe's color-contrast into an
-   INCOMPLETE, which AxeScan counts as a failure, and .text-muted ships !important and would win.
+   4.5:1. Not opacity: opacity turns axe's color-contrast into an INCOMPLETE,
+   which AxeScan counts as a failure.
 
    line-height is unitless so an SC 1.4.12 Text Spacing override cannot clip it, as it is on legend.
 
@@ -132,15 +132,14 @@
    app.css reserves for decoration.
 
    THIS FILE WAS NOT THE WHOLE STORY FOR .badge, AND FOUR DECLARATIONS BELOW EXIST FOR THAT REASON.
-   Bootstrap 5.3.3 defines .badge itself (in lib/bootstrap/dist/css/bootstrap.min.css) and the class name
-   collides on purpose -- it is the component's own name. The scoped selector this file compiles to,
-   .badge[b-e4hbk2agnu], is (0,2,0) against Bootstrap's (0,1,0), so every property declared here wins over
-   Bootstrap's: color, background, padding, font-size, font-weight, border and radius are this file's and
-   the measured contrast is unaffected. Four properties Bootstrap sets were NOT declared here and came
-   from its rule instead -- line-height: 1, text-align: center, white-space: nowrap and vertical-align: baseline.
-   They are declared here now, with Bootstrap's values, so the badge no longer depends on that stylesheet
-   for them. Bootstrap's .badge:empty { display: none } is (0,2,0) too, so it ties on specificity and
-   loses only on load order -- index.html loads this bundle after bootstrap. It never applies anyway:
+   Bootstrap 5.3.3 used to define .badge itself, and the class name collided on purpose -- it is the
+   component's own name. The scoped selector this file compiles to, .badge[b-e4hbk2agnu], is (0,2,0)
+   against Bootstrap's (0,1,0), so every property declared here won over Bootstrap's: color, background,
+   padding, font-size, font-weight, border and radius were this file's and the measured contrast was
+   unaffected. Four properties Bootstrap set were NOT declared here and came from its rule instead --
+   line-height: 1, text-align: center, white-space: nowrap and vertical-align: baseline. They are declared
+   here, with Bootstrap's values, so that deleting the stylesheet left the badge as it was. Bootstrap's
+   .badge:empty { display: none } is not carried over, because an empty badge cannot occur:
    ConfidenceBand.BadgeFor returns a non-empty string or null, and the component renders nothing for null.
 
    Measured against --panel2, which is the badge's own background: --accent 10.22:1 and --accent2 6.35:1.

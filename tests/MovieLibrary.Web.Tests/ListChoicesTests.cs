@@ -124,8 +124,8 @@ public class ListChoicesTests : BunitContext
     /// <para>
     /// <b>What this cannot see is whether `hidden` hides.</b> bUnit renders no CSS. The panel's own
     /// display: flex outranks the browser's [hidden] rule, so something has to close it: the rule in this
-    /// component's own stylesheet does, on its own, and <c>StyleContractTests.TheClosedAddPanelStaysClosedWithoutBootstrap</c>
-    /// pins it. The global [hidden] { display: none !important } closes it too, redundantly.
+    /// component's own stylesheet does, on its own, and
+    /// <c>StyleContractTests.TheClosedAddPanelDoesNotRestOnTheGlobalHiddenRule</c> pins it. The global [hidden] { display: none !important } closes it too, redundantly.
     /// </para>
     /// </remarks>
     [Fact]

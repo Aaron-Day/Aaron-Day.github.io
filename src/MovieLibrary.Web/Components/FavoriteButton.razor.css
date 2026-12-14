@@ -75,7 +75,7 @@
 
    A BORDER AND NOT A box-shadow. Forced colors computes box-shadow to none, which would delete this rim
    in the one mode where it is the only boundary this control has; a border-color is forced to a system
-   color instead, which is what should happen. box-sizing is border-box here (Bootstrap's reboot), so the
+   color instead, which is what should happen. box-sizing is border-box here (app.css's base section), so the
    border is inside the 36px and the disc does not grow.
 
    EXPLICIT CENTERING rather than the flex static position. An absolutely positioned child of a flex

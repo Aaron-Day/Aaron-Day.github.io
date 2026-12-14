@@ -25,7 +25,7 @@ namespace MovieLibrary.Web.A11y;
 /// <c>StyleContractTests.NoStylesheetChangesWhatContentExistsWithTheOrientation</c>; a script that calls
 /// <c>screen.orientation.lock</c> is caught by
 /// <c>SourceContractTests.NothingLocksTheScreenOrientation</c>. Neither reaches an inline style, a
-/// Bootstrap utility class or a layout that simply collapses, and that is what this is for. The two text
+/// utility class or a layout that simply collapses, and that is what this is for. The two text
 /// scans are the cheap early warning; this is the one that measures the rendered result.
 /// </para>
 /// </remarks>

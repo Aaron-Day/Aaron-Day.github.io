@@ -9,12 +9,12 @@ namespace MovieLibrary.Web.A11y;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>SC 2.4.7 Focus Visible, Level AA.</b> <c>StyleContractTests.TheFocusRingOutSpecifiesBootstrap</c>
+/// <b>SC 2.4.7 Focus Visible, Level AA.</b> <c>StyleContractTests.TheFocusRingIsOneRootRuleOnTheAccentToken</c>
 /// greps app.css for <c>:root :focus-visible { outline: 3px solid var(--accent) }</c> and reasons about
-/// specificity in a comment: (0,2,0) beats Bootstrap's <c>.btn:focus-visible</c> on load order, where a
-/// bare <c>:focus-visible</c> at (0,1,0) would lose. A browser is the only place that reasoning can be
-/// proved, and a reset killing the focus ring is the most common accessibility regression in a
-/// Bootstrap-based app.
+/// specificity in a comment: (0,2,0) ties with a <c>.thing:focus-visible</c> rule and leaves source order to
+/// decide, where a bare <c>:focus-visible</c> at (0,1,0) would lose outright. A browser is the only place
+/// that reasoning can be proved, and a reset removing the focus ring is the regression this gate exists
+/// to catch.
 /// </para>
 /// <para>
 /// <b>The ring is driven by real keypresses, which is the whole point.</b> The declaration is on
@@ -294,8 +294,8 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
 
             // ONE assertion over both mechanisms, for the reason the class remarks give: 2.4.7 asks for a
             // visible indicator by ANY means. It replaced three, of which the first was a bare
-            // Assert.NotEqual("none", style) - so the mutation this gate is most likely to meet, and the
-            // one the header calls the commonest regression in a Bootstrap-based app, failed with
+            // Assert.NotEqual("none", style) - so the mutation this gate is most likely to meet, a reset
+            // landing outline-style: none, failed with
             // `Expected: Not "none" / Actual: "none"` and no context, while the two exotic shapes got full
             // prose. Which of the three shapes was found is now said in the message.
             var outlineDraws = style != "none" && thickness != "0px" && !Scripts.InvisibleRingColours.Contains(color);
@@ -315,11 +315,10 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
                 + $"takes keyboard focus: {found}, and box-shadow reads {shadow}. SC 2.4.7 Focus Visible, "
                 + "Level AA, which asks for a visible indicator by ANY means - a non-transparent outline "
                 + "or a non-transparent box-shadow each satisfy it, and this control has neither. "
-                + "app.css's :root :focus-visible rule is (0,2,0) so that it beats Bootstrap's "
-                + ".btn:focus-visible and .form-control:focus on load order; a reset that outranks it, or "
-                + "a bare :focus-visible at (0,1,0), loses. The three shapes this catches are a reset "
-                + "landing outline-style: none, which is the commonest accessibility regression in a "
-                + "Bootstrap-based app; an outline of zero width; and outline: 3px solid transparent, "
+                + "app.css's :root :focus-visible rule is (0,2,0), which ties with a .thing:focus-visible "
+                + "rule and leaves source order to decide; a reset that outranks it, or a bare "
+                + ":focus-visible at (0,1,0), loses. The three shapes this catches are a reset "
+                + "landing outline-style: none; an outline of zero width; and outline: 3px solid transparent, "
                 + "which is how an author keeps an outline in the box model while taking it off the page.");
         }
 

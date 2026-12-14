@@ -360,11 +360,11 @@ internal static class Scripts
     /// <c>scrollY</c>. <see cref="ForgetScroll"/> resets the sample before each wait.
     /// </summary>
     /// <remarks>
-    /// <b>This exists because Bootstrap's reboot sets <c>scroll-behavior: smooth</c> on the root</b>, inside
-    /// <c>@media (prefers-reduced-motion: no-preference)</c>. A browser moving focus to a control that is
-    /// off the optimal viewing region therefore ANIMATES the scroll, and a hit test taken straight after
-    /// the keypress measures a transient position rather than where the control comes to rest. That is not
-    /// a theory: measured on this project, the pager buttons read as entirely hidden under the error bar at
+    /// <b>This exists because app.css sets <c>scroll-behavior: smooth</c> on the root</b>, inside
+    /// <c>@media (prefers-reduced-motion: no-preference)</c> (the rule is Bootstrap's reboot, taken over). A
+    /// browser moving focus to a control that is off the optimal viewing region therefore ANIMATES the
+    /// scroll, and a hit test taken straight after the keypress measures a transient position rather than
+    /// where the control comes to rest. That is not a theory: measured on this project, the pager buttons read as entirely hidden under the error bar at
     /// 320x256 when probed immediately, and entirely clear of it when probed after the scroll settled. A
     /// gate that reported the first would be reporting a conformance failure that does not exist.
     /// <para>
@@ -435,10 +435,9 @@ internal static class Scripts
     /// <para>
     /// <c>Exempt</c> is where the carve-out lives. <c>.visually-hidden</c> is a 1x1 clipped box by design
     /// and is always exempt; <c>.visually-hidden-focusable</c> is the same box only while it is unfocused,
-    /// which is what Bootstrap's own
-    /// <c>.visually-hidden-focusable:not(:focus):not(:focus-within)</c> selector says. Focused, the skip
-    /// link is an ordinary visible control, and a control that clips its own label is what this scan is
-    /// for.
+    /// which is what the <c>.visually-hidden-focusable:not(:focus):not(:focus-within)</c> selector in app.css
+    /// says. Focused, the skip link is an ordinary visible control, and a control that clips its own label
+    /// is what this scan is for.
     /// </para>
     /// </remarks>
     private const string ClipHelpers = """
@@ -462,7 +461,7 @@ internal static class Scripts
     /// </summary>
     /// <remarks>
     /// <b>The visually-hidden pattern is exempt, and that carve-out is the reason this needs a comment.</b>
-    /// Bootstrap's <c>.visually-hidden</c> is a 1x1 box with <c>overflow: hidden</c> and a clip rect, so
+    /// app.css's <c>.visually-hidden</c> is a 1x1 box with <c>overflow: hidden</c> and a clip rect, so
     /// EVERY element carrying it clips content by design - the skip link, the boot shell's heading, the
     /// Menu button's label and all three announcer regions. Without the carve-out this reports six clipped
     /// elements on a correct page and can never go green. Rule T1 then applies to the carve-out in turn,

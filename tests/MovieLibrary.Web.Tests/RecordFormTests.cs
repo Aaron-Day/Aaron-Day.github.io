@@ -871,9 +871,9 @@ public sealed class RecordFormTests
     // ------------------------------------------------------------------ the stylesheet, read from the file
     //
     // m1. Until Task 6 widens WebRoot.Files the new stylesheet is bound by no project contract at all, and the
-    // scoped sheet inherits nothing from Worklist.razor.css, so the rules that file carries for Bootstrap's
-    // reboot have to be here as well -- and asserted here, or the first reader with a larger font meets a
-    // legend floated full-width at a size that ignores it. WorklistTests' own floors already read every
+    // scoped sheet inherits nothing from Worklist.razor.css, so the rules that file carries against the base
+    // section's legend float have to be here as well -- and asserted here, or the first reader with a larger
+    // font meets a legend floated full-width at a size that ignores it. WorklistTests' own floors already read every
     // *.razor.css in this project, so the target-size, viewport, motion and hover floors are covered there.
 
     /// <summary>
@@ -912,7 +912,8 @@ public sealed class RecordFormTests
         Assert.Matches(@"min-width:\s*0", css);
 
         // A27 and A33: an unset field is never shown by fading it. opacity turns axe's color-contrast
-        // INCOMPLETE, which is configured here as a hard failure, and .text-muted ships !important.
+        // INCOMPLETE, which is configured here as a hard failure. text-muted was Bootstrap's muted class;
+        // nothing defines it now, so naming it would be a dead selector.
         Assert.DoesNotContain("opacity", css, StringComparison.Ordinal);
         Assert.DoesNotContain("text-muted", css, StringComparison.Ordinal);
         Assert.DoesNotContain("gradient", css, StringComparison.Ordinal);

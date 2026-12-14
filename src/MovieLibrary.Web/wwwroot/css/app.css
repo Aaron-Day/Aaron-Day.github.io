@@ -78,9 +78,8 @@
    properties and not the 37 the run used: probe.js is the per-element snapshot helper, NOT the toggle
    script that produced the diff. The file now says so at its head.
 
-   ORDER: Bootstrap loads before this file, so a tie of equal specificity goes to this file today. Inside
-   one file source order decides, so this section sits above the button { and a { rules below, which a
-   rule placed after them would outrank. */
+   ORDER: inside one file, source order decides a tie of equal specificity, so this section sits above
+   the button { and a { rules below, which a rule placed after them would outrank. */
 *, ::after, ::before { box-sizing: border-box; }
 
 body {
@@ -244,20 +243,21 @@ html, body {
 
 body { background: var(--bg); color: var(--txt); }
 
-/* 7.40:1 on --bg, 6.35:1 on --panel2. Sets `color` itself, so Bootstrap's hover rule, which only
-   changes a custom property, cannot turn it dark blue.
-   The underline is declared HERE rather than inherited from Bootstrap's reboot. --accent2 (#4da3ff)
+/* 7.40:1 on --bg, 6.35:1 on --panel2. Sets `color` itself and declares no hover color.
+   The underline is declared HERE rather than left to the browser's own default. --accent2 (#4da3ff)
    against the surrounding --txt (#e8eaf0) is 2.18:1, far below the 3:1 that technique G183 asks for
    before color alone may distinguish a link inside a block of prose (SC 1.4.1 Use of Color, Level A,
-   itself has no numeric threshold) - failure F73, and NotFound's "Back to the library" is exactly that shape. Reboot underlines links
-   today, so this costs nothing visually; what it buys is that the only non-color cue the link has is
-   owned by this file, and cannot leave with a dropped stylesheet, a Bootstrap link-underline utility
-   or a later reset. Never set text-decoration: none on a link inside running text. */
+   itself has no numeric threshold) - failure F73, and NotFound's "Back to the library" is exactly that shape. The browser underlines links
+   anyway, so this costs nothing visually; what it buys is that the only non-color cue the link has is
+   owned by this file, and cannot leave with a later reset or a utility class. Never set
+   text-decoration: none on a link inside running text. */
 a { color: var(--accent2); text-decoration: underline; }
 
-/* One focus ring for everything, on the token palette. `:root :focus-visible` is (0,2,0) so it beats
-   Bootstrap's `.form-control:focus` and `.btn:focus-visible` on load order. A bare `:focus-visible`
-   is (0,1,0) and would lose, leaving Task 8's inputs with Bootstrap's light-theme ring. */
+/* One focus ring for everything, on the token palette. A bare `:focus-visible` is (0,1,0), so any rule of
+   the form `.thing:focus` or `.thing:focus-visible` would outrank it outright; `:root :focus-visible` is
+   (0,2,0), which ties with such a rule and leaves source order to decide. The weight was chosen against
+   Bootstrap's `.form-control:focus` and `.btn:focus-visible`, which are gone from the project, and was left
+   unchanged when they went. */
 :root :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* The skip target is a container, not a control. Ringing the whole of <main> would only be noise. */
@@ -471,7 +471,7 @@ body {
 .attribution p {
     flex: 1 1 18rem;              /* forces its own line at 320px */
     max-width: 68ch;
-    margin: 0;                    /* beats reboot's p { margin-bottom: 1rem } */
+    margin: 0;                    /* beats the base section's p { margin-bottom: 1rem } */
     font-size: 0.875rem;          /* 14px at the default root, and in rem so it honours the
                                      reader's own browser font size, not only page zoom. Still
                                      "normal" text: the 3:1 large-text allowance begins at 24px,
@@ -479,8 +479,7 @@ body {
     line-height: 1.5;             /* unitless, so a user text-spacing override cannot clip it
                                      (SC 1.4.12). No fixed height, no overflow: hidden. */
     color: var(--txt);            /* 16.16:1 on --bg. The sentence is never dimmed: not with --dim, not with
-                                     opacity or rgba(), and not with .text-muted, which ships !important and
-                                     would win. */
+                                     opacity or rgba(). */
 }
 
 .attribution img {
@@ -488,9 +487,9 @@ body {
     /* 10rem, not 5rem. TMDB's horizontal wordmark is viewBox 489.04 x 35.4, a 13.8:1
        ratio, so 5rem would render it 5.8px tall - illegible, and TMDB's terms are about
        DISPLAYING the mark. At 10rem it is 11.6px tall, still plainly subordinate to the
-       1.1rem .navbar-brand. */
+       1.0625rem .brand. */
     width: 10rem;
-    max-width: 100%;              /* Bootstrap 5 reboot does not set this */
+    max-width: 100%;              /* the base section's img rule does not set this */
     height: auto;                 /* exactly ONE axis fixed here. With the valid integer width
                                      and height ATTRIBUTES on the <img>, the UA derives
                                      aspect-ratio from them and reserves the box before the SVG
@@ -585,7 +584,7 @@ body {
 .catalog-state p, .film-state p, .tv-state p, .show-state p {
     flex: 1 1 18rem;        /* forces its own line at 320px */
     max-width: 68ch;
-    margin: 0;              /* beats reboot's p { margin-bottom: 1rem } */
+    margin: 0;              /* beats the base section's p { margin-bottom: 1rem } */
     color: var(--txt);
     line-height: 1.5;       /* unitless, so a text-spacing override cannot clip it (SC 1.4.12) */
 }
@@ -634,7 +633,7 @@ body {
 .no-match p {
     flex: 1 1 18rem;        /* forces its own line at 320px */
     max-width: 68ch;
-    margin: 0;              /* beats reboot's p { margin-bottom: 1rem } */
+    margin: 0;              /* beats the base section's p { margin-bottom: 1rem } */
     color: var(--txt);
     line-height: 1.5;       /* unitless, so a text-spacing override cannot clip it (SC 1.4.12) */
 }

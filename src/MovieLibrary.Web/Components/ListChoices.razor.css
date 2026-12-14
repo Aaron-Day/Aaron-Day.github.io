@@ -110,9 +110,9 @@
 /* `hidden` IS RE-ASSERTED HERE, and this rule is what closes the panel. The rule above gives the panel an
    author display value, which outranks the browser's own [hidden] { display: none }. This selector adds the
    attribute to the class, so it outranks the class alone and needs no !important, and it does not depend
-   on any other stylesheet. The global [hidden] { display: none !important } (Bootstrap's reboot, and now
-   app.css's base section as well) also closes the panel, but it is redundant here: it is what covers an
-   element that takes the attribute and has no rule of its own. bUnit cannot see CSS, so
+   on any other stylesheet. The global [hidden] { display: none !important } in app.css's base section
+   (a rule taken over from Bootstrap's reboot) also closes the panel, but it is redundant here: it is what
+   covers an element that takes the attribute and has no rule of its own. bUnit cannot see CSS, so
    StyleContractTests reads this declaration. */
 .list-add-panel[hidden] { display: none; }
 

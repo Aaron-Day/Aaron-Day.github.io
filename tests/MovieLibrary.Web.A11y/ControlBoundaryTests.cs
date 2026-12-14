@@ -23,8 +23,7 @@ namespace MovieLibrary.Web.A11y;
 /// button dropped to <c>--line</c> while it carried <c>aria-disabled</c> and
 /// <c>background: transparent</c>, which left it with no boundary a low-vision reader could find for the
 /// whole of a retry. Reading the rendered page does not care how a control was selected. It also sees
-/// through a Bootstrap utility class and an inline style, neither of which is in any stylesheet this
-/// repository owns.
+/// through an inline style, which is in no stylesheet at all.
 /// </para>
 /// <para>
 /// <b>The token color is read off the page, not retyped.</b> <see cref="Scripts.DecorationBorderedControls"/>

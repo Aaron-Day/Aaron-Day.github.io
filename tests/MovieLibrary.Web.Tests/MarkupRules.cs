@@ -55,7 +55,7 @@ internal static class MarkupRules
     private static bool InHiddenSubtree(IElement e) => SelfAndAncestors(e).Any(IsHiddenFromEveryone);
 
     /// <summary>
-    /// Text a sighted reader cannot see, which the accessibility tree still carries. Bootstrap's
+    /// Text a sighted reader cannot see, which the accessibility tree still carries. app.css's
     /// .visually-hidden-focusable only hides while nothing inside it has focus; parsed markup has no focus
     /// at all, so it counts as hidden here. A browser can tell the two states apart and Task 4b's pass is
     /// where that distinction can actually be made.

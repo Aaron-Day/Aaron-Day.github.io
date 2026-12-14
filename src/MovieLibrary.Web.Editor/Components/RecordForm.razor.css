@@ -6,14 +6,13 @@
    control's edge here. Re-measure if a token changes.
 
    THIS SHEET IS SCOPED, SO IT INHERITS NOTHING. Worklist.razor.css's legend, fieldset, radio and input rules
-   do not reach this component at all, and without them Bootstrap's reboot floats every legend to full width
-   at a fluid heading size that does not track the reader's own font size. They are copied here with their
-   reasons rather than referenced, because a scoped sheet cannot reference another.
+   do not reach this component at all, and without them the base section in app.css floats every legend to
+   full width at a fluid heading size that does not track the reader's own font size. They are copied here
+   with their reasons rather than referenced, because a scoped sheet cannot reference another.
 
    AN UNSET FIELD IS NEVER SHOWN BY FADING IT. opacity turns the contrast scan INCOMPLETE, which is
-   configured as a hard failure in this project, and the framework's muted class ships !important and would
-   win. The state is carried by the SENTENCE under the field, in --dim, which is a measured token on an opaque
-   measured surface.
+   configured as a hard failure in this project. The state is carried by the SENTENCE under the field, in
+   --dim, which is a measured token on an opaque measured surface.
 
    AN ERROR IS CARRIED BY ITS PROSE AND NOT BY A COLOR. The message is --txt at weight 600: a tint would be
    information conveyed by color, and no token is measured for an error color on --panel, so there is
@@ -29,7 +28,7 @@
 
 fieldset { margin: 0 0 1rem; padding: 0; border: 0; min-width: 0; }
 
-/* Bootstrap's reboot floats a legend to full width at a fluid size. line-height is unitless so a
+/* The base section in app.css floats a legend to full width at a fluid size. line-height is unitless so a
    text-spacing override cannot clip it. */
 legend { float: none; width: auto; margin: 0 0 .5rem; padding: 0;
   font-size: 1rem; font-weight: 600; line-height: 1.5; color: var(--txt); }

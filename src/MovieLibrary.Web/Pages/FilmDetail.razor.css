@@ -160,9 +160,8 @@
 .film-cast-name { color: var(--txt); font-weight: 600; }
 
 /* .9rem and not lower: app.css's rule is "Do not go below 0.8125rem", and a character name is content
-   rather than a caption. --dim is 6.33:1 on --bg. Not opacity and not Bootstrap's .text-muted: opacity
-   turns axe's color-contrast check into an INCOMPLETE, which AxeScan counts as a failure, and .text-muted
-   ships !important and would win. */
+   rather than a caption. --dim is 6.33:1 on --bg. Not opacity: opacity turns
+   axe's color-contrast check into an INCOMPLETE, which AxeScan counts as a failure. */
 .film-cast-role { color: var(--dim); font-size: .9rem; line-height: 1.5; }
 
 

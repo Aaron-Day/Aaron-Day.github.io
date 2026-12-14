@@ -627,11 +627,12 @@ public class SourceContractTests
     /// game, no video player and no canvas here - so the rule is a flat ban rather than a judgement.
     /// <para>
     /// <b>What is scanned, and what is deliberately not.</b> Every hand-written .razor and .cs in the web
-    /// project, plus index.html, which is where all of this app's own script lives. The vendored Bootstrap
-    /// files under wwwroot/lib are not scanned because index.html loads bootstrap.min.css and
-    /// blazor.webassembly.js and nothing else. The six Bootstrap .js bundles this remark used to measure are
-    /// no longer vendored at all: they were deleted along with every other file under lib/ that nothing
-    /// loads, and <see cref="NothingIsVendoredThatIndexHtmlDoesNotLoad"/> now keeps them out.
+    /// project, plus index.html, which is where all of this app's own script lives. Nothing under
+    /// wwwroot/lib is scanned because nothing is vendored there: index.html loads blazor.webassembly.js and
+    /// the app's own stylesheets and nothing else. The six Bootstrap .js bundles this remark used to measure
+    /// were deleted along with every other file under lib/ that nothing loaded, the stylesheet followed once
+    /// nothing depended on it, and <see cref="NothingIsVendoredThatIndexHtmlDoesNotLoad"/> keeps lib/ to what
+    /// the page loads.
     /// </para>
     /// <para>
     /// The pattern matches the property and the lock call separately so that reading the orientation is
@@ -1045,12 +1046,12 @@ public class SourceContractTests
     /// <para><b>Why this is a contract and not a tidy-up.</b> <c>dotnet publish</c> copies the whole of
     /// wwwroot into <c>release/wwwroot</c>, and the deploy step pushes that folder to gh-pages verbatim -- so
     /// a file under lib/ is DEPLOYED whether or not a browser ever asks for it. This repository carried 8.5 MB
-    /// of Bootstrap, of which one 232 KB stylesheet is loaded: every grid, reboot, utilities and RTL variant,
-    /// six JavaScript bundles the page has never referenced, and a source map for each. All of it published,
+    /// of Bootstrap, of which one 232 KB stylesheet was loaded: every grid, reboot, utilities and RTL variant,
+    /// six JavaScript bundles the page had never referenced, and a source map for each. All of it published,
     /// none of it fetched.</para>
-    /// <para><b>A source map is allowed beside the file it maps.</b> bootstrap.min.css ends with a
-    /// <c>sourceMappingURL</c> comment, so dropping its map would 404 in anyone's devtools, and editing a
-    /// vendored minified file to remove the comment is worse than keeping the map.</para>
+    /// <para><b>A source map is allowed beside the file it maps.</b> A minified file such as bootstrap.min.css
+    /// ends with a <c>sourceMappingURL</c> comment, so dropping its map would 404 in anyone's devtools, and
+    /// editing a vendored minified file to remove the comment is worse than keeping the map.</para>
     /// <para><b>Why it is phrased against index.html and not a file list.</b> A list would have to be edited
     /// in step with the page and would rot the moment a library was swapped; asking the page what it loads
     /// cannot. Adding a library therefore needs no change here -- referencing it is enough -- while dropping

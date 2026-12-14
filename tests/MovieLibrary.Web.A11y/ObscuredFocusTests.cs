@@ -205,7 +205,7 @@ public class ObscuredFocusTests(BrowserGate gate, ITestOutputHelper output)
     /// <summary>
     /// Waits for the focus move's scroll to come to rest. See <see cref="Scripts.ScrollSettled"/> for why
     /// this is not optional: without it the pager buttons measure as entirely hidden at 320x256 when they
-    /// are not, because Bootstrap's reboot makes the scroll smooth and the probe lands mid-animation.
+    /// are not, because app.css makes the scroll smooth and the probe lands mid-animation.
     /// </summary>
     private static async Task SettledAsync(PageSession session)
     {

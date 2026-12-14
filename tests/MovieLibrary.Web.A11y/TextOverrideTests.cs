@@ -154,9 +154,9 @@ public class TextOverrideTests(BrowserGate gate, ITestOutputHelper output)
         await session.Page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = DoubledText });
         await session.GridAsync();
 
-        // THE OVERRIDE TOOK, and this one is worth checking rather than assuming: Bootstrap's reboot sets
-        // the root font size from a custom property, so a rule at a lower specificity than it would have
-        // been ignored and every assertion below would have measured the ordinary page.
+        // THE OVERRIDE TOOK, and this one is worth checking rather than assuming: a rule that lost to
+        // anything the page sets on the root would have been ignored, and every assertion below would have
+        // measured the ordinary page.
         var root = await session.Page.EvaluateAsync<string>(
             "() => getComputedStyle(document.documentElement).fontSize");
         Assert.Equal("32px", root);
@@ -317,7 +317,7 @@ public class TextOverrideTests(BrowserGate gate, ITestOutputHelper output)
     /// <para>
     /// <b>This is also the only place in the suite where the narrowed clipping carve-out has a subject.</b>
     /// <c>Scripts.ClipHelpers</c> exempts <c>.visually-hidden-focusable</c> only while it is
-    /// unfocused - Bootstrap's own rule is
+    /// unfocused - app.css's rule is
     /// <c>.visually-hidden-focusable:not(:focus):not(:focus-within)</c> - because focused, this link is an
     /// ordinary full-size visible control. The exemption used to be unconditional, which made the one
     /// control that becomes visible out of that pattern the one control that could never be reported as

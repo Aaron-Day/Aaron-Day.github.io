@@ -19,9 +19,9 @@ namespace MovieLibrary.Web.A11y;
 /// <b>What this adds to <c>StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColor</c>.</b> That
 /// contract greps app.css for <c>a { text-decoration: underline }</c> and bans
 /// <c>text-decoration: none</c> across every hand-written stylesheet. Its own remark names what it cannot
-/// catch: an inline style, or a Bootstrap utility class in the markup - <c>.text-decoration-none</c> ships
-/// in the bundle and would win. Those need the rendered page, and this is it: a computed
-/// <c>text-decoration-line</c> read off the element the criterion is about.
+/// catch: an inline style in the markup, which no stylesheet scan reaches. That needs the rendered
+/// page, and this is it: a computed <c>text-decoration-line</c> read off the element the criterion is
+/// about.
 /// </para>
 /// <para>
 /// Both addresses are walked because both render NotFound.razor by different paths - <c>/not-found</c> by
@@ -76,9 +76,8 @@ public class UseOfColorTests(BrowserGate gate, ITestOutputHelper output)
             + $"from the prose around it is color - and that is {color} on {around}, which app.css "
             + "measures at 2.18:1, far below the 3:1 technique G183 asks for before color "
             + "alone may do the job (SC 1.4.1 Use of Color, Level A, sets no number itself). Failure F73. app.css declares the underline itself rather "
-            + "than inheriting Bootstrap's so that a dropped stylesheet cannot take it away; an inline "
-            + "style or a .text-decoration-none utility in the markup still can, and that is what this "
-            + "reads the rendered page for.");
+            + "than leaving it to the browser's default, so that it is this project's own rule; an inline "
+            + "style in the markup can still take it away, and that is what this reads the rendered page for.");
 
         Assert.Contains("underline", decoration);
     }

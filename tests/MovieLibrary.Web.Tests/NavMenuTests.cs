@@ -390,7 +390,7 @@ public class NavMenuTests : BunitContext
     }
 
     [Fact]
-    public void TheLinkCarriesNoBootstrapNavClassBecauseItsVariablesAreUndefinedOutsideANavAncestor()
+    public void TheLinkCarriesNoNavLinkClassBecauseNothingStylesIt()
     {
         var cut = Render<NavMenu>();
 

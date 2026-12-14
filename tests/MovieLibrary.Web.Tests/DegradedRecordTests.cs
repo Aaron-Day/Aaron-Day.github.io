@@ -436,7 +436,7 @@ public class DegradedRecordTests : BunitContext
     /// scoped rules in this file carry a <c>[b-...]</c> attribute and so win every property they declare,
     /// but a property they do NOT declare can still be set from outside -- which is the kind of collision
     /// the comment at the top of the badge rules records for Bootstrap, whose four inherited properties
-    /// the scoped rules now declare themselves.
+    /// the scoped rules declare themselves.
     /// </para>
     /// </remarks>
     private static List<(string Selector, string Body)> RulesMentioning(string css, string klass)

@@ -48,9 +48,9 @@ public class StyleContractTests
     }
 
     [Fact]
-    public void TheFocusRingOutSpecifiesBootstrap()
+    public void TheFocusRingIsOneRootRuleOnTheAccentToken()
     {
-        // (0,2,0). A bare :focus-visible is (0,1,0) and loses to .form-control:focus and .btn:focus-visible.
+        // (0,2,0). A bare :focus-visible is (0,1,0), which any .thing:focus or .thing:focus-visible rule outranks.
         Assert.Matches(@":root\s+:focus-visible\s*\{[^}]*outline\s*:\s*3px solid var\(--accent\)", AppCss);
         Assert.DoesNotContain("#258cfb", AppCss);
     }
@@ -88,8 +88,8 @@ public class StyleContractTests
     /// the rule's shape that keeps the text readable by assistive technology while it is off the screen.
     /// </summary>
     /// <remarks>
-    /// This reads the file as text, and it has to: while the vendored Bootstrap is still loaded its identical rule
-    /// masks this one, so a browser's computed style cannot tell whether app.css's copy works.
+    /// This reads the file as text so that the selector list and the declarations are pinned exactly; the
+    /// browser gate then measures what the page does with them.
     /// <para>
     /// Both rules are pinned whole: the selector list of each, item by item, and the declarations of each, with
     /// whitespace removed first so <c>display:none</c> and <c>display: none</c> are the same string. The
@@ -101,8 +101,8 @@ public class StyleContractTests
     /// </para>
     /// <para>
     /// An unexpected extra declaration FAILS. The reason this rule exists is that it is byte-for-byte what
-    /// Bootstrap ships, so that deleting Bootstrap changes nothing; a ninth declaration is a departure from that
-    /// and should be made on purpose, by editing this test.
+    /// Bootstrap shipped, taken over so that deleting Bootstrap changed nothing; a ninth declaration is a
+    /// departure from that and should be made on purpose, by editing this test.
     /// </para>
     /// </remarks>
     [Fact]
@@ -295,9 +295,10 @@ public class StyleContractTests
     /// D1. SC 1.4.1 Use of Color, Level A. NotFound's "Back to the library" sits inside a sentence of
     /// prose, which is technique failure F73's exact shape: a link distinguished from the text around it
     /// by color alone needs 3:1 against that text, and --accent2 (#4da3ff) against --txt (#e8eaf0) is
-    /// 2.18:1. Nothing looked wrong because Bootstrap's reboot underlines links - which is the problem,
-    /// not the defense, because it puts the link's only non-color cue in a file this project does not own
-    /// and would lose to a dropped stylesheet or a link-underline utility. Declaring it here makes it ours.
+    /// 2.18:1. Nothing looked wrong because Bootstrap's reboot underlined links - which was the problem,
+    /// not the defense, because it put the link's only non-color cue in a file this project does not own,
+    /// where a dropped stylesheet or a link-underline utility would have taken it. Declaring it here makes it
+    /// ours.
     /// The second half bans text-decoration: none everywhere EXCEPT at selectors this test names, which
     /// is stricter than 1.4.1 needs - a standalone control that happens to be an anchor is distinguished by
     /// its own box, not by color inside running text. It is written this way because the only rule that
@@ -314,8 +315,8 @@ public class StyleContractTests
     /// text-decoration: none on an anchor removes the only non-color cue that anchor has, whichever file
     /// it is written in. The POSITIVE half stays app.css-only, because that is where the declaration
     /// belongs: one rule for every anchor in the app, in the file this project owns.
-    /// What this still cannot catch: an inline style, or a Bootstrap utility class in markup. Those need
-    /// the rendered page, which is Task 4b.
+    /// What this still cannot catch: an inline style in markup. That needs the rendered page, which is
+    /// Task 4b.
     /// </remarks>
     [Fact]
     public void AnInProseLinkIsDistinguishedByMoreThanItsColor()
@@ -423,7 +424,7 @@ public class StyleContractTests
     /// reach a component's elements, while one component's scoped reduce block cannot guard another's
     /// selectors, because scoped CSS rewrites each file's selectors with its own attribute. Being stricter
     /// than the real cascade would start rejecting correct CSS, which is rule T5's failure.
-    /// What this still cannot catch: an inline style, a Bootstrap class, or a stylesheet that is neither
+    /// What this still cannot catch: an inline style, or a stylesheet that is neither
     /// app.css nor a *.razor.css. Nor can it check that an override actually neutralizes the motion: a
     /// reduce block naming the selector for any reason satisfies the second form, because deciding
     /// otherwise means resolving the cascade, and a scan that guessed at that would start rejecting
@@ -478,16 +479,16 @@ public class StyleContractTests
 
     /// <summary>
     /// Every stylesheet this project hand-writes: app.css plus every scoped component sheet, by glob.
-    /// WebRoot.Files walks from the solution root and excludes obj and bin, so generated bundles and the
-    /// Bootstrap copy under wwwroot/lib are not in it.
+    /// WebRoot.Files walks from the solution root and excludes obj and bin, so generated bundles are
+    /// not in it.
     /// </summary>
     /// <remarks>
     /// app.css is FOUND rather than prepended, and that is the whole difference between
     /// <c>Assert.Contains("wwwroot/css/app.css", names)</c> being a gate and being decoration. This helper
     /// used to concatenate that literal path with the AppCss field by hand, so the assertion restated its
     /// own input and could not fail however the file was renamed or moved. Now the glob has to find it at
-    /// that path. The pattern is the bare file name on purpose: "*.css" would pull in Bootstrap's copy
-    /// under wwwroot/lib, which this project does not write and must not be held to.
+    /// that path. The pattern is the bare file name on purpose: "*.css" would pull in any stylesheet a library
+    /// later vendors under wwwroot/lib, which this project does not write and must not be held to.
     /// </remarks>
     private static IReadOnlyList<(string Path, string Text)> Stylesheets() =>
         WebRoot.FilesWithEditor("app.css", "*.razor.css").ToList();
@@ -737,8 +738,8 @@ public class StyleContractTests
     /// effectively. Comments are stripped first, so prose about outlines cannot trip it.
     /// </para>
     /// <para>
-    /// What this cannot catch: an inline style, or a Bootstrap utility in the markup. Those need the
-    /// rendered page, which is <c>MovieLibrary.Web.A11y.FocusVisibleTests</c> - it walks the real tab order
+    /// What this cannot catch: an inline style in the markup. That needs the rendered page, which is
+    /// <c>MovieLibrary.Web.A11y.FocusVisibleTests</c> - it walks the real tab order
     /// with real keypresses, so <c>:focus-visible</c> applies, and reads the outline the browser painted.
     /// </para>
     /// </remarks>
@@ -1951,14 +1952,14 @@ public class StyleContractTests
     /// <b>`hidden` only hides while nothing outranks the browser's own rule, and bUnit cannot see CSS.</b>
     /// The add panel declares <c>display: flex</c>, which beats the user agent's <c>[hidden]</c>
     /// <c>display: none</c>. The panel's own <c>.list-add-panel[hidden]</c> rule closes it, and does so
-    /// without help; the global <c>[hidden] {display: none !important}</c> (Bootstrap's reboot, and
-    /// app.css's base section) closes it as well, redundantly. The component test asserts the attribute and
-    /// would pass with the panel permanently visible. This test pins the panel's own rule, so that the panel
-    /// does not rest on the global one: delete the rule and the panel is closed only for as long as some
+    /// without help; the global <c>[hidden] {display: none !important}</c> in app.css's base section
+    /// (a rule taken over from Bootstrap's reboot) closes it as well, redundantly. The component test
+    /// asserts the attribute and would pass with the panel permanently visible. This test pins the panel's
+    /// own rule, so that the panel does not rest on the global one: delete the rule and the panel is closed only for as long as some
     /// global [hidden] rule exists, with every other test green.
     /// </remarks>
     [Fact]
-    public void TheClosedAddPanelStaysClosedWithoutBootstrap()
+    public void TheClosedAddPanelDoesNotRestOnTheGlobalHiddenRule()
     {
         var css = WithoutComments(WebRoot.Read("Components", "ListChoices.razor.css"));
 
@@ -2026,7 +2027,7 @@ public class StyleContractTests
         Assert.Equal(Border("ListChoices.razor.css", "Components"), Border("Lists.razor.css", "Pages"));
     }
 
-    // ---- The reboot rules app.css owns now, so that Bootstrap leaving cannot change a pixel ----
+    // ---- The reboot rules app.css took over, so that deleting Bootstrap changed no pixel ----
 
     /// <summary>
     /// app.css with comments removed and ALL whitespace removed, so a rule is compared by its tokens and
@@ -2077,11 +2078,12 @@ public class StyleContractTests
     };
 
     /// <remarks>
-    /// <b>The base section is what lets Bootstrap go without moving a pixel.</b> A browser probe over seven
+    /// <b>The base section is what let Bootstrap go without moving a pixel.</b> A browser probe over seven
     /// routes found differences when the Bootstrap stylesheet was disabled, and the theory rows are the
     /// rules that answer them, declared in app.css with Bootstrap's own text. Not every row was a
-    /// measured difference: see the note above <c>RebootGroups</c> for the parity rows. The row is found by exact tokens after
-    /// comments and whitespace are removed, so a changed value fails rather than being "close enough".
+    /// measured difference: see the note above <c>RebootGroups</c> for the parity rows. The row is found by
+    /// exact tokens after comments and whitespace are removed, so a changed value fails rather than being
+    /// "close enough".
     /// <para>
     /// ORDER IS PART OF THE CONTRACT. Inside one file, source order decides ties of equal specificity, so
     /// every one of these has to sit BEFORE the base <c>button</c> look and the <c>a</c> link rule it
@@ -2114,11 +2116,11 @@ public class StyleContractTests
     }
 
     /// <remarks>
-    /// The four body declarations Bootstrap derives from --bs-* tokens are deliberately not copied: the app
-    /// owns its own font, color and background, and the point of the change is that nothing in app.css and
-    /// the components' scoped stylesheets reads a --bs-* variable. A --bs-* reference creeping into a declaration (comments are
-    /// stripped first, so the explanation above the base section does not count) would have to be
-    /// deleted again when the vendored file goes.
+    /// The four body declarations Bootstrap derived from --bs-* tokens are deliberately not copied: the app
+    /// owns its own font, color and background, and the point of the change was that nothing in app.css and
+    /// the components' scoped stylesheets reads a --bs-* variable. A --bs-* reference creeping into a
+    /// declaration (comments are stripped first, so the explanation above the base section does not count)
+    /// would read a variable that nothing defines any more.
     /// </remarks>
     [Fact]
     public void AppCssReadsNoBootstrapTokenInADeclaration()

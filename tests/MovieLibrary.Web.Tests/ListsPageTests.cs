@@ -92,7 +92,7 @@ public class ListsPageTests : BunitContext
 
     /// <remarks>
     /// No form, no dialog, and no live region of this page's own: the three shapes the class remarks refuse.
-    /// Asserted over the rendered page rather than over the source, so a Bootstrap class or a component
+    /// Asserted over the rendered page rather than over the source, so a component
     /// that brought one in would be caught as well.
     /// </remarks>
     [Fact]
