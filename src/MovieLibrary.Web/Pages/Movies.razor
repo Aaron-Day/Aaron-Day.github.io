@@ -658,7 +658,10 @@
     /// </remarks>
     private Task<bool> FocusIfUnmoved(ElementReference element) => PageFocus.IfUnmoved(Js, element);
 
-    /// <inheritdoc cref="PageFocus.Outright" />
+    /// <summary>
+    /// Moves focus to the heading after a successful retry, whatever holds it now. The retry button that held
+    /// focus is gone; <see cref="PageFocus.Outright" /> says why this move is not guarded.
+    /// </summary>
     private static Task<bool> FocusOutright(ElementReference element) => PageFocus.Outright(element);
 
     /// <summary>Adopts the page the grid asked for, writes it to the address, and says nothing.</summary>
@@ -825,10 +828,11 @@
         // The button that was pressed is removed by the very change it made, and focus on a removed element
         // falls to the body: the next Tab would restart above the skip link. The search box is where the visitor
         // starts again, and it is always there.
-        // The move is made from here and not from OnAfterRenderAsync, which is not a defect -- the target is
-        // not destroyed by the render, so the end state is the same either way -- but it rests on the unpinned
-        // assumption that in-process interop does not yield, which ListChoices.TryToggleAsync records as a
-        // known hazard ("AN INVARIANT RESTS HERE").
+        // The move is made from here and not from OnAfterRenderAsync. Whether it lands before or after the render
+        // that removes the pressed button depends on whether in-process interop yields, an invariant that
+        // ListChoices.TryToggleAsync documents ("AN INVARIANT RESTS HERE"). It does not matter here: the search
+        // box is not destroyed by that render, so the end state is the same in either order and this site does
+        // not depend on the invariant.
         if (panel is not null) await panel.FocusFirstAsync();
     }
 

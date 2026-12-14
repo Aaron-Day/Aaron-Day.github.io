@@ -664,13 +664,12 @@
     /// <summary>Moves focus to the outcome container, whose own text is the report. True if the move happened.</summary>
     /// <remarks>
     /// The answer is READ here, which is the point: the assertive fallback is raised only where the move did
-    /// not happen. The three public helpers here return their bool; the two moves in
-    /// <c>OnAfterRenderAsync</c> discard theirs -- those are the row an add created, the row after one a
-    /// remove destroyed, and the Add button when the removed row was the last. None of the three has
-    /// anything to announce on failure: the visitor is looking at the row they just changed, and a silent
-    /// no-move leaves focus where their own press put it. <see cref="EditorFocus"/> is what turns a failure
-    /// into an answer at all, instead of an escape that would reveal the host page's error bar as a second
-    /// spoken source.
+    /// not happen. The public helpers here return their bool; the moves in <c>OnAfterRenderAsync</c> discard
+    /// theirs -- those are the row an add created, the row after one a remove destroyed, and the Add button
+    /// when the removed row was the last. None of those situations has anything to announce on failure: the
+    /// visitor is looking at the row they just changed, and a silent no-move leaves focus where their own
+    /// press put it. <see cref="EditorFocus"/> is what turns a failure into an answer at all, instead of an
+    /// escape that would reveal the host page's error bar as a second spoken source.
     /// </remarks>
     public Task<bool> FocusOutcomeAsync() => EditorFocus.Outright(outcome);
 

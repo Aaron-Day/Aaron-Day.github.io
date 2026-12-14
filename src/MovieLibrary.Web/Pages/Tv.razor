@@ -714,10 +714,11 @@
     /// that knows it.
     /// </para>
     /// <para>
-    /// The move is made from this handler and not from <c>OnAfterRenderAsync</c>, which is not a defect -- the
-    /// target is not destroyed by the render, so the end state is the same either way -- but it rests on the
-    /// unpinned assumption that in-process interop does not yield, which <c>ListChoices.TryToggleAsync</c>
-    /// records as a known hazard ("AN INVARIANT RESTS HERE").
+    /// The move is made from this handler and not from <c>OnAfterRenderAsync</c>. Whether it lands before or
+    /// after the render that removes the pressed button depends on whether in-process interop yields, an
+    /// invariant that <c>ListChoices.TryToggleAsync</c> documents ("AN INVARIANT RESTS HERE"). It does not
+    /// matter here: the search box is not destroyed by that render, so the end state is the same in either
+    /// order and this site does not depend on the invariant.
     /// </para>
     /// </remarks>
     private async Task ClearAll()

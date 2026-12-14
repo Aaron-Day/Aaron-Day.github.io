@@ -707,7 +707,10 @@
     /// </remarks>
     private Task<bool> FocusIfUnmoved(ElementReference element) => PageFocus.IfUnmoved(Js, element);
 
-    /// <inheritdoc cref="PageFocus.Outright" />
+    /// <summary>
+    /// Moves focus to the heading after a successful retry, whatever holds it now. The retry button that held
+    /// focus is gone; <see cref="PageFocus.Outright" /> says why this move is not guarded.
+    /// </summary>
     private static Task<bool> FocusOutright(ElementReference element) => PageFocus.Outright(element);
 
     /// <remarks>

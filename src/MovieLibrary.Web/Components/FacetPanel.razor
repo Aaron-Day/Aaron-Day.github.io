@@ -302,7 +302,8 @@
     /// same flag the markup rendered by, and two conditions that must agree are one edit from not.
     /// It is a repair, and so never guarded: the button that was pressed removes itself.
     /// <para>
-    /// What is swallowed, and why, is <c>PageFocus.Outright</c>'s remark.
+    /// What is swallowed, and why, is <c>PageFocus.Move</c>'s remark; why this move is not guarded is
+    /// <c>PageFocus.Outright</c>'s.
     /// </para>
     /// </remarks>
     public async Task FocusFirstAsync() => await PageFocus.Outright(search);

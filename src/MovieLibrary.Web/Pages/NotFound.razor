@@ -5,8 +5,10 @@
    unknown URL would render with no main, no nav and no skip link. *@
 <PageTitle>Page not found - Film and TV library</PageTitle>
 
-@* tabindex="-1": see the note in Movies.razor. FocusOnNavigate adds it at runtime, ElementReference
-   .FocusAsync() does not and fails silently without it, so the heading declares it itself. *@
+@* tabindex="-1" is the house rule on every route's h1, and MarkupContractTests pins it. It is NOT for
+   FocusOnNavigate, which adds the attribute itself at runtime (see the note in Movies.razor). Nothing on
+   this page calls FocusAsync on the h1 -- there is no @ref and no code block -- so it is declared for
+   whatever moves focus here later, or for whatever replaces FocusOnNavigate, not for a call that exists. *@
 <h1 tabindex="-1">Page not found</h1>
 
 <p>Sorry, nothing lives at this address. <a href="movies">Back to the library</a>.</p>
