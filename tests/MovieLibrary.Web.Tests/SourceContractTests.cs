@@ -701,9 +701,14 @@ public class SourceContractTests
     /// What is pinned is the component whose own comment makes the claim. <c>ListChoices</c> raises
     /// <c>Warned</c> and <c>Refused</c> on the very events it now moves focus on, so a focus call that threw
     /// would reveal <c>#blazor-error-ui</c> and its assertive role -- two assertive sources for one event,
-    /// which is the failure the whole of its focus work exists to avoid. Its prose therefore writes the
-    /// method's name WITHOUT parentheses on purpose: this is a text scan, and a comment quoting the call
-    /// would fail the rule exactly as the call would.
+    /// which is the failure the whole of its focus work exists to avoid.
+    /// </para>
+    /// <para>
+    /// The component is read through <see cref="WebRoot.WithoutComments"/>, so its prose is free to name the
+    /// call as it really is written, parentheses and all: the scan learns about comments, the comments do
+    /// not learn about the scan. This test used to read the file raw and the prose at the move wrote the
+    /// method's name without parentheses to get past it, which is the editing-the-explanation-to-suit-the-checker
+    /// direction that <see cref="WebRoot.WithoutComments"/>'s remark repudiates.
     /// </para>
     /// </remarks>
     [Fact]
@@ -711,7 +716,10 @@ public class SourceContractTests
     {
         const string pattern = @"\.FocusAsync\(";
 
-        var component = WebRoot.Read("Components", "ListChoices.razor");
+        // Stripped, so the file's prose may quote the call; see the remark. The two assertions just below
+        // therefore read STRIPPED text: PageFocus.Outright is the routed call at the end of the move, and
+        // Focus.NoneNote is a switch arm and an Aim argument, so both are code and survive the stripping.
+        var component = WebRoot.WithoutComments(WebRoot.Read("Components", "ListChoices.razor"));
         var keeper = WebRoot.Read("Services", "PageFocus.cs");
 
         // Rule T1. A rule whose subject went missing or empty would pass over nothing, so the component is

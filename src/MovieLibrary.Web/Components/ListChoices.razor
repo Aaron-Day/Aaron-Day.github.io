@@ -663,7 +663,7 @@
         //
         // The two failures are not the same grade, and that asymmetry is why the guard is written this way.
         // A reference to a REMOVED element degrades to a JSException. A reference that was NEVER configured
-        // throws InvalidOperationException from ElementReference.FocusAsync synchronously, in C#, before any
+        // throws InvalidOperationException from ElementReference.FocusAsync() synchronously, in C#, before any
         // interop, so a net shaped like interop would miss it. Move catches BOTH: its filter has named
         // InvalidOperationException since fd8f46a, and SourceContractTests pins the two helpers' filters
         // together. Until that commit this comment said the second one escaped and revealed
