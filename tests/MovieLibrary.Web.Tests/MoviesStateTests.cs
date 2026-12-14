@@ -356,7 +356,7 @@ public class MoviesStateTests : BunitContext
     /// Criterion 8 survives the reordering: a retry that fails again must not be met with silence. Focus is on
     /// the Try again button by then, the button is not a keeper, the helper refuses, and the alert fires because
     /// no move happened. (Where the browser does not focus a button on click the move happens instead and the
-    /// container is read -- still one utterance. See the remarks on Movies.FocusKeepers.)
+    /// container is read -- still one utterance. See the remark on PageFocus.Keepers.)
     /// </remarks>
     [Fact]
     public async Task ARetryThatFailsAgainIsSpokenRatherThanMetWithSilence()

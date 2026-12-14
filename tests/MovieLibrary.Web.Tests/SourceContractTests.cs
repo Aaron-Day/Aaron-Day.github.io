@@ -526,12 +526,9 @@ public class SourceContractTests
         // T1: the count is of what the rule can actually fail on, which is every .razor file except the one
         // carve-out. A discovery walk that stopped matching would otherwise loop over nothing and pass.
         //
-        // TWENTY, counted rather than guessed. Sixteen in the web project: App, Layout/NavMenu,
-        // Layout/RouteAnnouncer, Pages/Movies, Pages/FilmDetail, Pages/Tv, Pages/ShowDetail,
-        // Pages/NotFound, Pages/Lists, _Imports, Components/PosterTile, Components/PosterGrid,
-        // Components/FacetPanel, Components/FavoriteButton, Components/RatingChoice and
-        // Components/ListChoices. Four in the editor: Pages/RecordEditor, Components/RecordForm,
-        // Components/Worklist and _Imports.
+        // The floor is asserted below and not restated here: it is the web project's hand-written .razor files
+        // plus the editor's, outside the layout's own MainLayout, and a count written in prose is one edit from
+        // being wrong.
         // _Imports is in the count because the rule can genuinely fail on it -- this is a text scan, and a
         // status role typed into it would be found and reported like any other. The floor was 4 when there
         // were six, which let two components fall out of WebRoot.Files before the rule noticed: the T1
@@ -543,10 +540,10 @@ public class SourceContractTests
         // components. Each of the two says so in its own comment, spelled in words, because this scan is a
         // substring match and a comment quoting a marker fails just as the attribute would.
         Assert.True(failable.Count >= 20,
-            "This rule found " + failable.Count + " components it could fail on. There are twenty "
-            + "hand-written .razor files outside the layout's own MainLayout: sixteen in the web project "
-            + "and four in the editor. Fewer means WebRoot.FilesWithEditor stopped finding them, not that "
-            + "the app shrank -- and a rule with no subjects passes over nothing.");
+            "This rule found " + failable.Count + " components it could fail on, and the floor is every "
+            + "hand-written .razor file outside the layout's own MainLayout, in the web project and the "
+            + "editor. Fewer means WebRoot.FilesWithEditor stopped finding them, not that the app shrank "
+            + "-- and a rule with no subjects passes over nothing.");
 
         // Named as well as counted, for the same reason the motion rule names its stylesheets: a floor can
         // be met by the wrong files. These two are the first content inside main, so they are the subjects
@@ -691,9 +688,13 @@ public class SourceContractTests
     /// behaviour its own tests observe.
     /// </summary>
     /// <remarks>
-    /// <b>THE REPO-WIDE FORM OF THIS RULE IS TRUE:</b> no raw <c>X.FocusAsync()</c> call lives under
-    /// <c>src/</c> outside the two sanctioned helpers, <c>PageFocus.cs</c> and <c>EditorFocus.cs</c>, and
-    /// <see cref="NoRawFocusCallExistsOutsideTheAllowlist"/> holds it for every file at once. There are TWO
+    /// <b>THE WIDER FORM OF THIS RULE IS TRUE:</b> no raw <c>X.FocusAsync()</c> call lives in the web project
+    /// or the editor outside the two sanctioned helpers, <c>PageFocus.cs</c> and <c>EditorFocus.cs</c>, and
+    /// <see cref="NoRawFocusCallExistsOutsideTheAllowlist"/> holds it for every <c>.cs</c> and <c>.razor</c>
+    /// file in those two projects at once. It does not read <c>MovieLibrary.Core</c> or
+    /// <c>MovieLibrary.Enrich</c>; Core is pinned reference-free by
+    /// <c>TheCoreProjectCarriesNoReferencesOfItsOwn</c>, so it cannot name an <c>ElementReference</c>, and
+    /// Enrich references only Core. There are TWO
     /// helpers rather than one because the editor cannot reach this one --
     /// <c>MovieLibrary.Web.Editor.Services.EditorFocus</c> states why the reference would be circular -- so
     /// each holds the one raw call its own assembly is allowed, and a test compares their filters.
@@ -851,12 +852,18 @@ public class SourceContractTests
     /// names, once each, and every entry still holds its call.
     /// </summary>
     /// <remarks>
+    /// SCOPE. The scan reads the <c>.cs</c> and <c>.razor</c> files of the web project and the editor
+    /// (<see cref="WebRoot.FilesWithEditor"/>), which are the two projects that can name an
+    /// <c>ElementReference</c>. Core and Enrich are not read: Core is pinned reference-free by
+    /// <c>TheCoreProjectCarriesNoReferencesOfItsOwn</c>, and Enrich references only Core.
+    /// <para>
     /// WHY THE RULE EXISTS. A focus move that throws and escapes reveals the host page's error bar, which
     /// carries an assertive ARIA role -- a second assertive source for one event, alongside the announcer's
     /// alert region. Every call site therefore goes through one helper per assembly that swallows the
     /// failure. This test is what stops a site being un-converted: a new raw call fails here until someone
     /// either routes it through the helper or adds it to the allowlist with a reason a reviewer can argue
     /// with.
+    /// </para>
     /// <para>
     /// Both directions are asserted. A file that holds a call and is not listed fails, and a listed file
     /// that no longer holds its call fails too, because a stale carve-out is an exemption nothing uses and
@@ -868,7 +875,8 @@ public class SourceContractTests
     /// the prose sites name the method with its parentheses, in <c>@* *@</c>, <c>//</c> and <c>///</c>
     /// comments alike, and the rows below prove the stripper removes all three forms rather than leaving
     /// this sentence to be believed. Their number is deliberately not stated: it changes whenever a page
-    /// gains or loses a <c>tabindex="-1"</c> justification, and nothing here asserts it. What this cannot catch: a focus move that never writes <c>.FocusAsync(</c>, such as
+    /// gains or loses a <c>tabindex="-1"</c> justification, and nothing here asserts it. What this cannot
+    /// catch: a focus move that never writes <c>.FocusAsync(</c>, such as
     /// <c>InvokeVoidAsync("focus", ...)</c>, and a raw call after code on the same line as a <c>//</c>.
     /// </para>
     /// </remarks>
