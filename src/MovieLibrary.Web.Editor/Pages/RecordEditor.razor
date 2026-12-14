@@ -454,15 +454,27 @@
     }
 
     /// <summary>
-    /// The successful retry only: the control that had focus no longer exists, so there is nothing to ask the
-    /// unmoved helper and the move is made outright -- which is Movies.razor's FocusOutright and its stated
-    /// reason. Mutually exclusive with <see cref="focusPending"/> by construction, so nothing is focused twice.
+    /// A retry that succeeded, or a grant whose read took its own button off the screen: either way the
+    /// control that had focus no longer exists, so there is nothing to ask the unmoved helper and the move is
+    /// made outright, through <c>EditorFocus.Outright</c>. That is this project's own helper, and it exists
+    /// because this project cannot reach the web project's <c>PageFocus.Outright</c> (its class remark says
+    /// why). The web-side twin is what Movies.razor reaches through its FocusOutright wrapper, and the twin's
+    /// remark is where the reason is stated: for a repair the guard is a race and not a refusal.
     /// </summary>
     /// <remarks>
+    /// <b>EXCLUSIVE WITH <see cref="focusPending"/> FOR THE RETRY, AND NOT ENFORCED FOR THE GRANT.</b> The retry
+    /// sets the pair together with no await between, <c>focusPending = NeedsAttention</c> and then <c>retryLanded = !NeedsAttention</c>,
+    /// so at most one is true after it. The grant sets <c>retryLanded</c> alone and leaves
+    /// <see cref="focusPending"/> as it found it. That is false there only because the render which followed
+    /// the load that set it has already consumed it, and nothing in this file makes a grant wait for that.
+    /// Were both ever true, <c>OnAfterRenderAsync</c> would make the unmoved move and then the outright one,
+    /// to the same container, so the reader would still end on one element: two moves, not a wrong one.
+    /// <para>
     /// THE CONTAINER AND NOT THE HEADING. This page has no polite region of its own to state an outcome with
     /// (A48, C1), so the container's own new text IS the statement. C2's objection to focusing .catalog-state
     /// was about a save outcome raised from row n, where focus would travel; the retry was pressed inside this
     /// container, so it does not.
+    /// </para>
     /// </remarks>
     private bool retryLanded;
 
