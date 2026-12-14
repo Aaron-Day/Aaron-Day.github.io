@@ -177,8 +177,8 @@
                     </button>
 
                     @* A rename that was refused, said in text beside the row that refused it. It is
-                       spoken as well, for the reason CreateAsync gives: focus is on the button the owner
-                       just pressed, and nothing would read a sentence that appeared beside it. *@
+                       spoken as well, for the reason CreateAsync gives: the owner is not on the input the
+                       sentence describes -- he pressed a button -- so nothing would read it to him. *@
                     @if (RowRefused(id) && rowProblem is { } refused)
                     {
                         <p id="@RowProblemId(id)" class="list-problem">@refused.Sentence</p>

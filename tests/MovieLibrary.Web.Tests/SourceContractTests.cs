@@ -692,9 +692,13 @@ public class SourceContractTests
     /// or the editor outside the two sanctioned helpers, <c>PageFocus.cs</c> and <c>EditorFocus.cs</c>, and
     /// <see cref="NoRawFocusCallExistsOutsideTheAllowlist"/> holds it for every <c>.cs</c> and <c>.razor</c>
     /// file in those two projects at once. It does not read <c>MovieLibrary.Core</c> or
-    /// <c>MovieLibrary.Enrich</c>; Core is pinned reference-free by
-    /// <c>TheCoreProjectCarriesNoReferencesOfItsOwn</c>, so it cannot name an <c>ElementReference</c>, and
-    /// Enrich references only Core. There are TWO
+    /// <c>MovieLibrary.Enrich</c>, and neither holds a component to move focus in: between them they carry
+    /// no <c>.razor</c> file at all. For Core that is also pinned, by
+    /// <c>TheCoreProjectCarriesNoReferencesOfItsOwn</c> -- a project with no reference of its own cannot
+    /// name an <c>ElementReference</c>. <b>For Enrich nothing is pinned</b>: it is a console tool that
+    /// talks to TMDB, and the only rule on it is that the web project never references it
+    /// (<c>TheWebProjectNeverReferencesTheEnrichProject</c>). Said plainly rather than implied, because a
+    /// claim wider than what is asserted is what this whole rule exists to stop. There are TWO
     /// helpers rather than one because the editor cannot reach this one --
     /// <c>MovieLibrary.Web.Editor.Services.EditorFocus</c> states why the reference would be circular -- so
     /// each holds the one raw call its own assembly is allowed, and a test compares their filters.

@@ -665,9 +665,9 @@
 
     /// <summary>
     /// A refused list name, or a list made whose title could not be filed. The ALERT channel and not the
-    /// status one, because focus is on the button that was just pressed: a description that changed under
-    /// the reader is never read, and this is the one outcome on the page the reader has to hear before he
-    /// presses again.
+    /// status one, because the reader is not on the field the sentence describes -- a button was pressed
+    /// -- and a description nobody is on is never read. This is the one outcome on the page the reader has
+    /// to hear before he presses again.
     /// </summary>
     private void OnListWarned(string sentence) => Announcer.Alert(sentence);
 

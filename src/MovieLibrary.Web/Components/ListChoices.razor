@@ -158,8 +158,8 @@
         <button type="button" class="list-make-add" @onclick="MakeAndAddAsync">@MakeLabel</button>
 
         @* THE STORE'S OWN RULES, said in text beside the field that broke them (SC 3.3.1, SC 3.3.3) and
-           handed to the page as well, because focus is on the button that was just pressed and a
-           description that changed under the reader is never read. aria-describedby and aria-invalid come
+           handed to the page as well, because the reader is not on the field the sentence describes -- a
+           button was pressed -- and a description nobody is on is never read. aria-describedby and aria-invalid come
            and go with this paragraph: a reference to an element that is not rendered resolves to nothing,
            and a box that says it is invalid with no sentence to say why is worse than silence. *@
         @if (refusal is { } sentence)
