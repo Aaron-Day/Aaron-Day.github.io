@@ -25,7 +25,7 @@
 @* "Lists", the same word as the nav link that leads here (SC 2.4.4, SC 3.2.4). NavMenu holds the link's
    word and MarkupContractTests pins the two against each other, so the pair cannot drift.
 
-   tabindex="-1" is for ElementReference.FocusAsync(), which does not add it and fails silently without it. *@
+   tabindex="-1" is for ElementReference.FocusAsync, which does not add it and fails silently without it. *@
 <h1 tabindex="-1" @ref="heading">Lists</h1>
 
 @* ONE stable container, as every other page has: the same element in every state, only its text changing.
@@ -522,17 +522,47 @@
     private ElementReference listsHeading;
 
     /// <summary>
-    /// Each row's Delete button by list id, because the <c>@ref</c> is inside the loop: one field there
-    /// would hold whichever row's button the renderer happened to create last, so "No, keep it" would
-    /// depend on creation order rather than on the row that was asked. Keyed exactly as
-    /// <c>ListChoices</c> keys <c>chipButtons</c> and <c>addButtons</c>.
+    /// Each row's Delete button by list id, because the <c>@ref</c> is inside the loop.
     /// </summary>
     /// <remarks>
+    /// <b>THE SINGLE FIELD THIS REPLACED WAS NOT WRONG, and this dictionary is not a bug fix.</b> It landed
+    /// as one, on a claim that "No, keep it" on row 2 of seven sent focus to row 7. That was measured against
+    /// the UNFIXED tree and does not happen: a three-list bUnit test on the middle row, and three lists in
+    /// real Edge on a published unfixed build, both passed, and no reachable wrong-row sequence was found.
+    /// The reason is that <see cref="Focus.DeleteButton"/> has exactly ONE producer, <see cref="StopConfirming"/>;
+    /// the swap from the question to the Delete button that it causes re-creates the very button it names;
+    /// Blazor re-invokes a reference capture only for an element it CREATES; so the one field was reassigned
+    /// by the render immediately before <c>OnAfterRenderAsync</c> read it, on the only path that reaches the
+    /// read.
+    /// <para>
+    /// <b>WHAT THE DICTIONARY BUYS</b> is the removal of a dependency on WHEN Blazor re-invokes a reference
+    /// capture: a framework diffing property this repository neither states, controls nor asserts anywhere.
+    /// Correctness used to rest on it with nothing at the call site saying so. It does not any more: the
+    /// aim is a list id, and the lookup is by that id.
+    /// </para>
+    /// <para>
+    /// <b>THE EDIT THAT WOULD HAVE BROKEN THE SINGLE FIELD</b> is anything that re-renders the rows WITHOUT
+    /// re-creating the target: a sort over <c>Preferences.Lists</c>, a filter, or an <c>@key</c> on the
+    /// <c>&lt;li&gt;</c>. Without <c>@key</c> Blazor diffs the rows POSITIONALLY and mutates retained
+    /// elements rather than re-creating them, so a reference captured by position would then point at a DOM
+    /// element now showing a different list. <b>None of those edits looks like a focus change to the author
+    /// making them</b>, which is the whole reason the guard is worth its weight. Do not collapse this back
+    /// to one field without re-reading this paragraph.
+    /// </para>
+    /// <para>
+    /// <b>THE TESTS FOR IT ARE HONEST ABOUT WHAT THEY PROVE.</b> They pass against the single field too. They
+    /// were proved sensitive by mutating <see cref="moveTo"/> to the last row's id, which turns them red;
+    /// what they pin is the mechanism, not a behaviour that was ever broken. Keyed exactly as
+    /// <c>ListChoices</c> keys <c>chipButtons</c> and <c>addButtons</c>, which this pattern came from: keep
+    /// the two one pattern.
+    /// </para>
+    /// <para>
     /// <b>A stale entry is harmless and is dropped where it is known.</b> The button of a row that is
     /// asking is not in the DOM, and its entry is rewritten when the question is dismissed, before the
     /// render that reads it. A list that is deleted loses its entry in <see cref="DeleteAsync"/>; one an
     /// import replaced keeps an entry for an id that no row will ever look up. The read is by id and
     /// through <c>TryGetValue</c>, so an absent entry moves nothing.
+    /// </para>
     /// </remarks>
     private readonly Dictionary<string, ElementReference> deleteButtons = new(StringComparer.Ordinal);
 
@@ -601,16 +631,29 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         var wanted = moveFocus;
-        moveFocus = Focus.None;
+        var aimed = moveTo;
 
+        // Both cleared together, the way ListChoices clears its aim in one Aim(Focus.None): two fields that
+        // must agree are one edit from not, and a stale moveTo would aim the next DeleteButton at a row
+        // nobody asked about.
+        moveFocus = Focus.None;
+        moveTo = null;
+
+        // Every move is a repair, the reader's own action having destroyed the focused element, so all four
+        // go through PageFocus.Outright: unconditional, and swallowing interop failure. Never IfUnmoved:
+        // guarding a repair is a race that resolves differently per browser.
         switch (wanted)
         {
-            case Focus.Confirmation: await confirmText.FocusAsync(); break;
-            case Focus.DeleteButton when moveTo is { } row && deleteButtons.TryGetValue(row, out var button):
-                await button.FocusAsync();
+            case Focus.Confirmation: _ = await PageFocus.Outright(confirmText); break;
+
+            // THE WHEN CLAUSE IS THE STRUCTURAL GUARD AND STAYS AHEAD OF THE CALL: a miss means NO call. A
+            // default reference makes ElementReference.FocusAsync throw InvalidOperationException
+            // synchronously, before any interop. Do not hoist the lookup, index the dictionary, or use "!".
+            case Focus.DeleteButton when aimed is { } row && deleteButtons.TryGetValue(row, out var button):
+                _ = await PageFocus.Outright(button);
                 break;
-            case Focus.ListsHeading: await listsHeading.FocusAsync(); break;
-            case Focus.ImportState: await importState.FocusAsync(); break;
+            case Focus.ListsHeading: _ = await PageFocus.Outright(listsHeading); break;
+            case Focus.ImportState: _ = await PageFocus.Outright(importState); break;
         }
     }
 

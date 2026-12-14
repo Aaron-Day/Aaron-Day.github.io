@@ -746,6 +746,36 @@ public class SourceContractTests
     }
 
     /// <summary>
+    /// The four focus repairs on the Lists page go through <c>PageFocus.Outright</c>, and the Delete button's
+    /// is still behind its structural guard.
+    /// </summary>
+    /// <remarks>
+    /// Scoped to THIS page on purpose. A repo-wide ban on the raw call is wrong: raw calls are correct at
+    /// several sites. What is pinned is that these four are routed, and that the dictionary lookup stays
+    /// ahead of the call, so a miss means no call rather than a call with a default reference, which throws
+    /// synchronously before any interop.
+    /// </remarks>
+    [Fact]
+    public void ListsMovesFocusOnlyThroughPageFocusOutrightAndGuardsTheDeleteButton()
+    {
+        const string pattern = @"\.FocusAsync\(";
+
+        var page = WebRoot.Read("Pages", "Lists.razor");
+
+        // Rule T1 and the positive control: the page does move focus, and the pattern catches real text.
+        Assert.Equal(4, Regex.Matches(page, @"PageFocus\.Outright\(").Count);
+        Assert.Matches(pattern, "await confirmText.FocusAsync();");
+        Assert.Matches(pattern, "await deleteButtons[row].FocusAsync();");
+
+        Assert.Empty(Regex.Matches(page, pattern));
+        Assert.DoesNotContain("PageFocus.IfUnmoved(", page);
+
+        // The guard is on the case label, ahead of the call, and the lookup is not indexed or forgiven.
+        Assert.Matches(@"case Focus\.DeleteButton when aimed is \{ \} row && deleteButtons\.TryGetValue\(row, out var button\):\s+_ = await PageFocus\.Outright\(button\);", page);
+        Assert.DoesNotContain("deleteButtons[", page.Replace("@ref=\"deleteButtons[id]\"", ""));
+    }
+
+    /// <summary>
     /// Nothing is vendored under <c>wwwroot/lib</c> that <c>index.html</c> does not load.
     /// </summary>
     /// <remarks>
