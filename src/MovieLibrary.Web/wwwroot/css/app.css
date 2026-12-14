@@ -71,10 +71,12 @@
      the attribute later is not left to the browser's rule, which any author display value outranks.
    - ::-webkit-file-upload-button: the twin of ::file-selector-button below, for older WebKit. The lists page
      difference was found by removing the unprefixed rule, and the prefixed one was not separately isolated.
-   - :root scroll-behavior: reliance-table.md lists it, but says 37 properties and the only list preserved
-     (bootstrap-baseline/probe.js, 25 properties) does not include scroll-behavior, so no measured
-     difference is on record for it.
    Anything else in this section that the reliance table does not name is parity of the same kind.
+   NOT in this list: :root scroll-behavior IS measured. The toggle run recorded
+   scroll-behavior on html going smooth -> auto, and reliance-table.md item 18 is that measurement.
+   An earlier pass here claimed otherwise after reading bootstrap-baseline/probe.js, which holds 25
+   properties and not the 37 the run used: probe.js is the per-element snapshot helper, NOT the toggle
+   script that produced the diff. The file now says so at its head.
 
    ORDER: Bootstrap loads before this file, so a tie of equal specificity goes to this file today. Inside
    one file source order decides, so this section sits above the button { and a { rules below, which a
