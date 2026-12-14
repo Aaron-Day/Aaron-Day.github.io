@@ -102,15 +102,16 @@ internal static class PageFocus
     /// list rather than being prevented.
     /// </para>
     /// <para>
-    /// <see cref="InvalidOperationException"/> IS IN THE LIST FOR A DIFFERENT REASON from the other three,
-    /// and it is the one that would actually be thrown rather than one that merely can be. The other three
-    /// come back FROM the browser: a failed call, a cancelled one, a runtime torn down underneath it. This
-    /// one is thrown BEFORE interop, synchronously and in C#, by <c>ElementReference.FocusAsync</c> on a
-    /// default reference -- one whose <c>@ref</c> never bound because the element was not rendered -- so a
-    /// net shaped like interop misses it and <c>#blazor-error-ui</c> is revealed. <c>FacetPanel.razor</c>
-    /// (<c>FocusFirstAsync</c>) states the same argument for its own filter. Every caller of this class
-    /// can in principle hold such a reference, which is why the filter is widened here rather than each
-    /// caller guarding its own target.
+    /// <see cref="InvalidOperationException"/> IS IN THE LIST FOR A DIFFERENT REASON from the other three.
+    /// The other three come back FROM the browser: a failed call, a cancelled one, a runtime torn down
+    /// underneath it. This one is thrown BEFORE interop, synchronously and in C#, by
+    /// <c>ElementReference.FocusAsync</c> on a default reference -- one whose <c>@ref</c> never bound because
+    /// the element was not rendered -- so a net shaped like interop misses it and <c>#blazor-error-ui</c> is
+    /// revealed. It is the exception that CAN be thrown, not one any caller is known to throw: a caller
+    /// whose target is always rendered cannot reach it after first render, and only a caller whose
+    /// <c>@ref</c> is conditional can. Every caller of this class can in principle hold such a reference,
+    /// which is why the filter is widened here rather than each caller guarding its own target, and the
+    /// name costs one word in a filter against a second assertive source.
     /// </para>
     /// </remarks>
     private static async Task<bool> Move(Func<Task<bool>> move)
