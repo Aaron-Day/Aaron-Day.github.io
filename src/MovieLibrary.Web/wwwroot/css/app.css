@@ -42,9 +42,11 @@
    Bootstrap 5.3.3's reboot, with the selectors and declarations of its minified file unchanged, so that
    this file owns what the markup depends on. The list comes from a measurement: every element on seven routes
    (including /editor, which exists only in a Debug build) had 37 computed properties and its bounding rect
-   read with the Bootstrap stylesheet enabled and again with it disabled. The rules below are the ones that
-   run showed the app depending on; a reboot rule it showed nothing for is not copied. An entry whose
-   effect the run could not isolate is kept for parity, and the one known case is named below.
+   read with the Bootstrap stylesheet enabled and again with it disabled. The record of what that run
+   demonstrated is .superpowers/sdd/bootstrap-baseline/reliance-table.md. The rest of what is copied is here
+   because Bootstrap's rule matched an element the app renders (matching-selectors.md beside it), which is
+   parity and not a measured difference. Entries whose lack of a measurement is known are named under
+   KEPT FOR PARITY below, by name and not by count.
 
    Same selectors and no :where() on purpose: the component sheets were written against these
    specificities.
@@ -56,8 +58,23 @@
    - headings: Bootstrap's heading rule also sets color from --bs-heading-color, left out for the same
      reason, and covers .h1 to .h6 as well as h1 to h6. No markup in src/ puts those classes on anything,
      so the class forms are left out.
-   - -webkit-tap-highlight-color on body is that known case and was NOT among the measured properties: it
-     suppresses the grey flash a touch browser paints on a tap, which no desktop probe can see.
+   - h3 to h6: the heading rule below still lists them for margin, weight and line-height, but
+     Bootstrap's font-size rules for them are not copied, because no markup in src/ renders an h3, h4, h5 or
+     h6. Adding one means adding its size here.
+
+   KEPT FOR PARITY, with no measured difference behind them (each says why)
+   - -webkit-tap-highlight-color on body: it was not among the probe's properties, and it suppresses the grey
+     flash a touch browser paints on a tap, which no desktop probe can see.
+   - [hidden]: deleting it from the live stylesheet measured ZERO difference, although reliance-table.md
+     item 17 lists it as live on the detail routes. ListChoices.razor.css re-asserts display: none on the one
+     element in src/ that takes the attribute, so this rule moved nothing. It is here so that an element which takes
+     the attribute later is not left to the browser's rule, which any author display value outranks.
+   - ::-webkit-file-upload-button: the twin of ::file-selector-button below, for older WebKit. The lists page
+     difference was found by removing the unprefixed rule, and the prefixed one was not separately isolated.
+   - :root scroll-behavior: reliance-table.md lists it, but says 37 properties and the only list preserved
+     (bootstrap-baseline/probe.js, 25 properties) does not include scroll-behavior, so no measured
+     difference is on record for it.
+   Anything else in this section that the reliance table does not name is parity of the same kind.
 
    ORDER: Bootstrap loads before this file, so a tie of equal specificity goes to this file today. Inside
    one file source order decides, so this section sits above the button { and a { rules below, which a
@@ -94,8 +111,9 @@ button:focus:not(:focus-visible) { outline: 0; }
 textarea { resize: vertical; }
 
 /* The file input on the lists page. Its button is a pseudo-element, which a probe that reads computed style
-   per element cannot see, but without this the input sat 2.6px lower and its section grew by that much:
-   the button read a different line-height than the inherited font gives it. Two rules because a selector
+   per element cannot see, but without this the input sat 2.6px lower and its section grew by that much
+   (8 property diffs and 4 rect moves, measured). Why is inferred, not measured: the button was probably
+   taking a line-height other than the one the inherited font gives it. Two rules because a selector
    list holding a pseudo the browser does not know is dropped whole; the prefixed one is for older WebKit. */
 ::file-selector-button { font: inherit; -webkit-appearance: button; }
 ::-webkit-file-upload-button { font: inherit; -webkit-appearance: button; }
@@ -243,7 +261,7 @@ a { color: var(--accent2); text-decoration: underline; }
 /* The skip target is a container, not a control. Ringing the whole of <main> would only be noise. */
 #main-content:focus { outline: none; }
 
-/* Touch: no double-tap-to-zoom delay on controls. Bootstrap's reboot makes the tap highlight
+/* Touch: no double-tap-to-zoom delay on controls. The base section's body rule makes the tap highlight
    transparent, so a tap would otherwise give no feedback at all - hence :active. */
 a, button, input, select { touch-action: manipulation; }
 
@@ -578,7 +596,7 @@ body {
 
 /* The hover that used to be declared here moved to the base `button` rule near the top of this file. The
    PRESS feedback is the :root :is(a, button):active rule beside it, which is (0,2,1); it exists because
-   Bootstrap's reboot makes the tap highlight transparent, so a tap would otherwise give no feedback at
+   the base section's body rule makes the tap highlight transparent, so a tap would otherwise give no feedback at
    all. Declared there, once, for every control in the app. */
 
 /* aria-disabled, never the disabled ATTRIBUTE. Disabling the element that has focus blurs it and drops

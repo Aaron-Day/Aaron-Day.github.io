@@ -1950,11 +1950,12 @@ public class StyleContractTests
     /// <remarks>
     /// <b>`hidden` only hides while nothing outranks the browser's own rule, and bUnit cannot see CSS.</b>
     /// The add panel declares <c>display: flex</c>, which beats the user agent's <c>[hidden]</c>
-    /// <c>display: none</c>; today Bootstrap's reboot rule (<c>[hidden] {display: none !important}</c>) is
-    /// the only thing keeping a closed panel closed. The component test asserts the attribute and would
-    /// pass with the panel permanently visible. This is the line that makes the panel independent of
-    /// Bootstrap: remove it, or remove the flex without it, and a later removal of Bootstrap would leave
-    /// every closed panel open with every other test green.
+    /// <c>display: none</c>. The panel's own <c>.list-add-panel[hidden]</c> rule closes it, and does so
+    /// without help; the global <c>[hidden] {display: none !important}</c> (Bootstrap's reboot, and
+    /// app.css's base section) closes it as well, redundantly. The component test asserts the attribute and
+    /// would pass with the panel permanently visible. This test pins the panel's own rule, so that the panel
+    /// does not rest on the global one: delete the rule and the panel is closed only for as long as some
+    /// global [hidden] rule exists, with every other test green.
     /// </remarks>
     [Fact]
     public void TheClosedAddPanelStaysClosedWithoutBootstrap()
@@ -2035,7 +2036,11 @@ public class StyleContractTests
         Regex.Replace(WithoutComments(AppCss), @"\s+", "");
 
     // The text is Bootstrap 5.3.3's own, minus the declarations the comment at the top of the base section
-    // says are left out. Each entry is one reliance group measured by the browser probe.
+    // says are left out. The reliance groups the browser probe demonstrated are in
+    // reliance-table.md; a row is not necessarily one of them. Some are copied for parity with no measured
+    // difference behind them (the tap highlight inside the body row, [hidden], the prefixed file-upload
+    // button, scroll-behavior), and the KEPT FOR PARITY list in the base-section comment in app.css is the
+    // record of which and why, so this comment names no count.
     public static TheoryData<string, string> RebootGroups => new()
     {
         { "box-sizing on everything", "*,::after,::before{box-sizing:border-box;}" },
@@ -2072,8 +2077,9 @@ public class StyleContractTests
 
     /// <remarks>
     /// <b>The base section is what lets Bootstrap go without moving a pixel.</b> A browser probe over seven
-    /// routes found these differences when the Bootstrap stylesheet was disabled; each theory row is one
-    /// of them, declared in app.css with Bootstrap's own text. The row is found by exact tokens after
+    /// routes found differences when the Bootstrap stylesheet was disabled, and the theory rows are the
+    /// rules that answer them, declared in app.css with Bootstrap's own text. Not every row was a
+    /// measured difference: see the note above <c>RebootGroups</c> for the parity rows. The row is found by exact tokens after
     /// comments and whitespace are removed, so a changed value fails rather than being "close enough".
     /// <para>
     /// ORDER IS PART OF THE CONTRACT. Inside one file, source order decides ties of equal specificity, so
@@ -2108,18 +2114,25 @@ public class StyleContractTests
 
     /// <remarks>
     /// The four body declarations Bootstrap derives from --bs-* tokens are deliberately not copied: the app
-    /// owns its own font, color and background, and the point of the change is that nothing in the app's
-    /// stylesheets reads a --bs-* variable. A --bs-* reference creeping into a declaration (comments are
+    /// owns its own font, color and background, and the point of the change is that nothing in app.css and
+    /// the components' scoped stylesheets reads a --bs-* variable. A --bs-* reference creeping into a declaration (comments are
     /// stripped first, so the explanation above the base section does not count) would have to be
     /// deleted again when the vendored file goes.
     /// </remarks>
     [Fact]
     public void AppCssReadsNoBootstrapTokenInADeclaration()
     {
-        var css = WithoutComments(AppCss);
+        var sheets = WebRoot.FilesWithEditor("*.razor.css").ToList();
+        Assert.True(sheets.Count >= 16, "Fewer scoped stylesheets than exist were found, so this scan would skip some.");
 
-        Assert.True(css.Length > 1000, "app.css came back almost empty, so this scan would match nothing.");
-        Assert.DoesNotContain("--bs-", css);
-        Assert.DoesNotContain("bootstrap", css, StringComparison.OrdinalIgnoreCase);
+        var all = new List<(string Path, string Css)> { ("wwwroot/css/app.css", WithoutComments(AppCss)) };
+        all.AddRange(sheets.Select(s => (s.Path, WithoutComments(s.Text))));
+
+        Assert.True(all[0].Css.Length > 1000, "app.css came back almost empty, so this scan would match nothing.");
+        foreach (var (path, css) in all)
+        {
+            Assert.False(css.Contains("--bs-"), $"{path} reads a --bs-* variable.");
+            Assert.False(css.Contains("bootstrap", StringComparison.OrdinalIgnoreCase), $"{path} mentions bootstrap in a declaration.");
+        }
     }
 }

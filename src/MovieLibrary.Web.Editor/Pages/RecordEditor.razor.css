@@ -17,7 +17,7 @@
   font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
 }
 
-/* Bootstrap's reboot removes the tap highlight, so a pressed summary needs its own :active. */
+/* app.css's base section makes the tap highlight transparent, so a pressed summary needs its own :active. */
 .editor-help > summary:active { background-color: var(--line); }
 
 /* The prose inside, at the body's own color rather than --dim: this is the answer to a question he asked,

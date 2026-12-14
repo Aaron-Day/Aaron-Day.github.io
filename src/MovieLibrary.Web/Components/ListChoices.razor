@@ -100,7 +100,8 @@
        is a failure of that contract -- and hidden is what keeps the closed panel out of the tab order and
        out of the accessibility tree, which @if would do by removal and at the cost of the idref. The
        stylesheet re-asserts display: none on [hidden] for this panel, because its own display: flex would
-       otherwise outrank the browser's rule and Bootstrap's !important is all that stood in the way.
+       otherwise outrank the browser's rule; that re-assertion alone closes it, and the global
+       [hidden] { display: none !important } is redundant for this element.
 
        NOT <details>, although the seasons accordion prefers the platform widget: the component has to OWN
        whether the panel is open. Closing it clears a stale refusal (the sentence described a box the
