@@ -127,10 +127,12 @@ public class HostPageTests
     }
 
     [Fact]
-    public void TheDocumentOptsBootstrapIntoItsDarkThemeSoFormControlsAreNotWhiteOnTheDarkPage()
+    public void TheDocumentCarriesNoBootstrapThemeAttribute()
     {
-        // color-scheme does not do this: .form-control takes its background from --bs-body-bg.
-        Assert.Equal("dark", Doc.DocumentElement.GetAttribute("data-bs-theme"));
+        // Bootstrap is gone, so nothing reads data-bs-theme. The dark theme is declared by
+        // <meta name="color-scheme"> here and by :root { color-scheme: dark } in app.css.
+        Assert.Null(Doc.DocumentElement.GetAttribute("data-bs-theme"));
+        Assert.Equal("dark", Doc.QuerySelector("meta[name=color-scheme]")!.GetAttribute("content"));
     }
 
     [Fact]

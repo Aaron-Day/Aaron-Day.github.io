@@ -1062,15 +1062,17 @@ public class SourceContractTests
         var lib = WebRoot.SiblingPath("MovieLibrary.Web", "wwwroot", "lib");
         var page = WebRoot.Read("wwwroot", "index.html");
 
-        var vendored = Directory.EnumerateFiles(lib, "*", SearchOption.AllDirectories)
+        // lib/ no longer exists, and an absent directory is the clean state, not an error.
+        var vendored = (Directory.Exists(lib) ? Directory.EnumerateFiles(lib, "*", SearchOption.AllDirectories) : [])
             .Select(f => Path.GetRelativePath(lib, f).Replace(Path.DirectorySeparatorChar, '/'))
             .OrderBy(f => f, StringComparer.Ordinal)
             .ToList();
 
-        // Rule T1. An empty lib/ would loop over nothing and pass, and "we vendor nothing" is a different
-        // claim from "we vendor only what we load": the one file the page does load is named.
-        Assert.Contains("bootstrap/dist/css/bootstrap.min.css", vendored, StringComparer.Ordinal);
-        Assert.Contains("lib/bootstrap/dist/css/bootstrap.min.css", page, StringComparison.Ordinal);
+        // Bootstrap was deleted once nothing depended on it, and that is pinned from both sides. An empty
+        // lib/ loops over nothing and passes whatever the page links, so the page is asserted too.
+        Assert.DoesNotContain(vendored, f => f.Contains("bootstrap", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain("bootstrap", page, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("css/app.css", page, StringComparison.Ordinal);
 
         var unused = vendored
             .Where(f => !page.Contains("lib/" + f, StringComparison.Ordinal))
