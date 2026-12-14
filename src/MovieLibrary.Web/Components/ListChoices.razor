@@ -661,11 +661,16 @@
         // not cleared where it does not would read true after the paragraph had gone, which is the same
         // crash in mirror image.
         //
-        // The two failures are not the same grade, and that asymmetry is the reason this guard exists. A
-        // reference to a REMOVED element degrades to a JSException, which Move catches. A reference that was
-        // NEVER configured throws InvalidOperationException from ElementReference.FocusAsync synchronously,
-        // in C#, before any interop -- and Move's net is interop-shaped, so it escapes and reveals
-        // #blazor-error-ui: a second assertive source for an event this component already speaks on.
+        // The two failures are not the same grade, and that asymmetry is why the guard is written this way.
+        // A reference to a REMOVED element degrades to a JSException. A reference that was NEVER configured
+        // throws InvalidOperationException from ElementReference.FocusAsync synchronously, in C#, before any
+        // interop, so a net shaped like interop would miss it. Move catches BOTH: its filter has named
+        // InvalidOperationException since fd8f46a, and SourceContractTests pins the two helpers' filters
+        // together. Until that commit this comment said the second one escaped and revealed
+        // #blazor-error-ui, which was the reason the guard was added and is no longer true. The guard stays
+        // anyway: this component raises Warned and Refused on the very events it moves focus on, so it is
+        // the last place to rely on a swallow, and not calling into a reference that was never configured
+        // costs nothing. Do not restore the escape claim.
         ElementReference? target = where switch
         {
             Focus.Chip when id is not null && chipButtons.TryGetValue(id, out var chip) => chip,

@@ -51,8 +51,8 @@ public class SourceContractTests
     /// and the newest files are named. Every hand-written .razor is failable here -- there is no
     /// carve-out -- so the floor is the whole set rather than a subset of it, and later tasks only add.
     /// The size is in the assertion and deliberately not in this sentence: a number written here goes
-    /// stale the next time a page is added, and a floor that silently lags the tree is recorded at
-    /// line 254 as a defect this repository has already had.
+    /// stale the next time a page is added, and the live-region rule's own subject-count assertion records
+    /// a floor that silently lags the tree as a defect this repository has already had.
     /// </para>
     /// </remarks>
     [Fact]
@@ -949,7 +949,9 @@ public class SourceContractTests
     /// ones on <c>FacetPanel</c>, <c>ListChoices</c>, the Movies page and the editor's save row among them),
     /// and leaves this test green; <b><c>TaskCanceledException</c> and <c>ObjectDisposedException</c> leave
     /// the whole project green</b>, this test included. Those two come back FROM the browser, so pinning
-    /// them needs a thrown interop failure of that exact type, and no test throws one. <b>That gap is real
+    /// them needs a thrown interop failure of that exact type, and no FOCUS test throws one -- scoped
+    /// deliberately, because <c>PreferenceInteropTests</c> does throw both, at preference interop, which
+    /// reaches neither helper. <b>That gap is real
     /// and is recorded here rather than closed by asserting the names in this test</b>, which would
     /// duplicate what the behaviour tests prove for the other two and would need editing whenever the
     /// filter legitimately changed. Dropping any one of the four names from ONE helper alone is the drift
