@@ -125,16 +125,20 @@
         "These records are left out of the published catalog because they were hidden on purpose, so nothing "
         + "here needs fixing. There is no control for them on this page, because a record the catalog no longer "
         + $"publishes has no row to open. To bring one back, open {RecordStoreReader.DefaultFileName}, find the "
-        + "entry by the title or key listed, clear the \"hidden\" member on that record, and run the build. Its "
+        + "entry by the title or key prefix listed, clear the \"hidden\" member on that record, and run the build. Its "
         + "scores, favourites and list memberships were never touched and come back with it, and its TMDB match "
-        + "is still cached, so nothing is fetched again. A record hidden since the last build still has a row "
+        + "is still cached, so nothing is fetched again. Separately, a record hidden since the last build still has a row "
         + "in the list below, and is shown again by clearing the hide checkbox in its own form.";
 
     internal static string HiddenItemText(HiddenRecord hidden)
     {
-        var text = hidden.Title;
-        if (!string.Equals(hidden.Title, hidden.Entry.IdentityKey, StringComparison.Ordinal))
-            text += $", key {hidden.Entry.IdentityKey}";
+        // The key is shown as a prefix unique in this store, never in full: 40 hex characters read aloud, thirty
+        // times over, is the cost this avoids. With no sheet title the key IS the title, and the same prefix
+        // stands in so the item still reads as a name.
+        var keyText = $"key starting {hidden.KeyPrefix}";
+        var text = string.Equals(hidden.Title, hidden.Entry.IdentityKey, StringComparison.Ordinal)
+            ? keyText
+            : $"{hidden.Title}, {keyText}";
         if (hidden.Entry.Records.Count > 1)
             text += $", record {hidden.Position} of {hidden.Entry.Records.Count}";
         return text;
@@ -311,7 +315,7 @@
             return $"Saved. {name} in {folder} now holds {Spell(ids)} as a shortlist and no TMDB id, so this "
                    + $"save decides no match: {FieldDraft.NoMatchPublished}, because a search would only "
                    + "find the ids you have already seen. The row keeps the badge it has and still needs a "
-                   + $"decision -- under \"{FieldDraft.MatchLegend}\", choose one of the ids now offered "
+                   + $"decision, though not counted as needing attention while hidden -- under \"{FieldDraft.MatchLegend}\", choose one of the ids now offered "
                    + $"there, or \"{FieldDraft.DecideMatchById}\", and save again." + hides;
 
         // WHAT THE OWNER NEEDS CONFIRMED IS THE CONSEQUENCE: a hidden record is left out of the next build's

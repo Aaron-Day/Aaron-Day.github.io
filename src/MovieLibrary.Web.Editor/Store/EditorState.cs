@@ -45,7 +45,10 @@ public sealed record WorklistRow(
 /// than one, because he has to clear <c>hidden</c> on the right one of several.
 /// </param>
 /// <param name="Title">The entry's stored sheet title, or its identity key when the echo is empty.</param>
-public sealed record HiddenRecord(FilmEntry Entry, int Position, string Title);
+/// <param name="KeyPrefix">
+/// The identity key as it is spoken: a prefix unique among every entry of the store (see the KeyPrefix class).
+/// </param>
+public sealed record HiddenRecord(FilmEntry Entry, int Position, string Title, string KeyPrefix);
 
 /// <summary>What reading the store file produced. Three answers, because the third is the dangerous one.</summary>
 public enum StoreReading

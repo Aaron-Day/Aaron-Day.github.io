@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Store;
 using MovieLibrary.Web.Editor;
+using MovieLibrary.Web.Editor.Components;
 using MovieLibrary.Web.Editor.Pages;
 using MovieLibrary.Web.Editor.Store;
 
@@ -358,7 +359,7 @@ public sealed class RecordEditorTests
         var cut = EditorPage.Render(context);
         cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
 
-        Assert.Equal(key, Assert.Single(cut.FindAll("div.hidden-records li")).TextContent);
+        Assert.Equal($"key starting {key[..8]}", Assert.Single(cut.FindAll("div.hidden-records li")).TextContent);
     }
 
     [Fact]
@@ -392,5 +393,51 @@ public sealed class RecordEditorTests
         cut.WaitForState(() => cut.FindAll(".hidden-records").Count == 1);
 
         Assert.DoesNotContain(context.JSInterop.Invocations, i => i.Identifier == "movieLibrary.focusIfUnmoved");
+    }
+
+    /// <summary>
+    /// A record hidden since the last build still has a row. It is in the worklist with its badge and must NOT
+    /// also be in the section, whose own copy says there is no row to open and no control on this page.
+    /// </summary>
+    [Fact]
+    public async Task AHiddenRecordThatStillHasARowIsInTheWorklistAndNotInTheHiddenSection()
+    {
+        var bound = new FilmEntry
+        {
+            IdentityKey = new string('e', 40),
+            Records = [new RecordOverride(TmdbId: 807, Runtime: 127, PublishedKey: Uncertain.K, Hidden: true)],
+        };
+        var (context, source) = Page(StoreOf(bound));
+        await using var _ = context;
+        source.Movies = [Uncertain];
+
+        var cut = EditorPage.Render(context);
+        cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
+
+        Assert.Empty(cut.FindAll(".hidden-records"));
+        Assert.Contains(
+            Worklist.HiddenBadge, cut.FindAll("ul.worklist .worklist-badge").Select(b => b.TextContent));
+    }
+
+    /// <summary>
+    /// Two keys sharing their first eight characters: each is named by a prefix long enough to tell them
+    /// apart, and the lengthening is the shortest that does.
+    /// </summary>
+    [Fact]
+    public async Task HiddenRecordsWhoseKeysShareEightCharactersGetALongerUniquePrefix()
+    {
+        var first = "0f2a9c8b" + new string('1', 32);
+        var second = "0f2a9c8b" + "1" + new string('2', 31);
+        var (context, source) = Page(StoreOf(HiddenEntry(first, "One"), HiddenEntry(second, "Two")));
+        await using var _ = context;
+        source.Movies = [Uncertain];
+
+        var cut = EditorPage.Render(context);
+        cut.WaitForState(() => cut.FindAll("div.hidden-records li").Count == 2);
+
+        // They agree on nine characters and differ on the tenth, so ten is the shortest unique length.
+        Assert.Equal(
+            ["One, key starting 0f2a9c8b11", "Two, key starting 0f2a9c8b12"],
+            cut.FindAll("div.hidden-records li").Select(li => li.TextContent).ToList());
     }
 }

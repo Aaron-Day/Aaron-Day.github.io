@@ -68,15 +68,17 @@ public sealed class EditorCatalog(ICatalogSource catalog, LocalDirectory directo
             .Where(f => f.Records.Count == 0 || Enumerable.Range(1, f.Records.Count).Any(p => Unbound(f, p)))
             .ToList();
 
-        // And what IS hidden, from the STORE, because the published catalog no longer holds it after a build.
+        // And what is hidden AND has no row, from the STORE, because the published catalog no longer holds it after a build.
         // Slots and not entries, same reason. The stored sheet echo is the owner's own Apple row, which is what
         // he recognises, and it can be empty on a hand-written entry (SheetEcho's members default to ""), so
         // the identity key stands in as the visible name rather than rendering an item with no text.
+        var prefixLength = KeyPrefix.LengthFor(store.Draft.Store.Films.Select(f => f.IdentityKey));
         var hiddenRecords = store.Draft.Store.Films
             .SelectMany(f => Enumerable.Range(1, f.Records.Count)
-                .Where(p => f.Records[p - 1].Hidden)
+                .Where(p => f.Records[p - 1].Hidden && !claimed.Contains(new RecordSlot(f, p)))
                 .Select(p => new HiddenRecord(
-                    f, p, string.IsNullOrWhiteSpace(f.Sheet.Title) ? f.IdentityKey : f.Sheet.Title)))
+                    f, p, string.IsNullOrWhiteSpace(f.Sheet.Title) ? f.IdentityKey : f.Sheet.Title,
+                    KeyPrefix.Of(f.IdentityKey, prefixLength))))
             .ToList();
 
         return store.With(CatalogState.Ready, rows, synthetic, unplaceable, hiddenRecords);

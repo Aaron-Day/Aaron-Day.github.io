@@ -623,4 +623,28 @@ public sealed class EditorCatalogTests
 
         Assert.Equal(KeyB, Assert.Single(state.HiddenRecords).Title);
     }
+
+    /// <summary>
+    /// The section names records with NO row. One hidden and still bound to a published record has a row, and
+    /// its sibling hidden slot with none is the only one listed.
+    /// </summary>
+    [Fact]
+    public async Task AHiddenRecordThatStillBindsToAPublishedRowIsNotListedAsHidden()
+    {
+        var published = Film(9000004, "Hollow Moon", 95, 1.0, "Various");
+        var entry = new FilmEntry
+        {
+            IdentityKey = KeyA,
+            Records =
+            [
+                new RecordOverride(TmdbId: 9000004, Runtime: 95, PublishedKey: published.K, Hidden: true),
+                new RecordOverride(TmdbId: 999, Runtime: 100, Hidden: true),
+            ],
+        };
+
+        var state = await Load([published], StoreOf(entry));
+
+        Assert.True(state.Rows.Single().Hidden);
+        Assert.Equal(2, Assert.Single(state.HiddenRecords).Position);
+    }
 }
