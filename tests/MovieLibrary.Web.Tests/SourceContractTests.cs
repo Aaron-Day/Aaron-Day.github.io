@@ -863,8 +863,10 @@ public class SourceContractTests
     /// </para>
     /// <para>
     /// Comments are stripped by <see cref="WebRoot.WithoutComments"/>, never edited to suit the pattern:
-    /// ten places name the method in prose with its parentheses, in <c>@* *@</c>, <c>//</c> and <c>///</c>
-    /// comments. What this cannot catch: a focus move that never writes <c>.FocusAsync(</c>, such as
+    /// the prose sites name the method with its parentheses, in <c>@* *@</c>, <c>//</c> and <c>///</c>
+    /// comments alike, and the rows below prove the stripper removes all three forms rather than leaving
+    /// this sentence to be believed. Their number is deliberately not stated: it changes whenever a page
+    /// gains or loses a <c>tabindex="-1"</c> justification, and nothing here asserts it. What this cannot catch: a focus move that never writes <c>.FocusAsync(</c>, such as
     /// <c>InvokeVoidAsync("focus", ...)</c>, and a raw call after code on the same line as a <c>//</c>.
     /// </para>
     /// </remarks>
@@ -950,9 +952,15 @@ public class SourceContractTests
     /// <c>ElementReference</c> through each helper and watch the exception be swallowed. MEASURED, not
     /// assumed: dropping <c>InvalidOperationException</c> from all three filters at once fails exactly those
     /// two tests and leaves this one green, and dropping it from <c>FacetPanel</c> alone fails this one.
-    /// Between the two shapes every single-site and every all-sites divergence is caught, and a list of
-    /// names duplicated here would have to be edited every time the filter legitimately changed -- which is
-    /// how a rule stops meaning anything.
+    /// <b>MEASURED FOR THAT ONE NAME, AND THE GENERALISATION IS FALSE</b> -- said plainly because the first
+    /// draft of this paragraph claimed every all-sites divergence was caught. It is not: dropping
+    /// <c>TaskCanceledException</c> from all three at once leaves the whole project green, and nothing was
+    /// found that pins <c>ObjectDisposedException</c> at helper level either. Those two come back FROM the
+    /// browser, so pinning them needs a thrown interop failure and not a default reference, which is why
+    /// neither has a cheap unit test. <b>The gap is real and is recorded here rather than closed by
+    /// asserting the names in this test</b>, which would duplicate what the behaviour tests do prove for the
+    /// one name they cover and would need editing whenever the filter legitimately changed. Single-site
+    /// divergence, which is the drift this test exists for, is caught for EVERY name.
     /// </para>
     /// </remarks>
     [Fact]
