@@ -1,0 +1,179 @@
+using System.Text.Json;
+using MovieLibrary.Web.Models;
+using MovieLibrary.Web.Services;
+
+namespace MovieLibrary.Web.Tests;
+
+/// <summary>
+/// The third kind of title the preference store holds, and the one thing about it that is not like the
+/// other two: the documents already in the owner's browser do not have it.
+/// </summary>
+public class PreferenceStoreEpisodeTests
+{
+    private const string Key = "the-bureau|s3e7";
+
+    /// <remarks>
+    /// <c>InProcess</c> is what makes <c>LoadNow</c> answer: the real storage cannot read synchronously in
+    /// every renderer, and the fake models that. Without it the store loads nothing and every assertion here
+    /// would pass against an empty document.
+    /// </remarks>
+    private static (PreferenceStore Store, FakePreferenceStorage Storage) Store(string? json = null)
+    {
+        var storage = new FakePreferenceStorage(json) { InProcess = true };
+        var store = new PreferenceStore(storage);
+
+        store.LoadNow();
+
+        return (store, storage);
+    }
+
+    /// <remarks>
+    /// The point of the third kind: an episode's favourite is NOT the series' favourite. One map per kind is
+    /// what keeps them apart, and the keys are not disjoint spaces -- nothing stops a series slug reading
+    /// like an episode key -- so a single map would move a favourite from one to the other in silence.
+    /// </remarks>
+    [Fact]
+    public async Task AnEpisodeFavouriteIsItsOwnAndNotTheSeriesOne()
+    {
+        var (store, _) = Store();
+
+        await store.SetFavoriteAsync(TitleKind.Episode, Key, 2309, true);
+
+        Assert.True(store.IsFavorite(TitleKind.Episode, Key));
+        Assert.False(store.IsFavorite(TitleKind.Series, "the-bureau"));
+        Assert.False(store.IsFavorite(TitleKind.Film, Key));
+    }
+
+    [Fact]
+    public async Task AnEpisodeRatingIsStoredAndRead()
+    {
+        var (store, _) = Store();
+
+        await store.SetRatingAsync(TitleKind.Episode, Key, 2309, 8);
+
+        Assert.Equal(8, store.RatingOf(TitleKind.Episode, Key));
+        Assert.Null(store.RatingOf(TitleKind.Series, "the-bureau"));
+    }
+
+    /// <remarks>
+    /// <b>THE CASE THAT CANNOT BE ASSUMED.</b> This document is what is in the owner's browser right now,
+    /// written by a build that had no episode map at all. It must load, keep what it holds, and answer "no
+    /// episode state" -- not throw, and not come back empty, which would lose every favourite he has.
+    /// </remarks>
+    [Fact]
+    public void ADocumentWrittenBeforeEpisodesExistedStillLoads()
+    {
+        var (store, _) = Store(
+            """
+            {"v":1,"lists":[],"films":{"530915-118":{"fav":true,"rating":9,"lists":[]}},
+             "series":{"the-bureau":{"fav":true,"rating":7,"lists":[]}}}
+            """);
+
+        Assert.True(store.IsFavorite(TitleKind.Film, "530915-118"));
+        Assert.True(store.IsFavorite(TitleKind.Series, "the-bureau"));
+        Assert.False(store.IsFavorite(TitleKind.Episode, Key));
+        Assert.Null(store.RatingOf(TitleKind.Episode, Key));
+    }
+
+    /// <remarks>
+    /// The export is one blob and the import reads it back, so a round trip is the only thing that proves
+    /// the new map is serialized under a name the reader looks for. Asserting the property name directly as
+    /// well, because a round trip through one serializer would pass with any name at all.
+    /// </remarks>
+    [Fact]
+    public async Task AnEpisodesStateSurvivesExportAndImport()
+    {
+        var (first, _) = Store();
+        await first.SetFavoriteAsync(TitleKind.Episode, Key, 2309, true);
+        await first.SetRatingAsync(TitleKind.Episode, Key, 2309, 6);
+
+        var exported = first.Export();
+        Assert.Contains("\"episodes\"", exported, StringComparison.Ordinal);
+
+        var (second, _) = Store();
+        var report = await second.ImportAsync(exported, ImportMode.Replace);
+
+        Assert.True(second.IsFavorite(TitleKind.Episode, Key));
+        Assert.Equal(6, second.RatingOf(TitleKind.Episode, Key));
+
+        // The report is what the import screen prints, so an episode that arrived uncounted is an import
+        // the owner is told nothing about.
+        Assert.Equal(ImportOutcome.Done, report.Outcome);
+        Assert.Equal(1, report.Episodes);
+    }
+
+    /// <remarks>
+    /// A list counts its members across every kind, so an episode in a list has to be counted there too --
+    /// otherwise a list reads "2 titles" over three rows.
+    /// </remarks>
+    [Fact]
+    public async Task AnEpisodeInAListIsCountedInThatList()
+    {
+        var (store, _) = Store();
+        var (result, list) = await store.CreateListAsync("Rewatch");
+
+        Assert.Equal(ListEdit.Done, result);
+        await store.SetMembershipAsync(TitleKind.Episode, Key, 2309, list!.Id, true);
+
+        Assert.True(store.IsInList(TitleKind.Episode, Key, list.Id));
+        Assert.Equal(1, store.CountIn(list.Id));
+    }
+
+    /// <remarks>
+    /// <b>The walk that strips a deleted list's id from every title.</b> Without the third map in it, the
+    /// episode keeps claiming a list that no longer exists. The episode is starred as well, so the entry
+    /// survives and the assertion reads the id off a LIVE entry rather than off one the empty-entry rule
+    /// dropped (a dropped entry would pass against a walk that never ran).
+    /// </remarks>
+    [Fact]
+    public async Task DeletingAListTakesTheEpisodesMembershipWithIt()
+    {
+        var (store, storage) = Store();
+        var (_, list) = await store.CreateListAsync("Rewatch");
+
+        await store.SetMembershipAsync(TitleKind.Episode, Key, 2309, list!.Id, true);
+        await store.SetFavoriteAsync(TitleKind.Episode, Key, 2309, true);
+        Assert.Equal(1, store.CountIn(list.Id));
+
+        Assert.Equal(ListEdit.Done, await store.DeleteListAsync(list.Id));
+
+        Assert.False(store.IsInList(TitleKind.Episode, Key, list.Id));
+        Assert.True(store.IsFavorite(TitleKind.Episode, Key));
+        Assert.DoesNotContain(list.Id, storage.Json, StringComparison.Ordinal);
+    }
+
+    /// <remarks>A refused write must put the episode's membership back, which only works if the walk recorded it.</remarks>
+    [Fact]
+    public async Task ARefusedListDeletionRestoresTheEpisodesMembership()
+    {
+        var (store, storage) = Store();
+        var (_, list) = await store.CreateListAsync("Rewatch");
+        await store.SetMembershipAsync(TitleKind.Episode, Key, 2309, list!.Id, true);
+
+        storage.Refuse = true;
+
+        await Assert.ThrowsAsync<PreferenceStorageException>(() => store.DeleteListAsync(list.Id));
+
+        Assert.True(store.IsInList(TitleKind.Episode, Key, list.Id));
+        Assert.Equal(1, store.CountIn(list.Id));
+    }
+
+    /// <remarks>Merge is a different path from Replace: it mutates the maps in place, one kind at a time.</remarks>
+    [Fact]
+    public async Task AMergeImportBringsTheFilesEpisodesAndCountsThem()
+    {
+        var (first, _) = Store();
+        await first.SetRatingAsync(TitleKind.Episode, Key, 2309, 4);
+        var exported = first.Export();
+
+        var (second, _) = Store();
+        await second.SetFavoriteAsync(TitleKind.Episode, "other-show|s1e1", 77, true);
+
+        var report = await second.ImportAsync(exported, ImportMode.Merge);
+
+        Assert.Equal(1, report.Episodes);
+        Assert.Equal(4, second.RatingOf(TitleKind.Episode, Key));
+        Assert.True(second.IsFavorite(TitleKind.Episode, "other-show|s1e1"));
+        Assert.Equal(1, second.Inspect(exported).Episodes);
+    }
+}

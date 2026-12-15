@@ -94,4 +94,17 @@ public sealed class PreferenceDocument
 
     [JsonPropertyName("series")]
     public Dictionary<string, TitlePreference> Series { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// One entry per EPISODE that has any state, keyed by <c>EpisodeCode.PreferenceKey</c>.
+    /// </summary>
+    /// <remarks>
+    /// <b><see cref="CurrentVersion"/> DOES NOT MOVE FOR THIS.</b> A document written before this property
+    /// existed simply has no <c>episodes</c> member, which deserializes to an empty dictionary: there is
+    /// nothing to migrate and nothing a reader can get wrong. Bumping the version would make every document
+    /// in the owner's browser read as "written by a newer build" on the way back down a release, which is
+    /// the one failure this file's version exists to prevent.
+    /// </remarks>
+    [JsonPropertyName("episodes")]
+    public Dictionary<string, TitlePreference> Episodes { get; set; } = new(StringComparer.Ordinal);
 }

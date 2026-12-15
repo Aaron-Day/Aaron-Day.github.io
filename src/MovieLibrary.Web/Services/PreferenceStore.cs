@@ -3,11 +3,19 @@ using MovieLibrary.Web.Models;
 
 namespace MovieLibrary.Web.Services;
 
-/// <summary>Which of the two key spaces a title lives in. See <see cref="PreferenceDocument"/>.</summary>
+/// <summary>Which of the three key spaces a title lives in. See <see cref="PreferenceDocument"/>.</summary>
 public enum TitleKind
 {
     Film,
     Series,
+
+    /// <summary>
+    /// One episode of one series, keyed by <c>EpisodeCode.PreferenceKey</c>: the series slug, a pipe, and
+    /// the episode's code. A THIRD MAP AND NOT A PREFIX IN THE SERIES MAP, for the reason
+    /// <c>PreferenceDocument</c> gives for keeping films and series apart: the key spaces are not disjoint,
+    /// and one map would let a collision move a favourite from one title to another in silence.
+    /// </summary>
+    Episode,
 }
 
 /// <summary>Whether an import happened at all, and if not, why -- in the terms the page has to say.</summary>
@@ -30,7 +38,8 @@ public enum ImportOutcome
 /// is the one number that means something went wrong in a file he may want to look at.
 /// </remarks>
 public readonly record struct ImportReport(
-    ImportOutcome Outcome, int Films = 0, int Series = 0, int Lists = 0, int DroppedRatings = 0);
+    ImportOutcome Outcome, int Films = 0, int Series = 0, int Episodes = 0, int Lists = 0,
+    int DroppedRatings = 0);
 
 /// <summary>How a list edit went, in the terms a page has to tell the owner about.</summary>
 /// <remarks>
@@ -196,7 +205,8 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         ArgumentException.ThrowIfNullOrWhiteSpace(listId);
 
         return document.Films.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal))
-             + document.Series.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal));
+             + document.Series.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal))
+             + document.Episodes.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal));
     }
 
     /// <summary>
@@ -229,8 +239,16 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
                            && e.Value.ListIds.Contains(listId, StringComparer.Ordinal));
     }
 
-    private Dictionary<string, TitlePreference> Map(TitleKind kind) =>
-        kind == TitleKind.Film ? document.Films : document.Series;
+    private Dictionary<string, TitlePreference> Map(TitleKind kind) => kind switch
+    {
+        TitleKind.Film => document.Films,
+        TitleKind.Series => document.Series,
+        TitleKind.Episode => document.Episodes,
+
+        // Unreachable while TitleKind has three members, and a throw rather than a default map because the
+        // default would be SOMEBODY's state written into the wrong one.
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a kind of title this store holds."),
+    };
 
     /// <summary>Stars or unstars a title.</summary>
     public Task SetFavoriteAsync(TitleKind kind, string key, int tmdbId, bool favorite) =>
@@ -374,7 +392,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         // entry AS IT WAS. An entry that was dropped for being empty is restored by the same record.
         var touched = new List<(Dictionary<string, TitlePreference> Map, string Key, TitlePreference Before)>();
 
-        foreach (var map in new[] { document.Films, document.Series })
+        foreach (var map in new[] { document.Films, document.Series, document.Episodes })
         {
             foreach (var (key, entry) in map.ToList())
             {
@@ -448,6 +466,11 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
         var moved = 0;
 
+        // FILMS AND SERIES ONLY, AND EPISODES ARE EXCLUDED ON PURPOSE. Recovery re-points state whose
+        // PUBLISHED KEY moved -- a film whose RecordKey changed, a series whose slug changed. An episode key
+        // is a series slug and a slot: the slug half moves with its series and is recovered there, and the
+        // slot half is TMDB's own numbering, which this app has no record of ever having renumbered. A
+        // recovery pass over episodes would therefore have nothing to match on and could only guess.
         foreach (var kind in new[] { TitleKind.Film, TitleKind.Series })
         {
             var map = Map(kind);
@@ -527,16 +550,18 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
             await SaveOrUndoAsync(() => document = Parse(before) ?? new PreferenceDocument());
 
             return new ImportReport(
-                ImportOutcome.Done, incoming.Films.Count, incoming.Series.Count, incoming.Lists.Count, dropped);
+                ImportOutcome.Done, incoming.Films.Count, incoming.Series.Count, incoming.Episodes.Count,
+                incoming.Lists.Count, dropped);
         }
 
         var lists = MergeLists(incoming.Lists);
         var films = MergeTitles(document.Films, incoming.Films, lists);
         var series = MergeTitles(document.Series, incoming.Series, lists);
+        var episodes = MergeTitles(document.Episodes, incoming.Episodes, lists);
 
         await SaveOrUndoAsync(() => document = Parse(before) ?? new PreferenceDocument());
 
-        return new ImportReport(ImportOutcome.Done, films, series, lists.Added, dropped);
+        return new ImportReport(ImportOutcome.Done, films, series, episodes, lists.Added, dropped);
     }
 
     /// <summary>
@@ -568,7 +593,8 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         var dropped = Sanitise(incoming);
 
         return new ImportReport(
-            ImportOutcome.Done, incoming.Films.Count, incoming.Series.Count, incoming.Lists.Count, dropped);
+            ImportOutcome.Done, incoming.Films.Count, incoming.Series.Count, incoming.Episodes.Count,
+            incoming.Lists.Count, dropped);
     }
 
     /// <summary>
