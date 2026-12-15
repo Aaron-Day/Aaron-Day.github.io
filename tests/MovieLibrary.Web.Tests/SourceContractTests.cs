@@ -1291,13 +1291,26 @@ public class SourceContractTests
         // route and refused it on the next, with nothing on screen saying which page was the odd one -- the
         // argument PageFocus.Keepers makes for being one array, now spanning an assembly boundary.
         //
-        // WHAT THIS DOES NOT PIN, and does not need to: that nothing REASSIGNS either field. Both are
-        // `static readonly`, so an assignment is a compile error at the assigning line -- a louder signal than
-        // any failing test, and at the right place. A reflection check that the field IsInitOnly was weighed
-        // and left out for the reason TheWebProjectNeverReferencesTheEnrichProject records: it could only fail if someone had
-        // already deleted `readonly`, at which point every assignment site is a build error anyway. Do not add
-        // it. (Measured: mutating EditorFocus to assign Keepers fails this rule in a FULL run and passes when
-        // SourceContractTests runs alone, because the failure is leaked state from the test that did the
+        // WHAT THIS DOES NOT PIN: that nothing CORRUPTS either array. This rule compares the two values; it
+        // says nothing about how either came to hold them.
+        //
+        // `static readonly` is a partial barrier and not the guard. It makes REASSIGNING the field a compile
+        // error while the word is there -- but deleting that word is a one-line edit that builds clean, and it
+        // never stopped an element write such as Keepers[0] = x, which is the likelier way for a helper to
+        // corrupt a shared array. (Nothing in either project writes an element today. Measured, not assumed.)
+        //
+        // The deterministic guard is the EditorFocusTests case
+        // TheWiderGuardPassesTheBaseKeepersAndTheExtrasAndDoesNotMutateKeepers: it copies Keepers before the
+        // call and compares after, so it catches a reassignment AND an element write -- but only for
+        // IfUnmovedFrom, the one overload that builds a new array. A later helper doing the same would need
+        // its own.
+        //
+        // A reflection check that the field IsInitOnly was weighed and left out as a judgement, NOT because
+        // something else covers it: it would catch only the deleted-`readonly` case and would miss the element
+        // write entirely, which is the gap worth closing if anyone closes one. Do not add it.
+        //
+        // (Measured: mutating EditorFocus to assign Keepers fails this rule in a FULL run and passes when
+        // SourceContractTests runs alone, because that failure is leaked state from the test that did the
         // assigning. A rule whose verdict depends on test order is not pinning what it appears to pin.)
         Assert.Equal(MovieLibrary.Web.Services.PageFocus.Keepers, MovieLibrary.Web.Editor.Services.EditorFocus.Keepers);
     }
