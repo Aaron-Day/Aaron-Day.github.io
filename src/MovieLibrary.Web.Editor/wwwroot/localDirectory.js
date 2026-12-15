@@ -154,12 +154,15 @@ export async function writeText(name, text) {
 }
 
 // The one write dance, performed in whichever directory owns the file, and whole-file and atomic from a
-// reader's point of view: the backup first, then a temporary file, then a rename over the target. The
-// temporary file is created in THAT directory and not in the root, because move(name) renames within the
-// file's own directory.
+// reader's point of view: the backup first where one is kept, then a temporary file, then a rename over the
+// target. The temporary file is created in THAT directory and not in the root, because move(name) renames
+// within the file's own directory.
 //
 // keepBackup is false only for the enrich cache's payloads, which skip the peek as well as the backup: with no
-// backup to make, a failed read protects nothing.
+// backup to make, a failed read protects nothing. That costs one thing worth naming: an UNCOMMITTED edit to an
+// existing payload is lost by the overwrite, with no .bak and nothing in git to go back to. A payload is
+// derived, TMDB will sell it again, and committed payloads are in git -- so this is accepted rather than
+// overlooked.
 //
 // Where a backup IS made it is a copy of the previous CONTENT as text, not of its bytes: Blob.text() decodes
 // as UTF-8, which strips a byte-order mark and replaces invalid sequences. For a JSON file this repository
