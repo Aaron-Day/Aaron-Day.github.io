@@ -182,6 +182,17 @@ public class SourceContractTests
     public void TheWebProjectNeverReferencesTheEnrichProject()
     {
         // Enrich reads TMDB_TOKEN. Referencing it from the browser project would put that code in the payload.
+        //
+        // The SDK refuses this one before any test runs, and that is worth knowing before anyone writes a
+        // second rule here. Enrich is <OutputType>Exe</OutputType> and the browser app is self-contained, so a
+        // reference from EITHER MovieLibrary.Web or MovieLibrary.Web.Editor fails the build with NETSDK1150,
+        // "a non self-contained executable cannot be referenced by a self-contained executable" (measured
+        // 2026-12-14 by adding the reference to the editor's csproj; the error names MovieLibrary.Web, which
+        // reaches the editor through its Debug-conditioned reference). An Editor->Web reference is circular for
+        // the same reason. So the editor's "Core and nothing else" property has no reachable violation among
+        // the four projects that exist, and a csproj rule asserting it would be a test that cannot fail. This
+        // rule stays because it is cheap and states the intent in the file a reader opens first, not because it
+        // is the thing standing in the way.
         Assert.DoesNotContain("MovieLibrary.Enrich", WebRoot.Read("MovieLibrary.Web.csproj"), StringComparison.Ordinal);
     }
 
