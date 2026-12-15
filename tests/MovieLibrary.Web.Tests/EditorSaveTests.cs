@@ -2028,7 +2028,7 @@ public sealed class EditorSaveTests
 
         gate.Release.SetResult();
         cut.WaitForAssertion(() => Assert.Equal("Fetched TMDB's details for id 550.", cut.Find("p.record-lookup-result").TextContent));
-        Assert.Equal("", cut.Find("p.record-lookup-wait").TextContent);
+        cut.WaitForAssertion(() => Assert.Equal("", cut.Find("p.record-lookup-wait").TextContent));
     }
 
     [Fact]
