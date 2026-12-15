@@ -169,7 +169,8 @@ public class EpisodeCodeTests
     /// The fold keeps every Unicode letter, not just ASCII ones, so a name in another script gives a
     /// non-ASCII slug (Cyrillic is lower-cased, a CJK name is kept as is). Recorded here so it is a known
     /// behaviour; the pipe still cannot occur in it. Kana is a case the fold alters: it strips marks, so a
-    /// voiced kana loses its mark.
+    /// voiced kana loses its mark, which <see cref="TwoKanaNamesThatDifferOnlyByAVoicingMarkCollide"/>
+    /// pins rather than leaving to this prose.
     /// </remarks>
     [Theory]
     [InlineData("\u041F\u0440\u0438\u0432\u0435\u0442", "\u043F\u0440\u0438\u0432\u0435\u0442")]
@@ -180,6 +181,25 @@ public class EpisodeCodeTests
 
         Assert.Equal(expected, slug);
         Assert.DoesNotContain('|', slug);
+    }
+    /// <summary>
+    /// The sharpest case of the slug being lossy, and the reason a later task may not treat one address as
+    /// one name. The fold decomposes a voiced kana and strips the combining mark, so PU becomes HU: two names
+    /// a reader would never confuse arrive at one address. Measured, not reasoned -- the first non-ASCII case
+    /// written here failed because of exactly this.
+    /// </summary>
+    [Fact]
+    public void TwoKanaNamesThatDifferOnlyByAVoicingMarkCollide()
+    {
+        // "\u30D7\u30ED\u30ED\u30FC\u30B0" and "\u30D5\u30ED\u30ED\u30FC\u30B0": the first begins with the
+        // voiced kana, the second with its unvoiced form. They are different words.
+        var voiced = EpisodeCode.RowSlug("\u30D7\u30ED\u30ED\u30FC\u30B0");
+        var plain = EpisodeCode.RowSlug("\u30D5\u30ED\u30ED\u30FC\u30B0");
+
+        // The literal, so this cannot pass by both sides returning the same wrong thing: the voicing mark is
+        // gone from the first kana AND from the last.
+        Assert.Equal("\u30D5\u30ED\u30ED\u30FC\u30AF", voiced);
+        Assert.Equal(voiced, plain);
     }
 
     /// <remarks>
