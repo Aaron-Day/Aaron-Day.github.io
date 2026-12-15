@@ -6,10 +6,10 @@ using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Parsing;
 using MovieLibrary.Core.Store;
 using MovieLibrary.Core.Text;
+using MovieLibrary.Core.Tmdb;
 using MovieLibrary.Enrich.Caching;
 using MovieLibrary.Enrich.Reporting;
 using MovieLibrary.Enrich.Store;
-using MovieLibrary.Core.Tmdb;
 using MovieLibrary.Enrich.Tmdb;
 
 namespace MovieLibrary.Enrich.Pipeline;

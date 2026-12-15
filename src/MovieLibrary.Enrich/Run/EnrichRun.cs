@@ -6,6 +6,7 @@ using MovieLibrary.Core.Sheets;
 using MovieLibrary.Core.Store;
 using MovieLibrary.Core.Text;
 using MovieLibrary.Core.Throttling;
+using MovieLibrary.Core.Tmdb;
 using MovieLibrary.Enrich.Caching;
 using MovieLibrary.Enrich.Config;
 using MovieLibrary.Enrich.Emit;
@@ -13,7 +14,6 @@ using MovieLibrary.Enrich.Pipeline;
 using MovieLibrary.Enrich.Reporting;
 using MovieLibrary.Enrich.Sheets;
 using MovieLibrary.Enrich.Store;
-using MovieLibrary.Core.Tmdb;
 using MovieLibrary.Enrich.Tmdb;
 
 namespace MovieLibrary.Enrich.Run;

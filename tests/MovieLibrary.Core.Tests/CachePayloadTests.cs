@@ -98,4 +98,109 @@ public sealed class CachePayloadTests
     {
         Assert.Equal("movies/603.json", CachePayload.PathFor(603));
     }
+
+    /// <summary>
+    /// <c>Cast</c> null and <c>Cast</c> empty are DIFFERENT on the wire, and the difference costs a request.
+    /// Null means "never recorded" and makes the pipeline fetch credits separately; <c>[]</c> means TMDB has
+    /// none and is not asked again. A serializer that dropped a null member, or wrote one as <c>[]</c>, would
+    /// turn one into the other silently -- so both forms are pinned here rather than inferred from the record.
+    /// </summary>
+    [Theory]
+    [InlineData(null, "\"cast\": null")]
+    [InlineData(new string[0], "\"cast\": []")]
+    public void NeverRecordedAndHasNoneAreDifferentOnTheWire(string[]? names, string expected)
+    {
+        var payload = new StoredMovie(DateTimeOffset.UnixEpoch, Bare(),
+            names?.Select(n => new TmdbCastMember(n, null, null)).ToArray());
+
+        var json = JsonSerializer.Serialize(payload, CachePayload.Options);
+
+        Assert.Contains(expected, json);
+        Assert.Equal(names is null, JsonSerializer.Deserialize<StoredMovie>(json, CachePayload.Options)!.Cast is null);
+    }
+
+    // ============================================================ the shared cast selection
+
+    /// <summary>
+    /// <b>These exist because the editor calls <see cref="CachePayload.TopBilled"/> with credits NOTHING has
+    /// vetted.</b> Inside the pipeline, <c>ArrayOf</c> has already thrown on a malformed <c>cast</c> before this
+    /// is reached, so every shape below is unreachable there -- and that is exactly why they were untested. The
+    /// editor has no such guard and must not throw across the JS interop boundary at all: an exception escaping
+    /// it reveals the host page's error bar, which is assertive, and one event may not produce two spoken
+    /// statements. So "answers an empty list rather than throwing" is this method's contract to the editor, and
+    /// an empty list is also the honest answer: a credits object this cannot read names no cast.
+    /// </summary>
+    [Theory]
+    [InlineData("\"not an object\"")]
+    [InlineData("{}")]
+    [InlineData("{\"cast\": \"not an array\"}")]
+    [InlineData("{\"cast\": 7}")]
+    [InlineData("{\"cast\": null}")]
+    [InlineData("[]")]
+    public void ACreditsShapeThisCannotReadNamesNoCast(string credits)
+    {
+        using var doc = JsonDocument.Parse(credits);
+
+        Assert.Empty(CachePayload.TopBilled(doc.RootElement, CachePayload.CastLimit));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void NoRoomMeansNoCast(int limit)
+    {
+        using var doc = JsonDocument.Parse("""{"cast":[{"name":"One","order":0}]}""");
+
+        Assert.Empty(CachePayload.TopBilled(doc.RootElement, limit));
+    }
+
+    /// <summary>
+    /// Billing is TMDB's <c>order</c>, not the array's sequence, and the two disagree here on purpose. A
+    /// missing or non-integer order sorts LAST, and the array position then keeps TMDB's own sequence among
+    /// those -- so "Late" and "Unordered" come after every numbered member, in the order TMDB listed them.
+    /// </summary>
+    [Fact]
+    public void BillingOrderDecidesWhoIsKeptAndAMissingOrderSortsLast()
+    {
+        using var doc = JsonDocument.Parse("""
+            {"cast":[
+              {"name":"Late"},
+              {"name":"Third","order":2},
+              {"name":"Unordered","order":"nine"},
+              {"name":"First","order":0},
+              {"name":"Second","order":1}]}
+            """);
+
+        var cast = CachePayload.TopBilled(doc.RootElement, 4);
+
+        Assert.Equal(["First", "Second", "Third", "Late"], cast.Select(c => c.Name));
+    }
+
+    /// <summary>
+    /// A member with no readable name is dropped rather than written blank: a payload is published from the
+    /// cache for 150 days, and a nameless cast line would be on a card for all of it.
+    /// </summary>
+    [Fact]
+    public void AMemberWithNoReadableNameIsDroppedAndTheNameIsTrimmed()
+    {
+        using var doc = JsonDocument.Parse("""
+            {"cast":[
+              {"name":"   ","order":0},
+              {"name":null,"order":1},
+              {"name":7,"order":2},
+              {"name":"  Keanu Reeves  ","character":"  Neo  ","order":3}]}
+            """);
+
+        var kept = Assert.Single(CachePayload.TopBilled(doc.RootElement, 4));
+
+        Assert.Equal("Keanu Reeves", kept.Name);
+
+        // The CHARACTER is deliberately not trimmed: the pipeline has never trimmed it, and this method moved
+        // out of the pipeline without changing. Pinned so a later tidy-up of the name's Trim does not quietly
+        // take the character with it.
+        Assert.Equal("  Neo  ", kept.Character);
+    }
+
+    private static TmdbMovie Bare() =>
+        new(603, "The Matrix", null, null, 136, null, 8.2, null, null);
 }

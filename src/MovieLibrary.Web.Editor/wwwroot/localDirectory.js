@@ -147,22 +147,24 @@ async function abort(stream) {
     try { await stream?.abort(); } catch { /* already closed, or cannot be aborted */ }
 }
 
-// Whole-file and atomic from a reader's point of view: the backup first, then a temporary file in the same
-// directory, then a rename over the target.
-//
-// The backup is a copy of the previous CONTENT as text, not of its bytes: Blob.text() decodes as UTF-8, which
-// strips a byte-order mark and replaces invalid sequences. For a JSON file this repository wrote itself that is
-// harmless, and nothing reads the .bak back programmatically, but it is a property of the backup and not a
-// byte-for-byte copy.
+// The owner's corrections: a flat file in the granted root, kept with a backup. The dance is writeIn below,
+// which is where every claim about HOW this writes now lives.
 export async function writeText(name, text) {
     return root ? writeIn(root, name, text, true) : false;
 }
 
-// The one write dance, performed in whichever directory owns the file. The temporary file is created in THAT
-// directory and not in the root, because move(name) renames within the file's own directory.
+// The one write dance, performed in whichever directory owns the file, and whole-file and atomic from a
+// reader's point of view: the backup first, then a temporary file, then a rename over the target. The
+// temporary file is created in THAT directory and not in the root, because move(name) renames within the
+// file's own directory.
 //
 // keepBackup is false only for the enrich cache's payloads, which skip the peek as well as the backup: with no
 // backup to make, a failed read protects nothing.
+//
+// Where a backup IS made it is a copy of the previous CONTENT as text, not of its bytes: Blob.text() decodes
+// as UTF-8, which strips a byte-order mark and replaces invalid sequences. For a JSON file this repository
+// wrote itself that is harmless, and nothing reads the .bak back programmatically, but it is a property of the
+// backup and not a byte-for-byte copy.
 async function writeIn(dir, name, text, keepBackup) {
     let open = null;
 
