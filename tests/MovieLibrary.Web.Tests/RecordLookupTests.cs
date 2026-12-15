@@ -329,6 +329,14 @@ public sealed class RecordLookupTests
         Assert.Equal(2, h.Network.Sent);
         Assert.Equal("807", h.Draft.TmdbId.Typed);
         Assert.Null(h.Draft.Details);
+
+        // The EXACT sentence, not merely a non-empty paragraph: asserting non-emptiness would pass against any
+        // mutation that writes any string at all, which is the shape of a test that proves nothing. Without it
+        // this is the one state in the panel that reports on no channel.
+        Assert.Equal(
+            "Another film's details were still being fetched, so the details for id 807 were not fetched "
+            + "and the next build will ask TMDB for them. Your choice stands and the correction can still be saved.",
+            cut.Find("p.record-lookup-result").TextContent);
     }
 
     /// <summary>Choosing a second result replaces the first one's payload rather than leaving it behind.</summary>

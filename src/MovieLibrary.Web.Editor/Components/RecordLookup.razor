@@ -152,6 +152,20 @@
             _ => "TMDB could not be reached, or sent something unreadable.",
         } + $" The details for id {id} were not fetched, but your choice stands and the correction can still be saved.";
 
+    /// <summary>
+    /// What a choice made during another choice's fetch says. The panel sends one request at a time, so this
+    /// choice sends nothing, and arrowing across the results reaches this on every option passed -- an ordinary
+    /// path on a radio group, not a rare race.
+    /// </summary>
+    /// <remarks>
+    /// It names no retry, on purpose. The only retry available -- choose another film, then choose this one
+    /// again -- reproduces this very state at keyboard speed and spends a TMDB request doing it, because the
+    /// intervening choice's fetch is then the one in flight. An instruction he cannot follow is worse than none.
+    /// </remarks>
+    internal static string NotFetchedBusy(int id) =>
+        $"Another film's details were still being fetched, so the details for id {id} were not fetched "
+        + "and the next build will ask TMDB for them. Your choice stands and the correction can still be saved.";
+
     internal static string Nothing(string query) =>
         $"No results for “{query}”. Check the spelling or try fewer words.";
 
@@ -334,7 +348,18 @@
         Draft.Choose(id);
         await DetailsHeld.InvokeAsync();
 
-        if (searching) return;
+        if (searching)
+        {
+            // The previous choice's fetch has already cleared resultText, and this choice sends nothing, so
+            // without a sentence here the paragraph stays BLANK where the count sentence used to be: the one
+            // state in this panel that would report on no channel at all.
+            //
+            // Written AT the guard because it survives there. The old fetch's completion returns at the
+            // Draft.Chose check below without touching resultText, and the finally clears only the wait text.
+            resultText = NotFetchedBusy(id);
+            StateHasChanged();
+            return;
+        }
 
         searching = true;
         search?.Dispose();
