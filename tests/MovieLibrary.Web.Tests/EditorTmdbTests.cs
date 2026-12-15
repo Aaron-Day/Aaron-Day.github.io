@@ -1,4 +1,5 @@
 using System.Net;
+using MovieLibrary.Core.Caching;
 using MovieLibrary.Web.Editor.Tmdb;
 using Xunit;
 
@@ -83,20 +84,60 @@ public class EditorTmdbTests
     }
 
     /// <summary>
-    /// Answers every request with one canned response, so the failures a real network will not produce on
-    /// demand can be produced here.
+    /// Answers each request with the next canned response and records the paths asked for, so the failures a
+    /// real network will not produce on demand can be produced here and a test can see how MANY requests a
+    /// call made.
     /// </summary>
-    private sealed class CannedHandler(Func<HttpResponseMessage> make) : HttpMessageHandler
+    /// <remarks>
+    /// <b>It honours the cancellation token, because a real handler does.</b> A stub that ignored it would let
+    /// the cancellation tests pass or fail for reasons that have nothing to do with the filter they exist to
+    /// pin. <b>And it records the path</b>: nothing else can catch a details call that quietly became two
+    /// requests, which would double what accepting a match costs him.
+    /// </remarks>
+    private sealed class CannedHandler(params Func<HttpResponseMessage>[] make) : HttpMessageHandler
     {
+        private int served;
+
+        public List<string> Paths { get; } = [];
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            // Honours the token, because a real handler does. A stub that ignored it would let
-            // TheCallersOwnCancellationPropagates pass or fail for reasons that have nothing to do with
-            // SearchAsync's filter, which is the whole thing that test exists to pin.
             ct.ThrowIfCancellationRequested();
-            return Task.FromResult(make());
+            Paths.Add(request.RequestUri!.PathAndQuery.TrimStart('/'));
+            return Task.FromResult(make[Math.Min(served++, make.Length - 1)]());
         }
     }
+
+    private static Func<HttpResponseMessage> Json(string body) =>
+        () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
+
+    private static Func<HttpResponseMessage> Html(string body) => Json(body);
+
+    private const string MatrixDetails = """
+        {"id":603,"title":"The Matrix","overview":"A hacker learns the truth.","tagline":"Welcome to the Real World.",
+         "runtime":136,"release_date":"1999-03-30","vote_average":8.2,"poster_path":"/p.jpg","backdrop_path":"/b.jpg",
+         "genres":[{"id":28,"name":"Action"}],
+         "belongs_to_collection":{"id":2344,"name":"The Matrix Collection"},
+         "credits":{"cast":[{"name":"Keanu Reeves","character":"Neo","profile_path":"/k.jpg","order":0}]}}
+        """;
+
+    private const string ReloadedDetails = """
+        {"id":604,"title":"The Matrix Reloaded","runtime":138,"vote_average":7.0,"credits":{"cast":[]}}
+        """;
+
+    private const string DetailsWithEmptyCredits = """
+        {"id":603,"title":"The Matrix","runtime":136,"vote_average":8.2,"credits":{"cast":[]}}
+        """;
+
+    private const string NoTitleDetails = """
+        {"id":603,"vote_average":8.2}
+        """;
+
+    private const string DetailsWithSixCast = """
+        {"id":603,"title":"The Matrix","runtime":136,"vote_average":8.2,"credits":{"cast":[
+          {"name":"One","order":0},{"name":"Two","order":1},{"name":"Three","order":2},
+          {"name":"Four","order":3},{"name":"Five","order":4},{"name":"Six","order":5}]}}
+        """;
 
     private static TokenHolder Holding()
     {
@@ -154,5 +195,152 @@ public class EditorTmdbTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => client.SearchAsync("fight club", cts.Token));
+    }
+
+    [Fact]
+    public async Task TheDetailsRequestAsksForCreditsInTheSameCall()
+    {
+        var handler = new CannedHandler(Json(MatrixDetails));
+        using var client = new EditorTmdbClient(Holding(), handler);
+
+        await client.DetailsAsync(603, CancellationToken.None);
+
+        // One request, not two: a second call for credits would double what an accepted match costs him.
+        Assert.Equal("3/movie/603?append_to_response=credits", Assert.Single(handler.Paths));
+    }
+
+    [Fact]
+    public async Task TheDetailsRequestBuildsAPayloadTheCacheCanRead()
+    {
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(Json(MatrixDetails)));
+
+        var outcome = await client.DetailsAsync(603, CancellationToken.None);
+
+        Assert.Equal(LookupStatus.Ok, outcome.Status);
+        Assert.NotNull(outcome.Payload?.Movie);
+        Assert.Equal(136, outcome.Payload.Movie.Runtime);          // the field a search result does not carry
+        Assert.Equal("Action", Assert.Single(outcome.Payload.Movie.Genres!).Name);
+        Assert.Equal(2344, outcome.Payload.Movie.BelongsToCollection!.Id);
+    }
+
+    /// <summary>
+    /// <c>Cast</c> must be <c>[]</c> and never null. Null means "never recorded" to the pipeline, which then
+    /// spends a separate credits request on it -- so a null here makes the editor's own success sentence false.
+    /// </summary>
+    [Fact]
+    public async Task AFilmWithNoCastGetsAnEmptyListAndNeverNull()
+    {
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(Json(DetailsWithEmptyCredits)));
+
+        var outcome = await client.DetailsAsync(603, CancellationToken.None);
+
+        Assert.NotNull(outcome.Payload);
+        Assert.NotNull(outcome.Payload.Cast);
+        Assert.Empty(outcome.Payload.Cast);
+    }
+
+    /// <summary>
+    /// The other way a film has no cast: the response carries no <c>credits</c> key at all. The same rule
+    /// holds -- <c>[]</c> and never null -- and it is a separate branch from the empty-array case above, so it
+    /// needs its own test or the branch is unpinned.
+    /// </summary>
+    [Fact]
+    public async Task AResponseWithNoCreditsAtAllStillGetsAnEmptyListAndNeverNull()
+    {
+        using var client = new EditorTmdbClient(Holding(),
+            new CannedHandler(Json("""{"id":603,"title":"The Matrix","runtime":136,"vote_average":8.2}""")));
+
+        var outcome = await client.DetailsAsync(603, CancellationToken.None);
+
+        Assert.Equal(LookupStatus.Ok, outcome.Status);
+        Assert.NotNull(outcome.Payload?.Cast);
+        Assert.Empty(outcome.Payload.Cast);
+    }
+
+    [Fact]
+    public async Task TheCastIsCutToTheSharedLimit()
+    {
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(Json(DetailsWithSixCast)));
+
+        var outcome = await client.DetailsAsync(603, CancellationToken.None);
+
+        Assert.Equal(CachePayload.CastLimit, outcome.Payload!.Cast!.Count);
+    }
+
+    /// <summary>
+    /// <c>TmdbMovie.Title</c> is non-nullable and System.Text.Json does not enforce that, so a response with no
+    /// title deserializes to <c>Title = null!</c> and would be WRITTEN as <c>"title": null</c>. The pipeline
+    /// would then read a film with a null title back out of the cache for five months.
+    /// </summary>
+    [Fact]
+    public async Task AResponseWithNoUsableTitleIsRefusedRatherThanWritten()
+    {
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(Json(NoTitleDetails)));
+
+        var outcome = await client.DetailsAsync(603, CancellationToken.None);
+
+        Assert.Equal(LookupStatus.Unreachable, outcome.Status);
+        Assert.Null(outcome.Payload);
+    }
+
+    /// <summary>A response for a DIFFERENT film is not this film's payload, whatever else it contains.</summary>
+    [Fact]
+    public async Task AResponseForAnotherIdIsRefused()
+    {
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(Json(MatrixDetails)));
+
+        var outcome = await client.DetailsAsync(604, CancellationToken.None);
+
+        Assert.Equal(LookupStatus.Unreachable, outcome.Status);
+        Assert.Null(outcome.Payload);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, nameof(LookupStatus.Unauthorized))]
+    [InlineData(HttpStatusCode.TooManyRequests, nameof(LookupStatus.TooManyRequests))]
+    [InlineData(HttpStatusCode.NotFound, nameof(LookupStatus.Unreachable))]
+    public async Task EveryFailureComesBackAsAStatusAndNeverAsAThrow(HttpStatusCode code, string expectedName)
+    {
+        // The name, not the enum: LookupStatus is internal and an xunit theory's signature must be public.
+        var expected = Enum.Parse<LookupStatus>(expectedName);
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(() => new HttpResponseMessage(code)));
+
+        var outcome = await client.DetailsAsync(603, CancellationToken.None);
+
+        Assert.Equal(expected, outcome.Status);
+        Assert.Null(outcome.Payload);
+    }
+
+    [Fact]
+    public async Task ABodyThatIsNotJsonIsAStatusAndNotAThrow()
+    {
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(Html("<html>sign in</html>")));
+
+        var outcome = await client.DetailsAsync(603, CancellationToken.None);
+
+        Assert.Equal(LookupStatus.Unreachable, outcome.Status);
+    }
+
+    /// <summary>The caller's own cancellation is a NEW action replacing this one and must propagate untouched.</summary>
+    [Fact]
+    public async Task TheCallersDetailsCancellationPropagates()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(Json(MatrixDetails)));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.DetailsAsync(603, cts.Token));
+    }
+
+    [Fact]
+    public async Task NoTokenIsReportedBeforeAnyRequestIsMade()
+    {
+        var handler = new CannedHandler(Json(MatrixDetails));
+        using var client = new EditorTmdbClient(new TokenHolder(), handler);
+
+        var outcome = await client.DetailsAsync(603, CancellationToken.None);
+
+        Assert.Equal(LookupStatus.NoToken, outcome.Status);
+        Assert.Empty(handler.Paths);
     }
 }

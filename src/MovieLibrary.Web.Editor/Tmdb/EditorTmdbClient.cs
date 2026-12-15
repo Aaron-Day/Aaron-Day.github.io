@@ -1,8 +1,11 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using MovieLibrary.Core.Caching;
 using MovieLibrary.Core.Throttling;
+using MovieLibrary.Core.Tmdb;
 
 namespace MovieLibrary.Web.Editor.Tmdb;
 
@@ -10,6 +13,9 @@ namespace MovieLibrary.Web.Editor.Tmdb;
 internal sealed record LookupResult(int TmdbId, string Title, int? Year, string? PosterPath, string? OriginalTitle);
 
 internal enum LookupStatus { Ok, NoToken, Unauthorized, TooManyRequests, Unreachable }
+
+/// <summary>A film's details and cast, ready to be written into the enrich cache.</summary>
+internal sealed record DetailsOutcome(LookupStatus Status, StoredMovie? Payload);
 
 /// <summary><paramref name="TotalResults"/> is TMDB's own total, which can exceed what one page returns.</summary>
 internal sealed record LookupOutcome(LookupStatus Status, IReadOnlyList<LookupResult> Results, int TotalResults);
@@ -106,6 +112,88 @@ internal sealed class EditorTmdbClient : IDisposable
         {
             return new LookupOutcome(LookupStatus.Unreachable, [], 0);
         }
+    }
+
+    /// <summary>
+    /// The details behind an accepted match, in exactly the shape the enrich cache holds, so the next build
+    /// reads them instead of buying them again.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>One request, with credits appended</b>, exactly as <c>TmdbClient.GetMovieWithCreditsAsync</c>
+    /// does: a second call for credits would double what accepting a match costs him.</para>
+    /// <para><b>A response this cannot fully trust is refused, not written.</b> The pipeline takes a stored
+    /// payload verbatim for 150 days, so a payload missing the fields a card is built from is not a saving --
+    /// it is a wrong record with a five month life and a committed deploy behind it. <c>TmdbMovie.Title</c> is
+    /// non-nullable and System.Text.Json does not enforce that, so a response with no title would be written
+    /// as a null one.</para>
+    /// <para><b>Cast is never null here.</b> Null means "never recorded" to the pipeline and costs a separate
+    /// credits request; this call always asked for credits, so it always knows, and an empty list is the honest
+    /// answer for a film TMDB has no cast for.</para>
+    /// <para><b>The stamp's honesty is bounded.</b> <c>FetchedUtc</c> comes from the browser's wall clock
+    /// (anchored once, then advanced monotonically), and the owner can set that clock. One running far ahead
+    /// makes the payload look fresher than TMDB's terms allow it to be cached. It is his own machine and his own
+    /// cache, so this is recorded here rather than fixed.</para>
+    /// </remarks>
+    public async Task<DetailsOutcome> DetailsAsync(int tmdbId, CancellationToken ct)
+    {
+        if (!tokens.Held) return new DetailsOutcome(LookupStatus.NoToken, null);
+
+        var wait = limiter.DelayBefore(Now);
+        if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+
+        var path = string.Create(CultureInfo.InvariantCulture,
+            $"3/movie/{tmdbId}?append_to_response=credits");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.Bearer);
+
+        // ONE filter over send, read AND parse, for the reason SearchAsync has one: an exception escaping the
+        // editor reveals the host page's error bar, which carries an assertive role of its own, and this project
+        // forbids two assertive sources for one event. The caller's own cancellation is a new action replacing
+        // this one and propagates untouched.
+        try
+        {
+            limiter.Record(Now);
+            using var response = await http.SendAsync(request, ct);
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                return new DetailsOutcome(LookupStatus.Unauthorized, null);
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                return new DetailsOutcome(LookupStatus.TooManyRequests, null);
+
+            if (!response.IsSuccessStatusCode)
+                return new DetailsOutcome(LookupStatus.Unreachable, null);
+
+            return Shape(await response.Content.ReadAsStringAsync(ct), tmdbId, Now);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException
+                                   || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            return new DetailsOutcome(LookupStatus.Unreachable, null);
+        }
+    }
+
+    /// <summary>
+    /// Strict, unlike <see cref="Parse"/>. A search result with a missing field costs one line of a list the
+    /// owner is reading with his own eyes; a payload with a missing field is published from the cache for five
+    /// months.
+    /// </summary>
+    private static DetailsOutcome Shape(string body, int expectedId, DateTimeOffset now)
+    {
+        using var doc = JsonDocument.Parse(body);
+
+        var movie = doc.RootElement.Deserialize<TmdbMovie>();
+        if (movie is null || movie.Id != expectedId || string.IsNullOrWhiteSpace(movie.Title))
+            return new DetailsOutcome(LookupStatus.Unreachable, null);
+
+        // Absent credits gives an empty cast rather than a second request. TopBilled answers empty for a
+        // credits value of the wrong shape too, so nothing is guarded here: the editor must not throw.
+        var cast = doc.RootElement.TryGetProperty("credits", out var credits)
+            ? CachePayload.TopBilled(credits, CachePayload.CastLimit)
+            : [];
+
+        return new DetailsOutcome(LookupStatus.Ok, new StoredMovie(now, movie, cast));
     }
 
     /// <summary>
