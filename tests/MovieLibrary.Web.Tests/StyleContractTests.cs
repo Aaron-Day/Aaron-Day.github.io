@@ -48,10 +48,11 @@ public class StyleContractTests
     }
 
     [Fact]
-    public void TheFocusRingIsOneRootRuleOnTheAccentToken()
+    public void TheFocusRingIsOneGlobalRuleOnTheAccentToken()
     {
-        // (0,2,0). A bare :focus-visible is (0,1,0), which any .thing:focus or .thing:focus-visible rule outranks.
-        Assert.Matches(@":root\s+:focus-visible\s*\{[^}]*outline\s*:\s*3px solid var\(--accent\)", AppCss);
+        // Anchored to the start of a line so that only the bare global rule satisfies it: `.thing:focus-visible`
+        // and `button:focus:not(:focus-visible)` both contain the pseudo-class and neither begins a line with it.
+        Assert.Matches(@"(?m)^:focus-visible\s*\{[^}]*outline\s*:\s*3px solid var\(--accent\)", AppCss);
         Assert.DoesNotContain("#258cfb", AppCss);
     }
 

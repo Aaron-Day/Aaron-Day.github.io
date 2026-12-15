@@ -196,7 +196,7 @@
    anywhere in this file, so no prefers-reduced-motion block is needed. The motion rule in
    StyleContractTests reads this file by glob and will say so if that ever stops being true.
 
-   NO FOCUS RULE EITHER, and that is not an omission: app.css's `:root :focus-visible` paints one ring for
+   NO FOCUS RULE EITHER, and that is not an omission: app.css's `:focus-visible` paints one ring for
    every control in the app, and a second ring declared here would be one more place to keep in step with
    the token palette. What the tile DOES have to survive is the ring being drawn two pixels outside a card
    that sits in a grid -- outline-offset: 2px -- which is why nothing in this file clips with

@@ -220,7 +220,7 @@
 }
 
 /* THE RING TURNS INWARD ONTO THE DISC, and the offset is the one property this file overrides on
-   app.css's single ring. app.css paints `:root :focus-visible { outline: 3px solid var(--accent);
+   app.css's single ring. app.css paints `:focus-visible { outline: 3px solid var(--accent);
    outline-offset: 2px }` for every control in the app, and two pixels OUTSIDE this button is artwork, so
    the ring's own 3:1 would depend on the poster. Pulled inward it is drawn on the disc's opaque --bg,
    where --accent is 11.92:1 whatever the poster is. Same token, same width: this is not a second ring,

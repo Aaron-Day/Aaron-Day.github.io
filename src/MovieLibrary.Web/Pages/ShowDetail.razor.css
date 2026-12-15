@@ -44,7 +44,7 @@
    44px and SC 2.5.5 Target Size is Level AAA, met here rather than the AA minimum of 24px.
    padding rather than a fixed height, so the name can wrap to two lines at 320px or at 200% text and the
    box grows with it instead of clipping it (SC 1.4.4, SC 1.4.10).
-   cursor: pointer because it is a control; the focus ring comes from app.css's :root :focus-visible, which
+   cursor: pointer because it is a control; the focus ring comes from app.css's :focus-visible, which
    is why there is no outline rule here to get wrong. */
 .season > summary {
   display: flex; align-items: center; gap: .5rem;

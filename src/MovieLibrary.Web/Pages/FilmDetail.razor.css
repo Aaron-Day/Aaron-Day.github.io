@@ -168,5 +168,5 @@
 /* No transition, animation or transform anywhere in this file, so no prefers-reduced-motion block is
    needed. The motion rule in StyleContractTests reads this file by glob and will say so if that stops
    being true.
-   No focus rule either: app.css's `:root :focus-visible` paints one ring for every control in the app, and
+   No focus rule either: app.css's `:focus-visible` paints one ring for every control in the app, and
    nothing on this page is a control except the Try again button app.css already styles. */

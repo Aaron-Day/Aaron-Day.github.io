@@ -9,12 +9,11 @@ namespace MovieLibrary.Web.A11y;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>SC 2.4.7 Focus Visible, Level AA.</b> <c>StyleContractTests.TheFocusRingIsOneRootRuleOnTheAccentToken</c>
-/// greps app.css for <c>:root :focus-visible { outline: 3px solid var(--accent) }</c> and reasons about
-/// specificity in a comment: (0,2,0) ties with a <c>.thing:focus-visible</c> rule and leaves source order to
-/// decide, where a bare <c>:focus-visible</c> at (0,1,0) would lose outright. A browser is the only place
-/// that reasoning can be proved, and a reset removing the focus ring is the regression this gate exists
-/// to catch.
+/// <b>SC 2.4.7 Focus Visible, Level AA.</b> <c>StyleContractTests.TheFocusRingIsOneGlobalRuleOnTheAccentToken</c>
+/// greps app.css for <c>:focus-visible { outline: 3px solid var(--accent) }</c>, which proves the rule is
+/// written and says nothing about whether it wins. Whether it wins is the cascade's answer against every
+/// reset, scoped override and later rule in the app, and a browser is the only place that answer can be
+/// read. A reset removing the focus ring is the regression this gate exists to catch.
 /// </para>
 /// <para>
 /// <b>The ring is driven by real keypresses, which is the whole point.</b> The declaration is on
@@ -315,9 +314,8 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
                 + $"takes keyboard focus: {found}, and box-shadow reads {shadow}. SC 2.4.7 Focus Visible, "
                 + "Level AA, which asks for a visible indicator by ANY means - a non-transparent outline "
                 + "or a non-transparent box-shadow each satisfy it, and this control has neither. "
-                + "app.css's :root :focus-visible rule is (0,2,0), which ties with a .thing:focus-visible "
-                + "rule and leaves source order to decide; a reset that outranks it, or a bare "
-                + ":focus-visible at (0,1,0), loses. The three shapes this catches are a reset "
+                + "app.css's global :focus-visible rule should have supplied one, so something is overriding "
+                + "it for this control: a reset or a more specific rule. The three shapes this catches are a reset "
                 + "landing outline-style: none; an outline of zero width; and outline: 3px solid transparent, "
                 + "which is how an author keeps an outline in the box model while taking it off the page.");
         }
@@ -373,7 +371,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
         // target-size into an INCOMPLETE. Both halves were wrong. Tab order does not read layout, and
         // axe-core consults paint order through hasVisualOverlap, so a target painted ABOVE its neighbour
         // passes rather than going incomplete. What the overlay does cost is the focus ring's own 3:1 over
-        // arbitrary artwork, which is why FavoriteButton.razor.css pulls outline-offset to -9px and draws
+        // arbitrary artwork, which is why FavoriteButton.razor.css pulls outline-offset to -13.4px and draws
         // the ring over the control's own opaque disc -- the ring this walk reads is therefore INSIDE the
         // button's border box here, which is the one place in the app where that is true.)
         // WHAT THIS ROW CANNOT SEE, recorded because it was learned the hard way: it reads COMPUTED STYLE

@@ -10,7 +10,7 @@
    cannot be shared, because scoped CSS is scoped to one component.
 
    NO MOTION: a browser opens and closes a details instantly, so there is nothing for a
-   prefers-reduced-motion block to turn off. NO FOCUS RULE either: app.css's `:root :focus-visible` paints one
+   prefers-reduced-motion block to turn off. NO FOCUS RULE either: app.css's `:focus-visible` paints one
    ring for every focusable element in the app, a summary included. */
 .editor-help > summary {
   padding-block: max(.25rem, calc((var(--touch) - 1.5rem) / 2));
