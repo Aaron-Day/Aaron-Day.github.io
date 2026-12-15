@@ -1981,6 +1981,66 @@ public sealed class EditorSaveTests
     }
 
     /// <summary>
+    /// The composition the sentences were FALSE on, and which had no test at all. The failure sentence here
+    /// may not be the one the Written arm uses: that one closes by saying record-store.json was written,
+    /// which on this arm is the opposite of what the verdict just said.
+    /// </summary>
+    [Fact]
+    public async Task AnUnchangedStoreWhosePayloadWriteFailsOffersTheRetryAndClaimsNoStoreWrite()
+    {
+        await using var page = new Page(StoreOf(Standing()), lookup: true);
+        page.PayloadWrites.SetResult(false);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+        Press(cut);
+
+        Assert.Empty(page.Written);
+        var said = Said(cut);
+        Assert.Equal(RecordEditor.NothingToSaveSentence + RecordEditor.DetailsNotWrittenRetryable(550), said);
+
+        // The defect itself, pinned as text rather than as a member: the Written arm's closing asserts a store
+        // write, and appending it here told him his correction was on disk on the one arm whose verdict says
+        // it did not need to be. Reassuring and false is worse than silent.
+        Assert.DoesNotContain($"{RecordStoreReader.DefaultFileName} was written", said, StringComparison.Ordinal);
+        Assert.Single(cut.FindAll("p.record-state"));
+        Assert.Empty(page.Region.Alerted);
+    }
+
+    /// <summary>
+    /// The sentences WORD FOR WORD. Every other test in this family composes them by member reference, so all
+    /// of them passed against a verdict reading "Nothing was written" beside a suffix reading "were saved
+    /// too" -- a message that denied a write and then reported one. A member compared with itself holds
+    /// whichever words it holds.
+    /// </summary>
+    [Fact]
+    public void TheUnchangedStoreVerdictsAndTheRetrySentenceAreRenderedWordForWord()
+    {
+        Assert.Equal(
+            "Nothing was written to record-store.json, because it already says exactly what this save would "
+            + "have written. The version before your last save is untouched.",
+            RecordEditor.NothingToSaveSentence);
+
+        // Names the file, claims nothing about its CONTENTS, and disclaims the file in its own next clause.
+        Assert.Equal(
+            "Nothing was written to record-store.json, because this save would have produced exactly the "
+            + "record store this page is already holding. That is what it was compared against: this page's "
+            + "own draft, not the file, which was not read.",
+            RecordEditor.NothingToSaveUnreadSentence);
+
+        Assert.Equal(
+            " The film's TMDB details were not saved. enrich-cache/movies/550.json could not be written, so "
+            + "the next build will ask TMDB for them and spend one request doing it. The details are still "
+            + "held and nothing else here needs writing, so press \"Save to folder\" again: that press tries "
+            + "this one file and nothing else.",
+            RecordEditor.DetailsNotWrittenRetryable(550));
+
+        // The dropped word. "too" asserted a companion write that this suffix cannot know about: it is
+        // appended to the unchanged-store verdicts as well, where no store write happened.
+        Assert.DoesNotContain("too", RecordEditor.DetailsWritten(550), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// I2 (a). A press while the fetch is in flight holds nothing (Choose cleared it), so it writes nothing
     /// and says nothing about details. Once the fetch lands, the next press writes the payload.
     /// </summary>

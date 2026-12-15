@@ -228,8 +228,8 @@
     // with no corrections at all, and a correction he opened and did not change -- so it claims only that the
     // file already agrees. No .bak promise: under StoreReading.NotRead there may be none to point at (M8).
     internal const string NothingToSaveSentence =
-        "Nothing was written, because the record store already says exactly what this save would have written. "
-        + "The version before your last save is untouched.";
+        $"Nothing was written to {RecordStoreReader.DefaultFileName}, because it already says exactly what "
+        + "this save would have written. The version before your last save is untouched.";
 
     /// <summary>The same outcome where no store file was READ, which can claim very much less (m2).</summary>
     /// <remarks>
@@ -249,9 +249,9 @@
     /// file, is what it was measured against.</para>
     /// </remarks>
     internal const string NothingToSaveUnreadSentence =
-        "Nothing was written, because this save would have produced exactly the record store this page is "
-        + "already holding. That is what it was compared against: this page's own draft, not the file, which "
-        + "was not read.";
+        $"Nothing was written to {RecordStoreReader.DefaultFileName}, because this save would have produced "
+        + "exactly the record store this page is already holding. That is what it was compared against: this "
+        + "page's own draft, not the file, which was not read.";
 
     // A54's named failure mode: a prompt he dismissed that says nothing leaves the page looking unchanged.
     internal const string NoFolderChosenSentence =
@@ -278,10 +278,12 @@
     /// folded into the verdict: "Saved." is about his correction and stays true whatever happened to the cache.
     /// </summary>
     internal static string DetailsWritten(int tmdbId) =>
-        $" The film's TMDB details were saved too, in {CachePayload.RepoRelativePathFor(tmdbId)}, so the next build reads "
-        + "them from there instead of spending a request on them.";
+        $" The film's TMDB details were saved in {CachePayload.RepoRelativePathFor(tmdbId)}, so the next build "
+        + "reads them from there instead of spending a request on them.";
 
     /// <summary>
+    /// <b>Appended to <c>Written</c> ALONE</b>, because its closing names the store write. <see cref="DetailsNotWrittenRetryable"/> is the
+    /// same failure where no store write happened, and exists so that this one stays true.
     /// <b>The closing clause is load-bearing and is deliberately LAST.</b> The negation is bracketed on both
     /// sides by the positive fact, once by the "Saved." this message began with and once here, so the reader
     /// cannot leave with the failure as the last thing heard. A restatement placed BEFORE the negation inverts
@@ -294,6 +296,28 @@
         + "next build will ask TMDB for them and spend one request doing it. Only that file was missed: "
         + $"{RecordStoreReader.DefaultFileName} was written and the next build will act on it, exactly as this "
         + "message began by saying.";
+
+    /// <summary>
+    /// The payload failure where NO store write preceded it, which cannot borrow
+    /// <see cref="DetailsNotWritten"/>'s closing: there is no store write to bracket the negation with, and
+    /// under <see cref="NothingToSaveUnreadSentence"/> nothing may be claimed about the file at all.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>The closing clause is still LAST and still bracketing</b>, but the positive fact it names is
+    /// the RETRY rather than a store write, because that is the fact this arm has and the Written arm does
+    /// not: nothing here calls <c>Reseat</c>, so the draft keeps its payload and the next press tries this one
+    /// file again at no cost in requests. It names no file contents, so it is legal under both nothing-to-save
+    /// variants, and it restates neither verdict -- "nothing else here needs writing" is the fact both of them
+    /// assert, in neither one's words.</para>
+    /// <para>The control is quoted from the constant that renders it. It is not called Save: the name is
+    /// <c>RecordForm.SaveName</c>, which is the download name where no folder is granted -- but a payload
+    /// write needs the folder, so this sentence is only ever read beside the folder name.</para>
+    /// </remarks>
+    internal static string DetailsNotWrittenRetryable(int tmdbId) =>
+        $" The film's TMDB details were not saved. {CachePayload.RepoRelativePathFor(tmdbId)} could not be "
+        + "written, so the next build will ask TMDB for them and spend one request doing it. The details are "
+        + "still held and nothing else here needs writing, so press \"" + RecordForm.SaveToFolderName
+        + "\" again: that press tries this one file and nothing else.";
 
     /// <summary>Appended to <c>Downloaded</c>: with no granted folder there is nowhere to write a payload.</summary>
     internal static string DetailsNotAttempted() =>
@@ -817,8 +841,10 @@
                 // THE PAYLOAD IS A SEPARATE FILE and does not depend on these bytes, so an unchanged store is no
                 // reason to skip it: re-choosing the id the record already names, or a save pressed before the
                 // fetch landed, would otherwise leave the held payload with no way to be written. This is also
-                // the retry after a failed payload write. Still one Report, and no store write precedes it.
-                var heldPayload = await WritePayloadAsync(s, draft, entry, removed);
+                // the retry after a failed payload write. Still one Report, and no store write precedes it,
+                // which is what storeWritten: false says: nothing here calls Reseat, so a failure keeps the
+                // payload on the draft and the next press is a real retry rather than a dead end.
+                var heldPayload = await WritePayloadAsync(s, draft, entry, removed, storeWritten: false);
                 if (disposed) return;
                 Report((s.Store == StoreReading.Read ? NothingToSaveSentence : NothingToSaveUnreadSentence) + heldPayload);
                 return;
@@ -838,7 +864,10 @@
             if (s.ApiSupported) await Folder.WriteTextAsync(name, json);
             else await Folder.DownloadAsync(name, json);
 
-            var payload = await WritePayloadAsync(s, draft, entry, removed);
+            // storeWritten: true -- and Reseat below rebuilds the draft from the record and the saved
+            // override, which carries no Details, so a failure here cannot be retried in this session.
+            // The sentence says the build will buy them instead; it may not offer another press.
+            var payload = await WritePayloadAsync(s, draft, entry, removed, storeWritten: true);
 
             if (disposed) return;
 
@@ -867,7 +896,14 @@
     /// The payload half of a save, written after any store write and returned as the sentence to append.
     /// Its own catch stays local: the caller's filter reports ex.Message as the whole outcome.
     /// </summary>
-    private async Task<string> WritePayloadAsync(EditorState s, RecordDraft draft, FilmEntry? entry, bool removed)
+    /// <param name="storeWritten">
+    /// Whether a store write preceded this one, which decides WHICH failure sentence is true. The method
+    /// cannot tell: both callers reach it with the same arguments, and only the caller knows which verdict
+    /// it is composing. Passing the wrong value here states a write that did not happen, or withholds a
+    /// retry that would work.
+    /// </param>
+    private async Task<string> WritePayloadAsync(
+        EditorState s, RecordDraft draft, FilmEntry? entry, bool removed, bool storeWritten)
     {
         // THE PAYLOAD, WHICH MAY BE NOTHING. Held only where the film it carries is the film this save
         // writes: typing in the id box does not clear it, so a draft can hold 550's details while saving
@@ -893,7 +929,7 @@
                 // Caught HERE and not by the method's own filter: that one reports ex.Message as the whole
                 // outcome, which would replace the save's verdict with the payload's failure and tell him
                 // nothing was saved when his correction is on disk.
-                payload = DetailsNotWritten(film.Id);
+                payload = storeWritten ? DetailsNotWritten(film.Id) : DetailsNotWrittenRetryable(film.Id);
             }
         }
         else if (held is not null)
