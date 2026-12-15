@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Web.Editor.Store;
+using MovieLibrary.Web.Editor.Tmdb;
 
 namespace MovieLibrary.Web.Editor;
 
@@ -23,5 +24,7 @@ public static class EditorServices
             .AddScoped<LocalDirectory>()
             .AddScoped<ICatalogSource, TCatalog>()
             .AddScoped<IStatusRegion, TStatus>()
-            .AddScoped<EditorCatalog>();
+            .AddScoped<EditorCatalog>()
+            .AddScoped<TokenHolder>()
+            .AddScoped<EditorTmdbClient>();
 }
