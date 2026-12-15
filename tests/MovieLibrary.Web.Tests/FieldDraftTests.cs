@@ -456,6 +456,30 @@ public sealed class FieldDraftTests
     }
 
     /// <summary>
+    /// The other half of <c>Found</c>'s decision, and the half nothing was holding. <c>Found</c> feeds
+    /// <c>IsOffered</c> -- and so <c>SetAside</c> and the generic option's prefill -- and NOTHING else.
+    /// <c>ChoseOwnId</c> must keep reading <c>Offered</c> alone.
+    /// </summary>
+    /// <remarks>
+    /// A result id lives in the GENERIC id box: the lookup panel's radios are a separate group, so the only
+    /// control in the chooser holding that value is the generic one, and its radio has to stay checked.
+    /// Folding <c>Found</c> into <c>ChoseOwnId</c> compiles, breaks no other test -- measured, which is why
+    /// this one exists -- and leaves the chosen value belonging to no checked option at all.
+    /// </remarks>
+    [Fact]
+    public void AResultIdStillCountsAsHisOwnId()
+    {
+        var draft = RecordDraft.For(Film());
+        draft.Decide(RecordDraft.MatchDecision.Id);
+        draft.Found = [807];
+        draft.Choose(807);
+
+        Assert.True(draft.ChoseOwnId,
+            "A TMDB result id sits in the generic id box, so that radio must stay checked. ChoseOwnId reads "
+            + "Offered alone on purpose; adding Found to it would uncheck the only control holding the value.");
+    }
+
+    /// <summary>
     /// The two Match fields carry no override checkbox, so their "typed but not saved" error cannot tell him
     /// to tick one. It names the decision option that WOULD save the value, which is the only instruction he
     /// can carry out: SC 3.3.3 asks the suggestion to be one, not merely to be present.
