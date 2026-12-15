@@ -439,9 +439,13 @@ public sealed class FieldDraftTests
     {
         // Built the way the neighbouring chooser tests build theirs: RecordDraft.For(Film()), then the
         // decision control and the box, as a person would reach this state. There is no shared helper.
+        // 603 and NOT 550. Film() resolves to id 550 and TmdbId is built with resolved: movie.I, so a typed
+        // "550" is the same string AnIdForTheGenericOption falls back to when setAsideId is empty -- and the
+        // assertion would then pass even if SetAside had saved nothing at all. The typed id has to differ from
+        // the record's own for the preserve half of this test to mean anything.
         var draft = RecordDraft.For(Film());
         draft.Decide(RecordDraft.MatchDecision.Id);
-        draft.TmdbId.Typed = "550";
+        draft.TmdbId.Typed = "603";
         draft.Found = [807, 1893];
 
         draft.Choose(807);   // the first arrow lands here
@@ -452,7 +456,7 @@ public sealed class FieldDraftTests
         draft.Choose(null);
         draft.Decide(RecordDraft.MatchDecision.Id);
 
-        Assert.Equal("550", draft.TmdbId.Typed);
+        Assert.Equal("603", draft.TmdbId.Typed);
     }
 
     /// <summary>

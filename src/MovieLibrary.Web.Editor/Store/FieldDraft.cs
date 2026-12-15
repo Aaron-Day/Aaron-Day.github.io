@@ -674,14 +674,24 @@ public sealed class RecordDraft
     public IReadOnlyList<int> Offered { get; }
 
     /// <summary>
-    /// The ids currently listed as TMDB search results, which have radios of their own in the lookup panel
-    /// just as <see cref="Offered"/> does in the chooser. Set when results arrive and cleared with them.
+    /// The ids currently listed as TMDB search results. <b>Nothing in the tree sets this yet</b>: the lookup
+    /// panel that will is a later task, and until it lands this is always empty, which makes
+    /// <see cref="IsOffered"/> behave exactly as it did before. It is here first because the panel cannot be
+    /// written safely without it.
     /// </summary>
     /// <remarks>
-    /// This exists for <see cref="SetAside"/>. Radios select on arrow traversal, so without it, arrowing
-    /// across two results sets aside the FIRST RESULT'S id as though he had typed it, and the id he really
-    /// typed is gone by the second step. <see cref="ChoseOwnId"/> deliberately does NOT read this: a result
-    /// id sits in the generic id box, so that radio must stay checked while it holds the value.
+    /// <para><b>Why it exists.</b> The panel will give each result a radio of its own, as the chooser already
+    /// does for <see cref="Offered"/>, and radios select as the arrow key traverses them. So arrowing across
+    /// two results runs <see cref="Choose"/> twice, and without this list the second call sets aside the FIRST
+    /// RESULT'S id as though he had typed it -- the id he really typed is gone by the second step. SC 3.3.7.</para>
+    /// <para><b>What reads it: <see cref="IsOffered"/>, and through it both of that method's callers.</b>
+    /// <see cref="SetAside"/> is one. <see cref="AnIdForTheGenericOption"/> is the other, and the exclusion
+    /// belongs there for the reason its own remark gives -- a value a radio already exists for would check
+    /// that radio instead of the one he pressed.</para>
+    /// <para><b>What deliberately does not: <see cref="ChoseOwnId"/>.</b> A result id sits in the GENERIC id
+    /// box, because the panel's radios are their own group, so that radio is the only control holding the
+    /// value and it has to stay checked. Widening <c>ChoseOwnId</c> to read this compiles and breaks nothing
+    /// else, which is why <c>AResultIdStillCountsAsHisOwnId</c> exists to fail when someone tries.</para>
     /// </remarks>
     public IReadOnlyList<int> Found { get; set; } = [];
 
@@ -921,9 +931,10 @@ public sealed class RecordDraft
     /// </remarks>
     private void SetAside()
     {
-        // An OFFERED id is never set aside: it has a radio of its own, so it is one press away and was never
-        // typed. Keeping it would overwrite the id he really did type -- arrow past "Use 807" once and the
-        // 550 he entered would be replaced by an 807 the group can hand back for free.
+        // An id a RADIO ALREADY EXISTS FOR is never set aside: it is one press away and was never typed.
+        // Keeping it would overwrite the id he really did type -- arrow past "Use 807" once and the 550 he
+        // entered would be replaced by an 807 the group can hand back for free. IsOffered answers for both
+        // kinds of radio, the saved candidates in Offered and the search results in Found.
         if (TmdbId.Typed.Trim().Length > 0 && !IsOffered(TmdbId.Typed)) setAsideId = TmdbId.Typed;
         if (Candidates.Typed.Trim().Length > 0) setAsideShortlist = Candidates.Typed;
     }
