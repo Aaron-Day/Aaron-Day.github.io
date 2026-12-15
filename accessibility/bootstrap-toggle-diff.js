@@ -1,4 +1,4 @@
-// THE script behind reliance-table.md. Run in the page, dev server on :5255, Debug.
+// THE script behind bootstrap-removal-measurement.md, beside it. Run in the page, dev server on :5255, Debug.
 // Compares 37 computed properties plus a bounding rect for every element, with the
 // Bootstrap stylesheet enabled and then disabled, over seven routes with every
 // <details> forced open. Blind spot: getComputedStyle(el) cannot see pseudo-element

@@ -1,10 +1,11 @@
 /* ===========================================================================
    Base: screen-reader-only utilities
    ---------------------------------------------------------------------------
-   These two rules are Bootstrap 5.3.3's own, with the selectors and declarations unchanged, so that
-   this file owns what the markup names directly. They are the first thing in the file on purpose: within
-   app.css, source order now decides ties of equal specificity, and base rules belong before the rules
-   that are meant to override them.
+   These two rules are Bootstrap 5.3.3's own, with the declarations unchanged and the selectors the same
+   except that the second rule lists its two selectors in the unminified source's order, not the minified
+   file's. They are here so that this file owns what the markup names directly. They are the first thing in
+   the file on purpose: within app.css, source order now decides ties of equal specificity, and base rules
+   belong before the rules that are meant to override them.
 
    Unscoped on purpose. A component sheet would compile each selector to .visually-hidden[b-xxxx], which
    matches only inside that one component; app.css is the global sheet.
@@ -14,7 +15,7 @@
 
    visually-hidden-focusable is used by the skip link (MainLayout.razor). Its :not(:focus):not(:focus-within)
    releases the element when it takes focus, and .skip-link:focus below supplies the revealed appearance.
-   Both :not() terms stay; the :not(caption) carve-out also stays so the text is identical to Bootstrap's.
+   Both :not() terms stay; the :not(caption) carve-out also stays, so the rule matches what Bootstrap's matches.
 
    The technique is clipping to 1px, not hiding. StyleContractTests asserts that this rule contains none of
    display: none, visibility: hidden, opacity: 0, clip-path, content-visibility or font-size: 0, which are
@@ -39,8 +40,9 @@
 /* ===========================================================================
    Base: the reboot rules this app relied on
    ---------------------------------------------------------------------------
-   Bootstrap 5.3.3's reboot, with the selectors and declarations of its minified file unchanged, so that
-   this file owns what the markup depends on. The list comes from a measurement: every element on seven routes
+   Bootstrap 5.3.3's reboot, copied from its minified file, so that this file owns what the markup depends
+   on. Every place the text differs from the minified file is named under WHERE THIS DIFFERS FROM
+   BOOTSTRAP'S TEXT, AND WHY below. The list comes from a measurement: every element on seven routes
    (including /editor, which exists only in a Debug build) had 37 computed properties and its bounding rect
    read with the Bootstrap stylesheet enabled and again with it disabled. The record of what that run
    demonstrated is accessibility/bootstrap-removal-measurement.md, which is COMMITTED: the working notes it
@@ -54,28 +56,45 @@
    specificities.
 
    WHERE THIS DIFFERS FROM BOOTSTRAP'S TEXT, AND WHY
-   - body: Bootstrap also sets font-family, color, text-align and background-color from --bs-* tokens. They
-     are left out: this file sets font-family, color and background further down, the run found no body
-     text-align difference, and the app's own CSS reads no --bs-* token.
+   - body: Bootstrap's rule derives seven declarations from --bs-* tokens: font-family, font-size,
+     font-weight, line-height, color, text-align and background-color. Three are copied with the value the
+     token held in 5.3.3 written in place of the var(): font-size 1rem, font-weight 400 and line-height 1.5.
+     Four are left out: this file sets font-family, color and background further down, the run found no
+     body text-align difference, and the app's own CSS reads no --bs-* token.
    - headings: Bootstrap's heading rule also sets color from --bs-heading-color, left out for the same
      reason, and covers .h1 to .h6 as well as h1 to h6. No markup in src/ puts those classes on anything,
      so the class forms are left out.
    - h3 to h6: the heading rule below still lists them for margin, weight and line-height, but
      Bootstrap's font-size rules for them are not copied, because no markup in src/ renders an h3, h4, h5 or
      h6. Adding one means adding its size here.
+   - the 1200px blocks: Bootstrap writes each heading's size in its own @media (min-width: 1200px) block,
+     and h1 and h2 share one block here. The scroll-behavior rule sits at the end of the section and not
+     after the box-sizing rule.
+
+   DELIBERATELY NOT COPIED, although Bootstrap's rule matches something the app renders
+   - dl, ol, ul { margin-top: 0; margin-bottom: 1rem }: the app renders eight <ul> and four <dl>, and eleven
+     of the twelve set their own margin. The twelfth, .hidden-records ul in the Debug-only editor, takes the
+     browser's margin-block: 1em, whose top margin collapses with the 1rem bottom margin of the p above it,
+     and 1em is 1rem there, so it is 16px either way. The padding half of the rule was copied and this half
+     was decided against. That conclusion was read from the stylesheets and not measured, because the
+     element sits behind a condition the probe never met.
+   - select { word-wrap: normal } and select:disabled { opacity: 1 }: no ancestor of a <select> sets an
+     overflow-wrap other than normal, and no <select> is disabled. Copy them when one is.
 
    KEPT FOR PARITY, with no measured difference behind them (each says why)
    - -webkit-tap-highlight-color on body: it was not among the probe's properties, and it suppresses the grey
      flash a touch browser paints on a tap, which no desktop probe can see.
-   - [hidden]: deleting it from the live stylesheet measured ZERO difference, although the measurement
-     record's item 17 lists it as live on the detail routes. ListChoices.razor.css re-asserts display: none on the one
-     element in src/ that takes the attribute, so this rule moved nothing. It is here so that an element which takes
-     the attribute later is not left to the browser's rule, which any author display value outranks.
+   - [hidden]: deleting it from the live stylesheet measured ZERO difference. ListChoices.razor.css
+     re-asserts display: none on the one element in src/ that takes the attribute, so this rule moved
+     nothing, and the measurement record says the same where it sets the rule apart from the reliance
+     classes. It is here so that an element which takes the attribute later is not left to the browser's
+     rule, which any author display value outranks.
    - ::-webkit-file-upload-button: the twin of ::file-selector-button below, for older WebKit. The lists page
      difference was found by removing the unprefixed rule, and the prefixed one was not separately isolated.
-   Anything else in this section that the reliance table does not name is parity of the same kind.
+   Anything else in this section that the measurement record's list of reliance classes does not name is
+   parity of the same kind.
    NOT in this list: :root scroll-behavior IS measured. The toggle run recorded
-   scroll-behavior on html going smooth -> auto, and item 18 of the measurement record is that measurement.
+   scroll-behavior on html going smooth -> auto, and item 17 of the measurement record is that measurement.
    An earlier pass here claimed otherwise after reading a 25-property snapshot helper that was never the
    script behind the run; the script that was is accessibility/bootstrap-toggle-diff.js, 37 properties, and
    it is committed beside the record for that reason.

@@ -1,6 +1,6 @@
 # What was measured before Bootstrap was deleted
 
-Bootstrap 5.3.3 was vendored at `wwwroot/lib/bootstrap/bootstrap.min.css` and linked from
+Bootstrap 5.3.3 was vendored at `wwwroot/lib/bootstrap/dist/css/bootstrap.min.css` and linked from
 `index.html`. It is gone. The app's own CSS now declares everything the app relied on it
 for, and the base section at the top of `wwwroot/css/app.css` is where those declarations
 live. This file is the record behind that section's claim to be Bootstrap's own text.
@@ -14,7 +14,9 @@ same lesson about `docs/` and reached the same conclusion.
 
 Load the app in Edge (dev server on `:5255`, **Debug**), snapshot `getComputedStyle` over 37
 properties plus a bounding rect for every element, set `sheet.disabled = true` on the
-Bootstrap stylesheet, snapshot again, diff. Seven routes -- `/`, `/tv`, `/lists`,
+Bootstrap stylesheet, snapshot again, diff. The viewport was 768px wide: the fluid heading
+sizes measured below (items 5 and 13) each solve to 768px, and nothing else in this record
+states it. Seven routes -- `/`, `/tv`, `/lists`,
 `/not-found`, `/editor`, `/tv/24`, `/movies/4951-97` -- each with every `<details>` forced
 open. No tree change between snapshots, so the comparison is exact and repeatable.
 
@@ -62,8 +64,9 @@ is a valid element. No scanner would have caught this.
 6. `p { margin-top: 0; margin-bottom: 1rem }` -- measured `margin-top: 0 -> 16px`.
 7. `img`, `svg { vertical-align: middle }`.
 8. `label { display: inline-block }` -- measured `inline-block -> inline`.
-9. `button`, `input`, `select`, `option`: `font-family: inherit` (measured falling to Arial)
-   and `font-size: inherit` (16px to 13.3333px). Every control in the app.
+9. `button`, `input`, `optgroup`, `select`, `textarea` (Bootstrap's own selector list):
+   `font-family: inherit` (measured falling to Arial) and `font-size: inherit` (16px to
+   13.3333px). Every control in the app.
 10. `button { cursor: pointer }` and `appearance: button`.
 11. `[type=search] { appearance: textfield; outline-offset: -2px }` -- measured
     `outline-offset: -1.6px -> 0px` on the facet search input.
@@ -74,9 +77,15 @@ is a valid element. No scanner would have caught this.
 15. `dl`, `dt`, `dd` on both detail routes.
 16. `.badge` line-height, text-align, white-space and vertical-align -- measured
     `center -> start` and `nowrap -> normal`. These moved into `PosterTile.razor.css`.
-17. `[hidden] { display: none !important }`.
-18. `:root { scroll-behavior: smooth }` under `prefers-reduced-motion: no-preference` --
+17. `:root { scroll-behavior: smooth }` under `prefers-reduced-motion: no-preference` --
     measured on `html` as `smooth -> auto`.
+
+`[hidden] { display: none !important }` is in the base section but is not one of the reliance
+classes. Deleting it from the live stylesheet measured zero difference, because
+`ListChoices.razor.css` re-asserts `display: none` on the one element in `src/` that takes the
+attribute. `app.css` files it under rules kept for parity, and keeps it so that an element that
+takes the attribute later is not left to the browser's own rule, which any author `display`
+value outranks.
 
 `a { text-decoration: underline }` produced no diff on any element, because `app.css`
 already declared it. It is not in the base section for that reason.
@@ -87,7 +96,11 @@ A per-element `getComputedStyle(el)` probe cannot see pseudo-element rules, and 
 spot cost a real miss: `::file-selector-button` moved the `/lists` file input 2.6px, found
 by eye rather than by the instrument. The rest were enumerated instead of measured.
 
-Bootstrap 5.3.3 holds 76 pseudo-element rules. Seven have a base selector matching anything
+No total is given for how many pseudo-element rules Bootstrap 5.3.3 holds. An earlier draft of
+this file said 76, which no way of counting reproduced: rule blocks whose selector list
+contains `::` come to different totals depending on how selector lists and `@media` nesting
+are read, and none of them was 76. The argument does not depend on a total. Seven have a base
+selector matching anything
 here, all resolving to `*`. Three of those need `type=number`, `type=date` or `type=color`
 inputs, and the app's only input types across all seven routes are search, checkbox, radio,
 text and file. Two are the file-button rules now in the base section. One is the `*`
@@ -97,21 +110,54 @@ live search input in Edge, which is a known and accepted no-op.
 ## After: what the deletion changed
 
 **0 property diffs and 0 rect moves**, measured with the base section in place and Bootstrap
-toggled off, over 3037 and then 3140 elements on separate runs. Deleting only the `body` rule
-from the CSSOM as a control gave 824 property diffs and 149 rect moves, which is how we know
-the zero is a real comparison and not a dead one.
+toggled off, over 3037 and then 3140 elements on separate runs. A control, deleting only the `body` rule
+from the CSSOM, gave 824 property diffs and 149 rect moves, which shows the comparison can
+return a non-zero and so the zero is not a dead one.
+
+That control does not bound anything, and the record cannot explain it. The 543 property-diff
+groups and 111 rect-moved selectors above come from removing all of Bootstrap, and a strictly
+smaller change should not produce more. The two figures are not in the same unit: the
+committed script reports groups, one per property per tag-and-first-two-classes key, and has
+no raw count, so 824 and 149 cannot be regenerated from it and the record cannot say what they
+counted. The unit is the likeliest explanation and it is untested. Read
+the control as proof that a diff can be seen, and not as a size to compare against.
 
 After the file itself was deleted, a snapshot compared against the pre-deletion snapshot gave
 0 diffs over 3133 elements -- seven fewer than 3140, being the removed `<link>`, one per route.
+
+## Reboot rules that match a rendered element and are not copied
+
+The base section copies a rule when Bootstrap's rule matched an element the app renders. Three
+rules that do match were left out on purpose, each because leaving it out changes nothing the app
+renders. The first rests on one element the probe never rendered, so it was read from the
+stylesheets and not measured:
+
+- `dl, ol, ul { margin-top: 0; margin-bottom: 1rem }`. The app renders eight `<ul>` and four
+  `<dl>`. Eleven of the twelve set their own margin (the four `dl.facts` share one rule with
+  `margin: 0`). The twelfth is `.hidden-records ul` in `RecordEditor.razor.css`, which sets no
+  margin and so takes the browser's `margin-block: 1em`. Its top margin collapses with the
+  copied `p` bottom margin of 16px above it, and `1em` is `1rem` there, so the gap is 16px
+  with Bootstrap or without it, and the bottom margin is 16px either way.
+- `select { word-wrap: normal }`. It only matters where a `select` inherits a non-`normal`
+  `overflow-wrap`, and no ancestor of any `<select>` in the app sets one.
+- `select:disabled { opacity: 1 }`. No `<select>` in the app is ever disabled.
+
+The margin reasoning is by reading the stylesheets, not by measurement. If a later list leaves
+its margin to the browser, or a select is disabled, copy the rule then.
 
 ## What none of this covers
 
 - Hover, active, focus and disabled states. The probe reads one state per route plus every
   disclosure forced open.
 - The boot and boot-failure shells.
-- Widths below 1200px, so only the `min-width: 1200px` branch of the `h1`, `h2` and `legend`
-  sizes was ever computed. The `calc()` branches rest on the verbatim copy and a string test
-  in `StyleContractTests`.
+- Any width but 768px. The run was below the 1200px breakpoint, so the `calc()` branch of the
+  `h1`, `h2` and `legend` sizes is the one that was computed, and the `2.5rem`, `2rem` and
+  `1.5rem` sizes at 1200px and above rest on the verbatim copy and a string test in
+  `StyleContractTests`.
+- Conditionally rendered content. The probe saw what each route rendered on the run and no
+  more. The one element that depends on a reboot rule the base section does not copy sits
+  behind `@if (Local && state is { HiddenRecords.Count: > 0 })` in the Debug-only editor, which
+  the run never rendered. See the section above.
 - Edge only. Firefox and Safari UA defaults that the reboot normalised were never measured,
   including `::-moz-focus-inner`.
 - Forced colors and print.
