@@ -53,11 +53,31 @@ public static class CachePayload
     public const int CastLimit = 4;
 
     /// <summary>
-    /// The payload's path inside the cache root. Invariant, because CI runs invariant culture and a grouping
+    /// The cache root's folder name, relative to the repository root. One declaration, because the pipeline
+    /// resolves payloads against it while the editor writes into a folder the owner granted, and those two
+    /// roots are not the same place.
+    /// </summary>
+    public const string CacheRootFolder = "enrich-cache";
+
+    /// <summary>
+    /// The payload's path inside the CACHE ROOT. Invariant, because CI runs invariant culture and a grouping
     /// separator in a path is a path that does not exist.
     /// </summary>
+    /// <remarks>
+    /// <b>This is not the path to hand a writer rooted at the repository.</b> The pipeline resolves it against
+    /// <c>CacheRoot</c> (<c>CacheStore</c> combines the two), so it correctly omits the cache folder. The editor
+    /// writes into the folder the owner granted, which is the repository root -- <c>record-store.json</c> is
+    /// written flat into it -- so it needs <see cref="RepoRelativePathFor"/> instead. Passing this one there
+    /// puts the payload in a top-level <c>movies/</c> the next build never reads, which is a silent failure:
+    /// the write succeeds and no request is saved.
+    /// </remarks>
     public static string PathFor(int tmdbId) =>
         string.Create(System.Globalization.CultureInfo.InvariantCulture, $"movies/{tmdbId}.json");
+
+    /// <summary>
+    /// The payload's path from the REPOSITORY ROOT, for a writer rooted there rather than at the cache.
+    /// </summary>
+    public static string RepoRelativePathFor(int tmdbId) => $"{CacheRootFolder}/{PathFor(tmdbId)}";
 
     /// <summary>
     /// The top-billed cast a payload keeps, selected exactly as the pipeline selects it. TMDB lists the whole

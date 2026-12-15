@@ -717,7 +717,7 @@ public sealed class RecordDraft
     /// <para>Typing in the id box does not clear it, because that edit is a field write and not a decision.
     /// Whoever writes the payload must therefore check that its film id is the id being saved.</para>
     /// </remarks>
-    public MovieLibrary.Core.Caching.StoredMovie? Details { get; set; }
+    public StoredMovie? Details { get; set; }
 
     /// <summary>
     /// The payload a save may write: <see cref="Details"/> where the film it holds is the film the id field

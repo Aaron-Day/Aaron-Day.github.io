@@ -230,37 +230,37 @@ const cases = [
     }],
     ["a payload is written into a subdirectory that did not exist", async () => {
         const { files } = await open({});
-        expect(await module.writePayload("movies/603.json", "{}"), true, "writePayload result");
-        expect(files().get("movies/603.json"), "{}", "the payload in the subdirectory");
+        expect(await module.writePayload("enrich-cache/movies/603.json", "{}"), true, "writePayload result");
+        expect(files().get("enrich-cache/movies/603.json"), "{}", "the payload in the subdirectory");
     }],
     ["a payload write leaves NO .bak beside it, even over an existing payload", async () => {
         // Seeded, because with nothing to overwrite there is nothing to back up and the case proves nothing.
-        const { files } = await open({ "movies/603.json": "old" });
-        expect(await module.writePayload("movies/603.json", "{\"new\":1}"), true, "writePayload result");
+        const { files } = await open({ "enrich-cache/movies/603.json": "old" });
+        expect(await module.writePayload("enrich-cache/movies/603.json", "{\"new\":1}"), true, "writePayload result");
         expect([...files().keys()].filter(k => k.endsWith(".bak")), [], "backups written into the cache");
-        expect(files().get("movies/603.json"), "{\"new\":1}", "the payload");
+        expect(files().get("enrich-cache/movies/603.json"), "{\"new\":1}", "the payload");
     }],
     ["a payload overwrites an existing payload it could not read", async () => {
         // fail.read would stop writeText; a payload has git behind it and no backup to make, so an unreadable
         // previous payload is not a reason to refuse. This is the case that tells the two writes apart.
-        const { files } = await open({ "movies/603.json": "old" }, { read: "603.json" });
-        expect(await module.writePayload("movies/603.json", "{\"new\":1}"), true, "writePayload result");
-        expect(files().get("movies/603.json"), "{\"new\":1}", "the payload");
+        const { files } = await open({ "enrich-cache/movies/603.json": "old" }, { read: "603.json" });
+        expect(await module.writePayload("enrich-cache/movies/603.json", "{\"new\":1}"), true, "writePayload result");
+        expect(files().get("enrich-cache/movies/603.json"), "{\"new\":1}", "the payload");
     }],
     ["a payload write leaves no .tmp behind", async () => {
         const { files } = await open({});
-        await module.writePayload("movies/603.json", "{}");
-        expect([...files().keys()], ["movies/603.json"], "files");
+        await module.writePayload("enrich-cache/movies/603.json", "{}");
+        expect([...files().keys()], ["enrich-cache/movies/603.json"], "files");
     }],
     ["a failed payload write cleans its .tmp out of the subdirectory", async () => {
-        const { files } = await open({ "movies/603.json": "old" }, { write: "603.json.tmp" });
-        expect(await module.writePayload("movies/603.json", "new"), false, "writePayload result");
-        expect([...files().keys()], ["movies/603.json"], "files");
-        expect(files().get("movies/603.json"), "old", "target");
+        const { files } = await open({ "enrich-cache/movies/603.json": "old" }, { write: "603.json.tmp" });
+        expect(await module.writePayload("enrich-cache/movies/603.json", "new"), false, "writePayload result");
+        expect([...files().keys()], ["enrich-cache/movies/603.json"], "files");
+        expect(files().get("enrich-cache/movies/603.json"), "old", "target");
     }],
     ["a directory that cannot be created fails the write and writes nothing", async () => {
         const { files } = await open({}, { directory: "movies" });
-        expect(await module.writePayload("movies/603.json", "{}"), false, "writePayload result");
+        expect(await module.writePayload("enrich-cache/movies/603.json", "{}"), false, "writePayload result");
         expect(files().size, 0, "files written anyway");
     }],
     ["a path that escapes the granted folder is refused", async () => {
@@ -271,7 +271,7 @@ const cases = [
     }],
     ["a payload write with no granted folder answers false", async () => {
         await forgetRoot();
-        expect(await module.writePayload("movies/603.json", "{}"), false, "writePayload result");
+        expect(await module.writePayload("enrich-cache/movies/603.json", "{}"), false, "writePayload result");
     }],
     ["the flat write still refuses a target it could not read", async () => {
         // The regression case for the refactor: writeText's own guard must survive it.

@@ -97,6 +97,14 @@ public sealed class CachePayloadTests
     public void ThePathIsTheOneThePipelineReads()
     {
         Assert.Equal("movies/603.json", CachePayload.PathFor(603));
+
+        // THE LITERAL DESTINATION, not PathFor compared with itself. The editor writes into the folder the
+        // owner granted, which is the repository root, so it needs the cache folder in the path; the pipeline
+        // resolves against the cache root and must NOT have it. Asserting one against the other would hold
+        // whichever way round they were, which is how a payload went to a top-level movies/ the build never
+        // reads -- a write that succeeds and saves no request.
+        Assert.Equal("enrich-cache/movies/603.json", CachePayload.RepoRelativePathFor(603));
+        Assert.NotEqual(CachePayload.PathFor(603), CachePayload.RepoRelativePathFor(603));
     }
 
     /// <summary>

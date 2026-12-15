@@ -564,7 +564,7 @@
 
     /// <summary>What a press of Save will do about the held details, said before it is pressed.</summary>
     internal static string DetailsHeldSentence(int tmdbId, bool apiSupported) => apiSupported
-        ? $"This film's TMDB details are held. Saving also writes them to {MovieLibrary.Core.Caching.CachePayload.PathFor(tmdbId)}, so the "
+        ? $"This film's TMDB details are held. Saving also writes them to {MovieLibrary.Core.Caching.CachePayload.RepoRelativePathFor(tmdbId)}, so the "
           + "next build does not spend a request on them."
         : "This film's TMDB details are held, but this browser cannot write to a folder, so saving will not "
           + "write them and the next build will ask TMDB for them.";

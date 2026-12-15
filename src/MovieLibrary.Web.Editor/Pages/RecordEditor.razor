@@ -278,7 +278,7 @@
     /// folded into the verdict: "Saved." is about his correction and stays true whatever happened to the cache.
     /// </summary>
     internal static string DetailsWritten(int tmdbId) =>
-        $" The film's TMDB details were saved too, in {CachePayload.PathFor(tmdbId)}, so the next build reads "
+        $" The film's TMDB details were saved too, in {CachePayload.RepoRelativePathFor(tmdbId)}, so the next build reads "
         + "them from there instead of spending a request on them.";
 
     /// <summary>
@@ -290,7 +290,7 @@
     /// the removal arm and the candidates arm do not say the same words.
     /// </summary>
     internal static string DetailsNotWritten(int tmdbId) =>
-        $" The film's TMDB details were not saved. {CachePayload.PathFor(tmdbId)} could not be written, so the "
+        $" The film's TMDB details were not saved. {CachePayload.RepoRelativePathFor(tmdbId)} could not be written, so the "
         + "next build will ask TMDB for them and spend one request doing it. Only that file was missed: "
         + $"{RecordStoreReader.DefaultFileName} was written and the next build will act on it, exactly as this "
         + "message began by saying.";
@@ -847,7 +847,7 @@
                 try
                 {
                     await Folder.WritePayloadAsync(
-                        CachePayload.PathFor(film.Id), JsonSerializer.Serialize(held, CachePayload.Options));
+                        CachePayload.RepoRelativePathFor(film.Id), JsonSerializer.Serialize(held, CachePayload.Options));
                     payload = DetailsWritten(film.Id);
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or JSException

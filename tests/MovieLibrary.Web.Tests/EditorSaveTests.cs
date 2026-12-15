@@ -1749,7 +1749,9 @@ public sealed class EditorSaveTests
         ChooseFightClub(cut);
         Press(cut);
 
-        Assert.Equal([CachePayload.PathFor(550)], page.PayloadPaths);
+        // The LITERAL path. Against CachePayload.PathFor(550) this held while the payload was being written
+        // to a top-level movies/ that no build reads.
+        Assert.Equal(["enrich-cache/movies/550.json"], page.PayloadPaths);
         var held = JsonSerializer.Deserialize<StoredMovie>(Assert.Single(page.PayloadTexts), CachePayload.Options);
         Assert.Equal(550, held?.Movie?.Id);
         Assert.Equal("Insomnia.", held?.Movie?.Overview);

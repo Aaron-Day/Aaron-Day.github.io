@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Text.Json.Serialization;
+using MovieLibrary.Core.Caching;
 using MovieLibrary.Core.Store;
 
 namespace MovieLibrary.Enrich.Config;
@@ -210,7 +211,7 @@ public sealed record EnrichOptions(
             // EVERY DEFAULT IS ANCHORED AT THE REPOSITORY ROOT, NOT AT THE WORKING DIRECTORY, and
             // RepoRoot records the run that made this necessary. A flag the operator passed is left
             // alone: a path typed at a shell prompt means what it means there.
-            CacheRoot: Flag(given, "--cache") ?? RepoRoot.Anchor("enrich-cache"),
+            CacheRoot: Flag(given, "--cache") ?? RepoRoot.Anchor(CachePayload.CacheRootFolder),
             OutputRoot: Flag(given, "--out")
                         ?? RepoRoot.Anchor(fixtures ? "dev-data" : "src/MovieLibrary.Web/wwwroot/data"),
             Fixtures: fixtures,

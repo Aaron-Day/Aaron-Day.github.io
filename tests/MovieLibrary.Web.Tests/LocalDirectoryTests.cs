@@ -171,14 +171,14 @@ public sealed class LocalDirectoryTests
     {
         using var context = Context();
         var module = context.JSInterop.SetupModule(LocalDirectory.ModulePath);
-        module.Setup<bool>("writePayload", "movies/603.json", "{}").SetResult(true);
+        module.Setup<bool>("writePayload", "enrich-cache/movies/603.json", "{}").SetResult(true);
         var directory = new LocalDirectory(context.JSInterop.JSRuntime);
 
-        await directory.WritePayloadAsync("movies/603.json", "{}");
+        await directory.WritePayloadAsync("enrich-cache/movies/603.json", "{}");
 
         var call = Assert.Single(module.Invocations);
         Assert.Equal("writePayload", call.Identifier);
-        Assert.Equal(["movies/603.json", "{}"], call.Arguments.Cast<string>());
+        Assert.Equal(["enrich-cache/movies/603.json", "{}"], call.Arguments.Cast<string>());
     }
 
     [Fact]
@@ -186,13 +186,13 @@ public sealed class LocalDirectoryTests
     {
         using var context = Context();
         context.JSInterop.SetupModule(LocalDirectory.ModulePath)
-            .Setup<bool>("writePayload", "movies/603.json", "{}").SetResult(false);
+            .Setup<bool>("writePayload", "enrich-cache/movies/603.json", "{}").SetResult(false);
         var directory = new LocalDirectory(context.JSInterop.JSRuntime);
 
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => directory.WritePayloadAsync("movies/603.json", "{}"));
+            () => directory.WritePayloadAsync("enrich-cache/movies/603.json", "{}"));
 
-        Assert.Contains("movies/603.json", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("enrich-cache/movies/603.json", thrown.Message, StringComparison.Ordinal);
         Assert.Contains("next build", thrown.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("retry", thrown.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -203,7 +203,7 @@ public sealed class LocalDirectoryTests
         var directory = new LocalDirectory(new FailingImportRuntime());
 
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => directory.WritePayloadAsync("movies/603.json", "{}"));
+            () => directory.WritePayloadAsync("enrich-cache/movies/603.json", "{}"));
 
         Assert.Contains("could not be loaded", thrown.Message, StringComparison.Ordinal);
         Assert.Contains("next build", thrown.Message, StringComparison.Ordinal);
