@@ -138,19 +138,22 @@ namespace MovieLibrary.Web.A11y;
 /// coarse block restores TWO of the three. It does not restore all three.
 /// </para>
 /// <para>
-/// <b>The heart's Dismissable is the OWNER'S call and this file invents no decision.</b> The accessible
-/// default - always visible - is the opposite of the stated requirement, that a wall of sixty hollow
-/// hearts is sixty invitations to a feature used on a few dozen titles.
+/// <b>The heart's Dismissable was the OWNER'S call, and THE OWNER SETTLED IT on 2026-12-07: route (a),
+/// record the failure and change nothing.</b> The shipped code is that decision, not an unanswered
+/// question - so a reader who wants (b), (c) or (d) is reopening a closed call and needs the owner, not
+/// just this file. The accessible default - always visible - is the opposite of the stated requirement,
+/// that a wall of sixty hollow hearts is sixty invitations to a feature used on a few dozen titles.
 /// The four routes are written out here rather than left to a working note, because the note lives under
-/// <c>.superpowers/</c> and is not on a clone: (a) claim nothing and record it as a reasoned open item - no
-/// code, and honest; (b) a dismiss mechanism - one ancestor class toggled on Escape forcing
+/// <c>.superpowers/</c> and is not on a clone. (a) IS THE ONE CHOSEN: claim nothing and record it as a
+/// reasoned open item - no code, and honest. The other three are kept because the reasoning is why (a) is
+/// defensible, not because any of them is pending: (b) a dismiss mechanism - one ancestor class toggled on Escape forcing
 /// <c>opacity: 0</c> while hovered, cleared on the next pointermove or focusin, written as
 /// <c>:not(:focus-visible)</c> so it can never hide a FOCUSED control; (c) move the heart off the artwork
 /// into reserved space, the same white-space ground the chip x and the rating tip already stand on, and the
 /// architecturally consistent answer; (d) stop hiding it, which is the opposite of the owner's stated
 /// requirement. The mitigation worth weighing against all four: a MARKED heart already covers that same
 /// 27px permanently, with no hover involved and 1.4.13 not engaged at all, so the obscuring at issue is a
-/// state the design already ships unconditionally. Do not settle it here.
+/// state the design already ships unconditionally. Do not re-settle it here.
 /// </para>
 /// <para>
 /// <b>What gates any of this, measured rather than assumed.</b> Nothing in either suite cited 1.4.13

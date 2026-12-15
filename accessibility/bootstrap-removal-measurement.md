@@ -27,9 +27,15 @@ The AFTER run that returned the zero was at **1280x900**. Those two figures are 
 checkable and should not be read as if they were: 768px is derivable from the measurements in
 this document, while 1280x900 was recorded only in the run's working notes, which are not
 committed, so from here it is a reported figure and nothing in the repository can confirm it.
-Taking it as reported: the `calc()` branch of the `h1`, `h2` and `legend` sizes was computed by
-the before run and the fixed `2.5rem`/`2rem`/`1.5rem` branch by the after run. Neither run saw
-both, and no single run covers the whole range.
+Taking it as reported, and keeping the two runs' purposes apart, because they are not
+interchangeable: the before run computed BOOTSTRAP'S `calc()` values at 768px, against a tree
+where nothing had replaced them. The after run computed the COPY'S fixed
+`2.5rem`/`2rem`/`1.5rem` values at 1280px, against Bootstrap. **So the copy's `calc()` branch -
+what this file now serves below 1200px - was never compared with Bootstrap's at any width.**
+It rests on the verbatim copy and on the exact-token pin in `StyleContractTests`, which pins
+both branches of all three sizes. The legend figure is also the loosest of the three: 22.7px
+is rounded, and brackets roughly 750-783px rather than fixing 768px the way the h1 and h2
+figures do.
 
 **Debug, not Release.** A Release publish cannot contain `/editor` at all:
 `MovieLibrary.Web.csproj:17-22` puts the Editor project reference behind
@@ -124,15 +130,18 @@ elements and the record cannot say why: the walker that produced 3037 was not ke
 7-route counts that sum to 3140 were recorded only on the later run -- so that sum is not a
 third witness, it is the same run counted a second way. Two independent runs give 3140: the
 baseline and the pre-deletion run. 3037 is the outlier against those two, and the zero it
-carried is superseded by the 3140-element run rather than resting on it. A control, deleting only the `body` rule from the CSSOM, gave 824 property diffs and 149
-rect moves.
+carried is superseded by the 3140-element run rather than resting on it. A control, deleting
+only the `body` rule from the CSSOM, gave 824 property diffs and 149 rect moves.
 
 **What shows the zero is a live comparison and not a dead one is the 543 property-diff groups
 and 111 rect-moved selectors recorded above**, from removing all of Bootstrap with nothing
 replacing it. Those came from this script, but reproducing them is not a matter of running it
 here: at the branch tip it throws, because there is no Bootstrap sheet left to disable. It
-needs a checkout from before `fe80e2e` AND before the base section existed, which is `94023a7`
-or earlier. The grounds are better than the control's, but they are conditional.
+needs a checkout at `94023a7`, the last commit with Bootstrap present and nothing replacing it
+(`6e898da`, its child, opened the base section). Take the script from the tip when you do: it
+was added in `0d6bcfd` and does not exist at that checkout. Earlier commits than `94023a7`
+would also predate the base section but differ in app code and data, so they are not
+equivalent. The grounds are better than the control's, but they are conditional.
 
 The 824/149 control is reported here for completeness and bounds nothing. A strictly smaller
 change should not produce more than 543, and the record cannot say why it did. The two figures
@@ -170,11 +179,13 @@ its margin to the browser, or a select is disabled, copy the rule then.
 - Hover, active, focus and disabled states. The probe reads one state per route plus every
   disclosure forced open.
 - The boot and boot-failure shells.
-- Any width but 768px and 1280px. Between them the two runs computed both branches of the
-  fluid `h1`, `h2` and `legend` sizes -- `calc()` at 768px, the fixed `2.5rem`/`2rem`/`1.5rem`
-  at 1280px -- but neither run saw both, and nothing was measured at any other width. The
-  `StyleContractTests` theory pins both branches by exact token, which is what covers the
-  widths no run visited.
+- Any width but 768px and 1280px, and -- more precisely -- the COPY below 1200px at any width
+  at all. The before run exercised the `calc()` branch, but it was measuring Bootstrap's own
+  values with nothing replacing them; every run with the base section in place was at 1280px,
+  where the fixed sizes apply. So the copy's narrow-width `calc()` branch has never been
+  compared with Bootstrap's, and the `StyleContractTests` theory's exact-token pin on both
+  branches is the whole of what guards it. The post-deletion 3133-element run's width was not
+  recorded, so even "two widths" is as much as this record can say.
 - Conditionally rendered content. The probe saw what each route rendered on the run and no
   more. The one element that depends on a reboot rule the base section does not copy sits
   behind `@if (Local && state is { HiddenRecords.Count: > 0 })` in the Debug-only editor, which
