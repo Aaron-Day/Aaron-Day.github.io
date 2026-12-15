@@ -12605,23 +12605,6 @@
       ]
     },
     {
-      "identityKey": "39247b393cddf54cebec5147ffd9abc3a65c37e9",
-      "sheet": {
-        "title": "Clear and Present Danger",
-        "runtime": "2:21:00",
-        "directors": "Phillip Noyce"
-      },
-      "records": [
-        {
-          "runtime": 141,
-          "titles": {
-            "sort": "Jack Ryan 1994"
-          },
-          "publishedKey": "9331-141"
-        }
-      ]
-    },
-    {
       "identityKey": "db7f616b981ab695087e43fef0a8afde7f661ded",
       "sheet": {
         "title": "The Fall Guy (2024)",
@@ -12825,23 +12808,6 @@
             "sort": "James Bond 1983"
           },
           "publishedKey": "36670-134"
-        }
-      ]
-    },
-    {
-      "identityKey": "291738ba7557aba2df7a024cb178f7dbaeb39f60",
-      "sheet": {
-        "title": "Patriot Games",
-        "runtime": "1:56:00",
-        "directors": "Phillip Noyce"
-      },
-      "records": [
-        {
-          "runtime": 116,
-          "titles": {
-            "sort": "Jack Ryan 1992"
-          },
-          "publishedKey": "9869-116"
         }
       ]
     },
