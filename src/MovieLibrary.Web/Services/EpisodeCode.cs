@@ -58,7 +58,11 @@ public static partial class EpisodeCode
                 : null;
     }
 
-    /// <summary>The address segment for a placed episode. The inverse of <see cref="Parse"/>.</summary>
+    /// <summary>
+    /// The address segment for a placed episode. The inverse of <see cref="Parse"/> for positive numbers only:
+    /// <c>Format(0, 1)</c> and <c>Format(-1, 7)</c> give text <c>Parse</c> rejects. No guard, because callers
+    /// pass TMDB numbers, which are positive, and a season-0 row takes the <see cref="RowSlug"/> path instead.
+    /// </summary>
     public static string Format(int season, int episode) =>
         string.Create(CultureInfo.InvariantCulture, $"s{season}e{episode}");
 
@@ -66,17 +70,27 @@ public static partial class EpisodeCode
     /// The address segment for a row the build could not place: a slug of the row's own name, which survives
     /// the bucket being renumbered. <c>Slug.From</c> is the project's one slug rule and the same one
     /// <c>TvPipeline</c> uses for series names -- two slug rules would be two answers to one question.
+    /// <para>
+    /// <b>THE SLUG IS LOSSY, SO DISTINCT NAMES COLLIDE.</b> Case, accents, punctuation and a year's brackets
+    /// all fold away: <c>Pilot</c>, <c>pilot</c> and <c>Pilot!</c> share one slug, as do <c>Pilot (2015)</c>
+    /// and <c>Pilot 2015</c>, and <c>Cafe</c> with and without an accent on its final e. Slug equality does not imply name
+    /// equality, so anything keyed by the row's NAME cannot assume the slug tells two rows apart.
+    /// </para>
     /// </summary>
     public static string RowSlug(string rowName)
     {
         var slug = Slug.From(rowName);
 
-        return slug.Length == 0 ? NamelessRow : slug;
+        // Slug.From trims hyphens from the name part but re-appends a peeled year unconditionally, so a name
+        // that is only a year ("(2015)") comes back as "-2015": nothing survived the fold except the year.
+        // A real slug never starts with a hyphen, so that is the signature of a nameless row.
+        return slug.Length == 0 || slug[0] == '-' ? NamelessRow : slug;
     }
 
     /// <summary>
-    /// Where this episode's favourite and rating are stored. The pipe cannot occur in a slug or in a code, so
-    /// the two halves cannot be confused however the key is read.
+    /// Where this episode's favourite and rating are stored. The key is unambiguous because every caller
+    /// passes a <c>Slug.From</c> result, which never holds a pipe, and a code never holds one either; this
+    /// method does not check the slug, so a caller passing anything else owns the consequence.
     /// </summary>
     public static string PreferenceKey(string slug, int season, int episode) =>
         $"{slug}|{Format(season, episode)}";
