@@ -1,3 +1,4 @@
+using System.Net;
 using MovieLibrary.Web.Editor.Tmdb;
 using Xunit;
 
@@ -73,5 +74,79 @@ public class EditorTmdbTests
         var outcome = await client.SearchAsync("fight club", CancellationToken.None);
         Assert.Equal(LookupStatus.NoToken, outcome.Status);
         Assert.Empty(outcome.Results);
+    }
+
+    /// <summary>
+    /// Answers every request with one canned response, so the failures a real network will not produce on
+    /// demand can be produced here.
+    /// </summary>
+    private sealed class CannedHandler(Func<HttpResponseMessage> make) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            // Honours the token, because a real handler does. A stub that ignored it would let
+            // TheCallersOwnCancellationPropagates pass or fail for reasons that have nothing to do with
+            // SearchAsync's filter, which is the whole thing that test exists to pin.
+            ct.ThrowIfCancellationRequested();
+            return Task.FromResult(make());
+        }
+    }
+
+    private static TokenHolder Holding()
+    {
+        var holder = new TokenHolder();
+        holder.Accept(Bearer);
+        return holder;
+    }
+
+    /// <summary>
+    /// A 200 whose body is not JSON -- a captive portal answering with its own sign-in page is the ordinary
+    /// cause. Before the filter covered the parse, JsonException escaped SearchAsync, and an exception
+    /// escaping the editor reveals #blazor-error-ui, which is assertive: two assertive sources for one event.
+    /// </summary>
+    [Fact]
+    public async Task A200ThatIsNotJsonComesBackAsAFailureAndNotAThrow()
+    {
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(() =>
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>sign in</html>") }));
+
+        var outcome = await client.SearchAsync("fight club", CancellationToken.None);
+
+        Assert.Equal(LookupStatus.Unreachable, outcome.Status);
+        Assert.Empty(outcome.Results);
+    }
+
+    /// <summary>
+    /// A 200 with JSON that is not the shape expected. Parse reads leniently on purpose, so this is Ok with
+    /// nothing found rather than a failure -- the distinction the lenient-reading remark claims.
+    /// </summary>
+    [Fact]
+    public async Task A200WithUnexpectedJsonIsAnEmptyResultAndNotAFailure()
+    {
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(() =>
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"nothing":"useful"}""") }));
+
+        var outcome = await client.SearchAsync("fight club", CancellationToken.None);
+
+        Assert.Equal(LookupStatus.Ok, outcome.Status);
+        Assert.Empty(outcome.Results);
+    }
+
+    /// <summary>
+    /// A cancellation that IS the caller's token is a new search replacing this one. It must propagate, so the
+    /// panel renders nothing for a result the owner has already moved past -- not come back as Unreachable,
+    /// which would report a failure that did not happen.
+    /// </summary>
+    [Fact]
+    public async Task TheCallersOwnCancellationPropagates()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(() =>
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"results":[]}""") }));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => client.SearchAsync("fight club", cts.Token));
     }
 }

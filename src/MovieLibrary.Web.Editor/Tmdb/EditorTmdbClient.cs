@@ -30,12 +30,24 @@ internal sealed record LookupOutcome(LookupStatus Status, IReadOnlyList<LookupRe
 internal sealed class EditorTmdbClient : IDisposable
 {
     private readonly TokenHolder tokens;
-    private readonly HttpClient http = new() { BaseAddress = new Uri("https://api.themoviedb.org/") };
+    private readonly HttpClient http;
     private readonly SlidingWindowRateLimiter limiter = new(40, TimeSpan.FromSeconds(10));
     private readonly DateTimeOffset anchor = DateTimeOffset.UtcNow;
     private readonly long anchorStamp = Stopwatch.GetTimestamp();
 
-    public EditorTmdbClient(TokenHolder tokens) => this.tokens = tokens;
+    public EditorTmdbClient(TokenHolder tokens) : this(tokens, null) { }
+
+    /// <summary>
+    /// The handler is for tests, which have to reach the failure paths a real network will not produce on
+    /// demand: a 200 carrying a non-JSON body, and a cancellation. It is not a seam the app uses -- the
+    /// public constructor is what DI resolves, and it passes null for the browser's own fetch handler.
+    /// </summary>
+    internal EditorTmdbClient(TokenHolder tokens, HttpMessageHandler? handler)
+    {
+        this.tokens = tokens;
+        http = handler is null ? new HttpClient() : new HttpClient(handler);
+        http.BaseAddress = new Uri("https://api.themoviedb.org/");
+    }
 
     private DateTimeOffset Now => anchor + Stopwatch.GetElapsedTime(anchorStamp);
 
@@ -55,19 +67,24 @@ internal sealed class EditorTmdbClient : IDisposable
         // Per request. Never http.DefaultRequestHeaders -- see the class remark.
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.Bearer);
 
-        HttpResponseMessage response;
+        // ONE filter over send, read AND parse, for the reason EditorFocus.Move has one: an exception that
+        // escapes the editor reveals the host page's #blazor-error-ui, which carries an assertive role of its
+        // own, and this project forbids two assertive sources for one event outright. A failure here has to
+        // come back as a LookupStatus the panel can report, never as a throw.
+        //
+        // The ways this fails are NOT all HttpRequestException:
+        //   JsonException -- a 200 whose body is not JSON. A captive portal answering with its own sign-in
+        //                    page is the ordinary cause: the status line says 200 while the body says HTML.
+        //   OperationCanceledException, caller's token NOT cancelled -- HttpClient's own timeout cancels this
+        //                    way rather than throwing HttpRequestException.
+        //   OperationCanceledException, caller's token cancelled -- a NEW SEARCH replacing this one. That is
+        //                    not a failure and must propagate untouched, so the panel renders nothing for a
+        //                    result the owner has already moved past.
         try
         {
             limiter.Record(Now);
-            response = await http.SendAsync(request, ct);
-        }
-        catch (HttpRequestException)
-        {
-            return new LookupOutcome(LookupStatus.Unreachable, [], 0);
-        }
+            using var response = await http.SendAsync(request, ct);
 
-        using (response)
-        {
             if (response.StatusCode == HttpStatusCode.Unauthorized)
                 return new LookupOutcome(LookupStatus.Unauthorized, [], 0);
 
@@ -77,8 +94,12 @@ internal sealed class EditorTmdbClient : IDisposable
             if (!response.IsSuccessStatusCode)
                 return new LookupOutcome(LookupStatus.Unreachable, [], 0);
 
-            var body = await response.Content.ReadAsStringAsync(ct);
-            return Parse(body);
+            return Parse(await response.Content.ReadAsStringAsync(ct));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException
+                                   || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            return new LookupOutcome(LookupStatus.Unreachable, [], 0);
         }
     }
 
