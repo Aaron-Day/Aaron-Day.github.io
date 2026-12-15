@@ -176,4 +176,23 @@ public class PreferenceStoreEpisodeTests
         Assert.True(second.IsFavorite(TitleKind.Episode, "other-show|s1e1"));
         Assert.Equal(1, second.Inspect(exported).Episodes);
     }
+
+    /// <remarks>
+    /// The SAME key in two maps. The favourite test above uses different keys for the series and the
+    /// episode, so it passes against an episode kind wired to the series map; only a shared key can tell
+    /// two maps from one.
+    /// </remarks>
+    [Fact]
+    public async Task TheSameKeyInTheEpisodeAndSeriesMapsIsTwoEntries()
+    {
+        var (store, _) = Store();
+
+        await store.SetFavoriteAsync(TitleKind.Series, Key, 2309, true);
+        await store.SetRatingAsync(TitleKind.Episode, Key, 2309, 5);
+
+        Assert.True(store.IsFavorite(TitleKind.Series, Key));
+        Assert.False(store.IsFavorite(TitleKind.Episode, Key));
+        Assert.Null(store.RatingOf(TitleKind.Series, Key));
+        Assert.Equal(5, store.RatingOf(TitleKind.Episode, Key));
+    }
 }
