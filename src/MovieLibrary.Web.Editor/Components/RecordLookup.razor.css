@@ -31,7 +31,7 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
 /* An error is carried by its prose and its weight, not by a color. */
 .record-lookup-error { margin: 0; max-width: 68ch; color: var(--txt); font-weight: 600; line-height: 1.5; }
 
-.record-lookup-held { margin: 0 0 .5rem; max-width: 68ch; color: var(--txt); line-height: 1.5; }
+.record-lookup-held, .record-lookup-forgotten { margin: 0 0 .5rem; max-width: 68ch; color: var(--txt); line-height: 1.5; }
 
 /* The look of a button is the one base `button` rule in app.css; this keeps only what is its own. */
 .record-lookup-accept, .record-lookup-forget, .record-lookup-search {

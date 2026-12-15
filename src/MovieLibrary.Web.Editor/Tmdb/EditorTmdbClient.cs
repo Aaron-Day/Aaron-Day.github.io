@@ -31,7 +31,7 @@ internal sealed class EditorTmdbClient : IDisposable
 {
     private readonly TokenHolder tokens;
     private readonly HttpClient http;
-    private readonly SlidingWindowRateLimiter limiter = new(40, TimeSpan.FromSeconds(10));
+    private readonly SlidingWindowRateLimiter limiter;
     private readonly DateTimeOffset anchor = DateTimeOffset.UtcNow;
     private readonly long anchorStamp = Stopwatch.GetTimestamp();
 
@@ -43,7 +43,12 @@ internal sealed class EditorTmdbClient : IDisposable
     /// public constructor is what DI resolves, and it passes null for the browser's own fetch handler.
     /// </summary>
     internal EditorTmdbClient(TokenHolder tokens, HttpMessageHandler? handler)
+        : this(tokens, handler, new SlidingWindowRateLimiter(40, TimeSpan.FromSeconds(10))) { }
+
+    /// <summary>For tests that need the limiter to queue a search without a ten second wait.</summary>
+    internal EditorTmdbClient(TokenHolder tokens, HttpMessageHandler? handler, SlidingWindowRateLimiter limiter)
     {
+        this.limiter = limiter;
         this.tokens = tokens;
         http = handler is null ? new HttpClient() : new HttpClient(handler);
         http.BaseAddress = new Uri("https://api.themoviedb.org/");

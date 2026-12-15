@@ -30,18 +30,23 @@
 
     @if (Tokens.Held)
     {
-        <p class="record-lookup-held">@HeldSentence</p>
-        <button type="button" class="record-lookup-control record-lookup-forget" @onclick="Forget">@ForgetName</button>
+        <p class="record-lookup-held" tabindex="-1" @ref="heldBox">@HeldSentence</p>
+        <button type="button" class="record-lookup-forget" @onclick="Forget">@ForgetName</button>
     }
     else
     {
+        @if (forgotten)
+        {
+            <p class="record-lookup-forgotten" tabindex="-1" @ref="forgottenBox">@ForgottenSentence</p>
+        }
+
         <div class="record-lookup-field">
             <label for="@IdFor("lookup-token")">@TokenLabel</label>
-            <input id="@IdFor("lookup-token")" type="text" class="record-lookup-control record-lookup-token"
-                   value="@tokenText" @oninput="e => tokenText = e.Value as string ?? string.Empty"
+            <input id="@IdFor("lookup-token")" type="text" class="record-lookup-token"
+                   value="@tokenText" @oninput="TokenEdited" @onkeydown="TokenKey"
                    autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off"
                    data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"
-                   aria-invalid="@(tokenProblem is null ? null : "true")"
+                   aria-invalid="@(tokenInvalid ? "true" : null)"
                    aria-describedby="@TokenDescribedBy" @ref="tokenInput" />
             <p id="@IdFor("lookup-token", "format")" class="record-field-format">@TokenFormat</p>
             <p id="@IdFor("lookup-token", "memory")" class="record-field-format">@TokenMemory</p>
@@ -51,19 +56,19 @@
             }
         </div>
 
-        <button type="button" class="record-lookup-control record-lookup-accept" @onclick="Accept">@AcceptName</button>
+        <button type="button" class="record-lookup-accept" @onclick="Accept">@AcceptName</button>
     }
 
     <div class="record-lookup-field">
         <label for="@IdFor("lookup-query")">@QueryLabel</label>
-        <input id="@IdFor("lookup-query")" type="text" class="record-lookup-control record-lookup-query"
-               value="@query" @oninput="e => query = e.Value as string ?? string.Empty"
+        <input id="@IdFor("lookup-query")" type="text" class="record-lookup-query"
+               value="@query" @oninput="e => query = e.Value as string ?? string.Empty" @onkeydown="QueryKey"
                autocomplete="off" enterkeyhint="search" @ref="queryInput" />
     </div>
 
     @* aria-disabled from a string and never disabled: disabling the focused control drops focus to the body,
        which is the Save control's own documented idiom here. The click is ignored in C#. *@
-    <button type="button" class="record-lookup-control record-lookup-search"
+    <button type="button" class="record-lookup-search"
             aria-disabled="@(searching ? "true" : null)" @onclick="SearchAsync">@SearchName</button>
 
     <p class="record-lookup-wait" tabindex="-1" @ref="waitBox">@waitText</p>
@@ -80,7 +85,7 @@
                 {
                     var id = found.TmdbId;
                     <label>
-                        <input type="radio" class="record-lookup-control" id="@IdFor("found", Spell(id))"
+                        <input type="radio" id="@IdFor("found", Spell(id))"
                                name="@IdFor("found")" checked="@Draft.Chose(id)"
                                @onchange="() => Draft.Choose(id)" />
                         @if (found.PosterPath is { Length: > 0 } poster)
@@ -114,6 +119,7 @@
     internal const string Refused =
         "TMDB refused this token. It may be wrong, expired or revoked. Paste the v4 read access token again.";
     internal const string HeldSentence = "A TMDB token is held in this browser tab's memory. Closing the tab forgets it.";
+    internal const string ForgottenSentence = "The TMDB token is forgotten. Paste a token to search again.";
     internal const string ForgetName = "Forget the TMDB token";
     internal const string QueryLabel = "Film title to look up on TMDB";
     internal const string SearchName = "Search TMDB";
@@ -123,7 +129,7 @@
     internal const string Unreachable =
         "TMDB could not be reached, or sent something unreadable. Check the connection and search again.";
 
-    internal static string ResultsLegend(string query) => $"Results for \"{query}\"";
+    internal static string ResultsLegend(string query) => $"Results for “{query}”";
 
     internal static string Found(int count, string query) =>
         (count == 1 ? "1 result for " : $"{count} results for ")
@@ -138,19 +144,30 @@
     internal static string Waiting(TimeSpan wait) =>
         $"Waiting {Math.Ceiling(wait.TotalSeconds)} seconds before searching, to stay within TMDB's request limit.";
 
-    /// <summary>The selector handed to the focus guard. A CLASS, never a generated id: a malformed one throws.</summary>
-    private const string ControlClass = ".record-lookup-control";
+    /// <summary>
+    /// The places the guard treats as "focus has not moved away": the Search button he just pressed, the query
+    /// box he may have pressed Enter in, and the two report containers this panel itself focuses (so a result
+    /// can follow a wait). CLASSES, never generated ids: a malformed selector throws and Move swallows it as a
+    /// refused move. Nothing else in the panel counts, so a result never takes focus from the token field or
+    /// from a radio he has moved to.
+    /// </summary>
+    private static readonly string[] StillHere =
+        [".record-lookup-search", ".record-lookup-query", ".record-lookup-wait", ".record-lookup-result"];
 
     [Parameter, EditorRequired] public required WorklistRow Row { get; set; }
 
     [Parameter, EditorRequired] public required RecordDraft Draft { get; set; }
 
-    private enum Target { None, Query, Token, Wait, Result }
+    // Token is his own refused press (focus is repaired outright); TokenRefused is a search that found the held
+    // token wrong (guarded, and Alert says why when he has moved on).
+    private enum Target { None, Held, Forgotten, Token, TokenRefused, Wait, Result }
 
     private string query = string.Empty;
     private string shownQuery = string.Empty;
     private string tokenText = string.Empty;
     private string? tokenProblem;
+    private bool tokenInvalid;
+    private bool forgotten;
     private string waitText = string.Empty;
     private string resultText = string.Empty;
     private IReadOnlyList<LookupResult> results = [];
@@ -160,6 +177,8 @@
     private CancellationTokenSource? search;
     private bool disposed;
 
+    private ElementReference heldBox;
+    private ElementReference forgottenBox;
     private ElementReference tokenInput;
     private ElementReference queryInput;
     private ElementReference waitBox;
@@ -171,9 +190,10 @@
 
     private static string Spell(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>The reason first: he hears why before the two sentences he has already heard.</summary>
     private string TokenDescribedBy =>
-        IdFor("lookup-token", "format") + " " + IdFor("lookup-token", "memory")
-        + (tokenProblem is null ? "" : " " + IdFor("lookup-token", "error"));
+        (tokenProblem is null ? "" : IdFor("lookup-token", "error") + " ")
+        + IdFor("lookup-token", "format") + " " + IdFor("lookup-token", "memory");
 
     /// <summary>SEEDED ONCE, when the row opens, and never again: a reseed on render would overwrite what he typed.</summary>
     protected override void OnInitialized() => query = Row.Movie.T;
@@ -192,24 +212,28 @@
 
     private void Accept()
     {
+        forgotten = false;
         var verdict = Tokens.Accept(tokenText);
         switch (verdict)
         {
             case TokenVerdict.Accepted:
                 tokenText = string.Empty;
                 tokenProblem = null;
-                focus = Target.Query;
+                tokenInvalid = false;
+                focus = Target.Held;   // its own sentence says what happened; the field he pressed is gone
                 break;
 
             // His own press, refused: the error is reached through the field's description, so focus goes
             // to the field. A refusal that spoke nowhere would be a silent failure.
             case TokenVerdict.Empty:
                 tokenProblem = EmptyToken;
+                tokenInvalid = true;
                 focus = Target.Token;
                 break;
 
             default:
                 tokenProblem = NotBearer;
+                tokenInvalid = true;
                 focus = Target.Token;
                 break;
         }
@@ -220,7 +244,25 @@
         Tokens.Forget();
         tokenText = string.Empty;
         tokenProblem = null;
-        focus = Target.Token;
+        tokenInvalid = false;
+        forgotten = true;
+        focus = Target.Forgotten;   // the sentence that says it is forgotten; the field is one Tab away
+    }
+
+    private void TokenEdited(ChangeEventArgs e)
+    {
+        tokenText = e.Value as string ?? string.Empty;
+        tokenInvalid = false;   // he is correcting it; the reason stays in the description until the next press
+    }
+
+    private void TokenKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") Accept();
+    }
+
+    private async Task QueryKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await SearchAsync();
     }
 
     private async Task SearchAsync()
@@ -232,6 +274,8 @@
         waitText = string.Empty;
         resultText = string.Empty;
         failure = false;
+        results = [];   // last search's films and legend must not sit under this one's wait or failure
+        shownQuery = string.Empty;
 
         if (asked.Length == 0)
         {
@@ -292,8 +336,10 @@
                 Tokens.Forget();
                 tokenText = string.Empty;
                 tokenProblem = Refused;
+                tokenInvalid = true;
+                forgotten = false;
                 failure = true;
-                focus = Target.Token;
+                focus = Target.TokenRefused;
                 break;
 
             default:
@@ -323,29 +369,32 @@
 
         switch (target)
         {
-            case Target.Query:
-                _ = await EditorFocus.Outright(queryInput);
+            case Target.Held:
+                _ = await EditorFocus.Outright(heldBox);
                 break;
 
-            case Target.Wait:
-                _ = await EditorFocus.IfUnmovedFrom(Js, waitBox, ControlClass);
+            case Target.Forgotten:
+                _ = await EditorFocus.Outright(forgottenBox);
                 break;
 
             case Target.Token:
-                if (failure)
-                {
-                    if (!await EditorFocus.IfUnmovedFrom(Js, tokenInput, ControlClass) && !disposed)
-                        Region.Alert(tokenProblem ?? Refused);
-                }
-                else
-                {
-                    _ = await EditorFocus.Outright(tokenInput);
-                }
+                _ = await EditorFocus.Outright(tokenInput);
+                break;
+
+            case Target.TokenRefused:
+                // No fallback reason: Alert speaks only the reason this search recorded.
+                if (!await EditorFocus.IfUnmovedFrom(Js, tokenInput, StillHere) && !disposed
+                    && tokenProblem is { } why)
+                    Region.Alert(why);
 
                 break;
 
+            case Target.Wait:
+                _ = await EditorFocus.IfUnmovedFrom(Js, waitBox, StillHere);
+                break;
+
             case Target.Result:
-                var moved = await EditorFocus.IfUnmovedFrom(Js, resultBox, ControlClass);
+                var moved = await EditorFocus.IfUnmovedFrom(Js, resultBox, StillHere);
                 if (!moved && failure && !disposed) Region.Alert(resultText);
                 break;
         }

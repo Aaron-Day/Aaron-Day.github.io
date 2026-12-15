@@ -1,8 +1,11 @@
 using System.Net;
 using AngleSharp.Dom;
 using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Core.Matching;
+using MovieLibrary.Core.Throttling;
 using MovieLibrary.Web.Editor;
 using MovieLibrary.Web.Editor.Components;
 using MovieLibrary.Web.Editor.Store;
@@ -25,6 +28,58 @@ public sealed class RecordLookupTests
         EditorCatalogTests.Film(550, "Fight Club", 139, 0.5, "David Fincher");
 
     private static string Id(string rest) => $"row-{K}-{rest}";
+
+    private const string Guard = "movieLibrary.focusIfUnmoved";
+
+    /// <summary>What <c>ElementReference.FocusAsync()</c> invokes, which is how a repair is made outright.</summary>
+    private const string BuiltIn = "Blazor._internal.domWrapper.focus";
+
+    /// <summary>Exactly what the guard is told is still "here": the page's keepers and the panel's own four.</summary>
+    private static readonly string[] Keepers =
+    [
+        "#main-content", "#app h1",
+        ".record-lookup-search", ".record-lookup-query", ".record-lookup-wait", ".record-lookup-result",
+    ];
+
+    /// <summary>
+    /// The reference the component itself captured for a node, by the name of its <c>@ref</c> field. bUnit's
+    /// markup stamp (<c>blazor:elementreference</c>) is EMPTY for any node present in the first render, which
+    /// is every node but the held and forgotten sentences, so it cannot trace a focus call to a node for the
+    /// rest. This pins which box each focus call goes to; it does not independently pin that the field is
+    /// bound to the right element in the markup (the browser gate does that).
+    /// </summary>
+    private static string RefOf(IRenderedComponent<RecordLookup> cut, string field)
+    {
+        var info = typeof(RecordLookup).GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(info);
+        var id = ((ElementReference)info.GetValue(cut.Instance)!).Id;
+        Assert.False(string.IsNullOrEmpty(id), $"{field} was never captured.");
+        return id;
+    }
+
+    /// <summary>
+    /// Polls an assertion on the recorded focus calls. bUnit's WaitForAssertion re-checks only when the
+    /// component RENDERS, and a focus call is made AFTER the last render, so waiting on it that way passes or
+    /// times out by luck.
+    /// </summary>
+    private static async Task Eventually(Action assertion)
+    {
+        var until = DateTime.UtcNow.AddSeconds(5);
+        while (true)
+        {
+            try
+            {
+                assertion();
+                return;
+            }
+            catch (Xunit.Sdk.XunitException) when (DateTime.UtcNow < until)
+            {
+                await Task.Delay(10);
+            }
+        }
+    }
+
+    private static readonly KeyboardEventArgs EnterKey = new() { Key = "Enter" };
 
     /// <summary>Records every call, so a test can say that Status was never made and Alert was.</summary>
     private sealed class RecordingRegion : IStatusRegion
@@ -76,7 +131,7 @@ public sealed class RecordLookupTests
 
         /// <param name="moveHappens">What the focus guard answers, because bUnit's loose mode answers false.</param>
         public Harness(Func<HttpResponseMessage>? answer = null, bool held = false, bool moveHappens = true,
-                       TaskCompletionSource? gate = null)
+                       TaskCompletionSource? gate = null, SlidingWindowRateLimiter? limiter = null)
         {
             Context.JSInterop.Mode = JSRuntimeMode.Loose;
             Context.JSInterop.Setup<bool>("movieLibrary.focusIfUnmoved", _ => true).SetResult(moveHappens);
@@ -86,9 +141,19 @@ public sealed class RecordLookupTests
 
             Context.Services.AddSingleton<IStatusRegion>(Region);
             Context.Services.AddSingleton(Tokens);
-            client = new EditorTmdbClient(Tokens, Network);
+            client = limiter is null ? new EditorTmdbClient(Tokens, Network) : new EditorTmdbClient(Tokens, Network, limiter);
             Context.Services.AddSingleton(client);
         }
+
+        /// <summary>Every guarded move made so far, in order: the node it was aimed at and the keepers it was handed.</summary>
+        public IReadOnlyList<(string Id, string[] Keepers)> Guarded =>
+            [.. Context.JSInterop.Invocations.Where(c => c.Identifier == Guard)
+                .Select(c => (((ElementReference)c.Arguments[0]!).Id, (string[])c.Arguments[1]!))];
+
+        /// <summary>Every unconditional focus made so far, in order: the node each was aimed at.</summary>
+        public IReadOnlyList<string> Outright =>
+            [.. Context.JSInterop.Invocations.Where(c => c.Identifier == BuiltIn)
+                .Select(c => ((ElementReference)c.Arguments[0]!).Id)];
 
         public IRenderedComponent<RecordLookup> Render() =>
             Context.Render<RecordLookup>(p => p
@@ -170,7 +235,9 @@ public sealed class RecordLookupTests
 
         var token = cut.Find($"[id='{Id("lookup-token")}']");
         Assert.Equal("true", token.GetAttribute("aria-invalid"));
-        Assert.EndsWith(Id("lookup-token-error"), token.GetAttribute("aria-describedby"));
+        Assert.Equal(
+            $"{Id("lookup-token-error")} {Id("lookup-token-format")} {Id("lookup-token-memory")}",
+            token.GetAttribute("aria-describedby"));
         Assert.StartsWith("That looks like a v3 API key.", cut.Find($"[id='{Id("lookup-token-error")}']").TextContent);
         Assert.False(h.Tokens.Held);
     }
@@ -184,6 +251,13 @@ public sealed class RecordLookupTests
         PasteAndAccept(cut, "  ");
 
         Assert.Equal("Paste the token first.", cut.Find($"[id='{Id("lookup-token-error")}']").TextContent);
+
+        // The Empty verdict reads its reason first as well, and is marked invalid.
+        var token = cut.Find($"[id='{Id("lookup-token")}']");
+        Assert.Equal(
+            $"{Id("lookup-token-error")} {Id("lookup-token-format")} {Id("lookup-token-memory")}",
+            token.GetAttribute("aria-describedby"));
+        Assert.Equal("true", token.GetAttribute("aria-invalid"));
     }
 
     [Fact]
@@ -203,7 +277,10 @@ public sealed class RecordLookupTests
         // Forget brings the field back, empty.
         cut.Find("button.record-lookup-forget").Click();
         Assert.False(h.Tokens.Held);
-        Assert.Equal("", cut.Find($"[id='{Id("lookup-token")}']").GetAttribute("value") ?? "");
+        var back = cut.Find($"[id='{Id("lookup-token")}']");
+        Assert.True(back.HasAttribute("value"), "the field must render an explicit empty value");
+        Assert.Equal(string.Empty, back.GetAttribute("value"));
+        Assert.DoesNotContain(Bearer, cut.Markup);
     }
 
     [Fact]
@@ -249,7 +326,7 @@ public sealed class RecordLookupTests
 
         Assert.Equal([550, 807], h.Draft.Found);
         Assert.Empty(cut.FindAll("fieldset.record-chooser"));
-        Assert.Equal("Results for \"Fight Club\"", cut.Find("fieldset.record-lookup-results > legend").TextContent);
+        Assert.Equal("Results for \u201CFight Club\u201D", cut.Find("fieldset.record-lookup-results > legend").TextContent);
 
         var radios = cut.FindAll("fieldset.record-lookup-results input[type=radio]");
         Assert.Equal(2, radios.Count);
@@ -340,7 +417,7 @@ public sealed class RecordLookupTests
     }
 
     [Fact]
-    public async Task ARefusedTokenComesBackAsTheFieldWithTheReasonAndNothingElseIsSaid()
+    public async Task ARefusedTokenComesBackAsTheFieldAndTheGuardedMoveAimedAtItIsTheReport()
     {
         await using var h = new Harness(() => new HttpResponseMessage(HttpStatusCode.Unauthorized), held: true);
         var cut = h.Render();
@@ -351,7 +428,28 @@ public sealed class RecordLookupTests
             "TMDB refused this token.", cut.Find($"[id='{Id("lookup-token-error")}']").TextContent));
         Assert.False(h.Tokens.Held);
         Assert.Equal("true", cut.Find($"[id='{Id("lookup-token")}']").GetAttribute("aria-invalid"));
-        Assert.Empty(h.Region.Alerts);   // the guarded move happened, so the move was the report
+
+        // A move was ATTEMPTED, at the token field, and it happened, so nothing else is said.
+        await Eventually(() => Assert.Single(h.Guarded));
+        var (id, keepers) = h.Guarded[0];
+        Assert.Equal(RefOf(cut, "tokenInput"), id);
+        Assert.Equal(Keepers, keepers);
+        Assert.Empty(h.Region.Alerts);
+        Assert.Empty(h.Outright);
+    }
+
+    [Fact]
+    public async Task ARefusedTokenWhoseMoveWasRefusedIsAlertedWithItsOwnReason()
+    {
+        await using var h = new Harness(() => new HttpResponseMessage(HttpStatusCode.Unauthorized),
+                                        held: true, moveHappens: false);
+        var cut = h.Render();
+
+        Search(cut);
+
+        await Eventually(() => Assert.Single(h.Region.Alerts));
+        Assert.Equal(RecordLookup.Refused, h.Region.Alerts[0]);
+        Assert.Empty(h.Region.Statuses);
     }
 
     [Fact]
@@ -363,7 +461,7 @@ public sealed class RecordLookupTests
 
         Search(cut);
 
-        cut.WaitForAssertion(() => Assert.Single(h.Region.Alerts));
+        await Eventually(() => Assert.Single(h.Region.Alerts));
         Assert.Equal(Result(cut), h.Region.Alerts[0]);
         Assert.Empty(h.Region.Statuses);
     }
@@ -381,7 +479,7 @@ public sealed class RecordLookupTests
     }
 
     [Fact]
-    public async Task AResultThatArrivesAfterHeLeftIsSilent()
+    public async Task AResultThatArrivesAfterHeLeftIsSilentButTheGuardWasAskedAboutTheResultContainer()
     {
         await using var h = new Harness(held: true, moveHappens: false);
         var cut = h.Render();
@@ -389,12 +487,15 @@ public sealed class RecordLookupTests
         Search(cut);
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("input[type=radio]").Count));
+        await Eventually(() => Assert.Single(h.Guarded));
+        Assert.Equal(RefOf(cut, "resultBox"), h.Guarded[0].Id);
+        Assert.Empty(h.Outright);
         Assert.Empty(h.Region.Alerts);
         Assert.Empty(h.Region.Statuses);
     }
 
     [Fact]
-    public async Task TheGuardedMoveIsHandedTheControlClassAndTheResultContainer()
+    public async Task TheGuardedMoveIsHandedExactlyTheFourPanelClassesAndTheResultContainer()
     {
         await using var h = new Harness(held: true);
         var cut = h.Render();
@@ -402,8 +503,189 @@ public sealed class RecordLookupTests
         Search(cut);
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("input[type=radio]").Count));
 
-        var move = h.Context.JSInterop.Invocations["movieLibrary.focusIfUnmoved"].Last();
-        Assert.Equal(new[] { "#main-content", "#app h1", ".record-lookup-control" }, (string[])move.Arguments[1]!);
-        Assert.All(cut.FindAll("button, input"), e => Assert.Contains("record-lookup-control", e.ClassName!));
+        await Eventually(() => Assert.Single(h.Guarded));
+        var (id, keepers) = h.Guarded[0];
+        Assert.Equal(RefOf(cut, "resultBox"), id);
+        Assert.Equal(Keepers, keepers);
+
+        // Every panel keeper is a class that matches a node here, and no blanket class is left to widen it.
+        foreach (var keeper in keepers.Skip(2)) Assert.Single(cut.FindAll(keeper));
+        Assert.Empty(cut.FindAll(".record-lookup-control"));
+    }
+
+    [Fact]
+    public async Task AQueuedSearchFocusesTheWaitContainerAndTheResultThatFollowsMovesOffItAndIsNotSilent()
+    {
+        // One request per 600 ms and one already spent, so this search really queues. (The spent request is
+        // made through the limiter and not a first search, because bUnit records two guarded calls with the
+        // same node and arguments once, which would hide the very call this test is about.)
+        var limiter = new SlidingWindowRateLimiter(1, TimeSpan.FromMilliseconds(600));
+        await using var h = new Harness(held: true, limiter: limiter);
+        h.Draft.Found = [1];
+        var cut = h.Render();
+        limiter.Record(DateTimeOffset.UtcNow);
+
+        Search(cut);
+
+        // Waiting: the wait container is the report.
+        cut.WaitForAssertion(() => Assert.StartsWith("Waiting ", cut.Find("p.record-lookup-wait").TextContent));
+        await Eventually(() => Assert.Single(h.Guarded));
+        Assert.Equal(RefOf(cut, "waitBox"), h.Guarded[0].Id);
+        Assert.Equal(Keepers, h.Guarded[0].Keepers);
+        Assert.Empty(cut.FindAll("fieldset.record-lookup-results"));
+
+        // The result arrives while the wait container still holds focus. The guard is told the wait
+        // container is a place focus may be moved FROM, which is what keeps the arrival from being silent.
+        await Eventually(() => Assert.Equal(2, h.Guarded.Count));
+        Assert.Equal(RefOf(cut, "resultBox"), h.Guarded[1].Id);
+        Assert.Equal(Keepers, h.Guarded[1].Keepers);
+        Assert.Contains(".record-lookup-wait", h.Guarded[1].Keepers);
+        Assert.Equal(2, cut.FindAll("input[type=radio]").Count);
+        Assert.Equal("", cut.Find("p.record-lookup-wait").TextContent);
+        Assert.Empty(h.Region.Alerts);
+        Assert.Empty(h.Outright);
+    }
+
+    [Fact]
+    public async Task AcceptingATokenFocusesTheHeldSentenceAndASwapWithForgetWouldFailThis()
+    {
+        await using var h = new Harness();
+        var cut = h.Render();
+
+        PasteAndAccept(cut, Bearer);
+
+        await Eventually(() => Assert.Single(h.Outright));
+        Assert.Equal(RefOf(cut, "heldBox"), h.Outright[0]);
+        Assert.Equal("-1", cut.Find("p.record-lookup-held").GetAttribute("tabindex"));
+        Assert.StartsWith("A TMDB token is held", cut.Find("p.record-lookup-held").TextContent);
+        Assert.Empty(h.Guarded);
+        Assert.Empty(h.Region.Statuses);
+    }
+
+    [Fact]
+    public async Task ForgettingFocusesTheSentenceThatSaysTheTokenIsForgotten()
+    {
+        await using var h = new Harness(held: true);
+        var cut = h.Render();
+
+        cut.Find("button.record-lookup-forget").Click();
+
+        await Eventually(() => Assert.Single(h.Outright));
+        var forgotten = cut.Find("p.record-lookup-forgotten");
+        Assert.Equal(RecordLookup.ForgottenSentence, forgotten.TextContent);
+        Assert.Equal("-1", forgotten.GetAttribute("tabindex"));
+        Assert.Equal(RefOf(cut, "forgottenBox"), h.Outright[0]);
+        Assert.Empty(h.Guarded);
+        Assert.Empty(h.Region.Alerts);
+    }
+
+    [Fact]
+    public async Task ARefusedPressOfAcceptFocusesTheTokenFieldOutright()
+    {
+        await using var h = new Harness();
+        var cut = h.Render();
+
+        PasteAndAccept(cut, "  ");
+
+        await Eventually(() => Assert.Single(h.Outright));
+        Assert.Equal(RefOf(cut, "tokenInput"), h.Outright[0]);
+        Assert.Empty(h.Guarded);
+    }
+
+    [Fact]
+    public async Task ForgetAndAcceptSayNothingFalseAfterAFailedSearch()
+    {
+        // The search fails and his move is refused: ONE alert, about the search. A later Forget or a refused
+        // Accept never takes the guarded branch, so they raise nothing and invent no reason.
+        await using var h = new Harness(() => new HttpResponseMessage(HttpStatusCode.TooManyRequests),
+                                        held: true, moveHappens: false);
+        var cut = h.Render();
+        Search(cut);
+        await Eventually(() => Assert.Single(h.Region.Alerts));
+        var guarded = h.Guarded.Count;
+
+        cut.Find("button.record-lookup-forget").Click();
+        await Eventually(() => Assert.Single(h.Outright));
+        cut.Find($"[id='{Id("lookup-token")}']").Input("  ");
+        cut.Find("button.record-lookup-accept").Click();
+        await Eventually(() => Assert.Equal(2, h.Outright.Count));
+
+        Assert.Single(h.Region.Alerts);
+        Assert.DoesNotContain(h.Region.Alerts, a => a.Contains("refused this token"));
+        Assert.Equal(guarded, h.Guarded.Count);
+    }
+
+    [Fact]
+    public async Task EnterInTheQueryBoxRunsTheSearchAndOtherKeysDoNot()
+    {
+        await using var h = new Harness(held: true);
+        var cut = h.Render();
+        var box = cut.Find($"[id='{Id("lookup-query")}']");
+
+        box.KeyDown(new KeyboardEventArgs { Key = "a" });
+        Assert.Equal(0, h.Network.Sent);
+
+        box.KeyDown(EnterKey);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("input[type=radio]").Count));
+        Assert.Equal(1, h.Network.Sent);
+    }
+
+    [Fact]
+    public async Task EnterInTheTokenFieldRunsAcceptAndOtherKeysDoNot()
+    {
+        await using var h = new Harness();
+        var cut = h.Render();
+        var token = cut.Find($"[id='{Id("lookup-token")}']");
+        token.Input(Bearer);
+
+        token.KeyDown(new KeyboardEventArgs { Key = "a" });
+        Assert.False(h.Tokens.Held);
+
+        token.KeyDown(EnterKey);
+
+        Assert.True(h.Tokens.Held);
+        Assert.Single(cut.FindAll("button.record-lookup-forget"));
+    }
+
+    [Fact]
+    public async Task EditingTheTokenClearsInvalidButTheReasonStaysDescribed()
+    {
+        await using var h = new Harness();
+        var cut = h.Render();
+        PasteAndAccept(cut, "8f3a2b1c4d5e6f708192a3b4c5d6e7f8");
+        Assert.Equal("true", cut.Find($"[id='{Id("lookup-token")}']").GetAttribute("aria-invalid"));
+
+        cut.Find($"[id='{Id("lookup-token")}']").Input("eyJ");
+
+        var token = cut.Find($"[id='{Id("lookup-token")}']");
+        Assert.False(token.HasAttribute("aria-invalid"));
+        Assert.StartsWith(Id("lookup-token-error"), token.GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public async Task AFailedSearchLeavesNoStaleResultsOrLegendAndSoDoesAnEmptyQuery()
+    {
+        var calls = 0;
+        await using var h = new Harness(
+            () => ++calls == 1 ? Json(TwoFilms) : new HttpResponseMessage(HttpStatusCode.TooManyRequests), held: true);
+        var cut = h.Render();
+        Search(cut);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("input[type=radio]").Count));
+
+        Search(cut);
+
+        cut.WaitForAssertion(() => Assert.StartsWith("TMDB asked for fewer", Result(cut)));
+        Assert.Empty(cut.FindAll("fieldset.record-lookup-results"));
+        Assert.Empty(cut.FindAll("input[type=radio]"));
+
+        // And an empty query.
+        calls = 0;
+        Search(cut);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("input[type=radio]").Count));
+        cut.Find($"[id='{Id("lookup-query")}']").Input("  ");
+        Search(cut);
+        cut.WaitForAssertion(() => Assert.Equal(RecordLookup.NoQuery, Result(cut)));
+        Assert.Empty(cut.FindAll("fieldset.record-lookup-results"));
     }
 }
