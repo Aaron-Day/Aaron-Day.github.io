@@ -63,7 +63,13 @@ public class EditorTmdbTests
     [Fact]
     public void ARefusedTokenNeverAppearsInTheVerdict()
     {
-        // The verdict is an enum on purpose: there is no string for the value to ride out on.
+        // A COMPILE-TIME tripwire, not a runtime guarantee, and the name oversells it. The verdict is an enum
+        // on purpose: there is no string field for a token to ride out on. What this line really watches is
+        // the enum-ness -- Enum.GetNames<TokenVerdict>() stops compiling the day somebody turns TokenVerdict
+        // into a class with a payload, which is the only way a value could get in. The assertion itself can
+        // only fail if a member is RENAMED to contain "eyJ". Do not try to strengthen it with reflection over
+        // the members: being an enum is already a compile-time fact, and a guard the compiler already is has
+        // been written and thrown away three times on this project.
         Assert.All(Enum.GetNames<TokenVerdict>(), name => Assert.DoesNotContain("eyJ", name, StringComparison.Ordinal));
     }
 

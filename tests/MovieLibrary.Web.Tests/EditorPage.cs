@@ -15,7 +15,11 @@ namespace MovieLibrary.Web.Tests;
 /// page injects. EditorContractTests, EditorSaveTests and RecordEditorTests each used to carry a private copy
 /// of this, so a service the page started injecting would have meant editing every one of them, and the first
 /// copy missed would have been an unexplained DI stack trace. Register a new service HERE and nowhere else.
-/// (EditorShellTests registers through the product's own <c>AddRecordEditor</c> on purpose: it is the test that
+/// (EditorShellTests registers through the product's own <c>AddRecordEditor</c> on purpose, but only for the
+/// services the SHELL itself resolves: it never opens a row, so the lookup panel never renders and neither
+/// TokenHolder nor EditorTmdbClient is resolved there. Dropping either registration would pass every web test,
+/// because the two lines below stand in. The browser gate is what catches it, by waiting for the token field.
+/// It is the test that
 /// the real registration is sufficient, so it must not borrow a test-side one.)
 /// <para>
 /// What differs per caller is a parameter and not a choice made here: the environment, the catalog source,

@@ -234,6 +234,17 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         await session.Page.WaitForFunctionAsync(HasRows, null, waiting);
         await session.Page.WaitForFunctionAsync(Spoken, null, waiting);
 
+        // HasRows is "more than nothing", which a server booted against a truncated or empty catalog also
+        // satisfies with a single row. THIS is /editor's proof of life, and a loose floor is the whole point:
+        // the library is about 1,485 films, so anything in the hundreds means a real read happened and the
+        // figure is not pinned to the catalog's exact size. The element count printed below is a diagnostic
+        // and asserts nothing -- it was being treated as the proof, and it is not one.
+        var rows = await session.Page.Locator(RowButton).CountAsync();
+        Assert.True(rows > 1_000,
+            $"The worklist showed {rows} rows. The library is about 1,485 films, so a figure this low means "
+            + "the server booted against a truncated or empty catalog and every assertion below it is "
+            + "measuring the wrong page.");
+
         output.WriteLine($"every record: {await session.Page.Locator(RowButton).CountAsync()} rows, "
                          + $"spoken \"{(await session.Page.Locator(Status).InnerTextAsync()).Trim()}\"");
     }
@@ -465,10 +476,12 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <remarks>
-    /// Reaches four of the panel's six focus targets with no TMDB request, and pins what bUnit cannot: that
+    /// Reaches three of the panel's six focus targets with no TMDB request (the fourth, the token field, is
+    /// the row above), and pins what bUnit cannot: that
     /// each <c>@ref</c> is bound to the element the code believes it is, and that the real
     /// <c>focusIfUnmoved</c> accepts <c>.record-lookup-search</c>, <c>.record-lookup-query</c> and
-    /// <c>.record-lookup-result</c> through <c>active.matches</c>. Three searches end before the network: an
+    /// <c>.record-lookup-result</c> through <c>active.matches</c>. Three searches end before the network, and
+    /// the accept and forget presses make none of their own: an
     /// empty title (refused in C#), a title with no token (<c>LookupStatus.NoToken</c>, answered before any
     /// send) and the accept and forget presses.
     /// </remarks>

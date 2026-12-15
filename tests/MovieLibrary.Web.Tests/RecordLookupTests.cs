@@ -671,8 +671,11 @@ public sealed class RecordLookupTests
     public async Task AQueuedSearchFocusesTheWaitContainerAndTheResultThatFollowsMovesOffItAndIsNotSilent()
     {
         // One request per 600 ms and one already spent, so this search really queues. (The spent request is
-        // made through the limiter and not a first search, because bUnit records two guarded calls with the
-        // same node and arguments once, which would hide the very call this test is about.)
+        // made through the limiter and not a first search, because a first search would add its own guarded
+        // call to resultBox and shift the Guarded[0]/Guarded[1] indices this test asserts, breaking the
+        // Assert.Single checkpoint. An earlier comment here blamed bUnit de-duplicating identical guarded
+        // calls; that is probably not true -- Invocations keeps a list per identifier with no de-duplication
+        // -- and it was never measured, so the honest reason is the index shift, which is reason enough.)
         var limiter = new SlidingWindowRateLimiter(1, TimeSpan.FromMilliseconds(600));
         await using var h = new Harness(held: true, limiter: limiter);
         h.Draft.Found = [1];
