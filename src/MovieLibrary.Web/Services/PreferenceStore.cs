@@ -600,11 +600,17 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// <summary>
     /// Drops the fields a hand-edited file can carry that this app would never write. Returns how many.
     /// </summary>
+    /// <remarks>
+    /// <b>Every map the document holds, because the file is hand-editable and the walk is the only thing
+    /// standing between a typed number and the store.</b> A map left out of this walk keeps whatever the file
+    /// said and reports nothing: an episode rated 99 would survive the import, be counted as imported, and
+    /// then be rendered by a page that trusts the range. Adding a fourth map means adding it here.
+    /// </remarks>
     private static int Sanitise(PreferenceDocument incoming)
     {
         var dropped = 0;
 
-        foreach (var map in new[] { incoming.Films, incoming.Series })
+        foreach (var map in new[] { incoming.Films, incoming.Series, incoming.Episodes })
         {
             foreach (var (key, entry) in map.ToList())
             {

@@ -141,6 +141,35 @@ public class PreferenceStoreEpisodeTests
         Assert.True(store.IsFavorite(TitleKind.Episode, Key));
         Assert.DoesNotContain(list.Id, storage.Json, StringComparison.Ordinal);
     }
+    /// <remarks>
+    /// <b>The import file is hand-editable, and this walk is the only thing between a typed number and the
+    /// store.</b> With the episode map left out of it, a rating of 99 survived the import, was counted as an
+    /// imported episode, and would then be handed to a page that trusts the range -- and the owner was told
+    /// nothing, because an entry the walk never visits is an entry it never reports.
+    /// </remarks>
+    /// <remarks>
+    /// The episode is starred too, so the entry survives the empty-entry rule and the rating is read off a
+    /// LIVE entry. Without that, a walk that never ran and a walk that dropped the whole entry look the same.
+    /// </remarks>
+    [Fact]
+    public async Task AnEpisodeScoreOffTheScaleIsDroppedAndCounted()
+    {
+        var (store, _) = Store();
+
+        var report = await store.ImportAsync(
+            "{\"v\":1,\"lists\":[],\"films\":{},\"series\":{},\"episodes\":{"
+            + "\"" + Key + "\":{\"i\":2309,\"fav\":true,\"rate\":99}}}", ImportMode.Merge);
+
+        Assert.Equal(ImportOutcome.Done, report.Outcome);
+        Assert.Equal(1, report.Episodes);
+
+        // The literal 1, not report.DroppedRatings compared with itself: the number is what the import screen
+        // prints, and a walk that skipped the map reports 0 while keeping the value.
+        Assert.Equal(1, report.DroppedRatings);
+
+        Assert.True(store.IsFavorite(TitleKind.Episode, Key));
+        Assert.Null(store.RatingOf(TitleKind.Episode, Key));
+    }
 
     /// <remarks>A refused write must put the episode's membership back, which only works if the walk recorded it.</remarks>
     [Fact]
