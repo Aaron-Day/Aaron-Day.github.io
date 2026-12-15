@@ -224,4 +224,73 @@ public class PreferenceStoreEpisodeTests
         Assert.Null(store.RatingOf(TitleKind.Series, Key));
         Assert.Equal(5, store.RatingOf(TitleKind.Episode, Key));
     }
+
+    /// <summary>One list holding exactly one episode, and the episode's series published or not.</summary>
+    private static async Task<(PreferenceStore Store, string ListId)> OneEpisodeInAList(string key)
+    {
+        var (store, _) = Store();
+        var (_, list) = await store.CreateListAsync("Christmas");
+
+        await store.SetMembershipAsync(TitleKind.Episode, key, 2309, list!.Id, true);
+
+        return (store, list.Id);
+    }
+
+    /// <remarks>
+    /// The defect this pins: episodes were left out of the published count, so a list holding nothing but
+    /// episodes read "0 titles" in its row. The series slug is asked against the series set.
+    /// </remarks>
+    [Fact]
+    public async Task AnEpisodeOfAPublishedSeriesIsCountedAsPublished()
+    {
+        var (store, listId) = await OneEpisodeInAList("the-bureau|s3e7");
+
+        var count = store.CountInPublished(
+            listId, new HashSet<string>(), new HashSet<string> { "the-bureau" });
+
+        Assert.Equal(1, count);
+        Assert.Equal(1, store.CountIn(listId));
+    }
+
+    [Fact]
+    public async Task AnEpisodeOfASeriesThatIsNotPublishedIsNotCounted()
+    {
+        var (store, listId) = await OneEpisodeInAList("the-bureau|s3e7");
+
+        var count = store.CountInPublished(
+            listId, new HashSet<string>(), new HashSet<string> { "another-show" });
+
+        Assert.Equal(0, count);
+        Assert.Equal(1, store.CountIn(listId));
+    }
+
+    /// <remarks>
+    /// A hand-edited file can put any string in the episodes map. The key is also put in the series set, so
+    /// a reader that returned the whole string for a pipe-less key would match it and count 1.
+    /// </remarks>
+    [Fact]
+    public async Task AnEpisodeKeyWithNoPipeIsCountedForNobody()
+    {
+        var (store, listId) = await OneEpisodeInAList("nonsense");
+
+        var count = store.CountInPublished(
+            listId, new HashSet<string>(), new HashSet<string> { "nonsense", "" });
+
+        Assert.Equal(0, count);
+    }
+
+    /// <remarks>
+    /// An empty slug is not a slug. The empty string is in the published set, so a reader that split at a
+    /// leading pipe and returned "" would match it.
+    /// </remarks>
+    [Fact]
+    public async Task AnEpisodeKeyWithAnEmptySeriesHalfIsCountedForNobody()
+    {
+        var (store, listId) = await OneEpisodeInAList("|s3e7");
+
+        var count = store.CountInPublished(
+            listId, new HashSet<string>(), new HashSet<string> { "" });
+
+        Assert.Equal(0, count);
+    }
 }

@@ -94,4 +94,31 @@ public static partial class EpisodeCode
     /// </summary>
     public static string PreferenceKey(string slug, int season, int episode) =>
         $"{slug}|{Format(season, episode)}";
+
+    /// <summary>
+    /// The series half of an episode's preference key, or null when the key is not one this app wrote.
+    /// </summary>
+    /// <remarks>
+    /// <b>The one READER of the grammar <see cref="PreferenceKey"/> writes, and it is here so that there is
+    /// only one.</b> <c>PreferenceStore.CountInPublished</c> needs the slug out of a key to ask whether the
+    /// series is still published; splitting on the pipe at that call site would be a second spelling of this
+    /// grammar, and the one that lost would be invisible -- a key that stopped splitting is counted as
+    /// unpublished, which is a wrong number on a row rather than anything that fails.
+    /// <para>
+    /// <b>Null, and never the whole string, for a key with no pipe in it.</b> The import file is
+    /// hand-editable and <c>PreferenceStore.Sanitise</c> checks ratings and not keys, so the episodes map can
+    /// hold whatever a person typed. A key this method cannot read is one nothing can say anything about; a
+    /// caller handed the whole string back would compare that against the published slugs and match
+    /// occasionally, which is the one answer worse than refusing.
+    /// </para>
+    /// </remarks>
+    public static string? SeriesOf(string key)
+    {
+        if (key is null) return null;
+
+        var pipe = key.IndexOf('|');
+
+        // The FIRST pipe, and an empty slug is not a slug: "|s3e7" would otherwise hand back "" to look up.
+        return pipe <= 0 ? null : key[..pipe];
+    }
 }

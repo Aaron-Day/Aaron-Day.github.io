@@ -196,7 +196,8 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// <b>This is the STORED total, and the number a list row shows is deliberately a different one.</b> A
     /// membership stays stored when its record stops being published, which is what makes hiding a record
     /// lossless; the delete question counts those too because they all go when the list does, while the row
-    /// counts only what the reader can open (<see cref="CountInPublished"/>). Do not unify the two: either
+    /// counts what the reader can open, as closely as a page that has not read every series file can tell
+    /// (<see cref="CountInPublished"/>). Do not unify the two: either
     /// the row promises titles he cannot open, or the confirmation understates what he is about to lose.
     /// </para>
     /// </remarks>
@@ -221,6 +222,30 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// <para><b>Two key spaces, never one combined set.</b> A film membership is keyed by the published
     /// record key and a series by its slug - the same two keys <c>CatalogFilter</c> marks by - and one set
     /// over both silently under- or over-counts the moment a slug collides with a key.</para>
+    /// <para>
+    /// <b>AN EPISODE IS COUNTED BY ITS SERIES, WHICH IS AN OVER-APPROXIMATION AND IS THE CHOSEN ONE.</b> An
+    /// episode's key is a series slug, a pipe and a slot, so the slug half is asked against
+    /// <paramref name="seriesKeys"/> -- the SAME set the series map is asked against. That is not the
+    /// combined set the paragraph above refuses: an episode's slug half IS a series slug by construction, the
+    /// three maps stay apart, and a film key that reads like a slug still cannot be confused with one. What
+    /// this cannot see is the SLOT. An episode of a published series that the series no longer carries -- a
+    /// re-cut, a row removed -- is counted here and would answer not-found if he followed it. The precise
+    /// answer needs the published episode keys, and those are in <c>data/tv/{slug}.json</c>: one file per
+    /// series, 122 of them. A page does not read them to print a number beside a list's name.
+    /// </para>
+    /// <para>
+    /// <b>The direction of that error was chosen and not inherited.</b> Leaving episodes out made every
+    /// episode read as unpublished, so a list holding nothing but episodes showed "0 titles" in its row while
+    /// its delete question read "3 titles come out of it, 3 of them not in the library at the moment": a row
+    /// that denies a list the owner has filled, and a confirmation whose one clause was false about every
+    /// title it covered. That is wrong always. This is wrong for an episode whose series was re-cut after he
+    /// rated it. Nothing on the lists page says anything about the case, because a caveat the page cannot
+    /// condition on would be read in every row for ever and there is nothing the reader could do with it; the
+    /// episode's own address answers a slot the library does not carry with the not-found state
+    /// <see cref="EpisodeCode"/>'s remarks exist for.
+    /// </para>
+    /// <para>A key with no pipe in it is counted for nobody; <see cref="EpisodeCode.SeriesOf"/> owns that
+    /// reading and says why.</para>
     /// <para>The caller passes the published keys because this type knows nothing about the catalog and must
     /// not learn: it is the owner's saved state, read on every page, and a catalog dependency here would put
     /// a network read behind every mark the site draws. Counted when asked, for the reason the remarks on
@@ -232,11 +257,14 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         ArgumentNullException.ThrowIfNull(filmKeys);
         ArgumentNullException.ThrowIfNull(seriesKeys);
 
-        return Count(document.Films, filmKeys) + Count(document.Series, seriesKeys);
+        return Count(document.Films, key => filmKeys.Contains(key))
+             + Count(document.Series, key => seriesKeys.Contains(key))
+             + Count(document.Episodes, key => EpisodeCode.SeriesOf(key) is { } slug && seriesKeys.Contains(slug));
 
-        int Count(Dictionary<string, TitlePreference> map, IReadOnlySet<string> published) =>
-            map.Count(e => published.Contains(e.Key)
-                           && e.Value.ListIds.Contains(listId, StringComparer.Ordinal));
+        // The membership test is spelled ONCE and each kind supplies only its own published question: a
+        // second copy of "is in this list" is a second answer, and the one that lost would be a wrong number.
+        int Count(Dictionary<string, TitlePreference> map, Func<string, bool> published) =>
+            map.Count(e => published(e.Key) && e.Value.ListIds.Contains(listId, StringComparer.Ordinal));
     }
 
     private Dictionary<string, TitlePreference> Map(TitleKind kind) => kind switch
