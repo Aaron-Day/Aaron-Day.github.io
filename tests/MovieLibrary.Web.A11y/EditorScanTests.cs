@@ -173,15 +173,40 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         }
         catch (TimeoutException)
         {
-            var sentence = await session.Page.Locator(StateSentence).First.InnerTextAsync();
+            // READ WITH ITS OWN SHORT TIMEOUT, AND FALL BACK TO THE HEADING. On a page that is not the editor
+            // at all there is no state sentence either, so this read waited the default thirty seconds and then
+            // threw a bare TimeoutException naming the selector -- swallowing the message below, which is the
+            // one that explains what went wrong. Silence for seventy-five seconds per row was the symptom; the
+            // cause was never shown. The heading is on every page this can land on, including Page not found,
+            // which is what a base URL with a route already in it produces.
+            var said = await SaidByAsync(session, StateSentence) ?? await SaidByAsync(session, PageSession.BootedSelector);
 
             Assert.Fail(
                 $"{Gate.EditorUrlVariable} names {Gate.EditorUrl}, and the page there has no worklist on it, "
-                + "so there is nothing for this scan to look at. The page's own state sentence says: \""
-                + sentence.Trim() + "\" The editor needs a DEBUG build served by the DEV SERVER - it is not "
-                + "in a Release payload, and a static host sends no Blazor-Environment header, so the page's "
-                + "second guard reads Production and renders the local-only sentence. Start it with `dotnet "
-                + "run --project src/MovieLibrary.Web --launch-profile http`.");
+                + $"so there is nothing for this scan to look at. The page says: \"{said}\" "
+                + $"{Gate.EditorUrlVariable} must name the server's ORIGIN and not a page on it: a value ending "
+                + "in /editor is navigated to as /editor/editor, which is Page not found. The editor also needs "
+                + "a DEBUG build served by the DEV SERVER - it is not in a Release payload, and a static host "
+                + "sends no Blazor-Environment header, so the page's second guard reads Production and renders "
+                + "the local-only sentence. Start it with `dotnet run --project src/MovieLibrary.Web "
+                + "--launch-profile http`.");
+        }
+    }
+
+    /// <summary>
+    /// What one selector says, or null when it is not on the page. Short on purpose: this runs only on a
+    /// failure path that has already waited, and its job is to name the page, not to wait for it again.
+    /// </summary>
+    private static async Task<string?> SaidByAsync(PageSession session, string selector)
+    {
+        try
+        {
+            return (await session.Page.Locator(selector).First.InnerTextAsync(
+                new LocatorInnerTextOptions { Timeout = 2_000 })).Trim();
+        }
+        catch (TimeoutException)
+        {
+            return null;
         }
     }
 
