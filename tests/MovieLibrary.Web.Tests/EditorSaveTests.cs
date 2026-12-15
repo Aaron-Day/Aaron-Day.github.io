@@ -1835,13 +1835,18 @@ public sealed class EditorSaveTests
         Press(cut);
 
         Assert.Empty(page.PayloadPaths);
-        Assert.DoesNotContain("TMDB details", Said(cut), StringComparison.Ordinal);
         Assert.Empty(cut.FindAll($"[id='row-{FightKey}-details']"));
+
+        // THE WHOLE WORD, not "TMDB details": no verdict says "details" and all four payload arms do, so this
+        // fails for any arm that speaks here. Pinned on "TMDB details" it passed while the mismatch arm fired
+        // on EVERY save with no payload held, because that sentence never puts those two words together.
+        Assert.DoesNotContain("details", Said(cut), StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
     /// THE ONE THAT MATTERS. Typing in the id box does not clear the held payload, so 550's details can sit on
-    /// a draft that saves 807. Nothing is written for 807, the correction still saves, and nothing is said.
+    /// a draft that saves 807. Nothing is written for 807, the correction still saves, and the save SAYS so:
+    /// silence here would contradict the panel, which still reads that 550's details were fetched.
     /// </summary>
     [Fact]
     public async Task DetailsHeldForAnotherFilmThanTheOneSavedAreNeverWritten()
