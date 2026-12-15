@@ -282,20 +282,37 @@
         + "reads them from there instead of spending a request on them.";
 
     /// <summary>
-    /// <b>Appended to <c>Written</c> ALONE</b>, because its closing names the store write. <see cref="DetailsNotWrittenRetryable"/> is the
-    /// same failure where no store write happened, and exists so that this one stays true.
-    /// <b>The closing clause is load-bearing and is deliberately LAST.</b> The negation is bracketed on both
-    /// sides by the positive fact, once by the "Saved." this message began with and once here, so the reader
-    /// cannot leave with the failure as the last thing heard. A restatement placed BEFORE the negation inverts
-    /// that. "exactly as this message began by saying" is non-spatial on purpose: a reader arriving by focus
-    /// has no "above". It names the store file and "will act on it" rather than quoting the verdict, because
-    /// the removal arm and the candidates arm do not say the same words.
+    /// <b>Appended to <c>Written</c> ALONE</b>, because it names the store write.
+    /// <see cref="DetailsNotWrittenRetryable"/> is the same failure where no store write happened, and exists
+    /// so that this one stays true.
     /// </summary>
+    /// <remarks>
+    /// <para><b>Three facts, and their order is the ruling.</b> The negation is bracketed on both sides by a
+    /// positive one -- by the "Saved." this message began with, and by the store write immediately after it --
+    /// so the reader cannot leave with the failure as the last thing heard. A restatement placed BEFORE the
+    /// negation inverts that. "exactly as this message began by saying" is non-spatial on purpose: a reader
+    /// arriving by focus has no "above".</para>
+    /// <para><b>The RETRY goes last, and the store write in the middle.</b> The last clause is the one a reader
+    /// acts on, and acting is the point: the payload comes back out of the write and onto the reseated draft,
+    /// so another press really does write this file. Ending on the store write would end on reassurance, and
+    /// reassurance invites him to stop -- the outcome that keeping the payload exists to prevent. The store
+    /// write is also a second mention where the retry is a first, and new information goes last.</para>
+    /// <para><b>The store-write clause is what makes the retry legible, so offering the retry needs it MORE,
+    /// not less.</b> The press this sentence asks for answers with a verdict that opens "Nothing was written to
+    /// record-store.json". A reader who had not been told that the first press's write stands would read that
+    /// as a second failure. What it may not do is quote that verdict: there are two variants, only their
+    /// opening words are common, and the prediction is falsifiable -- a typo fixed before the press makes it a
+    /// real save again, and the payload is still attempted there. So it promises what the press does about the
+    /// cache file, which is true on both arms, and says nothing about what the verdict will read.</para>
+    /// <para>The final sentence is <see cref="DetailsNotWrittenRetryable"/>'s word for word, deliberately: one
+    /// press, one description. Changing either means changing both, and both are pinned as literals.</para>
+    /// </remarks>
     internal static string DetailsNotWritten(int tmdbId) =>
-        $" The film's TMDB details were not saved. {CachePayload.RepoRelativePathFor(tmdbId)} could not be written, so the "
-        + "next build will ask TMDB for them and spend one request doing it. Only that file was missed: "
-        + $"{RecordStoreReader.DefaultFileName} was written and the next build will act on it, exactly as this "
-        + "message began by saying.";
+        $" The film's TMDB details were not saved. {CachePayload.RepoRelativePathFor(tmdbId)} could not be "
+        + "written, so the next build will ask TMDB for them and spend one request doing it. Only that file "
+        + $"was missed: {RecordStoreReader.DefaultFileName} was written, exactly as this message began by "
+        + "saying. The details are still held, so press \"" + RecordForm.SaveToFolderName + "\" again: that "
+        + "press tries this one file and nothing else.";
 
     /// <summary>
     /// The payload failure where NO store write preceded it, which cannot borrow
@@ -303,12 +320,15 @@
     /// under <see cref="NothingToSaveUnreadSentence"/> nothing may be claimed about the file at all.
     /// </summary>
     /// <remarks>
-    /// <para><b>The closing clause is still LAST and still bracketing</b>, but the positive fact it names is
-    /// the RETRY rather than a store write, because that is the fact this arm has and the Written arm does
-    /// not: nothing here calls <c>Reseat</c>, so the draft keeps its payload and the next press tries this one
-    /// file again at no cost in requests. It names no file contents, so it is legal under both nothing-to-save
-    /// variants, and it restates neither verdict -- "nothing else here needs writing" is the fact both of them
-    /// assert, in neither one's words.</para>
+    /// <para><b>The closing clause is still LAST and still bracketing</b>, but the only positive fact this arm
+    /// has is the RETRY: there is no store write to name, and under
+    /// <see cref="NothingToSaveUnreadSentence"/> nothing may be claimed about the file at all. The retry is no
+    /// longer this arm's alone -- a payload handed back from a store-written save is put on the reseated
+    /// draft, so <see cref="DetailsNotWritten"/> now offers the same press and ends with the same words. What
+    /// is still this arm's alone is "nothing else here needs writing": on the Written arm those words would
+    /// imply the store never needed writing, one sentence after the verdict said it did. Same words, opposite
+    /// meaning, which is the test for keeping two members apart. It names no file contents, so it is legal
+    /// under both nothing-to-save variants, and it restates neither verdict.</para>
     /// <para>The control is quoted from the constant that renders it. It is not called Save: the name is
     /// <c>RecordForm.SaveName</c>, which is the download name where no folder is granted -- but a payload
     /// write needs the folder, so this sentence is only ever read beside the folder name.</para>
@@ -864,9 +884,12 @@
             if (s.ApiSupported) await Folder.WriteTextAsync(name, json);
             else await Folder.DownloadAsync(name, json);
 
-            // storeWritten: true -- and Reseat below rebuilds the draft from the record and the saved
-            // override, which carries no Details, so a failure here cannot be retried in this session.
-            // The sentence says the build will buy them instead; it may not offer another press.
+            // storeWritten: true -- which selects the failure sentence that names the store write, the one
+            // claim this arm has and the unchanged-store arm does not. The payload it could not write comes
+            // back out: Reseat below rebuilds the draft from the record and the saved override, neither of
+            // which carries Details, so the fetch he has already paid for would be dropped here and the next
+            // build would buy the same film again with no press able to stop it. It is put back on the
+            // reseated draft below, and that is what makes the press this sentence offers a real retry.
             var (payload, unwritten) = await WritePayloadAsync(s, draft, entry, removed, storeWritten: true);
 
             if (disposed) return;

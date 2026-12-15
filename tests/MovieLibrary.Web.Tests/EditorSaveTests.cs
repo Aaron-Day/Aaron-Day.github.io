@@ -2038,6 +2038,24 @@ public sealed class EditorSaveTests
         // The dropped word. "too" asserted a companion write that this suffix cannot know about: it is
         // appended to the unchanged-store verdicts as well, where no store write happened.
         Assert.DoesNotContain("too", RecordEditor.DetailsWritten(550), StringComparison.Ordinal);
+
+        // The store-written sibling, which until now NOTHING pinned as text -- every test referencing it
+        // compared it with itself. Three facts in one order: the negation, the store write that brackets it
+        // and makes the retry's own "Nothing was written" verdict legible, then the retry last, because the
+        // last clause is the one he acts on and acting is what keeping the payload exists for.
+        Assert.Equal(
+            " The film's TMDB details were not saved. enrich-cache/movies/550.json could not be written, so "
+            + "the next build will ask TMDB for them and spend one request doing it. Only that file was "
+            + "missed: record-store.json was written, exactly as this message began by saying. The details "
+            + "are still held, so press \"Save to folder\" again: that press tries this one file and "
+            + "nothing else.",
+            RecordEditor.DetailsNotWritten(550));
+
+        // One press, one description: the two failure sentences end identically on purpose, so a change to
+        // either without the other is drift between two accounts of the same button.
+        const string onePress = "so press \"Save to folder\" again: that press tries this one file and nothing else.";
+        Assert.EndsWith(onePress, RecordEditor.DetailsNotWritten(550), StringComparison.Ordinal);
+        Assert.EndsWith(onePress, RecordEditor.DetailsNotWrittenRetryable(550), StringComparison.Ordinal);
     }
 
     /// <summary>
