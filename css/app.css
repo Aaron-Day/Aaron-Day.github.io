@@ -1,4 +1,178 @@
 /* ===========================================================================
+   Base: screen-reader-only utilities
+   ---------------------------------------------------------------------------
+   These two rules are Bootstrap 5.3.3's own, with the declarations unchanged and the selectors the same
+   except that the second rule lists its two selectors in the unminified source's order, not the minified
+   file's. They are here so that this file owns what the markup names directly. They are the first thing in
+   the file on purpose: within app.css, source order now decides ties of equal specificity, and base rules
+   belong before the rules that are meant to override them.
+
+   Unscoped on purpose. A component sheet would compile each selector to .visually-hidden[b-xxxx], which
+   matches only inside that one component; app.css is the global sheet.
+
+   Every !important stays. RatingChoice.razor.css says that declarations it wrote for the hidden legend
+   "would be dead" because these are !important, so the flags are a documented dependency.
+
+   visually-hidden-focusable is used by the skip link (MainLayout.razor). Its :not(:focus):not(:focus-within)
+   releases the element when it takes focus, and .skip-link:focus below supplies the revealed appearance.
+   Both :not() terms stay; the :not(caption) carve-out also stays, so the rule matches what Bootstrap's matches.
+
+   The technique is clipping to 1px, not hiding. StyleContractTests asserts that this rule contains none of
+   display: none, visibility: hidden, opacity: 0, clip-path, content-visibility or font-size: 0, which are
+   the usual ways a rewrite stops being a clip. */
+.visually-hidden,
+.visually-hidden-focusable:not(:focus):not(:focus-within) {
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.visually-hidden:not(caption),
+.visually-hidden-focusable:not(:focus):not(:focus-within):not(caption) {
+  position: absolute !important;
+}
+
+/* ===========================================================================
+   Base: the reboot rules this app relied on
+   ---------------------------------------------------------------------------
+   Bootstrap 5.3.3's reboot, copied from its minified file, so that this file owns what the markup depends
+   on. Every SELECTOR and DECLARATION that differs from the minified file is named under WHERE THIS DIFFERS
+   FROM BOOTSTRAP'S TEXT, AND WHY below. RULE ORDER is not all named and is not all the same: the `button`
+   rules sit after `button, input, ...` where Bootstrap puts them before, `[type=search]` sits ahead of
+   `fieldset` and `legend` where Bootstrap puts it after (which also swaps it past `textarea`), and the two
+   file-button rules are swapped. Order decides nothing among those. Most of the pairs share no property at
+   all; the file-button pair is the exception and shares `font: inherit` and `-webkit-appearance: button`,
+   but with IDENTICAL values, so which lands second cannot change a computed style either. That is why they
+   are not tracked one by one and why no count is given here.
+   Order that CAN decide something is named: the scroll-behavior rule's position, and the merged 1200px
+   block. The list comes from a measurement: every element on seven routes (including /editor, which exists
+   only in a Debug build) had 37 computed properties and its bounding rect read with the Bootstrap
+   stylesheet enabled and again with it disabled. The record of what that run
+   demonstrated is accessibility/bootstrap-removal-measurement.md, which is COMMITTED: the working notes it
+   came from are under .superpowers/, which is gitignored, so on a clone a comment citing those would name a
+   file that is not there. RepositoryFileTests reached the same conclusion about docs/. The rest of what is
+   copied is here because Bootstrap's rule matched an element the app renders, which is parity and not a
+   measured difference - except that a few rules were copied whole for elements the app renders NOWHERE:
+   `textarea { resize: vertical }`, and the `optgroup`, `[type=submit]` and `[type=reset]` entries in the
+   control rules. Those are copied so that a selector list stays Bootstrap's own and so that adding one of
+   those elements later does not silently land on a UA default this file never declared. Entries whose lack
+   of a measurement is known are named under KEPT FOR PARITY below, by name and not by count.
+
+   Same selectors and no :where() on purpose: the component sheets were written against these
+   specificities.
+
+   WHERE THIS DIFFERS FROM BOOTSTRAP'S TEXT, AND WHY
+   - body: Bootstrap's rule derives seven declarations from --bs-* tokens: font-family, font-size,
+     font-weight, line-height, color, text-align and background-color. Three are copied with the value the
+     token held in 5.3.3 written in place of the var(): font-size 1rem, font-weight 400 and line-height 1.5.
+     Four are left out: this file sets font-family, color and background further down, the run found no
+     body text-align difference, and the app's own CSS reads no --bs-* token.
+   - headings: Bootstrap's heading rule also sets color from --bs-heading-color, left out for the same
+     reason, and covers .h1 to .h6 as well as h1 to h6. No markup in src/ puts those classes on anything,
+     so the class forms are left out.
+   - h3 to h6: the heading rule below still lists them for margin, weight and line-height, but
+     Bootstrap's font-size rules for them are not copied, because no markup in src/ renders an h3, h4, h5 or
+     h6. Adding one means adding its size here.
+   - the 1200px blocks: Bootstrap writes each heading's size in its own @media (min-width: 1200px) block,
+     and h1 and h2 share one block here. The scroll-behavior rule sits at the end of the section and not
+     after the box-sizing rule.
+
+   DELIBERATELY NOT COPIED, although Bootstrap's rule matches something the app renders
+   - dl, ol, ul { margin-top: 0; margin-bottom: 1rem }: the app renders eight <ul> and four <dl>, and eleven
+     of the twelve set their own margin. The twelfth, .hidden-records ul in the Debug-only editor, takes the
+     browser's margin-block: 1em, whose top margin collapses with the 1rem bottom margin of the p above it,
+     and 1em is 1rem there, so it is 16px either way. Bootstrap writes the padding and the margin as two
+     separate rules; `ol, ul { padding-left: 2rem }` was copied and `dl, ol, ul { margin }`
+     was decided against. That conclusion was read from the stylesheets and not measured, because the
+     element sits behind a condition the probe never met.
+   - select { word-wrap: normal } and select:disabled { opacity: 1 }: no ancestor of a <select> sets an
+     overflow-wrap other than normal, and no <select> is disabled. Copy them when one is.
+
+   KEPT FOR PARITY, with no measured difference behind them (each says why)
+   - -webkit-tap-highlight-color on body: it was not among the probe's properties, and it suppresses the grey
+     flash a touch browser paints on a tap, which no desktop probe can see.
+   - [hidden]: deleting it from the live stylesheet measured ZERO difference. ListChoices.razor.css
+     re-asserts display: none on the one element in src/ that takes the attribute, so this rule moved
+     nothing, and the measurement record says the same where it sets the rule apart from the reliance
+     classes. It is here so that an element which takes the attribute later is not left to the browser's
+     rule, which any author display value outranks.
+   - ::-webkit-file-upload-button: the twin of ::file-selector-button below, for older WebKit. The lists page
+     difference was found by removing the unprefixed rule, and the prefixed one was not separately isolated.
+   Anything else in this section that the measurement record does not name as measured is parity of the same
+   kind. Read the whole record and not only its numbered list: ::file-selector-button is measured - it moved
+   the lists page's file input by 2.6px - and it is recorded in the record's pseudo-element section rather
+   than among the numbered reliance classes, because a per-element probe cannot see a pseudo-element rule.
+   NOT in this list: :root scroll-behavior IS measured. The toggle run recorded
+   scroll-behavior on html going smooth -> auto, and item 17 of the measurement record is that measurement.
+   An earlier pass here claimed otherwise after reading a 25-property snapshot helper that was never the
+   script behind the run; the script that was is accessibility/bootstrap-toggle-diff.js, 37 properties, and
+   it is committed beside the record for that reason.
+
+   ORDER: inside one file, source order decides a tie of equal specificity, so this section sits above
+   the button { and a { rules below, which a rule placed after them would outrank. */
+*, ::after, ::before { box-sizing: border-box; }
+
+body {
+  margin: 0; font-size: 1rem; font-weight: 400; line-height: 1.5;
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, h4, h5, h6 { margin-top: 0; margin-bottom: .5rem; font-weight: 500; line-height: 1.2; }
+h1 { font-size: calc(1.375rem + 1.5vw); }
+h2 { font-size: calc(1.325rem + .9vw); }
+@media (min-width: 1200px) {
+  h1 { font-size: 2.5rem; }
+  h2 { font-size: 2rem; }
+}
+
+p { margin-top: 0; margin-bottom: 1rem; }
+ol, ul { padding-left: 2rem; }
+dt { font-weight: 700; }
+dd { margin-bottom: .5rem; margin-left: 0; }
+img, svg { vertical-align: middle; }
+label { display: inline-block; }
+
+button, input, optgroup, select, textarea { margin: 0; font-family: inherit; font-size: inherit; line-height: inherit; }
+button, select { text-transform: none; }
+button { border-radius: 0; }
+button:focus:not(:focus-visible) { outline: 0; }
+[type=button], [type=reset], [type=submit], button { -webkit-appearance: button; }
+[type=button]:not(:disabled), [type=reset]:not(:disabled), [type=submit]:not(:disabled), button:not(:disabled) { cursor: pointer; }
+[type=search] { -webkit-appearance: textfield; outline-offset: -2px; }
+textarea { resize: vertical; }
+
+/* The file input on the lists page. Its button is a pseudo-element, which a probe that reads computed style
+   per element cannot see, but without this the input sat 2.6px lower and its section grew by that much
+   (8 property diffs and 4 rect moves, measured). Why is inferred, not measured: the button was probably
+   taking a line-height other than the one the inherited font gives it. Two rules because a selector
+   list holding a pseudo the browser does not know is dropped whole; the prefixed one is for older WebKit. */
+::file-selector-button { font: inherit; -webkit-appearance: button; }
+::-webkit-file-upload-button { font: inherit; -webkit-appearance: button; }
+
+fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+legend { float: left; width: 100%; padding: 0; margin-bottom: .5rem; font-size: calc(1.275rem + .3vw); line-height: inherit; }
+@media (min-width: 1200px) {
+  legend { font-size: 1.5rem; }
+}
+legend + * { clear: left; }
+summary { display: list-item; cursor: pointer; }
+
+/* The browser's own [hidden] rule has no !important, so any author display value outranks it. The one
+   element in src/ that takes the attribute is ListChoices.razor's add-panel, which has such a value, and
+   ListChoices.razor.css re-asserts display: none on it as well. This rule is !important, so it also
+   applies to that panel and to any element that takes the attribute later. */
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { scroll-behavior: smooth; }
+}
+
+/* ===========================================================================
    Design tokens and the dark theme
    ---------------------------------------------------------------------------
    Measured against --bg: --txt 16.16:1, --dim 6.33:1, --accent 11.92:1, --accent2 7.40:1
@@ -104,26 +278,32 @@ html, body {
 
 body { background: var(--bg); color: var(--txt); }
 
-/* 7.40:1 on --bg, 6.35:1 on --panel2. Sets `color` itself, so Bootstrap's hover rule, which only
-   changes a custom property, cannot turn it dark blue.
-   The underline is declared HERE rather than inherited from Bootstrap's reboot. --accent2 (#4da3ff)
+/* 7.40:1 on --bg, 6.35:1 on --panel2. Sets `color` itself and declares no hover color.
+   The underline is declared HERE rather than left to the browser's own default. --accent2 (#4da3ff)
    against the surrounding --txt (#e8eaf0) is 2.18:1, far below the 3:1 that technique G183 asks for
    before color alone may distinguish a link inside a block of prose (SC 1.4.1 Use of Color, Level A,
-   itself has no numeric threshold) - failure F73, and NotFound's "Back to the library" is exactly that shape. Reboot underlines links
-   today, so this costs nothing visually; what it buys is that the only non-color cue the link has is
-   owned by this file, and cannot leave with a dropped stylesheet, a Bootstrap link-underline utility
-   or a later reset. Never set text-decoration: none on a link inside running text. */
+   itself has no numeric threshold) - failure F73, and NotFound's "Back to the library" is exactly that shape. The browser underlines links
+   anyway, so this costs nothing visually; what it buys is that the only non-color cue the link has is
+   owned by this file, and cannot leave with a later reset or a utility class. Never set
+   text-decoration: none on a link inside running text. */
 a { color: var(--accent2); text-decoration: underline; }
 
-/* One focus ring for everything, on the token palette. `:root :focus-visible` is (0,2,0) so it beats
-   Bootstrap's `.form-control:focus` and `.btn:focus-visible` on load order. A bare `:focus-visible`
-   is (0,1,0) and would lose, leaving Task 8's inputs with Bootstrap's light-theme ring. */
-:root :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* One focus ring for everything, on the token palette. It is a bare `:focus-visible` at (0,1,0) and does
+   not defend itself by weight. What keeps it the ring is structure: it is the only global focus rule; the
+   scoped component overrides set `outline-offset` and never `outline`, so they move the ring without
+   replacing it; and the only two outline suppressions in the app are `button:focus:not(:focus-visible)` in
+   the base section above, which removes the ring for mouse focus only, and `#main-content:focus` just
+   below, which says why.
+   THIS RULE MUST STAY BELOW THE BASE SECTION. It ties on weight with `[type=search]`, which sets
+   `outline-offset: -2px`, and beats it only because it comes later. Move it above that line and a focused
+   search input draws its ring 2px inward instead of 2px outward, and nothing in the cascade will say so.
+   `button:focus:not(:focus-visible)` cannot conflict with it, since the two never match together. */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* The skip target is a container, not a control. Ringing the whole of <main> would only be noise. */
 #main-content:focus { outline: none; }
 
-/* Touch: no double-tap-to-zoom delay on controls. Bootstrap's reboot makes the tap highlight
+/* Touch: no double-tap-to-zoom delay on controls. The base section's body rule makes the tap highlight
    transparent, so a tap would otherwise give no feedback at all - hence :active. */
 a, button, input, select { touch-action: manipulation; }
 
@@ -256,15 +436,6 @@ html { scroll-padding-bottom: max(6rem, var(--bar-max)); }
         content: var(--blazor-load-percentage-text, "Loading");
     }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-    color: var(--bs-secondary-color);
-    text-align: end;
-}
-
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-    text-align: start;
-}
-
 /* ===========================================================================
    TMDB attribution footer
    ---------------------------------------------------------------------------
@@ -283,8 +454,8 @@ html { scroll-padding-bottom: max(6rem, var(--bar-max)); }
    while the WASM payload downloads. Its one child is main#boot-main, and with
    JavaScript on that main has no in-flow children: .loading-progress and
    .loading-progress-text are position: absolute, the h1 and #boot-status
-   carry Bootstrap's visually-hidden class (its :not(caption) rule is
-   position: absolute !important), and the noscript sentence is not rendered.
+   carry the visually-hidden class (its :not(caption) rule, at the top of this
+   file, is position: absolute !important), and the noscript sentence is not rendered.
    So the main is zero-height, and it is #app's own flex: 1 0 auto below that
    fills the gap and pushes the footer down regardless. Without this the
    footer paints at the top of the viewport, above the spinner, and then jumps
@@ -340,7 +511,7 @@ body {
 .attribution p {
     flex: 1 1 18rem;              /* forces its own line at 320px */
     max-width: 68ch;
-    margin: 0;                    /* beats reboot's p { margin-bottom: 1rem } */
+    margin: 0;                    /* beats the base section's p { margin-bottom: 1rem } */
     font-size: 0.875rem;          /* 14px at the default root, and in rem so it honours the
                                      reader's own browser font size, not only page zoom. Still
                                      "normal" text: the 3:1 large-text allowance begins at 24px,
@@ -348,8 +519,7 @@ body {
     line-height: 1.5;             /* unitless, so a user text-spacing override cannot clip it
                                      (SC 1.4.12). No fixed height, no overflow: hidden. */
     color: var(--txt);            /* 16.16:1 on --bg. The sentence is never dimmed: not with --dim, not with
-                                     opacity or rgba(), and not with .text-muted, which ships !important and
-                                     would win. */
+                                     opacity or rgba(). */
 }
 
 .attribution img {
@@ -357,9 +527,9 @@ body {
     /* 10rem, not 5rem. TMDB's horizontal wordmark is viewBox 489.04 x 35.4, a 13.8:1
        ratio, so 5rem would render it 5.8px tall - illegible, and TMDB's terms are about
        DISPLAYING the mark. At 10rem it is 11.6px tall, still plainly subordinate to the
-       1.1rem .navbar-brand. */
+       1.0625rem .brand. */
     width: 10rem;
-    max-width: 100%;              /* Bootstrap 5 reboot does not set this */
+    max-width: 100%;              /* the base section's img rule does not set this */
     height: auto;                 /* exactly ONE axis fixed here. With the valid integer width
                                      and height ATTRIBUTES on the <img>, the UA derives
                                      aspect-ratio from them and reserves the box before the SVG
@@ -446,7 +616,7 @@ body {
    a ring round the whole of <main> would only be noise. This container is focused PROGRAMMATICALLY, by the
    page, because the fetch failed - so the ring is the only thing telling a sighted user where their keyboard
    now is. Chrome applies :focus-visible to a programmatic move when the preceding interaction was keyboard,
-   which is exactly the case this would have hidden. The global :root :focus-visible rule supplies it.
+   which is exactly the case this would have hidden. The global :focus-visible ring supplies it.
    Not an SC 2.4.7 Focus Visible (Level AA) failure, and it must not be recorded as one: a tabindex="-1"
    container is not keyboard operable, so 2.4.7 has no claim on it. It is an orientation loss, which is reason
    enough. */
@@ -454,7 +624,7 @@ body {
 .catalog-state p, .film-state p, .tv-state p, .show-state p {
     flex: 1 1 18rem;        /* forces its own line at 320px */
     max-width: 68ch;
-    margin: 0;              /* beats reboot's p { margin-bottom: 1rem } */
+    margin: 0;              /* beats the base section's p { margin-bottom: 1rem } */
     color: var(--txt);
     line-height: 1.5;       /* unitless, so a text-spacing override cannot clip it (SC 1.4.12) */
 }
@@ -467,7 +637,7 @@ body {
 
 /* The hover that used to be declared here moved to the base `button` rule near the top of this file. The
    PRESS feedback is the :root :is(a, button):active rule beside it, which is (0,2,1); it exists because
-   Bootstrap's reboot makes the tap highlight transparent, so a tap would otherwise give no feedback at
+   the base section's body rule makes the tap highlight transparent, so a tap would otherwise give no feedback at
    all. Declared there, once, for every control in the app. */
 
 /* aria-disabled, never the disabled ATTRIBUTE. Disabling the element that has focus blurs it and drops
@@ -489,7 +659,7 @@ body {
    (SC 1.4.10 Reflow), the button is --touch on both axes, and its boundary is --line-strong, the token this
    file reserves for a control's sole boundary. No new color, so nothing is measured afresh.
    The paragraph is focused PROGRAMMATICALLY when the pager is removed under the visitor's focus, so the
-   global :root :focus-visible ring is what tells a sighted keyboard user where they are. There is no outline
+   global :focus-visible ring is what tells a sighted keyboard user where they are. There is no outline
    suppression here for the reason the .catalog-state note gives: the precedent above does not extend to it.
    =========================================================================== */
 .no-match {
@@ -503,7 +673,7 @@ body {
 .no-match p {
     flex: 1 1 18rem;        /* forces its own line at 320px */
     max-width: 68ch;
-    margin: 0;              /* beats reboot's p { margin-bottom: 1rem } */
+    margin: 0;              /* beats the base section's p { margin-bottom: 1rem } */
     color: var(--txt);
     line-height: 1.5;       /* unitless, so a text-spacing override cannot clip it (SC 1.4.12) */
 }

@@ -53,8 +53,8 @@
 
 fieldset[b-9jfn63vvns] { margin: 0; padding: 0; border: 0; min-width: 0; }
 
-/* Bootstrap's reboot floats a legend to full width at a fluid heading size, which is wrong for a group label.
-   line-height is unitless so a text-spacing override cannot clip it (SC 1.4.12). */
+/* The base section in app.css floats a legend to full width at a fluid heading size, which is wrong for a
+   group label. line-height is unitless so a text-spacing override cannot clip it (SC 1.4.12). */
 legend[b-9jfn63vvns] {
   float: none; width: auto; margin: 0 0 .25rem; padding: 0;
   font-size: 1rem; font-weight: 600; line-height: 1.5; color: var(--txt);
@@ -105,7 +105,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
   font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
 }
 
-/* Bootstrap's reboot removes the tap highlight, so a pressed summary needs its own :active. */
+/* app.css's base section makes the tap highlight transparent, so a pressed summary needs its own :active. */
 .facet-group > summary:active[b-9jfn63vvns] { background-color: var(--line); }
 /* /Components/FavoriteButton.razor.rz.scp.css */
 /* The heart. ONE APPEARANCE AT ALL FOUR CALL SITES -- Movies.razor, Tv.razor, FilmDetail.razor,
@@ -185,7 +185,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 
    A BORDER AND NOT A box-shadow. Forced colors computes box-shadow to none, which would delete this rim
    in the one mode where it is the only boundary this control has; a border-color is forced to a system
-   color instead, which is what should happen. box-sizing is border-box here (Bootstrap's reboot), so the
+   color instead, which is what should happen. box-sizing is border-box here (app.css's base section), so the
    border is inside the 36px and the disc does not grow.
 
    EXPLICIT CENTERING rather than the flex static position. An absolutely positioned child of a flex
@@ -279,11 +279,12 @@ select[b-9jfn63vvns] { align-self: flex-start; }
      gives the redundant-text ground for that empty alt and not the decoration ground, and the rim
      paragraph above already commits this file to "a poster can be anything". The failure is NARROW -- a
      hover-capable machine with NO coarse pointer, an ordinary mouse desktop, because the coarse block
-     below restores the heart at rest for a finger -- and it is real. The fix is the OWNER'S call, because
-     always-visible is the opposite of what he asked for: .superpowers/sdd/backlog.md item 2.5 holds the
-     four routes. FocusVisibleTests' remarks carry the full reasoning for all three of the app's reveals;
-     this is the cross-reference that stops the next reader concluding from silence that the question was
-     never asked.
+     below restores the heart at rest for a finger -- and it is real. It was the OWNER'S call because
+     always-visible is the opposite of what he asked for, and HE SETTLED IT on 2026-12-07: record the
+     failure, change nothing. That is what this file ships. FocusVisibleTests' remarks hold the four routes
+     that were weighed and carry the full reasoning for all three of the app's reveals; this is the
+     cross-reference that stops the next reader concluding from silence that the question was never asked,
+     or that it is still open.
 
      THE THREE FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
      "my positioned ancestor", and those three are the same three the file's opening comment lists; a
@@ -330,7 +331,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 }
 
 /* THE RING TURNS INWARD ONTO THE DISC, and the offset is the one property this file overrides on
-   app.css's single ring. app.css paints `:root :focus-visible { outline: 3px solid var(--accent);
+   app.css's single ring. app.css paints `:focus-visible { outline: 3px solid var(--accent);
    outline-offset: 2px }` for every control in the app, and two pixels OUTSIDE this button is artwork, so
    the ring's own 3:1 would depend on the poster. Pulled inward it is drawn on the disc's opaque --bg,
    where --accent is 11.92:1 whatever the poster is. Same token, same width: this is not a second ring,
@@ -505,11 +506,13 @@ select[b-9jfn63vvns] { align-self: flex-start; }
   margin-top: .5rem;
 }
 
-/* `hidden` IS RE-ASSERTED HERE, and it is load-bearing. The rule above gives the panel an author display
-   value, which outranks the browser's own [hidden] { display: none }; today Bootstrap's reboot rule
-   [hidden] { display: none !important } is the only thing standing between a closed panel and a
-   permanently open one, and bUnit cannot see CSS. Removing Bootstrap must not be able to do that
-   silently, and StyleContractTests reads this declaration. */
+/* `hidden` IS RE-ASSERTED HERE, and this rule is what closes the panel. The rule above gives the panel an
+   author display value, which outranks the browser's own [hidden] { display: none }. This selector adds the
+   attribute to the class, so it outranks the class alone and needs no !important, and it does not depend
+   on any other stylesheet. The global [hidden] { display: none !important } in app.css's base section
+   (a rule taken over from Bootstrap's reboot) also closes the panel, but it is redundant here: it is what
+   covers an element that takes the attribute and has no rule of its own. bUnit cannot see CSS, so
+   StyleContractTests reads this declaration. */
 .list-add-panel[hidden][b-cueco2bpcb] { display: none; }
 
 /* The name's own label is VISIBLE (SC 3.3.2) and stacks over its box, so the words sit where a sighted
@@ -742,8 +745,8 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    full: the edge is neither a user interface component nor a graphic required to understand the content,
    because the title beneath carries the whole meaning and the box has no state. Do not promote it to
    --line-strong; everything that IS a control's only boundary already uses that token.
-   Bootstrap's reboot sets box-sizing: border-box on everything, so the border eats a pixel of the image
-   rather than widening the tile and nothing about the grid's arithmetic moves. */
+   The base section in app.css sets box-sizing: border-box on everything, so the border eats a pixel of the
+   image rather than widening the tile and nothing about the grid's arithmetic moves. */
 .tile img[b-edk0x0dgrl] { border: 1px solid var(--line); }
 
 /* --line is 1.37:1 on --bg and fails SC 1.4.11, which is fine here and only here. The placeholder is
@@ -778,8 +781,8 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 /* RUNTIME AND RATING. .85rem matches .tile-year rather than going smaller: app.css's rule is "Do not go
    below 0.8125rem", and this is secondary metadata of exactly the same weight as the year beside it, so a
    density pass that shrinks one must shrink both or neither. --dim is 6.33:1 on --bg, past SC 1.4.3's
-   4.5:1. Not opacity and not Bootstrap's .text-muted: opacity turns axe's color-contrast into an
-   INCOMPLETE, which AxeScan counts as a failure, and .text-muted ships !important and would win.
+   4.5:1. Not opacity: opacity turns axe's color-contrast into an INCOMPLETE,
+   which AxeScan counts as a failure.
 
    line-height is unitless so an SC 1.4.12 Text Spacing override cannot clip it, as it is on legend.
 
@@ -807,18 +810,16 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    than --line so that a badge that somehow lost its variant class could not end up with the 1.37:1 edge
    app.css reserves for decoration.
 
-   THIS FILE IS NOT THE WHOLE STORY FOR .badge. Bootstrap 5.3.3 defines .badge itself
-   (lib/bootstrap/dist/css/bootstrap.css, around :4831) and the class name collides on purpose -- it is the
-   component's own name. The scoped selector this file compiles to, .badge[b-e4hbk2agnu], is (0,2,0) against
-   Bootstrap's (0,1,0), so every property declared below wins: color, background, padding, font-size,
-   font-weight, border and radius are this file's and the measured contrast is unaffected. Four properties
-   Bootstrap sets are NOT declared here and do apply -- line-height: 1, text-align: center,
-   white-space: nowrap and vertical-align: baseline. None of them hurts a one-line badge today, and
-   white-space: nowrap is arguably wanted, but they are inherited and not chosen. Bootstrap's
-   .badge:empty { display: none } is (0,2,0) too, so it ties on specificity and loses only on load order --
-   index.html loads this bundle after bootstrap. It never applies anyway: ConfidenceBand.BadgeFor returns a
-   non-empty string or null, and the component renders nothing for null. (app.css reasons about Bootstrap
-   collisions in four places; this is the same house practice, in the one file that had no such note.)
+   THIS FILE WAS NOT THE WHOLE STORY FOR .badge, AND FOUR DECLARATIONS BELOW EXIST FOR THAT REASON.
+   Bootstrap 5.3.3 used to define .badge itself, and the class name collided on purpose -- it is the
+   component's own name. The scoped selector this file compiles to, .badge[b-e4hbk2agnu], is (0,2,0)
+   against Bootstrap's (0,1,0), so every property declared here won over Bootstrap's: color, background,
+   padding, font-size, font-weight, border and radius were this file's and the measured contrast was
+   unaffected. Four properties Bootstrap set were NOT declared here and came from its rule instead --
+   line-height: 1, text-align: center, white-space: nowrap and vertical-align: baseline. They are declared
+   here, with Bootstrap's values, so that deleting the stylesheet left the badge as it was. Bootstrap's
+   .badge:empty { display: none } is not carried over, because an empty badge cannot occur:
+   ConfidenceBand.BadgeFor returns a non-empty string or null, and the component renders nothing for null.
 
    Measured against --panel2, which is the badge's own background: --accent 10.22:1 and --accent2 6.35:1.
    Both clear the 4.5:1 that SC 1.4.3 Contrast (Minimum), Level AA, asks of this text, and both clear 3:1
@@ -847,6 +848,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 .badge[b-edk0x0dgrl] {
   display: inline-block;
   margin-top: .25rem;
+  line-height: 1; text-align: center; white-space: nowrap; vertical-align: baseline;
   padding: .1rem .4rem; font-size: .8125rem; font-weight: 600;
   border: 1px solid var(--line-strong); border-radius: 4px;
   background: var(--panel2); color: var(--txt);
@@ -873,7 +875,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    anywhere in this file, so no prefers-reduced-motion block is needed. The motion rule in
    StyleContractTests reads this file by glob and will say so if that ever stops being true.
 
-   NO FOCUS RULE EITHER, and that is not an omission: app.css's `:root :focus-visible` paints one ring for
+   NO FOCUS RULE EITHER, and that is not an omission: app.css's `:focus-visible` paints one ring for
    every control in the app, and a second ring declared here would be one more place to keep in step with
    the token palette. What the tile DOES have to survive is the ring being drawn two pixels outside a card
    that sits in a grid -- outline-offset: 2px -- which is why nothing in this file clips with
@@ -1413,16 +1415,15 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
 .film-cast-name[b-mzt8387tcu] { color: var(--txt); font-weight: 600; }
 
 /* .9rem and not lower: app.css's rule is "Do not go below 0.8125rem", and a character name is content
-   rather than a caption. --dim is 6.33:1 on --bg. Not opacity and not Bootstrap's .text-muted: opacity
-   turns axe's color-contrast check into an INCOMPLETE, which AxeScan counts as a failure, and .text-muted
-   ships !important and would win. */
+   rather than a caption. --dim is 6.33:1 on --bg. Not opacity: opacity turns
+   axe's color-contrast check into an INCOMPLETE, which AxeScan counts as a failure. */
 .film-cast-role[b-mzt8387tcu] { color: var(--dim); font-size: .9rem; line-height: 1.5; }
 
 
 /* No transition, animation or transform anywhere in this file, so no prefers-reduced-motion block is
    needed. The motion rule in StyleContractTests reads this file by glob and will say so if that stops
    being true.
-   No focus rule either: app.css's `:root :focus-visible` paints one ring for every control in the app, and
+   No focus rule either: app.css's `:focus-visible` paints one ring for every control in the app, and
    nothing on this page is a control except the Try again button app.css already styles. */
 /* /Pages/Lists.razor.rz.scp.css */
 /* The lists page. Three shapes: the make row, the list of lists, and the message paragraphs.
@@ -1644,7 +1645,7 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    44px and SC 2.5.5 Target Size is Level AAA, met here rather than the AA minimum of 24px.
    padding rather than a fixed height, so the name can wrap to two lines at 320px or at 200% text and the
    box grows with it instead of clipping it (SC 1.4.4, SC 1.4.10).
-   cursor: pointer because it is a control; the focus ring comes from app.css's :root :focus-visible, which
+   cursor: pointer because it is a control; the focus ring comes from app.css's :focus-visible, which
    is why there is no outline rule here to get wrong. */
 .season > summary[b-24uezls7k1] {
   display: flex; align-items: center; gap: .5rem;
