@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text.Json;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -5,6 +7,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
+using MovieLibrary.Core.Caching;
 using MovieLibrary.Core.Matching;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Store;
@@ -12,6 +15,7 @@ using MovieLibrary.Web.Editor;
 using MovieLibrary.Web.Editor.Components;
 using MovieLibrary.Web.Editor.Pages;
 using MovieLibrary.Web.Editor.Store;
+using MovieLibrary.Web.Editor.Tmdb;
 
 namespace MovieLibrary.Web.Tests;
 
@@ -63,7 +67,8 @@ public sealed class EditorSaveTests
 
         public Page(
             string? store = null, bool supported = true, string? folder = "MovieLibrary",
-            IReadOnlyList<MovieRecord>? movies = null, bool fixtures = false, IJSRuntime? runtime = null)
+            IReadOnlyList<MovieRecord>? movies = null, bool fixtures = false, IJSRuntime? runtime = null,
+            bool lookup = false)
         {
             Module = EditorPage.ScriptFolder(Context, supported, folder, store);
             Module.SetupVoid("download", _ => true).SetVoidResult();
@@ -75,7 +80,32 @@ public sealed class EditorSaveTests
             EditorPage.Register(
                 Context, EditorPage.Environment(), new Source(movies ?? [Fight], fixtures), Region, Clock,
                 runtime ?? Context.JSInterop.JSRuntime);
+
+            // The lookup's two answers, a search and then that film's details, from a canned handler. The
+            // registrations replace the container's own, so no request leaves the process.
+            if (lookup)
+            {
+                var tokens = new TokenHolder();
+                tokens.Accept(Bearer);
+                Context.Services.AddScoped(_ => tokens);
+                Context.Services.AddScoped(_ => new EditorTmdbClient(tokens, new Canned()));
+            }
+
+            PayloadWrites = Module.Setup<bool>("writePayload", _ => true);
         }
+
+        public JSRuntimeInvocationHandler<bool> PayloadWrites { get; }
+
+        /// <summary>Every path that crossed the boundary as a payload write, in order.</summary>
+        public List<string> PayloadPaths => Module.Invocations
+            .Where(i => i.Identifier == "writePayload")
+            .Select(i => (string)i.Arguments[0]!)
+            .ToList();
+
+        public List<string> PayloadTexts => Module.Invocations
+            .Where(i => i.Identifier == "writePayload")
+            .Select(i => (string)i.Arguments[1]!)
+            .ToList();
 
         public IRenderedComponent<RecordEditor> Open(string key = FightKey)
         {
@@ -1668,5 +1698,202 @@ public sealed class EditorSaveTests
         Press(cut);
 
         Assert.DoesNotContain(Worklist.HiddenBadge, Page.Toggle(cut, FightKey).QuerySelectorAll(".worklist-badge").Select(b => b.TextContent));
+    }
+
+    // ============================================================ the payload half of the save
+
+    private const string Bearer = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJ0ZXN0In0.c2ln";
+
+    private const string TwoFilms = """
+        {"total_results":2,"results":[
+          {"id":550,"title":"Fight Club","release_date":"1999-10-15","original_title":"Fight Club"},
+          {"id":807,"title":"Se7en","release_date":"1995-09-22","original_title":"Seven"}]}
+        """;
+
+    private const string FightClubDetails = """
+        {"id":550,"title":"Fight Club","runtime":139,"vote_average":8.4,"overview":"Insomnia.",
+         "genres":[{"id":18,"name":"Drama"}],"credits":{"cast":[{"name":"Brad Pitt","order":0}]}}
+        """;
+
+    /// <summary>Answers a search with two films and anything else with Fight Club's details. No network.</summary>
+    private sealed class Canned : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(request.RequestUri!.AbsolutePath.Contains("/search/", StringComparison.Ordinal)
+                    ? TwoFilms
+                    : FightClubDetails),
+            });
+    }
+
+    /// <summary>Searches, chooses Fight Club (550) and waits until its details are held, which the Save control says.</summary>
+    private static void ChooseFightClub(IRenderedComponent<RecordEditor> cut)
+    {
+        cut.Find("button.record-lookup-search").Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("fieldset.record-lookup-results input[type=radio]").Count));
+        cut.FindAll("fieldset.record-lookup-results input[type=radio]")[0].Change(true);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll($"[id='row-{FightKey}-details']")));
+    }
+
+    private static string Said(IRenderedComponent<RecordEditor> cut) => Outcome(cut);
+
+    [Fact]
+    public async Task ASaveAfterChoosingAResultWritesThePayloadAndSaysSoAfterTheVerdict()
+    {
+        await using var page = new Page(lookup: true);
+        page.Writes.SetResult(true);
+        page.PayloadWrites.SetResult(true);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+        Press(cut);
+
+        Assert.Equal([CachePayload.PathFor(550)], page.PayloadPaths);
+        var held = JsonSerializer.Deserialize<StoredMovie>(Assert.Single(page.PayloadTexts), CachePayload.Options);
+        Assert.Equal(550, held?.Movie?.Id);
+        Assert.Equal("Insomnia.", held?.Movie?.Overview);
+
+        var said = Said(cut);
+        Assert.StartsWith("Saved.", said, StringComparison.Ordinal);
+        Assert.EndsWith(RecordEditor.DetailsWritten(550), said, StringComparison.Ordinal);
+        Assert.Contains("the next build will apply it", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("but", said.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// ONE report per press. The cache result is a clause of the one sentence, never a second announcement:
+    /// one outcome paragraph, and nothing written to either region by this page.
+    /// </summary>
+    [Fact]
+    public async Task TheCacheResultIsPartOfTheOneReportAndNeverASecondOne()
+    {
+        await using var page = new Page(lookup: true);
+        page.Writes.SetResult(true);
+        page.PayloadWrites.SetResult(true);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+        Press(cut);
+
+        Assert.Single(cut.FindAll("p.record-state"));
+        Assert.Empty(page.Region.Said);
+        Assert.Empty(page.Region.Alerted);
+    }
+
+    /// <summary>The store is the correction; the payload is a request saved on the next build, and so comes second.</summary>
+    [Fact]
+    public async Task ThePayloadIsWrittenAfterTheStoreAndNeverBefore()
+    {
+        await using var page = new Page(lookup: true);
+        page.Writes.SetResult(true);
+        page.PayloadWrites.SetResult(true);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+        Press(cut);
+
+        var order = page.Module.Invocations
+            .Where(i => i.Identifier is "writeText" or "writePayload")
+            .Select(i => i.Identifier)
+            .ToList();
+        Assert.Equal(["writeText", "writePayload"], order);
+    }
+
+    /// <summary>
+    /// A payload write that fails leaves the correction saved and says both, in that order. The failure must
+    /// not reach the method's own catch, whose message would REPLACE the verdict.
+    /// </summary>
+    [Fact]
+    public async Task AFailedPayloadWriteLeavesTheStoreSavedAndAppendsTheFailureClause()
+    {
+        await using var page = new Page(lookup: true);
+        page.Writes.SetResult(true);
+        page.PayloadWrites.SetResult(false);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+        Press(cut);
+
+        Assert.Single(page.Written);
+        var said = Said(cut);
+        Assert.StartsWith("Saved.", said, StringComparison.Ordinal);
+        Assert.EndsWith(RecordEditor.DetailsNotWritten(550), said, StringComparison.Ordinal);
+        Assert.DoesNotContain("but", said.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
+        Assert.Empty(page.Region.Alerted);
+    }
+
+    [Fact]
+    public async Task ASaveWithNoDetailsHeldSaysNothingAboutThem()
+    {
+        await using var page = new Page();
+        page.Writes.SetResult(true);
+        var cut = page.Open();
+
+        Decide(cut, "own-id");
+        Fill(cut, "tmdb-id", "807");
+        Press(cut);
+
+        Assert.Empty(page.PayloadPaths);
+        Assert.DoesNotContain("TMDB details", Said(cut), StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll($"[id='row-{FightKey}-details']"));
+    }
+
+    /// <summary>
+    /// THE ONE THAT MATTERS. Typing in the id box does not clear the held payload, so 550's details can sit on
+    /// a draft that saves 807. Nothing is written for 807, the correction still saves, and nothing is said.
+    /// </summary>
+    [Fact]
+    public async Task DetailsHeldForAnotherFilmThanTheOneSavedAreNeverWritten()
+    {
+        await using var page = new Page(lookup: true);
+        page.Writes.SetResult(true);
+        page.PayloadWrites.SetResult(true);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+        Fill(cut, "tmdb-id", "807");
+        Press(cut);
+
+        Assert.Empty(page.PayloadPaths);
+        var film = Assert.Single(Parse(Assert.Single(page.Written)).Films);
+        Assert.Equal(807, Assert.Single(film.Records).TmdbId);
+        var said = Said(cut);
+        Assert.StartsWith("Saved.", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("TMDB details", said, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll($"[id='row-{FightKey}-details']"));
+    }
+
+    [Fact]
+    public async Task TheDownloadRouteSaysTheDetailsWereNotAttempted()
+    {
+        await using var page = new Page(supported: false, folder: null, lookup: true);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+        Press(cut);
+
+        Assert.Empty(page.PayloadPaths);
+        Assert.Equal(1, page.Downloads);
+        var said = Said(cut);
+        Assert.StartsWith(RecordEditor.Downloaded(RecordStoreReader.DefaultFileName), said, StringComparison.Ordinal);
+        Assert.EndsWith(RecordEditor.DetailsNotAttempted(), said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheSaveControlIsDescribedByTheDetailsSentenceOnlyWhileDetailsAreHeld()
+    {
+        await using var page = new Page(lookup: true);
+        var cut = page.Open();
+
+        var before = cut.Find("button.record-save").GetAttribute("aria-describedby");
+        Assert.DoesNotContain("details", before, StringComparison.Ordinal);
+
+        ChooseFightClub(cut);
+
+        var after = cut.Find("button.record-save").GetAttribute("aria-describedby")!.Split(' ');
+        Assert.Contains($"row-{FightKey}-details", after);
+        Assert.All(after, id => Assert.NotEmpty(cut.FindAll($"[id='{id}']")));
+        Assert.Equal(before, string.Join(' ', after.Where(id => !id.EndsWith("-details", StringComparison.Ordinal))));
     }
 }

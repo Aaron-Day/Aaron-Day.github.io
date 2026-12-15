@@ -1,6 +1,8 @@
 @page "/editor"
 @implements IDisposable
 @using System.Globalization
+@using System.Text.Json
+@using MovieLibrary.Core.Caching
 @using MovieLibrary.Core.Parsing
 @using MovieLibrary.Core.Store
 @inject EditorCatalog Catalog
@@ -270,6 +272,33 @@
     internal static string Downloaded(string name) =>
         $"{name} was handed to the browser's downloads. Nothing was written to the repository folder, so move "
         + "the downloaded file into the repository by hand before the next build.";
+
+    /// <summary>
+    /// The payload half of a save's one sentence. Appended last, after every store consequence, and never
+    /// folded into the verdict: "Saved." is about his correction and stays true whatever happened to the cache.
+    /// </summary>
+    internal static string DetailsWritten(int tmdbId) =>
+        $" The film's TMDB details were saved too, in {CachePayload.PathFor(tmdbId)}, so the next build reads "
+        + "them from there instead of spending a request on them.";
+
+    /// <summary>
+    /// <b>The closing clause is load-bearing and is deliberately LAST.</b> The negation is bracketed on both
+    /// sides by the positive fact, once by the "Saved." this message began with and once here, so the reader
+    /// cannot leave with the failure as the last thing heard. A restatement placed BEFORE the negation inverts
+    /// that. "exactly as this message began by saying" is non-spatial on purpose: a reader arriving by focus
+    /// has no "above". It names the store file and "will act on it" rather than quoting the verdict, because
+    /// the removal arm and the candidates arm do not say the same words.
+    /// </summary>
+    internal static string DetailsNotWritten(int tmdbId) =>
+        $" The film's TMDB details were not saved. {CachePayload.PathFor(tmdbId)} could not be written, so the "
+        + "next build will ask TMDB for them and spend one request doing it. Only that file was missed: "
+        + $"{RecordStoreReader.DefaultFileName} was written and the next build will act on it, exactly as this "
+        + "message began by saying.";
+
+    /// <summary>Appended to <c>Downloaded</c>: with no granted folder there is nowhere to write a payload.</summary>
+    internal static string DetailsNotAttempted() =>
+        " The film's TMDB details were not saved either, and were not attempted: that needs a folder to write "
+        + "into, and this browser cannot write to one. The next build will ask TMDB for them.";
 
     /// <summary>What the folder route can claim, which is three different things.</summary>
     /// <param name="saved">
@@ -782,13 +811,45 @@
             if (s.ApiSupported) await Folder.WriteTextAsync(name, json);
             else await Folder.DownloadAsync(name, json);
 
+            // THE PAYLOAD, WHICH MAY BE NOTHING. Held only where the film it carries is the film this save
+            // writes: typing in the id box does not clear it, so a draft can hold 550's details while saving
+            // 807, and writing those under 807 would publish the wrong film for the refresh window. A removal
+            // writes no id, so it holds none either. Never held is silent: nothing was fetched for this id.
+            var held = !removed && entry is not null ? draft.DetailsToCache : null;
+            var payload = "";
+
+            // AFTER the store write and never before it. The correction is what he pressed Save for; the
+            // payload is a request saved on the next build. If the order were reversed, a store write that
+            // failed would leave a cache payload for a decision that was never recorded.
+            if (held is { Movie: { } film } && s.ApiSupported)
+            {
+                try
+                {
+                    await Folder.WritePayloadAsync(
+                        CachePayload.PathFor(film.Id), JsonSerializer.Serialize(held, CachePayload.Options));
+                    payload = DetailsWritten(film.Id);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or JSException
+                                              or TaskCanceledException or ObjectDisposedException)
+                {
+                    // Caught HERE and not by the method's own filter: that one reports ex.Message as the whole
+                    // outcome, which would replace the save's verdict with the payload's failure and tell him
+                    // nothing was saved when his correction is on disk.
+                    payload = DetailsNotWritten(film.Id);
+                }
+            }
+            else if (held is not null)
+            {
+                payload = DetailsNotAttempted();
+            }
+
             if (disposed) return;
 
             state = Rebadge(s, next, row, entry);
             Reseat(row, entry);
-            Report(s.ApiSupported
+            Report((s.ApiSupported
                 ? Written(name, s.FolderName ?? "the chosen folder", removed, SavedIn(entry, row.Position))
-                : Downloaded(name));
+                : Downloaded(name)) + payload);
         }
         catch (RecordStoreException ex)
         {

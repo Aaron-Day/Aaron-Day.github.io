@@ -202,6 +202,12 @@
 
     [Parameter, EditorRequired] public required RecordDraft Draft { get; set; }
 
+    /// <summary>
+    /// Raised when the held details change (cleared by a choice, filled by its fetch): the form's description of
+    /// Save depends on them and is rendered by the PARENT, which a render of this panel does not reach.
+    /// </summary>
+    [Parameter] public EventCallback DetailsHeld { get; set; }
+
     // Token is his own refused press (focus is repaired outright); TokenRefused is a search that found the held
     // token wrong (guarded, and Alert says why when he has moved on).
     private enum Target { None, Held, Forgotten, Token, TokenRefused, Wait, Result }
@@ -326,6 +332,7 @@
     private async Task ChooseAsync(int id)
     {
         Draft.Choose(id);
+        await DetailsHeld.InvokeAsync();
 
         if (searching) return;
 
@@ -347,6 +354,7 @@
 
             Draft.Details = outcome.Payload;
             resultText = outcome.Payload is null ? NotFetched(id, outcome.Status) : Fetched(id);
+            await DetailsHeld.InvokeAsync();
         }
         catch (OperationCanceledException) when (mine.IsCancellationRequested)
         {

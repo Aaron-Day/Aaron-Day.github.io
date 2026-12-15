@@ -169,7 +169,7 @@
                        film picked here is the id decision with its value filled in, and the id field stays
                        below, where the chooser's own comment requires it. The panel is its own component
                        and its own scoped sheet, and it never calls the page's polite region. *@
-                    <RecordLookup Row="Row" Draft="Draft" />
+                    <RecordLookup Row="Row" Draft="Draft" DetailsHeld="NoteDetails" />
                 }
 
                 <div class="record-fields">
@@ -337,6 +337,10 @@
 
             <p id="@IdFor("grant")" class="record-grant">@GrantSentence</p>
             <p id="@IdFor("backup")" class="record-backup">@BackupSentence</p>
+            @if (Draft.DetailsToCache is { Movie: { } held })
+            {
+                <p id="@IdFor("details")" class="record-details">@DetailsHeldSentence(held.Id, ApiSupported)</p>
+            }
 
             @* aria-disabled from a string and never the disabled attribute: disabling the focused element
                blurs it and drops focus to the body. The click still arrives and is ignored in code, with no
@@ -355,6 +359,12 @@
 </div>
 
 @code {
+    /// <summary>
+    /// The lookup holds or drops details inside its own event, which re-renders the lookup and not this form,
+    /// and Save's description depends on them. Receiving the callback is what re-renders the form.
+    /// </summary>
+    private void NoteDetails() { }
+
     /// <summary>The hide box's visible words, which are its accessible name: a verb phrase, never the badge word.</summary>
     internal const string HiddenLabel = "Leave this record out of the published catalog";
 
@@ -544,7 +554,20 @@
         return ids;
     }
 
-    private string SaveDescribedBy => $"{IdFor("grant")} {IdFor("backup")}";
+    /// <summary>
+    /// The grant and the backup, and the details sentence only while details are held for the id that would be
+    /// saved. A save with no chosen result reads exactly what it always has, and the id is appended only in
+    /// the render that also renders its paragraph, so every id in the list resolves.
+    /// </summary>
+    private string SaveDescribedBy =>
+        $"{IdFor("grant")} {IdFor("backup")}" + (Draft.DetailsToCache is null ? "" : " " + IdFor("details"));
+
+    /// <summary>What a press of Save will do about the held details, said before it is pressed.</summary>
+    internal static string DetailsHeldSentence(int tmdbId, bool apiSupported) => apiSupported
+        ? $"This film's TMDB details are held. Saving also writes them to {MovieLibrary.Core.Caching.CachePayload.PathFor(tmdbId)}, so the "
+          + "next build does not spend a request on them."
+        : "This film's TMDB details are held, but this browser cannot write to a folder, so saving will not "
+          + "write them and the next build will ask TMDB for them.";
 
     /// <summary>A53 and A56: what will happen, in visible text, and part of the Save control's description.</summary>
     private string GrantSentence => !ApiSupported

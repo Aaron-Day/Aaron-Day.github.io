@@ -718,6 +718,16 @@ public sealed class RecordDraft
     /// </remarks>
     public MovieLibrary.Core.Caching.StoredMovie? Details { get; set; }
 
+    /// <summary>
+    /// The payload a save may write: <see cref="Details"/> where the film it holds is the film the id field
+    /// WRITES, and null otherwise. Typing in the id box does not clear <see cref="Details"/>, so a draft can
+    /// hold 550's payload while saving 807; writing it would publish the wrong film's runtime, genres, overview
+    /// and cast for the whole refresh window. Compared against the number the id field writes and never against
+    /// the id the lookup chose, because the field is what reaches the store.
+    /// </summary>
+    public MovieLibrary.Core.Caching.StoredMovie? DetailsToCache =>
+        Details is { Movie: { } film } held && TmdbId.AsNumber == film.Id ? held : null;
+
     /// <summary>Whether Save has been pressed on this draft, which is the other half of m7's condition.</summary>
     public bool SaveAttempted { get; set; }
 
