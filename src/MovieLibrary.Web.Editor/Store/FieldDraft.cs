@@ -708,8 +708,9 @@ public sealed class RecordDraft
     /// enrich cache, or null when none were fetched or the fetch failed.
     /// </summary>
     /// <remarks>
-    /// <b>It belongs to the CHOICE, so it dies with the choice.</b> <see cref="Choose"/> clears it and the Ok
-    /// arm of the fetch refills it. A payload held for an id no radio holds is the same defect
+    /// <b>It belongs to the CHOICE, so it dies with the choice.</b> <see cref="Choose"/> clears it, as does a
+    /// decision that leaves no id chosen, and the lookup panel's fetch refills it only if the id it fetched is
+    /// still the one chosen. A payload held for an id no radio holds is the same defect
     /// <see cref="Found"/> had: the save would write a cache payload for a film he is no longer pointing at,
     /// under a file name taken from the id he is, and the pipeline would serve it for 150 days.
     /// <para>Null is the ordinary state. A match he typed by hand under the generic option never fetched

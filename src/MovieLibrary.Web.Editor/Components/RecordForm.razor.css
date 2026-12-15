@@ -96,7 +96,7 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
 .record-hide { display: flex; flex-direction: column; gap: .25rem; min-width: 0; margin: 0 0 1rem; }
 .record-save-area { display: flex; flex-direction: column; gap: .5rem; min-width: 0; margin: 0 0 .5rem; }
 
-.record-grant, .record-backup { margin: 0; max-width: 68ch; color: var(--txt); line-height: 1.5; }
+.record-grant, .record-backup, .record-details { margin: 0; max-width: 68ch; color: var(--txt); line-height: 1.5; }
 
 /* Why the base `button` rule in app.css is a border and a transparent background, not a painted one: under forced colors a border is re-colored to
    CanvasText and survives, while a background tint flattens to Canvas and the control loses its only edge.

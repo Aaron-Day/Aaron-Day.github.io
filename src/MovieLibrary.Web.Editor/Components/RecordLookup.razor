@@ -15,7 +15,7 @@
    focus move was REFUSED (he had moved on), and for nothing else.
 
    TWO CONTAINERS, NEVER ONE. Focus on a node whose text later changes is silent, so the wait (queued behind
-   the limiter, known before sending) and the result (arrival, emptiness, failure) are separate nodes. Each is
+   the limiter, or a details fetch in flight) and the result (arrival, emptiness, failure) are separate nodes. Each is
    focused AFTER the render that carries its text, and never from the handler.
 
    THE TOKEN FIELD IS type=text, NEVER type=password. A password field makes the browser's credential manager
@@ -365,7 +365,9 @@
         search?.Dispose();
         search = new CancellationTokenSource();
         var mine = search;
-        waitText = Fetching;
+        // Said only where a request is about to be sent: with no token DetailsAsync answers NoToken before the
+        // wire, and "Fetching" would be a false statement about work that is not happening.
+        waitText = Tokens.Held ? Fetching : string.Empty;
         resultText = string.Empty;
         failure = false;
         StateHasChanged();

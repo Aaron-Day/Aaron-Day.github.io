@@ -68,7 +68,7 @@ public sealed class EditorSaveTests
         public Page(
             string? store = null, bool supported = true, string? folder = "MovieLibrary",
             IReadOnlyList<MovieRecord>? movies = null, bool fixtures = false, IJSRuntime? runtime = null,
-            bool lookup = false)
+            bool lookup = false, HttpMessageHandler? handler = null)
         {
             Module = EditorPage.ScriptFolder(Context, supported, folder, store);
             Module.SetupVoid("download", _ => true).SetVoidResult();
@@ -88,7 +88,7 @@ public sealed class EditorSaveTests
                 var tokens = new TokenHolder();
                 tokens.Accept(Bearer);
                 Context.Services.AddScoped(_ => tokens);
-                Context.Services.AddScoped(_ => new EditorTmdbClient(tokens, new Canned()));
+                Context.Services.AddScoped(_ => new EditorTmdbClient(tokens, handler ?? new Canned()));
             }
 
             PayloadWrites = Module.Setup<bool>("writePayload", _ => true);
@@ -1727,6 +1727,19 @@ public sealed class EditorSaveTests
             });
     }
 
+    /// <summary>Like <see cref="Canned"/>, but a details request waits until the test lets it through.</summary>
+    private sealed class Gated : HttpMessageHandler
+    {
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var search = request.RequestUri!.AbsolutePath.Contains("/search/", StringComparison.Ordinal);
+            if (!search) await Release.Task.WaitAsync(ct);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(search ? TwoFilms : FightClubDetails) };
+        }
+    }
+
     /// <summary>Searches, chooses Fight Club (550) and waits until its details are held, which the Save control says.</summary>
     private static void ChooseFightClub(IRenderedComponent<RecordEditor> cut)
     {
@@ -1927,5 +1940,129 @@ public sealed class EditorSaveTests
         Assert.Contains($"row-{FightKey}-details", after);
         Assert.All(after, id => Assert.NotEmpty(cut.FindAll($"[id='{id}']")));
         Assert.Equal(before, string.Join(' ', after.Where(id => !id.EndsWith("-details", StringComparison.Ordinal))));
+    }
+
+    /// <summary>
+    /// I2 (b). Re-choosing the film the store already names spends a request and leaves the bytes unchanged.
+    /// The payload is a separate file, so it is still written, after no store write, in the one report.
+    /// </summary>
+    [Fact]
+    public async Task AnUnchangedStoreStillWritesTheHeldPayloadAndSaysSoInTheOneReport()
+    {
+        await using var page = new Page(StoreOf(Standing()), lookup: true);
+        page.Writes.SetResult(true);
+        page.PayloadWrites.SetResult(true);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+        Press(cut);
+
+        Assert.Empty(page.Written);
+        Assert.Equal(["enrich-cache/movies/550.json"], page.PayloadPaths);
+        Assert.Equal(RecordEditor.NothingToSaveSentence + RecordEditor.DetailsWritten(550), Said(cut));
+        Assert.Single(cut.FindAll("p.record-state"));
+        Assert.Empty(page.Region.Said);
+        Assert.Empty(page.Region.Alerted);
+    }
+
+    /// <summary>On the download route there is no folder, so the unchanged-store save says the payload was not attempted.</summary>
+    [Fact]
+    public async Task AnUnchangedStoreOnTheDownloadRouteSaysTheDetailsWereNotAttempted()
+    {
+        await using var page = new Page(StoreOf(Standing()), supported: false, folder: null, lookup: true);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+        Press(cut);
+
+        Assert.Equal(0, page.Downloads);
+        Assert.Empty(page.PayloadPaths);
+        Assert.Equal(RecordEditor.NothingToSaveSentence + RecordEditor.DetailsNotAttempted(), Said(cut));
+    }
+
+    /// <summary>
+    /// I2 (a). A press while the fetch is in flight holds nothing (Choose cleared it), so it writes nothing
+    /// and says nothing about details. Once the fetch lands, the next press writes the payload.
+    /// </summary>
+    [Fact]
+    public async Task APressDuringTheFetchWritesNoPayloadAndALaterPressWritesIt()
+    {
+        var gate = new Gated();
+        await using var page = new Page(StoreOf(Standing()), lookup: true, handler: gate);
+        page.Writes.SetResult(true);
+        page.PayloadWrites.SetResult(true);
+        var cut = page.Open();
+
+        cut.Find("button.record-lookup-search").Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("fieldset.record-lookup-results input[type=radio]").Count));
+        cut.FindAll("fieldset.record-lookup-results input[type=radio]")[0].Change(true);
+        cut.WaitForAssertion(() => Assert.Equal(RecordLookup.Fetching, cut.Find("p.record-lookup-wait").TextContent));
+
+        Press(cut);
+        Assert.Empty(page.PayloadPaths);
+        Assert.Equal(RecordEditor.NothingToSaveSentence, Said(cut));
+
+        gate.Release.SetResult();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll($"[id='row-{FightKey}-details']")));
+        Press(cut);
+        cut.WaitForAssertion(() => Assert.Equal(RecordEditor.NothingToSaveSentence + RecordEditor.DetailsWritten(550), Said(cut)));
+
+        Assert.Equal(RecordEditor.NothingToSaveSentence + RecordEditor.DetailsWritten(550), Said(cut));
+        Assert.Equal(["enrich-cache/movies/550.json"], page.PayloadPaths);
+    }
+
+    // ============================================================ I3: the sentences nothing read
+
+    [Fact]
+    public async Task TheFetchingAndFetchedSentencesAreRenderedWordForWord()
+    {
+        var gate = new Gated();
+        await using var page = new Page(lookup: true, handler: gate);
+        var cut = page.Open();
+
+        cut.Find("button.record-lookup-search").Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("fieldset.record-lookup-results input[type=radio]").Count));
+        cut.FindAll("fieldset.record-lookup-results input[type=radio]")[0].Change(true);
+
+        cut.WaitForAssertion(() => Assert.Equal("Fetching this film's details from TMDB.", cut.Find("p.record-lookup-wait").TextContent));
+
+        gate.Release.SetResult();
+        cut.WaitForAssertion(() => Assert.Equal("Fetched TMDB's details for id 550.", cut.Find("p.record-lookup-result").TextContent));
+        Assert.Equal("", cut.Find("p.record-lookup-wait").TextContent);
+    }
+
+    [Fact]
+    public async Task TheHeldDetailsSentenceIsRenderedBeforeThePressWordForWord()
+    {
+        await using var page = new Page(lookup: true);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+
+        Assert.Equal(
+            "This film's TMDB details are held. Saving also writes them to enrich-cache/movies/550.json, so the next build does not spend a request on them.",
+            cut.Find($"[id='row-{FightKey}-details']").TextContent);
+    }
+
+    [Fact]
+    public void TheHeldDetailsSentenceHasBothArmsPinnedOnTheirExactText()
+    {
+        Assert.Equal(
+            "This film's TMDB details are held. Saving also writes them to enrich-cache/movies/550.json, so the next build does not spend a request on them.",
+            RecordForm.DetailsHeldSentence(550, apiSupported: true));
+        Assert.Equal(
+            "This film's TMDB details are held, but this browser cannot write to a folder, so saving will not write them and the next build will ask TMDB for them.",
+            RecordForm.DetailsHeldSentence(550, apiSupported: false));
+    }
+
+    [Fact]
+    public async Task TheHeldDetailsSentenceOnTheDownloadRouteIsTheRenderedOne()
+    {
+        await using var page = new Page(supported: false, folder: null, lookup: true);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+
+        Assert.Equal(RecordForm.DetailsHeldSentence(550, apiSupported: false), cut.Find($"[id='row-{FightKey}-details']").TextContent);
     }
 }

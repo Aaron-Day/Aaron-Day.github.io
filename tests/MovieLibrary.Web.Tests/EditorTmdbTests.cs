@@ -327,6 +327,17 @@ public class EditorTmdbTests
     }
 
     /// <summary>
+    /// The literal, because the test above compares the constant with itself. Every committed payload holds at
+    /// most this many cast members, so changing it churns every file under enrich-cache/movies in one commit
+    /// and must be a decision, not a side effect: update this number deliberately, with that churn in view.
+    /// </summary>
+    [Fact]
+    public void TheCastLimitIsFourAndCannotChangeQuietly()
+    {
+        Assert.Equal(4, CachePayload.CastLimit);
+    }
+
+    /// <summary>
     /// <c>TmdbMovie.Title</c> is non-nullable and System.Text.Json does not enforce that, so a response with no
     /// title deserializes to <c>Title = null!</c> and would be WRITTEN as <c>"title": null</c>. The pipeline
     /// would then read a film with a null title back out of the cache for five months.

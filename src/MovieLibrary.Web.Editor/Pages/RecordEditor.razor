@@ -814,7 +814,13 @@
             {
                 // What this may claim depends on whether a store was read at all: the comparison above is
                 // against what was READ, which under NotRead is an empty store and not the file (m2).
-                Report(s.Store == StoreReading.Read ? NothingToSaveSentence : NothingToSaveUnreadSentence);
+                // THE PAYLOAD IS A SEPARATE FILE and does not depend on these bytes, so an unchanged store is no
+                // reason to skip it: re-choosing the id the record already names, or a save pressed before the
+                // fetch landed, would otherwise leave the held payload with no way to be written. This is also
+                // the retry after a failed payload write. Still one Report, and no store write precedes it.
+                var heldPayload = await WritePayloadAsync(s, draft, entry, removed);
+                if (disposed) return;
+                Report((s.Store == StoreReading.Read ? NothingToSaveSentence : NothingToSaveUnreadSentence) + heldPayload);
                 return;
             }
 
@@ -832,43 +838,7 @@
             if (s.ApiSupported) await Folder.WriteTextAsync(name, json);
             else await Folder.DownloadAsync(name, json);
 
-            // THE PAYLOAD, WHICH MAY BE NOTHING. Held only where the film it carries is the film this save
-            // writes: typing in the id box does not clear it, so a draft can hold 550's details while saving
-            // 807, and writing those under 807 would publish the wrong film for the refresh window. A removal
-            // writes no id, so it holds none either. Never held is silent: nothing was fetched for this id.
-            var held = !removed && entry is not null ? draft.DetailsToCache : null;
-            var payload = "";
-
-            // AFTER the store write and never before it. The correction is what he pressed Save for; the
-            // payload is a request saved on the next build. If the order were reversed, a store write that
-            // failed would leave a cache payload for a decision that was never recorded.
-            if (held is { Movie: { } film } && s.ApiSupported)
-            {
-                try
-                {
-                    await Folder.WritePayloadAsync(
-                        CachePayload.RepoRelativePathFor(film.Id), JsonSerializer.Serialize(held, CachePayload.Options));
-                    payload = DetailsWritten(film.Id);
-                }
-                catch (Exception ex) when (ex is InvalidOperationException or JSException
-                                              or TaskCanceledException or ObjectDisposedException)
-                {
-                    // Caught HERE and not by the method's own filter: that one reports ex.Message as the whole
-                    // outcome, which would replace the save's verdict with the payload's failure and tell him
-                    // nothing was saved when his correction is on disk.
-                    payload = DetailsNotWritten(film.Id);
-                }
-            }
-            else if (held is not null)
-            {
-                payload = DetailsNotAttempted();
-            }
-            else if (draft.Details is { Movie: { } stale })
-            {
-                // Held for a film this record no longer names. Nothing is written, and unlike the other two
-                // silences this one contradicts what the lookup panel still says on screen.
-                payload = DetailsForAnotherFilm(stale.Id);
-            }
+            var payload = await WritePayloadAsync(s, draft, entry, removed);
 
             if (disposed) return;
 
@@ -891,6 +861,53 @@
         {
             saving = false;
         }
+    }
+
+    /// <summary>
+    /// The payload half of a save, written after any store write and returned as the sentence to append.
+    /// Its own catch stays local: the caller's filter reports ex.Message as the whole outcome.
+    /// </summary>
+    private async Task<string> WritePayloadAsync(EditorState s, RecordDraft draft, FilmEntry? entry, bool removed)
+    {
+        // THE PAYLOAD, WHICH MAY BE NOTHING. Held only where the film it carries is the film this save
+        // writes: typing in the id box does not clear it, so a draft can hold 550's details while saving
+        // 807, and writing those under 807 would publish the wrong film for the refresh window. A removal
+        // writes no id, so it holds none either. Never held is silent: nothing was fetched for this id.
+        var held = !removed && entry is not null ? draft.DetailsToCache : null;
+        var payload = "";
+
+        // AFTER the store write and never before it. The correction is what he pressed Save for; the
+        // payload is a request saved on the next build. If the order were reversed, a store write that
+        // failed would leave a cache payload for a decision that was never recorded.
+        if (held is { Movie: { } film } && s.ApiSupported)
+        {
+            try
+            {
+                await Folder.WritePayloadAsync(
+                    CachePayload.RepoRelativePathFor(film.Id), JsonSerializer.Serialize(held, CachePayload.Options));
+                payload = DetailsWritten(film.Id);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or JSException
+                                          or TaskCanceledException or ObjectDisposedException)
+            {
+                // Caught HERE and not by the method's own filter: that one reports ex.Message as the whole
+                // outcome, which would replace the save's verdict with the payload's failure and tell him
+                // nothing was saved when his correction is on disk.
+                payload = DetailsNotWritten(film.Id);
+            }
+        }
+        else if (held is not null)
+        {
+            payload = DetailsNotAttempted();
+        }
+        else if (draft.Details is { Movie: { } stale })
+        {
+            // Held for a film this record no longer names. Nothing is written, and unlike the other two
+            // silences this one contradicts what the lookup panel still says on screen.
+            payload = DetailsForAnotherFilm(stale.Id);
+        }
+
+        return payload;
     }
 
     /// <summary>
