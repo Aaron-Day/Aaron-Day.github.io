@@ -247,9 +247,9 @@ public class StyleContractTests
         var sheets = WebRoot.FilesWithEditor("*.razor.css").ToList();
         var names = sheets.Select(s => s.Path).ToList();
 
-        Assert.True(sheets.Count >= 16,
-            "This rule found " + sheets.Count + " component stylesheets. There are sixteen: thirteen in the "
-            + "web project and three in the editor. Fewer means WebRoot.FilesWithEditor stopped finding "
+        Assert.True(sheets.Count >= 17,
+            "This rule found " + sheets.Count + " component stylesheets. There are seventeen: thirteen in the "
+            + "web project and four in the editor. Fewer means WebRoot.FilesWithEditor stopped finding "
             + "them, and a rule with no subjects passes over nothing.");
 
         Assert.Contains("Layout/MainLayout.razor.css", names);
@@ -2180,7 +2180,7 @@ public class StyleContractTests
     public void AppCssReadsNoBootstrapTokenInADeclaration()
     {
         var sheets = WebRoot.FilesWithEditor("*.razor.css").ToList();
-        Assert.True(sheets.Count >= 16, "Fewer scoped stylesheets than exist were found, so this scan would skip some.");
+        Assert.True(sheets.Count >= 17, "Fewer scoped stylesheets than exist were found, so this scan would skip some.");
 
         var all = new List<(string Path, string Css)> { ("wwwroot/css/app.css", WithoutComments(AppCss)) };
         all.AddRange(sheets.Select(s => (s.Path, WithoutComments(s.Text))));

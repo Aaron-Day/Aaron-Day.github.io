@@ -164,6 +164,12 @@
                             </p>
                         </div>
                     </fieldset>
+
+                    @* THE LOOKUP COMES AFTER THE CHOOSER AND BEFORE THE TWO FIELDS, cause before effect: a
+                       film picked here is the id decision with its value filled in, and the id field stays
+                       below, where the chooser's own comment requires it. The panel is its own component
+                       and its own scoped sheet, and it never calls the page's polite region. *@
+                    <RecordLookup Row="Row" Draft="Draft" />
                 }
 
                 <div class="record-fields">

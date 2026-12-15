@@ -6,6 +6,7 @@ using MovieLibrary.Core.Store;
 using MovieLibrary.Web.Editor;
 using MovieLibrary.Web.Editor.Pages;
 using MovieLibrary.Web.Editor.Store;
+using MovieLibrary.Web.Editor.Tmdb;
 
 namespace MovieLibrary.Web.Tests;
 
@@ -67,6 +68,8 @@ internal static class EditorPage
         else context.Services.AddScoped(_ => new LocalDirectory(runtime));
 
         context.Services.AddScoped<EditorCatalog>();
+        context.Services.AddScoped<TokenHolder>();
+        context.Services.AddScoped<EditorTmdbClient>();
     }
 
     /// <summary>Renders the page, and says where a missing registration belongs if that is why it threw.</summary>

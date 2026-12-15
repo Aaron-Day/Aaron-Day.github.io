@@ -1,0 +1,360 @@
+@using MovieLibrary.Web.Editor.Tmdb
+@implements IDisposable
+@inject TokenHolder Tokens
+@inject EditorTmdbClient Client
+@inject IJSRuntime Js
+@inject IStatusRegion Region
+
+@* THE LOOKUP PANEL: he types a title, presses Search and picks a film, so the id field below no longer needs
+   an id he has to know. It sits inside the Match group AFTER the chooser and BEFORE the two fields: the
+   choice made here is the id decision with its value filled in, and cause comes before effect.
+
+   THIS COMPONENT NEVER CALLS IStatusRegion.Status. The page's one polite region belongs to the worklist's
+   debounced count, and a second caller would silence one of the two unpredictably. It reports by moving
+   focus to a stable container whose own text is the message. Alert is the fallback for a failure whose
+   focus move was REFUSED (he had moved on), and for nothing else.
+
+   TWO CONTAINERS, NEVER ONE. Focus on a node whose text later changes is silent, so the wait (queued behind
+   the limiter, known before sending) and the result (arrival, emptiness, failure) are separate nodes. Each is
+   focused AFTER the render that carries its text, and never from the handler.
+
+   THE TOKEN FIELD IS type=text, NEVER type=password. A password field makes the browser's credential manager
+   a candidate writer, and a one-click save prompt is the one thing the token's contract forbids. The masking
+   is the scoped sheet's. Paste is not blocked (SC 3.3.8).
+
+   NO FOCUS MOVE WHEN A RESULT IS CHOSEN. The checked state is the announcement, exactly as the Match
+   chooser's own comment argues. *@
+
+<fieldset class="record-lookup">
+    <legend>@LegendText</legend>
+
+    @if (Tokens.Held)
+    {
+        <p class="record-lookup-held">@HeldSentence</p>
+        <button type="button" class="record-lookup-control record-lookup-forget" @onclick="Forget">@ForgetName</button>
+    }
+    else
+    {
+        <div class="record-lookup-field">
+            <label for="@IdFor("lookup-token")">@TokenLabel</label>
+            <input id="@IdFor("lookup-token")" type="text" class="record-lookup-control record-lookup-token"
+                   value="@tokenText" @oninput="e => tokenText = e.Value as string ?? string.Empty"
+                   autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off"
+                   data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"
+                   aria-invalid="@(tokenProblem is null ? null : "true")"
+                   aria-describedby="@TokenDescribedBy" @ref="tokenInput" />
+            <p id="@IdFor("lookup-token", "format")" class="record-field-format">@TokenFormat</p>
+            <p id="@IdFor("lookup-token", "memory")" class="record-field-format">@TokenMemory</p>
+            @if (tokenProblem is { } problem)
+            {
+                <p id="@IdFor("lookup-token", "error")" class="record-lookup-error">@problem</p>
+            }
+        </div>
+
+        <button type="button" class="record-lookup-control record-lookup-accept" @onclick="Accept">@AcceptName</button>
+    }
+
+    <div class="record-lookup-field">
+        <label for="@IdFor("lookup-query")">@QueryLabel</label>
+        <input id="@IdFor("lookup-query")" type="text" class="record-lookup-control record-lookup-query"
+               value="@query" @oninput="e => query = e.Value as string ?? string.Empty"
+               autocomplete="off" enterkeyhint="search" @ref="queryInput" />
+    </div>
+
+    @* aria-disabled from a string and never disabled: disabling the focused control drops focus to the body,
+       which is the Save control's own documented idiom here. The click is ignored in C#. *@
+    <button type="button" class="record-lookup-control record-lookup-search"
+            aria-disabled="@(searching ? "true" : null)" @onclick="SearchAsync">@SearchName</button>
+
+    <p class="record-lookup-wait" tabindex="-1" @ref="waitBox">@waitText</p>
+    <p class="record-lookup-result" tabindex="-1" @ref="resultBox">@resultText</p>
+
+    @if (results.Count > 0)
+    {
+        @* NOT INSIDE fieldset.record-chooser and without that class: the chooser's radios are counted by the
+           form's own tests, and these are a different group with a different name. *@
+        <fieldset class="record-lookup-results">
+            <legend>@ResultsLegend(shownQuery)</legend>
+            <div class="record-options">
+                @foreach (var found in results)
+                {
+                    var id = found.TmdbId;
+                    <label>
+                        <input type="radio" class="record-lookup-control" id="@IdFor("found", Spell(id))"
+                               name="@IdFor("found")" checked="@Draft.Chose(id)"
+                               @onchange="() => Draft.Choose(id)" />
+                        @if (found.PosterPath is { Length: > 0 } poster)
+                        {
+                            <img src="@($"https://image.tmdb.org/t/p/w92{poster}")" alt="" width="46" height="69" />
+                        }
+                        else
+                        {
+                            <span class="record-lookup-nobill" aria-hidden="true"></span>
+                        }
+                        <span class="record-lookup-film">@Describe(found)</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+    }
+</fieldset>
+
+@code {
+    internal const string LegendText = "Look up on TMDB";
+    internal const string TokenLabel = "TMDB read access token";
+    internal const string TokenFormat = "The long v4 token that starts eyJ, from your TMDB account's API settings.";
+    internal const string TokenMemory =
+        "Held in this browser tab's memory only. It is never saved to a file, a cookie or browser storage, "
+        + "and closing the tab forgets it. It is sent only to TMDB.";
+    internal const string AcceptName = "Use this token for TMDB searches";
+    internal const string NotBearer =
+        "That looks like a v3 API key. TMDB only accepts those in the web address, and this editor sends the "
+        + "token in a header, so it needs the v4 read access token, the long one that starts eyJ.";
+    internal const string EmptyToken = "Paste the token first.";
+    internal const string Refused =
+        "TMDB refused this token. It may be wrong, expired or revoked. Paste the v4 read access token again.";
+    internal const string HeldSentence = "A TMDB token is held in this browser tab's memory. Closing the tab forgets it.";
+    internal const string ForgetName = "Forget the TMDB token";
+    internal const string QueryLabel = "Film title to look up on TMDB";
+    internal const string SearchName = "Search TMDB";
+    internal const string NoToken = "There is no TMDB token yet. Paste it above, then search again.";
+    internal const string NoQuery = "Type a film title first, then search.";
+    internal const string TooMany = "TMDB asked for fewer requests. Wait a few seconds and search again.";
+    internal const string Unreachable =
+        "TMDB could not be reached, or sent something unreadable. Check the connection and search again.";
+
+    internal static string ResultsLegend(string query) => $"Results for \"{query}\"";
+
+    internal static string Found(int count, string query) =>
+        (count == 1 ? "1 result for " : $"{count} results for ")
+        + $"“{query}”. Choose one to put its TMDB id in the field below.";
+
+    internal static string Nothing(string query) =>
+        $"No results for “{query}”. Check the spelling or try fewer words.";
+
+    internal static string Partial(int shown, int total) =>
+        $"Showing the first {shown} of {total} results. Narrow the title to see others.";
+
+    internal static string Waiting(TimeSpan wait) =>
+        $"Waiting {Math.Ceiling(wait.TotalSeconds)} seconds before searching, to stay within TMDB's request limit.";
+
+    /// <summary>The selector handed to the focus guard. A CLASS, never a generated id: a malformed one throws.</summary>
+    private const string ControlClass = ".record-lookup-control";
+
+    [Parameter, EditorRequired] public required WorklistRow Row { get; set; }
+
+    [Parameter, EditorRequired] public required RecordDraft Draft { get; set; }
+
+    private enum Target { None, Query, Token, Wait, Result }
+
+    private string query = string.Empty;
+    private string shownQuery = string.Empty;
+    private string tokenText = string.Empty;
+    private string? tokenProblem;
+    private string waitText = string.Empty;
+    private string resultText = string.Empty;
+    private IReadOnlyList<LookupResult> results = [];
+    private bool searching;
+    private bool failure;
+    private Target focus;
+    private CancellationTokenSource? search;
+    private bool disposed;
+
+    private ElementReference tokenInput;
+    private ElementReference queryInput;
+    private ElementReference waitBox;
+    private ElementReference resultBox;
+
+    private string IdFor(string slug) => $"row-{Row.Movie.K}-{slug}";
+
+    private string IdFor(string slug, string part) => $"row-{Row.Movie.K}-{slug}-{part}";
+
+    private static string Spell(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private string TokenDescribedBy =>
+        IdFor("lookup-token", "format") + " " + IdFor("lookup-token", "memory")
+        + (tokenProblem is null ? "" : " " + IdFor("lookup-token", "error"));
+
+    /// <summary>SEEDED ONCE, when the row opens, and never again: a reseed on render would overwrite what he typed.</summary>
+    protected override void OnInitialized() => query = Row.Movie.T;
+
+    private static string Describe(LookupResult film)
+    {
+        var text = film.Title;
+        if (film.Year is { } year) text += $" ({year})";
+        text += $", TMDB id {Spell(film.TmdbId)}";
+        if (film.OriginalTitle is { Length: > 0 } original
+            && !string.Equals(original, film.Title, StringComparison.Ordinal))
+            text += $", original title {original}";
+
+        return text;
+    }
+
+    private void Accept()
+    {
+        var verdict = Tokens.Accept(tokenText);
+        switch (verdict)
+        {
+            case TokenVerdict.Accepted:
+                tokenText = string.Empty;
+                tokenProblem = null;
+                focus = Target.Query;
+                break;
+
+            // His own press, refused: the error is reached through the field's description, so focus goes
+            // to the field. A refusal that spoke nowhere would be a silent failure.
+            case TokenVerdict.Empty:
+                tokenProblem = EmptyToken;
+                focus = Target.Token;
+                break;
+
+            default:
+                tokenProblem = NotBearer;
+                focus = Target.Token;
+                break;
+        }
+    }
+
+    private void Forget()
+    {
+        Tokens.Forget();
+        tokenText = string.Empty;
+        tokenProblem = null;
+        focus = Target.Token;
+    }
+
+    private async Task SearchAsync()
+    {
+        // The control already says it is unavailable; the ignored click reports nothing.
+        if (searching) return;
+
+        var asked = query.Trim();
+        waitText = string.Empty;
+        resultText = string.Empty;
+        failure = false;
+
+        if (asked.Length == 0)
+        {
+            resultText = NoQuery;
+            failure = true;
+            focus = Target.Result;
+            return;
+        }
+
+        searching = true;
+        search?.Dispose();
+        search = new CancellationTokenSource();
+        var mine = search;
+
+        var wait = Tokens.Held ? Client.DelayBefore() : TimeSpan.Zero;
+        if (wait > TimeSpan.Zero)
+        {
+            waitText = Waiting(wait);
+            focus = Target.Wait;
+        }
+
+        StateHasChanged();
+
+        LookupOutcome outcome;
+        try
+        {
+            outcome = await Client.SearchAsync(asked, mine.Token);
+        }
+        catch (OperationCanceledException) when (mine.IsCancellationRequested)
+        {
+            // Superseded, or the row closed. Nothing is rendered for a search he has moved past.
+            return;
+        }
+
+        if (disposed) return;
+
+        searching = false;
+        waitText = string.Empty;
+
+        switch (outcome.Status)
+        {
+            case LookupStatus.Ok:
+                shownQuery = asked;
+                results = outcome.Results;
+                Draft.Found = [.. outcome.Results.Select(r => r.TmdbId)];
+                resultText = outcome.Results.Count == 0
+                    ? Nothing(asked)
+                    : Found(outcome.Results.Count, asked)
+                      + (outcome.TotalResults > outcome.Results.Count
+                          ? " " + Partial(outcome.Results.Count, outcome.TotalResults)
+                          : string.Empty);
+                focus = Target.Result;
+                break;
+
+            case LookupStatus.Unauthorized:
+                // The held token is the thing that is wrong, so it goes and its field comes back, carrying
+                // the reason in its own description; focus follows.
+                Tokens.Forget();
+                tokenText = string.Empty;
+                tokenProblem = Refused;
+                failure = true;
+                focus = Target.Token;
+                break;
+
+            default:
+                resultText = outcome.Status switch
+                {
+                    LookupStatus.NoToken => NoToken,
+                    LookupStatus.TooManyRequests => TooMany,
+                    _ => Unreachable,
+                };
+                failure = true;
+                focus = Target.Result;
+                break;
+        }
+    }
+
+    /// <remarks>
+    /// After the render that carries the text, never from the handler. A guarded move is refused when he has
+    /// tabbed somewhere else, which is silent for a result and an assertive Alert for a failure -- the only
+    /// use of the region this component makes.
+    /// </remarks>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var target = focus;
+        if (target == Target.None) return;
+
+        focus = Target.None;
+
+        switch (target)
+        {
+            case Target.Query:
+                _ = await EditorFocus.Outright(queryInput);
+                break;
+
+            case Target.Wait:
+                _ = await EditorFocus.IfUnmovedFrom(Js, waitBox, ControlClass);
+                break;
+
+            case Target.Token:
+                if (failure)
+                {
+                    if (!await EditorFocus.IfUnmovedFrom(Js, tokenInput, ControlClass) && !disposed)
+                        Region.Alert(tokenProblem ?? Refused);
+                }
+                else
+                {
+                    _ = await EditorFocus.Outright(tokenInput);
+                }
+
+                break;
+
+            case Target.Result:
+                var moved = await EditorFocus.IfUnmovedFrom(Js, resultBox, ControlClass);
+                if (!moved && failure && !disposed) Region.Alert(resultText);
+                break;
+        }
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        search?.Cancel();
+        search?.Dispose();
+    }
+}

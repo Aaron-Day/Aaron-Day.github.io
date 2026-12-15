@@ -36,6 +36,8 @@ public sealed class RecordFormTests
         {
             Context.JSInterop.Mode = JSRuntimeMode.Loose;
             Context.Services.AddSingleton<IStatusRegion>(new EditorShellTests.SilentRegion());
+            Context.Services.AddScoped<MovieLibrary.Web.Editor.Tmdb.TokenHolder>();
+            Context.Services.AddScoped<MovieLibrary.Web.Editor.Tmdb.EditorTmdbClient>();
         }
 
         public IRenderedComponent<RecordForm> Render(
@@ -60,8 +62,13 @@ public sealed class RecordFormTests
     private static RecordDraft Draft(RecordOverride? saved = null) => RecordDraft.For(Movie, saved);
 
     /// <summary>Every input that holds a value, as against the override checkboxes and the chooser's radios.</summary>
+    /// <remarks>
+    /// The lookup panel's two text boxes (the token and the query) are NOT draft fields: they carry no state
+    /// sentence and write nothing to the draft, so they are excluded here and counted on their own where a
+    /// test needs the raw total. Text inputs went from 9 to 11 when the panel arrived, on purpose.
+    /// </remarks>
     private static IReadOnlyList<IElement> ValueInputs(IRenderedComponent<RecordForm> cut) =>
-        cut.FindAll("input").Where(i => i.GetAttribute("type") == "text").ToList();
+        cut.FindAll("input").Where(i => i.GetAttribute("type") == "text" && !(i.Id ?? "").Contains("-lookup-")).ToList();
 
     [Fact]
     public async Task EveryInputHasARealLabelThatResolves()
@@ -198,6 +205,9 @@ public sealed class RecordFormTests
 
         var inputs = ValueInputs(cut);
         Assert.Equal(9, inputs.Count);
+
+        // 9 draft fields plus the lookup panel's token and query boxes, which is what the raw count moved to.
+        Assert.Equal(11, cut.FindAll("input").Count(i => i.GetAttribute("type") == "text"));
 
         foreach (var input in inputs)
         {
@@ -824,6 +834,10 @@ public sealed class RecordFormTests
             // their own: that order is what makes "the id I enter below" true, and the two missing boxes
             // are 3.2 itself.
             Id("match-alone"), Id("match-own-id"), Id("match-use-807"), Id("match-shortlist"),
+
+            // The lookup panel sits between the chooser and the two fields: its token box, then its query.
+            // The token box is there because no token is held; with one, only the query renders.
+            Id("lookup-token"), Id("lookup-query"),
             Id("tmdb-id"), Id("candidates"),
             Id("display-title-override"), Id("display-title"), Id("sort-title-override"), Id("sort-title"),
             Id("year-override"), Id("year"), Id("runtime-override"), Id("runtime"),
@@ -953,8 +967,15 @@ public sealed class RecordFormTests
         // AND IT COMES BEFORE THEM, which is contracted and not incidental: its id option says "the id I
         // enter below", and below the fields that would point back up. The other order also puts the two
         // state sentences the press rewrites BEHIND him, with the next tab stop on the save control.
-        Assert.Equal("div", chooser.NextElementSibling!.LocalName);
-        Assert.Contains("record-fields", chooser.NextElementSibling!.ClassName ?? "");
+        // The lookup panel sits between the two, so the order is chooser, lookup, fields.
+        var lookup = chooser.NextElementSibling!;
+        Assert.Equal("fieldset", lookup.LocalName);
+        Assert.Contains("record-lookup", lookup.ClassName ?? "");
+        Assert.Equal("div", lookup.NextElementSibling!.LocalName);
+        Assert.Contains("record-fields", lookup.NextElementSibling!.ClassName ?? "");
+
+        // Its radios are not the chooser's: the chooser's five stay five (no results are shown here yet).
+        Assert.Empty(chooser.QuerySelectorAll("fieldset"));
         Assert.Null(cut.Find("button.record-remove").Closest("div.record-fields"));
         Assert.Null(cut.Find("button.record-add").Closest("div.record-fields"));
 
