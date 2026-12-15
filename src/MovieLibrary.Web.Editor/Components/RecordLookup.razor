@@ -173,6 +173,9 @@
 
     private bool startedInQueryBox;
 
+    /// <summary>Whether an assertive message of this panel's is still outstanding. See <see cref="Raise"/>.</summary>
+    private bool alerted;
+
     [Parameter, EditorRequired] public required WorklistRow Row { get; set; }
 
     [Parameter, EditorRequired] public required RecordDraft Draft { get; set; }
@@ -300,6 +303,18 @@
         if (searching) return;
 
         var asked = query.Trim();
+
+        // A47: a delivered alert outlives the thing it describes unless somebody withdraws it. The region
+        // keeps the last message until it is replaced or cancelled, so a 401 the owner has already dealt with
+        // would still be sitting there for the next reader of the region. Clearing it HERE, at the start of
+        // the press that supersedes it, and not on a timer or a render: SC 2.2.1 forbids a message that
+        // dismisses itself, and a render-time clear would withdraw the alert while he was still reading it.
+        if (alerted)
+        {
+            Region.Alert(string.Empty);
+            alerted = false;
+        }
+
         waitText = string.Empty;
         resultText = string.Empty;
         failure = false;
@@ -414,7 +429,7 @@
                 // No fallback reason: Alert speaks only the reason this search recorded.
                 if (!await EditorFocus.IfUnmovedFrom(Js, tokenInput, Keepers) && !disposed
                     && tokenProblem is { } why)
-                    Region.Alert(why);
+                    Raise(why);
 
                 break;
 
@@ -424,13 +439,28 @@
 
             case Target.Result:
                 var moved = await EditorFocus.IfUnmovedFrom(Js, resultBox, Keepers);
-                if (!moved && failure && !disposed) Region.Alert(resultText);
+                if (!moved && failure && !disposed) Raise(resultText);
                 break;
         }
     }
 
+    /// <summary>
+    /// Every assertive report goes through here so <see cref="alerted"/> cannot drift from whether one is
+    /// actually outstanding. A withdrawal keyed to a flag that a second raise site forgot to set would leave
+    /// the stalest kind of message: one nothing in the code believes it sent.
+    /// </summary>
+    private void Raise(string text)
+    {
+        Region.Alert(text);
+        alerted = true;
+    }
+
     public void Dispose()
     {
+        // Withdraw before anything else: the row is closing, so the element the alert described is going away
+        // and the sentence would outlive it. `disposed` then stops the in-flight paths raising a new one.
+        if (alerted) Region.Alert(string.Empty);
+
         disposed = true;
         search?.Cancel();
         search?.Dispose();

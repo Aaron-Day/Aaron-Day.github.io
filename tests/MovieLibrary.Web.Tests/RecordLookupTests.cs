@@ -514,6 +514,53 @@ public sealed class RecordLookupTests
     /// ten seconds to do. A selector cannot tell those apart, so the keeper set is chosen by the entry point.
     /// A single set for both was the first fix here and it reintroduced the focus theft it was meant to stop.
     /// </remarks>
+    /// <remarks>
+    /// A47. The region keeps the last assertive message until it is replaced or cancelled, so a failure the
+    /// owner has already answered would still be standing there. The withdrawal is tied to the press that
+    /// supersedes it and to the row closing, NOT to a timer or a render: SC 2.2.1 forbids a message that
+    /// dismisses itself, and a render-time clear would withdraw it while he was still reading.
+    /// </remarks>
+    [Fact]
+    public async Task AnAlertIsWithdrawnByTheNextSearchAndByTheRowClosing()
+    {
+        await using var h = new Harness(() => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable),
+                                        held: true, moveHappens: false);
+        var cut = h.Render();
+
+        Search(cut);
+        await Eventually(() => Assert.Single(h.Region.Alerts));
+
+        // The next press withdraws it before saying anything new.
+        Search(cut);
+        await Eventually(() => Assert.Equal(3, h.Region.Alerts.Count));
+        Assert.Equal(string.Empty, h.Region.Alerts[1]);               // withdrawn first
+        Assert.Equal(h.Region.Alerts[0], h.Region.Alerts[2]);         // then the new one, same reason
+
+        // And the row closing withdraws whatever is outstanding.
+        cut.Instance.Dispose();
+        Assert.Equal(string.Empty, h.Region.Alerts[^1]);
+    }
+
+    /// <summary>
+    /// The other half, and the one that stops the withdrawal becoming noise: a panel that never raised an
+    /// alert must not cancel the region on every press. The worklist is the only other writer and a stray
+    /// cancel would silence ITS debounced count.
+    /// </summary>
+    [Fact]
+    public async Task APanelThatNeverAlertedNeverCancelsTheRegion()
+    {
+        await using var h = new Harness(held: true);
+        var cut = h.Render();
+
+        Search(cut);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("input[type=radio]").Count));
+
+        Search(cut);
+        cut.Instance.Dispose();
+
+        Assert.Empty(h.Region.Alerts);
+    }
+
     [Fact]
     public async Task ASearchStartedWithEnterInTheQueryBoxCountsTheQueryBoxAsStillHere()
     {
