@@ -339,6 +339,36 @@ public sealed class RecordLookupTests
             cut.Find("p.record-lookup-result").TextContent);
     }
 
+    /// <summary>
+    /// The other half of the identity guard, which the success case cannot reach: a fetch that FAILS after he
+    /// has moved to another result must not write its failure sentence either. Moving the Chose check below the
+    /// resultText assignment passes every other test in this file, because every other one has the fetch
+    /// succeed or has him stay put.
+    /// </summary>
+    [Fact]
+    public async Task AFetchThatFailsAfterHeMovedOnWritesNoSentenceForTheFilmHeLeft()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var h = new Harness(Queue(Json(TwoFilms), Refused(HttpStatusCode.Unauthorized)),
+                                        held: true, gate: gate, gateAfter: 1);
+        var cut = h.Render();
+        Search(cut);
+        WaitForRadios(cut, 2);
+
+        Choose(cut, 0);
+        await Eventually(() => Assert.Equal(2, h.Network.Sent));
+        Choose(cut, 1);
+        gate.SetResult();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.Find("p.record-lookup-wait").TextContent));
+
+        // What is there is the sentence for the film he is ON, and 550 is named nowhere in it.
+        var said = cut.Find("p.record-lookup-result").TextContent;
+        Assert.Equal(RecordLookup.NotFetchedBusy(807), said);
+        Assert.DoesNotContain("550", said);
+        Assert.Null(h.Draft.Details);
+    }
+
     /// <summary>Choosing a second result replaces the first one's payload rather than leaving it behind.</summary>
     [Fact]
     public async Task ChoosingASecondResultReplacesTheHeldPayload()

@@ -1,4 +1,5 @@
 using System.Globalization;
+using MovieLibrary.Core.Caching;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Store;
 
@@ -725,7 +726,7 @@ public sealed class RecordDraft
     /// and cast for the whole refresh window. Compared against the number the id field writes and never against
     /// the id the lookup chose, because the field is what reaches the store.
     /// </summary>
-    public MovieLibrary.Core.Caching.StoredMovie? DetailsToCache =>
+    public StoredMovie? DetailsToCache =>
         Details is { Movie: { } film } held && TmdbId.AsNumber == film.Id ? held : null;
 
     /// <summary>Whether Save has been pressed on this draft, which is the other half of m7's condition.</summary>
