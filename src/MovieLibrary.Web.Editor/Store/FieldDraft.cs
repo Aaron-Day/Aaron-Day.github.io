@@ -674,13 +674,20 @@ public sealed class RecordDraft
     public IReadOnlyList<int> Offered { get; }
 
     /// <summary>
-    /// The ids currently listed as TMDB search results. <b>Nothing in the tree sets this yet</b>: the lookup
-    /// panel that will is a later task, and until it lands this is always empty, which makes
-    /// <see cref="IsOffered"/> behave exactly as it did before. It is here first because the panel cannot be
-    /// written safely without it.
+    /// The ids the lookup panel is currently showing as search results. Written by
+    /// <c>RecordLookup.razor</c>, on the one arm where a search succeeded, and cleared by that same component
+    /// on every other outcome and when the row closes.
+    /// <para><b>Its lifetime is the point, and it is shorter than this object's.</b> The draft is kept per
+    /// published key for the life of the page, while the radios go with the panel, so "the panel showed these
+    /// a moment ago" is NOT the same as "a radio exists for these now". Whenever the rendered results go, this
+    /// must go with them, or <see cref="IsOffered"/> swears a radio can hand back an id that no radio holds.
+    /// The damage is not a missing prefill but a wrong one: <see cref="SetAside"/> declines to save the id he
+    /// typed, <see cref="AnIdForTheGenericOption"/> then returns an OLDER <c>setAsideId</c>, and that is what
+    /// lands in the box -- he types 807 and gets 603, saved as an override at <c>confidence = 1d</c> that no
+    /// later rule may withdraw.</para>
     /// </summary>
     /// <remarks>
-    /// <para><b>Why it exists.</b> The panel will give each result a radio of its own, as the chooser already
+    /// <para><b>Why it exists.</b> The panel gives each result a radio of its own, as the chooser already
     /// does for <see cref="Offered"/>, and radios select as the arrow key traverses them. So arrowing across
     /// two results runs <see cref="Choose"/> twice, and without this list the second call sets aside the FIRST
     /// RESULT'S id as though he had typed it -- the id he really typed is gone by the second step. SC 3.3.7.</para>
@@ -946,7 +953,7 @@ public sealed class RecordDraft
     /// <remarks>
     /// Prefilling at all is <see cref="FieldDraft.Tick"/>'s rule and the reason is its reason -- the value he
     /// means to change is nearly always the one already there, and an empty box asks him to retype it. The
-    /// exclusion is this control's own: a value one of the OFFERED ids already has a radio for would check
+    /// exclusion is this control's own: a value one of the OFFERED ids, or one of the search results in Found, already has a radio for would check
     /// that radio instead of the one he pressed, so it is not offered here.
     /// </remarks>
     private string AnIdForTheGenericOption()

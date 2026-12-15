@@ -515,6 +515,77 @@ public sealed class RecordLookupTests
     /// A single set for both was the first fix here and it reintroduced the focus theft it was meant to stop.
     /// </remarks>
     /// <remarks>
+    /// Found means "ids a radio already exists for", so it must die with the radios. One successful search
+    /// then one failure leaves no radios in the DOM, and a Found still naming them makes IsOffered swear a
+    /// radio can hand back an id no radio holds. The harm is not a missing prefill but a WRONG one: SetAside
+    /// declines to save the id he typed and AnIdForTheGenericOption hands an older setAsideId into the box.
+    /// Only the Ok-with-zero-results arm was covered before, which is why this went unnoticed through the
+    /// whole branch.
+    /// </remarks>
+    [Fact]
+    public async Task AFailedSearchLeavesNoFoundIdsBehindTheVanishedRadios()
+    {
+        var answers = new Queue<HttpResponseMessage>(
+        [
+            Json(TwoFilms),
+            new HttpResponseMessage(HttpStatusCode.TooManyRequests),
+        ]);
+
+        await using var h = new Harness(() => answers.Dequeue(), held: true);
+        var cut = h.Render();
+
+        Search(cut);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("input[type=radio]").Count));
+        Assert.NotEmpty(h.Draft.Found);
+
+        Search(cut);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("input[type=radio]")));
+        Assert.Empty(h.Draft.Found);
+    }
+
+    /// <summary>
+    /// The draft outlives the panel -- RecordEditor keeps one per published key for the life of the page --
+    /// so closing the row leaves Found naming radios that went with the panel.
+    /// </summary>
+    [Fact]
+    public async Task ClosingTheRowLeavesNoFoundIdsBehind()
+    {
+        await using var h = new Harness(held: true);
+        var cut = h.Render();
+
+        Search(cut);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("input[type=radio]").Count));
+        Assert.NotEmpty(h.Draft.Found);
+
+        cut.Instance.Dispose();
+
+        Assert.Empty(h.Draft.Found);
+    }
+
+    /// <remarks>
+    /// The origin is captured once per search, AFTER the in-flight guard. Written at the entry points instead,
+    /// an IGNORED press would retarget the search already in flight: press the button, the limiter queues, he
+    /// walks back to the query box and presses Enter, that press does nothing -- and the first search's result
+    /// would then treat the query box as "still here" and take focus out of the title he is retyping. That is
+    /// the theft the two keeper sets exist to prevent, reached by sequencing rather than by the selector.
+    /// </remarks>
+    [Fact]
+    public async Task AnIgnoredEnterDoesNotRetargetTheSearchAlreadyInFlight()
+    {
+        var limiter = new SlidingWindowRateLimiter(1, TimeSpan.FromMilliseconds(600));
+        await using var h = new Harness(held: true, limiter: limiter);
+        var cut = h.Render();
+        limiter.Record(DateTimeOffset.UtcNow);
+
+        Search(cut);                                             // started with the BUTTON, and queued
+        cut.Find("input.record-lookup-query").KeyDown(EnterKey);  // ignored: a search is already in flight
+
+        await Eventually(() => Assert.Equal(2, h.Guarded.Count));
+        Assert.All(h.Guarded, g => Assert.Equal(KeepersFromButton, g.Keepers));
+        Assert.DoesNotContain(".record-lookup-query", h.Guarded[^1].Keepers);
+    }
+
+    /// <remarks>
     /// A47. The region keeps the last assertive message until it is replaced or cancelled, so a failure the
     /// owner has already answered would still be standing there. The withdrawal is tied to the press that
     /// supersedes it and to the row closing, NOT to a timer or a render: SC 2.2.1 forbids a message that

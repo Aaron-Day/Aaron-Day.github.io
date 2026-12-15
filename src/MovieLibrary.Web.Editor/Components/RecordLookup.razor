@@ -145,11 +145,12 @@
         $"Waiting {Math.Ceiling(wait.TotalSeconds)} seconds before searching, to stay within TMDB's request limit.";
 
     /// <summary>
-    /// The places the guard treats as "focus has not moved away": the Search button he just pressed, the query
-    /// box he may have pressed Enter in, and the two report containers this panel itself focuses (so a result
-    /// can follow a wait). CLASSES, never generated ids: a malformed selector throws and Move swallows it as a
-    /// refused move. Nothing else in the panel counts, so a result never takes focus from the token field or
-    /// from a radio he has moved to.
+    /// The places the guard treats as "focus has not moved away": the Search button he just pressed, and the
+    /// two report containers this panel itself focuses (so a result can follow a wait). CLASSES, never
+    /// generated ids: a malformed selector throws and Move swallows it as a refused move. Nothing else in the
+    /// panel counts, so a result never takes focus from the token field or from a radio he has moved to.
+    /// <b>The query box is deliberately NOT here</b> -- see <see cref="StillHereFromQueryBox"/>, which is the
+    /// only set that includes it and says why.
     /// </summary>
     private static readonly string[] StillHere =
         [".record-lookup-search", ".record-lookup-wait", ".record-lookup-result"];
@@ -168,7 +169,11 @@
     /// </remarks>
     private static readonly string[] StillHereFromQueryBox = [.. StillHere, ".record-lookup-query"];
 
-    /// <summary>Which set this search gets, decided by where it started. See the remark on the second one.</summary>
+    /// <summary>
+    /// Which set this search gets, decided by where THIS search started -- <see cref="startedInQueryBox"/> is
+    /// written once per search, after the in-flight guard, so an ignored press cannot retarget it. See the
+    /// remark on the second set for why the two differ.
+    /// </summary>
     private string[] Keepers => startedInQueryBox ? StillHereFromQueryBox : StillHere;
 
     private bool startedInQueryBox;
@@ -282,25 +287,27 @@
         if (e.Key == "Enter") Accept();
     }
 
-    private async Task QueryKey(KeyboardEventArgs e)
-    {
-        if (e.Key != "Enter") return;
+    private Task QueryKey(KeyboardEventArgs e) =>
+        e.Key == "Enter" ? SearchAsync(fromQueryBox: true) : Task.CompletedTask;
 
-        startedInQueryBox = true;
-        await SearchAsync();
-    }
+    /// <summary>The button's own entry point. The press did not happen in the query box.</summary>
+    private Task SearchPressed() => SearchAsync(fromQueryBox: false);
 
-    /// <summary>The button's own entry point, which records that the press did NOT happen in the query box.</summary>
-    private async Task SearchPressed()
+    private async Task SearchAsync(bool fromQueryBox)
     {
-        startedInQueryBox = false;
-        await SearchAsync();
-    }
-
-    private async Task SearchAsync()
-    {
-        // The control already says it is unavailable; the ignored click reports nothing.
+        // Ignored. The Search BUTTON already says it is unavailable, so a click on it reports nothing and
+        // needs nothing; an Enter press that lands mid-flight is spoken for by the wait container's own text,
+        // which is still on screen. (This is why the comment names the button rather than both callers: only
+        // the button carries aria-disabled.)
         if (searching) return;
+
+        // Captured HERE, after the guard, and never at the entry points. Keepers is a property read later in
+        // OnAfterRenderAsync, so a flag written before this return would let an IGNORED press retarget the
+        // search already in flight: press the button, the limiter queues, he walks back to the query box and
+        // presses Enter, that press does nothing -- and the first search's result would then treat the query
+        // box as "still here" and take focus out of the title he is retyping. That is the exact theft the two
+        // sets exist to prevent, reached through sequencing rather than through the selector.
+        startedInQueryBox = fromQueryBox;
 
         var asked = query.Trim();
 
@@ -319,6 +326,14 @@
         resultText = string.Empty;
         failure = false;
         results = [];   // last search's films and legend must not sit under this one's wait or failure
+
+        // Found names "ids a radio already exists for", so it has to die with the radios. The Ok arm refills
+        // it a few lines down; EVERY other outcome leaves none, and so does the empty-title return just below.
+        // Left stale it is worse than useless: IsOffered would swear a radio can hand back an id that no radio
+        // holds, SetAside would then refuse to save the id he typed, and AnIdForTheGenericOption would prefill
+        // the box with an OLDER setAsideId -- so he types 807, and the box comes back 603, which Save writes as
+        // an override at confidence 1d that no later rule may withdraw.
+        Draft.Found = [];
         shownQuery = string.Empty;
 
         if (asked.Length == 0)
@@ -460,6 +475,12 @@
         // Withdraw before anything else: the row is closing, so the element the alert described is going away
         // and the sentence would outlive it. `disposed` then stops the in-flight paths raising a new one.
         if (alerted) Region.Alert(string.Empty);
+
+        // The DRAFT outlives this panel -- RecordEditor keeps one per published key for the life of the page
+        // (DraftFor, "made on first sight of the row and kept afterwards") -- while the radios go with the
+        // panel. Clearing is right even when he CHOSE a result: with the radios gone the chosen id is held
+        // only by the generic box, which is precisely when SetAside should be saving it.
+        Draft.Found = [];
 
         disposed = true;
         search?.Cancel();
