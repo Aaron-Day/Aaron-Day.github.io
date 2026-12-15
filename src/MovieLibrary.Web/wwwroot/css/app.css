@@ -43,9 +43,11 @@
    this file owns what the markup depends on. The list comes from a measurement: every element on seven routes
    (including /editor, which exists only in a Debug build) had 37 computed properties and its bounding rect
    read with the Bootstrap stylesheet enabled and again with it disabled. The record of what that run
-   demonstrated is .superpowers/sdd/bootstrap-baseline/reliance-table.md. The rest of what is copied is here
-   because Bootstrap's rule matched an element the app renders (matching-selectors.md beside it), which is
-   parity and not a measured difference. Entries whose lack of a measurement is known are named under
+   demonstrated is accessibility/bootstrap-removal-measurement.md, which is COMMITTED: the working notes it
+   came from are under .superpowers/, which is gitignored, so on a clone a comment citing those would name a
+   file that is not there. RepositoryFileTests reached the same conclusion about docs/. The rest of what is
+   copied is here because Bootstrap's rule matched an element the app renders, which is parity and not a
+   measured difference. Entries whose lack of a measurement is known are named under
    KEPT FOR PARITY below, by name and not by count.
 
    Same selectors and no :where() on purpose: the component sheets were written against these
@@ -65,18 +67,18 @@
    KEPT FOR PARITY, with no measured difference behind them (each says why)
    - -webkit-tap-highlight-color on body: it was not among the probe's properties, and it suppresses the grey
      flash a touch browser paints on a tap, which no desktop probe can see.
-   - [hidden]: deleting it from the live stylesheet measured ZERO difference, although reliance-table.md
-     item 17 lists it as live on the detail routes. ListChoices.razor.css re-asserts display: none on the one
+   - [hidden]: deleting it from the live stylesheet measured ZERO difference, although the measurement
+     record's item 17 lists it as live on the detail routes. ListChoices.razor.css re-asserts display: none on the one
      element in src/ that takes the attribute, so this rule moved nothing. It is here so that an element which takes
      the attribute later is not left to the browser's rule, which any author display value outranks.
    - ::-webkit-file-upload-button: the twin of ::file-selector-button below, for older WebKit. The lists page
      difference was found by removing the unprefixed rule, and the prefixed one was not separately isolated.
    Anything else in this section that the reliance table does not name is parity of the same kind.
    NOT in this list: :root scroll-behavior IS measured. The toggle run recorded
-   scroll-behavior on html going smooth -> auto, and reliance-table.md item 18 is that measurement.
-   An earlier pass here claimed otherwise after reading bootstrap-baseline/probe.js, which holds 25
-   properties and not the 37 the run used: probe.js is the per-element snapshot helper, NOT the toggle
-   script that produced the diff. The file now says so at its head.
+   scroll-behavior on html going smooth -> auto, and item 18 of the measurement record is that measurement.
+   An earlier pass here claimed otherwise after reading a 25-property snapshot helper that was never the
+   script behind the run; the script that was is accessibility/bootstrap-toggle-diff.js, 37 properties, and
+   it is committed beside the record for that reason.
 
    ORDER: inside one file, source order decides a tie of equal specificity, so this section sits above
    the button { and a { rules below, which a rule placed after them would outrank. */

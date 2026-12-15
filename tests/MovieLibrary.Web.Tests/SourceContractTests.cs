@@ -1063,7 +1063,16 @@ public class SourceContractTests
         var lib = WebRoot.SiblingPath("MovieLibrary.Web", "wwwroot", "lib");
         var page = WebRoot.Read("wwwroot", "index.html");
 
-        // lib/ no longer exists, and an absent directory is the clean state, not an error.
+        // Rule T1. lib/ no longer exists, and an absent directory IS the clean state here - which means a
+        // SiblingPath that resolved to the wrong place would also report "no lib/, nothing vendored" and pass.
+        // The parent is asserted so that only a genuinely absent lib/ can produce the empty case. The page
+        // above is read through WebRoot.Read, a different helper, so that call succeeding says nothing about
+        // whether SiblingPath resolved.
+        var wwwroot = Path.GetDirectoryName(lib)!;
+        Assert.True(Directory.Exists(wwwroot),
+            $"wwwroot did not resolve to a real directory ({wwwroot}), so the absence of lib/ beneath it "
+            + "proves nothing. Fix WebRoot.SiblingPath before reading this test's result.");
+
         var vendored = (Directory.Exists(lib) ? Directory.EnumerateFiles(lib, "*", SearchOption.AllDirectories) : [])
             .Select(f => Path.GetRelativePath(lib, f).Replace(Path.DirectorySeparatorChar, '/'))
             .OrderBy(f => f, StringComparer.Ordinal)

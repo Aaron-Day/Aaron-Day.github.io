@@ -2037,8 +2037,8 @@ public class StyleContractTests
         Regex.Replace(WithoutComments(AppCss), @"\s+", "");
 
     // The text is Bootstrap 5.3.3's own, minus the declarations the comment at the top of the base section
-    // says are left out. The reliance groups the browser probe demonstrated are in
-    // reliance-table.md; a row is not necessarily one of them. Some are copied for parity with no measured
+    // says are left out. The reliance groups the browser probe demonstrated are in the committed record,
+    // accessibility/bootstrap-removal-measurement.md; a row is not necessarily one of them. Some are copied for parity with no measured
     // difference behind them (the tap highlight inside the body row, [hidden], and the prefixed
     // file-upload button), and the KEPT FOR PARITY list in the base-section comment in app.css is the
     // record of which and why, so this comment names no count. The scroll-behavior row is NOT one of
