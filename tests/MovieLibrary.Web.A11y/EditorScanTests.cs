@@ -44,6 +44,16 @@ namespace MovieLibrary.Web.A11y;
 /// below are pinned by <c>MovieLibrary.Web.Tests.EditorContractTests</c>, which renders the same components
 /// and asserts them, so a renamed control fails there in seconds rather than only here in a timeout.
 /// </para>
+/// <para>
+/// <b>The TMDB lookup panel: what this reaches and what it cannot.</b> The lookup rows run with NO TMDB
+/// request, because a search spends the owner's metered budget and a token cannot go in CI. They reach the
+/// token field (mask, describedby order, refusal), the focus targets that need no answer (result, held,
+/// forgotten, token) and the real <c>focusIfUnmoved</c> helper's acceptance of the guard's selectors.
+/// <b>NOT reached, and covered by bUnit alone: the results list, the wait container's focus move, and every
+/// failure that needs a TMDB response (401, 429, unreachable, unreadable).</b> No axe scan and no screen
+/// reader has ever seen the results markup. A green gate is therefore NOT full coverage of the panel; closing
+/// the gap would need an injected fake client in the shipped editor, which has been considered and declined.
+/// </para>
 /// </remarks>
 [Collection(BrowserCollection.Name)]
 public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
@@ -323,5 +333,219 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
 
         var scan = await AxeScan.OfAsync(session.Page, RecordState, output);
         scan.MustBeClean(Applicable);
+    }
+
+    // ---- The TMDB lookup panel (Task 6). Selectors are typed here for the reason the class remark gives. ----
+
+    private const string LookupToken = "input.record-lookup-token";
+
+    private const string LookupQuery = "input.record-lookup-query";
+
+    private const string LookupSearch = "button.record-lookup-search";
+
+    private const string LookupAccept = "button.record-lookup-accept";
+
+    private const string LookupForget = "button.record-lookup-forget";
+
+    private const string LookupResult = "p.record-lookup-result";
+
+    private const string LookupWait = "p.record-lookup-wait";
+
+    private const string LookupHeld = "p.record-lookup-held";
+
+    private const string LookupForgotten = "p.record-lookup-forgotten";
+
+    /// <summary>A v3-shaped key: 32 hex characters, which <c>TmdbAuth.Detect</c> refuses in C# with no request.</summary>
+    private const string V3Shaped = "0123456789abcdef0123456789abcdef";
+
+    /// <summary>A v4-shaped string. Never sent: every row below that holds it searches with an EMPTY title.</summary>
+    private const string V4Shaped = "eyJhbGciOiJIUzI1NiJ9.not-a-real-token.not-a-real-signature";
+
+    private async Task<PageSession> LookupOpenAsync()
+    {
+        var session = await EditorAsync();
+        await WorklistIsOnScreenAsync(session);
+
+        var elements = await session.Page.EvaluateAsync<int>("() => document.querySelectorAll('*').length");
+        output.WriteLine($"page holds {elements} elements (the films route shows about 940, and this route far fewer; a "
+                         + "boot-failure shell about 36)");
+
+        await ShowEveryRecordAsync(session);
+        await NarrowToOneTitleAsync(session);
+        await session.Page.Locator(RowButton).First.ClickAsync();
+        await session.Page.Locator(Form).WaitForAsync(new LocatorWaitForOptions { Timeout = EditorTimeout });
+        await session.Page.Locator(LookupToken).WaitForAsync(new LocatorWaitForOptions { Timeout = EditorTimeout });
+        return session;
+    }
+
+    /// <summary>The ids the token field's aria-describedby names, resolved to the text they point at.</summary>
+    private static async Task<List<(string Id, string Text)>> DescribedByAsync(PageSession session)
+    {
+        var chain = await session.Page.EvaluateAsync<string[][]>(
+            $"() => (document.querySelector('{LookupToken}').getAttribute('aria-describedby') ?? '')"
+            + ".split(' ').filter(i => i.length > 0)"
+            + ".map(i => [i, document.getElementById(i)?.textContent ?? '<<no element>>'])");
+
+        return [.. chain.Select(pair => (pair[0], pair[1]))];
+    }
+
+    private Task<string> ActiveClassAsync(PageSession session) =>
+        session.Page.EvaluateAsync<string>("() => document.activeElement?.className ?? ''");
+
+    private async Task FocusSettlesOnAsync(PageSession session, string selector)
+    {
+        try
+        {
+            await session.Page.WaitForFunctionAsync(
+                $"() => !!document.activeElement && document.activeElement.matches(\"{selector}\")",
+                null, new PageWaitForFunctionOptions { Timeout = 10_000 });
+        }
+        catch (TimeoutException)
+        {
+            Assert.Fail($"Focus never reached {selector}. It holds {await session.FocusedDescriptionAsync()}.");
+        }
+    }
+
+    /// <remarks>
+    /// The mask, the not-held state and the describedby chain, in real Edge. The mask is the decision that
+    /// fails silently and dangerously: an unhonoured <c>-webkit-text-security</c> leaves the token on screen
+    /// while the owner believes it hidden.
+    /// </remarks>
+    [EditorScan]
+    public async Task TheTokenFieldIsMaskedDescribedInOrderAndTheNotHeldStateIsClean()
+    {
+        await using var session = await LookupOpenAsync();
+
+        var mask = await session.Page.Locator(LookupToken)
+            .EvaluateAsync<string>("e => getComputedStyle(e).webkitTextSecurity");
+        output.WriteLine($"token field -webkit-text-security: {mask}");
+        Assert.Equal("disc", mask);
+        Assert.Equal("text", await session.Page.Locator(LookupToken).GetAttributeAsync("type"));
+
+        var chain = await DescribedByAsync(session);
+        output.WriteLine("describedby: " + string.Join(" | ", chain.Select(c => $"{c.Id} => {c.Text}")));
+
+        Assert.Equal(2, chain.Count);
+        Assert.EndsWith("-lookup-token-format", chain[0].Id);
+        Assert.EndsWith("-lookup-token-memory", chain[1].Id);
+        Assert.StartsWith("The long v4 token", chain[0].Text);
+        Assert.StartsWith("Held in this browser tab's memory only", chain[1].Text);
+        Assert.Null(await session.Page.Locator(LookupToken).GetAttributeAsync("aria-invalid"));
+
+        var scan = await AxeScan.OfAsync(session.Page, StatePrefix + "lookup, token not held", output);
+        scan.MustBeClean(Applicable);
+    }
+
+    /// <remarks>
+    /// A v3-shaped string is refused in C#, with no request. Focus must land on the token field through the
+    /// REAL <c>@ref</c> (bUnit leaves the reference empty for a first-render node), and the error id comes
+    /// FIRST in the chain: the reason, then the two sentences he has already heard.
+    /// </remarks>
+    [EditorScan]
+    public async Task ARefusedTokenFocusesTheFieldPutsTheReasonFirstAndIsClean()
+    {
+        await using var session = await LookupOpenAsync();
+
+        await session.Page.Locator(LookupToken).FillAsync(V3Shaped);
+        await session.Page.Locator(LookupAccept).ClickAsync();
+        await FocusSettlesOnAsync(session, LookupToken);
+
+        var chain = await DescribedByAsync(session);
+        output.WriteLine("describedby: " + string.Join(" | ", chain.Select(c => $"{c.Id} => {c.Text}")));
+
+        Assert.Equal(3, chain.Count);
+        Assert.EndsWith("-lookup-token-error", chain[0].Id);
+        Assert.EndsWith("-lookup-token-format", chain[1].Id);
+        Assert.EndsWith("-lookup-token-memory", chain[2].Id);
+        Assert.StartsWith("That looks like a v3 API key", chain[0].Text);
+        Assert.Equal("true", await session.Page.Locator(LookupToken).GetAttributeAsync("aria-invalid"));
+
+        var scan = await AxeScan.OfAsync(session.Page, StatePrefix + "lookup, token refused", output);
+        scan.MustBeClean(Applicable);
+    }
+
+    /// <remarks>
+    /// Reaches four of the panel's six focus targets with no TMDB request, and pins what bUnit cannot: that
+    /// each <c>@ref</c> is bound to the element the code believes it is, and that the real
+    /// <c>focusIfUnmoved</c> accepts <c>.record-lookup-search</c>, <c>.record-lookup-query</c> and
+    /// <c>.record-lookup-result</c> through <c>active.matches</c>. Three searches end before the network: an
+    /// empty title (refused in C#), a title with no token (<c>LookupStatus.NoToken</c>, answered before any
+    /// send) and the accept and forget presses.
+    /// </remarks>
+    [EditorScan]
+    public async Task EveryFocusTargetThatNeedsNoTmdbAnswerLandsOnItsOwnElement()
+    {
+        await using var session = await LookupOpenAsync();
+        var page = session.Page;
+
+        // resultBox, from the Search BUTTON: focus is on the button, which must be a keeper.
+        await page.Locator(LookupQuery).FillAsync(string.Empty);
+        await page.Locator(LookupSearch).ClickAsync();
+        await FocusSettlesOnAsync(session, LookupResult);
+        Assert.Contains("Type a film title first", await page.Locator(LookupResult).InnerTextAsync());
+
+        // resultBox, from the query box with Enter: the query box is a keeper for THAT search only.
+        await page.Locator(LookupQuery).FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await FocusSettlesOnAsync(session, LookupResult);
+
+        // The no-token failure: a real title, no token, so the client answers NoToken without a send.
+        await page.Locator(LookupQuery).FillAsync("Heat");
+        await page.Locator(LookupSearch).ClickAsync();
+        await page.WaitForFunctionAsync(
+            $"() => document.querySelector(\"{LookupResult}\").innerText.includes('no TMDB token')",
+            null, new PageWaitForFunctionOptions { Timeout = 10_000 });
+        await FocusSettlesOnAsync(session, LookupResult);
+
+        // The refusal path above proved tokenInput; here, heldBox then forgottenBox.
+        await page.Locator(LookupToken).FillAsync(V4Shaped);
+        await page.Locator(LookupAccept).ClickAsync();
+        await FocusSettlesOnAsync(session, LookupHeld);
+        Assert.False(await page.EvaluateAsync<bool>(
+            $"() => document.querySelector('{LookupToken}') !== null"), "The field should be gone while held.");
+
+        await page.Locator(LookupForget).ClickAsync();
+        await FocusSettlesOnAsync(session, LookupForgotten);
+
+        output.WriteLine($"final focus: {await session.FocusedDescriptionAsync()}");
+    }
+
+    /// <remarks>
+    /// Whether the wait container's focus move is reachable: NO. It needs a held token and a limiter that is
+    /// not idle, and a held token searching sends a request. So this row measures the half it can: the node
+    /// exists with the class the guard names, and the real helper accepts each of the four selectors when
+    /// focus sits on a node matching it, and refuses one that matches nothing. The selectors are COPIES typed
+    /// here, so this pins the helper and the markup and not the component's own array, which bUnit pins.
+    /// </remarks>
+    [EditorScan]
+    public async Task TheRealGuardAcceptsEachSelectorTheLookupPanelHandsIt()
+    {
+        await using var session = await LookupOpenAsync();
+        var page = session.Page;
+
+        string[] keepers = [".record-lookup-search", ".record-lookup-query", ".record-lookup-wait", ".record-lookup-result"];
+
+        foreach (var selector in keepers)
+        {
+            var matched = await page.EvaluateAsync<int>($"() => document.querySelectorAll('{selector}').length");
+            Assert.Equal(1, matched);
+
+            // Park focus on the node, then ask the helper to move to the token field with ONLY this keeper.
+            var accepted = await page.EvaluateAsync<bool>(
+                "([sel, tok]) => { const node = document.querySelector(sel); node.focus(); "
+                + "if (document.activeElement !== node) return null; "
+                + "return window.movieLibrary.focusIfUnmoved(document.querySelector(tok), [sel]); }",
+                new[] { selector, LookupToken });
+
+            output.WriteLine($"{selector}: helper accepted = {accepted}");
+            Assert.True(accepted, $"The real focusIfUnmoved did not treat focus on {selector} as unmoved.");
+        }
+
+        // Control: a keeper that matches nothing here must REFUSE from the same parked position.
+        var refused = await page.EvaluateAsync<bool>(
+            "([tok]) => { document.querySelector('.record-lookup-search').focus(); "
+            + "return window.movieLibrary.focusIfUnmoved(document.querySelector(tok), ['.no-such-keeper']); }",
+            new[] { LookupToken });
+        Assert.False(refused, "A keeper that matches nothing must refuse, or the other rows prove nothing.");
     }
 }
