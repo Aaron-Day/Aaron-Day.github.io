@@ -110,17 +110,25 @@ live search input in Edge, which is a known and accepted no-op.
 ## After: what the deletion changed
 
 **0 property diffs and 0 rect moves**, measured with the base section in place and Bootstrap
-toggled off, over 3037 and then 3140 elements on separate runs. A control, deleting only the `body` rule
-from the CSSOM, gave 824 property diffs and 149 rect moves, which shows the comparison can
-return a non-zero and so the zero is not a dead one.
+toggled off, over 3037 and then 3140 elements on separate runs. The two runs disagree by 103
+elements and the record cannot say why: the walker that produced 3037 was not kept, and the
+7-route counts that sum to 3140 were recorded only on the later run. 3140 is the figure three
+runs agree on (the baseline, the pre-deletion run, and the per-route sum), so 3037 is the
+outlier, and the zero it carried is superseded by the 3140-element run rather than resting on
+it. A control, deleting only the `body` rule from the CSSOM, gave 824 property diffs and 149
+rect moves.
 
-That control does not bound anything, and the record cannot explain it. The 543 property-diff
-groups and 111 rect-moved selectors above come from removing all of Bootstrap, and a strictly
-smaller change should not produce more. The two figures are not in the same unit: the
-committed script reports groups, one per property per tag-and-first-two-classes key, and has
-no raw count, so 824 and 149 cannot be regenerated from it and the record cannot say what they
-counted. The unit is the likeliest explanation and it is untested. Read
-the control as proof that a diff can be seen, and not as a size to compare against.
+**What shows the zero is a live comparison and not a dead one is the 543 property-diff groups
+and 111 rect-moved selectors recorded above**, from removing all of Bootstrap with nothing
+replacing it. Those come from the committed script and can be reproduced by running it.
+
+The 824/149 control is reported here for completeness and bounds nothing. A strictly smaller
+change should not produce more than 543, and the record cannot say why it did. The two figures
+may not even be in the same unit: the committed script reports groups, one per property per
+tag-and-first-two-classes key, and keeps no raw count, so 824 and 149 cannot be regenerated
+from it and there is no way to tell from here what they counted. A unit mismatch is the
+likeliest explanation and it is untested. Do not read the control as a size to compare
+against, and do not rest the zero on it.
 
 After the file itself was deleted, a snapshot compared against the pre-deletion snapshot gave
 0 diffs over 3133 elements -- seven fewer than 3140, being the removed `<link>`, one per route.

@@ -41,16 +41,25 @@
    Base: the reboot rules this app relied on
    ---------------------------------------------------------------------------
    Bootstrap 5.3.3's reboot, copied from its minified file, so that this file owns what the markup depends
-   on. Every place the text differs from the minified file is named under WHERE THIS DIFFERS FROM
-   BOOTSTRAP'S TEXT, AND WHY below. The list comes from a measurement: every element on seven routes
-   (including /editor, which exists only in a Debug build) had 37 computed properties and its bounding rect
-   read with the Bootstrap stylesheet enabled and again with it disabled. The record of what that run
+   on. Every SELECTOR and DECLARATION that differs from the minified file is named under WHERE THIS DIFFERS
+   FROM BOOTSTRAP'S TEXT, AND WHY below. RULE ORDER is not all named and is not all the same: the `button`
+   rules sit after `button, input, ...` where Bootstrap puts them before, `[type=search]` and `textarea` sit
+   ahead of `fieldset` and `legend` where Bootstrap puts them after, and the two file-button rules are
+   swapped. In none of those does either rule declare a property the other does, so order cannot decide
+   anything between them, which is why they are not tracked one by one and why no count is given here.
+   Order that CAN decide something is named: the scroll-behavior rule's position, and the merged 1200px
+   block. The list comes from a measurement: every element on seven routes (including /editor, which exists
+   only in a Debug build) had 37 computed properties and its bounding rect read with the Bootstrap
+   stylesheet enabled and again with it disabled. The record of what that run
    demonstrated is accessibility/bootstrap-removal-measurement.md, which is COMMITTED: the working notes it
    came from are under .superpowers/, which is gitignored, so on a clone a comment citing those would name a
    file that is not there. RepositoryFileTests reached the same conclusion about docs/. The rest of what is
    copied is here because Bootstrap's rule matched an element the app renders, which is parity and not a
-   measured difference. Entries whose lack of a measurement is known are named under
-   KEPT FOR PARITY below, by name and not by count.
+   measured difference - except that a few rules were copied whole for elements the app renders NOWHERE:
+   `textarea { resize: vertical }`, and the `optgroup`, `[type=submit]` and `[type=reset]` entries in the
+   control rules. Those are copied so that a selector list stays Bootstrap's own and so that adding one of
+   those elements later does not silently land on a UA default this file never declared. Entries whose lack
+   of a measurement is known are named under KEPT FOR PARITY below, by name and not by count.
 
    Same selectors and no :where() on purpose: the component sheets were written against these
    specificities.
@@ -75,7 +84,8 @@
    - dl, ol, ul { margin-top: 0; margin-bottom: 1rem }: the app renders eight <ul> and four <dl>, and eleven
      of the twelve set their own margin. The twelfth, .hidden-records ul in the Debug-only editor, takes the
      browser's margin-block: 1em, whose top margin collapses with the 1rem bottom margin of the p above it,
-     and 1em is 1rem there, so it is 16px either way. The padding half of the rule was copied and this half
+     and 1em is 1rem there, so it is 16px either way. Bootstrap writes the padding and the margin as two
+     separate rules; `ol, ul { padding-left: 2rem }` was copied and `dl, ol, ul { margin }`
      was decided against. That conclusion was read from the stylesheets and not measured, because the
      element sits behind a condition the probe never met.
    - select { word-wrap: normal } and select:disabled { opacity: 1 }: no ancestor of a <select> sets an
@@ -91,8 +101,10 @@
      rule, which any author display value outranks.
    - ::-webkit-file-upload-button: the twin of ::file-selector-button below, for older WebKit. The lists page
      difference was found by removing the unprefixed rule, and the prefixed one was not separately isolated.
-   Anything else in this section that the measurement record's list of reliance classes does not name is
-   parity of the same kind.
+   Anything else in this section that the measurement record does not name as measured is parity of the same
+   kind. Read the whole record and not only its numbered list: ::file-selector-button is measured - it moved
+   the lists page's file input by 2.6px - and it is recorded in the record's pseudo-element section rather
+   than among the numbered reliance classes, because a per-element probe cannot see a pseudo-element rule.
    NOT in this list: :root scroll-behavior IS measured. The toggle run recorded
    scroll-behavior on html going smooth -> auto, and item 17 of the measurement record is that measurement.
    An earlier pass here claimed otherwise after reading a 25-property snapshot helper that was never the
