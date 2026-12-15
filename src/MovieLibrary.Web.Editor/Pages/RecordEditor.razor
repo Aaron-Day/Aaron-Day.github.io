@@ -844,7 +844,7 @@
                 // the retry after a failed payload write. Still one Report, and no store write precedes it,
                 // which is what storeWritten: false says: nothing here calls Reseat, so a failure keeps the
                 // payload on the draft and the next press is a real retry rather than a dead end.
-                var heldPayload = await WritePayloadAsync(s, draft, entry, removed, storeWritten: false);
+                var (heldPayload, _) = await WritePayloadAsync(s, draft, entry, removed, storeWritten: false);
                 if (disposed) return;
                 Report((s.Store == StoreReading.Read ? NothingToSaveSentence : NothingToSaveUnreadSentence) + heldPayload);
                 return;
@@ -867,12 +867,17 @@
             // storeWritten: true -- and Reseat below rebuilds the draft from the record and the saved
             // override, which carries no Details, so a failure here cannot be retried in this session.
             // The sentence says the build will buy them instead; it may not offer another press.
-            var payload = await WritePayloadAsync(s, draft, entry, removed, storeWritten: true);
+            var (payload, unwritten) = await WritePayloadAsync(s, draft, entry, removed, storeWritten: true);
 
             if (disposed) return;
 
             state = Rebadge(s, next, row, entry);
             Reseat(row, entry);
+
+            // AFTER Reseat, because Reseat is what drops it. The fetch is already paid for; discarding it
+            // here would make the next build buy the same film again with no press able to prevent it. The
+            // next press finds the store unchanged and writes this file on that arm, which is a real retry.
+            if (unwritten is not null) drafts[row.Movie.K].Details = unwritten;
             Report((s.ApiSupported
                 ? Written(name, s.FolderName ?? "the chosen folder", removed, SavedIn(entry, row.Position))
                 : Downloaded(name)) + payload);
@@ -902,7 +907,7 @@
     /// it is composing. Passing the wrong value here states a write that did not happen, or withholds a
     /// retry that would work.
     /// </param>
-    private async Task<string> WritePayloadAsync(
+    private async Task<(string Sentence, StoredMovie? Unwritten)> WritePayloadAsync(
         EditorState s, RecordDraft draft, FilmEntry? entry, bool removed, bool storeWritten)
     {
         // THE PAYLOAD, WHICH MAY BE NOTHING. Held only where the film it carries is the film this save
@@ -911,6 +916,7 @@
         // writes no id, so it holds none either. Never held is silent: nothing was fetched for this id.
         var held = !removed && entry is not null ? draft.DetailsToCache : null;
         var payload = "";
+        StoredMovie? unwritten = null;
 
         // AFTER the store write and never before it. The correction is what he pressed Save for; the
         // payload is a request saved on the next build. If the order were reversed, a store write that
@@ -930,6 +936,11 @@
                 // outcome, which would replace the save's verdict with the payload's failure and tell him
                 // nothing was saved when his correction is on disk.
                 payload = storeWritten ? DetailsNotWritten(film.Id) : DetailsNotWrittenRetryable(film.Id);
+
+                // Handed BACK so the caller can keep it. On the store-written arm Reseat is about to rebuild
+                // the draft from the record and the saved override, neither of which carries details, and a
+                // payload dropped there costs a request on the next build that no later press can save.
+                unwritten = held;
             }
         }
         else if (held is not null)
@@ -943,7 +954,7 @@
             payload = DetailsForAnotherFilm(stale.Id);
         }
 
-        return payload;
+        return (payload, unwritten);
     }
 
     /// <summary>

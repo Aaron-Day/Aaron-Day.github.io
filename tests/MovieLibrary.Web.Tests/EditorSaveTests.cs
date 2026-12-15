@@ -2041,6 +2041,42 @@ public sealed class EditorSaveTests
     }
 
     /// <summary>
+    /// A payload write that fails AFTER the store write used to be unrecoverable: Reseat rebuilds the draft
+    /// from the record and the saved override, neither of which carries details, so the fetch he had already
+    /// paid for was dropped and the next build bought the same film again with no press able to stop it.
+    /// </summary>
+    [Fact]
+    public async Task APayloadWriteThatFailsAfterTheStoreWriteIsRetriedByTheNextPress()
+    {
+        await using var page = new Page(lookup: true);
+        page.Writes.SetResult(true);
+        page.PayloadWrites.SetResult(false);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+        Press(cut);
+
+        // The store write stands and the payload did not: the save says so, and says the build will buy them.
+        Assert.Single(page.Written);
+        Assert.EndsWith(RecordEditor.DetailsNotWritten(550), Said(cut), StringComparison.Ordinal);
+
+        // THE RETRY. The store now matches, so this press takes the unchanged-store arm -- which is the arm
+        // that writes a held payload. Without the details surviving Reseat it would hold nothing and say
+        // nothing, and the request would be spent for good.
+        page.PayloadWrites.SetResult(true);
+        Press(cut);
+
+        // TWICE, the same file: the failed attempt and the retry. One entry would mean the second press
+        // wrote nothing, which is the state this fix exists to prevent.
+        Assert.Equal(["enrich-cache/movies/550.json", "enrich-cache/movies/550.json"], page.PayloadPaths);
+        // The UNREAD variant: this page read no store file, so the second press cannot speak about the
+        // file, only about the draft it compared itself against. The suffix is identical either way.
+        Assert.Equal(RecordEditor.NothingToSaveUnreadSentence + RecordEditor.DetailsWritten(550), Said(cut));
+        Assert.Single(cut.FindAll("p.record-state"));
+        Assert.Empty(page.Region.Alerted);
+    }
+
+    /// <summary>
     /// I2 (a). A press while the fetch is in flight holds nothing (Choose cleared it), so it writes nothing
     /// and says nothing about details. Once the fetch lands, the next press writes the payload.
     /// </summary>
