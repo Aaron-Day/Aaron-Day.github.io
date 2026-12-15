@@ -23,7 +23,9 @@
    is the scoped sheet's. Paste is not blocked (SC 3.3.8).
 
    NO FOCUS MOVE WHEN A RESULT IS CHOSEN. The checked state is the announcement, exactly as the Match
-   chooser's own comment argues. *@
+   chooser's own comment argues. That now holds for the details fetch the choice starts, too: it reports into
+   the result container with no focus move and no assertive message, success and failure alike (see
+   ChooseAsync for why this is a third behaviour and not a third keeper set). *@
 
 <fieldset class="record-lookup">
     <legend>@LegendText</legend>
@@ -87,7 +89,7 @@
                     <label>
                         <input type="radio" id="@IdFor("found", Spell(id))"
                                name="@IdFor("found")" checked="@Draft.Chose(id)"
-                               @onchange="() => Draft.Choose(id)" />
+                               @onchange="() => ChooseAsync(id)" />
                         @if (found.PosterPath is { Length: > 0 } poster)
                         {
                             <img src="@($"https://image.tmdb.org/t/p/w92{poster}")" alt="" width="46" height="69" />
@@ -133,7 +135,22 @@
 
     internal static string Found(int count, string query) =>
         (count == 1 ? "1 result for " : $"{count} results for ")
-        + $"“{query}”. Choose one to put its TMDB id in the field below.";
+        + $"“{query}”. Choose one to put its TMDB id in the field below and fetch that film's full details "
+        + "from TMDB, which spends one request.";
+
+    internal const string Fetching = "Fetching this film's details from TMDB.";
+
+    internal static string Fetched(int id) => $"Fetched TMDB's details for id {id}.";
+
+    /// <summary>What a failed fetch says. Every one ends on the same fact: the choice stands and the correction saves without it.</summary>
+    internal static string NotFetched(int id, LookupStatus status) =>
+        status switch
+        {
+            LookupStatus.NoToken => "There is no TMDB token.",
+            LookupStatus.TooManyRequests => "TMDB asked for fewer requests.",
+            LookupStatus.Unauthorized => "TMDB refused the token.",
+            _ => "TMDB could not be reached, or sent something unreadable.",
+        } + $" The details for id {id} were not fetched, but your choice stands and the correction can still be saved.";
 
     internal static string Nothing(string query) =>
         $"No results for “{query}”. Check the spelling or try fewer words.";
@@ -285,6 +302,64 @@
     private void TokenKey(KeyboardEventArgs e)
     {
         if (e.Key == "Enter") Accept();
+    }
+
+    /// <summary>
+    /// The choice, and then the details behind it. <b>Behind the same in-flight guard as a search</b>, so a
+    /// choice made while a request is in flight does not start a second one: the keeper sets, the wait
+    /// container and the origin flag are all premised on one request at a time, and a second wait state would
+    /// be two sources to reconcile for one rate limiter.
+    /// </summary>
+    /// <remarks>
+    /// <b>No focus move and no alert, on either arm.</b> He is sitting on the radio he just used, and that
+    /// radio is deliberately not in the keeper set -- so a report routed the usual way would have its move
+    /// refused and would then raise the assertive region, every time, at a user who is exactly where he should
+    /// be. The payload is an optimization he did not ask for: its failure does not earn an interruption. The
+    /// choice itself is still announced by the checked state, as it was before this fetch existed. This is a
+    /// third BEHAVIOUR, not a third keeper set: adding the radios to the keepers would move focus off the one
+    /// he just chose.
+    /// <para>The outcome replaces the search's count sentence in the result container. The radios are still on
+    /// screen, so nothing is lost, and a second text node would be one more thing to keep in step.</para>
+    /// <para>The payload is kept only if the id it was fetched for is still the one chosen: a choice made
+    /// while this fetch was in flight is ignored by the guard, but it still moves the draft.</para>
+    /// </remarks>
+    private async Task ChooseAsync(int id)
+    {
+        Draft.Choose(id);
+
+        if (searching) return;
+
+        searching = true;
+        search?.Dispose();
+        search = new CancellationTokenSource();
+        var mine = search;
+        waitText = Fetching;
+        resultText = string.Empty;
+        failure = false;
+        StateHasChanged();
+
+        try
+        {
+            var outcome = await Client.DetailsAsync(id, mine.Token);
+            if (disposed) return;
+
+            if (!Draft.Chose(id)) return;
+
+            Draft.Details = outcome.Payload;
+            resultText = outcome.Payload is null ? NotFetched(id, outcome.Status) : Fetched(id);
+        }
+        catch (OperationCanceledException) when (mine.IsCancellationRequested)
+        {
+            // The row closed. Nothing is rendered for a fetch nobody is waiting on.
+        }
+        finally
+        {
+            if (!disposed)
+            {
+                searching = false;
+                waitText = string.Empty;
+            }
+        }
     }
 
     private Task QueryKey(KeyboardEventArgs e) =>

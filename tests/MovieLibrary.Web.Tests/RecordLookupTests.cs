@@ -105,18 +105,46 @@ public sealed class RecordLookupTests
         public void Alert(string text) => Alerts.Add(text);
     }
 
-    private sealed class Handler(Func<HttpResponseMessage> make, TaskCompletionSource? gate = null) : HttpMessageHandler
+    /// <summary>
+    /// Answers every request with <c>make</c>, and records how many were sent and the path of each, so a test can
+    /// see that a choice made exactly ONE details request and which film it asked for. <c>gateAfter</c> lets the
+    /// first requests through and holds the rest on the gate: a details fetch is the SECOND request, and the
+    /// search before it must not wait.
+    /// </summary>
+    private sealed class Handler(Func<HttpResponseMessage> make, TaskCompletionSource? gate = null, int gateAfter = 0)
+        : HttpMessageHandler
     {
         public int Sent { get; private set; }
+
+        public List<string> Paths { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Sent++;
-            if (gate is not null) await gate.Task.WaitAsync(ct);
+            Paths.Add(request.RequestUri!.PathAndQuery.TrimStart('/'));
+            if (gate is not null && Sent > gateAfter) await gate.Task.WaitAsync(ct);
             ct.ThrowIfCancellationRequested();
             return make();
         }
     }
+
+    /// <summary>The next canned response each time it is asked, in order: a search, then a details fetch.</summary>
+    private static Func<HttpResponseMessage> Queue(params HttpResponseMessage[] answers)
+    {
+        var waiting = new Queue<HttpResponseMessage>(answers);
+        return () => waiting.Dequeue();
+    }
+
+    private static HttpResponseMessage Refused(HttpStatusCode code) => new(code);
+
+    private const string FightClubDetails = """
+        {"id":550,"title":"Fight Club","runtime":139,"vote_average":8.4,"credits":{"cast":[]}}
+        """;
+
+    /// <summary>Id 807, so it answers the second result TwoFilms returns. The details tests in EditorTmdbTests hold their own.</summary>
+    private const string SecondFilmDetails = """
+        {"id":807,"title":"Se7en","runtime":127,"vote_average":8.3,"credits":{"cast":[]}}
+        """;
 
     private static HttpResponseMessage Json(string body) =>
         new(HttpStatusCode.OK) { Content = new StringContent(body) };
@@ -143,12 +171,12 @@ public sealed class RecordLookupTests
 
         /// <param name="moveHappens">What the focus guard answers, because bUnit's loose mode answers false.</param>
         public Harness(Func<HttpResponseMessage>? answer = null, bool held = false, bool moveHappens = true,
-                       TaskCompletionSource? gate = null, SlidingWindowRateLimiter? limiter = null)
+                       TaskCompletionSource? gate = null, SlidingWindowRateLimiter? limiter = null, int gateAfter = 0)
         {
             Context.JSInterop.Mode = JSRuntimeMode.Loose;
             Context.JSInterop.Setup<bool>("movieLibrary.focusIfUnmoved", _ => true).SetResult(moveHappens);
 
-            Network = new Handler(answer ?? (() => Json(TwoFilms)), gate);
+            Network = new Handler(answer ?? (() => Json(TwoFilms)), gate, gateAfter);
             if (held) Tokens.Accept(Bearer);
 
             Context.Services.AddSingleton<IStatusRegion>(Region);
@@ -183,6 +211,179 @@ public sealed class RecordLookupTests
 
     private static string Result(IRenderedComponent<RecordLookup> cut) =>
         cut.Find("p.record-lookup-result").TextContent;
+
+    private static void Choose(IRenderedComponent<RecordLookup> cut, int index)
+    {
+        // The radio carries a change handler and nothing else, so a click has no handler for bUnit to reach: it
+        // throws MissingEventHandlerException, and in the browser it would bubble to nothing. The change IS the
+        // one event a press delivers to this component.
+        cut.FindAll("fieldset.record-lookup-results input[type=radio]")[index].Change(true);
+    }
+
+    private static void WaitForRadios(IRenderedComponent<RecordLookup> cut, int count) =>
+        cut.WaitForAssertion(() => Assert.Equal(count, cut.FindAll("fieldset.record-lookup-results input[type=radio]").Count));
+
+    [Fact]
+    public async Task ChoosingAResultFetchesThatFilmsDetails()
+    {
+        await using var h = new Harness(Queue(Json(TwoFilms), Json(FightClubDetails)), held: true);
+        var cut = h.Render();
+        Search(cut);
+        WaitForRadios(cut, 2);
+
+        Choose(cut, 0);
+
+        cut.WaitForAssertion(() => Assert.Equal(550, h.Draft.Details?.Movie?.Id));
+        Assert.Equal(2, h.Network.Sent);
+        Assert.StartsWith("3/movie/550", h.Network.Paths[1]);
+    }
+
+    /// <summary>
+    /// The defect this task exists not to ship. A failed details fetch at a radio must not move focus and must
+    /// not raise anything to the region the layout owns: he is sitting on the control he just used, and the
+    /// payload is an optimization he did not ask for. The guard answers "refused", which is exactly what the
+    /// radio's absence from the keeper set makes it do in a browser.
+    /// </summary>
+    [Fact]
+    public async Task AFailedDetailsFetchNeitherMovesFocusNorRaisesAnAlert()
+    {
+        await using var h = new Harness(Queue(Json(TwoFilms), Refused(HttpStatusCode.TooManyRequests)),
+                                        held: true, moveHappens: false);
+        var cut = h.Render();
+        Search(cut);
+        WaitForRadios(cut, 2);
+        await Eventually(() => Assert.Single(h.Guarded));   // the search's own report has settled
+        var movesBefore = h.Guarded.Count;
+        var outrightBefore = h.Outright.Count;
+
+        Choose(cut, 0);
+        cut.WaitForAssertion(() => Assert.StartsWith("TMDB asked for fewer requests", Result(cut)));
+        await Task.Delay(100);   // a focus call is made AFTER the render the text arrived in
+
+        Assert.Equal(movesBefore, h.Guarded.Count);       // no guarded move was even attempted
+        Assert.Equal(outrightBefore, h.Outright.Count);   // and no unconditional one either
+        Assert.Empty(h.Region.Alerts);                    // nothing reached the region the layout owns
+    }
+
+    /// <summary>The success arm is silent too: the checked state is the announcement, as it was before the fetch.</summary>
+    [Fact]
+    public async Task ASuccessfulDetailsFetchNeitherMovesFocusNorRaisesAnAlert()
+    {
+        await using var h = new Harness(Queue(Json(TwoFilms), Json(FightClubDetails)), held: true);
+        var cut = h.Render();
+        Search(cut);
+        WaitForRadios(cut, 2);
+        await Eventually(() => Assert.Single(h.Guarded));
+        var movesBefore = h.Guarded.Count;
+        var outrightBefore = h.Outright.Count;
+
+        Choose(cut, 0);
+        cut.WaitForAssertion(() => Assert.NotNull(h.Draft.Details));
+        await Task.Delay(100);
+
+        Assert.Equal(movesBefore, h.Guarded.Count);
+        Assert.Equal(outrightBefore, h.Outright.Count);
+        Assert.Empty(h.Region.Alerts);
+        Assert.Empty(h.Region.Statuses);
+    }
+
+    /// <summary>SC 3.3.7 Redundant Entry: a failed fetch must not cost him the choice he just made.</summary>
+    [Fact]
+    public async Task AFailedDetailsFetchLeavesTheChoiceAndTheFilledIdIntact()
+    {
+        await using var h = new Harness(Queue(Json(TwoFilms), Refused(HttpStatusCode.TooManyRequests)), held: true);
+        var cut = h.Render();
+        Search(cut);
+        WaitForRadios(cut, 2);
+
+        Choose(cut, 0);
+        cut.WaitForAssertion(() => Assert.StartsWith("TMDB asked for fewer requests", Result(cut)));
+
+        Assert.Equal("550", h.Draft.TmdbId.Typed);
+        Assert.True(h.Draft.TmdbId.Overridden);
+        Assert.Null(h.Draft.Details);
+        Assert.True(cut.FindAll("fieldset.record-lookup-results input[type=radio]")[0].HasAttribute("checked"));
+    }
+
+    /// <summary>
+    /// One in-flight request at a time. The first choice's fetch is held on the gate; a second choice made
+    /// meanwhile must start no request. The film the payload is for is then no longer the one chosen, so it is
+    /// not kept either: a payload for an id no radio holds is the stale-Found defect again.
+    /// </summary>
+    [Fact]
+    public async Task ChoosingAResultWhileAFetchIsInFlightStartsNoSecondRequest()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var h = new Harness(Queue(Json(TwoFilms), Json(FightClubDetails)), held: true,
+                                        gate: gate, gateAfter: 1);
+        var cut = h.Render();
+        Search(cut);
+        WaitForRadios(cut, 2);
+
+        Choose(cut, 0);
+        await Eventually(() => Assert.Equal(2, h.Network.Sent));
+        Choose(cut, 1);
+        gate.SetResult();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.Find("p.record-lookup-wait").TextContent));
+        Assert.Equal(2, h.Network.Sent);
+        Assert.Equal("807", h.Draft.TmdbId.Typed);
+        Assert.Null(h.Draft.Details);
+    }
+
+    /// <summary>Choosing a second result replaces the first one's payload rather than leaving it behind.</summary>
+    [Fact]
+    public async Task ChoosingASecondResultReplacesTheHeldPayload()
+    {
+        await using var h = new Harness(
+            Queue(Json(TwoFilms), Json(FightClubDetails), Json(SecondFilmDetails)), held: true);
+        var cut = h.Render();
+        Search(cut);
+        WaitForRadios(cut, 2);
+
+        Choose(cut, 0);
+        cut.WaitForAssertion(() => Assert.Equal(550, h.Draft.Details?.Movie?.Id));
+        Choose(cut, 1);
+
+        cut.WaitForAssertion(() => Assert.Equal(807, h.Draft.Details?.Movie?.Id));
+    }
+
+    /// <summary>
+    /// A payload held for an id no radio holds is the stale-Found defect again: the save would write a cache
+    /// payload for a film he is no longer pointing at. The generic option lives in RecordForm, not here, so
+    /// this exercises the draft method that option calls.
+    /// </summary>
+    [Fact]
+    public async Task ClearingTheChoiceClearsTheHeldPayload()
+    {
+        await using var h = new Harness(Queue(Json(TwoFilms), Json(FightClubDetails)), held: true);
+        var cut = h.Render();
+        Search(cut);
+        WaitForRadios(cut, 2);
+        Choose(cut, 0);
+        cut.WaitForAssertion(() => Assert.NotNull(h.Draft.Details));
+
+        h.Draft.Choose(null);
+
+        Assert.Null(h.Draft.Details);
+    }
+
+    [Fact]
+    public async Task ChoosingWithNoTokenFetchesNothingAndSaysSo()
+    {
+        await using var h = new Harness(Queue(Json(TwoFilms)), held: true);
+        var cut = h.Render();
+        Search(cut);
+        WaitForRadios(cut, 2);
+        h.Tokens.Forget();
+
+        Choose(cut, 0);
+
+        cut.WaitForAssertion(() => Assert.StartsWith("There is no TMDB token", Result(cut)));
+        Assert.Equal(1, h.Network.Sent);
+        Assert.Null(h.Draft.Details);
+        Assert.Equal("550", h.Draft.TmdbId.Typed);
+    }
 
     private static void PasteAndAccept(IRenderedComponent<RecordLookup> cut, string pasted)
     {
@@ -334,7 +535,8 @@ public sealed class RecordLookupTests
         Search(cut);
 
         cut.WaitForAssertion(() => Assert.Equal(
-            "2 results for \u201CFight Club\u201D. Choose one to put its TMDB id in the field below.", Result(cut)));
+            "2 results for \u201CFight Club\u201D. Choose one to put its TMDB id in the field below and fetch that "
+            + "film's full details from TMDB, which spends one request.", Result(cut)));
 
         Assert.Equal([550, 807], h.Draft.Found);
         Assert.Empty(cut.FindAll("fieldset.record-chooser"));

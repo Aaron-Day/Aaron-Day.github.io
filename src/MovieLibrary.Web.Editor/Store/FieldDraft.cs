@@ -702,6 +702,22 @@ public sealed class RecordDraft
     /// </remarks>
     public IReadOnlyList<int> Found { get; set; } = [];
 
+    /// <summary>
+    /// The details fetched for the id currently chosen from the search results, ready to be written into the
+    /// enrich cache, or null when none were fetched or the fetch failed.
+    /// </summary>
+    /// <remarks>
+    /// <b>It belongs to the CHOICE, so it dies with the choice.</b> <see cref="Choose"/> clears it and the Ok
+    /// arm of the fetch refills it. A payload held for an id no radio holds is the same defect
+    /// <see cref="Found"/> had: the save would write a cache payload for a film he is no longer pointing at,
+    /// under a file name taken from the id he is, and the pipeline would serve it for 150 days.
+    /// <para>Null is the ordinary state. A match he typed by hand under the generic option never fetched
+    /// anything, and the save must say nothing about a payload in that case rather than report a failure.</para>
+    /// <para>Typing in the id box does not clear it, because that edit is a field write and not a decision.
+    /// Whoever writes the payload must therefore check that its film id is the id being saved.</para>
+    /// </remarks>
+    public MovieLibrary.Core.Caching.StoredMovie? Details { get; set; }
+
     /// <summary>Whether Save has been pressed on this draft, which is the other half of m7's condition.</summary>
     public bool SaveAttempted { get; set; }
 
@@ -907,6 +923,7 @@ public sealed class RecordDraft
                 return;
 
             default:
+                Details = null;   // no id is chosen any more, so nothing is held for one
                 SetAside();
                 TmdbId.Overridden = false;
                 TmdbId.Typed = string.Empty;
@@ -980,6 +997,9 @@ public sealed class RecordDraft
     /// </remarks>
     public void Choose(int? id)
     {
+        // Both arms, before SetAside runs: a choose that fails midway must not leave the previous film's
+        // payload behind.
+        Details = null;
         SetAside();
 
         if (id is { } chosen)
