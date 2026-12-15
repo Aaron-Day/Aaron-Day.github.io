@@ -300,6 +300,27 @@
         " The film's TMDB details were not saved either, and were not attempted: that needs a folder to write "
         + "into, and this browser cannot write to one. The next build will ask TMDB for them.";
 
+    /// <summary>
+    /// Appended when a payload is held for a film this record no longer names. The save writes nothing, and
+    /// saying nothing is the one outcome here that misleads: the panel's own sentence still reads "Fetched
+    /// TMDB's details for id 550." while this save was for 807, because typing in the id box is a field write
+    /// and never clears it. He would hold on-screen evidence that the payload was fetched and no statement
+    /// anywhere that it was not used.
+    /// </summary>
+    /// <remarks>
+    /// <b>No restatement of the verdict, unlike <see cref="DetailsNotWritten"/>.</b> That one is only ever
+    /// appended to <c>Written</c>, so it can afford to name what the store did; this arm fires wherever no
+    /// payload is held, the download route included, where "your correction was saved" would be false against
+    /// a verdict that begins by saying nothing was written to the folder. <see cref="DetailsNotAttempted"/> is
+    /// the sibling it follows: a deliberate refusal whose reason is given in the same breath carries no doubt
+    /// to bracket. One id and not two on purpose, so it stays true for an id box he emptied as well as one he
+    /// changed, and so he is not asked to compare two numbers.
+    /// </remarks>
+    internal static string DetailsForAnotherFilm(int fetchedId) =>
+        $" The details fetched for id {fetchedId} were not saved: this record no longer names that id, and one "
+        + "film's details are never written under another film's number. The next build will ask TMDB for "
+        + "whatever this record does name.";
+
     /// <summary>What the folder route can claim, which is three different things.</summary>
     /// <param name="saved">
     /// The record the file now holds at this row's position, or null for a removal. The same expression
@@ -841,6 +862,12 @@
             else if (held is not null)
             {
                 payload = DetailsNotAttempted();
+            }
+            else if (draft.Details is { Movie: { } stale })
+            {
+                // Held for a film this record no longer names. Nothing is written, and unlike the other two
+                // silences this one contradicts what the lookup panel still says on screen.
+                payload = DetailsForAnotherFilm(stale.Id);
             }
 
             if (disposed) return;

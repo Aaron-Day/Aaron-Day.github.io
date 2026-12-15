@@ -1860,8 +1860,33 @@ public sealed class EditorSaveTests
         Assert.Equal(807, Assert.Single(film.Records).TmdbId);
         var said = Said(cut);
         Assert.StartsWith("Saved.", said, StringComparison.Ordinal);
-        Assert.DoesNotContain("TMDB details", said, StringComparison.Ordinal);
         Assert.Empty(cut.FindAll($"[id='row-{FightKey}-details']"));
+
+        // It SAYS so rather than going quiet. Silence is what misleads here: the panel still reads "Fetched
+        // TMDB's details for id 550." because typing in the id box never clears it, so he would hold evidence
+        // the payload was fetched and no statement that it went unused. Pinned on the clause that carries the
+        // reason -- Contains("were not saved") would pass against DetailsNotWritten too.
+        Assert.Contains("no longer names that id", said, StringComparison.Ordinal);
+        Assert.Equal(RecordEditor.DetailsForAnotherFilm(550), said[said.IndexOf(" The details fetched", StringComparison.Ordinal)..]);
+    }
+
+    /// <summary>
+    /// The arm fires on the DOWNLOAD route too, which is why it carries no restatement of the verdict: there
+    /// the message begins by saying nothing was written to the repository folder, so "your correction was
+    /// saved" would have been false.
+    /// </summary>
+    [Fact]
+    public async Task TheDownloadRouteAlsoSaysDetailsHeldForAnotherFilmWereNotSaved()
+    {
+        await using var page = new Page(supported: false, folder: null, lookup: true);
+        var cut = page.Open();
+
+        ChooseFightClub(cut);
+        Fill(cut, "tmdb-id", "807");
+        Press(cut);
+
+        Assert.Empty(page.PayloadPaths);
+        Assert.Contains("no longer names that id", Said(cut), StringComparison.Ordinal);
     }
 
     [Fact]
