@@ -34,12 +34,24 @@ public sealed class RecordLookupTests
     /// <summary>What <c>ElementReference.FocusAsync()</c> invokes, which is how a repair is made outright.</summary>
     private const string BuiltIn = "Blazor._internal.domWrapper.focus";
 
-    /// <summary>Exactly what the guard is told is still "here": the page's keepers and the panel's own four.</summary>
-    private static readonly string[] Keepers =
+    /// <summary>
+    /// What the guard is told is still "here" for a search started with the BUTTON: the page's keepers, the
+    /// button itself, and the panel's own two report containers. The query box is deliberately absent -- see
+    /// <see cref="KeepersFromQueryBox"/>.
+    /// </summary>
+    private static readonly string[] KeepersFromButton =
     [
         "#main-content", "#app h1",
-        ".record-lookup-search", ".record-lookup-query", ".record-lookup-wait", ".record-lookup-result",
+        ".record-lookup-search", ".record-lookup-wait", ".record-lookup-result",
     ];
+
+    /// <summary>
+    /// The same plus the query box, for a search started by pressing Enter IN the query box. The two sets
+    /// differ by exactly that one selector, and which one a search gets is the whole point: focus sitting in
+    /// the query box means "he pressed here" after Enter and "he walked back to edit the title" after the
+    /// button, and an arriving result must take focus in the first case and leave it alone in the second.
+    /// </summary>
+    private static readonly string[] KeepersFromQueryBox = [.. KeepersFromButton, ".record-lookup-query"];
 
     /// <summary>
     /// The reference the component itself captured for a node, by the name of its <c>@ref</c> field. bUnit's
@@ -433,7 +445,7 @@ public sealed class RecordLookupTests
         await Eventually(() => Assert.Single(h.Guarded));
         var (id, keepers) = h.Guarded[0];
         Assert.Equal(RefOf(cut, "tokenInput"), id);
-        Assert.Equal(Keepers, keepers);
+        Assert.Equal(KeepersFromButton, keepers);
         Assert.Empty(h.Region.Alerts);
         Assert.Empty(h.Outright);
     }
@@ -494,8 +506,32 @@ public sealed class RecordLookupTests
         Assert.Empty(h.Region.Statuses);
     }
 
+    /// <remarks>
+    /// The pair to the test below, and the two only differ by HOW the search started. Enter pressed in the
+    /// query box leaves focus there because that is where he pressed, so the arriving result must be allowed
+    /// to move off it; the button press leaves focus on the button, and focus in the query box afterwards
+    /// means he walked back to edit the title while the search was in flight, which a queued search gives him
+    /// ten seconds to do. A selector cannot tell those apart, so the keeper set is chosen by the entry point.
+    /// A single set for both was the first fix here and it reintroduced the focus theft it was meant to stop.
+    /// </remarks>
     [Fact]
-    public async Task TheGuardedMoveIsHandedExactlyTheFourPanelClassesAndTheResultContainer()
+    public async Task ASearchStartedWithEnterInTheQueryBoxCountsTheQueryBoxAsStillHere()
+    {
+        await using var h = new Harness(held: true);
+        var cut = h.Render();
+
+        cut.Find("input.record-lookup-query").KeyDown(EnterKey);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("input[type=radio]").Count));
+
+        await Eventually(() => Assert.Single(h.Guarded));
+        var (id, keepers) = h.Guarded[0];
+        Assert.Equal(RefOf(cut, "resultBox"), id);
+        Assert.Equal(KeepersFromQueryBox, keepers);
+        Assert.Contains(".record-lookup-query", keepers);
+    }
+
+    [Fact]
+    public async Task TheGuardedMoveIsHandedExactlyTheButtonTheTwoReportContainersAndNotTheQueryBox()
     {
         await using var h = new Harness(held: true);
         var cut = h.Render();
@@ -506,7 +542,7 @@ public sealed class RecordLookupTests
         await Eventually(() => Assert.Single(h.Guarded));
         var (id, keepers) = h.Guarded[0];
         Assert.Equal(RefOf(cut, "resultBox"), id);
-        Assert.Equal(Keepers, keepers);
+        Assert.Equal(KeepersFromButton, keepers);
 
         // Every panel keeper is a class that matches a node here, and no blanket class is left to widen it.
         foreach (var keeper in keepers.Skip(2)) Assert.Single(cut.FindAll(keeper));
@@ -531,14 +567,14 @@ public sealed class RecordLookupTests
         cut.WaitForAssertion(() => Assert.StartsWith("Waiting ", cut.Find("p.record-lookup-wait").TextContent));
         await Eventually(() => Assert.Single(h.Guarded));
         Assert.Equal(RefOf(cut, "waitBox"), h.Guarded[0].Id);
-        Assert.Equal(Keepers, h.Guarded[0].Keepers);
+        Assert.Equal(KeepersFromButton, h.Guarded[0].Keepers);
         Assert.Empty(cut.FindAll("fieldset.record-lookup-results"));
 
         // The result arrives while the wait container still holds focus. The guard is told the wait
         // container is a place focus may be moved FROM, which is what keeps the arrival from being silent.
         await Eventually(() => Assert.Equal(2, h.Guarded.Count));
         Assert.Equal(RefOf(cut, "resultBox"), h.Guarded[1].Id);
-        Assert.Equal(Keepers, h.Guarded[1].Keepers);
+        Assert.Equal(KeepersFromButton, h.Guarded[1].Keepers);
         Assert.Contains(".record-lookup-wait", h.Guarded[1].Keepers);
         Assert.Equal(2, cut.FindAll("input[type=radio]").Count);
         Assert.Equal("", cut.Find("p.record-lookup-wait").TextContent);

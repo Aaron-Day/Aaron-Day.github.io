@@ -69,7 +69,7 @@
     @* aria-disabled from a string and never disabled: disabling the focused control drops focus to the body,
        which is the Save control's own documented idiom here. The click is ignored in C#. *@
     <button type="button" class="record-lookup-search"
-            aria-disabled="@(searching ? "true" : null)" @onclick="SearchAsync">@SearchName</button>
+            aria-disabled="@(searching ? "true" : null)" @onclick="SearchPressed">@SearchName</button>
 
     <p class="record-lookup-wait" tabindex="-1" @ref="waitBox">@waitText</p>
     <p class="record-lookup-result" tabindex="-1" @ref="resultBox">@resultText</p>
@@ -152,7 +152,26 @@
     /// from a radio he has moved to.
     /// </summary>
     private static readonly string[] StillHere =
-        [".record-lookup-search", ".record-lookup-query", ".record-lookup-wait", ".record-lookup-result"];
+        [".record-lookup-search", ".record-lookup-wait", ".record-lookup-result"];
+
+    /// <summary>
+    /// The same set plus the query box, for a search HE STARTED IN THE QUERY BOX by pressing Enter. The box is
+    /// then where he already was, so a report that moves off it is not taking focus from him.
+    /// </summary>
+    /// <remarks>
+    /// Two sets and not one, because the query box means opposite things in the two cases and a selector
+    /// cannot tell them apart. Started with Enter, focus sits there because he pressed there. Started with the
+    /// Search BUTTON, focus is there only because he walked back to edit the title while the search was in
+    /// flight -- which a queued search gives him ten seconds to do -- and an arriving result that yanked him
+    /// out of a half-typed title would be the exact thing IfUnmoved exists to prevent. One array for both
+    /// reintroduced that, so this is the narrower fix.
+    /// </remarks>
+    private static readonly string[] StillHereFromQueryBox = [.. StillHere, ".record-lookup-query"];
+
+    /// <summary>Which set this search gets, decided by where it started. See the remark on the second one.</summary>
+    private string[] Keepers => startedInQueryBox ? StillHereFromQueryBox : StillHere;
+
+    private bool startedInQueryBox;
 
     [Parameter, EditorRequired] public required WorklistRow Row { get; set; }
 
@@ -262,7 +281,17 @@
 
     private async Task QueryKey(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter") await SearchAsync();
+        if (e.Key != "Enter") return;
+
+        startedInQueryBox = true;
+        await SearchAsync();
+    }
+
+    /// <summary>The button's own entry point, which records that the press did NOT happen in the query box.</summary>
+    private async Task SearchPressed()
+    {
+        startedInQueryBox = false;
+        await SearchAsync();
     }
 
     private async Task SearchAsync()
@@ -383,18 +412,18 @@
 
             case Target.TokenRefused:
                 // No fallback reason: Alert speaks only the reason this search recorded.
-                if (!await EditorFocus.IfUnmovedFrom(Js, tokenInput, StillHere) && !disposed
+                if (!await EditorFocus.IfUnmovedFrom(Js, tokenInput, Keepers) && !disposed
                     && tokenProblem is { } why)
                     Region.Alert(why);
 
                 break;
 
             case Target.Wait:
-                _ = await EditorFocus.IfUnmovedFrom(Js, waitBox, StillHere);
+                _ = await EditorFocus.IfUnmovedFrom(Js, waitBox, Keepers);
                 break;
 
             case Target.Result:
-                var moved = await EditorFocus.IfUnmovedFrom(Js, resultBox, StillHere);
+                var moved = await EditorFocus.IfUnmovedFrom(Js, resultBox, Keepers);
                 if (!moved && failure && !disposed) Region.Alert(resultText);
                 break;
         }
