@@ -166,6 +166,49 @@ public sealed class LocalDirectoryTests
             () => directory.WriteTextAsync("record-store.json", "{}"));
     }
 
+    [Fact]
+    public async Task APayloadWriteCrossesTheBoundaryOnceWithItsPathAndText()
+    {
+        using var context = Context();
+        var module = context.JSInterop.SetupModule(LocalDirectory.ModulePath);
+        module.Setup<bool>("writePayload", "movies/603.json", "{}").SetResult(true);
+        var directory = new LocalDirectory(context.JSInterop.JSRuntime);
+
+        await directory.WritePayloadAsync("movies/603.json", "{}");
+
+        var call = Assert.Single(module.Invocations);
+        Assert.Equal("writePayload", call.Identifier);
+        Assert.Equal(["movies/603.json", "{}"], call.Arguments.Cast<string>());
+    }
+
+    [Fact]
+    public async Task AFailedPayloadWriteNeverTellsTheOwnerToRetryASaveThatAlreadyHappened()
+    {
+        using var context = Context();
+        context.JSInterop.SetupModule(LocalDirectory.ModulePath)
+            .Setup<bool>("writePayload", "movies/603.json", "{}").SetResult(false);
+        var directory = new LocalDirectory(context.JSInterop.JSRuntime);
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => directory.WritePayloadAsync("movies/603.json", "{}"));
+
+        Assert.Contains("movies/603.json", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("next build", thrown.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("retry", thrown.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task APayloadWriteWhoseScriptCouldNotBeLoadedIsAnException()
+    {
+        var directory = new LocalDirectory(new FailingImportRuntime());
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => directory.WritePayloadAsync("movies/603.json", "{}"));
+
+        Assert.Contains("could not be loaded", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("next build", thrown.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// A58. The backup happens inside the module's one writeText call, so no C# invocation order can show it.
     /// What can be shown is the order of the statements: the backup file is opened before the temporary file
@@ -175,7 +218,7 @@ public sealed class LocalDirectoryTests
     public void TheScriptBacksUpBeforeItWritesAndRenamesLast()
     {
         var script = WebRoot.ReadSibling("MovieLibrary.Web.Editor", "wwwroot", "localDirectory.js");
-        var write = script[script.IndexOf("export async function writeText", StringComparison.Ordinal)..];
+        var write = script[script.IndexOf("async function writeIn", StringComparison.Ordinal)..];
 
         var backup = write.IndexOf("name + \".bak\"", StringComparison.Ordinal);
         var temporary = write.IndexOf("name + \".tmp\"", StringComparison.Ordinal);
@@ -194,12 +237,12 @@ public sealed class LocalDirectoryTests
     public void TheScriptWillNotOverwriteAFileItCouldNotBackUp()
     {
         var script = WebRoot.ReadSibling("MovieLibrary.Web.Editor", "wwwroot", "localDirectory.js");
-        var write = script[script.IndexOf("export async function writeText", StringComparison.Ordinal)..];
+        var write = script[script.IndexOf("async function writeIn", StringComparison.Ordinal)..];
 
         var refusal = write.IndexOf("!seen.read && !seen.missing", StringComparison.Ordinal);
         var backup = write.IndexOf("name + \".bak\"", StringComparison.Ordinal);
 
-        Assert.True(refusal >= 0, "writeText must tell a failed read apart from an absent file");
+        Assert.True(refusal >= 0, "the write must tell a failed read apart from an absent file");
         Assert.True(refusal < backup, "the refusal comes before anything is written");
         Assert.Contains("error?.name === \"NotFoundError\"", script, StringComparison.Ordinal);
     }

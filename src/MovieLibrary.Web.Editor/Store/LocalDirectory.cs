@@ -98,6 +98,33 @@ public sealed class LocalDirectory(IJSRuntime js) : IAsyncDisposable
     }
 
     /// <summary>
+    /// Writes one file at a path inside the granted folder, creating the directories it names. For the enrich
+    /// cache's payloads, which live under <c>movies/</c>.
+    /// </summary>
+    /// <remarks>
+    /// <b>Its failure is not a save's failure, and the message says so.</b> By the time this is called the
+    /// correction is already written; what is lost is a TMDB request the next build will have to spend. The
+    /// caller reports both results in one sentence, so this throws with a message that stands as that sentence's
+    /// second half and never tells the owner to retry a save that already happened.
+    /// </remarks>
+    public async Task WritePayloadAsync(string path, string text)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(text);
+
+        if (await ModuleAsync() is not { } m)
+            throw new InvalidOperationException(
+                $"'{path}' was not written, so the next build will ask TMDB for these details and spend a "
+                + "request doing it. The editor's script could not be loaded.");
+
+        if (!await m.InvokeAsync<bool>("writePayload", path, text))
+            throw new InvalidOperationException(
+                $"'{path}' was not written, so the next build will ask TMDB for these details and spend a "
+                + "request doing it. Either the folder's permission has lapsed, or the folder it needs could "
+                + "not be created.");
+    }
+
+    /// <summary>
     /// The fallback save, for a browser with no folder API. Refuses rather than no-ops, exactly as
     /// <see cref="WriteTextAsync"/> does.
     /// </summary>

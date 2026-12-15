@@ -14,9 +14,10 @@ function domError(name) { const e = new Error(name); e.name = name; return e; }
 // An in-memory directory. Failures are injected by name. A file with an unclosed, unaborted stream is locked and
 // cannot be removed, which is what makes the abort in the script observable.
 function fakeDirectory(initial = {}, fail = {}) {
-    const files = new Map(Object.entries(initial));
+    const files = new Map();
     const locked = new Set();
     const aborted = [];
+    const children = new Map();
 
     const handle = name => ({
         async getFile() {
@@ -42,6 +43,18 @@ function fakeDirectory(initial = {}, fail = {}) {
         },
     });
 
+    // An initial key with a slash seeds a file inside a child directory, so a case can start with a payload
+    // already on disk.
+    const childFor = name => {
+        if (!children.has(name)) children.set(name, fakeDirectory({}, fail));
+        return children.get(name);
+    };
+    for (const [key, text] of Object.entries(initial)) {
+        const slash = key.indexOf("/");
+        if (slash < 0) files.set(key, text);
+        else childFor(key.slice(0, slash)).seed(key.slice(slash + 1), text);
+    }
+
     const dir = {
         name: "fake-repo",
         async getFileHandle(name, options) {
@@ -56,8 +69,29 @@ function fakeDirectory(initial = {}, fail = {}) {
             if (locked.has(name)) throw domError("InvalidModificationError");
             if (!files.delete(name)) throw domError("NotFoundError");
         },
+
+        // A real directory handle rejects a name containing a separator, so the walk has to split the path
+        // itself; this fake refuses the same names for the same reason.
+        async getDirectoryHandle(name, options) {
+            if (fail.directory === name) throw domError("NotAllowedError");
+            if (name === "" || name.includes("/") || name === "." || name === "..") throw domError("TypeError");
+            if (!children.has(name)) {
+                if (!options?.create) throw domError("NotFoundError");
+                childFor(name);
+            }
+            return children.get(name).dir;
+        },
     };
-    return { dir, files, aborted };
+
+    // Child files are reported as "child/name" so a spec can assert on a path without walking the fake.
+    const view = () => {
+        const all = new Map(files);
+        for (const [folder, child] of children)
+            for (const [name, text] of child.files()) all.set(`${folder}/${name}`, text);
+        return all;
+    };
+
+    return { dir, files: view, aborted, seed: (name, text) => files.set(name, text) };
 }
 
 // status() recalls the handle from IndexedDB, so the permission cases install a one-handle fake of it, and remove
@@ -126,40 +160,40 @@ const cases = [
     ["a target that cannot be read (not absent) stops the write, with no .tmp, no .bak and the target untouched", async () => {
         const { files } = await open({ "s.json": "old" }, { read: "s.json" });
         expect(await module.writeText("s.json", "new"), false, "writeText result");
-        expect([...files.keys()], ["s.json"], "files");
-        expect(files.get("s.json"), "old", "target");
+        expect([...files().keys()], ["s.json"], "files");
+        expect(files().get("s.json"), "old", "target");
     }],
     ["a target whose lookup fails with something other than NotFoundError also stops the write", async () => {
         const { files } = await open({ "s.json": "old" }, { lookup: "s.json" });
         expect(await module.writeText("s.json", "new"), false, "writeText result");
-        expect([...files.keys()], ["s.json"], "files");
-        expect(files.get("s.json"), "old", "target");
+        expect([...files().keys()], ["s.json"], "files");
+        expect(files().get("s.json"), "old", "target");
     }],
     ["an absent target is written, and no .bak is made", async () => {
         const { files } = await open({}, {});
         expect(await module.writeText("s.json", "new"), true, "writeText result");
-        expect([...files.keys()], ["s.json"], "files");
-        expect(files.get("s.json"), "new", "target");
+        expect([...files().keys()], ["s.json"], "files");
+        expect(files().get("s.json"), "new", "target");
     }],
     ["a readable target is backed up to .bak with its old content, and holds the new text", async () => {
         const { files } = await open({ "s.json": "old" }, {});
         expect(await module.writeText("s.json", "new"), true, "writeText result");
-        expect(files.get("s.json.bak"), "old", ".bak");
-        expect(files.get("s.json"), "new", "target");
-        expect(files.has("s.json.tmp"), false, ".tmp left behind");
+        expect(files().get("s.json.bak"), "old", ".bak");
+        expect(files().get("s.json"), "new", "target");
+        expect(files().has("s.json.tmp"), false, ".tmp left behind");
     }],
     ["a failed temporary write leaves the target unchanged, aborts the stream and removes the .tmp", async () => {
         const { files, aborted } = await open({ "s.json": "old" }, { write: "s.json.tmp" });
         expect(await module.writeText("s.json", "new"), false, "writeText result");
-        expect(files.get("s.json"), "old", "target");
-        expect(files.has("s.json.tmp"), false, ".tmp left behind");
+        expect(files().get("s.json"), "old", "target");
+        expect(files().has("s.json.tmp"), false, ".tmp left behind");
         expect(aborted, ["s.json.tmp"], "aborted streams");
     }],
     ["a failed rename leaves the target unchanged and no .tmp behind", async () => {
         const { files } = await open({ "s.json": "old" }, { move: true });
         expect(await module.writeText("s.json", "new"), false, "writeText result");
-        expect(files.get("s.json"), "old", "target");
-        expect(files.has("s.json.tmp"), false, ".tmp left behind");
+        expect(files().get("s.json"), "old", "target");
+        expect(files().has("s.json.tmp"), false, ".tmp left behind");
     }],
     ["status() on a granted handle answers its name and sets the root a later read uses", async () => {
         await forgetRoot();
@@ -193,6 +227,57 @@ const cases = [
         await withStoredHandle(held.dir, async () => {
             expect(await module.status(), null, "status()");
         });
+    }],
+    ["a payload is written into a subdirectory that did not exist", async () => {
+        const { files } = await open({});
+        expect(await module.writePayload("movies/603.json", "{}"), true, "writePayload result");
+        expect(files().get("movies/603.json"), "{}", "the payload in the subdirectory");
+    }],
+    ["a payload write leaves NO .bak beside it, even over an existing payload", async () => {
+        // Seeded, because with nothing to overwrite there is nothing to back up and the case proves nothing.
+        const { files } = await open({ "movies/603.json": "old" });
+        expect(await module.writePayload("movies/603.json", "{\"new\":1}"), true, "writePayload result");
+        expect([...files().keys()].filter(k => k.endsWith(".bak")), [], "backups written into the cache");
+        expect(files().get("movies/603.json"), "{\"new\":1}", "the payload");
+    }],
+    ["a payload overwrites an existing payload it could not read", async () => {
+        // fail.read would stop writeText; a payload has git behind it and no backup to make, so an unreadable
+        // previous payload is not a reason to refuse. This is the case that tells the two writes apart.
+        const { files } = await open({ "movies/603.json": "old" }, { read: "603.json" });
+        expect(await module.writePayload("movies/603.json", "{\"new\":1}"), true, "writePayload result");
+        expect(files().get("movies/603.json"), "{\"new\":1}", "the payload");
+    }],
+    ["a payload write leaves no .tmp behind", async () => {
+        const { files } = await open({});
+        await module.writePayload("movies/603.json", "{}");
+        expect([...files().keys()], ["movies/603.json"], "files");
+    }],
+    ["a failed payload write cleans its .tmp out of the subdirectory", async () => {
+        const { files } = await open({ "movies/603.json": "old" }, { write: "603.json.tmp" });
+        expect(await module.writePayload("movies/603.json", "new"), false, "writePayload result");
+        expect([...files().keys()], ["movies/603.json"], "files");
+        expect(files().get("movies/603.json"), "old", "target");
+    }],
+    ["a directory that cannot be created fails the write and writes nothing", async () => {
+        const { files } = await open({}, { directory: "movies" });
+        expect(await module.writePayload("movies/603.json", "{}"), false, "writePayload result");
+        expect(files().size, 0, "files written anyway");
+    }],
+    ["a path that escapes the granted folder is refused", async () => {
+        const { files } = await open({});
+        expect(await module.writePayload("../outside.json", "{}"), false, "parent segment");
+        expect(await module.writePayload("movies/../../outside.json", "{}"), false, "buried parent segment");
+        expect(files().size, 0, "files written outside");
+    }],
+    ["a payload write with no granted folder answers false", async () => {
+        await forgetRoot();
+        expect(await module.writePayload("movies/603.json", "{}"), false, "writePayload result");
+    }],
+    ["the flat write still refuses a target it could not read", async () => {
+        // The regression case for the refactor: writeText's own guard must survive it.
+        const { files } = await open({ "s.json": "old" }, { read: "s.json" });
+        expect(await module.writeText("s.json", "new"), false, "writeText result");
+        expect(files().get("s.json"), "old", "target");
     }],
 ];
 

@@ -117,11 +117,11 @@ export async function remembered() {
 
 // Three answers, not two, because "I could not read it" must never look like "it is not there". The first has
 // to stop a write; the second is the ordinary state of a repository that has no store yet.
-async function peek(name) {
-    if (!root) return { read: false, missing: false };
+async function peek(dir, name) {
+    if (!dir) return { read: false, missing: false };
 
     try {
-        const handle = await root.getFileHandle(name);
+        const handle = await dir.getFileHandle(name);
         return { read: true, missing: false, text: await (await handle.getFile()).text() };
     } catch (error) {
         return { read: false, missing: error?.name === "NotFoundError" };
@@ -130,14 +130,14 @@ async function peek(name) {
 
 // Best effort and silent: a leftover temporary file is untidy rather than harmful, and failing to clear it
 // must not turn one failure into two.
-async function discard(name) {
-    if (!root) return;
+async function discard(dir, name) {
+    if (!dir) return;
 
-    try { await root.removeEntry(name); } catch { /* it was already not there, or cannot be removed */ }
+    try { await dir.removeEntry(name); } catch { /* it was already not there, or cannot be removed */ }
 }
 
 export async function readText(name) {
-    const seen = await peek(name);
+    const seen = await peek(root, name);
     return seen.read ? seen.text : null;
 }
 
@@ -155,12 +155,19 @@ async function abort(stream) {
 // harmless, and nothing reads the .bak back programmatically, but it is a property of the backup and not a
 // byte-for-byte copy.
 export async function writeText(name, text) {
-    if (!root) return false;
+    return root ? writeIn(root, name, text, true) : false;
+}
 
+// The one write dance, performed in whichever directory owns the file. The temporary file is created in THAT
+// directory and not in the root, because move(name) renames within the file's own directory.
+//
+// keepBackup is false only for the enrich cache's payloads, which skip the peek as well as the backup: with no
+// backup to make, a failed read protects nothing.
+async function writeIn(dir, name, text, keepBackup) {
     let open = null;
 
     try {
-        const seen = await peek(name);
+        const seen = keepBackup ? await peek(dir, name) : { read: false, missing: true };
 
         // A read that failed for any reason OTHER than the file being absent stops the write here. Carrying on
         // would overwrite a file we could not copy, and an overwrite with no backup is not reversible, which is
@@ -169,14 +176,14 @@ export async function writeText(name, text) {
         if (!seen.read && !seen.missing) return false;
 
         if (seen.read) {
-            const backup = await root.getFileHandle(name + ".bak", { create: true });
+            const backup = await dir.getFileHandle(name + ".bak", { create: true });
             open = await backup.createWritable();
             await open.write(seen.text);
             await open.close();
             open = null;
         }
 
-        const temporary = await root.getFileHandle(name + ".tmp", { create: true });
+        const temporary = await dir.getFileHandle(name + ".tmp", { create: true });
         open = await temporary.createWritable();
         await open.write(text);
         await open.close();
@@ -185,9 +192,39 @@ export async function writeText(name, text) {
         return true;
     } catch {
         await abort(open);
-        await discard(name + ".tmp");
+        await discard(dir, name + ".tmp");
         return false;
     }
+}
+
+// Walks the leading segments of a path from the granted root and answers the directory that owns the final
+// name. A real directory handle rejects a name containing a separator, "." or "..", so the walk cannot be used
+// to leave the granted folder: each segment is handed to the browser, which refuses the ones that would escape.
+// Null when any segment cannot be reached or created, which the caller must treat as a refused write.
+async function locate(path, create) {
+    if (!root) return null;
+
+    const parts = path.split("/");
+    const name = parts.pop();
+    if (!name) return null;
+
+    let dir = root;
+    try {
+        for (const part of parts) dir = await dir.getDirectoryHandle(part, { create });
+    } catch {
+        return null;
+    }
+
+    return { dir, name };
+}
+
+// The enrich cache's payload write. A nested path, NO backup (the cache is tracked, so git is the one step back,
+// and a .bak beside a tracked payload is an untracked file inside a tracked folder -- gitignore covers
+// record-store.json.bak by name and every *.tmp, but nothing covers movies/603.json.bak), and the same
+// temporary-file-then-rename as above, because a half-written payload makes the next enrich run throw.
+export async function writePayload(path, text) {
+    const at = await locate(path, true);
+    return at ? writeIn(at.dir, at.name, text, false) : false;
 }
 
 export function download(name, text) {
