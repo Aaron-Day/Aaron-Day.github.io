@@ -7,6 +7,7 @@ using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Parsing;
 using MovieLibrary.Core.Store;
 using MovieLibrary.Core.Text;
+using MovieLibrary.Core.Tmdb;
 using MovieLibrary.Enrich.Caching;
 using MovieLibrary.Enrich.Reporting;
 using MovieLibrary.Enrich.Store;
@@ -21,16 +22,6 @@ public sealed record MoviePipelineResult(
     bool StoppedOnBudget,
     IReadOnlyDictionary<int, string> Genres,
     IReadOnlyList<string> Hidden);
-
-/// <summary>
-/// A film's TMDB details as stored in <c>movies/{id}.json</c>, stamped with when they were fetched so a
-/// payload ages out on its own clock. The index entry cannot stand in for it: a store-forced id has none, and a
-/// payload can outlive the entry that first pointed at it. <c>Movie.Genres</c> and <see cref="Cast"/> are kept here
-/// because nothing else retains them: <c>Cast == null</c> means "never recorded" (fetched when a request can be spared),
-/// while an empty list means TMDB has none.
-/// </summary>
-public sealed record StoredMovie(
-    DateTimeOffset FetchedUtc, TmdbMovie? Movie, IReadOnlyList<TmdbCastMember>? Cast = null);
 
 /// <summary>
 /// Resolves every sheet row to a <see cref="MovieRecord"/>: the record store first, then the cache, then a TMDB
@@ -82,9 +73,6 @@ public sealed record StoredMovie(
 public sealed class MoviePipeline(
     TmdbClient tmdb, CacheStore cache, Func<DateTimeOffset> clock, IProgress<PassProgress>? progress = null)
 {
-    /// <summary>How many top-billed cast members a film keeps.</summary>
-    public const int CastLimit = 4;
-
     /// <summary>
     /// How many candidates are enriched before the pass is content with what it has: the cost every film
     /// that already resolves goes on paying, and no more.
@@ -224,7 +212,7 @@ public sealed class MoviePipeline(
 
             // The same single request also carries the cast. Keep it: it is paid for, and the stored payload
             // cannot recover it later.
-            var credits = await tmdb.GetCreditsAsync(enriched[i].TmdbId, CastLimit, ct);
+            var credits = await tmdb.GetCreditsAsync(enriched[i].TmdbId, CachePayload.CastLimit, ct);
             enriched[i] = enriched[i] with { Directors = credits?.Directors ?? [] };
             if (credits is not null) cast[enriched[i].TmdbId] = credits.Cast;
         }
@@ -263,7 +251,7 @@ public sealed class MoviePipeline(
     private async Task<StoredMovie?> LoadDetailsAsync(
         int id, TmdbMovie? fresh, IReadOnlyList<TmdbCastMember>? freshCast, DateTimeOffset now, CancellationToken ct)
     {
-        var path = $"movies/{id}.json";
+        var path = CachePayload.PathFor(id);
         StoredMovie current;
         var changed = true;
 
@@ -282,7 +270,7 @@ public sealed class MoviePipeline(
                 current = stored;
                 changed = false;
             }
-            else if (!tmdb.BudgetExhausted && await tmdb.GetMovieWithCreditsAsync(id, CastLimit, ct) is { } fetched)
+            else if (!tmdb.BudgetExhausted && await tmdb.GetMovieWithCreditsAsync(id, CachePayload.CastLimit, ct) is { } fetched)
             {
                 current = new StoredMovie(now, fetched.Movie, fetched.Cast);
             }
@@ -294,7 +282,7 @@ public sealed class MoviePipeline(
 
         if (current.Cast is null && !tmdb.BudgetExhausted)
         {
-            var credits = await tmdb.GetCreditsAsync(id, CastLimit, ct);
+            var credits = await tmdb.GetCreditsAsync(id, CachePayload.CastLimit, ct);
             if (credits is not null || !tmdb.BudgetExhausted) // null and still within budget: TMDB has none
             {
                 current = current with { Cast = credits?.Cast ?? [] };

@@ -1,3 +1,4 @@
+using MovieLibrary.Core.Tmdb;
 namespace MovieLibrary.Enrich.Tmdb;
 
 /// <summary>

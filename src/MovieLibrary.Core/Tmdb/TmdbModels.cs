@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace MovieLibrary.Enrich.Tmdb;
+namespace MovieLibrary.Core.Tmdb;
 
 public sealed record TmdbGenre(
     [property: JsonPropertyName("id")] int Id,

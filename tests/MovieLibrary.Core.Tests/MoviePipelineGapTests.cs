@@ -6,7 +6,7 @@ using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Parsing;
 using MovieLibrary.Core.Text;
 using MovieLibrary.Enrich.Pipeline;
-using MovieLibrary.Enrich.Tmdb;
+using MovieLibrary.Core.Tmdb;
 using MovieLibrary.Enrich.Store;
 
 namespace MovieLibrary.Core.Tests;

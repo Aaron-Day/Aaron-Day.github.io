@@ -23,13 +23,6 @@ namespace MovieLibrary.Enrich.Caching;
 /// </remarks>
 public sealed class CacheStore(string rootPath)
 {
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        NewLine = "\n", // deterministic across OS: the cache is committed and CI (Linux) and dev (Windows) both write it
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
-
     /// <summary>How far apart, in minutes, two runtimes of one film may be and still be a re-encode of it.</summary>
     private const int AliasToleranceMinutes = RuntimeDrift.ToleranceMinutes;
 
@@ -47,7 +40,7 @@ public sealed class CacheStore(string rootPath)
         try
         {
             await using var stream = File.OpenRead(IndexPath);
-            entries = await JsonSerializer.DeserializeAsync<List<CacheEntry>>(stream, Options, ct);
+            entries = await JsonSerializer.DeserializeAsync<List<CacheEntry>>(stream, CachePayload.Options, ct);
         }
         catch (JsonException ex)
         {
@@ -66,7 +59,7 @@ public sealed class CacheStore(string rootPath)
         var ordered = _byKey.Values.OrderBy(e => e.Key, StringComparer.Ordinal).ToList();
 
         await using var stream = File.Create(IndexPath);
-        await JsonSerializer.SerializeAsync(stream, ordered, Options, ct);
+        await JsonSerializer.SerializeAsync(stream, ordered, CachePayload.Options, ct);
     }
 
     /// <remarks>
@@ -156,7 +149,7 @@ public sealed class CacheStore(string rootPath)
         if (!File.Exists(full)) return null;
 
         await using var stream = File.OpenRead(full);
-        return await JsonSerializer.DeserializeAsync<T>(stream, Options, ct);
+        return await JsonSerializer.DeserializeAsync<T>(stream, CachePayload.Options, ct);
     }
 
     public async Task WritePayloadAsync<T>(string relativePath, T payload, CancellationToken ct)
@@ -165,6 +158,6 @@ public sealed class CacheStore(string rootPath)
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
 
         await using var stream = File.Create(full);
-        await JsonSerializer.SerializeAsync(stream, payload, Options, ct);
+        await JsonSerializer.SerializeAsync(stream, payload, CachePayload.Options, ct);
     }
 }

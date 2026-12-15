@@ -1,5 +1,6 @@
 using System.Net;
 using MovieLibrary.Core.Throttling;
+using MovieLibrary.Core.Tmdb;
 using MovieLibrary.Enrich.Tmdb;
 
 namespace MovieLibrary.Core.Tests;

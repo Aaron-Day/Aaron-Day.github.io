@@ -3,6 +3,7 @@ using System.Text;
 using MovieLibrary.Core.Throttling;
 using MovieLibrary.Enrich.Caching;
 using MovieLibrary.Enrich.Pipeline;
+using MovieLibrary.Core.Tmdb;
 using MovieLibrary.Enrich.Tmdb;
 
 namespace MovieLibrary.Core.Tests;

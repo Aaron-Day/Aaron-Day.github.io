@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using MovieLibrary.Core.Caching;
 using MovieLibrary.Core.Matching;
 using MovieLibrary.Core.Throttling;
 using MovieLibrary.Core.Tmdb;
@@ -184,25 +185,15 @@ public sealed class TmdbClient(
     {
         if (limit <= 0 || ArrayOf(credits, "cast", movieId) is not { } cast) return [];
 
-        var members = cast.EnumerateArray()
-            .Select((member, position) => (Member: member, Position: position))
-            .ToList();
-        var readable = members.Where(x => !string.IsNullOrWhiteSpace(StringOf(x.Member, "name"))).ToList();
-        CastMembersSkipped += members.Count - readable.Count;
+        // ArrayOf above is what THROWS on a cast that is present and not an array; CachePayload.TopBilled
+        // answers an empty list for that shape instead, because the editor must never throw across the interop
+        // boundary. The order of these two calls is therefore load-bearing: the strict check first, the shared
+        // selection second.
+        var readable = cast.EnumerateArray().Count(c => !string.IsNullOrWhiteSpace(StringOf(c, "name")));
+        CastMembersSkipped += cast.GetArrayLength() - readable;
 
-        return [.. readable
-            .OrderBy(x => BillingOrder(x.Member))
-            .ThenBy(x => x.Position)
-            .Take(limit)
-            .Select(x => new TmdbCastMember(
-                StringOf(x.Member, "name")!.Trim(), StringOf(x.Member, "character"), StringOf(x.Member, "profile_path")))];
+        return CachePayload.TopBilled(credits, limit);
     }
-
-    /// <summary>A missing or non-integer order sorts last; the array position then keeps TMDB's own sequence.</summary>
-    private static int BillingOrder(JsonElement member)
-        => member.TryGetProperty("order", out var o) && o.ValueKind == JsonValueKind.Number && o.TryGetInt32(out var n)
-            ? n
-            : int.MaxValue;
 
     public Task<TmdbSeries?> SearchSeriesAsync(string name, CancellationToken ct)
         => SearchSeriesAsync(name, null, ct);
