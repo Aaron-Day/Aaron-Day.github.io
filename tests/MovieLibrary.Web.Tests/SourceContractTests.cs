@@ -1290,6 +1290,15 @@ public class SourceContractTests
         // WHAT A FAILURE MEANS is not that two arrays differ. It is that a reader would be handed focus on one
         // route and refused it on the next, with nothing on screen saying which page was the odd one -- the
         // argument PageFocus.Keepers makes for being one array, now spanning an assembly boundary.
+        //
+        // WHAT THIS DOES NOT PIN, and does not need to: that nothing REASSIGNS either field. Both are
+        // `static readonly`, so an assignment is a compile error at the assigning line -- a louder signal than
+        // any failing test, and at the right place. A reflection check that the field IsInitOnly was weighed
+        // and left out for the reason TheWebProjectNeverReferencesTheEnrichProject records: it could only fail if someone had
+        // already deleted `readonly`, at which point every assignment site is a build error anyway. Do not add
+        // it. (Measured: mutating EditorFocus to assign Keepers fails this rule in a FULL run and passes when
+        // SourceContractTests runs alone, because the failure is leaked state from the test that did the
+        // assigning. A rule whose verdict depends on test order is not pinning what it appears to pin.)
         Assert.Equal(MovieLibrary.Web.Services.PageFocus.Keepers, MovieLibrary.Web.Editor.Services.EditorFocus.Keepers);
     }
 }
