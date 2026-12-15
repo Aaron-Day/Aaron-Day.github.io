@@ -147,7 +147,12 @@ public class EnrichRunTmdbFailureTests
         Assert.Contains("FATAL", err);
         Assert.Contains("3/movie/275", err);                      // the endpoint, so the response can be looked at
         Assert.Contains("does not have the shape", err);
-        Assert.Contains("src/MovieLibrary.Enrich/Tmdb", err);      // and where the fix goes
+        // WHERE THE MODELS ARE, which is Core and not Enrich: they moved there so the editor could write
+        // a cache payload the pipeline reads back, and this sentence is read by a human whose deploy just
+        // failed. Pointing him at the old directory would send him to a folder holding only the client and
+        // its exception.
+        Assert.Contains("src/MovieLibrary.Core/Tmdb", err);
+        Assert.DoesNotContain("src/MovieLibrary.Enrich/Tmdb", err);
         Assert.DoesNotContain("   at ", err);                      // not a bug in this tool, so not a stack trace
         Assert.False(h.Wrote("movies.json"));
         Assert.Contains("deployable=false", h.GitHubOutput);

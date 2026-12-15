@@ -129,7 +129,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
             // owner to fix a title on the Shows tab. The advice is the same in every phase because the cause is:
             // TMDB's response no longer matches the typed models, and only a code change answers that.
             return await FailAsync($"FATAL: {ex.Message}",
-                "The typed models under src/MovieLibrary.Enrich/Tmdb no longer match what TMDB sends. The run stopped " +
+                "The typed models under src/MovieLibrary.Core/Tmdb no longer match what TMDB sends. The run stopped " +
                 "rather than publish a catalog with silent gaps, and the requests it had already spent are in " +
                 "enrich-cache/ so the next run does not pay for them again. Nothing was written.");
         }
