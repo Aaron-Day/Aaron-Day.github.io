@@ -187,13 +187,30 @@ internal sealed class EditorTmdbClient : IDisposable
         if (movie is null || movie.Id != expectedId || string.IsNullOrWhiteSpace(movie.Title))
             return new DetailsOutcome(LookupStatus.Unreachable, null);
 
-        // Absent credits gives an empty cast rather than a second request. TopBilled answers empty for a
-        // credits value of the wrong shape too, so nothing is guarded here: the editor must not throw.
-        var cast = doc.RootElement.TryGetProperty("credits", out var credits)
-            ? CachePayload.TopBilled(credits, CachePayload.CastLimit)
-            : [];
+        // The pipeline's rule, matched deliberately so that an editor-written payload and a CI-written one
+        // disagree about nothing. Credits ABSENT gives an empty cast, because TMDB omits the property without
+        // append_to_response and that is a film this did not ask about rather than a film with no cast. A
+        // credits value that is PRESENT and not an object, or whose cast is present and not an array, is a
+        // changed response: TmdbClient.cs:117-122 says so and throws there (RequireObject, ArrayOf).
+        //
+        // The editor must not throw, so it refuses the payload instead. Both sides then decline to record a
+        // cast they could not read, one loudly and one quietly.
+        //
+        // Writing an empty cast for an unreadable one would be the single case the pipeline's own FATAL cannot
+        // rescue. That failure halts a whole run and so protects every film the run would have fetched -- but
+        // LoadDetailsAsync takes a STORED payload verbatim while its Movie is non-null, so a film the editor
+        // had already cached keeps its wrong empty cast for the refresh window regardless.
+        if (!doc.RootElement.TryGetProperty("credits", out var credits))
+            return new DetailsOutcome(LookupStatus.Ok, new StoredMovie(now, movie, []));
 
-        return new DetailsOutcome(LookupStatus.Ok, new StoredMovie(now, movie, cast));
+        if (credits.ValueKind != JsonValueKind.Object)
+            return new DetailsOutcome(LookupStatus.Unreachable, null);
+
+        if (credits.TryGetProperty("cast", out var members) && members.ValueKind != JsonValueKind.Array)
+            return new DetailsOutcome(LookupStatus.Unreachable, null);
+
+        return new DetailsOutcome(LookupStatus.Ok,
+            new StoredMovie(now, movie, CachePayload.TopBilled(credits, CachePayload.CastLimit)));
     }
 
     /// <summary>

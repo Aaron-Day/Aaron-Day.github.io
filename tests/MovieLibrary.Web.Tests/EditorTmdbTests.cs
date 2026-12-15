@@ -121,10 +121,6 @@ public class EditorTmdbTests
          "credits":{"cast":[{"name":"Keanu Reeves","character":"Neo","profile_path":"/k.jpg","order":0}]}}
         """;
 
-    private const string ReloadedDetails = """
-        {"id":604,"title":"The Matrix Reloaded","runtime":138,"vote_average":7.0,"credits":{"cast":[]}}
-        """;
-
     private const string DetailsWithEmptyCredits = """
         {"id":603,"title":"The Matrix","runtime":136,"vote_average":8.2,"credits":{"cast":[]}}
         """;
@@ -255,6 +251,69 @@ public class EditorTmdbTests
         Assert.Equal(LookupStatus.Ok, outcome.Status);
         Assert.NotNull(outcome.Payload?.Cast);
         Assert.Empty(outcome.Payload.Cast);
+    }
+
+    /// <summary>
+    /// A credits value TMDB sent that this cannot read is REFUSED, not cached as a film with no cast.
+    /// TmdbClient throws on these shapes (RequireObject, ArrayOf) because they mean the response changed; the
+    /// editor must not throw, so it declines the payload and the owner is told the film could not be read.
+    /// </summary>
+    /// <remarks>
+    /// Caching an empty cast here is the one wrong value the pipeline's own FATAL cannot undo. That failure
+    /// halts the run, but LoadDetailsAsync serves a STORED payload verbatim while its Movie is non-null, so a
+    /// film the editor had already written keeps the wrong cast for the whole refresh window.
+    /// </remarks>
+    [Theory]
+    [InlineData("\"credits\":\"not an object\"")]
+    [InlineData("\"credits\":7")]
+    [InlineData("\"credits\":[]")]
+    [InlineData("\"credits\":null")]
+    [InlineData("\"credits\":{\"cast\":\"not an array\"}")]
+    [InlineData("\"credits\":{\"cast\":7}")]
+    [InlineData("\"credits\":{\"cast\":null}")]
+    public async Task ACreditsValueThisCannotReadIsRefusedRatherThanCachedAsNoCast(string credits)
+    {
+        var body = $$"""{"id":603,"title":"The Matrix","runtime":136,"vote_average":8.2,{{credits}}}""";
+        using var client = new EditorTmdbClient(Holding(), new CannedHandler(Json(body)));
+
+        var outcome = await client.DetailsAsync(603, CancellationToken.None);
+
+        Assert.Equal(LookupStatus.Unreachable, outcome.Status);
+        Assert.Null(outcome.Payload);
+    }
+
+    /// <summary>
+    /// A credits object with no <c>cast</c> key is a film with no cast, not a changed response: the pipeline's
+    /// ArrayOf answers null for an absent property and throws only for a present one of the wrong kind.
+    /// </summary>
+    [Fact]
+    public async Task ACreditsObjectWithNoCastKeyIsAFilmWithNoCastAndNotARefusal()
+    {
+        using var client = new EditorTmdbClient(Holding(),
+            new CannedHandler(Json("""{"id":603,"title":"The Matrix","runtime":136,"credits":{}}""")));
+
+        var outcome = await client.DetailsAsync(603, CancellationToken.None);
+
+        Assert.Equal(LookupStatus.Ok, outcome.Status);
+        Assert.NotNull(outcome.Payload?.Cast);
+        Assert.Empty(outcome.Payload.Cast);
+    }
+
+    /// <summary>
+    /// HttpClient's own timeout cancels the request rather than throwing HttpRequestException, so it arrives as
+    /// an OperationCanceledException with the CALLER's token untouched. Without the arm that reads it, that
+    /// escapes as an exception and the host page's error bar appears beside the panel's own saying.
+    /// </summary>
+    [Fact]
+    public async Task AnHttpClientTimeoutOnTheDetailsRequestIsAStatusAndNotAThrow()
+    {
+        using var client = new EditorTmdbClient(Holding(),
+            new CannedHandler(() => throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout")));
+
+        var outcome = await client.DetailsAsync(603, CancellationToken.None);
+
+        Assert.Equal(LookupStatus.Unreachable, outcome.Status);
+        Assert.Null(outcome.Payload);
     }
 
     [Fact]
