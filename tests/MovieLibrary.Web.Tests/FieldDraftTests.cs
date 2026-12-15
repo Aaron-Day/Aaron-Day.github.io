@@ -429,6 +429,33 @@ public sealed class FieldDraftTests
     }
 
     /// <summary>
+    /// A TMDB search result has a radio of its own, exactly as an offered candidate does, and radios select as
+    /// the arrow key traverses them. Arrowing across two results therefore runs <c>Choose</c> twice: the first
+    /// sets aside the id he typed, and without <c>Found</c> the second sets aside the FIRST RESULT'S id as
+    /// though he had typed it, so the 550 is gone and the press that offers it back offers a result instead.
+    /// </summary>
+    [Fact]
+    public void ArrowingAcrossTwoResultsKeepsTheIdHeTyped()
+    {
+        // Built the way the neighbouring chooser tests build theirs: RecordDraft.For(Film()), then the
+        // decision control and the box, as a person would reach this state. There is no shared helper.
+        var draft = RecordDraft.For(Film());
+        draft.Decide(RecordDraft.MatchDecision.Id);
+        draft.TmdbId.Typed = "550";
+        draft.Found = [807, 1893];
+
+        draft.Choose(807);   // the first arrow lands here
+        draft.Choose(1893);  // the second
+
+        // Back to the shortlist option empties the id box; pressing the generic id option then offers back
+        // what he typed. Choose(null) alone never refills the id, so the assertion has to follow it with this.
+        draft.Choose(null);
+        draft.Decide(RecordDraft.MatchDecision.Id);
+
+        Assert.Equal("550", draft.TmdbId.Typed);
+    }
+
+    /// <summary>
     /// The two Match fields carry no override checkbox, so their "typed but not saved" error cannot tell him
     /// to tick one. It names the decision option that WOULD save the value, which is the only instruction he
     /// can carry out: SC 3.3.3 asks the suggestion to be one, not merely to be present.

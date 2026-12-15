@@ -673,6 +673,18 @@ public sealed class RecordDraft
     /// <summary>The candidate ids already in the store, which A31 offers as values rather than asking him to retype.</summary>
     public IReadOnlyList<int> Offered { get; }
 
+    /// <summary>
+    /// The ids currently listed as TMDB search results, which have radios of their own in the lookup panel
+    /// just as <see cref="Offered"/> does in the chooser. Set when results arrive and cleared with them.
+    /// </summary>
+    /// <remarks>
+    /// This exists for <see cref="SetAside"/>. Radios select on arrow traversal, so without it, arrowing
+    /// across two results sets aside the FIRST RESULT'S id as though he had typed it, and the id he really
+    /// typed is gone by the second step. <see cref="ChoseOwnId"/> deliberately does NOT read this: a result
+    /// id sits in the generic id box, so that radio must stay checked while it holds the value.
+    /// </remarks>
+    public IReadOnlyList<int> Found { get; set; } = [];
+
     /// <summary>Whether Save has been pressed on this draft, which is the other half of m7's condition.</summary>
     public bool SaveAttempted { get; set; }
 
@@ -937,7 +949,7 @@ public sealed class RecordDraft
 
     private bool IsOffered(string text) =>
         int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)
-        && Offered.Contains(id);
+        && (Offered.Contains(id) || Found.Contains(id));
 
     /// <summary>
     /// A31's chooser: null keeps the whole shortlist, an id decides. It writes the two fields rather than
