@@ -48,6 +48,30 @@ internal static class EditorFocus
         return Move(() => js.InvokeAsync<bool>("movieLibrary.focusIfUnmoved", element, Keepers).AsTask());
     }
 
+    /// <summary>
+    /// Moves focus to <paramref name="element"/> unless the user has moved focus somewhere that is neither a
+    /// keeper nor one of <paramref name="alsoKeep"/>, and says whether it happened.
+    /// </summary>
+    /// <remarks>
+    /// For a report that answers a control the user just pressed. After pressing Search, focus is ON the Search
+    /// button, so <see cref="IfUnmoved"/> refuses and the result is never announced; <see cref="Outright"/>
+    /// would instead yank focus back from someone who tabbed away during a queued wait. This is the middle: the
+    /// press itself does not count as having moved away, anything else still does.
+    /// <para><b>Pass a class, never a generated id.</b> The helper runs <c>active.matches(selector)</c>, which
+    /// throws on a malformed selector; editor ids are built from a row's key, and <see cref="Move"/> would
+    /// swallow the resulting JSException as a refused move. A class has neither hazard.</para>
+    /// <para><see cref="Keepers"/> is NOT modified. It is compared by value with <c>PageFocus.Keepers</c> in
+    /// <c>SourceContractTests</c>, so this builds a new array for the call and leaves the field alone.</para>
+    /// </remarks>
+    public static Task<bool> IfUnmovedFrom(IJSRuntime js, ElementReference element, params string[] alsoKeep)
+    {
+        ArgumentNullException.ThrowIfNull(js);
+
+        string[] keepers = [.. Keepers, .. alsoKeep ?? []];
+
+        return Move(() => js.InvokeAsync<bool>("movieLibrary.focusIfUnmoved", element, keepers).AsTask());
+    }
+
     /// <summary>Moves focus to <paramref name="element"/> whatever holds it now, and says whether it happened.</summary>
     public static Task<bool> Outright(ElementReference element)
         => Move(async () => { await element.FocusAsync(); return true; });

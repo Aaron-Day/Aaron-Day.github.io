@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using MovieLibrary.Web.Editor.Services;
 
 namespace MovieLibrary.Web.Tests;
@@ -39,5 +40,42 @@ public class EditorFocusTests
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await default(ElementReference).FocusAsync());
 
         Assert.False(await EditorFocus.Outright(default));
+    }
+
+    [Fact]
+    public async Task TheWiderGuardPassesTheBaseKeepersAndTheExtrasAndDoesNotMutateKeepers()
+    {
+        var before = EditorFocus.Keepers.ToArray();
+        var js = new Recorder(answer: true);
+
+        Assert.True(await EditorFocus.IfUnmovedFrom(js, default, ".record-lookup-control"));
+
+        Assert.Equal("movieLibrary.focusIfUnmoved", js.Identifier);
+        Assert.Equal(new[] { "#main-content", "#app h1", ".record-lookup-control" }, (string[])js.Args![1]!);
+        Assert.Equal(before, EditorFocus.Keepers);   // the shared array is untouched
+    }
+
+    /// <remarks>
+    /// Records the one interop call a test makes and answers with a fixed value. Shaped like
+    /// <c>PreferenceFileTests.RefusingRuntime</c>: both overloads delegate to the cancellable one, and the
+    /// arguments are kept so a test can assert on what the browser was actually sent.
+    /// </remarks>
+    private sealed class Recorder(bool answer) : IJSRuntime
+    {
+        public string? Identifier { get; private set; }
+
+        public object?[]? Args { get; private set; }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, CancellationToken.None, args);
+
+        public ValueTask<TValue> InvokeAsync<TValue>(
+            string identifier, CancellationToken cancellationToken, object?[]? args)
+        {
+            Identifier = identifier;
+            Args = args;
+
+            return new ValueTask<TValue>((TValue)(object)answer);
+        }
     }
 }
