@@ -43,10 +43,12 @@
    Bootstrap 5.3.3's reboot, copied from its minified file, so that this file owns what the markup depends
    on. Every SELECTOR and DECLARATION that differs from the minified file is named under WHERE THIS DIFFERS
    FROM BOOTSTRAP'S TEXT, AND WHY below. RULE ORDER is not all named and is not all the same: the `button`
-   rules sit after `button, input, ...` where Bootstrap puts them before, `[type=search]` and `textarea` sit
-   ahead of `fieldset` and `legend` where Bootstrap puts them after, and the two file-button rules are
-   swapped. In none of those does either rule declare a property the other does, so order cannot decide
-   anything between them, which is why they are not tracked one by one and why no count is given here.
+   rules sit after `button, input, ...` where Bootstrap puts them before, `[type=search]` sits ahead of
+   `fieldset` and `legend` where Bootstrap puts it after (which also swaps it past `textarea`), and the two
+   file-button rules are swapped. Order decides nothing among those. Most of the pairs share no property at
+   all; the file-button pair is the exception and shares `font: inherit` and `-webkit-appearance: button`,
+   but with IDENTICAL values, so which lands second cannot change a computed style either. That is why they
+   are not tracked one by one and why no count is given here.
    Order that CAN decide something is named: the scroll-behavior rule's position, and the merged 1200px
    block. The list comes from a measurement: every element on seven routes (including /editor, which exists
    only in a Debug build) had 37 computed properties and its bounding rect read with the Bootstrap

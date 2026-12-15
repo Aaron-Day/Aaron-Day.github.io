@@ -14,13 +14,22 @@ same lesson about `docs/` and reached the same conclusion.
 
 Load the app in Edge (dev server on `:5255`, **Debug**), snapshot `getComputedStyle` over 37
 properties plus a bounding rect for every element, set `sheet.disabled = true` on the
-Bootstrap stylesheet, snapshot again, diff. The viewport was 768px wide: the fluid heading
-sizes measured below (items 5 and 13) each solve to 768px, and nothing else in this record
-states it. Seven routes -- `/`, `/tv`, `/lists`,
+Bootstrap stylesheet, snapshot again, diff. Seven routes -- `/`, `/tv`, `/lists`,
 `/not-found`, `/editor`, `/tv/24`, `/movies/4951-97` -- each with every `<details>` forced
 open. No tree change between snapshots, so the comparison is exact and repeatable.
 
 The script is `bootstrap-toggle-diff.js` beside this file.
+
+**Two runs at two viewports, which together cover more than either alone.** The BEFORE run in
+the next section was at **768px**: its fluid heading figures (items 5 and 13) each solve to a
+768px viewport, which is how the width is known at all, since nothing recorded it directly.
+The AFTER run that returned the zero was at **1280x900**. Those two figures are not equally
+checkable and should not be read as if they were: 768px is derivable from the measurements in
+this document, while 1280x900 was recorded only in the run's working notes, which are not
+committed, so from here it is a reported figure and nothing in the repository can confirm it.
+Taking it as reported: the `calc()` branch of the `h1`, `h2` and `legend` sizes was computed by
+the before run and the fixed `2.5rem`/`2rem`/`1.5rem` branch by the after run. Neither run saw
+both, and no single run covers the whole range.
 
 **Debug, not Release.** A Release publish cannot contain `/editor` at all:
 `MovieLibrary.Web.csproj:17-22` puts the Editor project reference behind
@@ -112,15 +121,18 @@ live search input in Edge, which is a known and accepted no-op.
 **0 property diffs and 0 rect moves**, measured with the base section in place and Bootstrap
 toggled off, over 3037 and then 3140 elements on separate runs. The two runs disagree by 103
 elements and the record cannot say why: the walker that produced 3037 was not kept, and the
-7-route counts that sum to 3140 were recorded only on the later run. 3140 is the figure three
-runs agree on (the baseline, the pre-deletion run, and the per-route sum), so 3037 is the
-outlier, and the zero it carried is superseded by the 3140-element run rather than resting on
-it. A control, deleting only the `body` rule from the CSSOM, gave 824 property diffs and 149
+7-route counts that sum to 3140 were recorded only on the later run -- so that sum is not a
+third witness, it is the same run counted a second way. Two independent runs give 3140: the
+baseline and the pre-deletion run. 3037 is the outlier against those two, and the zero it
+carried is superseded by the 3140-element run rather than resting on it. A control, deleting only the `body` rule from the CSSOM, gave 824 property diffs and 149
 rect moves.
 
 **What shows the zero is a live comparison and not a dead one is the 543 property-diff groups
 and 111 rect-moved selectors recorded above**, from removing all of Bootstrap with nothing
-replacing it. Those come from the committed script and can be reproduced by running it.
+replacing it. Those came from this script, but reproducing them is not a matter of running it
+here: at the branch tip it throws, because there is no Bootstrap sheet left to disable. It
+needs a checkout from before `fe80e2e` AND before the base section existed, which is `94023a7`
+or earlier. The grounds are better than the control's, but they are conditional.
 
 The 824/149 control is reported here for completeness and bounds nothing. A strictly smaller
 change should not produce more than 543, and the record cannot say why it did. The two figures
@@ -158,10 +170,11 @@ its margin to the browser, or a select is disabled, copy the rule then.
 - Hover, active, focus and disabled states. The probe reads one state per route plus every
   disclosure forced open.
 - The boot and boot-failure shells.
-- Any width but 768px. The run was below the 1200px breakpoint, so the `calc()` branch of the
-  `h1`, `h2` and `legend` sizes is the one that was computed, and the `2.5rem`, `2rem` and
-  `1.5rem` sizes at 1200px and above rest on the verbatim copy and a string test in
-  `StyleContractTests`.
+- Any width but 768px and 1280px. Between them the two runs computed both branches of the
+  fluid `h1`, `h2` and `legend` sizes -- `calc()` at 768px, the fixed `2.5rem`/`2rem`/`1.5rem`
+  at 1280px -- but neither run saw both, and nothing was measured at any other width. The
+  `StyleContractTests` theory pins both branches by exact token, which is what covers the
+  widths no run visited.
 - Conditionally rendered content. The probe saw what each route rendered on the run and no
   more. The one element that depends on a reboot rule the base section does not copy sits
   behind `@if (Local && state is { HiddenRecords.Count: > 0 })` in the Debug-only editor, which
