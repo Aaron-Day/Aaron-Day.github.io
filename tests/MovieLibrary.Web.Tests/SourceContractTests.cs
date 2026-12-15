@@ -34,6 +34,49 @@ public class SourceContractTests
         Assert.Contains("@onclick=\"SkipToMain\" @onclick:preventDefault", razor, StringComparison.Ordinal);
     }
 
+    /// <remarks>
+    /// <b>Committing evidence and requiring it are two halves, and this is the second.</b> app.css cites
+    /// <c>accessibility/bootstrap-removal-measurement.md</c> and <c>accessibility/bootstrap-toggle-diff.js</c> as
+    /// what its base section was derived from, and the notes they came from are under the gitignored
+    /// <c>.superpowers/</c>. <c>RepositoryFileTests.TheExampleRecordStoreIsInTheRepositoryAndTheReaderAcceptsIt</c>
+    /// pairs a committed file with a test that reads it for the same reason; without one, renaming or deleting
+    /// either file leaves every test green while a shipped stylesheet cites a missing document.
+    /// <para>
+    /// Content is asserted as well as existence. The script is the 37-property toggle script, counted from its
+    /// own array, and not the 25-property snapshot helper an earlier pass mistook for it.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheMeasurementRecordAndTheToggleScriptAppCssCitesAreInTheRepository()
+    {
+        var recordPath = WebRoot.RepoPath("accessibility", "bootstrap-removal-measurement.md");
+        var scriptPath = WebRoot.RepoPath("accessibility", "bootstrap-toggle-diff.js");
+
+        Assert.True(File.Exists(recordPath),
+            recordPath + " is missing, and app.css's base section cites it as the record of what was measured.");
+        Assert.True(File.Exists(scriptPath),
+            scriptPath + " is missing, and the measurement record names it as the script behind the run.");
+
+        var record = File.ReadAllText(recordPath);
+        var script = File.ReadAllText(scriptPath);
+
+        Assert.Contains("bootstrap-toggle-diff.js", record, StringComparison.Ordinal);
+        Assert.Contains("getComputedStyle", record, StringComparison.Ordinal);
+        Assert.Contains("sheet.disabled = true", record, StringComparison.Ordinal);
+        Assert.Matches(@"37\s+properties", record);
+
+        var props = Regex.Match(script, @"const props = \[(?<list>[^\]]*)\]");
+        Assert.True(props.Success, "the script has no `const props = [...]` array");
+        Assert.Equal(37, Regex.Matches(props.Groups["list"].Value, @"'[^']+'").Count);
+        Assert.Contains("throw new Error", script, StringComparison.Ordinal);
+
+        // A committed file must not cite an uncommitted one: the first line used to name reliance-table.md,
+        // which lives under .superpowers/ and is not on a clone.
+        Assert.DoesNotContain("reliance-table", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("reliance-table", record, StringComparison.Ordinal);
+        Assert.Contains("bootstrap-removal-measurement.md", script.Split('\n')[0], StringComparison.Ordinal);
+    }
+
     [Fact]
     public void FocusOnNavigateIsScopedToTheApp()
     {

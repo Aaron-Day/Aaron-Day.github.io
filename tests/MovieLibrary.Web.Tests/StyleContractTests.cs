@@ -12,8 +12,9 @@ public class StyleContractTests
 
     private static string Root()
     {
-        // The block that carries the tokens, not the first :root: the base section opens with a
-        // :root { scroll-behavior } of its own, inside a media query.
+        // The block that carries the tokens, not the first :root. There are three: the one that closes the base
+        // section (:root { scroll-behavior } inside a prefers-reduced-motion query), this one, and the
+        // dual-screen --seam block inside a horizontal-viewport-segments query. Only this one declares --bg.
         var m = Regex.Match(AppCss, @":root\s*\{(?<body>[^}]*--bg\s*:[^}]*)\}");
         Assert.True(m.Success, "app.css has no :root block that declares --bg");
         return m.Groups["body"].Value;
@@ -54,6 +55,31 @@ public class StyleContractTests
         // and `button:focus:not(:focus-visible)` both contain the pseudo-class and neither begins a line with it.
         Assert.Matches(@"(?m)^:focus-visible\s*\{[^}]*outline\s*:\s*3px solid var\(--accent\)", AppCss);
         Assert.DoesNotContain("#258cfb", AppCss);
+
+        // ONE. The match above proves a line-anchored rule exists, not that it is the only one, so a second
+        // global rule later in the file would satisfy it while deciding the ring itself. Counted over rules
+        // with comments removed, in any selector list, so `a, :focus-visible {` counts too.
+        var css = WithoutComments(AppCss);
+        Assert.Single(Regex.Matches(css, @"(?<sel>[^{}]+)\{")
+            .Where(m => m.Groups["sel"].Value.Split(',').Any(s => Regex.Replace(s, @"\s+", "") == ":focus-visible"))
+            .ToList());
+
+        // WHERE. The ring is (0,1,0) and so is `[type=search] { outline-offset: -2px }` in the base section, so
+        // the ring wins that property only by coming later. The live subjects are the two search inputs, named
+        // here so that a rename away from type="search" fails and not just passes over nothing.
+        Assert.Contains("type=\"search\"", WebRoot.Read("Components", "FacetPanel.razor"), StringComparison.Ordinal);
+        Assert.Contains("type=\"search\"",
+            WebRoot.ReadSibling("MovieLibrary.Web.Editor", "Components", "Worklist.razor"), StringComparison.Ordinal);
+
+        var compact = Regex.Replace(css, @"\s+", "");
+        var search = compact.IndexOf("[type=search]{-webkit-appearance:textfield;outline-offset:-2px;}", StringComparison.Ordinal);
+        var ring = compact.IndexOf("}:focus-visible{", StringComparison.Ordinal);
+        Assert.True(search >= 0, "the base section's [type=search] rule was not found, so the order below would mean nothing");
+        Assert.True(ring >= 0, "the global :focus-visible rule was not found");
+        Assert.True(ring > search,
+            "The focus ring and the base [type=search] rule are both (0,1,0), and the ring wins outline-offset "
+            + "only because it comes later in the file. Moved above it, a focused search input draws its ring 2px "
+            + "inward instead of 2px outward, with nothing in the cascade to say why.");
     }
 
     [Theory]
@@ -148,8 +174,11 @@ public class StyleContractTests
     public void TheSkipLinkCarriesTheClassTheVisuallyHiddenRuleHidesItBy()
     {
         var layout = WebRoot.Read("Layout", "MainLayout.razor");
-        var link = Regex.Match(layout, @"<a\b[^>]*\bclass=""(?<classes>[^""]*)""[^>]*\bhref=""#main-content""");
-        Assert.True(link.Success, "MainLayout.razor has no <a class=\"...\" href=\"#main-content\"> skip link");
+        // Found by its href and the class read out of that tag, so the order of the two attributes is free.
+        var tag = Regex.Match(layout, @"<a\b[^>]*\bhref=""#main-content""[^>]*>");
+        Assert.True(tag.Success, "MainLayout.razor has no <a> with href=\"#main-content\", which is the skip link");
+        var link = Regex.Match(tag.Value, @"\bclass=""(?<classes>[^""]*)""");
+        Assert.True(link.Success, "the skip link, " + tag.Value + ", has no class attribute");
 
         var classes = link.Groups["classes"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         Assert.Contains("skip-link", classes);
@@ -1225,13 +1254,16 @@ public class StyleContractTests
         // every button in the app would render the browser's own look with this test green.
         //
         // The base section above also has a bare `button { border-radius: 0 }`, which is the reboot and not
-        // the look, so the look is the one bare-button rule that sets a minimum width.
-        var baseButton = Assert.Single(
-            Regex.Matches(css, @"([^{}]+)\{([^{}]*)\}")
-                .Where(m => Regex.Replace(m.Groups[1].Value, @"\s+", " ").Trim() == "button")
-                .Select(m => m.Groups[2].Value)
-                .Where(body => Regex.IsMatch(body, @"min-width\s*:"))
-                .ToList());
+        // the look, so the look is the one bare-button rule that sets a minimum width. Filtering to it would
+        // let a third bare rule through unseen, so the rest are pinned too: the only bare button rule that is
+        // not the look is that border-radius.
+        var bareButtons = Regex.Matches(css, @"([^{}]+)\{([^{}]*)\}")
+            .Where(m => Regex.Replace(m.Groups[1].Value, @"\s+", " ").Trim() == "button")
+            .Select(m => m.Groups[2].Value)
+            .ToList();
+        var baseButton = Assert.Single(bareButtons.Where(body => Regex.IsMatch(body, @"min-width\s*:")).ToList());
+        var rebootButton = Assert.Single(bareButtons.Where(body => !Regex.IsMatch(body, @"min-width\s*:")).ToList());
+        Assert.Equal("border-radius:0;", Regex.Replace(rebootButton, @"\s+", ""));
 
         Assert.Matches(@"min-width\s*:\s*var\(--touch\)", baseButton);
         Assert.Matches(@"min-height\s*:\s*var\(--touch\)", baseButton);
@@ -2032,13 +2064,15 @@ public class StyleContractTests
 
     /// <summary>
     /// app.css with comments removed and ALL whitespace removed, so a rule is compared by its tokens and
-    /// not by how it is wrapped. Every rule below is preceded by <c>}</c> or sits at the start of the text.
+    /// not by how it is wrapped. Each rule is searched for as <c>}</c> followed by the compacted rule, so a rule at
+    /// the very start of the text would not be found. None is: the visually-hidden rules open the file and every
+    /// rule below follows one of them.
     /// </summary>
     private static string CompactAppCss() =>
         Regex.Replace(WithoutComments(AppCss), @"\s+", "");
 
     // The text is Bootstrap 5.3.3's own, minus the declarations the comment at the top of the base section
-    // says are left out. The reliance groups the browser probe demonstrated are in the committed record,
+    // says are left out and with the resolved value of the three body tokens it names written in. The reliance groups the browser probe demonstrated are in the committed record,
     // accessibility/bootstrap-removal-measurement.md; a row is not necessarily one of them. Some are copied for parity with no measured
     // difference behind them (the tap highlight inside the body row, [hidden], and the prefixed
     // file-upload button), and the KEPT FOR PARITY list in the base-section comment in app.css is the
@@ -2117,8 +2151,9 @@ public class StyleContractTests
     }
 
     /// <remarks>
-    /// The four body declarations Bootstrap derived from --bs-* tokens are deliberately not copied: the app
-    /// owns its own font, color and background, and the point of the change was that nothing in app.css and
+    /// Four of the seven body declarations Bootstrap derived from --bs-* tokens (font-family, color, text-align
+    /// and background-color) are deliberately not copied, and the other three are copied with the token's
+    /// resolved value written in: the app owns its own font, color and background, and the point of the change was that nothing in app.css and
     /// the components' scoped stylesheets reads a --bs-* variable. A --bs-* reference creeping into a
     /// declaration (comments are stripped first, so the explanation above the base section does not count)
     /// would read a variable that nothing defines any more.
