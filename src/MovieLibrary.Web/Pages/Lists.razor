@@ -445,9 +445,26 @@
     private static string Count(int n, string one, string many) =>
         string.Create(CultureInfo.InvariantCulture, $"{n:N0} {(n == 1 ? one : many)}");
 
+    /// <summary>
+    /// The three kinds of title and the lists, in one clause, for every sentence that reports a file.
+    /// </summary>
+    /// <remarks>
+    /// <b>Every count is named at every number, nought included.</b> This is the sentence the owner checks a
+    /// file by, and a kind left out of it at zero reads exactly like a kind this build does not count: he
+    /// exported forty episode scores from the other device and the sentence said nothing either way. Printing
+    /// "0 episodes" is also what the sentence already does for the other two -- a film-only file reads "1
+    /// film, 0 series, 0 episodes and 0 lists" -- so a kind that came and went would be the one irregular
+    /// thing in it, and a reader who had learned the shape would have to count the nouns on every read to
+    /// know which number was which.
+    /// <para>
+    /// The three title kinds first and in the document's own order, the lists last, exactly as
+    /// <see cref="ImportReport"/> declares them: the report, this sentence and the file all say films,
+    /// series, episodes.
+    /// </para>
+    /// </remarks>
     private static string Holds(ImportReport f) =>
-        $"{Count(f.Films, "film", "films")}, {Count(f.Series, "series", "series")} and "
-        + $"{Count(f.Lists, "list", "lists")}";
+        $"{Count(f.Films, "film", "films")}, {Count(f.Series, "series", "series")}, "
+        + $"{Count(f.Episodes, "episode", "episodes")} and {Count(f.Lists, "list", "lists")}";
 
     /// <summary>
     /// What the chosen file holds, which is the whole point of checking before importing.
@@ -467,10 +484,11 @@
                 + "out. ")
         + "Press one of the two buttons below, or choose a different file.";
 
-    /// <summary>What a merge did. The film and series counts are the FILE's, the lists are the new ones.</summary>
+    /// <summary>What a merge did. The three title counts are the FILE's, the lists are the new ones.</summary>
     internal static string Added(ImportReport f) =>
-        $"Done. The file's {Count(f.Films, "film", "films")} and {Count(f.Series, "series", "series")} are "
-        + $"now on this device, with {Count(f.Lists, "new list", "new lists")}.";
+        $"Done. The file's {Count(f.Films, "film", "films")}, {Count(f.Series, "series", "series")} and "
+        + $"{Count(f.Episodes, "episode", "episodes")} are now on this device, with "
+        + $"{Count(f.Lists, "new list", "new lists")}.";
 
     internal static string Replaced(ImportReport f) =>
         $"Done. This device now holds {Holds(f)}, and nothing else.";

@@ -731,8 +731,8 @@ public class ListsPageTests : BunitContext
         Choose(cut, AFileToRead);
         await CheckAsync(cut);
 
-        Assert.Equal("This file holds 2 films, 1 series and 1 list. Press one of the two buttons below, "
-            + "or choose a different file.", Outcome(cut));
+        Assert.Equal("This file holds 2 films, 1 series, 0 episodes and 1 list. Press one of the two buttons "
+            + "below, or choose a different file.", Outcome(cut));
 
         Assert.Equal(
             ["Add these to what is on this device", "Replace everything on this device with this file"],
@@ -759,7 +759,7 @@ public class ListsPageTests : BunitContext
         Choose(cut, "{\"v\":1,\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":11}}}");
         await CheckAsync(cut);
 
-        Assert.Equal("This file holds 1 film, 0 series and 0 lists. 1 score in it is not on the 0 to 10 "
+        Assert.Equal("This file holds 1 film, 0 series, 0 episodes and 0 lists. 1 score in it is not on the 0 to 10 "
             + "scale and will be left out. Press one of the two buttons below, or choose a different file.",
             Outcome(cut));
     }
@@ -837,7 +837,7 @@ public class ListsPageTests : BunitContext
         await CheckAsync(cut);
         await AnswerAsync(cut, replace: false);
 
-        Assert.Equal("Done. The file's 2 films and 1 series are now on this device, with 1 new list.",
+        Assert.Equal("Done. The file's 2 films, 1 series and 0 episodes are now on this device, with 1 new list.",
             Outcome(cut));
 
         // Both lists, and the film is in both of them: the one that was here and the one that arrived.
@@ -860,7 +860,7 @@ public class ListsPageTests : BunitContext
         await CheckAsync(cut);
         await AnswerAsync(cut, replace: true);
 
-        Assert.Equal("Done. This device now holds 2 films, 1 series and 1 list, and nothing else.",
+        Assert.Equal("Done. This device now holds 2 films, 1 series, 0 episodes and 1 list, and nothing else.",
             Outcome(cut));
 
         Assert.Equal(["Imported"], Store.Lists.Select(l => l.Name));
@@ -1027,6 +1027,48 @@ public class ListsPageTests : BunitContext
             "Delete Christmas? 3 titles come out of it, 1 of them not in the library at the moment, "
             + "and this cannot be undone.",
             cut.Find("p.list-confirm").TextContent.Trim());
+    }
+
+    /// <summary>
+    /// A file with two episode scores in it, and nothing else but a list. Every other pinned import sentence
+    /// has a zero where the episodes go, so a build that hard-codes "0 episodes" passes all of them.
+    /// </summary>
+    private const string AFileOfTwoEpisodes =
+        "{\"v\":1,\"lists\":[{\"id\":\"f1\",\"name\":\"Imported\"}],"
+        + "\"episodes\":{\"the-bureau|s3e7\":{\"i\":2309,\"rate\":8},"
+        + "\"the-bureau|s1e1\":{\"i\":2310,\"fav\":true}}}";
+
+    [Fact]
+    public async Task TheImportSentencesCountTheEpisodesInTheFileAndNotJustZero()
+    {
+        var (cut, _) = At();
+
+        Choose(cut, AFileOfTwoEpisodes);
+        await CheckAsync(cut);
+
+        Assert.Equal("This file holds 0 films, 0 series, 2 episodes and 1 list. Press one of the two "
+            + "buttons below, or choose a different file.", Outcome(cut));
+
+        await AnswerAsync(cut, replace: false);
+
+        Assert.Equal("Done. The file's 0 films, 0 series and 2 episodes are now on this device, with "
+            + "1 new list.", Outcome(cut));
+    }
+
+    [Fact]
+    public async Task AListHoldingOnlyAnEpisodeOfAPublishedSeriesReadsOneTitleAndDeletesWithNoCaveat()
+    {
+        var cut = AtWithCatalog(
+            "{\"v\":1,\"lists\":[{\"id\":\"l1\",\"name\":\"Christmas\"}],"
+            + "\"episodes\":{\"the-bureau|s3e7\":{\"i\":2309,\"lists\":[\"l1\"]}}}");
+
+        Assert.Equal("1 title", RowSize(cut));
+
+        await cut.FindAll("ul.list-rows button")[1].ClickAsync();
+
+        Assert.Equal(Lists.ConfirmFor("Christmas", 1), cut.Find("p.list-confirm").TextContent.Trim());
+        Assert.DoesNotContain("not in the library", cut.Find("p.list-confirm").TextContent,
+            StringComparison.Ordinal);
     }
 
     [Fact]
