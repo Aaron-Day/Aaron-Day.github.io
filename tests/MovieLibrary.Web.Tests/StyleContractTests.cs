@@ -59,10 +59,28 @@ public class StyleContractTests
         // ONE. The match above proves a line-anchored rule exists, not that it is the only one, so a second
         // global rule later in the file would satisfy it while deciding the ring itself. Counted over rules
         // with comments removed, in any selector list, so `a, :focus-visible {` counts too.
+        //
+        // A GLOBAL selector here is one carrying :focus-visible with no class, id or attribute to narrow it:
+        // the bare form, but also `*:focus-visible`, `:root :focus-visible`, `:is(:focus-visible)` and
+        // `html:focus-visible`. Those are the shapes that tie the ring at (0,1,0) or outrank it, so a reset
+        // written as any of them decides the ring and an equality test on the bare spelling alone would miss
+        // every one. `.thing:focus-visible` and `[type=x]:focus-visible` are NOT counted: they are qualified,
+        // they outrank the ring by design, and the two that exist set only outline-offset. `:not(...)` is
+        // stripped first, because `button:focus:not(:focus-visible)` names the pseudo-class to EXCLUDE it and
+        // is the inverse of a ring rule, not another one.
         var css = WithoutComments(AppCss);
-        Assert.Single(Regex.Matches(css, @"(?<sel>[^{}]+)\{")
-            .Where(m => m.Groups["sel"].Value.Split(',').Any(s => Regex.Replace(s, @"\s+", "") == ":focus-visible"))
-            .ToList());
+        var globalRings = Regex.Matches(css, @"(?<sel>[^{}]+)\{")
+            .SelectMany(m => m.Groups["sel"].Value.Split(','))
+            .Select(sel => Regex.Replace(Regex.Replace(sel, @"\s+", ""), @":not\([^)]*\)", ""))
+            .Where(sel => sel.Contains(":focus-visible", StringComparison.Ordinal)
+                          && !sel.Contains('.') && !sel.Contains('#') && !sel.Contains('['))
+            .ToList();
+
+        Assert.True(globalRings.Count == 1,
+            $"app.css carries {globalRings.Count} global :focus-visible selector(s), and the ring is supposed "
+            + "to be the only one: " + string.Join(" | ", globalRings)
+            + ". A second global rule decides this app's one focus indicator between them on source order.");
+        Assert.Equal(":focus-visible", globalRings[0]);
 
         // WHERE. The ring is (0,1,0) and so is `[type=search] { outline-offset: -2px }` in the base section, so
         // the ring wins that property only by coming later. The live subjects are the two search inputs, named
