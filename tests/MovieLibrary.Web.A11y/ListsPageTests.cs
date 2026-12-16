@@ -248,7 +248,10 @@ public class ListsPageTests(BrowserGate gate, ITestOutputHelper output)
 
         var text = (await session.Page.Locator("#import-state").InnerTextAsync()).Trim();
 
-        Assert.Contains("1 film, 0 series and 1 list", text, StringComparison.Ordinal);
+        // The EPISODE count is in the sentence too, and leaving it out of this string is what made this row
+        // the only red one in the gate: Lists.razor's Holds() gained it, the web project's own pinned
+        // strings were updated with it, and this copy -- the one only a browser run reads -- was not.
+        Assert.Contains("1 film, 0 series, 0 episodes and 1 list", text, StringComparison.Ordinal);
 
         // The rules named are the ones this state has to have had a subject for: button-name over the two
         // answers and the row's own buttons, label over the file input and the two name boxes, and
