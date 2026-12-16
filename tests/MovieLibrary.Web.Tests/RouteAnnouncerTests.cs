@@ -160,13 +160,19 @@ public class RouteAnnouncerTests : BunitContext
         // A ROUTE WHOSE NAME IS NOT IN ITS ADDRESS. A film's page is named by the film, which lives in the
         // catalog: the key says "807-110" and the heading says "Se7en", so there is nothing to read off
         // the path. PageNameFor returns null for it and the handler writes the region EMPTY -- never a
-        // guess, and never the previous page's name left standing over a film that is still loading.
+        // guess, and never the previous page's name left standing over a film that is still loading. A
+        // series and an episode are the same case. The unplaced episode route is the one that LOOKS like an
+        // exception and is not: its address does carry the row's name, but as a slug, and RowSlug folds
+        // case, punctuation and accents, so "another-stray-row" cannot be turned back into the row's text
+        // and may match no row at all.
         //
         // THIS IS NOT A HOLE IN THIS CONTRACT, which is the thing to check before accepting the branch. The
-        // null arm is reached only by an explicit "movies/" prefix, so a page added with no entry still
+        // null arm is reached only by an explicit "movies/" or "tv/" prefix, so a page added with no entry
+        // still
         // falls through to "Page not found" and still fails the assertion below. What the branch gives up is
         // this test's cover for the detail page's OWN announcement, and that is covered instead by
-        // FilmDetailTests, which drives the cached and the uncached arrival separately -- the two differ in
+        // FilmDetailTests and EpisodeDetailTests, which drive the cached and the uncached arrival
+        // separately -- the two differ in
         // whether a reader has already heard the name from the focus move, and a reflective walk cannot
         // choose which of them it gets.
         if (template.Contains('{', StringComparison.Ordinal))

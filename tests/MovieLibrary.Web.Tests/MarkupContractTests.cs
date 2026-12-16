@@ -123,20 +123,26 @@ public class MarkupContractTests
         // walk that stopped matching -- and behind the exact-array comparison its message was unreachable,
         // because any shortfall failed the equality a line earlier. The equality still follows, and still
         // pins identity and order rather than merely the number.
-        Assert.True(addresses.Count >= 8,
-            "The contracts discovered " + addresses.Count + " addresses. Eight exist: \"/\" and "
+        Assert.True(addresses.Count >= 10,
+            "The contracts discovered " + addresses.Count + " addresses. Ten exist: \"/\" and "
             + "\"/movies\" (both Movies.razor), \"/movies/1\" (FilmDetail.razor), \"/lists\" "
-            + "(Lists.razor), \"/not-found\", \"/tv\" (Tv.razor), \"/tv/1\" (ShowDetail.razor), and "
+            + "(Lists.razor), \"/not-found\", \"/tv\" (Tv.razor), \"/tv/1\" (ShowDetail.razor), "
+            + "\"/tv/1/1\" and \"/tv/1/unknown/1\" (both EpisodeDetail.razor, which answers two routes "
+            + "because an unplaced row cannot be addressed by a slot it does not have), and "
             + "an unmatched URL, which reaches NotFound by the router's NotFoundPage path rather than by "
-            + "its route. AddressOf fills both route parameters with \"1\", so the two detail pages are "
+            + "its route. AddressOf fills every route parameter with \"1\", so the three detail pages are "
             + "scanned in their not-found state here -- their loaded states are covered by their own test "
-            + "files. Fewer than eight means the reflection walk in AppUnderTest stopped finding routes, "
+            + "files. Fewer than ten means the reflection walk in AppUnderTest stopped finding routes, "
             + "not that the site shrank.");
 
+        // 8 + 2 = 10: the episode page's two routes, measured on 2026-12-15. Ordinal order puts
+        // "/tv/1/unknown/1" BEFORE "/tv/1/1" because AddressOf fills a parameter AFTER sorting the
+        // templates, and "/tv/{Slug}/unknown/{Row}" sorts first ('u' is 0x75, '{' is 0x7B).
         Assert.Equal(
             new[]
             {
                 "/", "/lists", "/movies", "/movies/1", "/not-found", "/tv", "/tv/1",
+                "/tv/1/unknown/1", "/tv/1/1",
                 AppUnderTest.UnmatchedUrl,
             },
             addresses);
@@ -653,7 +659,7 @@ public class MarkupContractTests
 
         // MEASURED on 2026-11-29, per scope, rather than reasoned from the pages: 27 on each of the two
         // films scopes, 23 on the series page, 20 on the film page, 16 on the series wall, 11 on the lists
-        // page, 7 on each of the three scopes with a Try again or an in-prose link, 6 on each of the two
+        // page, 7 on each of the three scopes with a Try again or an in-prose link, 6 on each of the four
         // scopes whose record is missing, and 2 on the host page. A FLOOR and not an equality, because every later task adds
         // controls; the number matters in the other direction, where a shortfall means a scope stopped
         // reaching the state it used to render and the contracts above went quiet about it.
@@ -719,6 +725,16 @@ public class MarkupContractTests
         // not thirteen. The Your library SECTION around them is gone -- the heart sits on the poster and
         // the stars under it -- but a section is not a control, so dissolving it cost this number nothing.
         //
+        // AND THEN THE EPISODE PAGE, which is TWO MORE SCOPES and nothing new in either: 177 to 189,
+        // measured on 2026-12-15, which is 2 scopes x 6 controls = 12. Six is what a scope holding no record
+        // holds -- the skip link, the three nav links, the drawer toggle and the theme control -- because
+        // AddressOf fills {Code} with "1" and {Row} with "1", so both of the page's routes are scanned in
+        // their NOT-FOUND state: "1" is not a code EpisodeCode.Parse accepts and no row slugs to it. The
+        // page's own controls are therefore not in this number at all. Its Ready state has none today in
+        // any case, and the dispatch that puts the owner's marks on it will raise this by the heart and the
+        // ten stars -- on the episode page's OWN test file's fixture, not here, where the scan never
+        // reaches a found episode.
+        //
         // A control on a tile is the first subject these contracts have had sixty copies of in the real
         // library, which is why the name rule above matters more than the count: sixty controls that
         // passed by sharing one name would be this floor met and the page unusable. The rating group is
@@ -726,9 +742,9 @@ public class MarkupContractTests
         // each of those labels now a visually-hidden number beside an aria-hidden star rather than the
         // visible text it used to be -- and the accessible-name contract is what keeps them from going
         // missing, which on a star is the whole of the name rather than a part of it.
-        Assert.True(controls >= 177,
+        Assert.True(controls >= 189,
             "The accessible-name and nested-widget contracts have " + controls + " subjects across "
-            + EveryScope().Count + " scopes, against the 177 measured on 2026-12-01. Fewer means a scope "
+            + EveryScope().Count + " scopes, against the 189 measured on 2026-12-15. Fewer means a scope "
             + "stopped rendering what it used to -- most likely a page that is no longer reaching its "
             + "Ready state in these scopes, a wall that has stopped putting a favorite control on each "
             + "of its tiles or a Favorites only box on its panel, a record page that has lost its "

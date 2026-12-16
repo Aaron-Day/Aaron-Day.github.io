@@ -247,8 +247,8 @@ public class StyleContractTests
         var sheets = WebRoot.FilesWithEditor("*.razor.css").ToList();
         var names = sheets.Select(s => s.Path).ToList();
 
-        Assert.True(sheets.Count >= 17,
-            "This rule found " + sheets.Count + " component stylesheets. There are seventeen: thirteen in the "
+        Assert.True(sheets.Count >= 18,
+            "This rule found " + sheets.Count + " component stylesheets. There are eighteen: fourteen in the "
             + "web project and four in the editor. Fewer means WebRoot.FilesWithEditor stopped finding "
             + "them, and a rule with no subjects passes over nothing.");
 
@@ -375,8 +375,8 @@ public class StyleContractTests
         // that stopped matching cannot leave this one quietly looping over an empty set.
         var sheets = Stylesheets();
 
-        Assert.True(sheets.Count >= 18,
-            "This rule found " + sheets.Count + " stylesheets. There are eighteen: app.css, thirteen scoped "
+        Assert.True(sheets.Count >= 19,
+            "This rule found " + sheets.Count + " stylesheets. There are nineteen: app.css, fourteen scoped "
             + "component and page sheets in the web project and four in the editor. Fewer means the glob stopped finding them.");
 
         // THE ONE NAMED EXCEPTION, which is the escape the ban's own note promised. A poster tile IS an
@@ -563,6 +563,7 @@ public class StyleContractTests
     [Theory]
     [InlineData("Pages", "FilmDetail.razor.css")]
     [InlineData("Pages", "ShowDetail.razor.css")]
+    [InlineData("Pages", "EpisodeDetail.razor.css")]
     [InlineData("Components", "ListChoices.razor.css")]
     public void TheOwnersColumnNeverDeclaresOverflow(string folder, string sheet)
     {
@@ -796,8 +797,8 @@ public class StyleContractTests
     {
         var sheets = Stylesheets();
 
-        Assert.True(sheets.Count >= 18,
-            "This rule found " + sheets.Count + " stylesheets. There are eighteen: app.css, thirteen scoped "
+        Assert.True(sheets.Count >= 19,
+            "This rule found " + sheets.Count + " stylesheets. There are nineteen: app.css, fourteen scoped "
             + "component and page sheets in the web project and four in the editor. Fewer means the glob stopped finding them and a missing suppression could "
             + "sit in one of the sheets this never read.");
 
@@ -882,8 +883,8 @@ public class StyleContractTests
     {
         var sheets = Stylesheets();
 
-        Assert.True(sheets.Count >= 18,
-            "This rule found " + sheets.Count + " stylesheets. There are eighteen: app.css, thirteen scoped "
+        Assert.True(sheets.Count >= 19,
+            "This rule found " + sheets.Count + " stylesheets. There are nineteen: app.css, fourteen scoped "
             + "component and page sheets in the web project and four in the editor. Fewer means the glob stopped finding them.");
 
         var borders = sheets
@@ -1368,6 +1369,12 @@ public class StyleContractTests
     // rows are in one theory rather than four tests.
     [InlineData("Pages", "Tv.razor.css", ".tv-layout", "@media (min-width: 64rem)")]
     [InlineData("Pages", "ShowDetail.razor.css", ".show-art", "@media (min-width: 48rem)")]
+
+    // AND THE EPISODE PAGE, which is the third record page and takes the record pages' own breakpoint. A
+    // row here is the only thing that makes a new record page's fold rule failable: the sheet-wide rules
+    // in this file read every stylesheet by glob, and this one is per-file by design, so a page added
+    // without a row of its own is a page this theory reads as covered while never opening.
+    [InlineData("Pages", "EpisodeDetail.razor.css", ".episode-art", "@media (min-width: 48rem)")]
     public void TheFoldAwareRuleSplitsTheLayoutEvenlyAfterTheWidthRuleAndHidesNothing(
         string folder, string file, string selector, string overridden)
     {
@@ -1771,8 +1778,8 @@ public class StyleContractTests
     {
         var sheets = Stylesheets();
 
-        Assert.True(sheets.Count >= 18,
-            "This rule found " + sheets.Count + " stylesheets. There are eighteen: app.css, thirteen scoped "
+        Assert.True(sheets.Count >= 19,
+            "This rule found " + sheets.Count + " stylesheets. There are nineteen: app.css, fourteen scoped "
             + "component and page sheets in the web project and four in the editor. Fewer means the glob "
             + "stopped finding them and the inventory below is empty rather than true.");
 
@@ -2180,7 +2187,7 @@ public class StyleContractTests
     public void AppCssReadsNoBootstrapTokenInADeclaration()
     {
         var sheets = WebRoot.FilesWithEditor("*.razor.css").ToList();
-        Assert.True(sheets.Count >= 17, "Fewer scoped stylesheets than exist were found, so this scan would skip some.");
+        Assert.True(sheets.Count >= 18, "Fewer scoped stylesheets than exist were found, so this scan would skip some.");
 
         var all = new List<(string Path, string Css)> { ("wwwroot/css/app.css", WithoutComments(AppCss)) };
         all.AddRange(sheets.Select(s => (s.Path, WithoutComments(s.Text))));

@@ -90,7 +90,8 @@ public class RouteScanTests(BrowserGate gate, ITestOutputHelper output)
     /// <b>The pages WITHOUT a tile wall are asked about FIRST, and the order is the whole point.</b> All
     /// four pages render a state container with a state paragraph in it, and the four class names -
     /// <c>.catalog-state</c> for the films list, <c>.film-state</c> for one film, <c>.tv-state</c> for the
-    /// series list and <c>.show-state</c> for one series - exist only so that this can tell them apart;
+    /// series list, <c>.show-state</c> for one series and <c>.episode-state</c> for one episode - exist
+    /// only so that this can tell them apart;
     /// they share every styling rule in app.css. A detail page reaching a tile-grid arm would wait for a
     /// grid that is never coming and fail the gate on a timeout, and a page reaching NO arm would be
     /// scanned mid-fetch,
@@ -103,9 +104,25 @@ public class RouteScanTests(BrowserGate gate, ITestOutputHelper output)
     /// page is the settled state on either route; <c>CatalogTests</c> pins both fixtures above that
     /// number, so this cannot start waiting for tiles that will never arrive.
     /// </para>
+    /// <para>
+    /// <b>THE ARMS ARE HAND-MAINTAINED AND A PAGE WITH NO ARM IS THE SILENT FAILURE.</b> The episode page
+    /// is the fifth, and it could not reuse the series page's: that arm waits for a <c>dl.facts</c> the
+    /// episode page does not render, so sharing <c>.show-state</c> would have failed every scan of it on a
+    /// timeout. Sharing nothing and adding no arm is worse -- the page would be scanned mid-fetch, with its
+    /// heading reading "Loading episode" and none of it rendered.
+    /// </para>
     /// </remarks>
     private static async Task SettledAsync(PageSession session)
     {
+        // THE EPISODE PAGE IS TESTED FIRST, and that is not arbitrary: its own container is the only one on
+        // its page, but a reader adding an arm below the film page's would have to know that. The order here
+        // is most specific first.
+        if (await session.Page.Locator(".episode-state").CountAsync() > 0)
+        {
+            await session.EpisodeAsync();
+            return;
+        }
+
         if (await session.Page.Locator(".film-state").CountAsync() > 0)
         {
             await session.SubjectAsync();

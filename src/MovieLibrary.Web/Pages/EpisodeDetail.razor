@@ -1,0 +1,674 @@
+@page "/tv/{Slug}/{Code}"
+@page "/tv/{Slug}/unknown/{Row}"
+@using System.Globalization
+@implements IDisposable
+@inject CatalogService Catalog
+@inject Announcer Announcer
+@inject IJSRuntime Js
+
+@* One episode of one series: everything tv/{slug}.json already held about it.
+
+   TWO ROUTES ON ONE COMPONENT. "/tv/{Slug}/s3e7" addresses a PLACED episode by its slot, and
+   "/tv/{Slug}/unknown/{Row}" addresses a row the build could not place, by a slug of the row's own name --
+   the bucket's numbers are assigned in name order among the strays and renumber whenever any of them is
+   placed, so an address built on one would rot silently into a different episode. EpisodeCode owns both
+   grammars and says why neither can be a route constraint.
+
+   THE PAGE TITLE AND THE h1 ARE IN THE FIRST RENDER AND OUTSIDE EVERY STATE BRANCH, for the reason
+   FilmDetail.razor and ShowDetail.razor both record: App.razor's FocusOnNavigate fires once after the first
+   render and never retries, and the browser gate's boot signal is "#app main#main-content h1".
+
+   No live region of any kind in here: no alert role, no status role, no log role, and no live-region
+   attribute. (Spelled in words, because SourceContractTests matches these files for the literal markers and
+   a comment quoting one fails exactly as the attribute would.) The announcer in MainLayout owns every
+   region. *@
+<PageTitle>@Heading - Film and TV library</PageTitle>
+
+@* tabindex="-1" for ElementReference.FocusAsync(), which -- unlike FocusOnNavigate's helper -- does not add
+   the attribute and fails silently without it. Not a conformance claim; a feature dependency. *@
+<h1 tabindex="-1" @ref="heading">@Heading</h1>
+
+@* ONE STABLE CONTAINER IN EVERY STATE, never sibling branches that swap nodes: replacing the node would
+   destroy the one a screen reader's virtual cursor may be sitting on while the episode loads.
+
+   .episode-state AND NOT .show-state, AND THE CLASS IS LOAD-BEARING TWICE OVER. The browser gate keys its
+   settle wait off the class name -- RouteScanTests.SettledAsync knows all five by hand -- and the series
+   page's arm waits for a dl.facts this page never renders, so reusing that class would have every scan of
+   this page fail on a timeout. The other half is app.css: the five state containers share one flex rule and
+   one paragraph rule there, and a class missing from those two selector lists renders unstyled with nothing
+   failing anywhere, because a selector matching nothing is not an error.
+
+   The paragraph has something true to say in all five states, which is why it can stay. Four of them are a
+   sentence; the fifth is the episode's own byline -- the slot, the air date, the runtime and whether the
+   owner has it -- which is what a detail page puts under its title anyway. *@
+<div class="episode-state" tabindex="-1" @ref="stateContainer">
+    @if (found is { } byline)
+    {
+        @* The gap between the parts is a flex gap with NO separator character in the DOM -- a middot is
+           read inconsistently and ::before content is exposed to the accessibility tree all the same.
+
+           EVERY PART IS GUARDED AND NONE OF THEM IS PADDED. Four of EpisodeRecord's seven members are
+           nullable and the unplaced row has all four null in practice; "Unknown" in place of a runtime
+           would be the page stating that the library knows the answer is unknown, when what is true is
+           that the record has no field for it. FilmDetail.razor:246-249 settles the same question for the
+           facts list in the same words.
+
+           NO SLOT PART FOR AN UNPLACED ROW. Season 0 is not a season -- it is the build's bucket -- and
+           "Season 0, episode 2" would read as the one before the first.
+
+           "In your library" IS PRESENT IN BOTH POLARITIES, as visible text at the end, and is never a
+           colour, an icon or an attribute. ShowDetail.razor:196-205 settles the identical question for
+           "Missing": SC 1.4.1 forbids carrying it by colour alone and SC 1.1.1 forbids leaving it to a
+           glyph. A span that were ABSENT when false would make the reader infer it from silence. It needs
+           no aria-label and no title. *@
+        <p class="episode-byline">
+            @if (byline.Season.N > 0)
+            {
+                <span>@SlotOf(byline.Season.N, byline.Episode.E)</span>
+            }
+            @if (AirDate(byline.Episode.Air) is { } aired)
+            {
+                <span>@aired</span>
+            }
+            @if (byline.Episode.Rt is { } runtime && runtime > 0)
+            {
+                <span>@FilmText.Runtime(runtime)</span>
+            }
+            <span>@(byline.Episode.O ? "In your library" : "Not in your library")</span>
+        </p>
+    }
+    else
+    {
+        <p>@Sentence</p>
+    }
+
+    @if (series.State == CatalogState.Failed || retrying)
+    {
+        @* aria-disabled, never the disabled ATTRIBUTE: disabling the focused element blurs it and drops
+           focus to <body>. The click still arrives and is ignored in TryAgain instead. *@
+        <button type="button" class="try-again" aria-disabled="@(retrying ? "true" : null)" @onclick="TryAgain">Try again</button>
+    }
+</div>
+
+@* THE WAY BACK, AND IT IS OFFERED IN THE NOT-FOUND STATE TOO -- but only where the series exists.
+
+   A LINK AND NOT A HISTORY BUTTON, so the way back works on a cold load: a reader who arrived from a
+   bookmark, a shared URL or a list row has no history entry to go back to, and a button that called
+   history.back() would do nothing for exactly the reader who needs it most.
+
+   IT IS RENDERED FROM ONE SITE AND NOT TWO, which is why it sits between the state container and the art
+   grid rather than inside either: the grid exists only where the episode does, and the state container's
+   one paragraph is its whole content in every state. One site means the Ready state and the slot-absent
+   state cannot drift apart.
+
+   WITH NO SERIES BEHIND THE SLUG THIS LINK IS A SECOND NOT-FOUND PAGE, so it is not offered: that would
+   turn one dead end into two. Where the series does exist it names no cause and turns the lists-page
+   reader's dead end into a two-step recovery.
+
+   ITS OWN PARAGRAPH, HOLDING NOTHING BUT THE LINK. app.css:283-289 measures --accent2 against --txt at
+   2.18:1, cites failure F73 and bans text-decoration: none on a link inside running text; this file
+   declares no text-decoration at all, so the global underline stands. A link alone in its block is also
+   not a link in a block of text, which is what keeps axe's link-in-text-block rule measuring the
+   not-found page's prose link rather than this one. *@
+@if (show is { } linked)
+{
+    <p class="episode-back">
+        <a class="episode-series-link" href="@("tv/" + linked.Slug)">Back to @linked.T</a>
+    </p>
+}
+
+@if (found is { } f && show is { } s)
+{
+    @* THE TWO-COLUMN ART GRID, which is .film-art and .show-art with a 16:9 still where they carry a 2:3
+       poster, at the same breakpoint and with the same fold query. The owner's ruling of 2026-12-01 was
+       that the film side and the series side stop being two designs; a third record page arriving with a
+       layout of its own would reopen that.
+
+       EXACTLY TWO ITEMS, AND THAT IS THE WHOLE RULE. A third child of a two-column grid begins a new row
+       below the whole second column, and the frame below is the favourite control's containing block -- so
+       a control placed as a third child of the GRID would land in a corner of the page instead of on the
+       artwork. Everything the owner marks goes INSIDE the frame.
+
+       NO overflow ON EITHER, ever. The star row's tooltip is painted above the row in a strip reserved for
+       it and any clipping box cuts it off; and app.css reserves scroll-padding-bottom on html alone, so a
+       scrolling box here would land a focused control under the fixed error bar (SC 2.4.11 Focus Not
+       Obscured (Minimum), Level AA, failed by layout rather than by the focus code). StyleContractTests
+       pins the absence in this sheet as it does in the other two. *@
+    <div class="episode-art">
+        @* THE FRAME IS THE FAVOURITE CONTROL'S CONTAINING BLOCK, and it exists for nothing else. The
+           control is not here yet -- it belongs to the dispatch that adds the owner's marks to this page --
+           and the frame is, because the reasoning for its shape is this page's and would otherwise have to
+           be derived again.
+
+           AND IT IS OUTSIDE THE @if, WITH A PLACEHOLDER IN THE else. ShowDetail.razor:91-97 records this as
+           the whole reason that page grew a placeholder: with the frame inside the @if the favourite
+           control VANISHES on every record with no artwork and nothing says so. Here the stillless case is
+           not an edge case at all -- an unplaced row is guaranteed to have no still, and most episodes in
+           the live catalog carry none.
+
+           aria-hidden GOES ON THE SPAN AND NEVER ON THE FRAME. The frame will hold a focusable button, and
+           an aria-hidden subtree containing a tabbable control is an SC 4.1.2 failure -- focus lands on
+           something no screen reader can announce. axe's aria-hidden-focus rule catches it, but only on a
+           scan of a stillless record, which is a narrower fixture than the usual one. Moving the attribute
+           up to the frame is the natural instinct, because the frame reads as "the decorative still box".
+           It is wrong.
+
+           THE STILL IS SET DRESSING, WHICH IS THE BACKDROP'S GROUND FOR alt="" AND NOT THE POSTER'S. A
+           poster is empty-alt because the title is the h1 above it and a description would be the title
+           twice; a still is a frame of video, so that argument does not reach it, and
+           FavoriteButton.razor.css:168 warns in terms against reaching for the redundant-text ground where
+           it does not apply. What does reach it: the record carries no description of the still, so any alt
+           would be fabricated from the title, and nothing in the picture is required to understand a page
+           whose every fact -- the title, the slot, the air date, the runtime, the in-library state and the
+           overview -- is text. A MISSING alt would be the defect and is indistinguishable in a browser,
+           which is why MarkupContractTests requires the attribute rather than preferring it.
+
+           width and height are the intrinsic size of a TMDB w300 still, so the box is reserved before the
+           CDN answers -- which matters most under magnification. The test is `is { Length: > 0 }` and not a
+           null check: a published record can carry s: "", and an empty src renders broken-image chrome in
+           some browsers and is exposed as text by others. *@
+        <div class="episode-still-frame">
+            @* The frame's hidden "Your library" heading, first in the frame. FilmDetail.razor:124-135 has
+               the reasoning -- why hidden, why first, and why it is a plain h2 and never a wrapper: an
+               element between the frame and the heart that declared position, transform, filter, contain,
+               will-change or container-type would silently become the heart's containing block. *@
+            <h2 class="visually-hidden">Your library</h2>
+            @if (f.Episode.S is { Length: > 0 } still)
+            {
+                <img class="episode-still" src="@($"https://image.tmdb.org/t/p/w300{still}")" alt=""
+                     width="300" height="169" loading="lazy" decoding="async" />
+            }
+            else
+            {
+                <span class="episode-still-placeholder" aria-hidden="true"></span>
+            }
+        </div>
+
+        @* THE FACTS COLUMN, and the wrapper exists for min-width: 0, which has to be page-scoped:
+           .page-section is app.css's and three other pages use it, so the floor goes on this div rather
+           than on that class. Without it a long unbroken word in an overview refuses to shrink below its
+           content and pushes the column past the viewport (SC 1.4.4, SC 1.4.10). *@
+        <div class="episode-facts">
+            @* WHAT THE BUCKET COSTS THE READER, SAID BEFORE THE CONTENT IT QUALIFIES. He can see there is
+               no number here and will see there is no rating; nothing else on the page would tell him why,
+               and "the build could not place it" is the only honest answer. *@
+            @if (f.Season.N == 0)
+            {
+                <p class="episode-note">@UnplacedSentence</p>
+
+                @* AND THE WARNING THAT THIS PAGE MAY BE EITHER OF TWO ROWS. The slug is lossy -- case,
+                   punctuation, accents and a year's brackets all fold -- so two strays with different
+                   names can share one address, and only ONE of them can ever be placed, because the store's
+                   claim is the row NAME and the reader rejects two overrides claiming one row. Without the
+                   sentence a reader sees one of the two with nothing to say the other exists, and the one
+                   he cannot reach is invisible rather than merely unreachable. *@
+                @if (SharesItsAddress(s, f.Episode))
+                {
+                    <p class="episode-note">@SharedNameSentence</p>
+                }
+            }
+
+            @* PLAIN div AND h2, NEVER <section>, and "Overview" is the film page's own heading at the film
+               page's own level: SC 3.2.3 Consistent Navigation and SC 3.2.4 Consistent Identification. A
+               section with an accessible name would become a region landmark and file this beside Banner,
+               Navigation and Main in a landmark list, which is not what a landmark list is for; unnamed, it
+               maps to generic and buys nothing. The h2 is what a reader navigates by. *@
+            @if (f.Episode.Ov is { Length: > 0 } overview)
+            {
+                <div class="page-section">
+                    <h2>Overview</h2>
+                    <p class="episode-overview">@overview</p>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>
+    /// The failure sentence. ONE constant for the visible paragraph and for the <c>Alert</c>, so the seen
+    /// and the spoken copies cannot drift. Internal so a test can assert they are the same string rather
+    /// than two literals that happen to match today.
+    /// </summary>
+    internal const string CouldNotLoad =
+        "This episode could not be loaded. Check your connection and try again.";
+
+    /// <summary>
+    /// What an address naming no episode says, and it says the ADDRESS is wrong rather than the library --
+    /// the form <c>ShowDetail.NoSuchShow</c> and <c>FilmDetail.NoSuchFilm</c> both take, and for their
+    /// reason: a link that rotted, or a bookmark that outlived a rebuild, is not a fetch that failed, so
+    /// there is no Try again. No number of retries resolves it.
+    /// </summary>
+    /// <remarks>
+    /// <b>IT NAMES NO CAUSE, AND IT MAY NOT.</b> All this page sees is a published series file with no
+    /// such slot, which is equally produced by a re-cut, a TMDB renumbering, a withheld row, a different
+    /// placement this build, or a rating saved against a key an older build wrote. Naming one would be a
+    /// claim the page cannot stand behind.
+    /// </remarks>
+    internal const string NoSuchEpisode = "No episode in this series has this address.";
+
+    /// <summary>The visible loading copy, with the ellipsis CHARACTER rather than three full stops.</summary>
+    internal const string LoadingVisible = "Loading episode…";
+
+    /// <summary>
+    /// The heading in each state, and each one is a claim the page can stand behind. "Episode not found" is
+    /// about this address; "Episode unavailable" is about the FETCH and deliberately does not say the
+    /// episode does not exist, because a failed fetch knows nothing at all about that -- FilmDetail and
+    /// ShowDetail draw the same line in the same words.
+    /// </summary>
+    internal const string NotFoundHeading = "Episode not found";
+
+    internal const string UnavailableHeading = "Episode unavailable";
+
+    /// <summary>
+    /// What a row the build could not place says about itself, where the slot would be.
+    /// </summary>
+    /// <remarks>
+    /// The reader can see there is no number here and will see there is no rating of its own; nothing else
+    /// on the page would tell him why. The bucket's numbers are assigned in name order among the strays and
+    /// renumber whenever any of them is placed, so a key built from one would quietly become the key of a
+    /// different episode.
+    /// </remarks>
+    internal const string UnplacedSentence =
+        "The build could not place this episode in a season, so it has no number here and no rating of its own.";
+
+    /// <summary>
+    /// What a stray row whose address another stray shares says, and it says ADDRESS rather than NAME.
+    /// </summary>
+    /// <remarks>
+    /// <b>"The same name" would be false of nearly every collision.</b> <c>EpisodeCode.RowSlug</c> folds
+    /// case, punctuation, accents and a year's brackets, so "Pilot (2015)" and "Pilot 2015" share one
+    /// address while differing in name, as do "Cafe" with and without its accent and two katakana names
+    /// differing only by a voicing mark. Slug equality does not imply name equality, which is the whole
+    /// reason this sentence exists.
+    /// </remarks>
+    internal const string SharedNameSentence =
+        "Another unplaced row in this series has an address that cannot be told apart from this one, so "
+        + "this page may be either of them. Only one of the two can be placed; the build reports the other "
+        + "in its review queue.";
+
+    /// <summary>
+    /// The series' slug, from the route. A string, so a slug the catalog does not carry is junk to look up
+    /// and not an unhandled exception; <c>CatalogService.GetShowAsync</c> matches it against the index
+    /// before it builds any request, so a slug with a path in it cannot become a request for something else.
+    /// </summary>
+    [Parameter] public string? Slug { get; set; }
+
+    /// <summary>The code route's segment: "s3e7". Null on the unplaced route.</summary>
+    [Parameter] public string? Code { get; set; }
+
+    /// <summary>The unplaced route's segment: a slug of the row's own name. Null on the code route.</summary>
+    [Parameter] public string? Row { get; set; }
+
+    private ElementReference heading;
+    private ElementReference stateContainer;
+
+    // Loading with a NULL value, which is the one place a null value is legitimate: GetShowAsync returns
+    // Ready with null for "the catalog loaded and no series has this address", and this page's not-found
+    // branch rests on telling that apart from Failed.
+    private CatalogResult<ShowRecord?> series = new(CatalogState.Loading, null);
+
+    /// <summary>
+    /// The address the current resolution is for, as a whole.
+    /// </summary>
+    /// <remarks>
+    /// <b>THE WHOLE ADDRESS AND NOT THE SLUG, WHICH IS THIS PAGE'S DIFFERENCE FROM THE SERIES PAGE.</b> The
+    /// router reuses this component when one episode's address replaces another's, and two episodes of one
+    /// series share a slug -- so a guard on the slug alone would skip the resolution and keep the first
+    /// episode's facts under the second episode's address: a page that is wrong about the owner's library
+    /// and looks entirely healthy. The FETCH is still guarded on the slug, because the series file is
+    /// cached and moving between two episodes of one series must cost no request.
+    /// </remarks>
+    private (string? Slug, string? Code, string? Row) addressed;
+
+    /// <summary>The slug the current <see cref="series"/> state was fetched for.</summary>
+    private string? fetched;
+
+    private bool disposed;
+    private bool retrying;
+
+    // True once a render has committed while the fetch was still in flight, which is the whole condition on
+    // saying the heading aloud. See the Ready arm.
+    private bool wasLoading;
+
+    // True once THIS arrival has been reported, by whichever channel did it: the status announcement or the
+    // focus move after a successful retry. Reset when the address changes, because a second episode is a
+    // second thing the reader needs telling about.
+    private bool named;
+
+    private bool failureReported;
+    private bool movedFocusToFailure;
+    private bool movingFocus;
+    private bool focusHeadingAfterRetry;
+
+    /// <summary>The series, or null in every state that does not have one. Ready-with-null is not-found.</summary>
+    private ShowRecord? show => series.State == CatalogState.Ready ? series.Value : null;
+
+    /// <summary>
+    /// The episode this address names, resolved once per state rather than per call.
+    /// </summary>
+    /// <remarks>
+    /// A field and not a method, because the resolution walks the seasons array and the markup asks for it
+    /// several times in one render. Both other record pages compute their state into a field the same way.
+    /// </remarks>
+    private (SeasonRecord Season, EpisodeRecord Episode)? found;
+
+    /// <summary>
+    /// Whether this page may state TMDB's facts about an episode the owner does not have.
+    /// </summary>
+    /// <remarks>
+    /// <c>ShowDetail.Trusted</c>, from the other side. Below the accept threshold -- or with no match at all
+    /// -- the episode list may belong to a different series, so the series page lists only the episodes the
+    /// owner HAS; an unowned episode of such a series therefore has no page to be linked from either, and a
+    /// page for it would print TMDB's facts on the authority of a match nobody trusts.
+    /// </remarks>
+    private bool Trusted => show is { } s && ConfidenceBand.Of(s) == Confidence.Confident;
+
+    /// <summary>
+    /// The heading in each state, and each one is a claim the page can stand behind.
+    /// </summary>
+    /// <remarks>
+    /// IT READS THE EPISODE AND NEVER <c>series.Value</c>, which is the trap in copying the series page's
+    /// expression here. <c>series.Value</c> is the SERIES, and it is non-null in the slot-absent state -- so
+    /// <c>series.Value?.T ?? NotFoundHeading</c> would put "The Bureau" at the top of a page holding no
+    /// episode at all: a confident, wrong title where the reader needs the one fact the page knows.
+    /// </remarks>
+    private string Heading => series.State switch
+    {
+        CatalogState.Failed => UnavailableHeading,
+        CatalogState.Loading => LoadingVisible,
+        _ => found?.Episode.T ?? NotFoundHeading,
+    };
+
+    /// <summary>
+    /// The one sentence in the state container, for the four states with no episode in them. In the fifth
+    /// the container holds the episode's byline instead and this is never read.
+    /// </summary>
+    /// <remarks>
+    /// TWO NOT-FOUND SENTENCES UNDER ONE HEADING, because the RECOVERY differs: a reader whose series exists
+    /// is offered the way back to it, and a reader whose series does not has nowhere on this site to be
+    /// sent. The no-such-series sentence is <c>ShowDetail.NoSuchShow</c> ITSELF and is never retyped here,
+    /// the way <c>FavoriteButton.CouldNotSave</c> is referenced from three pages, so the two cannot drift.
+    /// </remarks>
+    private string Sentence => series.State switch
+    {
+        CatalogState.Failed => CouldNotLoad,
+        CatalogState.Loading => LoadingVisible,
+        _ => show is null ? ShowDetail.NoSuchShow : NoSuchEpisode,
+    };
+
+    /// <summary>
+    /// Which episode this address names: the season record it sits in and the episode itself, or null.
+    /// </summary>
+    /// <remarks>
+    /// Null is every reason there is no page: a series the index does not carry, a code that is not a code,
+    /// a slot the series does not list, a row slug nothing in the bucket matches, and an unowned episode of
+    /// a series whose match is not trusted. The page answers all five with one not-found state, which is
+    /// what keeps "why" out of a sentence that cannot know it.
+    /// </remarks>
+    private (SeasonRecord Season, EpisodeRecord Episode)? Find()
+    {
+        if (show is not { } s) return null;
+
+        if (Row is not null)
+        {
+            // THE BUCKET, matched on the slug of the row's own name.
+            //
+            // FIRST MATCH IN READING ORDER WINS, and the order is EpisodeOrder.Sorted -- the same order the
+            // series page lists the bucket in -- so "the first" means the first as the reader sees them and
+            // not the first the build happened to write. Two strays can share one address, because the slug
+            // folds case, punctuation and accents; the page says so beside the row rather than guessing
+            // which of them was meant, and the spec records the collision as a known limitation with the
+            // build's review queue as its outlet.
+            var bucket = s.Seasons.FirstOrDefault(x => x.N == 0);
+            if (bucket is null) return null;
+
+            var row = EpisodeOrder.Sorted(bucket.Eps)
+                .FirstOrDefault(e => string.Equals(EpisodeCode.RowSlug(e.T), Row, StringComparison.Ordinal));
+
+            return row is null ? null : (bucket, row);
+        }
+
+        if (EpisodeCode.Parse(Code) is not { } slot) return null;
+
+        var season = s.Seasons.FirstOrDefault(x => x.N == slot.Season);
+        var episode = season?.Eps.FirstOrDefault(e => e.E == slot.Episode);
+        if (season is null || episode is null) return null;
+
+        // THE TRUST CONDITION. See Trusted.
+        return Trusted || episode.O ? (season, episode) : null;
+    }
+
+    /// <summary>
+    /// Whether another row in the bucket resolves to the same address as this one.
+    /// </summary>
+    /// <remarks>
+    /// Counted over the slug and not over the name, because the slug IS the address: two rows whose names
+    /// differ only by punctuation, case or an accent are one address and only one of them can be reached.
+    /// </remarks>
+    private static bool SharesItsAddress(ShowRecord s, EpisodeRecord row) =>
+        s.Seasons.FirstOrDefault(x => x.N == 0) is { } bucket
+        && bucket.Eps.Count(e => string.Equals(
+               EpisodeCode.RowSlug(e.T), EpisodeCode.RowSlug(row.T), StringComparison.Ordinal)) > 1;
+
+    /// <summary>
+    /// An episode's place in its series, for the byline: "Season 3, episode 7".
+    /// </summary>
+    /// <remarks>
+    /// NEITHER NUMBER IS CULTURE-FORMATTED, which is <c>ShowText</c>'s own rule for a season number and the
+    /// reason it is restated here: these identify the episode rather than counting anything, and "Season
+    /// 1.001" would be nonsense. Plain interpolation of an <c>int</c> groups in no culture, which is what
+    /// makes this safe without a format string to get wrong. It is not in <c>ShowText</c> because this is
+    /// the only page that renders it; the moment a second one does, that is where it goes.
+    /// </remarks>
+    private static string SlotOf(int season, int episode) => $"Season {season}, episode {episode}";
+
+    /// <summary>
+    /// The air date as words: "27 April 2015". Null where the record has none, and the RAW string where it
+    /// holds something this cannot read.
+    /// </summary>
+    /// <remarks>
+    /// <b>CULTURE-INDEPENDENT AT BOTH ENDS, AND THAT IS NOT TIDINESS.</b> CI runs under the invariant
+    /// culture and this project has already lost a deploy to a culture-dependent format; a date parsed with
+    /// the current culture would also read "2015-04-27" as something else wherever the separator differs.
+    /// <para>
+    /// IT IS NOT THE ISO STRING, which is what this page would otherwise be the first in the app to render:
+    /// a screen reader reads "2015-04-27" as digits and dashes.
+    /// </para>
+    /// <para>
+    /// NO <c>&lt;time datetime&gt;</c> WRAPPER. No screen reader announces it, so it would be markup that
+    /// reads as an accessibility measure and is not one.
+    /// </para>
+    /// <para>
+    /// A parse failure renders the raw string rather than dropping the row: the record says something about
+    /// when this aired, and showing it unformatted is better than claiming it is not there.
+    /// </para>
+    /// </remarks>
+    private static string? AirDate(string? air)
+    {
+        if (air is not { Length: > 0 }) return null;
+
+        return DateOnly.TryParseExact(
+            air, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+                ? day.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)
+                : air;
+    }
+
+    /// <remarks>
+    /// <b>EVERY arrival comes through here and not through <c>OnInitializedAsync</c>.</b> The router reuses
+    /// this component when one episode's address replaces another's, so initialization would run once and
+    /// the second episode would never be resolved at all.
+    /// <para>
+    /// Nothing is announced here. A message raised before the first render starts its settle timer while the
+    /// clearing render is still queued, so the real gap becomes "delay minus handler time" and collapses on
+    /// exactly the slow devices the gap exists for. Everything this page says it says from
+    /// <see cref="OnAfterRenderAsync"/>. The clear below is a cancellation, which takes effect at once and
+    /// speaks nothing.
+    /// </para>
+    /// </remarks>
+    protected override async Task OnParametersSetAsync()
+    {
+        if (addressed == (Slug, Code, Row)) return;
+
+        addressed = (Slug, Code, Row);
+        wasLoading = false;
+        named = false;
+        failureReported = false;
+        movedFocusToFailure = false;
+
+        // WHAT THE LAST EPISODE LEFT IN THE POLITE REGION. This component instance is reused when the router
+        // moves from one episode to another and delivered text never expires, so the previous episode's name
+        // would otherwise be readable in browse mode under the next one's heading. A cancellation, not a
+        // message -- it speaks nothing.
+        Announcer.Status("");
+
+        if (!string.Equals(fetched, Slug, StringComparison.Ordinal))
+        {
+            fetched = Slug;
+            series = new(CatalogState.Loading, null);
+            found = null;
+
+            var result = await Catalog.GetShowAsync(Slug ?? string.Empty);
+            if (disposed || !string.Equals(fetched, Slug, StringComparison.Ordinal)) return;
+
+            series = result;
+        }
+
+        found = Find();
+    }
+
+    /// <remarks>Every announcement and every focus move, after the render that carries the new state.</remarks>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+
+        switch (series.State)
+        {
+            case CatalogState.Loading:
+                // Nothing is said. The heading itself reads "Loading episode", and FocusOnNavigate has just
+                // put focus on it, so a screen reader has already spoken those words -- announcing the text
+                // of whatever focus has just moved to is forbidden. The flag is what the Ready arm needs.
+                wasLoading = true;
+                break;
+
+            case CatalogState.Failed:
+                // THE FOCUS MOVE IS THE PRIMARY CHANNEL and it runs FIRST, because a screen reader reads the
+                // contents of a focused unnamed tabindex="-1" container and this container's whole text IS
+                // the failure sentence. A move that happens therefore already says it, in the words on
+                // screen. The flag is set only when the move actually happened, so a reader who had the nav
+                // drawer open when the fetch failed is not denied the move for ever.
+                var movedOnThisPass = false;
+                if (!movedFocusToFailure && !movingFocus)
+                {
+                    movingFocus = true;
+                    try { movedOnThisPass = movedFocusToFailure = await PageFocus.IfUnmoved(Js, stateContainer); }
+                    finally { movingFocus = false; }
+                }
+
+                // THE ALERT IS THE FALLBACK, raised only where the focus move did not happen. Raising both
+                // speaks the sentence twice: once as the contents of the container focus landed on, and
+                // again a settle delay later when the assertive region interrupts with identical text.
+                // movingFocus is in the condition because a render can arrive while the first pass's focus
+                // call is suspended at its await: that pass has not chosen a channel yet and this one must
+                // not choose for it.
+                if (!failureReported && !movingFocus)
+                {
+                    failureReported = true;
+                    if (!movedOnThisPass) Announcer.Alert(CouldNotLoad);
+                }
+
+                break;
+
+            case CatalogState.Ready:
+                // A SUCCESSFUL RETRY, and the focus move is the channel. The Try again button the reader was
+                // standing on has gone, so focus would otherwise drop to <body>; landing on the heading,
+                // which now holds the episode's name, says the name as it lands.
+                if (focusHeadingAfterRetry)
+                {
+                    focusHeadingAfterRetry = false;
+                    named = true;
+                    await PageFocus.Outright(heading);
+                }
+
+                // THE HEADING, ONCE, AND ONLY WHERE THE READER HAS NOT ALREADY HEARD IT. wasLoading is the
+                // whole guard. A warm arrival -- every arrival from the series page, because CatalogService
+                // caches tv/{slug}.json per slug -- is Ready on its FIRST render, so FocusOnNavigate lands on
+                // a heading that already holds the episode's name and the reader hears it from the focus
+                // move. Announcing as well would be the same words twice for one event.
+                // A COLD ARRIVAL IS WHY THIS ARM EXISTS, and the not-found case is the one that needs it
+                // most: the heading said "Loading episode" when focus landed, and nothing re-reads a focused
+                // element whose text has changed underneath it. Heading is "Episode not found" here, so this
+                // is what says so. A reader who followed a list row to an episode a re-cut series no longer
+                // carries arrives exactly this way, having never fetched the series file.
+                // Status and not Alert: an arrival is not a failure, and the polite region never interrupts.
+                if (!named && wasLoading)
+                {
+                    named = true;
+                    Announcer.Status(Heading);
+                }
+
+                break;
+        }
+    }
+
+    /// <remarks>
+    /// Nothing auto-retries and nothing auto-dismisses. The failed text is a state, not a toast: a message
+    /// that cleared itself would be a content-set time limit on reading it, SC 2.2.1 Timing Adjustable,
+    /// Level A.
+    /// <para>
+    /// There is no Try again in either not-found state, and that is the point of telling them from a failure:
+    /// the address is wrong, so a retry is a button that cannot help.
+    /// </para>
+    /// </remarks>
+    private async Task TryAgain()
+    {
+        // The button carries aria-disabled rather than the disabled attribute, so the click still arrives
+        // while a retry is in flight and has to be ignored here.
+        if (retrying) return;
+
+        // The failure has ended as far as the reader is concerned. A cancellation, not a message -- it takes
+        // effect at once and speaks nothing. The next Alert is raised from OnAfterRenderAsync and never in
+        // this handler: on a device slow enough to flush both mutations in one frame the second call would
+        // see the region already empty, mark the clear observed, and the repeated identical sentence would
+        // reach the DOM as no change at all.
+        Announcer.Alert("");
+
+        retrying = true;
+        failureReported = false;
+        movedFocusToFailure = false;
+        series = new(CatalogState.Loading, null);   // the loading copy, visibly
+        found = null;
+
+        var result = await Catalog.GetShowAsync(Slug ?? string.Empty);
+        if (disposed) return;
+
+        retrying = false;
+        series = result;
+        found = Find();
+
+        // Only an EPISODE earns the focus move: it is the heading's new text that reports the success, and
+        // "Episode not found" is this address being wrong rather than the retry working. Where the retry
+        // succeeds and the address still names no episode, the Ready arm's announcement is what says so --
+        // wasLoading is true from the retry's own loading render.
+        focusHeadingAfterRetry = result.State == CatalogState.Ready && found is not null;
+    }
+
+    /// <remarks>
+    /// Clear what this page set, and raise nothing new. Both calls are cancellations -- they take effect at
+    /// once and speak nothing. Without them an episode's name sits in the polite region, readable in browse
+    /// mode, long after the reader has left it, because the announcer is a scoped singleton and MainLayout
+    /// survives navigation.
+    /// <para>
+    /// The route region is NOT cleared here, and that is deliberate rather than an omission. RouteAnnouncer
+    /// is its only caller -- SourceContractTests pins that -- and it writes the region empty on the way in to
+    /// this page and the next page's name on the way out.
+    /// </para>
+    /// </remarks>
+    public void Dispose()
+    {
+        disposed = true;
+
+        Announcer.Status("");
+        Announcer.Alert("");
+    }
+}

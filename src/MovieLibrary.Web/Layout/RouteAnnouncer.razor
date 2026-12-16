@@ -35,7 +35,9 @@
     // it from the focus move; FilmDetail.razor's Ready arm sets out that condition in full. Route stays
     // single-caller, which SourceContractTests pins.
     // A page added with no entry still falls to "Page not found" and still fails the route contract, so this
-    // is not a hole in it: the prefix is matched explicitly and nothing else reaches the null arm.
+    // is not a hole in it: BOTH prefixes -- "movies/" and "tv/" -- are matched explicitly and nothing else
+    // reaches the null arm. (It read "the prefix" while there was one; the series page added the second and
+    // the episode page's two routes are now under it as well.)
     private static string? PageNameFor(string path) => path.ToLowerInvariant() switch
     {
         "" or "movies" => "Films",
@@ -48,8 +50,13 @@
 
         // A SERIES NAMES ITSELF, for the same reason a film does: the series is in the catalog and not
         // in the address, so the path says "charmed-original" and the heading says "Charmed (Original)".
+        // AN EPISODE NAMES ITSELF TOO, by both of its routes and for two different reasons. "tv/the-bureau/s3e7"
+        // holds a slot and no title, so there is nothing to read off it at all. The unplaced route DOES carry
+        // the row's name -- as a slug -- and that is still not a name: EpisodeCode.RowSlug drops case,
+        // punctuation and accents, so "another-stray-row" cannot be turned back into the row's own text, and
+        // the row may not be in the bucket at all. A guess here would be a title the page then contradicts.
         // Null writes the region EMPTY rather than guessing, which is what keeps the previous page's name
-        // from standing over a series that is still loading.
+        // from standing over an episode that is still loading.
         var p when p.StartsWith("tv/", StringComparison.Ordinal) => null,
 #if DEBUG
         // The local record editor. Debug only, because Release does not serve this address at all and

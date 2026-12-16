@@ -100,8 +100,16 @@ public class PageTests : BunitContext
             .Select(r => r.Template)
             .OrderBy(t => t, StringComparer.Ordinal);
 
+        // Nine templates on seven components: Movies answers two, and EpisodeDetail answers two because an
+        // unplaced row cannot be addressed by a slot it does not have. Ordinal order puts
+        // "/tv/{Slug}/unknown/{Row}" BEFORE "/tv/{Slug}/{Code}" -- 'u' is 0x75 and '{' is 0x7B -- which is
+        // measured and not arranged.
         Assert.Equal(
-            new[] { "/", "/lists", "/movies", "/movies/{Key}", "/not-found", "/tv", "/tv/{Slug}" },
+            new[]
+            {
+                "/", "/lists", "/movies", "/movies/{Key}", "/not-found", "/tv", "/tv/{Slug}",
+                "/tv/{Slug}/unknown/{Row}", "/tv/{Slug}/{Code}",
+            },
             templates);
     }
 }

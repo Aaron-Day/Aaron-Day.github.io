@@ -256,7 +256,7 @@ internal static class AnnouncerTestExtensions
     private const string FourSeries =
         """
         [{"i":2309,"t":"The Bureau","slug":"the-bureau","p":"/bureau.jpg","firstYear":2015,"ag":"Drama",
-          "seasonCount":2,"ownedEpisodes":7,"totalEpisodes":9,"mc":0.95},
+          "seasonCount":2,"ownedEpisodes":8,"totalEpisodes":10,"mc":0.95},
          {"i":444,"t":"A Doubtful Series","slug":"a-doubtful-series","firstYear":1998,"ag":"Comedy",
           "seasonCount":2,"ownedEpisodes":2,"totalEpisodes":5,"mc":0.55},
          {"i":0,"t":"An Unlisted Series","slug":"an-unlisted-series","ag":"Home recordings",
@@ -277,6 +277,12 @@ internal static class AnnouncerTestExtensions
     /// <item><b>One episode carries every optional field and the rest carry none</b>, which is the shape a
     /// row has to survive: the page prints the number and the title and nothing else, so an episode with an
     /// air date, a runtime, a still and an overview may not render any of them.</item>
+    /// <item><b>TWO ROWS IN THE BUCKET SHARE ONE ADDRESS</b>, and they do it the way the live catalog does
+    /// it: "Another Stray Row" and "Another Stray Row!" differ in NAME and are one slug, because
+    /// <c>EpisodeCode.RowSlug</c> folds punctuation. A pair with the same literal name would be a shape no
+    /// pipeline produces and would make the episode page's "first match in reading order wins" rule
+    /// unfailable -- with identical names either answer looks right. Here the heading must read "Another
+    /// Stray Row" and never "Another Stray Row!".</item>
     /// <item><b><c>ex</c> is the owner's own columns</b>, which is the "Additional information" section.</item>
     /// <item><b>EVERY SEASON'S EPISODES ARE OUT OF ORDER IN THIS FILE, AND SO IS THE SEASON ARRAY</b>, which
     /// is what makes the page's ordering failable rather than inherited. A page that printed the file's own
@@ -288,9 +294,10 @@ internal static class AnnouncerTestExtensions
     private const string TheBureau =
         """
         {"i":2309,"t":"The Bureau","slug":"the-bureau","p":"/bureau.jpg","firstYear":2015,"ag":"Drama",
-         "ownedEpisodes":7,"totalEpisodes":9,"mc":0.95,"ex":{"Shelf":"C1"},
+         "ownedEpisodes":8,"totalEpisodes":10,"mc":0.95,"ex":{"Shelf":"C1"},
          "seasons":[
-           {"n":0,"owned":2,"total":2,"eps":[
+           {"n":0,"owned":3,"total":3,"eps":[
+             {"e":3,"t":"Another Stray Row!","o":true},
              {"e":2,"t":"Another Stray Row","o":true},
              {"e":1,"t":"A Row That Matched Nothing","o":true}]},
            {"n":1,"owned":3,"total":4,"eps":[

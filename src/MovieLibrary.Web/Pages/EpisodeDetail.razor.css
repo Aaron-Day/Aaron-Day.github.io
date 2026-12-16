@@ -1,0 +1,136 @@
+/* THE EPISODE BYLINE, the same shape as the film page's and the series page's: a wrapping flex row whose
+   gap IS the separator. No middot and no slash anywhere in the DOM -- a middot is read inconsistently by
+   screen readers, and moving it into ::before does not hide it from the accessibility tree. nowrap on each
+   part so "27 April 2015" breaks between parts rather than through one.
+
+   IT OVERRIDES app.css's STATE PARAGRAPH, and it does so on specificity rather than on load order: this
+   selector compiles with the page's own scope attribute, which outweighs `.episode-state p`. The film
+   page's byline is the same arrangement and app.css's own note records it. */
+.episode-byline {
+  display: flex; flex-wrap: wrap; gap: 0 .75rem;
+  color: var(--dim); margin: 0; line-height: 1.5;
+}
+
+.episode-byline > span { white-space: nowrap; }
+
+/* THE WAY BACK, in its own paragraph. No text-decoration of any kind here: app.css:283-289 measures
+   --accent2 against the surrounding --txt at 2.18:1, cites failure F73, and says never to set
+   text-decoration: none on a link inside running text. The browser's underline comes from app.css's base
+   link rule and this file leaves it alone. No outline either -- see the closing note. */
+.episode-back { margin: .75rem 0 0; }
+
+/* WHAT THE BUCKET COSTS THE READER. --dim is 6.33:1 on --bg, past SC 1.4.3's 4.5:1, and nothing here is
+   carried by colour: remove every colour from this page and the sentences still read. */
+.episode-note { color: var(--dim); max-width: 68ch; }
+
+/* An overview can be one long unbroken token -- a title with no spaces, a URL somebody typed into the
+   sheet -- and a grid column will not shrink below it. anywhere rather than break-word so the break can
+   fall inside the word at 320px (SC 1.4.10 Reflow). The series page's episode titles carry the same rule
+   for the same reason. */
+.episode-overview { overflow-wrap: anywhere; }
+
+/* THE TWO-COLUMN ART GRID, and it is .film-art's and .show-art's rule with their reasoning: ONE COLUMN AT
+   PHONE WIDTH AND TWO FROM 48rem, in that order, so the base layout is the narrow one and the media query
+   ADDS a column rather than undoing one. The owner asked on 2026-12-01 that the film side and the series
+   side stop being two designs; a third record page arriving with a breakpoint of its own would reopen
+   that.
+
+   THE BREAKPOINT IS IN rem AND MUST STAY IN rem. A rem query stops matching when the reader turns text up,
+   so at 200% this page reflows to ONE column and the facts get the full width. In px the query would keep
+   matching and the column would be squeezed instead.
+
+   minmax(0, 1fr) ON THE CONTENT TRACK, NEVER A BARE 1fr. A grid item's automatic minimum size is its
+   min-content width, so without the wrap a long word in the overview would refuse to shrink and push the
+   row past the viewport (SC 1.4.4, SC 1.4.10). The STILL track may stay a bare 15rem: a fixed length is
+   definite and has no min-content floor to escape.
+
+   align-items: start keeps a short still from stretching beside a long overview. The space above the
+   artwork is this rule's margin-top and is never a margin on the frame: a grid item establishes an
+   independent formatting context, so a margin there would stop collapsing and become additive to the gap.
+   .show-poster-frame records that at length, having lost it once.
+
+   NO order:, NO row-reverse AND NO grid-template-areas: DOM order is reading order here as it is on the
+   series page (SC 1.3.2 Meaningful Sequence, SC 2.4.3 Focus Order). */
+.episode-art { display: grid; gap: 1.5rem; align-items: start; margin-top: 1rem; }
+
+@media (min-width: 48rem) {
+  .episode-art { grid-template-columns: 15rem minmax(0, 1fr); }
+}
+
+/* THE STILL ON ONE SCREEN AND THE FACTS ON THE OTHER when a dual-screen phone has this page spanned across
+   both. The 15rem track above would put the hinge through the middle of the second column; two equal tracks
+   with the hinge as the gap put each column on its own screen. app.css owns --seam, the arithmetic and the
+   reason this is not an orientation query. It sits directly AFTER the 48rem rule, which is what makes it
+   win at the same specificity -- StyleContractTests asserts that order and that these two declarations are
+   the only ones here, on this sheet and on the three it was written for. */
+@media (horizontal-viewport-segments: 2) {
+  .episode-art {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}
+
+/* THE FACTS COLUMN, and the floor is PAGE-SCOPED ON PURPOSE. .page-section is app.css's and three other
+   pages use it, so a min-width: 0 there would be a global change made for one column on one page. This div
+   is the one element that is only ever this column. */
+.episode-facts { min-width: 0; }
+
+/* THE STILL FRAME EXISTS TO BE A CONTAINING BLOCK and does nothing else. FavoriteButton.razor.css positions
+   the heart into the artwork's upper-right corner, so position: relative here is LOAD-BEARING from that
+   file: without it the heart's containing block is the nearest positioned ancestor or the initial one, and
+   it lands in a corner of the page. The control is not on this page yet -- it belongs to the dispatch that
+   adds the owner's marks here -- and this declaration is, because the reasoning for it is this page's.
+
+   THE CAP IS 15rem AND IT IS THE OTHER TWO FRAMES' CAP ON PURPOSE. A w300 still is 304px of intrinsic
+   width, so 19rem would fit it exactly and was the obvious number; 15rem is 240px, which is what
+   .film-poster-frame and .show-poster-frame carry, and RatingChoice.razor.css:1 opens "Ten 24px cells in
+   one row is 240px, which is the poster's own width above it, and that is the whole layout" with line 31
+   deriving its 320px reflow measurement from max-width: 15rem. On a 19rem frame that sentence stops being
+   true of one of the three frames it describes, and a comment that is true of two frames out of three is
+   worse than a still scaled down by 21%. The still is width: 100% with height: auto, so a w300 rendition
+   simply renders at 240px and loses nothing a reader can see.
+
+   THE CONTAINING-BLOCK RULE, STATED EXACTLY, because the loose form is wrong and the loose form is the one
+   that gets enforced. The heart is position: absolute, so its containing block is its nearest POSITIONED
+   ANCESTOR, which is this element. Only this element, and anything BETWEEN it and the heart, is forbidden
+   position other than static, transform, translate, rotate, scale, perspective, filter, backdrop-filter,
+   contain, will-change of any of those, and container-type. The hidden h2 above the artwork is a SIBLING of
+   where the heart will go and may declare all of them; it declares none.
+
+   AND NO overflow, EVER -- NOT hidden, NOT auto, NOT scroll, NOT clip. The star row's tooltip is painted
+   above the row in a strip reserved for it and any clipping box cuts the tip off on the stars nearest the
+   top; and app.css reserves scroll-padding-bottom on html for the fixed error bar, which governs the ROOT
+   scrollport only, so a scrolling box here would land a focused control under that bar (SC 2.4.11 Focus Not
+   Obscured (Minimum), Level AA, failed by layout and not by the focus code). Worse on hidden, which is a
+   scroll container no pointer gesture can scroll. StyleContractTests pins the absence. */
+.episode-still-frame { position: relative; width: 100%; max-width: 15rem; }
+
+/* The still is decorative and sized by its own attributes; this fills the frame that caps it. The radius
+   and the border are .film-poster's and .show-poster's, to the pixel and the token. --line is 1.37:1 on
+   --bg and app.css records it as FAILING SC 1.4.11, which is correct here: the artwork is neither a user
+   interface component nor a graphic required to understand the page -- the title is the h1 and every fact
+   about the episode is text. Do not promote it to --line-strong. */
+.episode-still {
+  width: 100%; height: auto; display: block;
+  border-radius: 6px; border: 1px solid var(--line);
+}
+
+/* The placeholder, which this page needs more than either other record page: an unplaced row is guaranteed
+   to carry no still, so the box with no artwork in it is this page's COMMON state. With no else arm the
+   frame would not exist at all on those records, and the favourite control the frame is a containing block
+   for would vanish with it -- which is exactly what .show-poster-placeholder was added to stop one page
+   over. 16 / 9 rather than 2 / 3, because a still is a frame of video. Same gradient, same tokens and the
+   same --line reasoning as the two posters'. */
+.episode-still-placeholder {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+  border-radius: 6px; border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--panel2), var(--panel));
+}
+
+/* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
+   rule in StyleContractTests reads this file by glob and will say so if that stops being true.
+
+   AND NO outline PROPERTY OF ANY KIND, which is the sibling absence and is just as deliberate: not
+   outline: none, not a replacement ring, and not a "nicer" offset on the back-link. The app has exactly one
+   ring (app.css:301), two offset-only adjustments and two suppressions, and app.css:291-300 states that the
+   ring survives on structure and not on weight. StyleContractTests reads this file for that too. */

@@ -67,7 +67,7 @@ public class ShowDetailTests : BunitContext
         var cut = Render();
 
         Assert.Equal("The Bureau", cut.Find("h1").TextContent);
-        Assert.Equal(["2015", "2 seasons", "7 of 9 episodes"], Text(cut, ".show-byline span"));
+        Assert.Equal(["2015", "2 seasons", "8 of 10 episodes"], Text(cut, ".show-byline span"));
         Assert.Empty(cut.FindAll(".show-match"));
     }
 
@@ -98,7 +98,7 @@ public class ShowDetailTests : BunitContext
         var cut = Render();
 
         Assert.Equal(
-            ["Season 1, 3 of 4 episodes", "Season 2, 2 of 2 episodes", "Season unknown, 2 of 2 episodes"],
+            ["Season 1, 3 of 4 episodes", "Season 2, 2 of 2 episodes", "Season unknown, 3 of 3 episodes"],
             Text(cut, "details.season > summary"));
     }
 
@@ -133,7 +133,7 @@ public class ShowDetailTests : BunitContext
     {
         var cut = Render();
 
-        Assert.Equal([4, 2, 2], Seasons(cut).Select(s => Rows(s).Count));
+        Assert.Equal([4, 2, 3], Seasons(cut).Select(s => Rows(s).Count));
     }
 
     /// <remarks>

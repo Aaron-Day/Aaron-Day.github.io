@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MovieLibrary.Core.Models;
+using MovieLibrary.Web.Services;
 
 namespace MovieLibrary.Web.A11y.Harness;
 
@@ -293,6 +294,58 @@ internal static class Catalog
     /// asserted, and <c>CatalogTests</c> asserts it.
     /// </remarks>
     public static string FirstSlug => BuildShows(1)[0].Slug;
+
+    /// <summary>
+    /// The code the episode page's scan lands on: the first episode of the first NUMBERED season of the
+    /// series <see cref="FirstSlug"/> names.
+    /// </summary>
+    /// <remarks>
+    /// <b>Derived from the record and never typed.</b> "s1e1" happens to be the answer today, and a typed
+    /// "s1e1" would silently become the NOT-FOUND state the day <see cref="ShapeOf"/> changed index 0's
+    /// season numbering -- a scan of a page holding one heading and one sentence, reading as a scan of a
+    /// page with an episode on it. <c>RouteScanTests.SettledAsync</c> waits for the Ready byline, so a code
+    /// that stopped resolving fails the gate on a timeout instead, which is the loud failure.
+    /// <para>
+    /// Owned from the front, so the first episode of the first season is one the owner has: the page
+    /// renders it whether or not the match is trusted.
+    /// </para>
+    /// </remarks>
+    public static string FirstCode
+    {
+        get
+        {
+            var season = BuildShow(0).NumberedSeasons() is > 0
+                ? BuildShow(0).Seasons.Where(x => x.N > 0).OrderBy(x => x.N).First()
+                : throw new InvalidOperationException(
+                    "Show 0 has no numbered season, so the episode page's scan has no code to land on. "
+                    + "CatalogTests pins the shape this reads; fix the fixture, not this property.");
+
+            return EpisodeCode.Format(season.N, season.Eps.Min(e => e.E));
+        }
+    }
+
+    /// <summary>
+    /// The row slug the unplaced-episode route's scan lands on: the first row of show 0's unplaced bucket,
+    /// in the order the series page lists it.
+    /// </summary>
+    /// <remarks>
+    /// Derived for <see cref="FirstCode"/>'s reason, and through <c>EpisodeOrder.Sorted</c> because that is
+    /// the order the PAGE resolves the bucket in -- a slug taken from the file's own order would address a
+    /// different row the day the fixture writes the bucket shuffled, which is a thing it does on purpose
+    /// elsewhere.
+    /// </remarks>
+    public static string FirstRow
+    {
+        get
+        {
+            var bucket = BuildShow(0).Seasons.FirstOrDefault(x => x.N == 0)
+                ?? throw new InvalidOperationException(
+                    "Show 0 has no unplaced bucket, so the episode page's unplaced route has no row to land "
+                    + "on. CatalogTests pins the shape this reads; fix the fixture, not this property.");
+
+            return EpisodeCode.RowSlug(EpisodeOrder.Sorted(bucket.Eps).First().T);
+        }
+    }
 
     private static ShowSummary[] BuildShows(int count)
     {

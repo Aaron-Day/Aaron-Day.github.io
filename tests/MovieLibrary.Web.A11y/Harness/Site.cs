@@ -60,9 +60,23 @@ internal static class Site
     /// but not the ones an arrival scan should land on. The slug's record is one of the three
     /// <see cref="Catalog.PublishedShows"/> publishes, and it is the furnished one.
     /// </summary>
+    /// <remarks>
+    /// <b>THE LIST IS HAND-MAINTAINED AND A PARAMETER LEFT OUT OF IT DOES NOT FAIL HERE.</b> An unfilled
+    /// "{Code}" would simply travel into the address as a literal, which the page answers with its
+    /// not-found state -- a green scan of a page that was never meant to be scanned in that state.
+    /// <c>RouteScanTests.TheScanHasRealAddressesToScan</c> is the guard: it asserts no address still holds
+    /// a brace, so a route template with a parameter this cannot fill fails there by name.
+    /// <para>
+    /// The episode page's two parameters are its two routes: <c>{Code}</c> addresses a placed episode by
+    /// its slot and <c>{Row}</c> addresses an unplaced row by a slug of its own name, and both values come
+    /// from the gate's own records rather than being typed, so neither can quietly stop resolving.
+    /// </para>
+    /// </remarks>
     private static string Filled(string template) =>
         template.Replace("{Key}", Catalog.FirstKey, StringComparison.Ordinal)
-                .Replace("{Slug}", Catalog.FirstSlug, StringComparison.Ordinal);
+                .Replace("{Slug}", Catalog.FirstSlug, StringComparison.Ordinal)
+                .Replace("{Code}", Catalog.FirstCode, StringComparison.Ordinal)
+                .Replace("{Row}", Catalog.FirstRow, StringComparison.Ordinal);
 
     /// <summary>
     /// The series page's own address, for a scan that wants THAT page rather than every address. Through
@@ -78,6 +92,15 @@ internal static class Site
     /// by accident.
     /// </summary>
     public static string FilmUrl => Filled("/movies/{Key}");
+
+    /// <summary>
+    /// One episode's own address, for a test that wants THAT page. Through <see cref="Filled"/> for the
+    /// reason <see cref="ShowUrl"/> gives.
+    /// </summary>
+    public static string EpisodeUrl => Filled("/tv/{Slug}/{Code}");
+
+    /// <summary>The unplaced row's address, which is the episode page's other route.</summary>
+    public static string UnplacedEpisodeUrl => Filled("/tv/{Slug}/unknown/{Row}");
 
     public static IEnumerable<object[]> AddressData() => Addresses().Select(a => new object[] { a });
 }

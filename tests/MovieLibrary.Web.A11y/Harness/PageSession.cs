@@ -220,6 +220,26 @@ public sealed class PageSession : IAsyncDisposable
     public Task SubjectAsync() =>
         Page.Locator("dl.facts").First.WaitForAsync(new LocatorWaitForOptions { Timeout = BootTimeout });
 
+    /// <summary>
+    /// Waits for the EPISODE page to have its episode on it.
+    /// </summary>
+    /// <remarks>
+    /// <c>.episode-byline</c> and not <c>dl.facts</c>: this page renders no Details list, so
+    /// <see cref="SubjectAsync"/> would wait for a list that is never coming and fail the gate on a
+    /// timeout. The byline is the paragraph the state container holds in the Ready-with-an-episode state
+    /// and in no other -- the four states with no episode in them hold a plain sentence instead -- so it is
+    /// the one signal that separates a loaded episode from one still loading and from an address no
+    /// episode answers.
+    /// <para>
+    /// WHICH IS ALSO WHY A WRONG ADDRESS FAILS LOUDLY HERE. <c>Site.Filled</c> derives both of the episode
+    /// page's parameters from the gate's own records; if one stopped resolving, the page would render its
+    /// not-found state, this wait would time out, and the gate would say so -- rather than scanning a
+    /// heading and a sentence and reading as a scan of an episode.
+    /// </para>
+    /// </remarks>
+    public Task EpisodeAsync() =>
+        Page.Locator(".episode-byline").First.WaitForAsync(new LocatorWaitForOptions { Timeout = BootTimeout });
+
     /// <summary>Waits for the grid to hold a given number of tiles.</summary>
     public Task GridAsync(int tiles = Catalog.PageSize) =>
         Page.WaitForFunctionAsync(Scripts.TileCountIs, tiles,

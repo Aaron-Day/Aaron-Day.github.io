@@ -1,0 +1,643 @@
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using MovieLibrary.Web.Pages;
+using MovieLibrary.Web.Services;
+
+namespace MovieLibrary.Web.Tests;
+
+/// <summary>
+/// One episode's page: its five states, the two addresses that reach it, and what it may and may not claim.
+/// <para>
+/// <b>FIVE STATES AND NOT FOUR.</b> Loading, Failed, Ready with the episode, Ready with a series that does
+/// not list it, and Ready with no series at all. The last two share a heading and differ in their sentence,
+/// because the RECOVERY differs: a reader whose series exists can step back to it, and a reader whose series
+/// does not has nowhere on this site to be sent. Collapsing Failed into either of them would print "Episode
+/// not found" beside a Try again button, which is a page saying the address is wrong and offering to fetch
+/// it again.
+/// </para>
+/// <para>
+/// Rendered through <c>App</c>, like the rest of this suite: the live regions, the landmarks and the drawer
+/// live in MainLayout, so a page rendered on its own is missing most of what it is judged against.
+/// </para>
+/// <para>
+/// THE MARK CONTROLS ARE NOT HERE AND THAT IS THE TASK SPLIT, not an omission. This page builds the frame
+/// that will hold them -- its <c>position: relative</c>, its hidden heading and its placeholder -- and the
+/// dispatch that adds the heart and the stars adds them inside it. What is asserted below is the frame.
+/// </para>
+/// </summary>
+public class EpisodeDetailTests : BunitContext
+{
+    /// <summary>The focus helper the Failed state calls, which is the page's only interop.</summary>
+    private const string FocusHelper = "movieLibrary.focusIfUnmoved";
+
+    public EpisodeDetailTests() => JSInterop.Mode = JSRuntimeMode.Loose;
+
+    private void FocusHelperAnswers(bool moved) =>
+        JSInterop.Setup<bool>(FocusHelper, _ => true).SetResult(moved);
+
+    private IRenderedComponent<MovieLibrary.Web.App> At(
+        string address, CatalogOutcome catalog = CatalogOutcome.Ready)
+    {
+        this.AddAnnouncer(catalog);
+        return this.RenderAppAt(address);
+    }
+
+    /// <summary>
+    /// A COLD arrival: the series index is fetched asynchronously, so a render commits while the page is
+    /// still loading and the announcement branch is reached.
+    /// </summary>
+    /// <remarks>
+    /// <b>This is the arrival the not-found state really has.</b> A reader who follows a list row to an
+    /// episode a re-cut series no longer carries has never fetched the series file, so the page renders
+    /// Loading, focus lands on "Loading episode", and the heading changes under a reader standing on it.
+    /// A warm arrival -- every arrival from the series page, because <c>CatalogService</c> caches
+    /// <c>tv/{slug}.json</c> per slug -- is Ready on its first render and is <see cref="At"/>.
+    /// </remarks>
+    private (IRenderedComponent<MovieLibrary.Web.App> Cut, ManualTimeProvider Clock) Cold(string address)
+    {
+        var (clock, stub) = this.AddAnnouncerAndCatalog(
+            AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Shows, AnnouncerTestExtensions.ShowsAfterYielding());
+
+        return (this.RenderAppAt(address), clock);
+    }
+
+    /// <summary>
+    /// Waits for a cold arrival to have landed AND for the after-render that announces it to have run.
+    /// </summary>
+    /// <remarks>
+    /// The flush is the part that matters, and <c>FilmDetailTests</c> records why at length: markup is
+    /// published DURING a render batch while the <c>OnAfterRenderAsync</c> callbacks run at the END of the
+    /// same dispatcher work item, so a heading assertion can pass while the announcement has not been
+    /// raised, and the clock advance that followed would run over an empty region.
+    /// </remarks>
+    private static async Task SettledAsync(IRenderedComponent<MovieLibrary.Web.App> cut, string heading)
+    {
+        cut.WaitForAssertion(() => Assert.Equal(heading, Heading(cut)));
+        await cut.InvokeAsync(() => { });
+    }
+
+    private Announcer Spoken() => Services.GetRequiredService<Announcer>();
+
+    private static string Heading(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("main h1").TextContent.Trim();
+
+    private static string Sentence(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find(".episode-state p").TextContent.Trim();
+
+    private static IReadOnlyList<string> Byline(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.FindAll(".episode-byline span").Select(e => e.TextContent.Trim()).ToList();
+
+    private const string Pilot = "/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e1";
+
+    // ============================================================ what the page says about an episode
+
+    /// <remarks>
+    /// <b>Every fact is text and every one of them is in the file already.</b> The air date, the runtime,
+    /// the still and the overview have been in <c>tv/{slug}.json</c> all along and only the number and the
+    /// title were ever rendered.
+    /// <para>
+    /// THE RUNTIME COMES FROM <c>FilmText.Runtime</c>, which is why it reads "52m" and not "52 min". That
+    /// class exists so a second copy of the format cannot diverge, and a page that invented a second
+    /// spelling would read differently from every other runtime in the library.
+    /// </para>
+    /// <para>
+    /// THE AIR DATE IS NOT THE ISO STRING. "2015-04-27" is read out as digits and dashes, and it would be
+    /// this app's first full date; the format is culture-INDEPENDENT because CI runs invariant and this
+    /// project has already lost a deploy to a culture-dependent one.
+    /// </para>
+    /// <para>
+    /// "In your library" IS THE LAST PART, as visible text. The literals are asserted rather than the
+    /// page's own constants: a constant compared with itself is the assertion shape that has hidden seven
+    /// defects on this branch.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void ThePageNamesTheEpisodeAndPrintsEveryFactTheFileHolds()
+    {
+        var cut = At(Pilot);
+
+        Assert.Equal("Pilot", Heading(cut));
+        Assert.Equal(["Season 1, episode 1", "27 April 2015", "52m", "In your library"], Byline(cut));
+        Assert.Equal("An agent comes home.", cut.Find(".episode-overview").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// THE BYLINE IS IN THE STATE CONTAINER, as <c>.film-byline</c> and <c>.show-byline</c> both are. Put
+    /// in the facts column instead it would leave the container holding nothing in the Ready state -- an
+    /// empty focusable div kept alive for a rule -- and <c>.episode-state</c> would inherit none of
+    /// app.css's paragraph rules, including the flex-basis that forces the failure sentence onto its own
+    /// line at 320px (SC 1.4.10 Reflow).
+    /// </remarks>
+    [Fact]
+    public void TheBylineIsTheStateContainersOwnParagraph()
+    {
+        var cut = At(Pilot);
+
+        Assert.Single(cut.FindAll(".episode-state > p.episode-byline"));
+        Assert.Empty(cut.FindAll(".episode-facts .episode-byline"));
+    }
+
+    /// <remarks>
+    /// EVERY ROW IS GUARDED AND NONE OF THEM IS PADDED. Four of <c>EpisodeRecord</c>'s seven members are
+    /// nullable and the unplaced row has all four null in practice. "Unknown" in place of a runtime would
+    /// be the page stating that the library knows the answer is unknown, when what is true is that the
+    /// record has no field for it. The fixture's "The Second" carries none of the four.
+    /// </remarks>
+    [Fact]
+    public void AnEpisodeTheFileHoldsNothingElseAboutPrintsNothingElse()
+    {
+        var cut = At("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e2");
+
+        Assert.Equal("The Second", Heading(cut));
+        Assert.Equal(["Season 1, episode 2", "In your library"], Byline(cut));
+        Assert.Empty(cut.FindAll(".episode-overview"));
+        Assert.Empty(cut.FindAll("img.episode-still"));
+    }
+
+    /// <remarks>
+    /// The still is set dressing, which is the BACKDROP's ground for <c>alt=""</c> and not the poster's: a
+    /// poster is empty-alt because the title is the h1 above it and a description would be the title twice,
+    /// and a still is a frame of video, so that argument does not reach it. What does: the record carries
+    /// no description of the still, so any alt would be fabricated from the title. The dimensions are the
+    /// intrinsic size of a TMDB w300 still, which reserves the box before the CDN answers -- it matters
+    /// most under magnification.
+    /// </remarks>
+    [Fact]
+    public void TheStillIsDecorativeAndReservesItsBox()
+    {
+        var still = At(Pilot).Find("img.episode-still");
+
+        Assert.Equal("", still.GetAttribute("alt"));
+        Assert.Equal("300", still.GetAttribute("width"));
+        Assert.Equal("169", still.GetAttribute("height"));
+        Assert.Equal("lazy", still.GetAttribute("loading"));
+        Assert.Equal("async", still.GetAttribute("decoding"));
+    }
+
+    /// <remarks>
+    /// <b>THE FRAME EXISTS WHETHER OR NOT THERE IS A STILL, AND THAT IS THE WHOLE REASON IT HAS A
+    /// PLACEHOLDER.</b> It is the containing block the favourite control will be positioned against, so a
+    /// frame inside the <c>@if</c> would make that control VANISH on every episode with no artwork and
+    /// nothing would say so. The unplaced row is guaranteed to have no still, so the stillless state is
+    /// this page's common state rather than its edge case.
+    /// <para>
+    /// <c>aria-hidden</c> GOES ON THE SPAN AND NEVER ON THE FRAME: the frame will hold a focusable button,
+    /// and an aria-hidden subtree containing a tabbable control is an SC 4.1.2 failure that axe catches
+    /// only on a scan of a stillless record.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData(Pilot, true)]
+    [InlineData("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e2", false)]
+    public void TheFrameAndItsHiddenHeadingAreThereWithAStillAndWithout(string address, bool hasStill)
+    {
+        var cut = At(address);
+
+        var frame = Assert.Single(cut.FindAll(".episode-still-frame"));
+        Assert.Null(frame.GetAttribute("aria-hidden"));
+
+        // FIRST IN THE FRAME, so it is read before the artwork it labels -- which costs nothing, because
+        // the still is alt="". Both record pages carry the same two words at the same level.
+        Assert.Equal("h2", frame.FirstElementChild!.LocalName);
+        Assert.Equal("Your library", frame.FirstElementChild.TextContent.Trim());
+        Assert.Contains("visually-hidden", frame.FirstElementChild.ClassList);
+
+        Assert.Equal(hasStill, cut.FindAll("img.episode-still").Count == 1);
+
+        var placeholder = cut.FindAll(".episode-still-placeholder");
+        Assert.Equal(hasStill ? 0 : 1, placeholder.Count);
+        if (!hasStill) Assert.Equal("true", placeholder[0].GetAttribute("aria-hidden"));
+    }
+
+    /// <remarks>
+    /// An episode the owner does not have is reachable from the row that says "Missing", so it renders --
+    /// and says so in words, in the slot the owned case uses. SC 1.4.1 forbids carrying the state by colour
+    /// alone and SC 1.1.1 forbids leaving it to a glyph; a span that were ABSENT when false would make the
+    /// reader infer it from silence, which is why both polarities are here.
+    /// </remarks>
+    [Fact]
+    public void AnEpisodeTheOwnerDoesNotHaveSaysSoInTheByline()
+    {
+        var cut = At("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e3");
+
+        Assert.Equal("The Missing One", Heading(cut));
+        Assert.Equal(["Season 1, episode 3", "Not in your library"], Byline(cut));
+    }
+
+    /// <remarks>A link and not a history button, so the way back works on a cold load.</remarks>
+    [Fact]
+    public void ThePageLinksBackToItsSeries()
+    {
+        var link = At(Pilot).Find("a.episode-series-link");
+
+        Assert.Equal("tv/" + AnnouncerTestExtensions.ShowSlug, link.GetAttribute("href"));
+        Assert.Contains("The Bureau", link.TextContent, StringComparison.Ordinal);
+    }
+
+    // ============================================================ the five states
+
+    /// <remarks>
+    /// <b>ONE HEADING FOR BOTH NOT-FOUND STATES AND TWO SENTENCES, because the recovery differs.</b> The
+    /// heading is a claim about the ADDRESS in both, which is the house form -- <c>ShowDetail.NoSuchShow</c>
+    /// and <c>FilmDetail.NoSuchFilm</c> both take it -- and neither offers a Try again: a link that rotted
+    /// or a bookmark that outlived a rebuild is not a fetch that failed, and no number of retries resolves
+    /// it.
+    /// <para>
+    /// <b>THE PAGE MAY NOT SAY WHY.</b> All it sees is a published series file with no such slot, which is
+    /// equally produced by a re-cut, a TMDB renumbering, a withheld row, a different placement this build,
+    /// or a rating saved against a key an older build wrote. Naming one would be a claim the page cannot
+    /// stand behind.
+    /// </para>
+    /// <para>
+    /// AND THE BACK-LINK IS OFFERED ONLY WHERE THE SERIES EXISTS. With no series behind the slug that link
+    /// is a second not-found page, and offering it would turn one dead end into two.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData("/tv/the-bureau/s9e9", true)]
+    [InlineData("/tv/the-bureau/s0e1", true)]
+    [InlineData("/tv/the-bureau/rubbish", true)]
+    [InlineData("/tv/the-bureau/unknown/no-such-row", true)]
+    [InlineData("/tv/no-such-series/s1e1", false)]
+    [InlineData("/tv/no-such-series/unknown/anything", false)]
+    public void AnAddressThatNamesNoEpisodeGetsTheNotFoundState(string address, bool seriesExists)
+    {
+        var cut = At(address);
+
+        Assert.Equal(EpisodeDetail.NotFoundHeading, Heading(cut));
+        Assert.Equal("Episode not found", Heading(cut));
+        Assert.Equal(
+            seriesExists ? EpisodeDetail.NoSuchEpisode : ShowDetail.NoSuchShow,
+            Sentence(cut));
+        Assert.Empty(cut.FindAll("img.episode-still"));
+        Assert.Empty(cut.FindAll(".episode-still-frame"));
+        Assert.Empty(cut.FindAll("button.try-again"));
+        Assert.Equal(seriesExists ? 1 : 0, cut.FindAll("a.episode-series-link").Count);
+    }
+
+    /// <remarks>
+    /// <b>THE TRAP, NAMED.</b> <c>series.Value?.T ?? NotFoundHeading</c> is the expression the series page
+    /// carries and the obvious thing to copy here, and it is wrong: <c>series.Value</c> is the SERIES, and
+    /// it is non-null in exactly this state -- so the page would put "The Bureau" at the top of a page
+    /// holding no episode at all. A confident, wrong title where the reader needs the one fact the page
+    /// knows.
+    /// </remarks>
+    [Fact]
+    public void TheHeadingOfAPageHoldingNoEpisodeIsNeverTheSeriesName()
+    {
+        var heading = Heading(At("/tv/the-bureau/s9e9"));
+
+        Assert.False(heading.Contains("The Bureau", StringComparison.Ordinal),
+            "The h1 reads \"" + heading + "\", which is the SERIES name, on a page that holds no episode. "
+            + "series.Value is the series record and is non-null in the slot-absent state, so copying the "
+            + "series page's `series.Value?.T ?? NotFoundHeading` puts a confident, wrong title over a page "
+            + "whose one known fact is that this address names no episode.");
+        Assert.Equal("Episode not found", heading);
+    }
+
+    /// <remarks>
+    /// And the FAILURE, which is the one state that does offer the button. "Episode unavailable"
+    /// deliberately does not say the episode does not exist: a failed fetch knows nothing at all about
+    /// that, and <c>FilmDetail.razor</c> forbids the collapse in writing. A page that let
+    /// <c>Found()</c> returning null stand for both would print "Episode not found" beside a Try again.
+    /// </remarks>
+    [Fact]
+    public void AFailedFetchSaysSoAndOffersTryAgain()
+    {
+        FocusHelperAnswers(true);
+        var cut = At(Pilot, CatalogOutcome.Failed);
+
+        Assert.Equal(EpisodeDetail.UnavailableHeading, Heading(cut));
+        Assert.Equal("Episode unavailable", Heading(cut));
+        Assert.Equal(EpisodeDetail.CouldNotLoad, Sentence(cut));
+        Assert.Equal(
+            "This episode could not be loaded. Check your connection and try again.", Sentence(cut));
+        Assert.NotNull(cut.Find("button.try-again"));
+
+        // Nothing about the episode is claimed, and no back-link either: a failed fetch does not know
+        // whether the series exists.
+        Assert.Empty(cut.FindAll(".episode-still-frame"));
+        Assert.Empty(cut.FindAll("a.episode-series-link"));
+    }
+
+    /// <remarks>
+    /// The loading copy, with the ellipsis CHARACTER rather than three full stops, which the other two
+    /// record pages also carry.
+    /// </remarks>
+    [Fact]
+    public void TheLoadingStateSaysSoAndOffersNoButton()
+    {
+        var cut = At(Pilot, CatalogOutcome.NeverCompletes);
+
+        Assert.Equal(EpisodeDetail.LoadingVisible, Heading(cut));
+        Assert.Equal("Loading episode…", Heading(cut));
+        Assert.Equal(EpisodeDetail.LoadingVisible, Sentence(cut));
+        Assert.Empty(cut.FindAll("button.try-again"));
+    }
+
+    /// <remarks>
+    /// ONE STABLE CONTAINER AND ONE PARAGRAPH IN EVERY STATE, never sibling branches that swap nodes:
+    /// replacing the node would destroy the one a screen reader's virtual cursor may be sitting on while
+    /// the episode loads. The fourth state's paragraph is the episode's own BYLINE rather than a sentence,
+    /// which is why the container can be the same element throughout without an empty paragraph anywhere.
+    /// </remarks>
+    [Theory]
+    [InlineData(CatalogOutcome.NeverCompletes)]
+    [InlineData(CatalogOutcome.Failed)]
+    [InlineData(CatalogOutcome.Ready)]
+    public void OneStableContainerHoldsTheStateInEveryState(CatalogOutcome outcome)
+    {
+        FocusHelperAnswers(true);
+        var cut = At(Pilot, outcome);
+
+        var container = Assert.Single(cut.FindAll(".episode-state"));
+        Assert.Equal("-1", container.GetAttribute("tabindex"));
+        Assert.Single(cut.FindAll(".episode-state > p"));
+    }
+
+    /// <remarks>
+    /// SC 2.4.2 Page Titled, Level A, with the exact strings. The title is built from the heading, so a
+    /// state whose heading changed and whose title did not would be a tab saying one thing and a page
+    /// saying another.
+    /// </remarks>
+    [Theory]
+    [InlineData(Pilot, "Pilot - Film and TV library")]
+    [InlineData("/tv/the-bureau/s9e9", "Episode not found - Film and TV library")]
+    public void TheDocumentTitleIsTheHeadingAndTheSiteName(string address, string expected)
+    {
+        // The services first and the HeadOutlet second: bUnit seals its provider the moment anything is
+        // resolved from it, which rendering does.
+        this.AddAnnouncer();
+        var head = Render<Microsoft.AspNetCore.Components.Web.HeadOutlet>();
+
+        Assert.NotNull(this.RenderAppAt(address));
+        head.WaitForAssertion(() => Assert.Equal(expected, head.Find("title").TextContent));
+    }
+
+    // ============================================================ the trust condition, and the bucket
+
+    /// <remarks>
+    /// <b>The trust condition the series page already applies to its list, seen from the other side.</b> A
+    /// series whose match scored below <c>MatchScorer.AcceptThreshold</c> may carry a DIFFERENT series'
+    /// episode list, so the series page lists only the episodes the owner has. A page for an unowned
+    /// episode of such a series would print TMDB's facts on the authority of a match nobody trusts, so
+    /// there is no such page -- and it is the not-found state and not a failure, because no retry changes
+    /// what the match scored.
+    /// <para>
+    /// "a-doubtful-series" is mc 0.55 with season 1 holding e:1 "Owned One" owned and e:2 "Never Had This"
+    /// unowned, so one address either side of the condition is in front of it.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void AnUntrustedSeriesHasPagesForWhatTheOwnerHasAndNothingElse()
+    {
+        var owned = At("/tv/" + AnnouncerTestExtensions.UncertainShowSlug + "/s1e1");
+
+        Assert.Equal("Owned One", Heading(owned));
+        Assert.Contains("In your library", Byline(owned));
+
+        using var other = new BunitContext();
+        other.JSInterop.Mode = JSRuntimeMode.Loose;
+        other.AddAnnouncer();
+
+        var unowned = other.RenderAppAt("/tv/" + AnnouncerTestExtensions.UncertainShowSlug + "/s1e2");
+
+        Assert.Equal("Episode not found", Heading(unowned));
+        Assert.Equal(EpisodeDetail.NoSuchEpisode, Sentence(unowned));
+    }
+
+    /// <remarks>
+    /// A TRUSTED series' unowned episode DOES have a page, which is the other half of the condition and the
+    /// test that fails if the guard is dropped to "owned only". Without it the condition above is met by a
+    /// page that refuses every unowned episode in the library.
+    /// </remarks>
+    [Fact]
+    public void ATrustedSeriesHasPagesForEpisodesTheOwnerDoesNotHave()
+    {
+        var cut = At("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e3");
+
+        Assert.Equal("The Missing One", Heading(cut));
+        Assert.Single(cut.FindAll(".episode-still-frame"));
+    }
+
+    /// <remarks>
+    /// <b>An unplaced row is addressed by a slug of its own NAME</b>, because the bucket's numbers are
+    /// assigned in name order among the strays and renumber whenever any of them is placed: an address
+    /// built on one would rot silently into a different episode. The page says so, because the reader can
+    /// see there is no number and no rating here and nothing else would tell him why.
+    /// <para>
+    /// There is no slot part in the byline at all -- season 0 is not a season, and "Season 0, episode 2"
+    /// would read as the one before the first.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void AnUnplacedRowHasAPageThatSaysWhyItHasNoNumber()
+    {
+        var cut = At("/tv/" + AnnouncerTestExtensions.ShowSlug + "/unknown/a-row-that-matched-nothing");
+
+        Assert.Equal("A Row That Matched Nothing", Heading(cut));
+        Assert.Contains(EpisodeDetail.UnplacedSentence, cut.Markup, StringComparison.Ordinal);
+        Assert.Equal(["In your library"], Byline(cut));
+        Assert.Single(cut.FindAll(".episode-still-frame"));
+    }
+
+    /// <remarks>
+    /// <b>Two strays can have addresses that cannot be told apart, and only ONE of them can ever be
+    /// placed</b>: the store's claim is the row NAME and the reader rejects two overrides claiming one row.
+    /// So the page a reader lands on says the address is shared, which is the only warning available before
+    /// he tries to correct the wrong one.
+    /// <para>
+    /// <b>The sentence does not say "the same name", because that is false of nearly every collision.</b>
+    /// <c>RowSlug</c> folds case, punctuation, accents and a year's brackets, so "Pilot (2015)" and
+    /// "Pilot 2015" share an address while differing in name. The fixture's pair is exactly that shape --
+    /// one row with a final exclamation mark and one without -- and the collision is ASSERTED here rather
+    /// than assumed, because a fixture whose two rows stopped colliding would leave this green over a page
+    /// that never rendered the sentence.
+    /// </para>
+    /// <para>
+    /// AND THE FIRST MATCH IN READING ORDER WINS, which is why the names differ: the page resolves the row
+    /// through the same <c>EpisodeOrder.Sorted</c> the series page lists the bucket by, so "first" means
+    /// the first as the reader sees them and not the first the build happened to write.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void AnUnplacedRowWhoseAddressIsSharedSaysSoOnThePage()
+    {
+        Assert.Equal(EpisodeCode.RowSlug("Another Stray Row"), EpisodeCode.RowSlug("Another Stray Row!"));
+
+        var cut = At("/tv/" + AnnouncerTestExtensions.ShowSlug + "/unknown/another-stray-row");
+
+        Assert.Equal("Another Stray Row", Heading(cut));
+        Assert.Contains(EpisodeDetail.SharedNameSentence, cut.Markup, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// And a stray whose address nothing else shares does NOT carry the warning. Without this the sentence
+    /// could be unconditional and the test above would not notice.
+    /// </remarks>
+    [Fact]
+    public void AnUnplacedRowWhoseAddressIsItsOwnCarriesNoSharedAddressWarning()
+    {
+        var cut = At("/tv/" + AnnouncerTestExtensions.ShowSlug + "/unknown/a-row-that-matched-nothing");
+
+        Assert.DoesNotContain(EpisodeDetail.SharedNameSentence, cut.Markup, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// A PLACED episode carries neither sentence: both are about the bucket, and an episode with a number
+    /// has a stable address and a key of its own.
+    /// </remarks>
+    [Fact]
+    public void APlacedEpisodeCarriesNeitherBucketSentence()
+    {
+        var markup = At(Pilot).Markup;
+
+        Assert.DoesNotContain(EpisodeDetail.UnplacedSentence, markup, StringComparison.Ordinal);
+        Assert.DoesNotContain(EpisodeDetail.SharedNameSentence, markup, StringComparison.Ordinal);
+    }
+
+    // ============================================================ what the page says, and when
+
+    /// <remarks>
+    /// <b>THE COLD ARRIVAL IS WHY THE ANNOUNCEMENT EXISTS, AND THE NOT-FOUND CASE NEEDS IT MOST.</b> The
+    /// heading read "Loading episode" when <c>FocusOnNavigate</c> landed on it, and nothing re-reads a
+    /// focused element whose text has changed underneath it -- so a reader standing on that heading while
+    /// it silently becomes "Episode not found" is told nothing at all. The series page's Ready arm only
+    /// CLEARS the region, which is why this page copies the film page's instead.
+    /// <para>
+    /// This is the expected arrival for the not-found state, not an unusual one: a list row counts an
+    /// episode as present whenever its SERIES is published, so a reader who follows one to an episode a
+    /// re-cut series no longer carries gets here having never fetched the series file.
+    /// </para>
+    /// <para>
+    /// Status and not Alert: an arrival is not a failure, and the polite region never interrupts.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData("/tv/the-bureau/s9e9", "Episode not found")]
+    [InlineData("/tv/no-such-series/s1e1", "Episode not found")]
+    [InlineData(Pilot, "Pilot")]
+    public async Task AColdArrivalSaysTheHeadingBecauseTheHeadingSaidLoadingWhenFocusLanded(
+        string address, string expected)
+    {
+        var (cut, clock) = Cold(address);
+
+        await SettledAsync(cut, expected);
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(expected, Spoken().StatusText);
+        Assert.Equal("", Spoken().AlertText);
+    }
+
+    /// <remarks>
+    /// THE OTHER HALF, AND THE COMMON CASE: every arrival from the series page, because
+    /// <c>CatalogService</c> caches <c>tv/{slug}.json</c> per slug. The page is Ready on its FIRST render,
+    /// so <c>FocusOnNavigate</c> lands on a heading that already holds the episode's name and the reader
+    /// hears it from the focus move; announcing as well would be the same words twice for one event.
+    /// <para>
+    /// This is the test that fails if the <c>wasLoading</c> guard is removed. The cold case above passes
+    /// either way.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData(Pilot)]
+    [InlineData("/tv/the-bureau/s9e9")]
+    public void AWarmArrivalSaysNothingBecauseTheFocusMoveAlreadyReadTheHeading(string address)
+    {
+        var clock = this.AddAnnouncer();
+        var cut = this.RenderAppAt(address);
+
+        Assert.NotNull(cut);
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal("", Spoken().StatusText);
+        Assert.Equal("", Spoken().AlertText);
+    }
+
+    /// <remarks>
+    /// Nothing is said while the episode is still loading. An announcement raised then would be the loading
+    /// copy spoken over the focus move that had just read the same words off the heading.
+    /// </remarks>
+    [Fact]
+    public void NothingIsSaidWhileTheEpisodeIsStillLoading()
+    {
+        var clock = this.AddAnnouncer(CatalogOutcome.NeverCompletes);
+        var cut = this.RenderAppAt(Pilot);
+
+        Assert.Equal(EpisodeDetail.LoadingVisible, Heading(cut));
+
+        clock.Advance(Announcer.SettleDelay);
+        Assert.Equal("", Spoken().StatusText);
+        Assert.Equal("", Spoken().AlertText);
+    }
+
+    /// <remarks>
+    /// THE FAILURE IS REPORTED ONCE, by whichever channel did it. The focus move is the primary one,
+    /// because a screen reader reads the contents of a focused unnamed <c>tabindex="-1"</c> container and
+    /// this container's whole text IS the failure sentence; the alert is the fallback, raised only where
+    /// the move did not happen. Raising both speaks the sentence twice.
+    /// </remarks>
+    [Theory]
+    [InlineData(true, "")]
+    [InlineData(false, "This episode could not be loaded. Check your connection and try again.")]
+    public void AFailureIsReportedByTheFocusMoveOrByTheAlertAndNeverByBoth(bool moved, string alert)
+    {
+        FocusHelperAnswers(moved);
+        var clock = this.AddAnnouncer(CatalogOutcome.Failed);
+        var cut = this.RenderAppAt(Pilot);
+
+        Assert.Equal(EpisodeDetail.UnavailableHeading, Heading(cut));
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(alert, Spoken().AlertText);
+        Assert.Equal("", Spoken().StatusText);
+    }
+
+    /// <remarks>
+    /// <b>Why the page resolves in <c>OnParametersSetAsync</c> and not in <c>OnInitializedAsync</c>.</b>
+    /// Blazor reuses this component when the router moves from one episode's address to another, and the
+    /// series fetch is CACHED, so a page guarded on the slug alone would keep the first episode's facts
+    /// under the second episode's address -- a page that is wrong about the owner's library and looks
+    /// entirely healthy.
+    /// </remarks>
+    [Fact]
+    public void MovingFromOneEpisodeToAnotherInTheSameSeriesRendersTheSecond()
+    {
+        var cut = At(Pilot);
+        Assert.Equal("Pilot", Heading(cut));
+
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s2e1");
+
+        Assert.Equal("Return", Heading(cut));
+        Assert.Equal(["Season 2, episode 1", "In your library"], Byline(cut));
+
+        // And on to an address the same series does not list, which is the same reuse with the other
+        // outcome: a page that resolved once would still be showing "Return".
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s2e9");
+
+        Assert.Equal("Episode not found", Heading(cut));
+        Assert.Empty(cut.FindAll(".episode-still-frame"));
+    }
+
+    /// <remarks>
+    /// And from an episode of one series to an episode of ANOTHER, which is the slug changing as well: the
+    /// second series has to be fetched, and a page that compared only the whole address would never have
+    /// re-fetched it.
+    /// </remarks>
+    [Fact]
+    public void MovingToAnEpisodeOfAnotherSeriesFetchesTheSecondSeries()
+    {
+        var cut = At(Pilot);
+        Assert.Equal("Pilot", Heading(cut));
+
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo("/tv/" + AnnouncerTestExtensions.UncertainShowSlug + "/s1e1");
+
+        Assert.Equal("Owned One", Heading(cut));
+    }
+}
