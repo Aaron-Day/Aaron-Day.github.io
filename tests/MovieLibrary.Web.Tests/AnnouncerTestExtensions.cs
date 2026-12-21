@@ -319,9 +319,15 @@ internal static class AnnouncerTestExtensions
     /// filters before it sorts, so this file is what says the sort still runs on what the filter leaves.
     /// </para>
     /// </summary>
+    /// <remarks>
+    /// ITS OWN <c>slug</c> FIELD DELIBERATELY DISAGREES with <see cref="UncertainShowSlug"/>, which is the
+    /// index's spelling and the route's. No rule in the app compares the two, and a page that addressed its
+    /// rows by the record's spelling would send every one to the not-found state; with both spelled alike
+    /// that defect cannot fail anything.
+    /// </remarks>
     private const string ADoubtfulSeries =
         """
-        {"i":444,"t":"A Doubtful Series","slug":"a-doubtful-series","firstYear":1998,"ag":"Comedy",
+        {"i":444,"t":"A Doubtful Series","slug":"doubtful-series-record-spelling","firstYear":1998,"ag":"Comedy",
          "ownedEpisodes":2,"totalEpisodes":5,"mc":0.55,
          "seasons":[
            {"n":1,"owned":2,"total":3,"eps":[

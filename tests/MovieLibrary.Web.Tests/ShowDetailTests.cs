@@ -316,6 +316,24 @@ public class ShowDetailTests : BunitContext
     }
 
     /// <remarks>
+    /// THE ROUTE'S SLUG, NOT THE RECORD'S. The doubtful series' file spells its own slug differently from
+    /// the index and the route, which is the one fixture on which the two can be told apart; the rows'
+    /// addresses must carry the route's.
+    /// </remarks>
+    [Fact]
+    public void ARowIsAddressedByTheRoutesSlugAndNotTheRecordsOwn()
+    {
+        var cut = Render(AnnouncerTestExtensions.UncertainShowSlug);
+
+        var hrefs = Seasons(cut)
+            .SelectMany(s => s.QuerySelectorAll("li a"))
+            .Select(a => a.GetAttribute("href"))
+            .ToList();
+
+        Assert.Equal(["tv/a-doubtful-series/s1e1", "tv/a-doubtful-series/s1e3"], hrefs);
+    }
+
+    /// <remarks>
     /// MEASURED AND NOT ASSERTED AS A NUMBER, because a season of a different length would make a literal
     /// count a lie: the claim is "one stop per episode in an OPEN season, and none for a closed one", which
     /// is what makes the links affordable at 24 seasons.
