@@ -249,8 +249,9 @@ public class TvPipelinePlacementTests
             Store(corrections: new EpisodeOverride(1, 3, Runtime: 40, Tmdb: new EpisodeTmdb(Runtime: 42))),
             "Alpha")).Shows);
 
-        Assert.False(Owns(show, 1, 3));
-        Assert.Equal(1, show.OwnedEpisodes);   // "Alpha" alone: the correction bought nothing
+        Assert.False(Owns(show, 1, 3), "a metadata-only correction marked its slot owned");
+        Assert.True(show.OwnedEpisodes == 1,
+            $"OwnedEpisodes is {show.OwnedEpisodes}: the correction inflated it with no purchase behind it");
     }
 
     /// <remarks>A bare season and episode, no other member, is the same shape and the same rule.</remarks>
@@ -259,8 +260,9 @@ public class TvPipelinePlacementTests
     {
         var show = Assert.Single((await Run(Store(corrections: new EpisodeOverride(1, 3)), "Alpha")).Shows);
 
-        Assert.False(Owns(show, 1, 3));
-        Assert.Equal(1, show.OwnedEpisodes);
+        Assert.False(Owns(show, 1, 3), "a bare correction marked its slot owned");
+        Assert.True(show.OwnedEpisodes == 1,
+            $"OwnedEpisodes is {show.OwnedEpisodes}: the correction inflated it with no purchase behind it");
     }
 
     // ---- a listing that was never complete -----------------------------------------------------------
@@ -324,8 +326,9 @@ public class TvPipelinePlacementTests
         var show = Assert.Single(result.Shows);
 
         Assert.True(Owns(show, 1, 5));
+        Assert.True(show.OwnedEpisodes == 2,
+            $"OwnedEpisodes is {show.OwnedEpisodes} for two purchases: the Delta row was absorbed and lost");
         Assert.Equal("Delta", show.Seasons.Single(s => s.N == 0).Eps.Single().T);
-        Assert.Equal(2, show.OwnedEpisodes);   // two purchases, two episodes
 
         Assert.Contains(result.ReviewQueue, l => l.Contains("Delta", StringComparison.Ordinal)
                                                  && l.Contains("s1e5", StringComparison.Ordinal));
