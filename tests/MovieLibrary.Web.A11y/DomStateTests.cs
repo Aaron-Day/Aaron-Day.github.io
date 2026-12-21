@@ -809,6 +809,15 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// The episode page's own task is what made it reachable -- the click-through test opens a season --
     /// but what it scans is <c>/tv/{slug}</c>.
     /// </para>
+    /// <para>
+    /// <b>link-in-text-block is not named, and the rule had no subject when it was measured.</b> This is the
+    /// only scan in the project that puts an episode row in front of axe, so it is where the claim belongs;
+    /// the measurement was taken on the episode page's scans and moved here with the claim. The row is a
+    /// grid (ShowDetail.razor.css, <c>.episode-list li</c>), so the link's nearest block ancestor is the
+    /// title cell that holds nothing but the link: a link alone in its block is not a link in a block of
+    /// text, and the rule had no subject here. It would begin to apply the day <c>.episode-list li</c>
+    /// stopped being a grid, and the first sign would be this scan reporting on it.
+    /// </para>
     /// </remarks>
     [BrowserFact]
     public async Task TheSeriesPageWithItsSeasonsOpenIsClean()
@@ -828,7 +837,9 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
 
         // The subjects this state exists for, named and not counted (rule T1): a scan over an open season
         // with no rows in it reports on the same closed page the arrival scan already covers.
-        Assert.True(await session.Page.Locator("ul.episode-list a").CountAsync() > 1, "no episode links");
+        var episodeLinks = await session.Page.Locator("ul.episode-list a").CountAsync();
+        Assert.True(episodeLinks > 1, $"{episodeLinks} episode link(s) with every season open; the scan needs "
+                                      + "more than one to say anything about the spacing between rows.");
         Assert.True(await session.Page.Locator("span.episode-missing").CountAsync() > 0,
             "no Missing mark is visible with every season open, so the mark is still evaluated by no scan.");
 

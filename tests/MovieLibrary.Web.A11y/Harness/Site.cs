@@ -98,8 +98,7 @@ internal static class Site
     /// <summary>
     /// One episode's own address, for a test that wants THAT page. Through <see cref="Filled"/> for the
     /// reason <see cref="ShowUrl"/> gives. <c>DomStateTests</c> uses it for the episode page's failure arm.
-    /// The page's other route, an unplaced row's, has no member here: nothing asks for it by name, and a
-    /// test that does can fill <c>/tv/{Slug}/unknown/{Row}</c> through <see cref="Addresses"/>.
+    /// The page's other route, an unplaced row's, is <see cref="UnplacedEpisodeUrl"/>.
     /// </summary>
     public static string EpisodeUrl => Filled("/tv/{Slug}/{Code}");
 

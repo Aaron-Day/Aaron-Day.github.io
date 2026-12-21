@@ -128,13 +128,14 @@ internal sealed class AxeScan
     /// which is already inapplicable on "/" and "/movies".
     /// <para>
     /// Each of these has a subject in every state this project scans, measured one state at a time rather
-    /// than assumed. Rules only some states have - skip-link and listitem, which the boot-failure shell has
-    /// neither of, and link-in-text-block, which only the not-found page has - are named by the caller, per
-    /// state, so that each scan says what it actually covered.
+    /// than assumed. Rules only some states have a subject for - the boot-failure shell has no skip link and
+    /// no list item, and a state with no image has nothing for image-alt - are named by the caller, per
+    /// state, so that each scan says what it actually covered. Each caller's own list is the record of
+    /// that, and EveryNamedRuleHadASubject fails a name the state had no subject for.
     /// </para>
     /// <para>
-    /// axe's <c>list</c> rule is deliberately in no list here. It was measured inapplicable in all fifteen
-    /// states, and correctly so: both of this app's lists declare <c>role="list"</c> - PosterGrid says why,
+    /// axe's <c>list</c> rule is deliberately in no list here. It was measured inapplicable in every state
+    /// scanned, and correctly so: both of this app's lists declare <c>role="list"</c> - PosterGrid says why,
     /// and NavMenu does the same - while the rule's own matcher is <c>no-role-matches</c>. The subjects are
     /// the <c>li</c> elements instead, through <c>listitem</c>, which the caller names per state.
     /// </para>

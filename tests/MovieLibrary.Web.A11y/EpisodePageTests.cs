@@ -12,10 +12,10 @@ namespace MovieLibrary.Web.A11y;
 /// unplaced row, and it is deliberately LEFT as the only scan of the placeholder branch: the furnished
 /// episode below is a second address for exactly that reason. See <c>Catalog.Furnished</c>.
 /// <para>
-/// <b>link-in-text-block is not named anywhere here, and that is measured.</b> The episode row is a grid
-/// (ShowDetail.razor.css, <c>.episode-list li</c>), so the link's nearest block ancestor is the title span
-/// that holds nothing but the link: a link alone in its block is not a link in a block of text, and the rule
-/// has no subject. It would start applying the day that <c>li</c> stopped being a grid.
+/// None of the scans here renders an episode ROW: that is the series page's, and the one scan that puts rows
+/// in front of axe is <c>DomStateTests.TheSeriesPageWithItsSeasonsOpenIsClean</c>. What this class does have
+/// is the not-found state's link back to the series (<c>a.episode-series-link</c>), which sits in a paragraph
+/// of its own for the reason EpisodeDetail.razor gives where it declares it.
 /// </para>
 /// </remarks>
 [Collection(BrowserCollection.Name)]
@@ -56,12 +56,17 @@ public class EpisodePageTests(BrowserGate gate, ITestOutputHelper output)
     /// absent, so it is NOT the placed page minus two controls.
     /// </summary>
     /// <remarks>
+    /// <b>THE ADDRESS IS ONE RouteScanTests ALREADY SCANS ON ARRIVAL</b> (<c>Site.Addresses</c> yields this
+    /// route, filled with the first unplaced row), so what this scan adds is not a page but a claim: the
+    /// unplaced sentence is rendered and the shared-name sentence is not, which the arrival scan never asks.
+    /// <para>
     /// <b>No image-alt, label or button-name, and each is measured.</b> No img exists on this page at all
     /// (the placeholder is a span and the nav icon an inline svg); the only form controls would be the
     /// rating radios and MarkKey is null for a season-0 row, so neither mark renders; the favorite button is
     /// absent for the same reason, Try again renders only in the failed state, #blazor-error-ui is
     /// display: none and the nav toggle is display: none at this width. Naming one would fail
     /// EveryNamedRuleHadASubject.
+    /// </para>
     /// </remarks>
     [BrowserFact]
     public async Task AnUnplacedRowIsClean()
@@ -70,6 +75,11 @@ public class EpisodePageTests(BrowserGate gate, ITestOutputHelper output)
         await session.GotoAsync(Site.UnplacedEpisodeUrl);
         await session.EpisodeAsync();
 
+        // THE SENTENCE THIS STATE EXISTS FOR, pinned in both directions. Its sibling below pins the shared
+        // name's PRESENCE and this pins its absence, but the thing that makes this the plain unplaced row is
+        // that the unplaced sentence IS there. Without it, a page that rendered neither note would pass.
+        Assert.Equal(1, await session.Page.Locator("p.episode-note").Filter(
+            new() { HasTextString = EpisodeDetail.UnplacedSentence }).CountAsync());
         Assert.Equal(0, await session.Page.Locator("p.episode-note").Filter(
             new() { HasTextString = EpisodeDetail.SharedNameSentence }).CountAsync());
 

@@ -146,7 +146,7 @@ public class ReflowTests(BrowserGate gate, ITestOutputHelper output)
     {
         await using var session = await gate.OpenAsync(NormativeWidth, NormativeHeight);
         await session.GotoAsync(address);
-        await session.EpisodeAsync();
+        await session.SettledAsync();
 
         // The same two readings the theory above takes, and deliberately the same two: a second reflow
         // harness is how two pages come to disagree about what overflow means.

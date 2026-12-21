@@ -293,16 +293,22 @@ internal static class Catalog
     /// <remarks>
     /// <b>NOT s1e1, AND THAT IS THE WHOLE DESIGN.</b> Site.Addresses lands on <see cref="FirstCode"/>,
     /// which is s1e1, and furnishing THAT would have bought the still and the overview by deleting the only
-    /// scan of the shape EpisodeDetail.razor:149-161 says needs one: an aria-hidden span sitting in the same
-    /// frame as a focusable heart, which is an SC 4.1.2 failure the moment the attribute moves up to the
-    /// frame, and which axe's aria-hidden-focus can only catch on a record with NO artwork. The unplaced
-    /// route cannot stand in for it -- MarkKey is null there, so that frame holds no focusable control at
-    /// all. So s1e1 stays bare and this is a second address.
+    /// scan of the shape EpisodeDetail.razor's "aria-hidden GOES ON THE SPAN" paragraph says needs one: an
+    /// aria-hidden span sitting in the same frame as a focusable heart, which is an SC 4.1.2 failure the
+    /// moment the attribute moves up to the frame, and which axe's aria-hidden-focus can only catch on a
+    /// record with NO artwork. The unplaced route cannot stand in for it -- MarkKey is null there, so that
+    /// frame holds no focusable control at all. So s1e1 stays bare and this is a second address.
     /// <para>
     /// UNOWNED, because that is a third subject for one fixture change: the byline renders "In your library"
     /// and "Not in your library" as visible text in both polarities (EpisodeDetail.razor:59-63, :77), owned
     /// comes from the FRONT here, and s1e1 is therefore owned -- so the negative polarity is rendered by no
     /// scan in this project. The last numbered season is where the gap is, by construction.
+    /// </para>
+    /// <para>
+    /// IT MUTATES <c>season.Eps[at]</c> IN PLACE and returns the array it was given, so it reads as a pure
+    /// transformer and is not one. That is harmless today for two reasons that must both stay true:
+    /// <c>BuildSeasons</c> returns a fresh array on every call, and nothing caches the result of
+    /// <c>BuildShow</c>. Cache either and the write would outlive the call that made it.
     /// </para>
     /// </remarks>
     private static SeasonRecord[] Furnished(SeasonRecord[] seasons)

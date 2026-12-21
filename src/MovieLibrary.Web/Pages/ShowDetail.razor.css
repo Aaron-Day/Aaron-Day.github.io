@@ -58,14 +58,24 @@
   .season > summary:hover { color: var(--accent); }
 }
 
-/* THE FIRST ROW'S TITLE LINK NEEDS ROOM ABOVE IT, FOR SC 2.5.8. A row's link is one line tall (21px), under
-   the 24px minimum, so the criterion's spacing exception applies: a 24px circle centred on it must touch
-   no other target. Between rows the .25rem gap is enough; the first row's neighbour is the season's own
-   summary, which ended the list's box with no space at all and left 23px of clearance (axe's
-   target-size rule, DomStateTests.TheSeriesPageWithItsSeasonsOpenIsClean). */
 /* THE EPISODES. list-style: none is what the markup's role="list" exists to repair -- Safari with
    VoiceOver strips list semantics from a list whose markers are removed -- and PosterGrid.razor.css and
-   the film page's cast list both make the same pair for the same reason. */
+   the film page's cast list both make the same pair for the same reason.
+
+   THE FIRST ROW'S TITLE LINK NEEDS ROOM ABOVE IT, FOR SC 2.5.8, which is what the .25rem of padding-top
+   is. A row's link is about 21px of text in a 24px line box, under the 24px minimum, so the criterion's
+   spacing exception applies: a 24px circle centred on the link must touch no other target and no other
+   undersized target's circle. The first row's neighbour is the season's own summary, which met the
+   list's box with no space at all. The link's centre is 12px below that edge, so the largest circle
+   centred there that touches nothing else was 24px across: exactly the criterion's boundary, and what
+   axe's target-size rule reported as 23.x. That figure is axe's target-offset reading, the diameter of
+   that circle, and not white space -- there was never 23px of clearance, only the line box's
+   half-leading of about 1.4px. With the padding the centre is 16px from the summary and the circle is
+   32px: 24 required, 32 achieved (DomStateTests.TheSeriesPageWithItsSeasonsOpenIsClean).
+
+   THE gap BELOW IS HOLDING UP THE SAME CRITERION BETWEEN ROWS. Two links are a 24px line box plus the
+   gap apart, so 28px centre to centre against the 24px that two non-intersecting 24px circles need. At
+   gap: 0 that is exactly 24px, back on the boundary, and the padding above does nothing for that case. */
 .episode-list {
   list-style: none; margin: 0; padding: .25rem .75rem .75rem;
   display: grid; gap: .25rem;
@@ -89,9 +99,9 @@
 
 /* MISSING IS WORDS, AND THE WORDS ARE THE WHOLE MARK. --dim is 5.43:1 on --panel2, past SC 1.4.3's 4.5:1.
    --panel2 and not --bg: a .season paints it, so it is the ground this mark and the row number sit on
-   (--dim is 6.33:1 on --bg, which never applies here). And
-   nothing here is carried by color alone (SC 1.4.1) or by a glyph with no text equivalent (SC 1.1.1):
-   remove every color from this page and the row still says "Missing".
+   (--dim is 6.33:1 on --bg, which never applies here). And nothing here is carried by color alone
+   (SC 1.4.1) or by a glyph with no text equivalent (SC 1.1.1): remove every color from this page and the
+   row still says "Missing".
    No forced-colors block for the same reason -- there is no color to repair, and the text survives any
    palette the system imposes. */
 .episode-missing { color: var(--dim); font-size: .9rem; white-space: nowrap; }

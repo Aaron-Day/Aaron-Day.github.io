@@ -191,7 +191,7 @@ public sealed class BrowserGate : IAsyncLifetime
     /// it finds.
     /// <para>
     /// axe's image-alt does not need the bytes to arrive, only the element, so a 1x1 PNG is enough for the
-    /// one scan that deliberately gives a record a poster path.
+    /// scans that deliberately give a record artwork: the film's poster and the furnished episode's still.
     /// </para>
     /// </remarks>
     private static Task StubPostersAsync(IBrowserContext context) =>

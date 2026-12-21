@@ -155,10 +155,16 @@
            aria-hidden GOES ON THE SPAN AND NEVER ON THE FRAME. On every placed episode this frame HOLDS a
            focusable button, and an aria-hidden subtree containing a tabbable control is an SC 4.1.2
            failure -- focus lands on something no screen reader can announce. axe's aria-hidden-focus rule
-           catches it, but only on a scan of a record with no still, which is a narrower fixture than the
-           usual one; the browser gate's own catalog carries no artwork on any record, so every scan of
-           this page is a scan of that path. Moving the attribute up to the frame is the natural instinct,
-           because the frame reads as "the decorative still box". It is wrong.
+           catches it, but only on a scan of a PLACED episode with no still, which is a narrower fixture than
+           the usual one: an unplaced row has the placeholder but no heart beside it, and a furnished episode
+           has a still and so no span at all. The browser gate's catalogue furnishes exactly one episode, and
+           it is deliberately not an arrival address, so the arrival scans (RouteScanTests, over
+           Site.Addresses, which land on the bare first episode) are the only scans of this shape. That is
+           kept true by CatalogTests.TheSeriesTheShowPageScanLandsOnHasSomethingInEveryPartOfThePage, which
+           asserts that the first episode's still is null and that exactly one episode is furnished; give
+           the first episode a still and the only aria-hidden-focus coverage in the project is gone, with
+           every test still green. Moving the attribute up to the frame is the natural instinct, because the frame
+           reads as "the decorative still box". It is wrong.
 
            THE STILL IS SET DRESSING, WHICH IS THE BACKDROP'S GROUND FOR alt="" AND NOT THE POSTER'S. A
            poster is empty-alt because the title is the h1 above it and a description would be the title

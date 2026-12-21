@@ -359,7 +359,8 @@ public class CatalogTests
 
         // AND s1e1 IS STILL BARE, which is the other half and the half that is easy to lose: the arrival
         // scan is the only scan of the placeholder branch, and that branch is the only shape in which an
-        // aria-hidden span shares a frame with a focusable heart (EpisodeDetail.razor:149-161).
+        // aria-hidden span shares a frame with a focusable heart (EpisodeDetail.razor, the paragraph that
+        // opens "aria-hidden GOES ON THE SPAN").
         Assert.Null(subject.Seasons.Single(s => s.N == 1).Eps.Single(e => e.E == 1).S);
         Assert.NotEqual(Catalog.FirstCode, Catalog.FurnishedCode);
     }
