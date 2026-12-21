@@ -163,7 +163,7 @@ public sealed class TvPipeline(
 
             if (over?.Hidden == true)
             {
-                // AFTER the resolve and the seasons, on purpose: matching is unchanged, so a hidden series keeps
+                // AFTER the resolve and the seasons, on purpose: the TMDB matching is unchanged, so a hidden series keeps
                 // its TMDB payloads fresh in the cache and un-hiding never spends a request. Reading the override
                 // above ResolveSeriesAsync would save requests now and make the owner pay full price later.
                 hidden.Add($"{name} → hidden by the record store, so it was not published");
