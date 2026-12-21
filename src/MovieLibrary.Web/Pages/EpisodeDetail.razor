@@ -118,7 +118,7 @@
 @if (show is { } linked)
 {
     <p class="episode-back">
-        <a class="episode-series-link" href="@("tv/" + linked.Slug)">Back to @linked.T</a>
+        <a class="episode-series-link" href="@("tv/" + Slug)">Back to @linked.T</a>
     </p>
 }
 
@@ -204,12 +204,18 @@
                and in the one direction nothing on this page could report. The note in the facts column
                already tells the reader why there is no number here; the missing marks are the same fact.
 
-               THE KEY TAKES THE RECORD'S OWN SLUG AND NOT THE ADDRESS'S. Lists.razor builds its
-               published-series set out of shows.json's own Slug and PreferenceStore.CountInPublished asks
-               EpisodeCode.SeriesOf whether a key's series is still published, so a key spelled from the
-               route would stop matching the day the two spellings differed and the episode would be counted
-               as unpublished -- a wrong number on a list row, which is not a thing that fails anywhere. The
-               back-link above takes its slug from the record for the same reason.
+               THE KEY AND THE BACK-LINK BOTH TAKE THE ADDRESS'S SLUG AND NEVER THE RECORD'S. This
+               paragraph used to claim the opposite, with its own reasoning the wrong way round, so read the
+               direction carefully before changing it. Lists.razor builds its published-series set out of
+               shows.json's own slugs and PreferenceStore.CountInPublished asks EpisodeCode.SeriesOf against
+               that set -- and the route's slug IS the index's, byte for byte, because
+               CatalogService.GetShowAsync matches the index on an exact ordinal comparison before it
+               fetches anything. ShowRecord's own Slug is the field nothing compares, so it is the one that
+               could differ: a key spelled from the record would stop matching the day it did, and the
+               episode would be counted as unpublished -- a wrong number on a list row, which is not a thing
+               that fails anywhere. The back-link is the same question with a worse answer, because an
+               address built on the record's slug does not merely miscount: GetShowAsync would match no
+               index entry and the link would land on "Series not found".
 
                NO TmdbId, AND THE 0 IT DEFAULTS TO IS THE TRUE ANSWER RATHER THAN A GAP. EpisodeRecord
                carries no TMDB id at all, and PreferenceStore.RecoverMovedKeysAsync excludes episodes from

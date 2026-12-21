@@ -803,6 +803,15 @@ public class EpisodeDetailTests : BunitContext
         // Literals on both counts: the address spelling is saved and the record spelling appears nowhere.
         Assert.Contains("\"the-bureau|s1e1\"", Store.Export(), StringComparison.Ordinal);
         Assert.DoesNotContain("a-different-spelling", Store.Export(), StringComparison.Ordinal);
+
+        // THE BACK-LINK IS THE SAME QUESTION WITH A WORSE ANSWER, and this is the only fixture that can
+        // ask it. CatalogService.GetShowAsync matches the INDEX on an exact ordinal comparison, so an
+        // address built on the record's own slug matches no entry at all and the link lands on the
+        // series-not-found state. The assertion in AnEpisodePageLinksBackToItsSeries cannot see this: it
+        // compares against ShowSlug, which every other fixture spells the same in both fields.
+        Assert.Equal(
+            "tv/" + AnnouncerTestExtensions.ShowSlug,
+            cut.Find("a.episode-series-link").GetAttribute("href"));
     }
 
     /// <remarks>
