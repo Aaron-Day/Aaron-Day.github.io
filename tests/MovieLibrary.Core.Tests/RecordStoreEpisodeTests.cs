@@ -129,6 +129,20 @@ public class RecordStoreEpisodeTests
             StringComparison.Ordinal);
     }
 
+    /// <remarks>Each field is checked on its own: every one overwritten with evidence for another is named.</remarks>
+    [Theory]
+    [InlineData("title", "\"title\":\"T\",\"tmdb\":{\"air\":\"2000-01-01\"}")]
+    [InlineData("air", "\"air\":\"2000-01-01\",\"tmdb\":{\"title\":\"Old\"}")]
+    [InlineData("runtime", "\"runtime\":40,\"tmdb\":{\"title\":\"Old\"}")]
+    [InlineData("overview", "\"overview\":\"O\",\"tmdb\":{\"title\":\"Old\"}")]
+    public void EachOverwrittenFieldNeedsItsOwnEvidence(string field, string body)
+    {
+        var error = Rejected(Series("[{\"season\":1,\"episode\":1," + body + "}]"));
+
+        Assert.Contains($"overwrites {field} but its \"tmdb\" block records nothing", error.Message,
+            StringComparison.Ordinal);
+    }
+
     [Fact]
     public void EvidenceForAFieldThatIsNotOverwrittenIsAccepted()
     {
