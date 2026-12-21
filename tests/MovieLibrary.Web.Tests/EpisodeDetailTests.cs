@@ -31,6 +31,9 @@ public class EpisodeDetailTests : BunitContext
     /// <summary>The focus helper the Failed state calls, which is the page's only interop.</summary>
     private const string FocusHelper = "movieLibrary.focusIfUnmoved";
 
+    /// <summary>The built-in focus call <c>PageFocus.Outright</c> makes, which the helper above is not.</summary>
+    private const string BuiltInFocus = "Blazor._internal.domWrapper.focus";
+
     public EpisodeDetailTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
     private void FocusHelperAnswers(bool moved) =>
@@ -321,6 +324,110 @@ public class EpisodeDetailTests : BunitContext
         // whether the series exists.
         Assert.Empty(cut.FindAll(".episode-still-frame"));
         Assert.Empty(cut.FindAll("a.episode-series-link"));
+    }
+
+    /// <summary>
+    /// The series file served AFTER A YIELD, which is what a retry in a browser always is: a real fetch is
+    /// never complete on return, so the retry's own loading render happens and arms <c>wasLoading</c>. A
+    /// synchronous responder skips that render, and the not-found announcement this suite is here to pin
+    /// would then be absent for a reason no browser can reproduce.
+    /// </summary>
+    private static Func<Task<HttpResponseMessage>> YieldingSeries() => StubCatalog.JsonAfterYielding(
+        AnnouncerTestExtensions.SeriesFiles.First(f => f.Slug == AnnouncerTestExtensions.ShowSlug).Json);
+
+    /// <summary>
+    /// The page at <paramref name="address"/> with the series file scripted to FAIL first and then answer as
+    /// <paramref name="then"/>, which is what a retry needs: responders are consumed in order and the last
+    /// one repeats.
+    /// </summary>
+    private (IRenderedComponent<MovieLibrary.Web.App> Cut, ManualTimeProvider Clock, StubCatalog Stub)
+        FailsThen(string address, Func<Task<HttpResponseMessage>> then)
+    {
+        FocusHelperAnswers(false);
+        var (clock, stub) = this.AddAnnouncerAndCatalog(
+            AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+        stub.Serves(
+            StubCatalog.Series(AnnouncerTestExtensions.ShowSlug),
+            AnnouncerTestExtensions.SeriesResponder(AnnouncerTestExtensions.ShowSlug, CatalogOutcome.Failed),
+            then);
+
+        return (this.RenderAppAt(address), clock, stub);
+    }
+
+    /// <remarks>
+    /// <b>THE RETRY'S OWN FOCUS DECISION, which no other test reaches.</b> <c>focusHeadingAfterRetry</c> is
+    /// not copied from FilmDetail -- it reads <c>found is not null</c> where that page reads a record's
+    /// value -- so it is new logic on this page. An episode: the Try again button the reader was standing on
+    /// has gone, focus goes to the heading, and the heading's name is the report, so NOTHING is announced.
+    /// The strings are literals: a constant compared with itself holds whatever it contains.
+    /// </remarks>
+    [Fact]
+    public async Task ARetryThatFindsTheEpisodeMovesFocusToTheHeadingAndDoesNotAlsoAnnounce()
+    {
+        var (cut, clock, _) = FailsThen(
+            Pilot, YieldingSeries());
+        clock.Advance(Announcer.SettleDelay);
+        Assert.Equal(
+            "This episode could not be loaded. Check your connection and try again.", Spoken().AlertText);
+
+        await cut.Find("button.try-again").ClickAsync(new());
+        cut.WaitForAssertion(() => Assert.Equal("Pilot", Heading(cut)));
+        await cut.InvokeAsync(() => { });
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.NotEmpty(JSInterop.Invocations[BuiltInFocus]);
+        Assert.Equal("", Spoken().AlertText);
+        Assert.Equal("", Spoken().StatusText);
+    }
+
+    /// <remarks>
+    /// THE OTHER SIDE OF THE SAME CONDITION. A retry that succeeds against a series which does not list the
+    /// slot is the address being wrong, not the retry working, so focus does NOT move and the heading is
+    /// announced instead: <c>wasLoading</c> is true from the retry's own loading render. A page that moved
+    /// focus here would say nothing, and the reader would never learn the episode does not exist.
+    /// </remarks>
+    [Fact]
+    public async Task ARetryThatIsStillNotFoundAnnouncesTheHeadingAndDoesNotMoveFocus()
+    {
+        var (cut, clock, _) = FailsThen(
+            "/tv/the-bureau/s9e9",
+            YieldingSeries());
+        clock.Advance(Announcer.SettleDelay);
+        Assert.Equal(
+            "This episode could not be loaded. Check your connection and try again.", Spoken().AlertText);
+
+        await cut.Find("button.try-again").ClickAsync(new());
+        cut.WaitForAssertion(() => Assert.Equal("Episode not found", Heading(cut)));
+        await cut.InvokeAsync(() => { });
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal("Episode not found", Spoken().StatusText);
+        Assert.Equal("", Spoken().AlertText);
+        Assert.Empty(JSInterop.Invocations[BuiltInFocus]);
+    }
+
+    /// <remarks>
+    /// THE RE-ENTRANCY GUARD AND THE ATTRIBUTE THAT STANDS FOR IT. While a retry is in flight the button
+    /// carries aria-disabled and not the disabled attribute, so a second click still arrives and must not
+    /// start a second fetch.
+    /// </remarks>
+    [Fact]
+    public async Task ASecondClickWhileARetryIsInFlightIsIgnored()
+    {
+        var (cut, _, stub) = FailsThen(Pilot, StubCatalog.NeverAnswers());
+        var path = StubCatalog.Series(AnnouncerTestExtensions.ShowSlug);
+        Assert.Equal(1, stub.RequestsFor(path));
+
+        // NOT AWAITED: the retry's fetch never answers, so the handler's task never completes and awaiting
+        // the click would hang the test.
+        var first = cut.Find("button.try-again").ClickAsync(new());
+        Assert.Equal("true", cut.Find("button.try-again").GetAttribute("aria-disabled"));
+        Assert.Equal(2, stub.RequestsFor(path));
+
+        await cut.Find("button.try-again").ClickAsync(new());
+        Assert.Equal(2, stub.RequestsFor(path));
+        Assert.False(first.IsCompleted);
     }
 
     /// <remarks>
