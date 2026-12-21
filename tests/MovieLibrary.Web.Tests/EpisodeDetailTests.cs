@@ -770,11 +770,19 @@ public class EpisodeDetailTests : BunitContext
         Assert.Contains("\"the-bureau|s1e1\"", Store.Export(), StringComparison.Ordinal);
         Assert.Contains("\"fav\":true", Store.Export(), StringComparison.Ordinal);
     }
+
     /// <remarks>
     /// <b>THE ONE FIXTURE THAT CAN TELL THE TWO SPELLINGS APART, and without it a mutation swapping them
     /// survives.</b> Every other fixture here spells the record's slug and its address the same way, so
     /// either field passes. Here the index still says "the-bureau" -- it has to, or the route would resolve
     /// to nothing -- while the record served at that address spells its own slug differently.
+    /// <para>
+    /// <b>This test pins TWO claims against that one fixture: the star's saved key and the back-link.</b>
+    /// The star is the first; the back-link assertion at the end is a separate claim, not part of the star,
+    /// so a failure there is the series link and not the saved key. They share the test because the fixture
+    /// is the expensive part (it rewrites the served record and renders the whole app), and the divergent
+    /// slug is what both claims need.
+    /// </para>
     /// <para>
     /// The address wins. A mark keyed off the record would be saved under a string the lists page can never
     /// match, because that page builds its published set from shows.json and asks
@@ -807,7 +815,7 @@ public class EpisodeDetailTests : BunitContext
         // THE BACK-LINK IS THE SAME QUESTION WITH A WORSE ANSWER, and this is the only fixture that can
         // ask it. CatalogService.GetShowAsync matches the INDEX on an exact ordinal comparison, so an
         // address built on the record's own slug matches no entry at all and the link lands on the
-        // series-not-found state. The assertion in AnEpisodePageLinksBackToItsSeries cannot see this: it
+        // series-not-found state. The assertion in ThePageLinksBackToItsSeries cannot see this: it
         // compares against ShowSlug, which every other fixture spells the same in both fields.
         Assert.Equal(
             "tv/" + AnnouncerTestExtensions.ShowSlug,

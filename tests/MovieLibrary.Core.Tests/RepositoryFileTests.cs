@@ -214,6 +214,16 @@ public class RepositoryFileTests
         Assert.Equal(9000007, series.TmdbId);
         Assert.Equal("Lanterns of Brackwater (2019)", series.Titles!.Display);
 
+        // The reader's shape error points a hand-editor here for the "episodes" list, so the example has to
+        // carry one of each kind: a placement that overwrites nothing, and an overwrite with its evidence.
+        var episodes = Assert.Single(store.Series).Episodes;
+        Assert.Equal(2, episodes.Count);
+        Assert.Equal("Lanterns of Brackwater - The Flood", episodes[0].Row);
+        Assert.True(episodes[0].Owned);
+        Assert.Null(episodes[0].Tmdb);
+        Assert.Equal("The Long Tide", episodes[1].Title);
+        Assert.Equal("Tide", episodes[1].Tmdb!.Title);
+
         // The sheet echo is the one block that makes the file readable by a human, so an example without it
         // would be missing the part that is not about the reader at all.
         Assert.All(store.Films, f => Assert.False(string.IsNullOrWhiteSpace(f.Sheet.Title)));

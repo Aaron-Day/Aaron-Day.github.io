@@ -125,7 +125,7 @@
 
   // One entry per SERIES on the Shows tab. A series publishes exactly one record, so this member
   // is "record" and not "records". Only "tmdbId", "candidates", "titles", "extra" and "hidden"
-  // mean anything here: "runtime" and "year" are per-episode, a series has no directors or purchase
+  // mean anything in it: "runtime" and "year" are per-episode, a series has no directors or purchase
   // info of its own, and the reader REFUSES those four rather than accepting a value it would
   // silently drop. The key comes from the series name alone, so "sheet" needs only its title.
   "series": [
@@ -137,7 +137,25 @@
         "tmdbId": 9000007,
         "titles": { "display": "Lanterns of Brackwater (2019)" },
         "extra": { "Shelf": "D1" }
-      }
+      },
+
+      // OPTIONAL. Per-episode corrections, each addressed by its SLOT: TMDB's own season and episode
+      // numbers, which do not renumber. Season 0 is not a season (it is where unplaced rows wait), and
+      // neither number may be below 1. Leave the list out when there is nothing to correct; the editor
+      // writes the key only when at least one override exists.
+      "episodes": [
+        // A PLACEMENT, with nothing overwritten. "row" names the sheet row this episode spends, which
+        // takes it out of the unplaced bucket; it is a claim and never the key, and no two overrides in
+        // one series may claim the same row. "owned": true marks the episode as one you have.
+        { "season": 1, "episode": 3, "row": "Lanterns of Brackwater - The Flood", "owned": true },
+
+        // AN OVERWRITE. "title", "air", "runtime" and "overview" replace what TMDB says, and doing so
+        // REQUIRES a "tmdb" block recording what TMDB said when you wrote it, so that the build can
+        // tell you when TMDB has moved on and your typed value has gone stale. The block may not be
+        // empty. "owned": false would unclaim the slot and return its row to the bucket.
+        { "season": 1, "episode": 4, "title": "The Long Tide", "runtime": 47,
+          "tmdb": { "title": "Tide", "runtime": 44 } }
+      ]
     }
   ]
 }

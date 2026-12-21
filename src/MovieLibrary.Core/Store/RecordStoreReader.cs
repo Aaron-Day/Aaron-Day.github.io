@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace MovieLibrary.Core.Store;
 
@@ -48,7 +49,22 @@ public static class RecordStoreReader
         WriteIndented = true,
         // Without this, `required` only demands that a property is PRESENT, and a JSON null walks through.
         RespectNullableAnnotations = true,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { WriteEpisodesOnlyWhenPopulated } },
     };
+
+    /// <summary>
+    /// <c>WhenWritingNull</c> ignores nulls and not empty collections, so without this every series entry the
+    /// editor saves would carry <c>"episodes": []</c>. The store is sparse by house rule (<c>Hidden</c> is written
+    /// only when true), and an empty list says nothing the absent key does not: the reader gives <c>[]</c> either way.
+    /// </summary>
+    private static void WriteEpisodesOnlyWhenPopulated(JsonTypeInfo info)
+    {
+        if (info.Type != typeof(SeriesEntry)) return;
+
+        foreach (var property in info.Properties)
+            if (property.PropertyType == typeof(IReadOnlyList<EpisodeOverride>))
+                property.ShouldSerialize = (_, value) => value is IReadOnlyList<EpisodeOverride> { Count: > 0 };
+    }
 
     /// <summary>The store at <paramref name="path"/>, or <see cref="RecordStore.Empty"/> when there is no file there.</summary>
     public static async Task<RecordStore> ReadFileAsync(string path, CancellationToken ct)
@@ -126,7 +142,8 @@ public static class RecordStoreReader
                 $"'{whatItIs}' could not be read as a record store: {ex.Message} The file is " +
                 $"{{ \"version\": {RecordStore.CurrentVersion.ToString(CultureInfo.InvariantCulture)}, " +
                 "\"films\": [...], \"series\": [...] }; a film entry takes \"identityKey\", " +
-                "\"sheet\", \"note\" and \"records\", a series entry the same with one \"record\" and an optional \"episodes\" list of per-slot corrections; a record " +
+                "\"sheet\", \"note\" and \"records\", a series entry the same with one \"record\" and an optional " +
+                "\"episodes\" list of per-slot corrections; a record " +
                 "takes \"tmdbId\" or \"candidates\" but never both, plus \"runtime\", \"titles\", " +
                 "\"year\", \"directors\", \"appleGenre\", \"purchaseInfo\", \"extra\", \"hidden\" and " +
                 "\"publishedKey\" (which the editor writes and a hand-editor leaves out), all " +
@@ -140,9 +157,10 @@ public static class RecordStoreReader
         if (store is null)
             throw new RecordStoreException($"'{whatItIs}' could not be read as a record store: the body was JSON null.");
 
-        // A RANGE, and not an equality. Version 2 added RecordOverride.PublishedKey, version 3 Hidden and version 4
-        // SeriesEntry.Episodes, and nothing else, so an older file is a current one with those members omitted everywhere -- which each
-        // member's own contract already allows (a missing "episodes" array is []). Rejecting it would mean hand-migrating a file whose content needs no change.
+        // A RANGE, and not an equality. Version 2 added RecordOverride.PublishedKey, version 3 Hidden and
+        // version 4 SeriesEntry.Episodes, and nothing else, so an older file is a current one with those
+        // members omitted everywhere -- which each member's own contract already allows (a missing
+        // "episodes" array is []). Rejecting it would mean hand-migrating a file whose content needs no change.
         // The range is still CLOSED at the top: a file from a NEWER build may use members this one would have to
         // drop, and UnmappedMemberHandling.Disallow has already refused it by then with a worse message, so the
         // version is checked first to say what actually happened.
@@ -263,18 +281,22 @@ public static class RecordStoreReader
 
             foreach (var episode in entry.Episodes)
             {
-                var which = $"{where}, episode override s{episode.Season.ToString(CultureInfo.InvariantCulture)}e{episode.Episode.ToString(CultureInfo.InvariantCulture)}";
+                var which = $"{where}, episode override " +
+                    $"s{episode.Season.ToString(CultureInfo.InvariantCulture)}" +
+                    $"e{episode.Episode.ToString(CultureInfo.InvariantCulture)}";
 
                 if (episode.Season < 1)
                     throw new RecordStoreException(
-                        $"{which} targets season {episode.Season.ToString(CultureInfo.InvariantCulture)}. Season 0 is not a season: it is the " +
-                        "bucket the build puts rows it could not place into, and its numbers are assigned " +
-                        "in name order, so they renumber whenever any row is placed. Name the real season " +
-                        "this episode belongs to.");
+                        $"{which} targets season {episode.Season.ToString(CultureInfo.InvariantCulture)}. " +
+                        "Either \"season\" is 0 or the key is missing, which reads as 0 -- and season 0 is not " +
+                        "a season: it is the bucket the build puts rows it could not place into, which is not " +
+                        "addressable as a season because its numbers are assigned in name order and renumber " +
+                        "whenever any row is placed. Name the real season this episode belongs to.");
 
                 if (episode.Episode < 1)
                     throw new RecordStoreException(
-                        $"{which} targets episode {episode.Episode.ToString(CultureInfo.InvariantCulture)}, and TMDB numbers episodes from 1.");
+                        $"{which} targets episode {episode.Episode.ToString(CultureInfo.InvariantCulture)}, " +
+                        "and TMDB numbers episodes from 1.");
 
                 if (!slots.Add((episode.Season, episode.Episode)))
                     throw new RecordStoreException(
@@ -303,6 +325,16 @@ public static class RecordStoreReader
                         "recording what TMDB said when it was written. Without that the build cannot tell " +
                         "you when TMDB has moved on, and a hand-typed value goes stale with nothing to " +
                         "notice. The editor writes this block for you.");
+
+                // An evidence block with no evidence in it cannot be what the rule above is for. Whether the
+                // evidence must be PER FIELD (a "tmdb.title" whenever "title" is overwritten) is deliberately
+                // left open: it depends on what the staleness alarm compares, and the task that builds the
+                // alarm decides it.
+                if (episode.Tmdb is { Title: null, Air: null, Runtime: null, Overview: null })
+                    throw new RecordStoreException(
+                        $"{which} has a \"tmdb\" block with nothing in it. The block records what TMDB said " +
+                        "when an overwrite was written, so give it the value or values that were replaced, or " +
+                        "omit it when nothing is overwritten.");
             }
         }
     }

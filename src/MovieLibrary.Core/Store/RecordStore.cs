@@ -155,8 +155,9 @@ public sealed record SeriesEntry
     public required RecordOverride Record { get; init; }
 
     /// <summary>
-    /// This series' episode corrections, keyed by slot. Empty for the great majority of series, which is
-    /// what keeps the store sparse.
+    /// This series' episode corrections, keyed by slot. Empty for the great majority of series, and an empty
+    /// list is not written: <c>RecordStoreReader.Write</c> omits the key unless there is at least one override,
+    /// which is what keeps the file sparse. An absent key reads back as <c>[]</c>.
     /// </summary>
     public IReadOnlyList<EpisodeOverride> Episodes { get; init; } = [];
 }

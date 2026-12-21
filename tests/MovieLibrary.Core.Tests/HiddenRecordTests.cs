@@ -59,7 +59,7 @@ public class HiddenRecordTests
     }
 
     [Fact]
-    public void AFileFromTheNextVersionIsStillRefusedAndTheMessageNamesFour()
+    public void AFileFromTheNextVersionIsStillRefusedAndTheMessageNamesTheReadableRange()
     {
         var ex = Assert.Throws<RecordStoreException>(() => Read("""
             { "version": 5, "films": [] }
