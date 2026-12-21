@@ -16,10 +16,15 @@ internal static partial class TestPipeline
     public sealed record TvHarness(TvPipeline Pipeline, CacheStore Cache, StubHandler Handler, string CacheDir);
 
     /// <summary>TMDB knows one series, <paramref name="seriesId"/>, and returns it for whatever name is searched. Unlimited budget.</summary>
-    public static TvPipeline Tv(int seriesId, (int Season, string[] Episodes)[] seasons)
+    /// <param name="furnished">
+    /// False to serve every episode with no runtime, overview or air date, the way TMDB serves an episode it
+    /// holds nothing about. Default true, so every caller that does not ask gets the furnished fixture.
+    /// </param>
+    public static TvPipeline Tv(int seriesId, (int Season, string[] Episodes)[] seasons, bool furnished = true)
         => CreateTv(budget: 0, new FakeTv
         {
-            AnyQuery = new FakeShow(seriesId, "Stub series", [.. seasons.Select(s => new FakeSeason(s.Season, s.Episodes))])
+            AnyQuery = new FakeShow(seriesId, "Stub series",
+                [.. seasons.Select(s => new FakeSeason(s.Season, s.Episodes) { Furnished = furnished })])
         }.Respond).Pipeline;
 
     /// <summary>

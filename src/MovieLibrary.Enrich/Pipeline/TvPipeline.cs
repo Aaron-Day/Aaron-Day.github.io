@@ -699,8 +699,13 @@ public sealed class TvPipeline(
         {
             if (was is not null && !string.Equals(was, now, StringComparison.Ordinal))
                 review.Add($"{seriesName} → s{season}e{fix.Episode} {field} was overwritten against " +
-                           $"\"{was}\"; TMDB now says \"{now}\". The overwrite still applies.");
+                           $"\"{was}\"; {Says(now)}. The overwrite still applies.");
         }
+
+        // TMDB dropping a value it used to have IS drift and must still be reported, but it is not TMDB
+        // saying "": an empty pair of quotes reads as a value, and the owner cannot tell one from the
+        // other. The runtime line below says the same thing in its own words, for the same reason.
+        static string Says(string? now) => now is null ? "TMDB now gives none" : $"TMDB now says \"{now}\"";
 
         if (fix.Tmdb is { } evidence)
         {
@@ -709,7 +714,9 @@ public sealed class TvPipeline(
             if (fix.Overview is not null) Stale("overview", evidence.Overview, built.Ov);
             if (fix.Runtime is not null && evidence.Runtime is not null && evidence.Runtime != built.Rt)
                 review.Add($"{seriesName} → s{season}e{fix.Episode} runtime was overwritten against " +
-                           $"{evidence.Runtime} min; TMDB now says {built.Rt} min. The overwrite still applies.");
+                           $"{evidence.Runtime} min; " +
+                           (built.Rt is null ? "TMDB now gives none" : $"TMDB now says {built.Rt} min") +
+                           ". The overwrite still applies.");
         }
 
         return built with

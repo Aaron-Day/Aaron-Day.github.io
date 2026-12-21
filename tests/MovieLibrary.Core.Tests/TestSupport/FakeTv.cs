@@ -9,6 +9,12 @@ internal sealed record FakeSeason(int Number, string[] Episodes)
 {
     /// <summary>Explicit episode numbers, for a season whose numbering has gaps. Default: 1, 2, 3...</summary>
     public int[]? Numbers { get; init; }
+
+    /// <summary>
+    /// False to serve every episode of this season with no runtime, no overview and no air date, the way TMDB
+    /// serves an episode it holds nothing about. Default true, so every other fixture is unchanged.
+    /// </summary>
+    public bool Furnished { get; init; } = true;
 }
 
 internal sealed record FakeShow(int Id, string Name, FakeSeason[] Seasons)
@@ -91,9 +97,9 @@ internal sealed class FakeTv
                 {
                     episode_number = season.Numbers?[i] ?? i + 1,
                     name,
-                    overview = $"{name} overview.",
-                    air_date = $"2001-10-{i % 28 + 1:00}",
-                    runtime = EpisodeRuntime,
+                    overview = season.Furnished ? $"{name} overview." : null,
+                    air_date = season.Furnished ? $"2001-10-{i % 28 + 1:00}" : null,
+                    runtime = season.Furnished ? EpisodeRuntime : (int?)null,
                     still_path = $"/still-{season.Number}-{i + 1}.jpg"
                 })
             }));

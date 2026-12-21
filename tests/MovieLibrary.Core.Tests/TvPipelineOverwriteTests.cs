@@ -18,8 +18,8 @@ public class TvPipelineOverwriteTests
     private static BoundStore Store(bool hidden = false, params EpisodeOverride[] corrections)
         => TestStore.SeriesWithEpisodes(Series, new RecordOverride(TmdbId: SeriesId, Hidden: hidden), corrections);
 
-    private static Task<TvPipelineResult> Run(BoundStore store)
-        => TestPipeline.Tv(seriesId: SeriesId, seasons: [(1, Names)])
+    private static Task<TvPipelineResult> Run(BoundStore store, bool furnished = true)
+        => TestPipeline.Tv(seriesId: SeriesId, seasons: [(1, Names)], furnished: furnished)
             .RunAsync([new SheetRow("Alpha", "44:00:00", "", Series + ": The Complete Series", "Drama", Series)],
                       store, CancellationToken.None);
 
@@ -183,5 +183,32 @@ public class TvPipelineOverwriteTests
 
         var line = Assert.Single(result.ReviewQueue);
         Assert.Contains("runtime was overwritten against 30 min; TMDB now says 44 min", line, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>TMDB DROPPING A VALUE IS DRIFT, AND THE LINE MUST NOT RENDER IT AS A VALUE.</b> An episode TMDB holds
+    /// nothing about carries no runtime, overview or air date, so the alarm has a recorded "was" and nothing to
+    /// compare it against. That is exactly the case the owner needs told, but an empty pair of quotes -- or a
+    /// bare " min" -- reads as something TMDB said, and he cannot tell it from a real value. Title is absent
+    /// here on purpose: <see cref="EpisodeRecord.T"/> is NON-NULLABLE, so TMDB can never drop a title, and a
+    /// test asserting it could would be asserting against an unreachable state.
+    /// </remarks>
+    [Fact]
+    public async Task WhatTmdbNoLongerGivesIsReportedAsNothingAndNotAsAnEmptyValue()
+    {
+        var result = await Run(Store(corrections: Fix(Matching, air: "1999-01-02", runtime: 61, overview: "Mine.")),
+                               furnished: false);
+
+        var show = Assert.Single(result.Shows);
+        Assert.Equal(("1999-01-02", 61, "Mine."), (Ep(show, 2).Air, Ep(show, 2).Rt, Ep(show, 2).Ov));
+
+        Assert.Contains("s1e2 air date was overwritten against \"2001-10-02\"; TMDB now gives none. "
+                        + "The overwrite still applies.", Assert.Single(result.ReviewQueue, l => l.Contains("air date")));
+        Assert.Contains("s1e2 runtime was overwritten against 44 min; TMDB now gives none. "
+                        + "The overwrite still applies.", Assert.Single(result.ReviewQueue, l => l.Contains("runtime")));
+        Assert.Contains("s1e2 overview was overwritten against \"Beta overview.\"; TMDB now gives none. "
+                        + "The overwrite still applies.", Assert.Single(result.ReviewQueue, l => l.Contains("overview")));
+
+        Assert.DoesNotContain(result.ReviewQueue, l => l.Contains("says \"\"") || l.Contains("says  min"));
     }
 }
