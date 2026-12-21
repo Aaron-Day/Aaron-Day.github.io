@@ -88,16 +88,14 @@ public class RouteScanTests(BrowserGate gate, ITestOutputHelper output)
     /// </summary>
     /// <remarks>
     /// <b>The pages WITHOUT a tile wall are asked about FIRST, and the order is the whole point.</b> All
-    /// four pages render a state container with a state paragraph in it, and the four class names -
+    /// five pages render a state container with a state paragraph in it, and the five class names -
     /// <c>.catalog-state</c> for the films list, <c>.film-state</c> for one film, <c>.tv-state</c> for the
     /// series list, <c>.show-state</c> for one series and <c>.episode-state</c> for one episode - exist
-    /// only so that this can tell them apart;
-    /// they share every styling rule in app.css. A detail page reaching a tile-grid arm would wait for a
-    /// grid that is never coming and fail the gate on a timeout, and a page reaching NO arm would be
-    /// scanned mid-fetch,
-    /// with the heading reading "Loading series" and none of the page rendered: a green scan over a page
-    /// that was not there, which is the failure this method exists to prevent and the one nothing else
-    /// would report.
+    /// only so that this can tell them apart; they share every styling rule in app.css. A detail page
+    /// reaching a tile-grid arm would wait for a grid that is never coming and fail the gate on a
+    /// timeout, and a page reaching NO arm would be scanned mid-fetch, with the heading reading "Loading
+    /// series" and none of the page rendered: a green scan over a page that was not there, which is the
+    /// failure this method exists to prevent and the one nothing else would report.
     /// <para>
     /// The series list waits on the same tile count as the films page. Both page at
     /// <see cref="Catalog.PageSize"/> and the gate's catalog carries more than that of each, so a full
