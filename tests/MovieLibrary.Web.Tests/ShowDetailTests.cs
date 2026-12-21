@@ -270,26 +270,116 @@ public class ShowDetailTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>A row is content, not a control.</b> The owner's largest series is 494 rows and the biggest the
-    /// page can meet is 559; a tab stop apiece would make the keyboard route past this page longer than the
-    /// page itself (SC 2.4.3 Focus Order is about a sensible order, and the shortest sensible order here has
-    /// nothing in the list at all). The only focusable things in the Seasons section are the disclosures the
-    /// browser gives us.
+    /// <b>The ruling this replaces, and why it changed.</b> This test asserted that NOTHING in a row was
+    /// focusable, because the page can meet 559 rows and a tab stop apiece would make the keyboard route
+    /// past the page longer than the page itself. The owner asked on 2026-12-01 to reach one episode's
+    /// details, and the measurement behind the old ruling was of a page with every season open at once:
+    /// seasons are closed <c>details</c> and the inside of a closed disclosure is not a tab stop
+    /// (<c>TabStops.cs:52</c>), so the reachable cost is ONE OPEN SEASON. That is measured in
+    /// <c>OneOpenSeasonCostsOneTabStopPerEpisodeAndAClosedOneCostsNone</c> rather than argued here.
+    /// <para>
+    /// What has NOT changed: the link is the episode TITLE alone. The number and the "Missing" mark stay as
+    /// plain text outside it, so the link's accessible name is the episode's name and not
+    /// "3 The Missing One Missing", and nothing in a row carries a label, a role or a tabindex of its own.
+    /// </para>
+    /// <para>
+    /// THESE LINKS ARE AXE-UNMEASURED UNTIL THE GATE OPENS A SEASON. The browser gate scans /tv/{slug} with
+    /// every season closed, so axe sees no anchor in any row, and <c>link-in-text-block</c> and
+    /// <c>target-size</c> never run against them. That is a decision and not an oversight: the opened-season
+    /// scan belongs to the browser-gate task, not this one.
+    /// </para>
     /// </remarks>
     [Fact]
-    public void NothingInAnEpisodeRowIsFocusableAndNoRowCarriesALabel()
+    public void TheOnlyFocusableThingInARowIsTheEpisodeTitleLink()
     {
         var cut = Render();
 
         foreach (var season in Seasons(cut))
         {
-            Assert.Empty(season.QuerySelectorAll("li a, li button, li input, li select, li [tabindex]"));
+            Assert.Empty(season.QuerySelectorAll("li button, li input, li select, li [tabindex]"));
             Assert.Empty(season.QuerySelectorAll("li [aria-label], li [aria-labelledby], li [role]"));
+
+            foreach (var li in season.QuerySelectorAll("li"))
+            {
+                // The anchor is INSIDE the title span and is the whole of it, which is what makes the link's
+                // name the title alone: the number and the mark are the spans either side of it. That the
+                // name is the right WORDS is pinned by the row-text assertions in
+                // AnEpisodeTheOwnerDoesNotHaveIsMarkedMissingAtTheEndOfItsRow, which read the row's spans in
+                // order and would fail on a link that swallowed the number or the mark.
+                Assert.Single(li.QuerySelectorAll("a"));
+                Assert.NotNull(li.QuerySelector("span.episode-title > a"));
+            }
         }
 
-        // The disclosures themselves, so the assertion above is not reading an empty section: three summary
-        // elements, which are the page's only interactive elements outside the shell.
+        // The disclosures themselves, so the loop above is not reading an empty section.
         Assert.Equal(3, cut.FindAll("details.season > summary").Count);
+    }
+
+    /// <remarks>
+    /// MEASURED AND NOT ASSERTED AS A NUMBER, because a season of a different length would make a literal
+    /// count a lie: the claim is "one stop per episode in an OPEN season, and none for a closed one", which
+    /// is what makes the links affordable at 24 seasons.
+    /// </remarks>
+    [Fact]
+    public void OneOpenSeasonCostsOneTabStopPerEpisodeAndAClosedOneCostsNone()
+    {
+        var cut = Render();
+        var seasons = cut.FindAll("details.season");
+        var closed = TabStops.Count(cut.Find("#main-content"));
+
+        // THE CLOSED CLAIM, MEASURED: the whole Seasons region costs one stop per SEASON and not one per
+        // episode. A link that leaked out of a closed disclosure is a count larger than this.
+        Assert.Equal(seasons.Count, TabStops.Count(cut.Find(".show-seasons")));
+
+        seasons[0].SetAttribute("open", "");
+        Assert.True(cut.Find("details.season").HasAttribute("open"));
+
+        var opened = TabStops.Count(cut.Find("#main-content"));
+
+        Assert.Equal(closed + seasons[0].QuerySelectorAll("li").Length, opened);
+    }
+
+    /// <remarks>
+    /// <b>EVERY ROW'S LINK RESOLVES, which is the half of this change no markup assertion can see.</b> The
+    /// address is built in <c>Address</c> and read by <c>EpisodeDetail</c>, through <c>EpisodeCode.Format</c>
+    /// and <c>EpisodeCode.RowSlug</c>; a drift at either end renders a page of links to the not-found state
+    /// and fails nothing. Driven through the router so that it is the two grammars meeting rather than this
+    /// page's own string read back to itself.
+    /// <para>
+    /// THE TWO COLLIDING BUCKET ROWS ARE NAMED HERE RATHER THAN FILTERED OUT. "Another Stray Row!" and
+    /// "Another Stray Row" differ in name and fold to one slug, so the first row's link reaches the SECOND
+    /// row's page -- the one the episode page resolves first in reading order. That is a known limitation,
+    /// and the episode page says so on arrival in its shared-name sentence. A test that skipped the row
+    /// would leave the series page's side of it unrecorded.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void EveryEpisodeLinkReachesAnEpisodePageAndNotTheNotFoundState()
+    {
+        var cut = Render();
+        var nav = Services.GetRequiredService<NavigationManager>();
+
+        // Collected BEFORE the first navigation: the rows are gone from the DOM once the router renders the
+        // episode page over them.
+        var rows = Seasons(cut)
+            .SelectMany(s => s.QuerySelectorAll("li"))
+            .Select(li => (Title: li.QuerySelector(".episode-title")!.TextContent.Trim(),
+                           Href: li.QuerySelector("a")!.GetAttribute("href")!))
+            .ToList();
+
+        // 3 in the unplaced bucket + 4 in season 1 + 2 in season 2, counted from the TheBureau fixture in
+        // AnnouncerTestExtensions.cs, so a row silently dropped from the page fails here before the loop.
+        Assert.Equal(9, rows.Count);
+
+        foreach (var (title, href) in rows)
+        {
+            nav.NavigateTo(href);
+
+            var heading = cut.Find("h1").TextContent;
+
+            Assert.NotEqual(EpisodeDetail.NotFoundHeading, heading);
+            Assert.Equal(title == "Another Stray Row!" ? "Another Stray Row" : title, heading);
+        }
     }
 
     /// <remarks>

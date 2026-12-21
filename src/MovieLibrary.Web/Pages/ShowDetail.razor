@@ -193,9 +193,15 @@
                 <ul class="episode-list" role="list">
                     @foreach (var episode in Episodes(season))
                     {
-                        @* NOTHING IN A ROW IS FOCUSABLE and nothing in it is a control. There are up to
-                           559 of them on one page, and a tab stop apiece would make the keyboard route
-                           past this page longer than the page itself. A row is content.
+                        @* THE EPISODE TITLE IS THE ONE LINK IN A ROW, and the number and the mark are
+                           plain text either side of it, so the link's name is the episode's name and not
+                           "3 The Missing One Missing". The number stays out because the unplaced bucket's
+                           numbers renumber whenever any stray row is placed, and a number in the name would
+                           become a different episode's name silently.
+
+                           THE COST IS ONE OPEN SEASON, not 559: the inside of a closed disclosure is not a
+                           tab stop, and every season starts closed. Measured in
+                           OneOpenSeasonCostsOneTabStopPerEpisodeAndAClosedOneCostsNone.
 
                            "Missing" IS VISIBLE TEXT AT THE END OF THE ROW, never a color, an icon or an
                            attribute. At the end because the number and the title are what a reader is
@@ -205,7 +211,9 @@
                            Episodes, which then lists nothing to mark. *@
                         <li @key="episode.E">
                             <span class="episode-number">@episode.E</span>
-                            <span class="episode-title">@episode.T</span>
+                            <span class="episode-title">
+                                <a href="@Address(season, episode)">@episode.T</a>
+                            </span>
                             @if (Trusted && !episode.O)
                             {
                                 <span class="episode-missing">Missing</span>
@@ -341,6 +349,25 @@
     /// slug with a path in it cannot become a request for something else.
     /// </summary>
     [Parameter] public string? Slug { get; set; }
+
+    /// <summary>
+    /// Where a row links. A placed episode is addressed by its code; a row in the unplaced bucket is
+    /// addressed by a slug of its own name, because the bucket's numbers renumber whenever any stray row is
+    /// placed and an address built on one would rot into a different episode.
+    /// </summary>
+    /// <remarks>
+    /// <b>THE ROUTE'S SLUG AND NEVER THE RECORD'S.</b> <c>ShowRecord</c> carries a <c>Slug</c> and so does the
+    /// <c>ShowSummary</c> in the index, and no rule in this app compares them.
+    /// <c>CatalogService.GetShowAsync</c> matches the INDEX on an exact ordinal comparison before it fetches
+    /// anything, so the route's slug is the one spelling an address in this app can be resolved by: a record
+    /// whose own slug disagreed with its filename would send every row on this page to
+    /// <see cref="NoSuchShow"/>. It is non-null and non-empty here by construction -- an empty slug matches
+    /// no index entry, so <c>show</c> would be null and this markup would not render.
+    /// </remarks>
+    private string Address(SeasonRecord season, EpisodeRecord episode) =>
+        season.N == 0
+            ? $"tv/{Slug}/unknown/{EpisodeCode.RowSlug(episode.T)}"
+            : $"tv/{Slug}/{EpisodeCode.Format(season.N, episode.E)}";
 
     private ElementReference heading;
     private ElementReference stateContainer;
