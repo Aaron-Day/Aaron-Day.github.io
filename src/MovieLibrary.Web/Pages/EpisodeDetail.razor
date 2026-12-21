@@ -329,9 +329,11 @@
 
        A SIBLING AFTER THE ART GRID AND NEVER A THIRD CHILD OF IT, at full width. The grid's own comment
        above has the whole reason: a third child of a two-column grid begins a new row below the whole
-       facts column, which would scatter this h2 away from the list it names. Both record pages put Cast,
-       Details, Additional information and Lists outside their grid for exactly that, so this is the third
-       page agreeing rather than a layout of its own.
+       facts column, which would scatter this h2 away from the list it names. Every page-section BELOW the
+       artwork is outside the grid on both record pages for exactly that -- Cast, Details and Additional
+       information on the film page, Details and Additional information on the series page -- so this is
+       the third page agreeing rather than a layout of its own. Asserted by POSITION in EpisodeDetailTests,
+       because a section placed inside either box reads the same to anyone reading the text.
 
        NO PAGE-SCOPED CSS, AND THAT IS DELIBERATE. .page-section and .facts are app.css's and already carry
        everything this needs, including overflow-wrap: anywhere on .facts dt and dd -- which exists because
