@@ -334,6 +334,22 @@ public class ShowDetailTests : BunitContext
     }
 
     /// <remarks>
+    /// The same ruling for the UNPLACED BUCKET, which builds its address in the other arm of
+    /// <c>Address</c>. The unlisted series' file spells its own slug differently from the route's, and it
+    /// holds nothing but the bucket.
+    /// </remarks>
+    [Fact]
+    public void ABucketRowIsAddressedByTheRoutesSlugAndNotTheRecordsOwn()
+    {
+        var cut = Render(AnnouncerTestExtensions.UnmatchedShowSlug);
+
+        Assert.Equal(
+            ["tv/an-unlisted-series/unknown/tape-1", "tv/an-unlisted-series/unknown/tape-2",
+             "tv/an-unlisted-series/unknown/tape-3"],
+            Seasons(cut).SelectMany(s => s.QuerySelectorAll("li a")).Select(a => a.GetAttribute("href")));
+    }
+
+    /// <remarks>
     /// MEASURED AND NOT ASSERTED AS A NUMBER, because a season of a different length would make a literal
     /// count a lie: the claim is "one stop per episode in an OPEN season, and none for a closed one", which
     /// is what makes the links affordable at 24 seasons.

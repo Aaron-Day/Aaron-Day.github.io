@@ -345,7 +345,7 @@ internal static class AnnouncerTestExtensions
     /// </summary>
     private const string AnUnlistedSeries =
         """
-        {"i":0,"t":"An Unlisted Series","slug":"an-unlisted-series","ag":"Home recordings",
+        {"i":0,"t":"An Unlisted Series","slug":"unlisted-series-record-spelling","ag":"Home recordings",
          "ownedEpisodes":3,"totalEpisodes":3,"mc":0,
          "seasons":[
            {"n":0,"owned":3,"total":3,"eps":[
