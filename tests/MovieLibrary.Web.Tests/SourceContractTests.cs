@@ -1246,6 +1246,61 @@ public class SourceContractTests
     }
 
     /// <summary>
+    /// <b>@key ON EVERY ROW OF THE OWNER'S OWN FIELDS, ON ALL THREE PAGES THAT LIST THEM.</b> Removing it
+    /// renders BYTE-IDENTICAL markup, so no bUnit assertion and no browser scan can see it go: Blazor then
+    /// matches a row by its position in the sequence instead of by its name, and a row that goes away
+    /// re-labels every row after it for one frame -- a term with the next row's value beside it, which is
+    /// what a reader is reading at that moment. All three pages have carried the identical untested
+    /// <c>@key</c> since each was written.
+    /// </summary>
+    /// <remarks>
+    /// <b>ALL THREE AND NOT THE EPISODE PAGE ALONE.</b> A rule covering one page would be the drift the
+    /// helper was extracted to remove: these three went out of step once already, over the filter and the
+    /// order, and nothing failed. The rule covers whatever pages call the helper, so a fourth is in it the
+    /// day it is written.
+    /// <para>
+    /// Comments are stripped first, because every one of the three explains <c>@key</c> in prose and a
+    /// substring scan would read the explanation as the rule and pass with the attribute gone. The pattern
+    /// reaches the element that OPENS the loop body and nothing else: <c>@key</c> on the <c>dl</c>, or on
+    /// the <c>dt</c> inside the row, keys nothing a diff would use.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void EveryPageListingTheOwnersOwnFieldsKeysItsRowsByName()
+    {
+        var pages = WebRoot.Files("*.razor")
+            .Where(f => f.Path.StartsWith("Pages/", StringComparison.Ordinal))
+            .Select(f => (f.Path, Text: WebRoot.WithoutComments(f.Text)))
+            .Where(f => f.Text.Contains("ExtraFields.Rows(", StringComparison.Ordinal))
+            .ToList();
+
+        // T1: the callers were found, and a scan that found none would pass over everything. Three today,
+        // which is every page in the app that lists the map.
+        Assert.True(pages.Count >= 3,
+            $"This rule found {pages.Count} page(s) calling ExtraFields.Rows. There are three.");
+
+        // Named as well as counted, because a floor can be met by the wrong files -- and the episode page
+        // is the newest of the three, so a floor alone would be met without it.
+        var paths = pages.Select(p => p.Path).ToList();
+        Assert.Contains("Pages/FilmDetail.razor", paths);
+        Assert.Contains("Pages/ShowDetail.razor", paths);
+        Assert.Contains("Pages/EpisodeDetail.razor", paths);
+
+        // The element that OPENS the loop body: the list is reached from the helper call, through the dl
+        // the three pages share, to the first element inside the loop.
+        const string keyed =
+            """ExtraFields\.Rows\([\s\S]*?<dl class="facts">\s*@foreach[^{}]*\{\s*<div @key=""";
+
+        foreach (var (path, text) in pages)
+            Assert.True(
+                Regex.IsMatch(text, keyed),
+                $"{path} lists the owner's own fields without @key on the element that opens the loop body. "
+                + "Blazor then diffs those rows by position, so removing one re-labels every row after it "
+                + "for a frame -- and the markup is identical either way, which is why nothing else here "
+                + "can fail for it. Write <div @key=\"name\"> as the other pages do.");
+    }
+
+    /// <summary>
     /// NO EM DASH IN THE WEB OR EDITOR SOURCE. FavoriteButton's accessible name settled this for one control:
     /// a comma is a pause in every screen reader, and an em dash is read aloud as "em dash" by some and
     /// swallowed by others. The reasoning was never applied anywhere else, and eighteen em dashes were sitting
