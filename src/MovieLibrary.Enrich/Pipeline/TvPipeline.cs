@@ -150,11 +150,16 @@ public sealed class TvPipeline(
                 : new LoadedSeasons([], false);
             if (loaded.Incomplete) lines.Add($"{name} → seasons incomplete, request budget spent");
 
-            var placement = Place(loaded.Seasons, owned, name, lines);
+            // Read here, below the resolve and the seasons and immediately above Place, so the hidden-guard
+            // comment further down stays true: no request is spent or saved by where this lookup sits.
+            var over = bound.Series.TryGetValue(IdentityKey.ForSeriesName(name), out var entry) ? entry.Record : null;
+            var corrections = entry?.Episodes ?? [];
+
+            // `lines`, not `review`: the held-back list. Place writes notes about the corrections, and a hidden
+            // series' notes must stay out of the published report.
+            var placement = Place(loaded.Seasons, owned, corrections, name, lines);
             if (placement.Unplaced > 0 && series.Details is not null && !loaded.Incomplete)
                 lines.Add($"{name} → {placement.Unplaced} owned row(s) not found on TMDB's list");
-
-            var over = bound.Series.TryGetValue(IdentityKey.ForSeriesName(name), out var entry) ? entry.Record : null;
 
             if (over?.Hidden == true)
             {
@@ -431,7 +436,7 @@ public sealed class TvPipeline(
     /// </summary>
     private static Placement Place(
         IReadOnlyList<LoadedSeason> loaded, IReadOnlyList<ParsedEpisodeTitle> owned,
-        string seriesName, List<string> review)
+        IReadOnlyList<EpisodeOverride> corrections, string seriesName, List<string> review)
     {
         // Every episode TMDB lists, in season then episode order: the slots an owned row can claim.
         var slots = loaded
@@ -442,20 +447,68 @@ public sealed class TvPipeline(
         var claimed = new HashSet<(int Season, int Episode)>();
         var unplaced = new List<ParsedEpisodeTitle>();
 
+        // THE OWNER'S CORRECTIONS, APPLIED BEFORE ANY MATCHING. A correction is a decision he has already made.
+        // Running it after the passes below would let a name match take the slot first and leave the
+        // correction to lose a race it should never have been in.
+        // By reference: two sheet rows with the same text are two purchases, and record equality would spend both.
+        var spent = new HashSet<ParsedEpisodeTitle>(ReferenceEqualityComparer.Instance);
+        var disowned = new HashSet<(int Season, int Episode)>();
+
+        foreach (var fix in corrections)
+        {
+            var slot = (fix.Season, fix.Episode);
+
+            if (!listed.Contains(slot))
+            {
+                review.Add($"{seriesName} → correction for s{fix.Season}e{fix.Episode} names an episode " +
+                           "TMDB does not list for this series; nothing was changed");
+                continue;
+            }
+
+            if (fix.Owned == false)
+            {
+                // Unclaimed for good: no pass below may take this slot, and a row that would have is returned
+                // to the bucket by those passes, because it is still a purchase of something.
+                disowned.Add(slot);
+                continue;
+            }
+
+            if (fix.Row is { } row)
+            {
+                var match = owned.FirstOrDefault(o => !spent.Contains(o) && string.Equals(o.Name, row, StringComparison.Ordinal));
+
+                if (match is null)
+                {
+                    review.Add($"{seriesName} → correction for s{fix.Season}e{fix.Episode} claims the row " +
+                               $"\"{row}\", which is not on the sheet for this series; nothing was changed");
+                    continue;
+                }
+
+                // Spent HERE, so no pass below can claim this row again and the bucket cannot keep it:
+                // one purchase, one slot.
+                spent.Add(match);
+            }
+
+            // Owned with a row, or owned with none to spend: either way the slot is the owner's.
+            claimed.Add(slot);
+        }
+
         // Numbered rows claim first and by number alone, exactly: the name plays no part.
-        foreach (var row in owned.Where(o => o.Season is not null))
+        foreach (var row in owned.Where(o => o.Season is not null && !spent.Contains(o)))
         {
             var slot = (row.Season!.Value, row.Episode!.Value);
-            if (listed.Contains(slot)) claimed.Add(slot);
+            if (disowned.Contains(slot)) unplaced.Add(row with { Season = null, Episode = null }); // to the bucket, not its own season
+            else if (listed.Contains(slot)) claimed.Add(slot);
             else unplaced.Add(row);
         }
 
         // A bare name is matched against this series' episodes only, never anyone else's.
-        foreach (var row in owned.Where(o => o.Season is null).OrderBy(o => o.Name, StringComparer.Ordinal))
+        foreach (var row in owned.Where(o => o.Season is null && !spent.Contains(o)).OrderBy(o => o.Name, StringComparer.Ordinal))
         {
             var name = TitleNormalizer.Normalize(row.Name).Value;
             var named = slots.Where(s => string.Equals(s.Name, name, StringComparison.Ordinal)).ToList();
-            var free = named.FirstOrDefault(s => !claimed.Contains((s.Season, s.Episode)));
+            var free = named.FirstOrDefault(s => !claimed.Contains((s.Season, s.Episode))
+                                                  && !disowned.Contains((s.Season, s.Episode)));
 
             if (free is null)
             {
