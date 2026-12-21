@@ -659,7 +659,7 @@ public class MarkupContractTests
 
         // MEASURED on 2026-11-29, per scope, rather than reasoned from the pages: 27 on each of the two
         // films scopes, 23 on the series page, 20 on the film page, 16 on the series wall, 11 on the lists
-        // page, 7 on each of the three scopes with a Try again or an in-prose link, 6 on each of the four
+        // page, 7 on each of the three scopes with a Try again or an in-prose link, 6 on each of the two
         // scopes whose record is missing, and 2 on the host page. A FLOOR and not an equality, because every later task adds
         // controls; the number matters in the other direction, where a shortfall means a scope stopped
         // reaching the state it used to render and the contracts above went quiet about it.

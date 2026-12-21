@@ -248,6 +248,13 @@
     internal const string NoSuchEpisode = "No episode in this series has this address.";
 
     /// <summary>The visible loading copy, with the ellipsis CHARACTER rather than three full stops.</summary>
+    /// <remarks>
+    /// There is no <c>LoadingSpoken</c>, though the ruling (task-3-addendum.md, section 1) names one, "Loading
+    /// episode" without the ellipsis. Nothing is announced while loading -- the heading already says it and
+    /// focus has just landed on it, which section 2 of the same ruling mandates -- so a spoken variant would
+    /// have no caller. The pair reduces to this one constant, as on FilmDetail. A page that starts speaking
+    /// its loading state adds the second constant then.
+    /// </remarks>
     internal const string LoadingVisible = "Loading episode…";
 
     /// <summary>
@@ -420,6 +427,11 @@
             // folds case, punctuation and accents; the page says so beside the row rather than guessing
             // which of them was meant, and the spec records the collision as a known limitation with the
             // build's review queue as its outlet.
+            //
+            // THE TRUST CONDITION IS NOT APPLIED HERE, ON PURPOSE, and that is sound only because a season-0
+            // row is owned by construction (CatalogMeta.cs, line 10: "a season-0 row is genuinely owned"), so
+            // there is no unowned stray for it to hide. The numbered route below applies it. If that
+            // invariant ever stops holding, this arm needs the same condition.
             var bucket = s.Seasons.FirstOrDefault(x => x.N == 0);
             if (bucket is null) return null;
 

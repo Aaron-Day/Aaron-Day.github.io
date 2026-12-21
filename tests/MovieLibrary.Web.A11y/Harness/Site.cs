@@ -8,10 +8,11 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Reflection over <c>RouteAttribute</c> yields six templates today - <c>/</c>, <c>/movies</c>,
-/// <c>/movies/{Key}</c>, <c>/not-found</c>, <c>/tv</c> and <c>/tv/{Slug}</c>, all six real reachable URLs -
-/// and <see cref="UnmatchedUrl"/> adds the router's own not-found path, which reaches the not-found page by
-/// a different render path. Seven addresses over five page types. Adding a page extends every route scan in
+/// Reflection over <c>RouteAttribute</c> yields nine templates today - <c>/</c>, <c>/lists</c>,
+/// <c>/movies</c>, <c>/movies/{Key}</c>, <c>/not-found</c>, <c>/tv</c>, <c>/tv/{Slug}</c>,
+/// <c>/tv/{Slug}/{Code}</c> and <c>/tv/{Slug}/unknown/{Row}</c>, all nine real reachable URLs - and
+/// <see cref="UnmatchedUrl"/> adds the router's own not-found path, which reaches the not-found page by
+/// a different render path. Ten addresses over seven page types. Adding a page extends every route scan in
 /// this project with no edit here, as long as any route parameter it carries is one <see cref="Filled"/>
 /// knows how to fill.
 /// </para>
@@ -95,12 +96,11 @@ internal static class Site
 
     /// <summary>
     /// One episode's own address, for a test that wants THAT page. Through <see cref="Filled"/> for the
-    /// reason <see cref="ShowUrl"/> gives.
+    /// reason <see cref="ShowUrl"/> gives. <c>DomStateTests</c> uses it for the episode page's failure arm.
+    /// The page's other route, an unplaced row's, has no member here: nothing asks for it by name, and a
+    /// test that does can fill <c>/tv/{Slug}/unknown/{Row}</c> through <see cref="Addresses"/>.
     /// </summary>
     public static string EpisodeUrl => Filled("/tv/{Slug}/{Code}");
-
-    /// <summary>The unplaced row's address, which is the episode page's other route.</summary>
-    public static string UnplacedEpisodeUrl => Filled("/tv/{Slug}/unknown/{Row}");
 
     public static IEnumerable<object[]> AddressData() => Addresses().Select(a => new object[] { a });
 }

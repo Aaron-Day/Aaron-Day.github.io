@@ -1085,9 +1085,10 @@ public class StyleContractTests
         Assert.Contains(queries, q => q.Query == "@media (horizontal-viewport-segments: 2)");
 
         Assert.True(queries.Count >= 14,
-            $"This rule found {queries.Count} media queries outside comments. There are fourteen across "
-            + "app.css and the component sheets of both projects (three of them in the editor), and later "
-            + "tasks only add. Fewer means the discovery stopped working and the loop below passes "
+            $"This rule found {queries.Count} media queries outside comments. There were 37 when this was "
+            + "measured: 6 in app.css, 27 in the web project's component sheets and 4 in the editor's "
+            + "(1 in RecordForm, 1 in RecordLookup, 2 in Worklist). The floor of 14 is older than that and "
+            + "was never raised, and later tasks only add. Fewer means the discovery stopped working and the loop below passes "
             + "over nothing. Found: " + string.Join("; ", queries.Select(q => q.Path + ": " + q.Query)));
 
         foreach (var query in queries)

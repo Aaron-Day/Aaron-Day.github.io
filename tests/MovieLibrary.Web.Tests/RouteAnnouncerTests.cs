@@ -168,13 +168,11 @@ public class RouteAnnouncerTests : BunitContext
         //
         // THIS IS NOT A HOLE IN THIS CONTRACT, which is the thing to check before accepting the branch. The
         // null arm is reached only by an explicit "movies/" or "tv/" prefix, so a page added with no entry
-        // still
-        // falls through to "Page not found" and still fails the assertion below. What the branch gives up is
-        // this test's cover for the detail page's OWN announcement, and that is covered instead by
-        // FilmDetailTests and EpisodeDetailTests, which drive the cached and the uncached arrival
-        // separately -- the two differ in
-        // whether a reader has already heard the name from the focus move, and a reflective walk cannot
-        // choose which of them it gets.
+        // still falls through to "Page not found" and still fails the assertion below. What the branch gives
+        // up is this test's cover for the detail page's OWN announcement, and that is covered instead by
+        // FilmDetailTests and EpisodeDetailTests, which drive the cached and the uncached arrival separately
+        // -- the two differ in whether a reader has already heard the name from the focus move, and a
+        // reflective walk cannot choose which of them it gets.
         if (template.Contains('{', StringComparison.Ordinal))
         {
             cut.WaitForAssertion(() => Assert.Equal(string.Empty, RouteText(cut)));

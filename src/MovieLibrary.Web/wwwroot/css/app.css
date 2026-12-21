@@ -598,12 +598,10 @@ body {
    the button drops below it. SC 1.4.10 Reflow, Level AA. */
 /* EVERY STATE CONTAINER, through one rule. .catalog-state is the films list's, .film-state is one film's,
    .tv-state is the series list's, .show-state is one series' and .episode-state is one episode's, and they
-   are one thing in five pages: a
-   stable flex row
-   holding a sentence and sometimes a Try again control, focused programmatically on a failure. The class
-   names differ only so the browser gate can tell which page it is looking at -- RouteScanTests keys its
-   settle wait off them -- and a second copy of this rule and the reasoning around it is the drift this
-   project keeps collapsing. The film page's byline paragraph overrides the paragraph rule below from its
+   are one thing in five pages: a stable flex row holding a sentence and sometimes a Try again control,
+   focused programmatically on a failure. The class names differ only so the browser gate can tell which
+   page it is looking at -- RouteScanTests keys its settle wait off them -- and a second copy of this rule
+   and the reasoning around it is the drift this project keeps collapsing. The film page's byline paragraph overrides the paragraph rule below from its
    own scoped sheet, which wins on specificity rather than on load order; the series page's and the episode
    page's do the same.
    THE LIST IS HAND-MAINTAINED AND A CLASS LEFT OUT OF IT FAILS NOTHING. A selector matching nothing is not
