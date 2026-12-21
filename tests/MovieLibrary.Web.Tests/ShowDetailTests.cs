@@ -301,15 +301,26 @@ public class ShowDetailTests : BunitContext
 
             foreach (var li in season.QuerySelectorAll("li"))
             {
-                // The anchor is INSIDE the title span and is the whole of it, which is what makes the link's
-                // name the title alone: the number and the mark are the spans either side of it. That the
-                // name is the right WORDS is pinned by the row-text assertions in
-                // AnEpisodeTheOwnerDoesNotHaveIsMarkedMissingAtTheEndOfItsRow, which read the row's spans in
-                // order and would fail on a link that swallowed the number or the mark.
+                // Two structural facts, then the one that is about WORDS. The anchor is INSIDE the title span
+                // and is the only one in the row, so the number and the mark are the spans either side of it.
+                // That says nothing about what the anchor CONTAINS: an empty anchor with the title rendered
+                // beside it passes both lines below, and so does a link that swallowed the number, because
+                // the row-text test reads the span and not the anchor. The anchors' own text is pinned by the
+                // literal list after the loop.
                 Assert.Single(li.QuerySelectorAll("a"));
                 Assert.NotNull(li.QuerySelector("span.episode-title > a"));
             }
         }
+
+        // THE LINK'S ACCESSIBLE NAME, AS LITERALS (SC 2.4.4, SC 4.1.2). Every anchor's text in DOM order,
+        // against the TheBureau fixture's own episode titles written out: season 1, season 2, then the
+        // unplaced bucket last, each sorted by episode number. Nothing here is computed by the page, so an
+        // empty anchor, or one carrying the number or the mark, fails with the text it actually held.
+        Assert.Equal(
+            ["Pilot", "The Second", "The Missing One", "The Fourth",
+             "Return", "Cover",
+             "A Row That Matched Nothing", "Another Stray Row", "Another Stray Row!"],
+            Seasons(cut).SelectMany(s => s.QuerySelectorAll("li a")).Select(a => a.TextContent));
 
         // The disclosures themselves, so the loop above is not reading an empty section.
         Assert.Equal(3, cut.FindAll("details.season > summary").Count);
@@ -385,6 +396,11 @@ public class ShowDetailTests : BunitContext
     /// row's page -- the one the episode page resolves first in reading order. That is a known limitation,
     /// and the episode page says so on arrival in its shared-name sentence. A test that skipped the row
     /// would leave the series page's side of it unrecorded.
+    /// <para>
+    /// The same class is reachable another way: <c>EpisodeCode.RowSlug</c> falls back to "episode" for a
+    /// nameless row, so two nameless stray rows in one series would share an address too. No fixture covers
+    /// it and it is not asserted; it is recorded here beside the collision it resembles.
+    /// </para>
     /// </para>
     /// </remarks>
     [Fact]
@@ -404,6 +420,12 @@ public class ShowDetailTests : BunitContext
         // 3 in the unplaced bucket + 4 in season 1 + 2 in season 2, counted from the TheBureau fixture in
         // AnnouncerTestExtensions.cs, so a row silently dropped from the page fails here before the loop.
         Assert.Equal(9, rows.Count);
+
+        // THE COLLISION, ON RECORD AT THE SERIES PAGE: the two rows are given the same address, spelled out.
+        Assert.Equal(
+            ["tv/the-bureau/unknown/another-stray-row", "tv/the-bureau/unknown/another-stray-row"],
+            rows.Where(r => r.Title.StartsWith("Another Stray Row", StringComparison.Ordinal))
+                .Select(r => r.Href));
 
         foreach (var (title, href) in rows)
         {

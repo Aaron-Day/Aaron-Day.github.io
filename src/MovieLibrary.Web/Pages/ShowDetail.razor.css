@@ -66,8 +66,8 @@
   display: grid; gap: .25rem;
 }
 
-/* A ROW, and nothing in it is focusable: there can be 559 of them on one page, and a tab stop apiece would
-   make the keyboard route past this page longer than the page itself.
+/* A ROW holds exactly one tab stop, its title link. The seasons are collapsed disclosures, so only an
+   OPENED season's rows are reachable: the figure that matters is one season's rows and not the page's 559.
    The number column is minmax(0, auto) and never a fixed width, so a three-figure episode number widens
    the column instead of overflowing it; the title takes the rest and wraps. "Missing" is the last column
    and claims only the width of its own words. */
