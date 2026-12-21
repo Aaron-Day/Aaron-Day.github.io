@@ -72,8 +72,9 @@ public class CatalogWriterTests : IDisposable
     }
 
     /// <remarks>
-    /// <c>ex</c> is the owner's own columns for one episode, and it is OMITTED when there are none: 18,208
-    /// episodes each carrying an empty object would add megabytes to a catalogue the browser downloads.
+    /// <c>ex</c> is the owner's own columns for one episode, and it is OMITTED when there are none: an
+    /// empty object on every episode in the library would add megabytes to a catalogue the browser
+    /// downloads.
     /// </remarks>
     [Fact]
     public async Task AnEpisodesOwnFieldsAreWrittenAndAnEpisodeWithNoneCarriesNoSuchMember()

@@ -93,7 +93,7 @@ public class EpisodePageTests(BrowserGate gate, ITestOutputHelper output)
     /// columns and the fourth a full-width sibling of the grid, with no interaction between any of them.
     /// </summary>
     [BrowserFact]
-    public async Task TheFurnishedEpisodeWithItsStillAndOverviewIsClean()
+    public async Task TheFurnishedEpisodeIsClean()
     {
         await using var session = await gate.OpenAsync();
         await session.GotoAsync(Site.FurnishedEpisodeUrl);

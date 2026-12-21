@@ -515,9 +515,9 @@ public sealed class TvPipeline(
             }
 
             // A correction that places nothing and does not say "owned" has no effect on PLACEMENT: this loop
-            // reads only its Season, Episode, Owned and Row. Its Title, Air, Runtime and Overview are
-            // applied where the episodes are built, below, and its Tmdb is compared there and never reaches
-            // the record. Its Extra is not consumed by this pipeline.
+            // reads only its Season, Episode, Owned and Row. Its Title, Air, Runtime, Overview and Extra
+            // are applied where the episodes are built, below, and its Tmdb is compared there and never
+            // reaches the record.
             // It must not fall through to the claim below: that would publish a slot as owned with no
             // purchase behind it and inflate OwnedEpisodes.
             if (fix.Row is null && fix.Owned != true) continue;
@@ -725,8 +725,8 @@ public sealed class TvPipeline(
         // all, so there is nothing to compare them against and nothing that could drift. Copied rather than
         // shared, exactly as Apply and MoviePipeline copy a record's own extras: the published record must
         // not hold a reference into the store a later pass can still write through. An EMPTY map publishes
-        // NOTHING -- CatalogWriter omits a null member and would write "ex":{} for an empty one, and about
-        // 13,850 episodes carrying an empty object is megabytes of a catalogue the browser downloads.
+        // NOTHING -- CatalogWriter omits a null member and would write "ex":{} for an empty one, and an
+        // empty object on every episode in the library is megabytes of a catalogue the browser downloads.
         return built with
         {
             T = fix.Title ?? built.T,

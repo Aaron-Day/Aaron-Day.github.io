@@ -91,7 +91,7 @@ public class TvPipelineOverwriteTests
 
     /// <remarks>
     /// An empty map is NOT an empty object in the published file. <c>CatalogWriter</c> omits a null member
-    /// and would write <c>"ex":{}</c> for an empty one, and about 13,850 episodes carrying an empty object
+    /// and would write <c>"ex":{}</c> for an empty one, and an empty object on every episode in the library
     /// is megabytes of a catalogue every visitor downloads. The series and film sides collapse an empty map
     /// the same way, in <c>Apply</c> and in <c>MoviePipeline</c>.
     /// </remarks>

@@ -370,9 +370,12 @@ public class CatalogTests
             Assert.False(string.IsNullOrWhiteSpace(p.Value), "an episode extra with no value");
         });
 
-        // One value with nowhere to break, which is the only shape that can fail the reflow measurement.
+        // One value with nowhere to break, which is the only shape that can fail the reflow measurement --
+        // and A SPACE IS NOT THE ONLY BREAK OPPORTUNITY. UAX #14 breaks after a hyphen and after a slash
+        // too, so a value this guard let through on the space alone can still wrap at 320px with no
+        // overflow-wrap at all, which is what the hyphenated fixture this replaces did.
         Assert.Contains(furnished.Ex,
-                        p => p.Value.Length >= 40 && !p.Value.Contains(' ', StringComparison.Ordinal));
+                        p => p.Value.Length >= 40 && p.Value.IndexOfAny([' ', '-', '/']) < 0);
 
         // AND NO OTHER EPISODE CARRIES ANY. The absent branch is what the arrival scans cover, and a second
         // furnished map would make this address stop being the only scan of the list.

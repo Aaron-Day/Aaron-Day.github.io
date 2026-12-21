@@ -203,12 +203,20 @@ internal static class Catalog
     /// fixture of ordinary words would leave that rule asserted by nothing. The other two are ordinary. The
     /// keys are out of Ordinal order here as the series' own are, so a page that sorted nothing renders
     /// them in the order this literal spells. Nothing here is matched against.
+    /// <para>
+    /// <b>UNBROKEN MEANS NO HYPHEN EITHER, AND THAT IS WHY THIS VALUE READS AS ONE WORD.</b> UAX #14 gives
+    /// a break opportunity AFTER a hyphen and after a slash, exactly as a space does, so a hyphenated value
+    /// -- which this was -- wraps at 320px whether or not <c>overflow-wrap: anywhere</c> is there, and the
+    /// rule it exists to make failable stays asserted by nothing. Its longest unbreakable run was ten
+    /// characters. <c>CatalogTests</c> guards the shape against all three characters for that reason; do
+    /// not make this readable by hyphenating it.
+    /// </para>
     /// </para>
     /// </remarks>
     public static Dictionary<string, string> EpisodeExtras => new()
     {
         ["Shelf"] = "Blu-ray, box 3",
-        ["Source"] = "fixture-episode-capture-with-no-break-anywhere-in-it-at-all-whatsoever",
+        ["Source"] = "fixtureepisodecapturewithnobreakanywhereinitatallwhatsoever",
         ["Note"] = "Ripped 2019",
     };
 

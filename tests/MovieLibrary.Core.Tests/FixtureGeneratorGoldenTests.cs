@@ -155,7 +155,7 @@ public class FixtureGeneratorGoldenTests
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
     }
 
-    // 336,532 characters of JSON (88 films: one unmatched and six uncertain; 61 series: numbered, extras that claim slots,
+    // 357,555 characters of JSON (88 films: one unmatched and six uncertain; 55 series: numbered, extras that claim slots,
     // bare-only, unlisted, disagreeing, padded, fully owned).
     // Derived, NEVER read off the generator -- read it off and this test asserts only that the generator agrees with itself.
     // Each golden has been reached by transforming a dump of the one before it:
@@ -182,7 +182,7 @@ public class FixtureGeneratorGoldenTests
     //     document where those two sit together, because a film's Ov is followed by Tag and a series' Ex by Srt -- removes
     //     exactly 1,802 of them, which is the episode count read independently off the parsed dump, and recovers a string
     //     of 339,535 characters that hashes to a0a91973... (so the dump was proved to be the old output). The 143 "Ex":null
-    //     left in it are the 88 films and 55 series, so nothing but episodes was touched. +18,020 characters = 1,802 x 11.
+    //     left in it are the 88 films and 55 series, so nothing but episodes was touched. +18,020 characters = 1,802 x 10.
     // The same in separate processes and under every culture below.
     private const string Golden = "7ed998621a1f62ae13180e08bd5e565b8a7347bd11c795da139d715a9fa68b7c";
 
