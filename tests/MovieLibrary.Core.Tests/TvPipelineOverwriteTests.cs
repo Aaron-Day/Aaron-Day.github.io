@@ -107,6 +107,21 @@ public class TvPipelineOverwriteTests
     }
 
     /// <remarks>
+    /// A title is a title: "beta" is not "Beta", and a comparison that folded case would swallow the alarm
+    /// for exactly the kind of edit TMDB contributors make. Case is the one difference a test can pin;
+    /// a culture-sensitive comparison differs only under cultures this suite does not set, so the guard
+    /// against that one is the ordinal comparison being spelled out, not a test.
+    /// </remarks>
+    [Fact]
+    public async Task EvidenceThatDiffersOnlyInCaseStillRaisesTheAlarm()
+    {
+        var result = await Run(Store(corrections: Fix(new EpisodeTmdb("beta"), title: "Mine")));
+
+        Assert.Contains("was overwritten against \"beta\"; TMDB now says \"Beta\"", Assert.Single(result.ReviewQueue),
+            StringComparison.Ordinal);
+    }
+
+    /// <remarks>
     /// The alarm lands in the series' held-back lines, so a hidden series' alarm never reaches the report.
     /// An absence proves nothing alone: its twin is the stale-evidence test above, which shows the same
     /// overwrite DOES raise the alarm when the series is published.
