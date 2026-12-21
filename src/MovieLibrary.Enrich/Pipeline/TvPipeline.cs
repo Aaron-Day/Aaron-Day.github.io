@@ -445,7 +445,7 @@ public sealed class TvPipeline(
     /// Lays the owned rows over TMDB's episodes. Pure: no requests, no clock.
     /// </summary>
     /// <param name="listingComplete">
-    /// True only when the series resolved and every season loaded. Passed in, not derived from
+    /// True when the series resolved and no season was lost to the request budget. Passed in, not derived from
     /// <paramref name="loaded"/>: an empty or partial season list looks exactly like "TMDB has no such
     /// episode", and only the caller knows it was the budget and not TMDB.
     /// </param>
@@ -477,9 +477,14 @@ public sealed class TvPipeline(
         // By reference: two sheet rows with the same text are two purchases, and record equality would spend both.
         var spent = new HashSet<ParsedEpisodeTitle>(ReferenceEqualityComparer.Instance);
         var disowned = new HashSet<(int Season, int Episode)>();
-        // Slots a correction gave to a SHEET ROW, as opposed to slots a pass claimed. A second numbered row
-        // aimed at one of these is a different purchase than the one the owner placed there.
-        var heldByRow = new HashSet<(int Season, int Episode)>();
+        // Slots a correction gave to a SHEET ROW, as opposed to slots a pass claimed, mapped to the row it
+        // spent. A numbered row aimed at one of these is a different purchase than the one the owner placed
+        // there unless it is value-equal to the spent row, in which case it is a second copy of that same
+        // purchase (the same equality that decides the ambiguity line below).
+        var heldByRow = new Dictionary<(int Season, int Episode), ParsedEpisodeTitle>();
+        // Disowned slots mapped to the first numbered row bucketed from them, so a second copy of that row is
+        // counted once there too, as it is wherever no correction is involved.
+        var bucketedFromDisowned = new Dictionary<(int Season, int Episode), ParsedEpisodeTitle>();
         var returnedByOwner = 0;     // rows put back in the bucket by an Owned: false
         var conflictedWithFix = 0;   // numbered rows put in the bucket for aiming at a slot a correction holds
 
@@ -509,9 +514,11 @@ public sealed class TvPipeline(
                 continue;
             }
 
-            // A correction that places nothing and does not say "owned" changes metadata and nothing else. It
-            // must not fall through to the claim below: that would publish a slot as owned with no purchase
-            // behind it and inflate OwnedEpisodes.
+            // A correction that places nothing and does not say "owned" has no effect here: this method reads
+            // only its Season, Episode, Owned and Row, and its other members (Title, Air, Runtime, Overview,
+            // Extra, Tmdb) are stored and validated but not consumed by this pipeline. It must not fall
+            // through to the claim below: that would publish a slot as owned with no purchase behind it and
+            // inflate OwnedEpisodes.
             if (fix.Row is null && fix.Owned != true) continue;
 
             if (fix.Row is { } row)
@@ -536,7 +543,8 @@ public sealed class TvPipeline(
                 if (match is null)
                 {
                     review.Add($"{seriesName} → correction for s{fix.Season}e{fix.Episode} claims the row " +
-                               $"\"{row}\", which is not on the sheet for this series; nothing was changed");
+                               $"\"{row}\", which is not on the sheet for this series, or is already spent " +
+                               "by an earlier correction; nothing was changed");
                     continue;
                 }
 
@@ -550,7 +558,7 @@ public sealed class TvPipeline(
                 // Spent HERE, so no pass below can claim this row again and the bucket cannot keep it:
                 // one purchase, one slot.
                 spent.Add(match);
-                heldByRow.Add(slot);
+                heldByRow[slot] = match;
             }
 
             // Reached only on explicit intent: owned with a row, or Owned: true with none to spend.
@@ -563,14 +571,24 @@ public sealed class TvPipeline(
             var slot = (row.Season!.Value, row.Episode!.Value);
             if (disowned.Contains(slot))
             {
+                // Two identical numbered rows are one purchase bought twice, and count once; the bucket keeps
+                // two BARE identical rows because nothing says they are the same episode.
+                if (bucketedFromDisowned.TryGetValue(slot, out var first) && first == row) continue;
+                bucketedFromDisowned[slot] = row;
                 unplaced.Add(row with { Season = null, Episode = null }); // to the bucket, not its own season
                 returnedByOwner++;
             }
-            else if (heldByRow.Contains(slot))
+            else if (heldByRow.TryGetValue(slot, out var heldRow) && heldRow == row)
             {
-                // A correction gave this slot to a different row. Absorbing this one the way two numbered rows
-                // for one episode are absorbed (a duplicate purchase, counted once) would destroy a purchase of
-                // a different identity without a word, so it goes to the bucket exactly as a bare row does.
+                // A second copy of the very row the correction spent: one purchase bought twice, counted once,
+                // exactly as two identical numbered rows are when no correction is involved.
+            }
+            else if (heldByRow.ContainsKey(slot))
+            {
+                // A correction gave this slot to a row that is not value-equal to this one. Absorbing this one
+                // the way two numbered rows for one episode are absorbed (a duplicate purchase, counted once)
+                // would destroy a purchase of a different identity without a word, so it goes to the bucket
+                // exactly as a bare row does.
                 unplaced.Add(row with { Season = null, Episode = null });
                 conflictedWithFix++;
                 review.Add($"{seriesName} → \"{row.Name}\" is numbered s{slot.Item1}e{slot.Item2}, but a " +

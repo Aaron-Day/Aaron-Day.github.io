@@ -19,9 +19,12 @@ public static class EpisodeTitleParser
         var text = (raw ?? string.Empty).Trim();
         var m = Numbered.Match(text);
 
+        // A number too large for an int is not a season or episode number: the row parses as an unnumbered
+        // title rather than throwing, because owner-written text (a correction's Row) reaches this too.
         return m.Success
-            ? new ParsedEpisodeTitle(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value),
-                                     m.Groups[3].Value.Trim())
+               && int.TryParse(m.Groups[1].Value, out var season)
+               && int.TryParse(m.Groups[2].Value, out var episode)
+            ? new ParsedEpisodeTitle(season, episode, m.Groups[3].Value.Trim())
             : new ParsedEpisodeTitle(null, null, text);
     }
 }

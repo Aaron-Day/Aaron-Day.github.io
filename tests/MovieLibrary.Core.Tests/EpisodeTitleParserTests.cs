@@ -89,4 +89,16 @@ public class EpisodeTitleParserTests
         Assert.Equal(1, r.Season);
         Assert.Equal("Pilot", r.Name);
     }
+
+    [Theory]
+    [InlineData("Season 99999999999, Episode 1: Beta")]
+    [InlineData("Season 1, Episode 99999999999: Beta")]
+    public void ANumberTooLargeForAnIntIsAnUnnumberedTitleNotAnException(string raw)
+    {
+        var r = EpisodeTitleParser.Parse(raw);
+
+        Assert.Null(r.Season);
+        Assert.Null(r.Episode);
+        Assert.Equal(raw, r.Name);
+    }
 }

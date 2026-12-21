@@ -114,13 +114,17 @@ public sealed record EpisodeTmdb(
 /// <para>
 /// <b><see cref="Row"/> IS LOAD-BEARING.</b> A placement that marks a slot owned without naming the row it
 /// consumed leaves the stray row in the bucket AND the slot counted as owned: <c>OwnedEpisodes</c> inflates
-/// and one purchase is counted twice.
+/// and one purchase is counted twice. That holds for a bare row, or one that matches nothing. A NUMBERED row
+/// aimed at exactly that slot is different: a copy of the row the placement spent is absorbed and counted
+/// once, and a different numbered row is bucketed and reported.
 /// </para>
 /// </remarks>
 /// <param name="Row">
 /// The sheet row this placement consumes, written as the owner sees it: the whole sheet title
-/// ("Season 1, Episode 2: Beta") or just the episode name ("Beta"). Null means "owned, with no row to spend"
-/// only when <see cref="Owned"/> is true; with <see cref="Owned"/> null as well there is no placement at all.
+/// ("Season 1, Episode 2: Beta") or just the episode name ("Beta"). They are not interchangeable when a
+/// numbered and an unnumbered row share a name: a plain name finds the UNNUMBERED row first and never reaches
+/// the numbered one, with no note, so write the whole title to name the numbered row. Null means "owned,
+/// with no row to spend" only when <see cref="Owned"/> is true; with <see cref="Owned"/> null as well there is no placement at all.
 /// </param>
 /// <param name="Owned">
 /// True: the owner has this episode. False: he does not, which unclaims the slot AND returns its row to the

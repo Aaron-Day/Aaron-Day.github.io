@@ -239,8 +239,8 @@ public class TvPipelinePlacementTests
 
     /// <remarks>
     /// A correction carrying neither a row nor an ownership flag (a runtime fix, say) is a shape the reader
-    /// accepts. It must change metadata and nothing else: marking its slot owned would add an episode to
-    /// OwnedEpisodes with no purchase behind it.
+    /// accepts. Nothing in the pipeline reads its other members, so it must change nothing: marking its slot
+    /// owned would add an episode to OwnedEpisodes with no purchase behind it.
     /// </remarks>
     [Fact]
     public async Task AMetadataOnlyCorrectionDoesNotMarkItsSlotOwned()
@@ -350,6 +350,80 @@ public class TvPipelinePlacementTests
         Assert.Equal(1, show.OwnedEpisodes);
         Assert.DoesNotContain(show.Seasons, s => s.N == 0);
         Assert.Empty(result.ReviewQueue);
+    }
+
+    /// <remarks>
+    /// The other side of the pair above. Two value-identical numbered rows are one purchase bought twice, and a
+    /// correction that merely restates where that row goes must not turn them into two episodes: the second
+    /// copy is not "a different row", so it is neither bucketed nor reported as a disagreement.
+    /// </remarks>
+    [Fact]
+    public async Task TwoIdenticalNumberedRowsStillCountOnceWhenACorrectionNamesThem()
+    {
+        const string title = "Season 1, Episode 5: Epsilon";
+        var result = await Run(Store(corrections: new EpisodeOverride(1, 5, Row: title)), title, title);
+        var show = Assert.Single(result.Shows);
+
+        Assert.True(Owns(show, 1, 5));
+        Assert.True(show.OwnedEpisodes == 1,
+            $"OwnedEpisodes is {show.OwnedEpisodes} for one purchase bought twice: the second copy was bucketed");
+        Assert.DoesNotContain(show.Seasons, s => s.N == 0);
+        Assert.DoesNotContain(result.ReviewQueue, l => l.Contains("One of the two is wrong", StringComparison.Ordinal));
+    }
+
+    /// <remarks>
+    /// Same rule where the owner says he does not own the slot: two identical numbered rows are one purchase and
+    /// reach the bucket once, as they would count once with no correction at all.
+    /// </remarks>
+    [Fact]
+    public async Task TwoIdenticalNumberedRowsAtADisownedSlotReachTheBucketOnce()
+    {
+        const string title = "Season 1, Episode 2: Beta";
+        var show = Assert.Single((await Run(
+            Store(corrections: new EpisodeOverride(1, 2, Owned: false)), title, title)).Shows);
+
+        Assert.False(Owns(show, 1, 2));
+        Assert.True(show.OwnedEpisodes == 1,
+            $"OwnedEpisodes is {show.OwnedEpisodes}: one purchase bought twice reached the bucket as two");
+    }
+
+    /// <remarks>The narrowness pin for the test above: two DIFFERENT numbered rows there are two purchases.</remarks>
+    [Fact]
+    public async Task TwoDifferentNumberedRowsAtADisownedSlotBothReachTheBucket()
+    {
+        var show = Assert.Single((await Run(
+            Store(corrections: new EpisodeOverride(1, 2, Owned: false)),
+            "Season 1, Episode 2: Beta", "Season 1, Episode 2: Beta Again")).Shows);
+
+        Assert.Equal(2, show.OwnedEpisodes);
+        Assert.Equal(2, show.Seasons.Single(s => s.N == 0).Eps.Length);
+    }
+
+    /// <remarks>
+    /// A correction's Row is owner-written text, and a number past int.MaxValue used to throw out of the parser
+    /// and abort the run after the TMDB requests were spent. It is a row that is not on the sheet, and says so.
+    /// </remarks>
+    [Fact]
+    public async Task ACorrectionRowWithAnImpossibleSeasonNumberIsReportedNotThrown()
+    {
+        var result = await Run(
+            Store(corrections: new EpisodeOverride(1, 2, Row: "Season 99999999999, Episode 1: Beta")), "Beta");
+
+        Assert.Contains(result.ReviewQueue, l => l.Contains("not on the sheet", StringComparison.Ordinal));
+    }
+
+    /// <remarks>
+    /// A correction whose row was already spent by an earlier correction IS on the sheet, so the line must not
+    /// say it is not.
+    /// </remarks>
+    [Fact]
+    public async Task ARowAnEarlierCorrectionAlreadySpentIsReportedAsSpentNotAsMissing()
+    {
+        var result = await Run(
+            Store(corrections: [new EpisodeOverride(1, 4, Row: "Beta"), new EpisodeOverride(1, 5, Row: "Beta")]),
+            "Beta");
+
+        Assert.Contains(result.ReviewQueue, l => l.Contains("already spent", StringComparison.Ordinal));
     }
 
     // ---- how the owner names a row -------------------------------------------------------------------
