@@ -53,8 +53,8 @@ namespace MovieLibrary.Web.A11y;
 /// <b>The three subjects.</b> <c>.rating-tip</c> is a custom tooltip, which the criterion's <b>Note 2</b>
 /// names as the archetype of covered content. <c>.tile-fav</c> (the heart) and <c>.list-chip-remove</c>
 /// (a chip's x) are the non-obvious call, and they are subjects because <b>the hover trigger is an
-/// ANCESTOR</b> - <c>.tile</c>, <c>.film-poster-frame</c> or <c>.show-poster-frame</c> for the heart, the
-/// <c>li</c> for the x. What the hover reveals is therefore content in addition to the triggering
+/// ANCESTOR</b> - <c>.tile</c>, <c>.film-poster-frame</c>, <c>.show-poster-frame</c> or
+/// <c>.episode-still-frame</c> for the heart, the <c>li</c> for the x. What the hover reveals is therefore content in addition to the triggering
 /// component rather than the trigger itself. <b>Note 3</b>'s exclusion cannot be stretched into
 /// "revealing a pre-existing hidden component is never additional content", because Note 2 covers custom
 /// tooltips and a custom tooltip is also a pre-existing hidden component. The exclusion rests on
@@ -131,7 +131,9 @@ namespace MovieLibrary.Web.A11y;
 /// <b>The heart's failure is narrow, and it is real.</b> It is specific to a hover-capable machine with
 /// no coarse pointer - an ordinary mouse desktop - because <c>@media (any-pointer: coarse)</c> restores
 /// the heart and the chip's x at rest, so on a touchscreen laptop nothing becomes visible and then hidden
-/// and the criterion is not engaged for those readers at all. <b>The rating tip is different and the
+/// and the criterion is not engaged for those readers at all. That block restores the heart by its own
+/// selector and not by its frame, so it covers the episode page's heart exactly as it covers the other
+/// three: the fourth frame added nothing for a finger to need. <b>The rating tip is different and the
 /// distinction matters:</b> its coarse block <b>adds a trigger</b>
 /// (<c>.rating-options input:focus ~ .rating-tip</c>, <c>RatingChoice.razor.css:234-235</c>) and does
 /// <b>not</b> restore the tip, so the tip is still hidden at rest there and still fully in scope. The
@@ -154,6 +156,18 @@ namespace MovieLibrary.Web.A11y;
 /// requirement. The mitigation worth weighing against all four: a MARKED heart already covers that same
 /// 27px permanently, with no hover involved and 1.4.13 not engaged at all, so the obscuring at issue is a
 /// state the design already ships unconditionally. Do not re-settle it here.
+/// </para>
+/// <para>
+/// <b>AND ON 2026-12-20 THE OWNER AGREED TO EXTEND THAT ACCEPTED FAILURE TO A FOURTH SURFACE.</b> The
+/// episode page gained the heart and the stars, so <c>.episode-still-frame</c> joined the reveal list in
+/// <c>FavoriteButton.razor.css</c> - without it an unstarred episode heart is invisible at rest to a
+/// sighted mouse user, because the component has no selector for its own positioned ancestor and each frame
+/// is named by hand. <b>Nothing in the ruling above changes.</b> It is the same mechanism, the same
+/// criterion, the same <b>F114</b> shape and the same narrowing to a hover-capable machine with no coarse
+/// pointer; what moved is the number of frames, from three to four, and the number of record pages carrying
+/// the failure, from two to three. The decision was route <b>(a)</b> again and it was asked in those terms
+/// rather than assumed from the 2026-12-07 call. Recorded because a reader meeting a fourth frame here must
+/// not have to work out from silence whether anyone weighed it.
 /// </para>
 /// <para>
 /// <b>What gates any of this, measured rather than assumed.</b> Nothing in either suite cited 1.4.13

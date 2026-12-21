@@ -735,6 +735,15 @@ public class MarkupContractTests
         // ten stars -- on the episode page's OWN test file's fixture, not here, where the scan never
         // reaches a found episode.
         //
+        // AND THEN THE OWNER'S MARKS REACHED THE EPISODE PAGE, WHICH MOVED THIS NUMBER BY NOTHING AT ALL:
+        // 189 to 189, MEASURED on 2026-12-20 by raising the floor absurdly high and reading the count out of
+        // this message, rather than reasoned from the two controls that were added. The paragraph above
+        // predicted it and the prediction held: AddressOf fills {Code} and {Row} with "1", so both episode
+        // scopes are scanned in their NOT-FOUND state, and a page holding no episode holds no marks to save
+        // against one. The heart and the ten stars ARE asserted, on the episode page's own fixture in
+        // EpisodeDetailTests, where a scan does reach a found episode. A floor that had been reasoned
+        // upwards from "two controls on two scopes" would have been 211 and would have failed on arrival.
+
         // A control on a tile is the first subject these contracts have had sixty copies of in the real
         // library, which is why the name rule above matters more than the count: sixty controls that
         // passed by sharing one name would be this floor met and the page unusable. The rating group is

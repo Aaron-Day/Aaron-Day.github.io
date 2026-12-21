@@ -1,12 +1,16 @@
-﻿/* The heart. ONE APPEARANCE AT ALL FOUR CALL SITES -- Movies.razor, Tv.razor, FilmDetail.razor,
-   ShowDetail.razor -- each putting it in the upper-right corner of the poster beside it. No second
-   placement, no ancestor selector, no specificity pairing to keep in step, and SC 3.2.4 Consistent
-   Identification comes free: the same glyph in the same corner of the same kind of artwork everywhere.
+﻿/* The heart. ONE APPEARANCE AT ALL FIVE CALL SITES -- Movies.razor, Tv.razor, FilmDetail.razor,
+   ShowDetail.razor, EpisodeDetail.razor -- each putting it in the upper-right corner of the artwork beside
+   it. No second placement, no ancestor selector, no specificity pairing to keep in step, and SC 3.2.4
+   Consistent Identification comes free: the same glyph in the same corner of the same kind of artwork
+   everywhere.
 
-   IT NEEDS A POSITIONED ANCESTOR IN THREE PLACES, and nothing in CSS can say so: `.tile` in
-   PosterTile.razor.css, `.film-poster-frame` in FilmDetail.razor.css and `.show-poster-frame` in
-   ShowDetail.razor.css. Each declares position: relative with a comment pointing here. Lose one and sixty
-   hearts collect in a corner of the page -- a failure that reads as a bug in this file.
+   IT NEEDS A POSITIONED ANCESTOR IN FOUR PLACES, and nothing in CSS can say so: `.tile` in
+   PosterTile.razor.css, `.film-poster-frame` in FilmDetail.razor.css, `.show-poster-frame` in
+   ShowDetail.razor.css and `.episode-still-frame` in EpisodeDetail.razor.css. Each declares
+   position: relative with a comment pointing here. FOUR PLACES AND FIVE CALL SITES, which is not a
+   contradiction and is the one thing to read carefully before editing either number: Movies.razor and
+   Tv.razor both render their hearts inside PosterTile's `.tile`, so two of the five share one frame. Lose
+   one and sixty hearts collect in a corner of the page -- a failure that reads as a bug in this file.
 
    THE DISC IS THE CONSTANT REFERENCE TONE, and it is the whole reason the state cue works. An earlier
    design put two tones on the glyph itself and had no backdrop: whichever tone was near the artwork
@@ -176,15 +180,27 @@
      cross-reference that stops the next reader concluding from silence that the question was never asked,
      or that it is still open.
 
-     THE THREE FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
-     "my positioned ancestor", and those three are the same three the file's opening comment lists; a
-     fourth call site has to be added here by hand or its hearts never appear. StyleContractTests pins
-     the list against that comment. */
+     AND IT NOW HAS A FOURTH SURFACE, WITH THE OWNER'S EXPLICIT AGREEMENT GIVEN ON 2026-12-20.
+     `.episode-still-frame` joined the reveal list below when the episode page grew the owner's marks. That
+     EXTENDS AN ACCEPTED FAILURE to one more frame rather than introducing a new one: the mechanism, the
+     criterion, the F114 shape, and the narrowing to a hover-capable machine with no coarse pointer are all
+     exactly as they were, and the only thing that moved is how many frames can reveal a heart. He was asked
+     in those terms before the selector was added and he agreed to it. It is recorded here the way the
+     2026-12-07 decision is recorded, and for the same reason: a reader must not conclude from silence that
+     a fourth surface was added to a known failure without anybody asking.
+
+     THE FOUR FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
+     "my positioned ancestor", and those four are the same four the file's opening comment lists; a call
+     site whose artwork sits in a frame of its own has to be added here BY HAND or its hearts never appear.
+     A further WALL would not: a third grid reusing PosterTile's `.tile` is already covered by the first
+     selector, which is why this list is four long where the call sites are five.
+     StyleContractTests pins the list against that comment. */
   .tile-fav[aria-pressed="false"] { opacity: 0; }
 
   .tile:hover .tile-fav,
   .film-poster-frame:hover .tile-fav,
-  .show-poster-frame:hover .tile-fav { opacity: 1; }
+  .show-poster-frame:hover .tile-fav,
+  .episode-still-frame:hover .tile-fav { opacity: 1; }
 
   /* :focus-visible AND NOT :focus, WHICH IS WHAT THE OWNER ASKED FOR AND IS A REVERSAL RECORDED HERE.
      This was :focus for one build, on the reasoning that a focused control should never be invisible.

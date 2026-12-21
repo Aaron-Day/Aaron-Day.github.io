@@ -1563,9 +1563,12 @@ public class StyleContractTests
         Assert.DoesNotMatch(@"\.tile-fav[^{]*\{[^}]*(display\s*:\s*none|visibility\s*:\s*hidden)", css);
 
         // EVERY FRAME THAT CAN REVEAL IT. This component has no selector for "my positioned ancestor",
-        // so the three are named by hand in the stylesheet and named again here: a fourth call site that
-        // forgets one renders hearts no mouse can ever bring back.
-        foreach (var frame in new[] { ".tile", ".film-poster-frame", ".show-poster-frame" })
+        // so the four are named by hand in the stylesheet and named again here: a call site with a frame of
+        // its own that forgets one renders hearts no mouse can ever bring back. FOUR FRAMES AND FIVE CALL
+        // SITES is not an error in either number -- the two walls both render their hearts inside
+        // PosterTile's .tile, so a sixth wall would need nothing added here and the episode page did.
+        foreach (var frame in
+                 new[] { ".tile", ".film-poster-frame", ".show-poster-frame", ".episode-still-frame" })
             Assert.Contains(frame + ":hover .tile-fav", css, StringComparison.Ordinal);
 
         // FOCUS REVEALS IT, AND IT MUST BE :focus-visible RATHER THAN :focus. The owner asked that an
@@ -1775,6 +1778,17 @@ public class StyleContractTests
     /// and that is a known hole rather than a hidden one: the two mechanisms in use are pinned, and the
     /// day a third is chosen this test is where to add it.
     /// </para>
+    /// <para>
+    /// <b>THREE THINGS, SIX DECLARATIONS AND FOUR FRAMES ARE THREE DIFFERENT NUMBERS, and the one in this
+    /// test's name counts REVEALED ELEMENTS.</b> Those are <c>.tile-fav</c>, <c>.list-chip-remove</c> and
+    /// <c>.rating-tip</c>; the six pinned strings are the declarations behind them, because the heart is
+    /// revealed by two of them and the tip by three. The episode page's marks added
+    /// <c>.episode-still-frame:hover .tile-fav</c> to the heart's own selector list on 2026-12-20, which
+    /// changed one pinned STRING and moved neither count: a fourth FRAME revealing the heart is not a
+    /// fourth THING revealed, and the SC 1.4.13 ruling recorded for <c>.tile-fav</c> covers it with nothing
+    /// altered but its reach. A fourth ELEMENT is still the event this test exists to catch, and that one
+    /// would move the name too.
+    /// </para>
     /// </remarks>
     [Fact]
     public void ExactlyThreeThingsAreRevealedByHoverOrFocus()
@@ -1805,7 +1819,7 @@ public class StyleContractTests
         {
             "Components/FavoriteButton.razor.css :: .tile-fav:focus-visible",
             "Components/FavoriteButton.razor.css :: .tile:hover .tile-fav, .film-poster-frame:hover "
-                + ".tile-fav, .show-poster-frame:hover .tile-fav",
+                + ".tile-fav, .show-poster-frame:hover .tile-fav, .episode-still-frame:hover .tile-fav",
             "Components/ListChoices.razor.css :: .list-chips li:hover .list-chip-remove, "
                 + ".list-chip-remove:focus",
             "Components/RatingChoice.razor.css :: .rating-options input:focus ~ .rating-tip",

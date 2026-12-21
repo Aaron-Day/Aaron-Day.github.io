@@ -1,6 +1,8 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using MovieLibrary.Web.Components;
 using MovieLibrary.Web.Pages;
 using MovieLibrary.Web.Services;
 
@@ -21,9 +23,10 @@ namespace MovieLibrary.Web.Tests;
 /// live in MainLayout, so a page rendered on its own is missing most of what it is judged against.
 /// </para>
 /// <para>
-/// THE MARK CONTROLS ARE NOT HERE AND THAT IS THE TASK SPLIT, not an omission. This page builds the frame
-/// that will hold them -- its <c>position: relative</c>, its hidden heading and its placeholder -- and the
-/// dispatch that adds the heart and the stars adds them inside it. What is asserted below is the frame.
+/// THE OWNER'S MARKS ARE IN THE FRAME, and only on a PLACED episode. The heart and the ten stars sit at
+/// the foot of <c>.episode-still-frame</c>, which is where both record pages put them; a row the build
+/// could not place has no identity to save a mark against, so it carries neither. The assertions are in
+/// "the owner's own marks" below.
 /// </para>
 /// </summary>
 public class EpisodeDetailTests : BunitContext
@@ -83,6 +86,12 @@ public class EpisodeDetailTests : BunitContext
     }
 
     private Announcer Spoken() => Services.GetRequiredService<Announcer>();
+
+    /// <summary>The owner's saved state, for reading back what a press wrote.</summary>
+    private PreferenceStore Store => Services.GetRequiredService<PreferenceStore>();
+
+    /// <summary>The same storage instance the store writes through: <c>Writes</c> and <c>Refuse</c>.</summary>
+    private FakePreferenceStorage Storage => Services.GetRequiredService<FakePreferenceStorage>();
 
     private static string Heading(IRenderedComponent<MovieLibrary.Web.App> cut) =>
         cut.Find("main h1").TextContent.Trim();
@@ -182,14 +191,15 @@ public class EpisodeDetailTests : BunitContext
 
     /// <remarks>
     /// <b>THE FRAME EXISTS WHETHER OR NOT THERE IS A STILL, AND THAT IS THE WHOLE REASON IT HAS A
-    /// PLACEHOLDER.</b> It is the containing block the favourite control will be positioned against, so a
+    /// PLACEHOLDER.</b> It is the containing block the favourite control is positioned against, so a
     /// frame inside the <c>@if</c> would make that control VANISH on every episode with no artwork and
     /// nothing would say so. The unplaced row is guaranteed to have no still, so the stillless state is
     /// this page's common state rather than its edge case.
     /// <para>
-    /// <c>aria-hidden</c> GOES ON THE SPAN AND NEVER ON THE FRAME: the frame will hold a focusable button,
-    /// and an aria-hidden subtree containing a tabbable control is an SC 4.1.2 failure that axe catches
-    /// only on a scan of a stillless record.
+    /// <c>aria-hidden</c> GOES ON THE SPAN AND NEVER ON THE FRAME: on a placed episode the frame holds a
+    /// focusable button, and an aria-hidden subtree containing a tabbable control is an SC 4.1.2 failure
+    /// that axe catches only on a scan of a record with no still -- which is every record the browser
+    /// gate's catalog holds.
     /// </para>
     /// </remarks>
     [Theory]
@@ -631,6 +641,218 @@ public class EpisodeDetailTests : BunitContext
         Assert.Equal("Pilot", Heading(cut));
         Assert.DoesNotContain(EpisodeDetail.UnplacedSentence, markup, StringComparison.Ordinal);
         Assert.DoesNotContain(EpisodeDetail.SharedNameSentence, markup, StringComparison.Ordinal);
+    }
+
+    // ============================================================ the owner's own marks
+
+    /// <remarks>
+    /// <b>BOTH MARKS ARE INSIDE THE FRAME AND BOTH ARE DIRECT CHILDREN OF IT, which is the whole
+    /// placement.</b> For the HEART the containing block is what matters -- it is <c>position: absolute</c>
+    /// and anywhere inside the frame would position it the same -- but the STARS are ordinary in-flow
+    /// content, so placing either after the frame instead would put them in the first column of
+    /// <c>.episode-art</c>'s SECOND row, a screen below the facts column. The children are named in order
+    /// rather than counted: a control that fell out of the frame into the page body would otherwise pass,
+    /// and so would one that vanished from the page entirely.
+    /// <para>
+    /// <b>WITH A STILL AND WITHOUT, because the stillless case is this page's common one.</b> Most
+    /// episodes in the live catalog carry no artwork, and a frame placed inside the <c>@if</c> would take
+    /// both controls with it on every one of them with nothing saying so. The second row is the episode
+    /// whose record holds no <c>s</c>.
+    /// </para>
+    /// <para>
+    /// <b>And the <c>aria-hidden</c> stays OFF the frame</b>, because the frame now holds a focusable
+    /// button: an aria-hidden subtree containing a tabbable control is SC 4.1.2, and moving the
+    /// placeholder's own attribute up to the wrapper is the natural instinct.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData(Pilot, "img")]
+    [InlineData("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e2", "span")]
+    public void APlacedEpisodeCarriesTheHeartAndTheStarsInsideItsFrame(string address, string artwork)
+    {
+        var cut = At(address);
+        var frame = cut.Find(".episode-still-frame");
+
+        Assert.Equal(
+            ["h2", artwork, "button", "fieldset"],
+            frame.Children.Select(c => c.LocalName).ToList());
+
+        Assert.NotNull(frame.QuerySelector(":scope > button.tile-fav"));
+        Assert.NotNull(frame.QuerySelector(":scope > fieldset.rating"));
+        Assert.Null(frame.GetAttribute("aria-hidden"));
+
+        // THE SELECTORS ARE THE COMPONENTS' OWN. The heart renders class="tile-fav" on the walls and on
+        // both record pages, and the group renders <fieldset class="rating"> with a .rating-options row --
+        // there is no ".favorite" and no ".rating-stars" anywhere in this app, and a test written against
+        // either would pass over a page with no marks on it at all.
+        Assert.NotNull(frame.QuerySelector("fieldset.rating .rating-options"));
+
+        // TEN, because the loop runs 1..TitlePreference.MaxRating and the store pins MaxRating at 10. The
+        // number is a literal: ten is what a reader counts on screen, and reading it off the constant the
+        // control loops over would be the same expression on both sides of the assertion.
+        Assert.Equal(10, frame.QuerySelectorAll("fieldset.rating input[type=radio]").Length);
+
+        // THE LEGEND IS THE GROUP'S ACCESSIBLE NAME and a screen reader reads it with every option, which
+        // is why the options carry only their digit. Clipped, not deleted: see RatingChoice's own comment.
+        Assert.Equal("Your rating out of 10", frame.QuerySelector("fieldset.rating legend")!.TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// <b>THE HEART'S NAME CARRIES NO YEAR HERE, AND THAT IS CORRECT RATHER THAN MISSING.</b> The only year
+    /// this page can reach is the SERIES' first year, so passing it would name this control
+    /// "Favorite, Pilot, 2015" for an episode that may have aired years later -- a claim the page cannot
+    /// stand behind, in the one string a screen reader uses to tell one control from another. The walls
+    /// need the year because sixty controls all called "Favorite" are useless in a controls list; a page
+    /// about ONE episode holds exactly one of these.
+    /// <para>
+    /// The name is a LITERAL and not <c>FavoriteButton.Name</c>: an expected side that calls the code under
+    /// test is the assertion shape that has hidden seven defects on this branch.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheHeartOnAnEpisodePageIsNamedWithoutAYear()
+    {
+        var cut = At(Pilot);
+        var heart = cut.Find("button.tile-fav");
+
+        Assert.Equal("Favorite, Pilot", heart.TextContent.Trim());
+
+        // aria-pressed AS A STRING, both values rendered: Blazor emits a bool-valued attribute by presence,
+        // so a bool here would make the unstarred state an ordinary button with no state in its name.
+        Assert.Equal("false", heart.GetAttribute("aria-pressed"));
+    }
+
+    /// <remarks>
+    /// <b>A row the build could not place carries NEITHER mark, and the reason is the key rather than the
+    /// layout.</b> The bucket's numbers are assigned in name order among the strays and RENUMBER whenever
+    /// any of them is placed, so a favourite saved against one would come back on a different row at the
+    /// next build -- silently, and in the one direction nothing on the page could report. The frame is
+    /// still there, because the frame is the artwork's box as well as the controls'.
+    /// </remarks>
+    [Fact]
+    public void AnUnplacedRowCarriesNeitherMark()
+    {
+        var cut = At("/tv/" + AnnouncerTestExtensions.ShowSlug + "/unknown/a-row-that-matched-nothing");
+
+        // The positive control: this is the unplaced page, rendered, so the absences below are about a page
+        // that exists rather than about a page that never came up.
+        Assert.Equal("A Row That Matched Nothing", Heading(cut));
+        Assert.Single(cut.FindAll(".episode-still-frame"));
+
+        Assert.Empty(cut.FindAll("button.tile-fav"));
+        Assert.Empty(cut.FindAll("fieldset.rating"));
+    }
+
+    /// <remarks>
+    /// <b>The key is the series slug, a pipe and the slot, and the expected side SPELLS IT OUT.</b> Building
+    /// it with <c>EpisodeCode.PreferenceKey</c> here would put the code under test on both sides of the
+    /// assertion, which is exactly how a key that stopped being written at all would still pass.
+    /// <para>
+    /// The slug half comes from the RECORD and not from the address, because
+    /// <c>PreferenceStore.CountInPublished</c> asks <c>EpisodeCode.SeriesOf</c> whether a key's series is
+    /// still published and compares the answer with shows.json's own slugs.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task AStarPressedOnAnEpisodePageIsSavedAgainstTheSeriesSlugAndTheSlot()
+    {
+        var cut = At(Pilot);
+
+        await cut.Find("button.tile-fav").ClickAsync();
+
+        Assert.Equal(1, Storage.Writes);
+        Assert.Equal("true", cut.Find("button.tile-fav").GetAttribute("aria-pressed"));
+        Assert.Contains("\"the-bureau|s1e1\"", Store.Export(), StringComparison.Ordinal);
+        Assert.Contains("\"fav\":true", Store.Export(), StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// The score lands in the same entry, in the <c>episodes</c> map rather than in <c>series</c>: the two
+    /// key spaces are not disjoint, and one map would let a collision move a mark from an episode to a
+    /// series in silence.
+    /// </remarks>
+    [Fact]
+    public async Task AScoreChosenOnAnEpisodePageIsSavedForThatEpisode()
+    {
+        var cut = At(Pilot);
+
+        await cut.FindAll("fieldset.rating input[type=radio]")[6].ClickAsync(new MouseEventArgs());
+
+        Assert.Equal(1, Storage.Writes);
+
+        var saved = Store.Export();
+
+        Assert.Contains("\"the-bureau|s1e1\"", saved, StringComparison.Ordinal);
+        Assert.Contains("\"rate\":7", saved, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>BOTH CONTROLS ARE WIRED, AND THIS IS THE ROW THAT SAYS SO FOR EACH OF THEM.</b> The callback is
+    /// named <c>Refused</c> on both components; a control left unwired puts itself back to the state the
+    /// browser really holds and reports it in NO channel -- no alert, no sentence -- which is a change the
+    /// owner watched happen and nothing told him about. The sentence is the same constant every other
+    /// control that writes this document uses, so he meets one sentence for one cause.
+    /// <para>
+    /// Both channels, because the page owns neither region: the visible paragraph is in the state container
+    /// and the spoken copy goes to the assertive region MainLayout declares.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData("heart")]
+    [InlineData("star")]
+    public async Task ARefusedMarkOnAnEpisodePageSaysSoInBothChannels(string control)
+    {
+        var cut = At(Pilot);
+        var clock = Services.GetRequiredService<ManualTimeProvider>();
+
+        Storage.Refuse = true;
+
+        if (control == "heart") await cut.Find("button.tile-fav").ClickAsync();
+        else await cut.FindAll("fieldset.rating input[type=radio]")[6].ClickAsync(new MouseEventArgs());
+
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Contains(
+            FavoriteButton.CouldNotSave,
+            cut.FindAll(".episode-state p").Select(x => x.TextContent.Trim()));
+
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+    }
+
+    /// <remarks>
+    /// ONCE, however many marks are refused. The assertive region ACCUMULATES, so an unguarded handler
+    /// hands it the same thirty words twice and a reader hears them twice; the heart and the stars are two
+    /// controls reporting one cause, which is the case a per-control flag would miss.
+    /// </remarks>
+    [Fact]
+    public async Task TheRefusalIsSaidOnceEvenWhenBothOfTheEpisodesMarksAreRefused()
+    {
+        var cut = At(Pilot);
+        var clock = Services.GetRequiredService<ManualTimeProvider>();
+
+        Storage.Refuse = true;
+
+        await cut.Find("button.tile-fav").ClickAsync();
+        await cut.FindAll("fieldset.rating input[type=radio]")[6].ClickAsync(new MouseEventArgs());
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal(FavoriteButton.CouldNotSave, cut.Find("#alert-region").TextContent);
+        Assert.Single(
+            cut.FindAll(".episode-state p"), x => x.TextContent.Trim() == FavoriteButton.CouldNotSave);
+    }
+
+    /// <remarks>
+    /// <b>AND A PAGE NOTHING HAS BEEN REFUSED ON DOES NOT CARRY THE SENTENCE.</b> Without this the
+    /// paragraph could be unconditional and every row above would still pass.
+    /// </remarks>
+    [Fact]
+    public void AnEpisodePageSaysNothingAboutStorageUntilAWriteIsRefused()
+    {
+        var cut = At(Pilot);
+
+        Assert.Equal("Pilot", Heading(cut));
+        Assert.NotNull(cut.Find("button.tile-fav"));
+        Assert.DoesNotContain(FavoriteButton.CouldNotSave, cut.Markup, StringComparison.Ordinal);
     }
 
     // ============================================================ what the page says, and when

@@ -82,6 +82,11 @@
         <p>@Sentence</p>
     }
 
+    @if (storageRefused)
+    {
+        <p>@FavoriteButton.CouldNotSave</p>
+    }
+
     @if (series.State == CatalogState.Failed || retrying)
     {
         @* aria-disabled, never the disabled ATTRIBUTE: disabling the focused element blurs it and drops
@@ -136,9 +141,10 @@
        pins the absence in this sheet as it does in the other two. *@
     <div class="episode-art">
         @* THE FRAME IS THE FAVOURITE CONTROL'S CONTAINING BLOCK, and it exists for nothing else. The
-           control is not here yet -- it belongs to the dispatch that adds the owner's marks to this page --
-           and the frame is, because the reasoning for its shape is this page's and would otherwise have to
-           be derived again.
+           heart is position: absolute and FavoriteButton.razor.css aims it at the upper-right corner of
+           the artwork, so without a positioned element here it would be laid out against the nearest
+           positioned ancestor or the initial containing block and land in a corner of the PAGE. The
+           owner's two marks are at the foot of this frame; the comment there has the rest.
 
            AND IT IS OUTSIDE THE @if, WITH A PLACEHOLDER IN THE else. ShowDetail.razor:91-97 records this as
            the whole reason that page grew a placeholder: with the frame inside the @if the favourite
@@ -146,12 +152,13 @@
            not an edge case at all -- an unplaced row is guaranteed to have no still, and most episodes in
            the live catalog carry none.
 
-           aria-hidden GOES ON THE SPAN AND NEVER ON THE FRAME. The frame will hold a focusable button, and
-           an aria-hidden subtree containing a tabbable control is an SC 4.1.2 failure -- focus lands on
-           something no screen reader can announce. axe's aria-hidden-focus rule catches it, but only on a
-           scan of a stillless record, which is a narrower fixture than the usual one. Moving the attribute
-           up to the frame is the natural instinct, because the frame reads as "the decorative still box".
-           It is wrong.
+           aria-hidden GOES ON THE SPAN AND NEVER ON THE FRAME. On every placed episode this frame HOLDS a
+           focusable button, and an aria-hidden subtree containing a tabbable control is an SC 4.1.2
+           failure -- focus lands on something no screen reader can announce. axe's aria-hidden-focus rule
+           catches it, but only on a scan of a record with no still, which is a narrower fixture than the
+           usual one; the browser gate's own catalog carries no artwork on any record, so every scan of
+           this page is a scan of that path. Moving the attribute up to the frame is the natural instinct,
+           because the frame reads as "the decorative still box". It is wrong.
 
            THE STILL IS SET DRESSING, WHICH IS THE BACKDROP'S GROUND FOR alt="" AND NOT THE POSTER'S. A
            poster is empty-alt because the title is the h1 above it and a description would be the title
@@ -181,6 +188,65 @@
             else
             {
                 <span class="episode-still-placeholder" aria-hidden="true"></span>
+            }
+
+            @* THE OWNER'S TWO MARKS, INSIDE THE FRAME AND NEVER AS A THIRD CHILD OF .episode-art. Both
+               halves of the reason are in the grid's own comment above: a third child of a two-column grid
+               begins a new row below the whole facts column, and this frame is the heart's containing
+               block, so a heart placed outside it lands in a corner of the PAGE rather than on the
+               artwork. Both record pages put them in exactly this position, which is what SC 3.2.4
+               Consistent Identification asks of a control a reader meets on three pages in a row.
+
+               AND ONLY ON A PLACED EPISODE. A row the build could not place has no identity to save a mark
+               against. EpisodeCode.PreferenceKey wants a season and a slot; the bucket's numbers are
+               assigned in name order among the strays and RENUMBER whenever any of them is placed, so a
+               favourite saved against one would come back on a different row at the next build -- silently,
+               and in the one direction nothing on this page could report. The note in the facts column
+               already tells the reader why there is no number here; the missing marks are the same fact.
+
+               THE KEY TAKES THE RECORD'S OWN SLUG AND NOT THE ADDRESS'S. Lists.razor builds its
+               published-series set out of shows.json's own Slug and PreferenceStore.CountInPublished asks
+               EpisodeCode.SeriesOf whether a key's series is still published, so a key spelled from the
+               route would stop matching the day the two spellings differed and the episode would be counted
+               as unpublished -- a wrong number on a list row, which is not a thing that fails anywhere. The
+               back-link above takes its slug from the record for the same reason.
+
+               NO TmdbId, AND THE 0 IT DEFAULTS TO IS THE TRUE ANSWER RATHER THAN A GAP. EpisodeRecord
+               carries no TMDB id at all, and PreferenceStore.RecoverMovedKeysAsync excludes episodes from
+               key recovery on purpose -- the slug half of an episode key moves with its series and is
+               recovered there, and the slot half is TMDB's own numbering, which this app has no record of
+               ever having renumbered. So there is nothing to save beside the key and nothing that reads it.
+
+               Year="null" IS THE RIGHT VALUE AND NOT AN OVERSIGHT; DO NOT "FIX" IT TO MATCH THE OTHER TWO
+               PAGES. Year is int? and the only year within reach here is the SERIES' first year, which
+               would make the heart's name read "Favorite, Pilot, 2015" for an episode that aired in 2019 --
+               a claim the page cannot stand behind, in the one string a screen reader uses to tell this
+               control from every other. The year is in the name on the WALLS because sixty controls all
+               called "Favorite" are useless in a controls list; a page about ONE episode carries exactly
+               one of these, so there is nothing here for a year to tell apart and nothing lost by its
+               absence.
+
+               BOTH ARE WIRED TO Refused, AND BOTH MUST BE. Neither control announces anything for itself
+               and that is pinned rather than incidental: aria-pressed on the button and the radio's own
+               checked state ARE the report, so an utterance would be the same fact a second time. The one
+               thing neither can say for itself is a browser REFUSING TO SAVE, which is not about this
+               episode at all -- it reaches the assertive region the layout owns through the handler below,
+               and the paragraph in the state container puts the same sentence on screen. A control left
+               unwired would put itself back to the state the browser really holds and report it in no
+               channel at all.
+
+               AND THE HEART NEEDED A LINE IN FavoriteButton.razor.css TO BE VISIBLE HERE AT ALL. That file
+               hides an unstarred heart at rest wherever a pointer can hover and reveals it per NAMED
+               ancestor frame, because a component has no selector for "my positioned ancestor".
+               .episode-still-frame is the fourth name on that list and went in with this control. *@
+            @if (f.Season.N > 0)
+            {
+                var markKey = EpisodeCode.PreferenceKey(s.Slug, f.Season.N, f.Episode.E);
+
+                <FavoriteButton Kind="TitleKind.Episode" Key="@markKey" Title="@f.Episode.T" Year="null"
+                                Refused="OnStorageRefused" />
+
+                <RatingChoice Kind="TitleKind.Episode" Key="@markKey" Refused="OnStorageRefused" />
             }
         </div>
 
@@ -342,6 +408,12 @@
     // focus move after a successful retry. Reset when the address changes, because a second episode is a
     // second thing the reader needs telling about.
     private bool named;
+
+    /// <summary>
+    /// True once this browser has refused to save a mark. Never goes back to false: the cause is the device
+    /// rather than the press. See <see cref="OnStorageRefused"/>.
+    /// </summary>
+    private bool storageRefused;
 
     private bool failureReported;
     private bool movedFocusToFailure;
@@ -663,6 +735,32 @@
         // succeeds and the address still names no episode, the Ready arm's announcement is what says so --
         // wasLoading is true from the retry's own loading render.
         focusHeadingAfterRetry = result.State == CatalogState.Ready && found is not null;
+    }
+
+    /// <summary>
+    /// A mark could not be saved. Says so once, in both channels, and never takes it back.
+    /// </summary>
+    /// <remarks>
+    /// <b>ONE HANDLER FOR BOTH CONTROLS, AND THE GUARD IS WHY.</b> The heart and the ten stars are two
+    /// controls reporting ONE cause, and the assertive region accumulates, so a per-control flag would hand
+    /// it the same thirty words twice and a reader would hear them twice. It never goes back to false
+    /// because the cause is the device and not the press: a browser with site data turned off refuses the
+    /// next write too.
+    /// <para>
+    /// <b>The page is what speaks, and that seam is pinned.</b> Neither control takes an
+    /// <c>Announcer</c> -- <c>SourceContractTests.TheTileAndTheMarkControlsTakeNoAnnouncerAndSpeakNothing</c>
+    /// holds them to it -- because a press on either reports itself through <c>aria-pressed</c> or through
+    /// the radio's own checked state, and an utterance would be the same fact a second time. A refused save
+    /// is the one thing neither can say for itself, so it comes up here. Both record pages carry the
+    /// identical handler; <c>FilmDetail</c>'s remarks hold the reasoning in full.
+    /// </para>
+    /// </remarks>
+    private void OnStorageRefused()
+    {
+        if (storageRefused) return;
+
+        storageRefused = true;
+        Announcer.Alert(FavoriteButton.CouldNotSave);
     }
 
     /// <remarks>

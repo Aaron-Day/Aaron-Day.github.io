@@ -1,4 +1,4 @@
-/* THE EPISODE BYLINE, the same shape as the film page's and the series page's: a wrapping flex row whose
+﻿/* THE EPISODE BYLINE, the same shape as the film page's and the series page's: a wrapping flex row whose
    gap IS the separator. No middot and no slash anywhere in the DOM -- a middot is read inconsistently by
    screen readers, and moving it into ::before does not hide it from the accessibility tree. nowrap on each
    part so "27 April 2015" breaks between parts rather than through one.
@@ -78,8 +78,8 @@
 /* THE STILL FRAME EXISTS TO BE A CONTAINING BLOCK and does nothing else. FavoriteButton.razor.css positions
    the heart into the artwork's upper-right corner, so position: relative here is LOAD-BEARING from that
    file: without it the heart's containing block is the nearest positioned ancestor or the initial one, and
-   it lands in a corner of the page. The control is not on this page yet -- it belongs to the dispatch that
-   adds the owner's marks here -- and this declaration is, because the reasoning for it is this page's.
+   it lands in a corner of the page. The heart and the ten stars are rendered at the foot of this frame on
+   every placed episode, so this declaration is load-bearing today and not in anticipation.
 
    THE CAP IS 15rem AND IT IS THE OTHER TWO FRAMES' CAP ON PURPOSE. A w300 still is 304px of intrinsic
    width, so 19rem would fit it exactly and was the obvious number; 15rem is 240px, which is what
