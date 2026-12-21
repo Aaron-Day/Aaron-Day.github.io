@@ -274,6 +274,13 @@ public class EpisodeDetailTests : BunitContext
                          .Single(s => s.QuerySelector("h2")?.TextContent.Trim() == "Additional information");
 
         Assert.Same(list.ParentElement, section);
+
+        // AND IT IS THE ART GRID'S NEXT SIBLING, at full width, never a third child of that grid and never
+        // inside the facts column. The grid takes exactly two children: a third begins a new row below the
+        // whole facts column, which would scatter this h2 away from the list it names. Asserted by
+        // POSITION, because a section placed inside either box renders identically to a reader of the text.
+        Assert.Same(cut.Find("div.episode-art").NextElementSibling, section);
+        Assert.Empty(cut.FindAll(".episode-facts dl.facts"));
     }
 
     /// <remarks>
