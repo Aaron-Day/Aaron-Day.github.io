@@ -1,0 +1,135 @@
+using MovieLibrary.Web.A11y.Harness;
+using MovieLibrary.Web.Pages;
+using Xunit.Abstractions;
+
+namespace MovieLibrary.Web.A11y;
+
+/// <summary>
+/// The episode page in a real browser: the click that reaches it, and axe over each shape it takes.
+/// </summary>
+/// <remarks>
+/// The arrival scan (<c>RouteScanTests</c>) already lands on the bare placed episode and on the plain
+/// unplaced row, and it is deliberately LEFT as the only scan of the placeholder branch: the furnished
+/// episode below is a second address for exactly that reason. See <c>Catalog.Furnished</c>.
+/// <para>
+/// <b>link-in-text-block is not named anywhere here, and that is measured.</b> The episode row is a grid
+/// (ShowDetail.razor.css, <c>.episode-list li</c>), so the link's nearest block ancestor is the title span
+/// that holds nothing but the link: a link alone in its block is not a link in a block of text, and the rule
+/// has no subject. It would start applying the day that <c>li</c> stopped being a grid.
+/// </para>
+/// </remarks>
+[Collection(BrowserCollection.Name)]
+public class EpisodePageTests(BrowserGate gate, ITestOutputHelper output)
+{
+    /// <summary>
+    /// What a browser adds over the bUnit suite: the row link is reached by a real click through a real
+    /// disclosure, which is the one sequence bUnit cannot run. The episodes are inside a closed
+    /// <c>details</c>, so a reader has to open the season before the link exists as a target at all.
+    /// </summary>
+    /// <remarks>
+    /// The destination is asserted against the LINK'S OWN TEXT, which is the claim: the page the click lands
+    /// on is headed with the name the link carried, so a link that went to the wrong episode fails here.
+    /// </remarks>
+    [BrowserFact]
+    public async Task OpeningASeasonAndClickingAnEpisodeReachesItsPage()
+    {
+        await using var session = await gate.OpenAsync();
+        await session.GotoAsync(Site.ShowUrl);
+        await session.SubjectAsync();
+
+        await session.Page.Locator("details.season > summary").First.ClickAsync();
+
+        var link = session.Page.Locator("details.season[open] ul.episode-list a").First;
+        await link.WaitForAsync();
+        var name = (await link.InnerTextAsync()).Trim();
+
+        Assert.False(string.IsNullOrWhiteSpace(name), "the first episode link has no text to compare against");
+
+        await link.ClickAsync();
+        await session.EpisodeAsync();
+
+        Assert.Equal(name, (await session.Page.Locator("h1").InnerTextAsync()).Trim());
+    }
+
+    /// <summary>
+    /// The unplaced row, named. It is the shape where the artwork, the number and both controls are all
+    /// absent, so it is NOT the placed page minus two controls.
+    /// </summary>
+    /// <remarks>
+    /// <b>No image-alt, label or button-name, and each is measured.</b> No img exists on this page at all
+    /// (the placeholder is a span and the nav icon an inline svg); the only form controls would be the
+    /// rating radios and MarkKey is null for a season-0 row, so neither mark renders; the favorite button is
+    /// absent for the same reason, Try again renders only in the failed state, #blazor-error-ui is
+    /// display: none and the nav toggle is display: none at this width. Naming one would fail
+    /// EveryNamedRuleHadASubject.
+    /// </remarks>
+    [BrowserFact]
+    public async Task AnUnplacedRowIsClean()
+    {
+        await using var session = await gate.OpenAsync();
+        await session.GotoAsync(Site.UnplacedEpisodeUrl);
+        await session.EpisodeAsync();
+
+        Assert.Equal(0, await session.Page.Locator("p.episode-note").Filter(
+            new() { HasTextString = EpisodeDetail.SharedNameSentence }).CountAsync());
+
+        var scan = await AxeScan.OfAsync(session.Page, "an unplaced row", output);
+        scan.MustBeClean(["skip-link", "link-name", "listitem"]);
+    }
+
+    /// <summary>
+    /// The furnished episode: the still and the overview, on an episode the owner does NOT have. One scan
+    /// covers all three because they are independent branches in different columns with no interaction.
+    /// </summary>
+    [BrowserFact]
+    public async Task TheFurnishedEpisodeWithItsStillAndOverviewIsClean()
+    {
+        await using var session = await gate.OpenAsync();
+        await session.GotoAsync(Site.FurnishedEpisodeUrl);
+        await session.EpisodeAsync();
+
+        // The subjects, named (rule T1): a still that did not render, an overview that did not, or an
+        // owned episode would each leave this a scan of something the arrival scan already covers.
+        Assert.Equal(1, await session.Page.Locator("img.episode-still").CountAsync());
+        Assert.Equal(1, await session.Page.Locator("p.episode-overview").CountAsync());
+        Assert.Contains("Not in your library", await session.Page.Locator(".episode-byline").InnerTextAsync());
+
+        var scan = await AxeScan.OfAsync(session.Page, "a furnished, unowned episode", output);
+        scan.MustBeClean(["skip-link", "listitem", "link-name", "image-alt", "label", "button-name"]);
+    }
+
+    /// <summary>
+    /// The not-found state in a series that EXISTS, which offers the way back. The address list yields only
+    /// the two resolving addresses, so this combination is scanned nowhere else.
+    /// </summary>
+    [BrowserFact]
+    public async Task ANotFoundEpisodeInARealSeriesOffersTheWayBackAndIsClean()
+    {
+        await using var session = await gate.OpenAsync();
+        await session.GotoAsync(Site.NoSuchEpisodeUrl);
+        await session.EpisodeSentenceAsync(EpisodeDetail.NoSuchEpisode);
+
+        Assert.Equal(1, await session.Page.Locator("a.episode-series-link").CountAsync());
+
+        var scan = await AxeScan.OfAsync(session.Page, "an episode no slot answers, in a real series", output);
+        scan.MustBeClean(["skip-link", "link-name", "listitem"]);
+    }
+
+    /// <summary>
+    /// Two unplaced rows at one address: the page that renders the longest run of prose on the episode
+    /// page, which no other scan reaches.
+    /// </summary>
+    [BrowserFact]
+    public async Task AnUnplacedRowSharingItsAddressIsClean()
+    {
+        await using var session = await gate.OpenAsync();
+        await session.GotoAsync(Site.SharedRowUrl);
+        await session.EpisodeAsync();
+
+        Assert.Equal(1, await session.Page.Locator("p.episode-note").Filter(
+            new() { HasTextString = EpisodeDetail.SharedNameSentence }).CountAsync());
+
+        var scan = await AxeScan.OfAsync(session.Page, "an unplaced row sharing its address", output);
+        scan.MustBeClean(["skip-link", "link-name", "listitem"]);
+    }
+}

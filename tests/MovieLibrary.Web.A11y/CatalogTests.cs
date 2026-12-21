@@ -3,6 +3,7 @@ using MovieLibrary.Core.Matching;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Web.A11y.Harness;
 using MovieLibrary.Web.Models;
+using MovieLibrary.Web.Services;
 
 namespace MovieLibrary.Web.A11y;
 
@@ -342,6 +343,47 @@ public class CatalogTests
         // one the owner simply has none of.
         Assert.Equal(Enumerable.Range(1, subject.NumberedSeasons()),
                      subject.Seasons.Where(s => s.N > 0).Select(s => s.N));
+
+        // THE FURNISHED EPISODE. Rule T1: Catalog.FurnishedCode addresses it and a scan lands there, so a
+        // fixture that dropped the still would leave that scan reporting on the placeholder page the
+        // arrival scan already covers, and reading as a scan of the img branch.
+        var furnished = Assert.Single(subject.Seasons.SelectMany(s => s.Eps), e => e.S is { Length: > 0 });
+
+        Assert.False(string.IsNullOrWhiteSpace(furnished.Ov),
+                     "the furnished episode has no overview, so the Overview section is absent from it");
+        Assert.False(furnished.O,
+                     "the furnished episode is OWNED, so the byline's \"Not in your library\" polarity is "
+                     + "rendered by no scan in this project");
+        Assert.NotNull(furnished.Air);
+        Assert.NotNull(furnished.Rt);
+
+        // AND s1e1 IS STILL BARE, which is the other half and the half that is easy to lose: the arrival
+        // scan is the only scan of the placeholder branch, and that branch is the only shape in which an
+        // aria-hidden span shares a frame with a focusable heart (EpisodeDetail.razor:149-161).
+        Assert.Null(subject.Seasons.Single(s => s.N == 1).Eps.Single(e => e.E == 1).S);
+        Assert.NotEqual(Catalog.FirstCode, Catalog.FurnishedCode);
+    }
+
+    /// <remarks>
+    /// The shared-address sentence needs two unplaced rows at one address, and the arrival scan must not be
+    /// the one that finds it: <c>Catalog.FirstRow</c> feeds <c>Site.Addresses</c>, so a colliding pair that
+    /// sorted first would have moved the address the arrival scan lands on, and that scan -- the only one of
+    /// the plain unplaced page -- would then be a scan of the sentence's page instead.
+    /// </remarks>
+    [Fact]
+    public void TwoUnplacedRowsShareOneAddressAndNeitherIsTheArrivalScansRow()
+    {
+        var bucket = Show(0).Seasons.Single(s => s.N == 0);
+
+        var sharing = bucket.Eps.Where(e => EpisodeCode.RowSlug(e.T) == Catalog.SharedRow).ToList();
+
+        Assert.Equal(2, sharing.Count);
+        Assert.NotEqual(sharing[0].T, sharing[1].T);   // different NAMES at one address, the sentence's case
+
+        Assert.NotEqual(Catalog.FirstRow, Catalog.SharedRow);
+
+        // The arrival scan's own row is at an address of its own, so that page stays the plain unplaced one.
+        Assert.Single(bucket.Eps, e => EpisodeCode.RowSlug(e.T) == Catalog.FirstRow);
     }
 
     /// <remarks>

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using MovieLibrary.Web.Pages;
+using MovieLibrary.Web.Services;
 
 namespace MovieLibrary.Web.A11y.Harness;
 
@@ -101,6 +102,34 @@ internal static class Site
     /// test that does can fill <c>/tv/{Slug}/unknown/{Row}</c> through <see cref="Addresses"/>.
     /// </summary>
     public static string EpisodeUrl => Filled("/tv/{Slug}/{Code}");
+
+    /// <summary>
+    /// The unplaced route's address for the row the arrival scan lands on, for a test that wants THAT page
+    /// by name. Through <see cref="Filled"/> for <see cref="ShowUrl"/>'s reason.
+    /// </summary>
+    public static string UnplacedEpisodeUrl => Filled("/tv/{Slug}/unknown/{Row}");
+
+    /// <summary>
+    /// The furnished episode's address: the one episode carrying a still and an overview.
+    /// </summary>
+    /// <remarks>
+    /// NOT through <see cref="Filled"/>, which fills <c>{Code}</c> with <c>Catalog.FirstCode</c> by design --
+    /// the arrival scan's episode is the bare one on purpose. See <c>Catalog.FurnishedCode</c>.
+    /// </remarks>
+    public static string FurnishedEpisodeUrl => $"/tv/{Catalog.FirstSlug}/{Catalog.FurnishedCode}";
+
+    /// <summary>
+    /// The address of the two unplaced rows that share one: the page that renders the shared-address
+    /// sentence. Not through <see cref="Filled"/>, whose <c>{Row}</c> is the FIRST row on purpose.
+    /// </summary>
+    public static string SharedRowUrl => $"/tv/{Catalog.FirstSlug}/unknown/{Catalog.SharedRow}";
+
+    /// <summary>
+    /// An address in a series that EXISTS, naming a slot it does not have: the not-found state that offers
+    /// the way back. Season 9 is past the four the furnished series has, and the scan that uses this
+    /// asserts the not-found sentence, so a fixture that grew a ninth season fails there by name.
+    /// </summary>
+    public static string NoSuchEpisodeUrl => $"/tv/{Catalog.FirstSlug}/{EpisodeCode.Format(9, 9)}";
 
     public static IEnumerable<object[]> AddressData() => Addresses().Select(a => new object[] { a });
 }

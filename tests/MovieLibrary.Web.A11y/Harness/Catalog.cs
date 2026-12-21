@@ -154,6 +154,49 @@ internal static class Catalog
     /// <summary>One series' full record, episodes and all, as <c>tv/{slug}.json</c> carries it.</summary>
     public static string ShowJson(int n) => JsonSerializer.Serialize(BuildShow(n), Published);
 
+    /// <summary>
+    /// The still path the one furnished episode carries.
+    /// </summary>
+    /// <remarks>
+    /// <b>NOT a file on the served site and NOT a CDN read, which is why the budget rule at the top of this
+    /// file does not reach it.</b> EpisodeDetail renders it as
+    /// <c>https://image.tmdb.org/t/p/w300{S}</c>, and <c>BrowserGate.StubPostersAsync</c> answers
+    /// <c>https://image.tmdb.org/**</c> from inside this process on EVERY context it opens, with a 1x1 PNG.
+    /// The rule above is about COUNT -- 60 tiles or 122 of them, each with a path -- and one episode page
+    /// renders at most one still. Named like the film fixture's three paths for the same reason.
+    /// </remarks>
+    private const string SyntheticStill = "/one-synthetic-still.jpg";
+
+    /// <summary>
+    /// The one furnished overview. Several sentences, for the reason the film fixture's own gives: the real
+    /// ones are, and a one-word body would render the Overview heading and its section without putting a
+    /// paragraph in front of anything. Nothing here is matched against.
+    /// </summary>
+    private const string EpisodeOverview =
+        "A fixture overview for one episode. It is several sentences long because the real ones are, and "
+        + "because the Overview section on this page is a plain div, an h2 and one paragraph -- so a "
+        + "one-word body would put the heading in front of axe without putting a paragraph there. Nothing "
+        + "here is matched against.";
+
+    /// <summary>
+    /// The title of the SECOND of two unplaced rows that share one address, and the first is the bucket's
+    /// own second row, "A Fixture Episode 2".
+    /// </summary>
+    /// <remarks>
+    /// <b>It differs from that title by one colon and nothing else</b>, which is the shape
+    /// <c>EpisodeDetail.SharedNameSentence</c> exists for: <c>EpisodeCode.RowSlug</c> folds punctuation, so
+    /// the two rows are different names at one address and the page says so. Every bucket row used to slug
+    /// distinctly, so that sentence -- the longest run of prose on the page -- was rendered by no scan.
+    /// <para>
+    /// <b>It is the FIFTH row, and which rows collide is the whole design.</b> Rows sort by number first
+    /// (<c>EpisodeOrder.Sorted</c>), so the first row is "Episode 1" whatever the others are called, and
+    /// <see cref="FirstRow"/> -- which feeds <c>Site.Addresses</c>, and so the arrival scan -- does not move.
+    /// A colliding pair that sorted first would have made the arrival scan itself render the sentence.
+    /// <c>CatalogTests</c> pins that the pair collides and that it is not the first row.
+    /// </para>
+    /// </remarks>
+    private const string SharedAddressTitle = "A Fixture: Episode 2";
+
     private static ShowRecord BuildShow(int n)
     {
         var summary = BuildShows(n + 1)[n];
@@ -166,7 +209,9 @@ internal static class Catalog
             P: null,                     // no path, so the page cannot request an image
             FirstYear: summary.FirstYear,
             Ag: summary.Ag,
-            Seasons: BuildSeasons(seasons, total, owned, unplaced),
+            Seasons: n == 0
+                ? Furnished(BuildSeasons(seasons, total, owned, unplaced))
+                : BuildSeasons(seasons, total, owned, unplaced),
             OwnedEpisodes: owned,
             TotalEpisodes: total,
             Mc: summary.Mc,
@@ -203,7 +248,8 @@ internal static class Catalog
                 // NUMBERED FROM 1, as TvPipeline numbers them: it orders the unplaced rows by name and
                 // gives them i + 1. All-zero numbers would be a fixture that disagreed with the shipped
                 // data about the one thing the row's @key depends on.
-                bucket[e] = new EpisodeRecord(e + 1, EpisodeTitleFor(9, e), true, null, 22 + e, null, null);
+                bucket[e] = new EpisodeRecord(
+                    e + 1, e == 4 ? SharedAddressTitle : EpisodeTitleFor(9, e), true, null, 22 + e, null, null);
 
             // Every episode in it is OWNED: it exists because the owner has them, so there is nothing in
             // it to mark Missing and owned equals total by construction.
@@ -238,6 +284,98 @@ internal static class Catalog
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Gives ONE episode of the furnished series a still and an overview: the first UNOWNED episode of its
+    /// last numbered season.
+    /// </summary>
+    /// <remarks>
+    /// <b>NOT s1e1, AND THAT IS THE WHOLE DESIGN.</b> Site.Addresses lands on <see cref="FirstCode"/>,
+    /// which is s1e1, and furnishing THAT would have bought the still and the overview by deleting the only
+    /// scan of the shape EpisodeDetail.razor:149-161 says needs one: an aria-hidden span sitting in the same
+    /// frame as a focusable heart, which is an SC 4.1.2 failure the moment the attribute moves up to the
+    /// frame, and which axe's aria-hidden-focus can only catch on a record with NO artwork. The unplaced
+    /// route cannot stand in for it -- MarkKey is null there, so that frame holds no focusable control at
+    /// all. So s1e1 stays bare and this is a second address.
+    /// <para>
+    /// UNOWNED, because that is a third subject for one fixture change: the byline renders "In your library"
+    /// and "Not in your library" as visible text in both polarities (EpisodeDetail.razor:59-63, :77), owned
+    /// comes from the FRONT here, and s1e1 is therefore owned -- so the negative polarity is rendered by no
+    /// scan in this project. The last numbered season is where the gap is, by construction.
+    /// </para>
+    /// </remarks>
+    private static SeasonRecord[] Furnished(SeasonRecord[] seasons)
+    {
+        var season = seasons.Where(s => s.N > 0).MaxBy(s => s.N)
+            ?? throw new InvalidOperationException(
+                "Show 0 has no numbered season to furnish an episode in. CatalogTests pins the shape this "
+                + "reads; fix the fixture, not this method.");
+
+        var at = Array.FindIndex(season.Eps, e => !e.O);
+
+        if (at < 0)
+            throw new InvalidOperationException(
+                "Show 0's last numbered season is complete, so there is no unowned episode to furnish and "
+                + "the byline's \"Not in your library\" polarity would be rendered by no scan. ShapeOf(0) "
+                + "owns that gap; fix it there.");
+
+        season.Eps[at] = season.Eps[at] with { S = SyntheticStill, Ov = EpisodeOverview };
+
+        return seasons;
+    }
+
+    /// <summary>
+    /// The code of the one episode carrying a still and an overview, for the scan that wants THAT state.
+    /// </summary>
+    /// <remarks>
+    /// Derived and never typed, for <see cref="FirstCode"/>'s reason: a typed "s4e7" would silently become
+    /// the NOT-FOUND state the day <see cref="ShapeOf"/> changed show 0's shape, and the scan would read as
+    /// covering a still and an overview over a page holding one heading and one sentence. It reads the STILL
+    /// rather than re-deriving Furnished's selection rule, so the two cannot drift.
+    /// </remarks>
+    public static string FurnishedCode
+    {
+        get
+        {
+            var show = BuildShow(0);
+
+            var season = show.Seasons.FirstOrDefault(s => s.N > 0 && s.Eps.Any(e => e.S is { Length: > 0 }))
+                ?? throw new InvalidOperationException(
+                    "No numbered season of show 0 carries an episode with a still, so the episode page's "
+                    + "still and overview branches have no address to be scanned at. CatalogTests pins the "
+                    + "shape this reads; fix the fixture, not this property.");
+
+            return EpisodeCode.Format(season.N, season.Eps.First(e => e.S is { Length: > 0 }).E);
+        }
+    }
+
+    /// <summary>
+    /// The row slug two unplaced rows share: the address whose page renders
+    /// <c>EpisodeDetail.SharedNameSentence</c>.
+    /// </summary>
+    /// <remarks>
+    /// Derived for <see cref="FirstCode"/>'s reason, from the slugs themselves and not from
+    /// <see cref="SharedAddressTitle"/>, so it cannot drift from what the page counts. Through
+    /// <c>EpisodeOrder.Sorted</c> because the page resolves the address to the first row in that order.
+    /// </remarks>
+    public static string SharedRow
+    {
+        get
+        {
+            var bucket = BuildShow(0).Seasons.FirstOrDefault(x => x.N == 0)
+                ?? throw new InvalidOperationException(
+                    "Show 0 has no unplaced bucket, so no two rows in it can share an address. CatalogTests "
+                    + "pins the shape this reads; fix the fixture, not this property.");
+
+            return EpisodeOrder.Sorted(bucket.Eps)
+                       .Select(e => EpisodeCode.RowSlug(e.T))
+                       .GroupBy(slug => slug, StringComparer.Ordinal)
+                       .FirstOrDefault(g => g.Count() > 1)?.Key
+                   ?? throw new InvalidOperationException(
+                       "No two unplaced rows of show 0 share an address, so EpisodeDetail's shared-address "
+                       + "sentence is rendered by no scan. See SharedAddressTitle.");
+        }
     }
 
     /// <summary>An episode title, varied in length so a row has something to wrap, and never a real one.</summary>
@@ -303,7 +441,7 @@ internal static class Catalog
     /// <b>Derived from the record and never typed.</b> "s1e1" happens to be the answer today, and a typed
     /// "s1e1" would silently become the NOT-FOUND state the day <see cref="ShapeOf"/> changed index 0's
     /// season numbering -- a scan of a page holding one heading and one sentence, reading as a scan of a
-    /// page with an episode on it. <c>RouteScanTests.SettledAsync</c> waits for the Ready byline, so a code
+    /// page with an episode on it. <c>PageSession.SettledAsync</c> waits for the Ready byline, so a code
     /// that stopped resolving fails the gate on a timeout instead, which is the loud failure.
     /// <para>
     /// Owned from the front, so the first episode of the first season is one the owner has: the page

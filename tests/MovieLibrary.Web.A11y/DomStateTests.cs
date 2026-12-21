@@ -792,6 +792,50 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         scan.MustBeClean(Booted);
     }
 
+    /// <summary>
+    /// State 20: the series page with its seasons OPEN. The one state in which axe can see an episode row
+    /// at all -- every season starts closed, a closed disclosure's contents are hidden, and the row link,
+    /// the row number and the Missing mark are therefore evaluated by no scan in this project.
+    /// </summary>
+    /// <remarks>
+    /// <b>EVERY season, and not the first.</b> Owned comes from the front of the fixture
+    /// (Catalog.cs, BuildSeasons), so seasons 1 to 3 of the furnished series are complete: a scan that
+    /// opened the first <c>details.season</c> would put rows in front of axe with no Missing mark among
+    /// them, which is the one thing in a row that exists to be read rather than looked at. The marks are
+    /// asserted below rather than counted off a season index, so a fixture that moves the gap fails here
+    /// by name.
+    /// <para>
+    /// It is a SERIES-page state and it is here rather than with the episode page's scans for that reason.
+    /// The episode page's own task is what made it reachable -- the click-through test opens a season --
+    /// but what it scans is <c>/tv/{slug}</c>.
+    /// </para>
+    /// </remarks>
+    [BrowserFact]
+    public async Task TheSeriesPageWithItsSeasonsOpenIsClean()
+    {
+        await using var session = await gate.OpenAsync();
+        await session.GotoAsync(ShowAddress);
+        await session.SubjectAsync();
+
+        var summaries = session.Page.Locator("details.season > summary");
+        var seasons = await summaries.CountAsync();
+
+        Assert.True(seasons >= 2, $"{seasons} season(s) on the series page; CatalogTests pins two or more.");
+
+        for (var s = 0; s < seasons; s++) await summaries.Nth(s).ClickAsync();
+
+        await session.Page.Locator("details.season[open] ul.episode-list a").First.WaitForAsync();
+
+        // The subjects this state exists for, named and not counted (rule T1): a scan over an open season
+        // with no rows in it reports on the same closed page the arrival scan already covers.
+        Assert.True(await session.Page.Locator("ul.episode-list a").CountAsync() > 1, "no episode links");
+        Assert.True(await session.Page.Locator("span.episode-missing").CountAsync() > 0,
+            "no Missing mark is visible with every season open, so the mark is still evaluated by no scan.");
+
+        var scan = await AxeScan.OfAsync(session.Page, "the series page, seasons open", output);
+        scan.MustBeClean(Booted);
+    }
+
     /// <summary>The film page address these states use: the one record Catalog furnishes for it.</summary>
     private static string FilmAddress => Site.FilmUrl;
 

@@ -125,4 +125,44 @@ public class ReflowTests(BrowserGate gate, ITestOutputHelper output)
             + "A reserve below the larger of the two leaves a control that was scrolled into view sitting "
             + "under the bar.");
     }
+
+    /// <summary>
+    /// The episode page at the normative viewport. The theory above drives "/" alone, and this page lays
+    /// out nothing it covers: a two-column art grid that falls to one column below 48rem, an artwork frame
+    /// capped at 15rem, and a prose paragraph in a min-width: 0 column -- every one of which
+    /// EpisodeDetail.razor.css:38-46 and :73-76 cite SC 1.4.4 and SC 1.4.10 for, and none of which is
+    /// measured anywhere today. Both addresses: the placeholder box and the still box are the same width
+    /// but only one of them has an img in it, and only the furnished one renders the overview.
+    /// </summary>
+    public static TheoryData<string> EpisodeAddresses => new()
+    {
+        Site.EpisodeUrl,
+        Site.FurnishedEpisodeUrl,
+    };
+
+    [BrowserTheory]
+    [MemberData(nameof(EpisodeAddresses))]
+    public async Task NoHorizontalScrollOnTheEpisodePageAtTheNormativeViewport(string address)
+    {
+        await using var session = await gate.OpenAsync(NormativeWidth, NormativeHeight);
+        await session.GotoAsync(address);
+        await session.EpisodeAsync();
+
+        // The same two readings the theory above takes, and deliberately the same two: a second reflow
+        // harness is how two pages come to disagree about what overflow means.
+        var widths = await session.Page.EvaluateAsync<int[]>(Scripts.DocumentWidths);
+        var overflowing = await session.Page.EvaluateAsync<string[]>(Scripts.Overflowing);
+
+        output.WriteLine($"{address} at {NormativeWidth}x{NormativeHeight}: scrollWidth {widths[0]}, "
+                         + $"clientWidth {widths[1]}, {overflowing.Length} element(s) past the viewport");
+        foreach (var element in overflowing) output.WriteLine("  " + element);
+
+        Assert.True(widths[0] <= widths[1],
+            $"The episode page scrolls horizontally at {address}, {NormativeWidth}x{NormativeHeight}: "
+            + $"scrollWidth {widths[0]} against clientWidth {widths[1]}. SC 1.4.10 Reflow, Level AA.");
+
+        Assert.True(overflowing.Length == 0,
+            $"{overflowing.Length} element(s) extend past the viewport at {address}: "
+            + string.Join("; ", overflowing));
+    }
 }
