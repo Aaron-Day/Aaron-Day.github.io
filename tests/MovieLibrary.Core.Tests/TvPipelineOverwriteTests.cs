@@ -1,0 +1,142 @@
+using MovieLibrary.Core.Models;
+using MovieLibrary.Core.Store;
+using MovieLibrary.Enrich.Pipeline;
+using MovieLibrary.Enrich.Store;
+
+namespace MovieLibrary.Core.Tests;
+
+/// <summary>
+/// The owner's per-episode overwrites and the staleness alarm, driven through the pipeline's public entry
+/// point. The fake TMDB serves s1e2 as "Beta", aired 2001-10-02, 44 minutes, overview "Beta overview.".
+/// </summary>
+public class TvPipelineOverwriteTests
+{
+    private const string Series = "Alias";
+    private const int SeriesId = 456;
+    private static readonly string[] Names = ["Alpha", "Beta", "Gamma"];
+
+    private static BoundStore Store(bool hidden = false, params EpisodeOverride[] corrections)
+        => TestStore.SeriesWithEpisodes(Series, new RecordOverride(TmdbId: SeriesId, Hidden: hidden), corrections);
+
+    private static Task<TvPipelineResult> Run(BoundStore store)
+        => TestPipeline.Tv(seriesId: SeriesId, seasons: [(1, Names)])
+            .RunAsync([new SheetRow("Alpha", "44:00:00", "", Series + ": The Complete Series", "Drama", Series)],
+                      store, CancellationToken.None);
+
+    private static EpisodeRecord Ep(ShowRecord show, int e) => show.Seasons.Single(s => s.N == 1).Eps.Single(x => x.E == e);
+
+    private static EpisodeOverride Fix(EpisodeTmdb? evidence, string? title = null, string? air = null,
+                                       int? runtime = null, string? overview = null)
+        => new(1, 2, Title: title, Air: air, Runtime: runtime, Overview: overview, Tmdb: evidence);
+
+    private static readonly EpisodeTmdb Matching = new("Beta", "2001-10-02", 44, "Beta overview.");
+
+    /// <remarks>
+    /// The overwrite the owner asked for, with the rule it breaks stated in EpisodeTmdb: the published
+    /// episode carries HIS title, not TMDB's, and the page cannot tell the difference -- the same arrangement
+    /// a film's title override has.
+    /// </remarks>
+    [Fact]
+    public async Task AnOverwrittenTitleIsWhatThePublishedEpisodeCarries()
+    {
+        var show = Assert.Single((await Run(Store(corrections: Fix(Matching, title: "Beta, Corrected")))).Shows);
+
+        Assert.Equal("Beta, Corrected", Ep(show, 2).T);
+        Assert.Equal("Alpha", Ep(show, 1).T);   // a neighbour is untouched
+    }
+
+    [Fact]
+    public async Task AnOverwrittenAirDateRuntimeAndOverviewAreAllPublished()
+    {
+        var show = Assert.Single((await Run(Store(corrections:
+            Fix(Matching, air: "1999-01-02", runtime: 61, overview: "Mine.")))).Shows);
+
+        var ep = Ep(show, 2);
+        Assert.Equal("1999-01-02", ep.Air);
+        Assert.Equal(61, ep.Rt);
+        Assert.Equal("Mine.", ep.Ov);
+        Assert.Equal("Beta", ep.T);             // the member not overwritten keeps TMDB's value
+    }
+
+    /// <remarks>
+    /// <b>THE ALARM, which is the whole reason the evidence is stored.</b> The overwrite was written against
+    /// one TMDB value and TMDB now returns another, so the owner is told -- naming both values. The overwrite
+    /// STILL APPLIES: his correction is not silently abandoned because TMDB moved.
+    /// </remarks>
+    [Fact]
+    public async Task AnOverwriteWhoseEvidenceNoLongerMatchesTmdbIsReportedAndStillApplies()
+    {
+        var stale = new EpisodeTmdb("Old Beta", "2000-01-01", 30, "Old overview.");
+        var result = await Run(Store(corrections: Fix(stale, "Mine", "1999-01-02", 61, "Mine.")));
+
+        var ep = Ep(Assert.Single(result.Shows), 2);
+        Assert.Equal(("Mine", "1999-01-02", 61, "Mine."), (ep.T, ep.Air, ep.Rt, ep.Ov));   // published regardless
+
+        foreach (var expected in new[]
+        {
+            "title was overwritten against \"Old Beta\"; TMDB now says \"Beta\"",
+            "air date was overwritten against \"2000-01-01\"; TMDB now says \"2001-10-02\"",
+            "overview was overwritten against \"Old overview.\"; TMDB now says \"Beta overview.\"",
+            "runtime was overwritten against 30 min; TMDB now says 44 min",
+        })
+            Assert.Contains(result.ReviewQueue, l => l.Contains(expected, StringComparison.Ordinal)
+                                                     && l.Contains("s1e2", StringComparison.Ordinal));
+    }
+
+    /// <remarks>Evidence that still matches says nothing: an alarm that fires every run is an alarm nobody reads.</remarks>
+    [Fact]
+    public async Task AnOverwriteWhoseEvidenceStillMatchesSaysNothing()
+    {
+        var result = await Run(Store(corrections: Fix(Matching, "Mine", "1999-01-02", 61, "Mine.")));
+
+        Assert.Empty(result.ReviewQueue);
+    }
+
+    /// <remarks>
+    /// Only the fields the owner overwrote are compared: drift in a value he never touched is not his
+    /// correction going stale.
+    /// </remarks>
+    [Fact]
+    public async Task EvidenceForAFieldThatIsNotOverwrittenIsNotCompared()
+    {
+        var result = await Run(Store(corrections:
+            Fix(new EpisodeTmdb("Old Beta", "2000-01-01", 30, "Old."), title: null, runtime: 44 + 17)));
+
+        Assert.Single(result.ReviewQueue);
+        Assert.Contains("runtime", Assert.Single(result.ReviewQueue), StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// The alarm lands in the series' held-back lines, so a hidden series' alarm never reaches the report.
+    /// An absence proves nothing alone: its twin is the stale-evidence test above, which shows the same
+    /// overwrite DOES raise the alarm when the series is published.
+    /// </remarks>
+    [Fact]
+    public async Task AnAlarmForAHiddenSeriesStaysOutOfThePublishedReport()
+    {
+        var result = await Run(Store(hidden: true, corrections:
+            Fix(new EpisodeTmdb("Old Beta"), title: "Mine")));
+
+        Assert.Empty(result.Shows);
+        Assert.Single(result.Hidden);
+        Assert.DoesNotContain(result.ReviewQueue, l => l.Contains("overwritten", StringComparison.Ordinal));
+    }
+
+    /// <remarks>
+    /// An overwrite on a slot TMDB does not list is already refused where corrections are validated against
+    /// TMDB's list; this checks from the overwrite side that it stays refused: nothing is published, no
+    /// alarm is raised about evidence for an episode that is not there.
+    /// </remarks>
+    [Fact]
+    public async Task AnOverwriteForASlotTmdbDoesNotListChangesNothing()
+    {
+        var result = await Run(Store(corrections:
+            new EpisodeOverride(1, 99, Title: "Ghost", Tmdb: new EpisodeTmdb("Other"))));
+
+        var show = Assert.Single(result.Shows);
+        Assert.DoesNotContain(show.Seasons.SelectMany(s => s.Eps), e => e.T == "Ghost");
+        Assert.Equal(3, show.Seasons.Single(s => s.N == 1).Eps.Length);
+        Assert.DoesNotContain(result.ReviewQueue, l => l.Contains("was overwritten", StringComparison.Ordinal));
+        Assert.Contains(result.ReviewQueue, l => l.Contains("s1e99", StringComparison.Ordinal));
+    }
+}

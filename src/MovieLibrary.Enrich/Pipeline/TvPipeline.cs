@@ -514,10 +514,10 @@ public sealed class TvPipeline(
                 continue;
             }
 
-            // A correction that places nothing and does not say "owned" has no effect here: this method reads
-            // only its Season, Episode, Owned and Row, and its other members (Title, Air, Runtime, Overview,
-            // Extra, Tmdb) are stored and validated but not consumed by this pipeline. It must not fall
-            // through to the claim below: that would publish a slot as owned with no purchase behind it and
+            // A correction that places nothing and does not say "owned" has no effect on PLACEMENT: this loop
+            // reads only its Season, Episode, Owned and Row. Its Title, Air, Runtime, Overview and Tmdb are
+            // applied where the episodes are built, below, and its Extra is not consumed by this pipeline.
+            // It must not fall through to the claim below: that would publish a slot as owned with no purchase behind it and
             // inflate OwnedEpisodes.
             if (fix.Row is null && fix.Owned != true) continue;
 
@@ -621,16 +621,29 @@ public sealed class TvPipeline(
                            $"assigned to season {free.Season} episode {free.Episode}");
         }
 
+        // The owner's metadata overwrites, by slot. Only slots TMDB lists: one it does not list was refused
+        // above and there is no episode here to overwrite. The key is unique because the store's reader
+        // rejects a second correction for one slot.
+        var overwrites = corrections
+            .Where(c => listed.Contains((c.Season, c.Episode)))
+            .ToDictionary(c => (c.Season, c.Episode));
+
         var seasons = new SortedDictionary<int, List<EpisodeRecord>>();
         foreach (var (number, season) in loaded)
-            seasons[number] = [.. season.Episodes.Select(e => new EpisodeRecord(
-                E: e.EpisodeNumber,
-                T: e.Name,
-                O: claimed.Contains((number, e.EpisodeNumber)),
-                Air: e.AirDate,
-                Rt: e.Runtime,
-                S: e.StillPath,
-                Ov: e.Overview))];
+            seasons[number] = [.. season.Episodes.Select(e =>
+            {
+                var built = new EpisodeRecord(
+                    E: e.EpisodeNumber,
+                    T: e.Name,
+                    O: claimed.Contains((number, e.EpisodeNumber)),
+                    Air: e.AirDate,
+                    Rt: e.Runtime,
+                    S: e.StillPath,
+                    Ov: e.Overview);
+                return overwrites.TryGetValue((number, e.EpisodeNumber), out var fix)
+                    ? Overwritten(built, number, fix, seriesName, review)
+                    : built;
+            })];
 
         // An owned row that claimed nothing is still owned. A numbered one keeps its season and number.
         foreach (var row in unplaced.Where(o => o.Season >= 1)
@@ -659,5 +672,46 @@ public sealed class TvPipeline(
         }).ToArray();
 
         return new Placement(records, unplaced.Count - returnedByOwner - conflictedWithFix);
+    }
+
+    /// <summary>
+    /// Applies one episode's overwrites to what TMDB returned, and raises the alarm when the evidence stored
+    /// with them no longer matches TMDB.
+    /// </summary>
+    /// <remarks>
+    /// <b>THE ALARM INFORMS AND NEVER DECIDES.</b> The overwrite is applied whether or not the evidence still
+    /// matches; the lines go to <paramref name="review"/>, which is the series' held-back list, so a hidden
+    /// series' alarms stay out of the job report like every other note written there. Both values go in the
+    /// line, because "something changed" is not something the owner can act on. Every comparison is ORDINAL:
+    /// CI runs under the invariant culture and the owner's machine does not, and a culture-aware comparison
+    /// would make the alarm fire differently in the two places.
+    /// </remarks>
+    private static EpisodeRecord Overwritten(
+        EpisodeRecord built, int season, EpisodeOverride fix, string seriesName, List<string> review)
+    {
+        void Stale(string field, string? was, string? now)
+        {
+            if (!string.Equals(was, now, StringComparison.Ordinal))
+                review.Add($"{seriesName} → s{season}e{fix.Episode} {field} was overwritten against " +
+                           $"\"{was}\"; TMDB now says \"{now}\". The overwrite still applies.");
+        }
+
+        if (fix.Tmdb is { } evidence)
+        {
+            if (fix.Title is not null) Stale("title", evidence.Title, built.T);
+            if (fix.Air is not null) Stale("air date", evidence.Air, built.Air);
+            if (fix.Overview is not null) Stale("overview", evidence.Overview, built.Ov);
+            if (fix.Runtime is not null && evidence.Runtime != built.Rt)
+                review.Add($"{seriesName} → s{season}e{fix.Episode} runtime was overwritten against " +
+                           $"{evidence.Runtime} min; TMDB now says {built.Rt} min. The overwrite still applies.");
+        }
+
+        return built with
+        {
+            T = fix.Title ?? built.T,
+            Air = fix.Air ?? built.Air,
+            Rt = fix.Runtime ?? built.Rt,
+            Ov = fix.Overview ?? built.Ov,
+        };
     }
 }
