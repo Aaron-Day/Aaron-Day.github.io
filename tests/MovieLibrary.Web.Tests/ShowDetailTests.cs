@@ -478,10 +478,12 @@ public class ShowDetailTests : BunitContext
     /// with none of them renders no section at all rather than an empty list under a heading.
     /// <para>
     /// <b>SORTED, AND A BLANK VALUE DROPPED, WHICH THIS PAGE DID NOT DO BEFORE IT CALLED ExtraFields.</b>
-    /// The fixture's series carries <c>Shelf</c>, a blank-valued <c>Disc</c> and <c>Box</c>, in that order.
-    /// <c>Disc</c> rendered an empty <c>dd</c> here -- a reader heard the term and then silence, and
-    /// nothing automated reported it -- and <c>Box</c> came after <c>Shelf</c> because the page printed
-    /// the dictionary's own order. Both are this assertion now.
+    /// The fixture's series carries <c>Shelf</c>, an empty-valued <c>Disc</c>, a space-valued <c>Spine</c>
+    /// and <c>Box</c>, in that order. <c>Disc</c> rendered an empty <c>dd</c> here -- a reader heard the
+    /// term and then silence, and nothing automated reported it -- and <c>Box</c> came after <c>Shelf</c>
+    /// because the page printed the dictionary's own order. Both are this assertion now. <c>Spine</c> is
+    /// the half a LENGTH cannot see: one space is a Length of 1, so it renders the same empty-sounding
+    /// <c>dd</c> under a filter that only drops the empty string.
     /// </para>
     /// </remarks>
     [Fact]
@@ -494,6 +496,7 @@ public class ShowDetailTests : BunitContext
                      Text(withExtra, ".facts dt"));
         Assert.Contains("C1", Text(withExtra, ".facts dd"));
         Assert.DoesNotContain("Disc", Text(withExtra, ".facts dt"));
+        Assert.DoesNotContain("Spine", Text(withExtra, ".facts dt"));
 
         using var bare = new BunitContext();
         bare.JSInterop.Mode = JSRuntimeMode.Loose;

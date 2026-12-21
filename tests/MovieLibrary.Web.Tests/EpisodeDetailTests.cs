@@ -247,9 +247,11 @@ public class EpisodeDetailTests : BunitContext
     /// <para>
     /// <b>THE ORDER AND THE DROPPED BLANKS ARE ASSERTED HERE AND NOT ONLY IN ExtraFieldsTests.</b> The page
     /// calling that helper is the thing this task added, and a page that reverted to <c>f.Episode.Ex</c>
-    /// would leave every assertion in the helper's own suite green. The fixture's Pilot carries four
-    /// entries of which two render: <c>Tape</c> has a blank VALUE and the fourth has a blank KEY, and
-    /// <c>Reel</c> and <c>Cut</c> are out of Ordinal order, so an unfiltered or unsorted page fails this.
+    /// would leave every assertion in the helper's own suite green. The fixture's Pilot carries six entries
+    /// of which two render: <c>Tape</c> has an empty VALUE, <c>Spine</c> a value of one SPACE, and the other
+    /// two dropped pairs have an empty key and a key of one space. <c>Reel</c> and <c>Cut</c> are out of
+    /// Ordinal order, so an unfiltered or unsorted page fails this -- and the spaced pairs are the ones a
+    /// filter written on a LENGTH lets through, which is the filter the helper carried before Task 9.
     /// </para>
     /// <para>
     /// <c>@key</c> IS ON THE ROW WRAPPER, as it is on both record pages: Blazor then diffs a row by its own

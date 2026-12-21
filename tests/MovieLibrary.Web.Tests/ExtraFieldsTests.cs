@@ -57,14 +57,26 @@ public class ExtraFieldsTests
     /// <remarks>
     /// A <c>dt</c> with no text is a term a reader is told exists and cannot read, and a <c>dd</c> with no
     /// text is the same from the other side; both are the shape that passes every automated check and says
-    /// nothing. BOTH HALVES ARE LOAD-BEARING: <c>RecordStoreReader</c> refuses a blank extra KEY on a film
-    /// or series record and checks no VALUE anywhere, and it checks neither on an episode correction.
+    /// nothing. BOTH HALVES ARE LOAD-BEARING: the VALUE half is live on all three pages, because
+    /// <c>RecordStoreReader</c> checks no extra value anywhere, and the KEY half is the second line of
+    /// defence behind the blank-key refusal every record and every episode correction gets there.
+    /// <para>
+    /// <b>WHITESPACE AS WELL AS EMPTY, and that is the half a length cannot see.</b> A single space has a
+    /// <c>Length</c> of 1, so a filter written on the length passes it through and the page renders the
+    /// very shape this is against; the pair spelled with spaces here is the one that fails such a filter.
+    /// "Blank" already means whitespace everywhere else in this project -- it is what the reader tests for
+    /// a key -- so a narrower rule here would be two meanings for one word.
+    /// </para>
     /// </remarks>
     [Fact]
     public void APairWithABlankNameOrABlankValueIsDroppedAndNotPadded()
     {
         Assert.Equal(["Keep"],
-                     Terms(new() { ["Keep"] = "this", ["Blank value"] = "", [""] = "nameless" }));
+                     Terms(new()
+                     {
+                         ["Keep"] = "this", ["Blank value"] = "", [""] = "nameless",
+                         ["Spaced value"] = " ", ["   "] = "spaced name",
+                     }));
     }
 
     /// <remarks>
@@ -75,7 +87,10 @@ public class ExtraFieldsTests
     [Fact]
     public void AMapWhoseEveryPairIsBlankLeavesNoRowsForASectionToHold()
     {
-        Assert.Empty(ExtraFields.Rows(new() { ["Blank value"] = "", [""] = "nameless" }));
+        Assert.Empty(ExtraFields.Rows(new()
+        {
+            ["Blank value"] = "", [""] = "nameless", ["Tabbed value"] = "\t", [" "] = "spaced name",
+        }));
     }
 
     /// <summary>The value travels with its name, unchanged: nothing here interprets the contents.</summary>

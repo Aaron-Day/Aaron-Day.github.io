@@ -14,6 +14,14 @@ namespace MovieLibrary.Core.Store;
 /// <para><b>Validation is not optional politeness.</b> Each rule below exists because the alternative is a
 /// published catalog that is quietly wrong: a store entry that binds to nothing, two entries fighting over
 /// one row, an expanded row whose records all claim the bundle's runtime.</para>
+/// <para><b>A BLANK EXTRA KEY IS REFUSED AND A BLANK EXTRA VALUE IS NOT, and the asymmetry is the decision
+/// rather than an omission.</b> A key with no name can never appear on a page, so without the refusal the
+/// owner has typed a field that cannot exist and hears nothing about it; a film record, a series record and
+/// an episode correction are each refused for one. A blank VALUE is a pair that says nothing, and
+/// <c>ExtraFields</c> drops it where a page lists the map, which is the DESIGNED answer -- which is why
+/// <c>"Tape": ""</c> and <c>"Disc": ""</c> are ordinary shapes in the fixtures. Refusing it here would
+/// reject the owner's whole store over one empty cell and would make two policies out of one condition.
+/// Do not complete the symmetry.</para>
 /// </remarks>
 public static class RecordStoreReader
 {
@@ -322,6 +330,16 @@ public static class RecordStoreReader
                     throw new RecordStoreException(
                         $"{which} claims the row \"{row}\", which another override in this series already " +
                         "claims. One purchase cannot be two episodes.");
+
+                // THE SAME REFUSAL A FILM OR A SERIES RECORD GETS in RequireUsableRecord, in the same
+                // words, because a key with no name is unusable wherever it is written: the site would
+                // show the name, and there is none. Until this rule existed the owner got no word at all
+                // that he had typed a field which can never appear. The VALUE is deliberately not checked
+                // here or there; the remark on this class says why, and it is not an omission to fix.
+                if (episode.Extra is { } extra && extra.Keys.Any(string.IsNullOrWhiteSpace))
+                    throw new RecordStoreException(
+                        $"{which} has an \"extra\" key that is blank. Every extra field needs a name a " +
+                        "human can read, because the name is what the site would show.");
 
                 var overwritten = new (string Name, object? Value)[]
                 {

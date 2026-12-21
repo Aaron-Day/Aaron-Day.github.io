@@ -32,13 +32,21 @@ namespace MovieLibrary.Web.Services;
 /// is against is a runtime change, a serializer change, or a future path that removes a key.
 /// </para>
 /// <para>
-/// <b>A BLANK KEY OR A BLANK VALUE IS SKIPPED.</b> A <c>dt</c> with no text is a term a reader is told
-/// exists and cannot read, and a <c>dd</c> with no text is the same from the other side; both are the shape
-/// that passes every automated check and says nothing. Both halves are load-bearing and neither is
-/// theoretical: <c>RecordStoreReader</c> refuses a blank extra KEY on a film or series record and checks no
-/// VALUE anywhere, and it checks neither on an episode correction -- so <c>"Shelf": ""</c> published and the
-/// series page rendered an empty <c>dd</c>, with a reader hearing the term and then silence and nothing
-/// automated reporting it.
+/// <b>A BLANK KEY OR A BLANK VALUE IS SKIPPED, AND BLANK MEANS WHITESPACE AND NOT ONLY EMPTY.</b> A
+/// <c>dt</c> with no text is a term a reader is told exists and cannot read, and a <c>dd</c> with no text is
+/// the same from the other side; both are the shape that passes every automated check and says nothing. A
+/// single space has a <c>Length</c> of 1 and renders exactly that shape, which is why the test is
+/// <see cref="string.IsNullOrWhiteSpace"/> and not a length -- and it is the same test
+/// <c>RecordStoreReader</c> applies to a key, so the two cannot disagree about what the word means.
+/// </para>
+/// <para>
+/// <b>THE VALUE HALF IS THE LIVE ONE AND THE KEY HALF IS A SECOND LINE OF DEFENCE.</b>
+/// <c>RecordStoreReader</c> refuses a blank extra KEY on a film record, on a series record and on an episode
+/// correction, so a blank key reaches a page only through a hand-edited catalog file or a reader path that
+/// stops checking. It checks no VALUE anywhere, and that asymmetry is the decision rather than an omission:
+/// <c>"Shelf": ""</c> published and the series page rendered an empty <c>dd</c>, with a reader hearing the
+/// term and then silence and nothing automated reporting it, and dropping the pair HERE is the designed
+/// answer -- a reader that refused it would reject the owner's whole store over one empty cell.
 /// </para>
 /// </remarks>
 public static class ExtraFields
@@ -50,6 +58,6 @@ public static class ExtraFields
     public static List<KeyValuePair<string, string>> Rows(Dictionary<string, string>? extra) => extra is null
         ? []
         : [.. extra
-            .Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 })
+            .Where(p => !string.IsNullOrWhiteSpace(p.Key) && !string.IsNullOrWhiteSpace(p.Value))
             .OrderBy(p => p.Key, StringComparer.Ordinal)];
 }

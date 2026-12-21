@@ -73,10 +73,12 @@ internal static class AnnouncerTestExtensions
     /// <item>The cast has three members on purpose: one with a photo AND a character, one with a character
     /// and no photo (the portrait placeholder), and one whose character is the empty string the pipeline
     /// writes for a missing one (the page renders the person alone, never "An Extra as").</item>
-    /// <item><c>ex</c> carries four entries of which only two render: <c>Disc</c> has an empty VALUE and the
-    /// fourth has an empty KEY. Both are the shape that passes every automated check and says nothing, so
-    /// both have to be in front of the rule that drops them. <c>Shelf</c> and <c>Case</c> are also out of
-    /// Ordinal order here, which is what makes the page's sort failable.</item>
+    /// <item><c>ex</c> carries five entries of which only two render: <c>Disc</c> has an empty VALUE,
+    /// <c>Spine</c> has a value of ONE SPACE, and the fourth has an empty KEY. All three are the shape that
+    /// passes every automated check and says nothing, so all three have to be in front of the rule that
+    /// drops them -- and the spaced one is the only one a filter written on a LENGTH lets through, which is
+    /// what that filter was before Task 9. <c>Shelf</c> and <c>Case</c> are also out of Ordinal order here,
+    /// which is what makes the page's sort failable.</item>
     /// </list>
     /// </para>
     /// </summary>
@@ -95,7 +97,7 @@ internal static class AnnouncerTestExtensions
           "dir":["David Fincher"],"ov":"Two detectives hunt a killer who uses the seven deadly sins as his motives.",
           "tag":"Seven deadly sins. Seven ways to die.","col":"The Se7en Collection","own":"New Line 3-Film Collection",
           "cast":[{"n":"Brad Pitt","c":"Mills","p":"/pitt.jpg"},{"n":"Morgan Freeman","c":"Somerset"},{"n":"An Extra","c":""}],
-          "ex":{"Shelf":"B3","Disc":"","":"orphaned","Case":"keep case"},"mc":0.95},
+          "ex":{"Shelf":"B3","Disc":"","":"orphaned","Spine":" ","Case":"keep case"},"mc":0.95},
          {"i":601,"k":"601-88","t":"The Peeled Edition","y":1982,"rt":88,"g":[],"ag":"Drama","vote":6.2,"dir":[],"cast":[],"mc":0.55},
          {"i":0,"k":"u-d2f1c6e2","t":"An Unlisted Film","rt":101,"g":[],"ag":"Documentary","vote":0,"dir":[],"cast":[],"mc":0}]
         """;
@@ -286,10 +288,12 @@ internal static class AnnouncerTestExtensions
     /// Stray Row" and never "Another Stray Row!".</item>
     /// <item><b><c>ex</c> is the owner's own columns</b>, which is the "Additional information" section, and
     /// it is here TWICE: the series carries its own and the Pilot carries the EPISODE's, which is the same
-    /// contract under a different record. Both are deliberately out of Ordinal order and both carry a pair
-    /// that must not render -- the series a blank VALUE, the episode a blank value and a blank KEY -- so
-    /// that a page which sorted nothing, or dropped nothing, fails rather than passing by luck. The series
-    /// half is the regression pin for the empty <c>dd</c> that page used to render.</item>
+    /// contract under a different record. Both are deliberately out of Ordinal order and both carry pairs
+    /// that must not render -- the series an empty VALUE and a spaced one, the episode those two plus an
+    /// empty KEY and a spaced key -- so that a page which sorted nothing, or dropped nothing, fails rather
+    /// than passing by luck. A SPACED pair is not the same case as an empty one: it has a <c>Length</c>
+    /// above zero, so it is the pair a filter written on the length renders. The series half is the
+    /// regression pin for the empty <c>dd</c> that page used to render.</item>
     /// <item><b>EVERY SEASON'S EPISODES ARE OUT OF ORDER IN THIS FILE, AND SO IS THE SEASON ARRAY</b>, which
     /// is what makes the page's ordering failable rather than inherited. A page that printed the file's own
     /// order would fail the row assertions in <c>ShowDetailTests</c> and the summary assertion that pins the
@@ -300,7 +304,7 @@ internal static class AnnouncerTestExtensions
     private const string TheBureau =
         """
         {"i":2309,"t":"The Bureau","slug":"the-bureau","p":"/bureau.jpg","firstYear":2015,"ag":"Drama",
-         "ownedEpisodes":8,"totalEpisodes":10,"mc":0.95,"ex":{"Shelf":"C1","Disc":"","Box":"4"},
+         "ownedEpisodes":8,"totalEpisodes":10,"mc":0.95,"ex":{"Shelf":"C1","Disc":"","Spine":" ","Box":"4"},
          "seasons":[
            {"n":0,"owned":3,"total":3,"eps":[
              {"e":3,"t":"Another Stray Row!","o":true},
@@ -310,7 +314,7 @@ internal static class AnnouncerTestExtensions
              {"e":4,"t":"The Fourth","o":true},
              {"e":2,"t":"The Second","o":true},
              {"e":1,"t":"Pilot","o":true,"air":"2015-04-27","rt":52,"s":"/pilot.jpg","ov":"An agent comes home.",
-              "ex":{"Reel":"2","Tape":"","":"nameless","Cut":"Extended"}},
+              "ex":{"Reel":"2","Tape":"","":"nameless","Spine":" "," ":"spaced name","Cut":"Extended"}},
              {"e":3,"t":"The Missing One","o":false}]},
            {"n":2,"owned":2,"total":2,"eps":[
              {"e":2,"t":"Cover","o":true},

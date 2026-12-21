@@ -112,6 +112,42 @@ public class RecordStoreEpisodeTests
         Assert.Contains("\"Pilot\"", error.Message, StringComparison.Ordinal);
     }
 
+    /// <remarks>
+    /// <b>PARITY WITH A FILM AND A SERIES RECORD, which get this refusal in <c>RequireUsableRecord</c>.</b>
+    /// A key with no name can never appear on a page: the site would show the name, and there is none. Until
+    /// this rule existed the owner got no word at all that he had typed a field which can never appear.
+    /// Whitespace as well as empty, because the reader tests <c>string.IsNullOrWhiteSpace</c> here exactly as
+    /// it does there, and a single space renders a term with no text in it just as an empty string does.
+    /// </remarks>
+    [Theory]
+    [InlineData("\"\"")]
+    [InlineData("\"  \"")]
+    public void AnEpisodeCorrectionWithABlankExtraKeyIsRejected(string key)
+    {
+        var error = Rejected(Series("[{\"season\":1,\"episode\":1,\"extra\":{" + key + ":\"x\"}}]"));
+
+        Assert.Contains("\"extra\" key that is blank", error.Message, StringComparison.Ordinal);
+        Assert.Contains("s1e1", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>AND A BLANK VALUE IS ACCEPTED, WHICH IS THE DECISION AND NOT THE OTHER HALF OF THE GAP.</b> The
+    /// pair says nothing, so <c>ExtraFields</c> gives it no row where a page lists the map -- that is the
+    /// designed answer, and it is why <c>"Tape": ""</c> is an ordinary shape in the page fixtures. A reader
+    /// that refused it would reject the owner's whole store over one empty cell, and no test here reads his
+    /// store, so nothing could tell us whether it holds one. This assertion is what fails if someone
+    /// completes the symmetry.
+    /// </remarks>
+    [Fact]
+    public void AnEpisodeCorrectionWithABlankExtraValueIsAccepted()
+    {
+        var store = Read(Series("""[{"season":1,"episode":1,"extra":{"Tape":"","Disc":"  "}}]"""));
+
+        var episode = Assert.Single(Assert.Single(store.Series).Episodes);
+        Assert.Equal("", episode.Extra!["Tape"]);
+        Assert.Equal("  ", episode.Extra["Disc"]);
+    }
+
     [Fact]
     public void AnOverwriteWithNoTmdbEvidenceIsRejected()
     {

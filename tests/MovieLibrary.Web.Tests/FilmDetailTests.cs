@@ -498,9 +498,11 @@ public class FilmDetailTests : BunitContext
     /// that a page which sorted nothing would fail this rather than pass it by luck.
     /// </para>
     /// <para>
-    /// A BLANK KEY OR A BLANK VALUE IS DROPPED. A dt with no text is a term a reader is told exists and
-    /// cannot read, and a dd with no text is the same from the other side; both pass every automated check
-    /// and say nothing. The fixture carries one of each.
+    /// A BLANK KEY OR A BLANK VALUE IS DROPPED, AND BLANK MEANS WHITESPACE. A dt with no text is a term a
+    /// reader is told exists and cannot read, and a dd with no text is the same from the other side; both
+    /// pass every automated check and say nothing. The fixture carries an empty value, an empty key and a
+    /// value of ONE SPACE -- and the spaced one is the only one a filter written on a LENGTH lets through,
+    /// so without it this assertion holds under the filter the page had before Task 9.
     /// </para>
     /// </remarks>
     [Fact]
