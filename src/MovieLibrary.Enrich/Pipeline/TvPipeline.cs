@@ -515,8 +515,9 @@ public sealed class TvPipeline(
             }
 
             // A correction that places nothing and does not say "owned" has no effect on PLACEMENT: this loop
-            // reads only its Season, Episode, Owned and Row. Its Title, Air, Runtime, Overview and Tmdb are
-            // applied where the episodes are built, below, and its Extra is not consumed by this pipeline.
+            // reads only its Season, Episode, Owned and Row. Its Title, Air, Runtime and Overview are
+            // applied where the episodes are built, below, and its Tmdb is compared there and never reaches
+            // the record. Its Extra is not consumed by this pipeline.
             // It must not fall through to the claim below: that would publish a slot as owned with no
             // purchase behind it and inflate OwnedEpisodes.
             if (fix.Row is null && fix.Owned != true) continue;
@@ -621,9 +622,11 @@ public sealed class TvPipeline(
                            $"assigned to season {free.Season} episode {free.Episode}");
         }
 
-        // The owner's metadata overwrites, by slot. Only slots TMDB lists: one it does not list was refused
-        // above and there is no episode here to overwrite. The key is unique because the store's reader
-        // rejects a second correction for one slot.
+        // Every correction on a slot TMDB lists, by slot: placement-only ones too, not just those carrying
+        // metadata. That is deliberate: Overwritten with nothing to overwrite is a no-op, and not filtering
+        // runs every placement test through it, which pins the owned-count protection in many places. A slot
+        // TMDB does not list was refused above and there is no episode here to overwrite. The key is unique
+        // because the store's reader rejects a second correction for one slot.
         var overwrites = corrections
             .Where(c => listed.Contains((c.Season, c.Episode)))
             .ToDictionary(c => (c.Season, c.Episode));
@@ -689,9 +692,12 @@ public sealed class TvPipeline(
     private static EpisodeRecord Overwritten(
         EpisodeRecord built, int season, EpisodeOverride fix, string seriesName, List<string> review)
     {
+        // A field overwritten with NO evidence recorded for it is not compared at all: there is nothing to
+        // say it drifted from, and comparing null with TMDB's value could never match, so the alarm would
+        // fire every run with an empty "was". The reader refuses that shape at load; this does not rely on it.
         void Stale(string field, string? was, string? now)
         {
-            if (!string.Equals(was, now, StringComparison.Ordinal))
+            if (was is not null && !string.Equals(was, now, StringComparison.Ordinal))
                 review.Add($"{seriesName} → s{season}e{fix.Episode} {field} was overwritten against " +
                            $"\"{was}\"; TMDB now says \"{now}\". The overwrite still applies.");
         }
@@ -701,7 +707,7 @@ public sealed class TvPipeline(
             if (fix.Title is not null) Stale("title", evidence.Title, built.T);
             if (fix.Air is not null) Stale("air date", evidence.Air, built.Air);
             if (fix.Overview is not null) Stale("overview", evidence.Overview, built.Ov);
-            if (fix.Runtime is not null && evidence.Runtime != built.Rt)
+            if (fix.Runtime is not null && evidence.Runtime is not null && evidence.Runtime != built.Rt)
                 review.Add($"{seriesName} → s{season}e{fix.Episode} runtime was overwritten against " +
                            $"{evidence.Runtime} min; TMDB now says {built.Rt} min. The overwrite still applies.");
         }

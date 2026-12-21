@@ -121,6 +121,23 @@ public class RecordStoreEpisodeTests
     }
 
     [Fact]
+    public void AnOverwrittenFieldWhoseOwnEvidenceIsMissingIsRejected()
+    {
+        var error = Rejected(Series("""[{"season":1,"episode":1,"title":"T","runtime":40,"tmdb":{"runtime":42}}]"""));
+
+        Assert.Contains("overwrites title but its \"tmdb\" block records nothing for it", error.Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EvidenceForAFieldThatIsNotOverwrittenIsAccepted()
+    {
+        var store = Read(Series("""[{"season":1,"episode":1,"title":"T","tmdb":{"title":"Old","runtime":42}}]"""));
+
+        Assert.Equal(42, Assert.Single(Assert.Single(store.Series).Episodes).Tmdb!.Runtime);
+    }
+
+    [Fact]
     public void AnEmptyRowNameIsRejected()
     {
         var error = Rejected(Series("""[{"season":1,"episode":1,"row":"  "}]"""));

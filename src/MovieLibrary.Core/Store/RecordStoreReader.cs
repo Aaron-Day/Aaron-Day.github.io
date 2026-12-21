@@ -334,17 +334,33 @@ public static class RecordStoreReader
                         $"{which} overwrites {string.Join(", ", overwritten)} with no \"tmdb\" block " +
                         "recording what TMDB said when it was written. Without that the build cannot tell " +
                         "you when TMDB has moved on, and a hand-typed value goes stale with nothing to " +
-                        "notice. The editor writes this block for you.");
+                        "notice. Nothing writes this block for you yet: add a \"tmdb\" block holding the value " +
+                        "TMDB gave for each field you overwrote.");
 
-                // An evidence block with no evidence in it cannot be what the rule above is for. Whether the
-                // evidence must be PER FIELD (a "tmdb.title" whenever "title" is overwritten) is deliberately
-                // left open: it depends on what the staleness alarm compares, and the task that builds the
-                // alarm decides it.
+                // An evidence block with no evidence in it cannot be what the rule above is for. The evidence is
+                // PER FIELD, and that is decided: the staleness alarm compares each overwritten field with
+                // TMDB's value for that same field, and a field with nothing recorded has nothing to compare, so
+                // it would either never match or never be checked. Evidence for a field that is NOT overwritten
+                // is harmless and allowed.
                 if (episode.Tmdb is { Title: null, Air: null, Runtime: null, Overview: null })
                     throw new RecordStoreException(
                         $"{which} has a \"tmdb\" block with nothing in it. The block records what TMDB said " +
                         "when an overwrite was written, so give it the value or values that were replaced, or " +
                         "omit it when nothing is overwritten.");
+
+                var unevidenced = new (string Name, bool Overwritten, bool Evidenced)[]
+                {
+                    ("title", episode.Title is not null, episode.Tmdb?.Title is not null),
+                    ("air", episode.Air is not null, episode.Tmdb?.Air is not null),
+                    ("runtime", episode.Runtime is not null, episode.Tmdb?.Runtime is not null),
+                    ("overview", episode.Overview is not null, episode.Tmdb?.Overview is not null),
+                }.Where(f => f.Overwritten && !f.Evidenced).Select(f => f.Name).ToList();
+
+                if (unevidenced.Count > 0)
+                    throw new RecordStoreException(
+                        $"{which} overwrites {string.Join(", ", unevidenced)} but its \"tmdb\" block records " +
+                        "nothing for " + (unevidenced.Count == 1 ? "it" : "them") + ". The block must hold " +
+                        "what TMDB said for EACH field overwritten, or the build cannot tell when one goes stale.");
             }
         }
     }

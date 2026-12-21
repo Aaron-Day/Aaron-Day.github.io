@@ -90,6 +90,7 @@ public class TvPipelineOverwriteTests
         var result = await Run(Store(corrections: Fix(Matching, "Mine", "1999-01-02", 61, "Mine.")));
 
         Assert.Empty(result.ReviewQueue);
+        Assert.Equal("Mine", Ep(Assert.Single(result.Shows), 2).T);   // the overwrite did run
     }
 
     /// <remarks>
@@ -100,7 +101,7 @@ public class TvPipelineOverwriteTests
     public async Task EvidenceForAFieldThatIsNotOverwrittenIsNotCompared()
     {
         var result = await Run(Store(corrections:
-            Fix(new EpisodeTmdb("Old Beta", "2000-01-01", 30, "Old."), title: null, runtime: 44 + 17)));
+            Fix(new EpisodeTmdb("Old Beta", "2000-01-01", 30, "Old."), title: null, runtime: 61)));
 
         Assert.Single(result.ReviewQueue);
         Assert.Contains("runtime", Assert.Single(result.ReviewQueue), StringComparison.Ordinal);
@@ -123,8 +124,8 @@ public class TvPipelineOverwriteTests
 
     /// <remarks>
     /// The alarm lands in the series' held-back lines, so a hidden series' alarm never reaches the report.
-    /// An absence proves nothing alone: its twin is the stale-evidence test above, which shows the same
-    /// overwrite DOES raise the alarm when the series is published.
+    /// An absence proves nothing alone: its closer twin is the case-only test above, which shows the same
+    /// title overwrite DOES raise the alarm when the series is published.
     /// </remarks>
     [Fact]
     public async Task AnAlarmForAHiddenSeriesStaysOutOfThePublishedReport()
@@ -153,5 +154,34 @@ public class TvPipelineOverwriteTests
         Assert.Equal(3, show.Seasons.Single(s => s.N == 1).Eps.Length);
         Assert.DoesNotContain(result.ReviewQueue, l => l.Contains("was overwritten", StringComparison.Ordinal));
         Assert.Contains(result.ReviewQueue, l => l.Contains("s1e99", StringComparison.Ordinal));
+    }
+
+    /// <remarks>
+    /// <b>THE ALARM MUST NOT DEPEND ON THE READER.</b> The reader refuses an overwrite whose own field has no
+    /// evidence, but this builds the store directly, so it is the pipeline's own guard under test: with no
+    /// evidence for a field there is nothing to say it drifted from, and comparing null with TMDB's value
+    /// would fire every run with an empty "was". Title and runtime are overwritten, evidence is for the title
+    /// alone and matches: the queue stays empty, and both overwrites are published.
+    /// </remarks>
+    [Fact]
+    public async Task AnOverwrittenFieldWithNoEvidenceOfItsOwnRaisesNoAlarm()
+    {
+        var result = await Run(Store(corrections: Fix(new EpisodeTmdb(Title: "Beta"), title: "Mine", runtime: 61)));
+
+        var ep = Ep(Assert.Single(result.Shows), 2);
+        Assert.Equal(("Mine", 61), (ep.T, ep.Rt));
+        Assert.Empty(result.ReviewQueue);
+    }
+
+    /// <remarks>
+    /// The mirror: evidence for the runtime alone, title overwritten. The field that HAS evidence still alarms.
+    /// </remarks>
+    [Fact]
+    public async Task EvidenceForOneFieldStillAlarmsForThatFieldWhenTheOtherHasNone()
+    {
+        var result = await Run(Store(corrections: Fix(new EpisodeTmdb(Runtime: 30), title: "Mine", runtime: 61)));
+
+        var line = Assert.Single(result.ReviewQueue);
+        Assert.Contains("runtime was overwritten against 30 min; TMDB now says 44 min", line, StringComparison.Ordinal);
     }
 }
