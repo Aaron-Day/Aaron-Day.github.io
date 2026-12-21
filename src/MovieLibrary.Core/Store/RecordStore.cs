@@ -86,6 +86,55 @@ public sealed record FilmEntry
     public required IReadOnlyList<RecordOverride> Records { get; init; }
 }
 
+/// <summary>
+/// What TMDB said about an episode when an overwrite was written over it. Evidence, never consumed for
+/// matching.
+/// </summary>
+/// <remarks>
+/// <b>This is what keeps the overwrite honest.</b> The store holds no hand-typed TMDB fields for a FILM, on
+/// the stated grounds that a wrong TMDB field means a wrong match and the fix is the id. The owner asked on
+/// 2026-12-01 for episode overwrites anyway, with that rule put to him. The cost of a hand-typed value is
+/// that it goes stale against TMDB with nothing to notice -- so the value it replaced is recorded here, and
+/// <c>TvPipeline</c> compares it with what TMDB returns and writes a review line when the two differ. The
+/// alarm is the whole reason this record exists; an overwrite with no evidence is rejected by the reader.
+/// </remarks>
+public sealed record EpisodeTmdb(
+    string? Title = null, string? Air = null, int? Runtime = null, string? Overview = null);
+
+/// <summary>
+/// One episode's correction, keyed by the slot it corrects.
+/// </summary>
+/// <remarks>
+/// <b>THE KEY IS THE SLOT AND THE ROW IS A CLAIM.</b> A TV identity key is per SERIES
+/// (<c>IdentityKey.ForSeries</c> hashes the series name alone) while TV sheet rows are per episode, so an
+/// episode row has no key of its own. <see cref="Season"/> and <see cref="Episode"/> are TMDB's own numbers
+/// and do not renumber; a row NAME can be shared by two rows in one series and changes if an Apple export
+/// words it differently, so it is recorded as evidence of which purchase this placement spends and never as
+/// the key. The store makes the same split with <c>PublishedKey</c> and <c>SheetEcho</c>.
+/// <para>
+/// <b><see cref="Row"/> IS LOAD-BEARING.</b> A placement that marks a slot owned without naming the row it
+/// consumed leaves the stray row in the bucket AND the slot counted as owned: <c>OwnedEpisodes</c> inflates
+/// and one purchase is counted twice.
+/// </para>
+/// </remarks>
+/// <param name="Row">The sheet row this placement consumes. Null means "owned, with no row to spend".</param>
+/// <param name="Owned">
+/// True: the owner has this episode. False: he does not, which unclaims the slot AND returns its row to the
+/// bucket -- the row is still a purchase of something, and dropping it would lose it.
+/// </param>
+/// <param name="Tmdb">Required whenever any of Title, Air, Runtime or Overview is set.</param>
+public sealed record EpisodeOverride(
+    int Season,
+    int Episode,
+    string? Row = null,
+    bool? Owned = null,
+    Dictionary<string, string>? Extra = null,
+    string? Title = null,
+    string? Air = null,
+    int? Runtime = null,
+    string? Overview = null,
+    EpisodeTmdb? Tmdb = null);
+
 /// <summary>One series on the Shows tab. A series publishes exactly one record, so there is no expansion here.</summary>
 public sealed record SeriesEntry
 {
@@ -104,6 +153,12 @@ public sealed record SeriesEntry
     /// the rest.
     /// </summary>
     public required RecordOverride Record { get; init; }
+
+    /// <summary>
+    /// This series' episode corrections, keyed by slot. Empty for the great majority of series, which is
+    /// what keeps the store sparse.
+    /// </summary>
+    public IReadOnlyList<EpisodeOverride> Episodes { get; init; } = [];
 }
 
 /// <summary>
@@ -119,13 +174,15 @@ public sealed record SeriesEntry
 public sealed record RecordStore
 {
     /// <summary>What a save writes. A store read at an older version is upgraded to this on load.</summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     /// <summary>
-    /// The oldest version this build still reads. Version 1 has no <see cref="RecordOverride.PublishedKey"/>
-    /// and version 2 no <see cref="RecordOverride.Hidden"/>, and in both cases an omitted member is
+    /// The oldest version this build still reads. Version 1 has no <see cref="RecordOverride.PublishedKey"/>,
+    /// version 2 no <see cref="RecordOverride.Hidden"/> and version 3 no <see cref="SeriesEntry.Episodes"/>,
+    /// and in every case an omitted member is
     /// indistinguishable from the default the member's own contract already allows - so each upgrade is
-    /// nothing but the version number, and the reader does it rather than asking anyone to migrate a file by
+    /// nothing but the version number (a version-3 file with no "episodes" array reads as [], the member's own
+    /// default), and the reader does it rather than asking anyone to migrate a file by
     /// hand.
     /// </summary>
     public const int OldestReadableVersion = 1;

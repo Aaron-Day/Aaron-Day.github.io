@@ -59,13 +59,13 @@ public class HiddenRecordTests
     }
 
     [Fact]
-    public void AFileFromTheNextVersionIsStillRefusedAndTheMessageNamesThree()
+    public void AFileFromTheNextVersionIsStillRefusedAndTheMessageNamesFour()
     {
         var ex = Assert.Throws<RecordStoreException>(() => Read("""
-            { "version": 4, "films": [] }
+            { "version": 5, "films": [] }
             """));
 
-        Assert.Contains("versions 1 to 3", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("versions 1 to 4", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

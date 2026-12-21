@@ -126,7 +126,7 @@ public static class RecordStoreReader
                 $"'{whatItIs}' could not be read as a record store: {ex.Message} The file is " +
                 $"{{ \"version\": {RecordStore.CurrentVersion.ToString(CultureInfo.InvariantCulture)}, " +
                 "\"films\": [...], \"series\": [...] }; a film entry takes \"identityKey\", " +
-                "\"sheet\", \"note\" and \"records\", a series entry the same with one \"record\"; a record " +
+                "\"sheet\", \"note\" and \"records\", a series entry the same with one \"record\" and an optional \"episodes\" list of per-slot corrections; a record " +
                 "takes \"tmdbId\" or \"candidates\" but never both, plus \"runtime\", \"titles\", " +
                 "\"year\", \"directors\", \"appleGenre\", \"purchaseInfo\", \"extra\", \"hidden\" and " +
                 "\"publishedKey\" (which the editor writes and a hand-editor leaves out), all " +
@@ -140,9 +140,9 @@ public static class RecordStoreReader
         if (store is null)
             throw new RecordStoreException($"'{whatItIs}' could not be read as a record store: the body was JSON null.");
 
-        // A RANGE, and not an equality. Version 2 added RecordOverride.PublishedKey and version 3 Hidden, and
-        // nothing else, so an older file is a current one with those members omitted everywhere -- which each
-        // member's own contract already allows. Rejecting it would mean hand-migrating a file whose content needs no change.
+        // A RANGE, and not an equality. Version 2 added RecordOverride.PublishedKey, version 3 Hidden and version 4
+        // SeriesEntry.Episodes, and nothing else, so an older file is a current one with those members omitted everywhere -- which each
+        // member's own contract already allows (a missing "episodes" array is []). Rejecting it would mean hand-migrating a file whose content needs no change.
         // The range is still CLOSED at the top: a file from a NEWER build may use members this one would have to
         // drop, and UnmappedMemberHandling.Disallow has already refused it by then with a worse message, so the
         // version is checked first to say what actually happened.
@@ -255,6 +255,55 @@ public static class RecordStoreReader
                     "genre is read from its own rows on the Shows tab, so an entry's \"appleGenre\" would have nothing " +
                     "to apply to and would be dropped without a word). " +
                     "Remove them, or move this entry to \"films\" if it is a film.");
+
+            RejectNullEntries(entry.Episodes, file, "episode override");
+
+            var slots = new HashSet<(int Season, int Episode)>();
+            var rows = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var episode in entry.Episodes)
+            {
+                var which = $"{where}, episode override s{episode.Season.ToString(CultureInfo.InvariantCulture)}e{episode.Episode.ToString(CultureInfo.InvariantCulture)}";
+
+                if (episode.Season < 1)
+                    throw new RecordStoreException(
+                        $"{which} targets season {episode.Season.ToString(CultureInfo.InvariantCulture)}. Season 0 is not a season: it is the " +
+                        "bucket the build puts rows it could not place into, and its numbers are assigned " +
+                        "in name order, so they renumber whenever any row is placed. Name the real season " +
+                        "this episode belongs to.");
+
+                if (episode.Episode < 1)
+                    throw new RecordStoreException(
+                        $"{which} targets episode {episode.Episode.ToString(CultureInfo.InvariantCulture)}, and TMDB numbers episodes from 1.");
+
+                if (!slots.Add((episode.Season, episode.Episode)))
+                    throw new RecordStoreException(
+                        $"{which} is the second override for that slot. One slot, one correction: two would " +
+                        "disagree and nothing here could choose between them.");
+
+                if (episode.Row is not null && episode.Row.Trim().Length == 0)
+                    throw new RecordStoreException(
+                        $"{which} has an empty row name. Omit \"row\" to mean \"owned, with no sheet row to " +
+                        "spend\", or name the row this placement consumes.");
+
+                if (episode.Row is { } row && !rows.Add(row))
+                    throw new RecordStoreException(
+                        $"{which} claims the row \"{row}\", which another override in this series already " +
+                        "claims. One purchase cannot be two episodes.");
+
+                var overwritten = new (string Name, object? Value)[]
+                {
+                    ("title", episode.Title), ("air", episode.Air),
+                    ("runtime", episode.Runtime), ("overview", episode.Overview),
+                }.Where(f => f.Value is not null).Select(f => f.Name).ToList();
+
+                if (overwritten.Count > 0 && episode.Tmdb is null)
+                    throw new RecordStoreException(
+                        $"{which} overwrites {string.Join(", ", overwritten)} with no \"tmdb\" block " +
+                        "recording what TMDB said when it was written. Without that the build cannot tell " +
+                        "you when TMDB has moved on, and a hand-typed value goes stale with nothing to " +
+                        "notice. The editor writes this block for you.");
+            }
         }
     }
 
