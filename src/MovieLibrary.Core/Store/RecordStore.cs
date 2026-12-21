@@ -117,10 +117,17 @@ public sealed record EpisodeTmdb(
 /// and one purchase is counted twice.
 /// </para>
 /// </remarks>
-/// <param name="Row">The sheet row this placement consumes. Null means "owned, with no row to spend".</param>
+/// <param name="Row">
+/// The sheet row this placement consumes, written as the owner sees it: the whole sheet title
+/// ("Season 1, Episode 2: Beta") or just the episode name ("Beta"). Null means "owned, with no row to spend"
+/// only when <see cref="Owned"/> is true; with <see cref="Owned"/> null as well there is no placement at all.
+/// </param>
 /// <param name="Owned">
 /// True: the owner has this episode. False: he does not, which unclaims the slot AND returns its row to the
-/// bucket -- the row is still a purchase of something, and dropping it would lose it.
+/// bucket -- the row is still a purchase of something, and dropping it would lose it. A <see cref="Row"/> given
+/// alongside <c>false</c> is NOT READ: the slot is unclaimed and whichever row the passes had put there goes
+/// back to the bucket, so naming a row here changes nothing. Null with no <see cref="Row"/> claims nothing: a
+/// correction that carries only metadata does not mark its slot owned.
 /// </param>
 /// <param name="Tmdb">Required whenever any of Title, Air, Runtime or Overview is set.</param>
 public sealed record EpisodeOverride(
@@ -150,7 +157,8 @@ public sealed record SeriesEntry
     /// read from the series' own Sheet rows, and <c>ShowRecord</c> has no field an entry could set, so the
     /// reader rejects them rather than accepting a value it would silently drop. <c>Hidden</c> needs no
     /// exemption to be accepted: the reader names the film-only members it refuses and says nothing about
-    /// the rest.
+    /// the rest. An entry whose only content is <see cref="Episodes"/> writes <c>"record": {}</c>, which the
+    /// reader accepts because the episode corrections are what the entry overrides.
     /// </summary>
     public required RecordOverride Record { get; init; }
 

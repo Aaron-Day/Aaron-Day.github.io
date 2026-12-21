@@ -252,4 +252,58 @@ public class RecordStoreEpisodeTests
         Assert.Equal(4, store.Version);
         Assert.Empty(Assert.Single(store.Series).Episodes);
     }
+
+    /// <summary>A series entry with exactly the record and episodes given, for the cases the helper above cannot spell.</summary>
+    private static string Entry(string record, string episodes) =>
+        "{\"version\":4,\"films\":[],\"series\":[{\"identityKey\":\"0123456789abcdef0123456789abcdef01234567\"," +
+        "\"record\":" + record + ",\"episodes\":" + episodes + "}]}";
+
+    /// <remarks>
+    /// The owner's commonest use: a series that matched fine with one episode in the wrong slot. It needs no
+    /// record override, and demanding one made him invent a dummy. Every other fixture here pairs "episodes"
+    /// with a tmdbId, which is why the suite could not see it.
+    /// </remarks>
+    [Fact]
+    public void ASeriesEntryCarryingOnlyEpisodeCorrectionsIsAccepted()
+    {
+        var store = Read(Entry("{}", """[{"season":1,"episode":3,"owned":true}]"""));
+
+        var entry = Assert.Single(store.Series);
+        Assert.Single(entry.Episodes);
+    }
+
+    /// <remarks>The other half: an entry with no override and no episodes still corrects nothing, and the message says episodes too.</remarks>
+    [Fact]
+    public void ASeriesEntryWithNoOverrideAndNoEpisodesIsStillRejectedAndTheMessageNamesEpisodes()
+    {
+        var error = Rejected(Entry("{}", "[]"));
+
+        Assert.Contains("overrides nothing", error.Message, StringComparison.Ordinal);
+        Assert.Contains("should be deleted", error.Message, StringComparison.Ordinal);
+        Assert.Contains("episodes", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <remarks>An entry that says something wrong in its record is still checked when episodes sit beside it.</remarks>
+    [Fact]
+    public void AnEpisodesEntryDoesNotExemptItsRecordFromTheOtherRules()
+    {
+        var error = Rejected(Entry("""{"tmdbId":1,"candidates":[2,3]}""",
+                                   """[{"season":1,"episode":3,"owned":true}]"""));
+
+        Assert.Contains("sets both \"tmdbId\" and \"candidates\"", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// An <c>owned:false</c> override never reads its row, so naming Beta there and again on the placement
+    /// that moves it is the natural way to write "move Beta from e2 to e5", not two claims on one purchase.
+    /// </remarks>
+    [Fact]
+    public void ADisownNamingARowDoesNotCollideWithAPlacementNamingTheSame()
+    {
+        var store = Read(Series("""
+            [{"season":1,"episode":2,"owned":false,"row":"Beta"},{"season":1,"episode":5,"row":"Beta"}]
+            """));
+
+        Assert.Equal(2, Assert.Single(store.Series).Episodes.Count);
+    }
 }

@@ -257,7 +257,13 @@ public static class RecordStoreReader
         {
             var where = $"In '{file}', series entry {Name(entry.Sheet, entry.IdentityKey)}";
             RequireKey(entry.IdentityKey, where);
-            RequireUsableRecord(entry.Record, where);
+
+            // An entry is usable when its record overrides something OR it carries an episode correction. The
+            // owner's commonest use of "episodes" is a series that matched fine and has one episode in the wrong
+            // slot, which needs no record override at all: demanding one would make him invent a dummy.
+            // RequireUsableRecord still runs on a record that says something, so its other rules apply.
+            if (entry.Episodes.Count == 0 || entry.Record != new RecordOverride())
+                RequireUsableRecord(entry.Record, where, "series");
 
             var filmOnly = new (string Name, object? Value)[]
             {
@@ -308,7 +314,11 @@ public static class RecordStoreReader
                         $"{which} has an empty row name. Omit \"row\" to mean \"owned, with no sheet row to " +
                         "spend\", or name the row this placement consumes.");
 
-                if (episode.Row is { } row && !rows.Add(row))
+                // An Owned: false override never reads its row (the pipeline unclaims the slot and ignores it), so
+                // it must not take part in the uniqueness rule either: "move Beta from e2 to e5" is naturally
+                // written as a disown of e2 naming Beta plus a placement of e5 naming Beta, and refusing that
+                // for claiming one purchase twice describes a conflict that does not exist.
+                if (episode.Owned != false && episode.Row is { } row && !rows.Add(row))
                     throw new RecordStoreException(
                         $"{which} claims the row \"{row}\", which another override in this series already " +
                         "claims. One purchase cannot be two episodes.");
@@ -339,12 +349,14 @@ public static class RecordStoreReader
         }
     }
 
-    private static void RequireUsableRecord(RecordOverride record, string where)
+    private static void RequireUsableRecord(RecordOverride record, string where, string kind = "film")
     {
         if (record == new RecordOverride())
             throw new RecordStoreException(
-                $"{where} overrides nothing. An entry which corrects nothing should be deleted; " +
-                "otherwise give it a \"tmdbId\", \"candidates\" or another field.");
+                $"{where} overrides nothing" + (kind == "series" ? " and carries no episode corrections" : "") +
+                ". An entry which corrects nothing should be deleted; " +
+                "otherwise give it a \"tmdbId\", \"candidates\" or another field" +
+                (kind == "series" ? ", or an \"episodes\" correction (with \"record\": {})." : "."));
 
         if (record.TmdbId is not null && record.Candidates is not null)
             throw new RecordStoreException(

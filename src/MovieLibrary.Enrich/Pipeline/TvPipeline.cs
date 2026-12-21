@@ -157,15 +157,20 @@ public sealed class TvPipeline(
 
             // `lines`, not `review`: the held-back list. Place writes notes about the corrections, and a hidden
             // series' notes must stay out of the published report.
-            var placement = Place(loaded.Seasons, owned, corrections, name, lines);
-            if (placement.Unplaced > 0 && series.Details is not null && !loaded.Incomplete)
-                lines.Add($"{name} → {placement.Unplaced} owned row(s) not found on TMDB's list");
+            // Whether TMDB's list for this series can be trusted to be the WHOLE list: the series resolved and
+            // no season was lost to the request budget. One answer, shared by the "not found on TMDB's list"
+            // line below and by Place, which must not blame TMDB for an episode it was never shown.
+            var listingComplete = series.Details is not null && !loaded.Incomplete;
+            var placement = Place(loaded.Seasons, listingComplete, owned, corrections, name, lines);
+            if (placement.NotOnTmdb > 0 && listingComplete)
+                lines.Add($"{name} → {placement.NotOnTmdb} owned row(s) not found on TMDB's list");
 
             if (over?.Hidden == true)
             {
-                // AFTER the resolve and the seasons, on purpose: the TMDB matching is unchanged, so a hidden series keeps
-                // its TMDB payloads fresh in the cache and un-hiding never spends a request. Reading the override
-                // above ResolveSeriesAsync would save requests now and make the owner pay full price later.
+                // AFTER the resolve and the seasons, on purpose: the TMDB matching is unchanged, so a hidden
+                // series keeps its TMDB payloads fresh in the cache and un-hiding never spends a request.
+                // Reading the override above ResolveSeriesAsync would save requests now and make the owner
+                // pay full price later.
                 hidden.Add($"{name} → hidden by the record store, so it was not published");
                 progress?.Report(new PassProgress { Done = ++done, Total = allSeries.Count });
                 continue;
@@ -429,13 +434,32 @@ public sealed class TvPipeline(
 
     private sealed record Slot(int Season, int Episode, string Name);
 
-    private sealed record Placement(SeasonRecord[] Seasons, int Unplaced);
+    /// <param name="NotOnTmdb">
+    /// Owned rows TMDB's list could not place. It leaves out the rows the owner's own corrections sent to the
+    /// bucket (an <c>Owned: false</c>, or a numbered row aimed at a slot a correction gave to another row):
+    /// those are his decisions and carry their own lines, and counting them here would blame TMDB for them.
+    /// </param>
+    private sealed record Placement(SeasonRecord[] Seasons, int NotOnTmdb);
 
     /// <summary>
     /// Lays the owned rows over TMDB's episodes. Pure: no requests, no clock.
     /// </summary>
+    /// <param name="listingComplete">
+    /// True only when the series resolved and every season loaded. Passed in, not derived from
+    /// <paramref name="loaded"/>: an empty or partial season list looks exactly like "TMDB has no such
+    /// episode", and only the caller knows it was the budget and not TMDB.
+    /// </param>
+    /// <param name="review">
+    /// The series' held-back lines. THE NOTES ABOUT A CORRECTION LAND HERE, in the doubtful-matches group,
+    /// when the taxonomy in <c>EnrichRun</c> and <c>BoundStore</c> says the owner's own corrections failing
+    /// belong in <c>OverrideNotes</c>, which prints first. That is a recorded cost and not an oversight:
+    /// <c>OverrideNotes</c> is the bound store's own list, filled before any series is placed and with no
+    /// per-series hold-back, so a note routed there would print for a hidden series, which is exactly what
+    /// this list exists to prevent. Moving them needs the hold-back to reach <c>OverrideNotes</c> first; until
+    /// then the heading is the price of the hold-back.
+    /// </param>
     private static Placement Place(
-        IReadOnlyList<LoadedSeason> loaded, IReadOnlyList<ParsedEpisodeTitle> owned,
+        IReadOnlyList<LoadedSeason> loaded, bool listingComplete, IReadOnlyList<ParsedEpisodeTitle> owned,
         IReadOnlyList<EpisodeOverride> corrections, string seriesName, List<string> review)
     {
         // Every episode TMDB lists, in season then episode order: the slots an owned row can claim.
@@ -453,15 +477,27 @@ public sealed class TvPipeline(
         // By reference: two sheet rows with the same text are two purchases, and record equality would spend both.
         var spent = new HashSet<ParsedEpisodeTitle>(ReferenceEqualityComparer.Instance);
         var disowned = new HashSet<(int Season, int Episode)>();
+        // Slots a correction gave to a SHEET ROW, as opposed to slots a pass claimed. A second numbered row
+        // aimed at one of these is a different purchase than the one the owner placed there.
+        var heldByRow = new HashSet<(int Season, int Episode)>();
+        var returnedByOwner = 0;     // rows put back in the bucket by an Owned: false
+        var conflictedWithFix = 0;   // numbered rows put in the bucket for aiming at a slot a correction holds
 
         foreach (var fix in corrections)
         {
             var slot = (fix.Season, fix.Episode);
 
+            // A slot TMDB lists is known good, so a correction for it applies even when other seasons never
+            // loaded. A slot that is not in the list proves nothing unless the list is whole: with the budget
+            // spent or the series unresolved it may simply be a season we were never shown, and the owner's
+            // correction is right.
             if (!listed.Contains(slot))
             {
-                review.Add($"{seriesName} → correction for s{fix.Season}e{fix.Episode} names an episode " +
-                           "TMDB does not list for this series; nothing was changed");
+                review.Add(listingComplete
+                    ? $"{seriesName} → correction for s{fix.Season}e{fix.Episode} names an episode " +
+                      "TMDB does not list for this series; nothing was changed"
+                    : $"{seriesName} → correction for s{fix.Season}e{fix.Episode} was not applied: TMDB's " +
+                      "episode list for this series is not fully loaded, so it could not be checked");
                 continue;
             }
 
@@ -473,9 +509,29 @@ public sealed class TvPipeline(
                 continue;
             }
 
+            // A correction that places nothing and does not say "owned" changes metadata and nothing else. It
+            // must not fall through to the claim below: that would publish a slot as owned with no purchase
+            // behind it and inflate OwnedEpisodes.
+            if (fix.Row is null && fix.Owned != true) continue;
+
             if (fix.Row is { } row)
             {
-                var match = owned.FirstOrDefault(o => !spent.Contains(o) && string.Equals(o.Name, row, StringComparison.Ordinal));
+                // The row is named as the owner sees it: the whole sheet title ("Season 1, Episode 2: Beta"),
+                // or just the episode name. A whole title must match a NUMBERED row by number and name. A plain
+                // name is matched against the rows whose entire title it is (unnumbered ones) before it is
+                // matched against the name part of a numbered title, so a bare "Beta" row is never confused with
+                // "Season 1, Episode 2: Beta".
+                var wanted = EpisodeTitleParser.Parse(row);
+                var free = owned.Where(o => !spent.Contains(o)).ToList();
+                var candidates = wanted.Season is not null
+                    ? free.Where(o => o.Season == wanted.Season && o.Episode == wanted.Episode
+                                      && string.Equals(o.Name, wanted.Name, StringComparison.Ordinal)).ToList()
+                    : free.Where(o => o.Season is null
+                                      && string.Equals(o.Name, wanted.Name, StringComparison.Ordinal)).ToList();
+                if (candidates.Count == 0 && wanted.Season is null)
+                    candidates = free.Where(o => string.Equals(o.Name, wanted.Name, StringComparison.Ordinal)).ToList();
+
+                var match = candidates.FirstOrDefault();
 
                 if (match is null)
                 {
@@ -484,12 +540,20 @@ public sealed class TvPipeline(
                     continue;
                 }
 
+                // Two identical rows are two purchases of one thing and either will do; two DIFFERENT rows
+                // sharing a name (s1 and s2 "Beta") are a guess, and the owner is told which was used.
+                if (candidates.Distinct().Count() > 1)
+                    review.Add($"{seriesName} → correction for s{fix.Season}e{fix.Episode} names the row " +
+                               $"\"{row}\", which fits {candidates.Distinct().Count()} different sheet rows; the " +
+                               "first in sheet order was used. Write the row's whole sheet title to choose");
+
                 // Spent HERE, so no pass below can claim this row again and the bucket cannot keep it:
                 // one purchase, one slot.
                 spent.Add(match);
+                heldByRow.Add(slot);
             }
 
-            // Owned with a row, or owned with none to spend: either way the slot is the owner's.
+            // Reached only on explicit intent: owned with a row, or Owned: true with none to spend.
             claimed.Add(slot);
         }
 
@@ -497,7 +561,22 @@ public sealed class TvPipeline(
         foreach (var row in owned.Where(o => o.Season is not null && !spent.Contains(o)))
         {
             var slot = (row.Season!.Value, row.Episode!.Value);
-            if (disowned.Contains(slot)) unplaced.Add(row with { Season = null, Episode = null }); // to the bucket, not its own season
+            if (disowned.Contains(slot))
+            {
+                unplaced.Add(row with { Season = null, Episode = null }); // to the bucket, not its own season
+                returnedByOwner++;
+            }
+            else if (heldByRow.Contains(slot))
+            {
+                // A correction gave this slot to a different row. Absorbing this one the way two numbered rows
+                // for one episode are absorbed (a duplicate purchase, counted once) would destroy a purchase of
+                // a different identity without a word, so it goes to the bucket exactly as a bare row does.
+                unplaced.Add(row with { Season = null, Episode = null });
+                conflictedWithFix++;
+                review.Add($"{seriesName} → \"{row.Name}\" is numbered s{slot.Item1}e{slot.Item2}, but a " +
+                           "correction already gives that episode to another row; it was left with the " +
+                           "unplaced episodes. One of the two is wrong");
+            }
             else if (listed.Contains(slot)) claimed.Add(slot);
             else unplaced.Add(row);
         }
@@ -513,6 +592,8 @@ public sealed class TvPipeline(
             if (free is null)
             {
                 unplaced.Add(row);
+                // Would have had a slot but for an Owned: false: the owner's decision and not a TMDB miss.
+                if (named.Any(s => !claimed.Contains((s.Season, s.Episode)))) returnedByOwner++;
                 continue;
             }
 
@@ -559,6 +640,6 @@ public sealed class TvPipeline(
             return new SeasonRecord(kv.Key, eps.Count(e => e.O), eps.Length, eps);
         }).ToArray();
 
-        return new Placement(records, unplaced.Count);
+        return new Placement(records, unplaced.Count - returnedByOwner - conflictedWithFix);
     }
 }

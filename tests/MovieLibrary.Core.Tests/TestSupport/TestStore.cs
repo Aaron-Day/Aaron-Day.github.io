@@ -57,6 +57,23 @@ internal static class TestStore
             StringComparer.Ordinal),
     };
 
+    /// <summary>A store with one series entry holding the record and the episode corrections given.</summary>
+    public static BoundStore SeriesWithEpisodes(string name, RecordOverride record, params EpisodeOverride[] episodes) => new()
+    {
+        Films = new Dictionary<string, FilmEntry>(StringComparer.Ordinal),
+        Notes = [],
+        Series = new Dictionary<string, SeriesEntry>(StringComparer.Ordinal)
+        {
+            [IdentityKey.ForSeriesName(name)] = new SeriesEntry
+            {
+                IdentityKey = IdentityKey.ForSeriesName(name),
+                Sheet = new SheetEcho(name),
+                Record = record,
+                Episodes = episodes,
+            },
+        },
+    };
+
     /// <summary>A store that forces one TMDB id for each series named: the replacement for a series Overrides row.</summary>
     public static BoundStore ForcingSeries(params (string Name, int TmdbId)[] names)
         => Series([.. names.Select(n => (n.Name, new RecordOverride(TmdbId: n.TmdbId)))]);
