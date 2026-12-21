@@ -33,6 +33,12 @@ public sealed class EditorContractTests
 
     private sealed class Source : ICatalogSource
     {
+        public Task<(CatalogState State, IReadOnlyList<MovieLibrary.Core.Models.ShowSummary> Shows)> ShowsAsync() =>
+            throw new NotSupportedException("This test source serves films only.");
+
+        public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
+            throw new NotSupportedException("This test source serves films only.");
+
         public CatalogState State { get; init; } = CatalogState.Ready;
         public bool Fixtures { get; init; }
         public TaskCompletionSource? Hold { get; init; }

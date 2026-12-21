@@ -14,6 +14,12 @@ public sealed class EditorCatalogTests
     private sealed class Source(
         CatalogState state, IReadOnlyList<MovieRecord> movies, CatalogMeta? meta = null) : ICatalogSource
     {
+        public Task<(CatalogState State, IReadOnlyList<MovieLibrary.Core.Models.ShowSummary> Shows)> ShowsAsync() =>
+            throw new NotSupportedException("This test source serves films only.");
+
+        public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
+            throw new NotSupportedException("This test source serves films only.");
+
         public Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() => Task.FromResult((state, movies));
 
         public Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync() => Task.FromResult((state, meta));

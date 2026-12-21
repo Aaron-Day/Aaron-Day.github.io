@@ -34,6 +34,19 @@ internal sealed class EditorCatalogSource(CatalogService catalog) : ICatalogSour
         return (Map(result.State), result.Value);
     }
 
+    public async Task<(EditorCatalogState State, IReadOnlyList<ShowSummary> Shows)> ShowsAsync()
+    {
+        var result = await catalog.GetShowsAsync();
+        return (Map(result.State), result.Value);
+    }
+
+    // A null Show beside Ready means the index carries no series with that slug; beside Failed it says nothing.
+    public async Task<(EditorCatalogState State, ShowRecord? Show)> ShowAsync(string slug)
+    {
+        var result = await catalog.GetShowAsync(slug);
+        return (Map(result.State), result.Value);
+    }
+
     // Loading is never returned by the service (CatalogState says so), so anything that is not Ready is a fetch
     // that did not produce a catalog. Mapping the unexpected to Failed is the safe direction: the editor then
     // says the library could not be loaded, where mapping it to Ready would show an empty worklist.

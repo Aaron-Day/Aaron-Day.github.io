@@ -19,6 +19,12 @@ public sealed class EditorShellTests
     /// <summary>An empty, ready catalog: the page has a source to ask, and nothing in it to list.</summary>
     internal sealed class EmptySource : ICatalogSource
     {
+        public Task<(CatalogState State, IReadOnlyList<MovieLibrary.Core.Models.ShowSummary> Shows)> ShowsAsync() =>
+            throw new NotSupportedException("This test source serves films only.");
+
+        public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
+            throw new NotSupportedException("This test source serves films only.");
+
         public Task<(CatalogState State, IReadOnlyList<MovieLibrary.Core.Models.MovieRecord> Movies)> MoviesAsync() =>
             Task.FromResult((CatalogState.Ready, (IReadOnlyList<MovieLibrary.Core.Models.MovieRecord>)[]));
 

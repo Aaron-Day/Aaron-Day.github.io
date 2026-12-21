@@ -21,6 +21,12 @@ public sealed class RecordEditorTests
     /// <summary>A source whose first answer can be held, so the page can be read in the middle of a load.</summary>
     private sealed class HeldSource : ICatalogSource
     {
+        public Task<(CatalogState State, IReadOnlyList<MovieLibrary.Core.Models.ShowSummary> Shows)> ShowsAsync() =>
+            throw new NotSupportedException("This test source serves films only.");
+
+        public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
+            throw new NotSupportedException("This test source serves films only.");
+
         public CatalogState State { get; set; } = CatalogState.Ready;
         public IReadOnlyList<MovieRecord> Movies { get; set; } = [];
         public TaskCompletionSource? Hold { get; set; }

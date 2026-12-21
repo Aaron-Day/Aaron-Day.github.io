@@ -29,4 +29,15 @@ public interface ICatalogSource
     Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync();
 
     Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync();
+
+    /// <summary>
+    /// Every series in the published catalogue, which is <c>shows.json</c>: the index, with no episodes in
+    /// it. The editor needs the list to offer a choice; one series' episodes come from
+    /// <see cref="ShowAsync"/> and are fetched only when a series is opened, because the owner's 122 series
+    /// hold 18,208 episodes between them and about 5 MB of per-series files.
+    /// </summary>
+    Task<(CatalogState State, IReadOnlyList<ShowSummary> Shows)> ShowsAsync();
+
+    /// <summary>One series' full record, episodes and all.</summary>
+    Task<(CatalogState State, ShowRecord? Show)> ShowAsync(string slug);
 }
