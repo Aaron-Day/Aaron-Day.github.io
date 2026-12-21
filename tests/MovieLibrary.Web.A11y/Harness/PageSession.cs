@@ -110,6 +110,9 @@ public sealed class PageSession : IAsyncDisposable
 
     public static string ShowLoadingVisible => ShowDetail.LoadingVisible;
 
+    /// <summary>The EPISODE page's own failure sentence.</summary>
+    public static string EpisodeCouldNotLoad => EpisodeDetail.CouldNotLoad;
+
     public static string NoSuchShow => ShowDetail.NoSuchShow;
 
     public string UrlFor(string address) => baseUrl + "/" + address.TrimStart('/');
@@ -193,6 +196,13 @@ public sealed class PageSession : IAsyncDisposable
 
     /// <summary>Waits for the one-sentence state paragraph on the SERIES page to hold a sentence.</summary>
     public Task ShowSentenceAsync(string sentence) => SentenceAsync(".show-state p", sentence);
+
+    /// <summary>
+    /// Waits for the one-sentence state paragraph on the EPISODE page to hold a sentence. Only for the
+    /// states that HAVE a sentence: a loaded episode's paragraph is its byline, which
+    /// <see cref="EpisodeAsync"/> waits for instead.
+    /// </summary>
+    public Task EpisodeSentenceAsync(string sentence) => SentenceAsync(".episode-state p", sentence);
 
     /// <summary>Waits for the one-sentence state paragraph on the SERIES LIST to hold a sentence.</summary>
     public Task TvSentenceAsync(string sentence) => SentenceAsync(".tv-state p", sentence);

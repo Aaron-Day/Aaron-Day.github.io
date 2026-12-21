@@ -590,7 +590,31 @@ public class EpisodeDetailTests : BunitContext
     {
         var cut = At("/tv/" + AnnouncerTestExtensions.ShowSlug + "/unknown/a-row-that-matched-nothing");
 
+        // The positive control: this is the unplaced page, so the silence below is about a page that exists.
+        Assert.Equal("A Row That Matched Nothing", Heading(cut));
+        Assert.Contains("it has no number here", cut.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain(EpisodeDetail.SharedNameSentence, cut.Markup, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>THE COPY, AS LITERALS.</b> The tests above compare the page with the constants, which holds
+    /// whatever a constant says. The shared-address sentence is the one the ruling corrected: "has the same
+    /// name" is false of nearly every collision, because <c>RowSlug</c> folds case, accents and brackets, and
+    /// a revert to that wording would pass every assertion that names the constant.
+    /// </remarks>
+    [Fact]
+    public void TheThreeSentencesSayWhatTheyAreMeantToSay()
+    {
+        Assert.Equal("No episode in this series has this address.", EpisodeDetail.NoSuchEpisode);
+        Assert.Equal(
+            "The build could not place this episode in a season, so it has no number here and no rating of its own.",
+            EpisodeDetail.UnplacedSentence);
+        Assert.Equal(
+            "Another unplaced row in this series has an address that cannot be told apart from this one, so "
+            + "this page may be either of them. Only one of the two can be placed; the build reports the other "
+            + "in its review queue.",
+            EpisodeDetail.SharedNameSentence);
+        Assert.DoesNotContain("same name", EpisodeDetail.SharedNameSentence, StringComparison.Ordinal);
     }
 
     /// <remarks>
@@ -600,8 +624,11 @@ public class EpisodeDetailTests : BunitContext
     [Fact]
     public void APlacedEpisodeCarriesNeitherBucketSentence()
     {
-        var markup = At(Pilot).Markup;
+        var cut = At(Pilot);
+        var markup = cut.Markup;
 
+        // The positive control: an episode was rendered, so the absences below are about a real page.
+        Assert.Equal("Pilot", Heading(cut));
         Assert.DoesNotContain(EpisodeDetail.UnplacedSentence, markup, StringComparison.Ordinal);
         Assert.DoesNotContain(EpisodeDetail.SharedNameSentence, markup, StringComparison.Ordinal);
     }
@@ -650,14 +677,15 @@ public class EpisodeDetailTests : BunitContext
     /// </para>
     /// </remarks>
     [Theory]
-    [InlineData(Pilot)]
-    [InlineData("/tv/the-bureau/s9e9")]
-    public void AWarmArrivalSaysNothingBecauseTheFocusMoveAlreadyReadTheHeading(string address)
+    [InlineData(Pilot, "Pilot")]
+    [InlineData("/tv/the-bureau/s9e9", "Episode not found")]
+    public void AWarmArrivalSaysNothingBecauseTheFocusMoveAlreadyReadTheHeading(string address, string expected)
     {
         var clock = this.AddAnnouncer();
         var cut = this.RenderAppAt(address);
 
-        Assert.NotNull(cut);
+        // The positive control: the page reached the state it is meant to be silent about.
+        Assert.Equal(expected, Heading(cut));
         clock.Advance(Announcer.SettleDelay);
 
         Assert.Equal("", Spoken().StatusText);

@@ -567,6 +567,37 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
+    /// The episode page's failure, with focus left on its own state container. A fifth element with a fifth
+    /// class: the film, series and films-list arms above each cover only their own, and the episode page was
+    /// the one record page with no browser-level proof that the move reaches a real element.
+    /// </summary>
+    [BrowserFact]
+    public async Task AnEpisodeThatFailedIsCleanAndHoldsFocusWithoutAlsoAlerting()
+    {
+        await using var session = await gate.OpenAsync();
+        await session.FailTheCatalogAsync(PageSession.SeriesPattern);
+
+        await session.Page.GotoAsync(session.UrlFor(Site.EpisodeUrl));
+        await session.BootedAsync();
+        await session.EpisodeSentenceAsync(PageSession.EpisodeCouldNotLoad);
+        await session.Page.Locator("button.try-again").WaitForAsync();
+
+        var focused = await session.Page.EvaluateAsync<bool>(
+            "() => document.activeElement === document.querySelector(\"div.episode-state\")");
+
+        Assert.True(focused,
+            "The failure did not leave focus on div.episode-state[tabindex=-1]. It holds " +
+            await session.FocusedDescriptionAsync() + ". The focus move is the PRIMARY failure channel and "
+            + "the alert is only the fallback, so losing the move means the failure is reported by the less "
+            + "reliable route.");
+
+        Assert.Equal(string.Empty, await session.Page.Locator("#alert-region").InnerTextAsync());
+
+        var scan = await AxeScan.OfAsync(session.Page, "an episode that failed, focus on the state container", output);
+        scan.MustBeClean(Booted);
+    }
+
+    /// <summary>
     /// State 16: an address with a slug no series carries. The index loaded and there is simply no such
     /// series, so there is no Try again - the same distinction the film page makes, and the state a stale
     /// bookmark reaches after the owner removes a series from the sheet.
