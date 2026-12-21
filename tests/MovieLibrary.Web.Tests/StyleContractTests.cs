@@ -1084,12 +1084,14 @@ public class StyleContractTests
         // to that.
         Assert.Contains(queries, q => q.Query == "@media (horizontal-viewport-segments: 2)");
 
-        Assert.True(queries.Count >= 14,
-            $"This rule found {queries.Count} media queries outside comments. There were 37 when this was "
-            + "measured: 6 in app.css, 27 in the web project's component sheets and 4 in the editor's "
-            + "(1 in RecordForm, 1 in RecordLookup, 2 in Worklist). The floor of 14 is older than that and "
-            + "was never raised, and later tasks only add. Fewer means the discovery stopped working and the loop below passes "
-            + "over nothing. Found: " + string.Join("; ", queries.Select(q => q.Path + ": " + q.Query)));
+        Assert.True(queries.Count >= 37,
+            $"This rule found {queries.Count} media queries outside comments. There are 37: 6 in app.css, "
+            + "27 in the web project's component sheets and 4 in the editor's (1 in RecordForm, 1 in "
+            + "RecordLookup, 2 in Worklist), and later tasks only add. The floor sat at 14 for a long time "
+            + "while the real count grew to 37, so it could have lost twenty-three queries without saying "
+            + "so; it is now the measured number, which is this file's convention everywhere else. Fewer "
+            + "means the discovery stopped working and the loop below passes over nothing. Found: "
+            + string.Join("; ", queries.Select(q => q.Path + ": " + q.Query)));
 
         foreach (var query in queries)
             Assert.True(!query.Query.Contains("orientation", StringComparison.OrdinalIgnoreCase),
