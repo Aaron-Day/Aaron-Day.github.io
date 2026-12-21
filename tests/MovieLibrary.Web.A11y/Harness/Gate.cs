@@ -127,7 +127,7 @@ internal static class Gate
     /// skip message below hands the reader, and was the value the workflow passed - resolved to
     /// <c>tests/MovieLibrary.Web.A11y/bin/Release/net10.0/release/wwwroot</c>. Nothing is ever published
     /// there, so <see cref="NoSite"/> reported no site, every scan SKIPPED, and the gate scanned nothing
-    /// while reading as though it had scanned fifteen states. Resolving against the repository root makes
+    /// while reading as though it had scanned every state. Resolving against the repository root makes
     /// the documented command true and makes the value independent of how the runner chose to invoke the
     /// test host. The workflow passes an absolute path as well, so neither half depends on the other.
     /// <para>

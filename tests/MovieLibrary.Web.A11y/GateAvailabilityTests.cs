@@ -113,7 +113,7 @@ public class GateAvailabilityTests(ITestOutputHelper output)
     /// <c>release/wwwroot</c>, the skip message handed the reader the same value, and
     /// <c>Gate.NoSite</c> resolved it with <c>File.Exists</c> against the process working directory - which
     /// under <c>dotnet test</c> is this assembly's own output folder. There is never a published site
-    /// there, so every scan skipped and the job reported on fifteen states it had not looked at.
+    /// there, so every scan skipped and the job reported on every state it had not looked at.
     /// </remarks>
     [Fact]
     public void ARelativeSiteRootResolvesAgainstTheRepositoryRootAndNotTheWorkingDirectory()

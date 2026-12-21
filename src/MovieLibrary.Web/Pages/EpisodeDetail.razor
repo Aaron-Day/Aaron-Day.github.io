@@ -57,8 +57,10 @@
            "Season 0, episode 2" would read as the one before the first.
 
            "In your library" IS PRESENT IN BOTH POLARITIES, as visible text at the end, and is never a
-           colour, an icon or an attribute. ShowDetail.razor:196-205 settles the identical question for
-           "Missing": SC 1.4.1 forbids carrying it by colour alone and SC 1.1.1 forbids leaving it to a
+           colour, an icon or an attribute. ShowDetail.razor settles the identical question for "Missing"
+           in its "Missing" IS VISIBLE TEXT AT THE END OF THE ROW comment -- cited by its words and not by
+           line, because the episode-link task inserted a block above it and moved the range this gave.
+           SC 1.4.1 forbids carrying it by colour alone and SC 1.1.1 forbids leaving it to a
            glyph. A span that were ABSENT when false would make the reader infer it from silence. It needs
            no aria-label and no title. *@
         <p class="episode-byline">
