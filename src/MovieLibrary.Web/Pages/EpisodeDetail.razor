@@ -239,10 +239,26 @@
                hides an unstarred heart at rest wherever a pointer can hover and reveals it per NAMED
                ancestor frame, because a component has no selector for "my positioned ancestor".
                .episode-still-frame is the fourth name on that list and went in with this control. *@
-            @if (f.Season.N > 0)
-            {
-                var markKey = EpisodeCode.PreferenceKey(s.Slug, f.Season.N, f.Episode.E);
+            @* THE ADDRESS'S SLUG AND NEVER THE RECORD'S, WHICH IS A DIFFERENT FIELD THAT NOTHING MAKES
+               AGREE. ShowRecord carries a Slug and so does the ShowSummary in the index, and no rule in this
+               app compares them. Everything that READS an episode mark keys off the INDEX: the lists page
+               builds its published set from shows.json and PreferenceStore.CountInPublished asks
+               EpisodeCode.SeriesOf against that set. The route slug IS the index slug, byte for byte --
+               CatalogService.GetShowAsync matches the index on an exact ordinal comparison before it fetches
+               anything -- so keying off the address is keying off the one spelling every reader of this mark
+               already uses. A record whose own Slug disagreed with its filename would otherwise save the
+               owner's marks under a string the lists page can never match: the row would count the episode
+               as unpublished and read "0 titles" over a list he had filled, which is the defect the episode
+               arm of CountInPublished was added to fix, reached by another route.
 
+               AND ONLY ON A PLACED EPISODE: MarkKey returns null for a bucket row, whose numbers are
+               assigned in name order among the strays and RENUMBER whenever any of them is placed, so a
+               mark saved against one would come back on a different row at the next build -- silently, and
+               in the one direction nothing on this page could report. *@
+            @{ var markKey = MarkKey(f.Season.N, f.Episode.E); }
+
+            @if (markKey is not null)
+            {
                 <FavoriteButton Kind="TitleKind.Episode" Key="@markKey" Title="@f.Episode.T" Year="null"
                                 Refused="OnStorageRefused" />
 
@@ -452,6 +468,20 @@
     /// <c>series.Value?.T ?? NotFoundHeading</c> would put "The Bureau" at the top of a page holding no
     /// episode at all: a confident, wrong title where the reader needs the one fact the page knows.
     /// </remarks>
+    /// <summary>
+    /// The preference key for one slot of THIS address's series, or null where there is no mark to save.
+    /// </summary>
+    /// <remarks>
+    /// Null on a season-0 row, which is how the bucket gets no controls. Null on a missing slug as well,
+    /// which cannot happen where a record was found -- the record was fetched BY that slug -- and is written
+    /// as a null rather than a null-forgiving operator so that the impossible case drops the controls
+    /// instead of throwing into the layout's error bar.
+    /// </remarks>
+    private string? MarkKey(int season, int episode) =>
+        season > 0 && Slug is { Length: > 0 } slug
+            ? EpisodeCode.PreferenceKey(slug, season, episode)
+            : null;
+
     private string Heading => series.State switch
     {
         CatalogState.Failed => UnavailableHeading,

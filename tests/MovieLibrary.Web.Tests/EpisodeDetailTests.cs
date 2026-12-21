@@ -748,9 +748,14 @@ public class EpisodeDetailTests : BunitContext
     /// it with <c>EpisodeCode.PreferenceKey</c> here would put the code under test on both sides of the
     /// assertion, which is exactly how a key that stopped being written at all would still pass.
     /// <para>
-    /// The slug half comes from the RECORD and not from the address, because
-    /// <c>PreferenceStore.CountInPublished</c> asks <c>EpisodeCode.SeriesOf</c> whether a key's series is
-    /// still published and compares the answer with shows.json's own slugs.
+    /// The slug half comes from the ADDRESS and not from the record, and the two are different fields:
+    /// <c>ShowRecord</c> carries a <c>Slug</c> and so does the <c>ShowSummary</c> in the index, and nothing
+    /// in this app compares them. <c>PreferenceStore.CountInPublished</c> asks <c>EpisodeCode.SeriesOf</c>
+    /// whether a key's series is still published and compares the answer with shows.json's own slugs, so
+    /// the index spelling is the one every reader of this mark uses. The route slug IS that spelling:
+    /// <c>CatalogService.GetShowAsync</c> matches the index on an exact ordinal comparison before it
+    /// fetches anything. <see cref="AStarIsSavedUnderTheAddressSlugWhenTheRecordSpellsItsOwnDifferently"/>
+    /// is the one that can tell the two apart.
     /// </para>
     /// </remarks>
     [Fact]
@@ -764,6 +769,40 @@ public class EpisodeDetailTests : BunitContext
         Assert.Equal("true", cut.Find("button.tile-fav").GetAttribute("aria-pressed"));
         Assert.Contains("\"the-bureau|s1e1\"", Store.Export(), StringComparison.Ordinal);
         Assert.Contains("\"fav\":true", Store.Export(), StringComparison.Ordinal);
+    }
+    /// <remarks>
+    /// <b>THE ONE FIXTURE THAT CAN TELL THE TWO SPELLINGS APART, and without it a mutation swapping them
+    /// survives.</b> Every other fixture here spells the record's slug and its address the same way, so
+    /// either field passes. Here the index still says "the-bureau" -- it has to, or the route would resolve
+    /// to nothing -- while the record served at that address spells its own slug differently.
+    /// <para>
+    /// The address wins. A mark keyed off the record would be saved under a string the lists page can never
+    /// match, because that page builds its published set from shows.json and asks
+    /// <c>EpisodeCode.SeriesOf</c> against it: the row would count the episode as unpublished and read
+    /// "0 titles" over a list the owner had filled. That is the defect the episode arm of
+    /// <c>CountInPublished</c> was added to fix, reached by another route.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task AStarIsSavedUnderTheAddressSlugWhenTheRecordSpellsItsOwnDifferently()
+    {
+        FocusHelperAnswers(false);
+        var (_, stub) = this.AddAnnouncerAndCatalog(
+            AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+        stub.Serves(
+            StubCatalog.Series(AnnouncerTestExtensions.ShowSlug),
+            StubCatalog.Json(AnnouncerTestExtensions.SeriesFiles
+                .First(f => f.Slug == AnnouncerTestExtensions.ShowSlug).Json
+                .Replace("\"slug\":\"the-bureau\"", "\"slug\":\"a-different-spelling\"", StringComparison.Ordinal)));
+
+        var cut = this.RenderAppAt(Pilot);
+
+        await cut.Find("button.tile-fav").ClickAsync();
+
+        // Literals on both counts: the address spelling is saved and the record spelling appears nowhere.
+        Assert.Contains("\"the-bureau|s1e1\"", Store.Export(), StringComparison.Ordinal);
+        Assert.DoesNotContain("a-different-spelling", Store.Export(), StringComparison.Ordinal);
     }
 
     /// <remarks>
