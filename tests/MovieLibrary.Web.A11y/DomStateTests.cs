@@ -810,9 +810,11 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// but what it scans is <c>/tv/{slug}</c>.
     /// </para>
     /// <para>
-    /// <b>link-in-text-block is not named, and the rule had no subject when it was measured.</b> This is the
-    /// only scan in the project that puts an episode row in front of axe, so it is where the claim belongs;
-    /// the measurement was taken on the episode page's scans and moved here with the claim. The row is a
+    /// <b>link-in-text-block is not named, and the rule had no subject when it was measured HERE.</b> This
+    /// is the only scan in the project that puts an episode row in front of axe, so it is where the claim
+    /// belongs, and the claim was re-measured on this state rather than carried over: a detailed run of this
+    /// row reported 49 passes and 42 inapplicable rules, with link-in-text-block among the inapplicable and
+    /// link-name, listitem and target-size among the applicable. The row is a
     /// grid (ShowDetail.razor.css, <c>.episode-list li</c>), so the link's nearest block ancestor is the
     /// title cell that holds nothing but the link: a link alone in its block is not a link in a block of
     /// text, and the rule had no subject here. It would begin to apply the day <c>.episode-list li</c>
