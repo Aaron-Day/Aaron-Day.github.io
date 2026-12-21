@@ -517,8 +517,8 @@ public sealed class TvPipeline(
             // A correction that places nothing and does not say "owned" has no effect on PLACEMENT: this loop
             // reads only its Season, Episode, Owned and Row. Its Title, Air, Runtime, Overview and Tmdb are
             // applied where the episodes are built, below, and its Extra is not consumed by this pipeline.
-            // It must not fall through to the claim below: that would publish a slot as owned with no purchase behind it and
-            // inflate OwnedEpisodes.
+            // It must not fall through to the claim below: that would publish a slot as owned with no
+            // purchase behind it and inflate OwnedEpisodes.
             if (fix.Row is null && fix.Owned != true) continue;
 
             if (fix.Row is { } row)
