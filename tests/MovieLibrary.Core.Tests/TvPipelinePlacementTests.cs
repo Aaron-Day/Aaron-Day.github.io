@@ -112,6 +112,26 @@ public class TvPipelinePlacementTests
         Assert.Equal(1, show.OwnedEpisodes);
     }
 
+    /// <remarks>
+    /// A row whose own number is wrong is the other half of the race: a numbered row claims by number alone, so
+    /// without the correction it owns s1e2 whatever its name says. The correction names it by its episode name.
+    /// </remarks>
+    [Fact]
+    public async Task ACorrectionBeatsTheNumberAMisnumberedRowCarries()
+    {
+        const string Row = "Season 1, Episode 2: Beta";
+
+        var control = Assert.Single((await Run(Store(), Row)).Shows);
+        Assert.True(Owns(control, 1, 2));
+
+        var show = Assert.Single((await Run(
+            Store(corrections: new EpisodeOverride(1, 5, Row: "Beta")), Row)).Shows);
+
+        Assert.True(Owns(show, 1, 5));
+        Assert.False(Owns(show, 1, 2));
+        Assert.Equal(1, show.OwnedEpisodes);
+    }
+
     /// <remarks>The same race for a row the correction claims onto a slot a NAMED row would otherwise take.</remarks>
     [Fact]
     public async Task ACorrectionKeepsASlotAgainstANameMatchThatWouldHaveTakenIt()
