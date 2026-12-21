@@ -71,6 +71,32 @@ public class CatalogWriterTests : IDisposable
         Assert.Single(Regex.Matches(json, "\"srt\""));   // and the row whose sort title IS its title has none
     }
 
+    /// <remarks>
+    /// <c>ex</c> is the owner's own columns for one episode, and it is OMITTED when there are none: 18,208
+    /// episodes each carrying an empty object would add megabytes to a catalogue the browser downloads.
+    /// </remarks>
+    [Fact]
+    public async Task AnEpisodesOwnFieldsAreWrittenAndAnEpisodeWithNoneCarriesNoSuchMember()
+    {
+        var show = Show("Alias", "alias") with
+        {
+            Seasons = [new SeasonRecord(1, 1, 2,
+                [new EpisodeRecord(1, "Pilot", true, null, 44, null, null,
+                                   new Dictionary<string, string> { ["Disc"] = "2" }),
+                 new EpisodeRecord(2, "Truth Be Told", false, null, null, null, null)])],
+        };
+
+        await new CatalogWriter(_dir).WriteAsync([], [show], Meta(), CancellationToken.None);
+
+        var json = await File.ReadAllTextAsync(Path.Combine(_dir, "tv", "alias.json"));
+
+        Assert.Contains("\"ex\":{\"Disc\":\"2\"}", json, StringComparison.Ordinal);
+
+        // AND EXACTLY ONE OF THEM. The series itself carries no extras here and neither does the second
+        // episode, so a writer that emitted the member for a null map would be two more matches.
+        Assert.Single(Regex.Matches(json, "\"ex\""));
+    }
+
     [Fact]
     public async Task PerShowFileCarriesEveryEpisodeIncludingUnowned()
     {

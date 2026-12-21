@@ -276,14 +276,20 @@ internal static class AnnouncerTestExtensions
     /// and a row to be absent from.</item>
     /// <item><b>One episode carries every optional field and the rest carry none</b>, which is the shape a
     /// row has to survive: the page prints the number and the title and nothing else, so an episode with an
-    /// air date, a runtime, a still and an overview may not render any of them.</item>
+    /// air date, a runtime, a still, an overview and columns of the owner's own may not render any of
+    /// them.</item>
     /// <item><b>TWO ROWS IN THE BUCKET SHARE ONE ADDRESS</b>, and they do it the way the live catalog does
     /// it: "Another Stray Row" and "Another Stray Row!" differ in NAME and are one slug, because
     /// <c>EpisodeCode.RowSlug</c> folds punctuation. A pair with the same literal name would be a shape no
     /// pipeline produces and would make the episode page's "first match in reading order wins" rule
     /// unfailable -- with identical names either answer looks right. Here the heading must read "Another
     /// Stray Row" and never "Another Stray Row!".</item>
-    /// <item><b><c>ex</c> is the owner's own columns</b>, which is the "Additional information" section.</item>
+    /// <item><b><c>ex</c> is the owner's own columns</b>, which is the "Additional information" section, and
+    /// it is here TWICE: the series carries its own and the Pilot carries the EPISODE's, which is the same
+    /// contract under a different record. Both are deliberately out of Ordinal order and both carry a pair
+    /// that must not render -- the series a blank VALUE, the episode a blank value and a blank KEY -- so
+    /// that a page which sorted nothing, or dropped nothing, fails rather than passing by luck. The series
+    /// half is the regression pin for the empty <c>dd</c> that page used to render.</item>
     /// <item><b>EVERY SEASON'S EPISODES ARE OUT OF ORDER IN THIS FILE, AND SO IS THE SEASON ARRAY</b>, which
     /// is what makes the page's ordering failable rather than inherited. A page that printed the file's own
     /// order would fail the row assertions in <c>ShowDetailTests</c> and the summary assertion that pins the
@@ -294,7 +300,7 @@ internal static class AnnouncerTestExtensions
     private const string TheBureau =
         """
         {"i":2309,"t":"The Bureau","slug":"the-bureau","p":"/bureau.jpg","firstYear":2015,"ag":"Drama",
-         "ownedEpisodes":8,"totalEpisodes":10,"mc":0.95,"ex":{"Shelf":"C1"},
+         "ownedEpisodes":8,"totalEpisodes":10,"mc":0.95,"ex":{"Shelf":"C1","Disc":"","Box":"4"},
          "seasons":[
            {"n":0,"owned":3,"total":3,"eps":[
              {"e":3,"t":"Another Stray Row!","o":true},
@@ -303,7 +309,8 @@ internal static class AnnouncerTestExtensions
            {"n":1,"owned":3,"total":4,"eps":[
              {"e":4,"t":"The Fourth","o":true},
              {"e":2,"t":"The Second","o":true},
-             {"e":1,"t":"Pilot","o":true,"air":"2015-04-27","rt":52,"s":"/pilot.jpg","ov":"An agent comes home."},
+             {"e":1,"t":"Pilot","o":true,"air":"2015-04-27","rt":52,"s":"/pilot.jpg","ov":"An agent comes home.",
+              "ex":{"Reel":"2","Tape":"","":"nameless","Cut":"Extended"}},
              {"e":3,"t":"The Missing One","o":false}]},
            {"n":2,"owned":2,"total":2,"eps":[
              {"e":2,"t":"Cover","o":true},

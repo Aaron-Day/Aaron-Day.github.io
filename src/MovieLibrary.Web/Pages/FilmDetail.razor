@@ -314,18 +314,15 @@
        survives every build in between with no code change, and nothing in this project interprets the
        contents. So this renders whatever is there and reasons about none of it.
 
-       ORDERED BY StringComparer.Ordinal AND NOT BY THE DICTIONARY'S ORDER. Dictionary<,> enumerates in an
-       order no documentation promises, and a page whose rows moved between two loads of the same film would
-       be SC 3.2.3 Consistent Navigation's problem in miniature -- a reader who learned where a row was
-       would find it somewhere else. Ordinal and not culture-aware, so the order cannot depend on the
-       browser's locale.
+       THE ORDER AND THE DROPPED BLANKS ARE ExtraFields' RULING AND NOT THIS PAGE'S, and that class carries
+       the whole argument for both -- why Ordinal rather than the dictionary's own order, and why a pair
+       with a blank key or a blank value is absent rather than padded. It used to live here, which is how
+       the series page came to render an empty dd that nothing reported: three pages render this same map
+       and two of them had their own copy of the rule. All three call that one method now.
 
-       A BLANK KEY OR A BLANK VALUE IS SKIPPED. A dt with no text is a term a reader is told exists and
-       cannot read, and a dd with no text is the same from the other side; both are the shape that passes
-       every automated check and says nothing. @key is on the wrapper so Blazor diffs these rows by their
-       own identity rather than by position: without it, removing one row re-labels every row after it for
-       one frame. *@
-    @if (ExtraFields(f) is { Count: > 0 } extra)
+       @key is on the wrapper so Blazor diffs these rows by their own identity rather than by position:
+       without it, removing one row re-labels every row after it for one frame. *@
+    @if (ExtraFields.Rows(f.Ex) is { Count: > 0 } extra)
     {
         <div class="page-section">
             <h2>Additional information</h2>
@@ -485,16 +482,6 @@
 
         return band == Confidence.Confident ? "Matched, " + score : ConfidenceBand.BadgeFor(band) + ", " + score;
     }
-
-    /// <summary>
-    /// The owner's own fields, in a stable order, with blank names and blank values dropped. See the markup
-    /// for why the order is Ordinal and why a blank row is absent rather than padded.
-    /// </summary>
-    private static List<KeyValuePair<string, string>> ExtraFields(MovieRecord f) => f.Ex is null
-        ? []
-        : [.. f.Ex
-            .Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 })
-            .OrderBy(p => p.Key, StringComparer.Ordinal)];
 
     /// <remarks>
     /// EVERY arrival comes through here and not through <c>OnInitializedAsync</c>, because the router reuses

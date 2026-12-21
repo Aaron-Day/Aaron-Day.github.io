@@ -476,6 +476,13 @@ public class ShowDetailTests : BunitContext
     /// <remarks>
     /// The owner's own columns from the record store: the part of the page no code here interprets. A series
     /// with none of them renders no section at all rather than an empty list under a heading.
+    /// <para>
+    /// <b>SORTED, AND A BLANK VALUE DROPPED, WHICH THIS PAGE DID NOT DO BEFORE IT CALLED ExtraFields.</b>
+    /// The fixture's series carries <c>Shelf</c>, a blank-valued <c>Disc</c> and <c>Box</c>, in that order.
+    /// <c>Disc</c> rendered an empty <c>dd</c> here -- a reader heard the term and then silence, and
+    /// nothing automated reported it -- and <c>Box</c> came after <c>Shelf</c> because the page printed
+    /// the dictionary's own order. Both are this assertion now.
+    /// </para>
     /// </remarks>
     [Fact]
     public void TheOwnersOwnColumnsAreTheAdditionalInformationSectionAndNothingElseIs()
@@ -483,8 +490,10 @@ public class ShowDetailTests : BunitContext
         var withExtra = Render();
 
         Assert.Contains("Additional information", Text(withExtra, "h2"));
-        Assert.Equal(["Genre", "First aired", "Seasons", "Episodes", "Shelf"], Text(withExtra, ".facts dt"));
+        Assert.Equal(["Genre", "First aired", "Seasons", "Episodes", "Box", "Shelf"],
+                     Text(withExtra, ".facts dt"));
         Assert.Contains("C1", Text(withExtra, ".facts dd"));
+        Assert.DoesNotContain("Disc", Text(withExtra, ".facts dt"));
 
         using var bare = new BunitContext();
         bare.JSInterop.Mode = JSRuntimeMode.Loose;

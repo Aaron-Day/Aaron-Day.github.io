@@ -33,8 +33,9 @@
 
    .episode-state AND NOT .show-state, AND THE CLASS IS LOAD-BEARING TWICE OVER. The browser gate keys its
    settle wait off the class name -- PageSession.SettledAsync knows all five by hand -- and the series
-   page's arm waits for a dl.facts this page never renders, so reusing that class would have every scan of
-   this page fail on a timeout. The other half is app.css: the five state containers share one flex rule and
+   page's arm waits for a dl.facts, which this page renders only for an episode carrying fields of the
+   owner's own and not at all for the great majority, so reusing that class would have every scan of a bare
+   episode fail on a timeout. The other half is app.css: the five state containers share one flex rule and
    one paragraph rule there, and a class missing from those two selector lists renders unstyled with nothing
    failing anywhere, because a selector matching nothing is not an error.
 
@@ -47,8 +48,8 @@
         @* The gap between the parts is a flex gap with NO separator character in the DOM -- a middot is
            read inconsistently and ::before content is exposed to the accessibility tree all the same.
 
-           EVERY PART IS GUARDED AND NONE OF THEM IS PADDED. Four of EpisodeRecord's seven members are
-           nullable and the unplaced row has all four null in practice; "Unknown" in place of a runtime
+           EVERY PART IS GUARDED AND NONE OF THEM IS PADDED. Five of EpisodeRecord's eight members are
+           nullable and the unplaced row has all five null in practice; "Unknown" in place of a runtime
            would be the page stating that the library knows the answer is unknown, when what is true is
            that the record has no field for it. FilmDetail.razor:246-249 settles the same question for the
            facts list in the same words.
@@ -318,6 +319,47 @@
             }
         </div>
     </div>
+
+    @* THE OWNER'S OWN FIELDS FOR THIS EPISODE. EpisodeRecord.Ex is the same contract MovieRecord.Ex and
+       ShowRecord.Ex are: a key he adds by hand to the record store survives every build in between with no
+       code change, and nothing in this project interprets the contents. The order and the dropped blanks
+       are ExtraFields' ruling, which all three pages now call rather than keeping a copy each; the blank
+       halves are not theoretical here, because RecordStoreReader checks neither the key nor the value of an
+       episode correction's extras.
+
+       A SIBLING AFTER THE ART GRID AND NEVER A THIRD CHILD OF IT, at full width. The grid's own comment
+       above has the whole reason: a third child of a two-column grid begins a new row below the whole
+       facts column, which would scatter this h2 away from the list it names. Both record pages put Cast,
+       Details, Additional information and Lists outside their grid for exactly that, so this is the third
+       page agreeing rather than a layout of its own.
+
+       NO PAGE-SCOPED CSS, AND THAT IS DELIBERATE. .page-section and .facts are app.css's and already carry
+       everything this needs, including overflow-wrap: anywhere on .facts dt and dd -- which exists because
+       one of the owner's own values can be an unbroken string with nowhere to break (SC 1.4.10 Reflow). A
+       rule of this page's own would be a second place for that to be true.
+
+       PLAIN div AND h2, NEVER <section>, and the three words are the series page's own, for the reason the
+       Overview block above records one branch up: SC 3.2.3 Consistent Navigation and SC 3.2.4 Consistent
+       Identification say the same label where the function is the same, and the h1 supplies the subject.
+
+       @key is on the wrapper so Blazor diffs these rows by their own identity rather than by position. It
+       says nothing about the ORDER -- that is ExtraFields' and is Ordinal. *@
+    @if (ExtraFields.Rows(f.Episode.Ex) is { Count: > 0 } fields)
+    {
+        <div class="page-section">
+            <h2>Additional information</h2>
+
+            <dl class="facts">
+                @foreach (var (name, value) in fields)
+                {
+                    <div @key="name">
+                        <dt>@name</dt>
+                        <dd>@value</dd>
+                    </div>
+                }
+            </dl>
+        </div>
+    }
 }
 
 @code {

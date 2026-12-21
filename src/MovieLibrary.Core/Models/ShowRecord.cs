@@ -1,6 +1,21 @@
 namespace MovieLibrary.Core.Models;
 
-public sealed record EpisodeRecord(int E, string T, bool O, string? Air, int? Rt, string? S, string? Ov);
+/// <param name="Ex">
+/// The owner's own fields for this episode, from the record store, or null. <c>string</c> to
+/// <c>string</c> for the reason <c>RecordOverride.Extra</c> gives: anything the UI must reason about
+/// numerically earns a typed field of its own, and a map of strings round-trips through a trimmed
+/// WebAssembly serializer with no reflection hazard.
+/// <para>
+/// A TRAILING OPTIONAL PARAMETER, WHICH IS THE TRAP AS MUCH AS THE CONVENIENCE. Every positional
+/// construction of this record still compiles without it -- <c>TvPipeline</c>'s TMDB-built row and its two
+/// synthesised ones, and every one in <c>FixtureGenerator</c> -- so a change that adds this member and
+/// forgets to carry it through <c>TvPipeline.Overwritten</c> builds clean and passes every test that was
+/// here before it. <c>TvPipelineOverwriteTests</c> pins the wiring for that reason, not for this type's.
+/// </para>
+/// </param>
+public sealed record EpisodeRecord(
+    int E, string T, bool O, string? Air, int? Rt, string? S, string? Ov,
+    Dictionary<string, string>? Ex = null);
 
 public sealed record SeasonRecord(int N, int Owned, int Total, EpisodeRecord[] Eps);
 

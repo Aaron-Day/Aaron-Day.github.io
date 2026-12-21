@@ -719,12 +719,21 @@ public sealed class TvPipeline(
                            ". The overwrite still applies.");
         }
 
+        // Ex IS NOT AN OVERWRITE AND HAS NO EVIDENCE BLOCK, so it is absent from the alarm above rather
+        // than exempted from it. The four fields there are TMDB's and the owner's correction stands over
+        // one of TMDB's answers, which is what can go stale; these are columns TMDB has no field for at
+        // all, so there is nothing to compare them against and nothing that could drift. Copied rather than
+        // shared, exactly as Apply and MoviePipeline copy a record's own extras: the published record must
+        // not hold a reference into the store a later pass can still write through. An EMPTY map publishes
+        // NOTHING -- CatalogWriter omits a null member and would write "ex":{} for an empty one, and about
+        // 13,850 episodes carrying an empty object is megabytes of a catalogue the browser downloads.
         return built with
         {
             T = fix.Title ?? built.T,
             Air = fix.Air ?? built.Air,
             Rt = fix.Runtime ?? built.Rt,
             Ov = fix.Overview ?? built.Ov,
+            Ex = fix.Extra is { Count: > 0 } extra ? new Dictionary<string, string>(extra) : built.Ex,
         };
     }
 }

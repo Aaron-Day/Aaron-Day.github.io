@@ -234,9 +234,11 @@ public sealed class PageSession : IAsyncDisposable
     /// Waits for the EPISODE page to have its episode on it.
     /// </summary>
     /// <remarks>
-    /// <c>.episode-byline</c> and not <c>dl.facts</c>: this page renders no Details list, so
-    /// <see cref="SubjectAsync"/> would wait for a list that is never coming and fail the gate on a
-    /// timeout. The byline is the paragraph the state container holds in the Ready-with-an-episode state
+    /// <c>.episode-byline</c> and not <c>dl.facts</c>: this page renders no Details list, and its one
+    /// <c>dl.facts</c> -- Additional information -- is there only for an episode carrying fields of the
+    /// owner's own, so on every other episode <see cref="SubjectAsync"/> would wait for a list that is
+    /// never coming and fail the gate on a timeout. A signal the subject decides is no signal at all.
+    /// The byline is the paragraph the state container holds in the Ready-with-an-episode state
     /// and in no other -- the four states with no episode in them hold a plain sentence instead -- so it is
     /// the one signal that separates a loaded episode from one still loading and from an address no
     /// episode answers.
@@ -273,10 +275,12 @@ public sealed class PageSession : IAsyncDisposable
     /// </para>
     /// <para>
     /// <b>THE ARMS ARE HAND-MAINTAINED AND A PAGE WITH NO ARM IS THE SILENT FAILURE.</b> The episode page
-    /// is the fifth, and it could not reuse the series page's: that arm waits for a <c>dl.facts</c> the
-    /// episode page does not render, so sharing <c>.show-state</c> would have failed every scan of it on a
-    /// timeout. Sharing nothing and adding no arm is worse -- the page would be scanned mid-fetch, with its
-    /// heading reading "Loading episode" and none of it rendered.
+    /// is the fifth, and it could not reuse the series page's: that arm waits for a <c>dl.facts</c>, and
+    /// the episode page renders one only for an episode carrying fields of the owner's own -- not for the
+    /// bare first episode the arrival scans land on, and not in any of its four states with no episode in
+    /// them -- so sharing <c>.show-state</c> would have failed those scans on a timeout. Sharing nothing
+    /// and adding no arm is worse -- the page would be scanned mid-fetch, with its heading reading
+    /// "Loading episode" and none of it rendered.
     /// </para>
     /// </remarks>
     public async Task SettledAsync()

@@ -26,8 +26,9 @@ public class TvPipelineOverwriteTests
     private static EpisodeRecord Ep(ShowRecord show, int e) => show.Seasons.Single(s => s.N == 1).Eps.Single(x => x.E == e);
 
     private static EpisodeOverride Fix(EpisodeTmdb? evidence, string? title = null, string? air = null,
-                                       int? runtime = null, string? overview = null)
-        => new(1, 2, Title: title, Air: air, Runtime: runtime, Overview: overview, Tmdb: evidence);
+                                       int? runtime = null, string? overview = null,
+                                       Dictionary<string, string>? extra = null)
+        => new(1, 2, Extra: extra, Title: title, Air: air, Runtime: runtime, Overview: overview, Tmdb: evidence);
 
     private static readonly EpisodeTmdb Matching = new("Beta", "2001-10-02", 44, "Beta overview.");
 
@@ -56,6 +57,50 @@ public class TvPipelineOverwriteTests
         Assert.Equal(61, ep.Rt);
         Assert.Equal("Mine.", ep.Ov);
         Assert.Equal("Beta", ep.T);             // the member not overwritten keeps TMDB's value
+    }
+
+    /// <remarks>
+    /// <b>THE PIPELINE WIRING, AND IT IS THE ONE THING IN THIS TASK THAT FAILS SILENTLY WITHOUT A TEST.</b>
+    /// <c>EpisodeRecord.Ex</c> is a trailing OPTIONAL parameter on a positional record, so every existing
+    /// construction compiles without it and a model change that never reached <c>Overwritten</c> would
+    /// build clean and pass every other test here. This is the assertion that goes red for that.
+    /// <para>
+    /// IT CARRIES NO <c>tmdb</c> EVIDENCE AND THAT IS CORRECT. The evidence block exists for the four
+    /// fields the owner overwrites over TMDB's own answer; TMDB has no field for his columns, so there is
+    /// nothing for them to have gone stale against and the alarm says nothing. The reader's rule naming
+    /// title, air, runtime and overview does not reach <c>extra</c> either.
+    /// </para>
+    /// <para>
+    /// A NEIGHBOUR GETS NONE, which is the half that catches a wiring put on the wrong record, and the
+    /// published map is NOT THE STORED ONE: the record must not hold a reference into the store that a
+    /// later pass can still write through, exactly as <c>Apply</c> and <c>MoviePipeline</c> copy a
+    /// record's own extras.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task TheOwnersOwnFieldsForOneEpisodeReachThePublishedRecordAsACopy()
+    {
+        var stored = new Dictionary<string, string> { ["Shelf"] = "D4", ["Disc"] = "2" };
+
+        var show = Assert.Single((await Run(Store(corrections: Fix(null, extra: stored)))).Shows);
+
+        Assert.Equal(stored, Ep(show, 2).Ex);
+        Assert.NotSame(stored, Ep(show, 2).Ex);
+        Assert.Null(Ep(show, 1).Ex);
+    }
+
+    /// <remarks>
+    /// An empty map is NOT an empty object in the published file. <c>CatalogWriter</c> omits a null member
+    /// and would write <c>"ex":{}</c> for an empty one, and about 13,850 episodes carrying an empty object
+    /// is megabytes of a catalogue every visitor downloads. The series and film sides collapse an empty map
+    /// the same way, in <c>Apply</c> and in <c>MoviePipeline</c>.
+    /// </remarks>
+    [Fact]
+    public async Task AnEmptyExtraMapPublishesNoFieldsAtAll()
+    {
+        var show = Assert.Single((await Run(Store(corrections: Fix(null, extra: [])))).Shows);
+
+        Assert.Null(Ep(show, 2).Ex);
     }
 
     /// <remarks>

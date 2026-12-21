@@ -357,6 +357,27 @@ public class CatalogTests
         Assert.NotNull(furnished.Air);
         Assert.NotNull(furnished.Rt);
 
+        // AND ITS OWN FIELDS, pinned here exactly as the series' Ex is above. Site.FurnishedEpisodeUrl is
+        // the ONLY address that renders the episode page's "Additional information" list -- it carries the
+        // axe scan in EpisodePageTests and is in ReflowTests' episode list, where an unbroken value in one
+        // of the owner's columns is the thing .facts dt/dd carry overflow-wrap: anywhere for. A fixture
+        // edit that dropped these would leave both scans reporting on a page with no such list at all.
+        Assert.NotNull(furnished.Ex);
+        Assert.NotEmpty(furnished.Ex);
+        Assert.All(furnished.Ex, p =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(p.Key), "an episode extra with no name");
+            Assert.False(string.IsNullOrWhiteSpace(p.Value), "an episode extra with no value");
+        });
+
+        // One value with nowhere to break, which is the only shape that can fail the reflow measurement.
+        Assert.Contains(furnished.Ex,
+                        p => p.Value.Length >= 40 && !p.Value.Contains(' ', StringComparison.Ordinal));
+
+        // AND NO OTHER EPISODE CARRIES ANY. The absent branch is what the arrival scans cover, and a second
+        // furnished map would make this address stop being the only scan of the list.
+        Assert.Single(subject.Seasons.SelectMany(s => s.Eps), e => e.Ex is { Count: > 0 });
+
         // AND s1e1 IS STILL BARE, which is the other half and the half that is easy to lose: the arrival
         // scan is the only scan of the placeholder branch, and that branch is the only shape in which an
         // aria-hidden span shares a frame with a focusable heart (EpisodeDetail.razor, the paragraph that

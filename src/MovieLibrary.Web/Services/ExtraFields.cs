@@ -1,0 +1,55 @@
+namespace MovieLibrary.Web.Services;
+
+/// <summary>
+/// The owner's own fields as a page lists them: BLANK ENTRIES DROPPED, THEN ORDERED BY
+/// <see cref="StringComparer.Ordinal"/>.
+/// </summary>
+/// <remarks>
+/// <b>They are a CONTRACT, which is why nothing here reads a value.</b> A key the owner adds by hand to the
+/// record store survives every build in between with no code change, and nothing in this project interprets
+/// the contents. This decides the ORDER and WHICH ROWS EXIST and touches nothing else.
+/// <para>
+/// <b>IT TAKES THE MAP AND NOT A RECORD, AND THAT IS THE WHOLE REASON ONE HELPER SERVES THREE PAGES.</b>
+/// A film, a series and an episode carry the same <c>Dictionary&lt;string, string&gt;?</c> under three
+/// unrelated record types; a helper that took <c>MovieRecord</c> would have forced the episode page to
+/// write a third copy of this, which is how the film page and the series page came to disagree in the
+/// first place -- one filtered and sorted, the other did neither, and nothing failed.
+/// </para>
+/// <para>
+/// <b>ORDERED BY Ordinal AND NOT BY THE DICTIONARY'S OWN ORDER.</b> <c>Dictionary&lt;,&gt;</c> enumerates
+/// in an order no documentation promises, and a page whose rows moved between two loads of the same record
+/// would be SC 3.2.3 Consistent Navigation's problem in miniature -- a reader who learned where a row was
+/// would find it somewhere else. Ordinal and not culture-aware, so the order cannot depend on the browser's
+/// locale, and for the reason <c>EpisodeOrder</c> gives at length about the episode rows of the very file
+/// an episode's map travels in: the order a reader meets is THIS app's ruling and not a property of a JSON
+/// file that is fetched over the network, is hand-editable, and is written by a pipeline whose own ordering
+/// nothing in this project forces to stay put.
+/// </para>
+/// <para>
+/// <b>It is not a live reordering bug today, and the claim is not made.</b> The whole chain is
+/// insertion-only -- the store's reader deserializes, the pipeline copies the map, the writer serializes,
+/// the page deserializes, and no key is ever removed -- so two loads of one file enumerate alike. What this
+/// is against is a runtime change, a serializer change, or a future path that removes a key.
+/// </para>
+/// <para>
+/// <b>A BLANK KEY OR A BLANK VALUE IS SKIPPED.</b> A <c>dt</c> with no text is a term a reader is told
+/// exists and cannot read, and a <c>dd</c> with no text is the same from the other side; both are the shape
+/// that passes every automated check and says nothing. Both halves are load-bearing and neither is
+/// theoretical: <c>RecordStoreReader</c> refuses a blank extra KEY on a film or series record and checks no
+/// VALUE anywhere, and it checks neither on an episode correction -- so <c>"Shelf": ""</c> published and the
+/// series page rendered an empty <c>dd</c>, with a reader hearing the term and then silence and nothing
+/// automated reporting it.
+/// </para>
+/// </remarks>
+public static class ExtraFields
+{
+    /// <summary>
+    /// The rows one definition list should hold for this map, in reading order. Empty for null, so a caller
+    /// tests the COUNT and never the map.
+    /// </summary>
+    public static List<KeyValuePair<string, string>> Rows(Dictionary<string, string>? extra) => extra is null
+        ? []
+        : [.. extra
+            .Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 })
+            .OrderBy(p => p.Key, StringComparer.Ordinal)];
+}

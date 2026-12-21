@@ -179,6 +179,40 @@ internal static class Catalog
         + "here is matched against.";
 
     /// <summary>
+    /// The owner's own fields the one furnished episode carries, so the EPISODE page's "Additional
+    /// information" list is rendered and scanned.
+    /// </summary>
+    /// <remarks>
+    /// <b>ON THE FURNISHED EPISODE AND NOT ON s1e1, BECAUSE s1e1'S JOB IS TO BE BARE.</b> That address is
+    /// the arrival scan's and the only scan of the placeholder branch -- an aria-hidden span sharing a frame
+    /// with a focusable heart, which <c>EpisodeDetail.razor</c>'s "aria-hidden GOES ON THE SPAN" paragraph
+    /// and <see cref="Furnished"/>'s own remark both turn on -- so the fixture keeps everything optional off
+    /// it. This episode is the one address where every optional member of <c>EpisodeRecord</c> renders
+    /// together, which is what the rest of <see cref="Furnished"/> is for.
+    /// <para>
+    /// <b>REFLOW IS NOT WHAT DECIDES IT, whatever a reading of ReflowTests' list may suggest.</b> That
+    /// list -- <c>ReflowTests.EpisodeAddresses</c> -- holds BOTH <c>Site.EpisodeUrl</c>, which is
+    /// <c>Catalog.FirstCode</c> and so s1e1, and <c>Site.FurnishedEpisodeUrl</c>. Either placement would
+    /// have been measured at the normative viewport, and the bare-episode invariant would have been
+    /// untouched either way: its <c>Assert.Single</c> counts STILLS, which this adds none of.
+    /// </para>
+    /// <para>
+    /// ONE VALUE IS A LONG UNBROKEN STRING, and the reflow scan this address does get is where that is
+    /// measured: <c>.facts dt</c> and <c>.facts dd</c> carry <c>overflow-wrap: anywhere</c> in app.css
+    /// PRECISELY because the owner's own values can hold a string with nowhere to break (SC 1.4.10), and a
+    /// fixture of ordinary words would leave that rule asserted by nothing. The other two are ordinary. The
+    /// keys are out of Ordinal order here as the series' own are, so a page that sorted nothing renders
+    /// them in the order this literal spells. Nothing here is matched against.
+    /// </para>
+    /// </remarks>
+    public static Dictionary<string, string> EpisodeExtras => new()
+    {
+        ["Shelf"] = "Blu-ray, box 3",
+        ["Source"] = "fixture-episode-capture-with-no-break-anywhere-in-it-at-all-whatsoever",
+        ["Note"] = "Ripped 2019",
+    };
+
+    /// <summary>
     /// The title of the SECOND of two unplaced rows that share one address, and the first is the bucket's
     /// own second row, "A Fixture Episode 2".
     /// </summary>
@@ -218,7 +252,8 @@ internal static class Catalog
             Srt: null,
 
             // The owner's own columns, so the "Additional information" list is rendered and scanned. Only
-            // on the furnished one: the other two exist to be thin.
+            // on the furnished one: the other two exist to be thin. The EPISODE's own are a different
+            // member on a different record and ride the furnished episode; see EpisodeExtras.
             Ex: n == 0
                 ? new Dictionary<string, string> { ["Shelf"] = "Blu-ray, box 3", ["Note"] = "Ripped 2019" }
                 : null);
@@ -287,8 +322,8 @@ internal static class Catalog
     }
 
     /// <summary>
-    /// Gives ONE episode of the furnished series a still and an overview: the first UNOWNED episode of its
-    /// last numbered season.
+    /// Gives ONE episode of the furnished series a still, an overview and fields of the owner's own: the
+    /// first UNOWNED episode of its last numbered season.
     /// </summary>
     /// <remarks>
     /// <b>NOT s1e1, AND THAT IS THE WHOLE DESIGN.</b> Site.Addresses lands on <see cref="FirstCode"/>,
@@ -326,7 +361,10 @@ internal static class Catalog
                 + "the byline's \"Not in your library\" polarity would be rendered by no scan. ShapeOf(0) "
                 + "owns that gap; fix it there.");
 
-        season.Eps[at] = season.Eps[at] with { S = SyntheticStill, Ov = EpisodeOverview };
+        season.Eps[at] = season.Eps[at] with
+        {
+            S = SyntheticStill, Ov = EpisodeOverview, Ex = EpisodeExtras,
+        };
 
         return seasons;
     }

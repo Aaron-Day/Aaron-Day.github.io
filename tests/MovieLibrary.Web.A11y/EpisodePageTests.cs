@@ -88,8 +88,9 @@ public class EpisodePageTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The furnished episode: the still and the overview, on an episode the owner does NOT have. One scan
-    /// covers all three because they are independent branches in different columns with no interaction.
+    /// The furnished episode: the still, the overview and the owner's own fields, on an episode he does NOT
+    /// have. One scan covers all four because they are independent branches, three of them in different
+    /// columns and the fourth a full-width sibling of the grid, with no interaction between any of them.
     /// </summary>
     [BrowserFact]
     public async Task TheFurnishedEpisodeWithItsStillAndOverviewIsClean()
@@ -103,6 +104,13 @@ public class EpisodePageTests(BrowserGate gate, ITestOutputHelper output)
         Assert.Equal(1, await session.Page.Locator("img.episode-still").CountAsync());
         Assert.Equal(1, await session.Page.Locator("p.episode-overview").CountAsync());
         Assert.Contains("Not in your library", await session.Page.Locator(".episode-byline").InnerTextAsync());
+
+        // AND THE OWNER'S OWN FIELDS, which only this address renders: the list is the fourth subject, and
+        // Catalog.EpisodeExtras is what keeps it here. Counted as ROWS and not as the dl, because a page
+        // that rendered the heading over an empty list would satisfy the dl.
+        Assert.Equal(1, await session.Page.Locator("dl.facts").CountAsync());
+        Assert.Equal(Catalog.EpisodeExtras.Count,
+                     await session.Page.Locator("dl.facts > div").CountAsync());
 
         var scan = await AxeScan.OfAsync(session.Page, "a furnished, unowned episode", output);
         scan.MustBeClean(["skip-link", "listitem", "link-name", "image-alt", "label", "button-name"]);

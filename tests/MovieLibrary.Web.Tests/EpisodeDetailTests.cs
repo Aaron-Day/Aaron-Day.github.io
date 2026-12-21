@@ -153,10 +153,10 @@ public class EpisodeDetailTests : BunitContext
     }
 
     /// <remarks>
-    /// EVERY ROW IS GUARDED AND NONE OF THEM IS PADDED. Four of <c>EpisodeRecord</c>'s seven members are
-    /// nullable and the unplaced row has all four null in practice. "Unknown" in place of a runtime would
+    /// EVERY ROW IS GUARDED AND NONE OF THEM IS PADDED. Five of <c>EpisodeRecord</c>'s eight members are
+    /// nullable and the unplaced row has all five null in practice. "Unknown" in place of a runtime would
     /// be the page stating that the library knows the answer is unknown, when what is true is that the
-    /// record has no field for it. The fixture's "The Second" carries none of the four.
+    /// record has no field for it. The fixture's "The Second" carries none of the five.
     /// </remarks>
     [Fact]
     public void AnEpisodeTheFileHoldsNothingElseAboutPrintsNothingElse()
@@ -238,6 +238,56 @@ public class EpisodeDetailTests : BunitContext
 
         Assert.Equal("The Missing One", Heading(cut));
         Assert.Equal(["Season 1, episode 3", "Not in your library"], Byline(cut));
+    }
+
+    /// <remarks>
+    /// The same section the film page gives the owner's own columns, with the same shape: a definition list,
+    /// where the name of a field is the term and its value is the definition. Absent entirely when the
+    /// episode has none, rather than an empty heading over nothing.
+    /// <para>
+    /// <b>THE ORDER AND THE DROPPED BLANKS ARE ASSERTED HERE AND NOT ONLY IN ExtraFieldsTests.</b> The page
+    /// calling that helper is the thing this task added, and a page that reverted to <c>f.Episode.Ex</c>
+    /// would leave every assertion in the helper's own suite green. The fixture's Pilot carries four
+    /// entries of which two render: <c>Tape</c> has a blank VALUE and the fourth has a blank KEY, and
+    /// <c>Reel</c> and <c>Cut</c> are out of Ordinal order, so an unfiltered or unsorted page fails this.
+    /// </para>
+    /// <para>
+    /// <c>@key</c> IS ON THE ROW WRAPPER, as it is on both record pages: Blazor then diffs a row by its own
+    /// identity rather than by position, so a row that goes away stops re-labelling every row after it.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheOwnersOwnFieldsAreListedWhenTheEpisodeHasThem()
+    {
+        var cut = At(Pilot);
+
+        var list = Assert.Single(cut.FindAll("dl.facts"));
+
+        Assert.Equal([("Cut", "Extended"), ("Reel", "2")],
+                     list.QuerySelectorAll("div")
+                         .Select(row => (row.QuerySelector("dt")!.TextContent.Trim(),
+                                         row.QuerySelector("dd")!.TextContent.Trim())));
+
+        // The heading above it, and it is a plain h2 in a plain div -- never a <section>, for the reason
+        // the page's Overview block records one branch up.
+        var section = cut.FindAll("div.page-section")
+                         .Single(s => s.QuerySelector("h2")?.TextContent.Trim() == "Additional information");
+
+        Assert.Same(list.ParentElement, section);
+    }
+
+    /// <remarks>
+    /// An empty heading over nothing is worse than no section: a reader navigating by heading is sent to a
+    /// landmark that holds no content. The fixture's "The Second" carries no fields of its own.
+    /// </remarks>
+    [Fact]
+    public void AnEpisodeWithNoFieldsOfItsOwnHasNoSuchSection()
+    {
+        var cut = At("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e2");
+
+        Assert.Empty(cut.FindAll("dl.facts"));
+        Assert.DoesNotContain("Additional information",
+                              cut.Find("main").TextContent, StringComparison.Ordinal);
     }
 
     /// <remarks>A link and not a history button, so the way back works on a cold load.</remarks>

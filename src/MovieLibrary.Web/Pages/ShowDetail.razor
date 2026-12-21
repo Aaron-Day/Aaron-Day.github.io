@@ -284,9 +284,19 @@
         </dl>
     </div>
 
-    @* The owner's own columns from the record store: the part of the page no code here interprets. Keyed
-       by name, because the order is his and a re-render must not shuffle it. *@
-    @if (s.Ex is { Count: > 0 } extra)
+    @* The owner's own columns from the record store: the part of the page no code here interprets.
+
+       THROUGH ExtraFields, WHICH IS WHAT FIXED THE EMPTY dd THIS PAGE USED TO RENDER. The film page
+       dropped a pair with a blank key or a blank value and ordered what was left; this page did neither,
+       and RecordStoreReader refuses a blank extra KEY and checks no VALUE anywhere -- so "Shelf": ""
+       published and a reader heard the term and then silence, with nothing automated reporting it. One
+       helper for all three pages, so the two cannot disagree again.
+
+       @key IS ABOUT THE DIFF AND NEVER ABOUT THE ORDER, and the comment here used to claim otherwise: it
+       makes Blazor match a row by its key instead of by sequence position, so a row that goes away stops
+       re-labelling every row after it for one frame. It would NOT pin the order -- were the source to
+       reorder, @key would faithfully reorder the DOM to match. The order is ExtraFields' and is Ordinal. *@
+    @if (ExtraFields.Rows(s.Ex) is { Count: > 0 } extra)
     {
         <div class="page-section">
             <h2>Additional information</h2>

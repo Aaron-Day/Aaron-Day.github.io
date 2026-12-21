@@ -78,6 +78,35 @@ public class CatalogWriterGapTests : IDisposable
         Assert.Equal(new[] { "n", "c", "p" }, Names(film.GetProperty("cast")[0]));
     }
 
+    /// <remarks>
+    /// <b>The sibling of the film pin above, and the gap it closes is that EPISODES had none.</b> A round
+    /// trip and the no-nulls test were the whole of the episode net: between them a wrong key NAME still
+    /// round-trips (producer and consumer share the type, so both spell it wrong together) and a key
+    /// emitted when it should have been omitted is not a null, so neither trips. About 13,850 episodes
+    /// repeat these keys, which is why the list is pinned exactly rather than checked for presence.
+    /// <para>
+    /// <c>ex</c> IS THE LAST KEY AND ONLY ON THE EPISODE THAT HAS ANY. It is the only member of this record
+    /// the owner writes rather than TMDB, and the bare episode beside it is what says the member is omitted
+    /// and not written empty.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task AFullyPopulatedEpisodeUsesTheAbbreviatedFieldNamesAndABareOneCarriesOnlyItsOwn()
+    {
+        var furnished = new EpisodeRecord(1, "Pilot", true, "2001-09-30", 44, "/still.jpg", "ov",
+                                          new Dictionary<string, string> { ["Shelf"] = "B3" });
+
+        await WriteAsync([], [Series(456, "Alias", "alias",
+                                     new SeasonRecord(1, 1, 2, [furnished, Ep(2, "Truth Be Told", false)]))]);
+
+        using var doc = await ReadAsync("tv", "alias.json");
+        var eps = doc.RootElement.GetProperty("seasons")[0].GetProperty("eps");
+
+        Assert.Equal(new[] { "e", "t", "o", "air", "rt", "s", "ov", "ex" }, Names(eps[0]));
+        Assert.Equal(new[] { "e", "t", "o" }, Names(eps[1]));
+        Assert.Equal(new[] { "Shelf" }, Names(eps[0].GetProperty("ex")));
+    }
+
     [Fact]
     public async Task MoviesAndShowsRoundTripThroughTheTypesTheWebAppWillUse()
     {
