@@ -593,6 +593,53 @@ public class EpisodeScreenTests
         Assert.Empty(screen.Written);
     }
 
+    /// <remarks>
+    /// <b>The Seasons section's own half of the same season.</b> A numbered season the series lists with no
+    /// episode in it rendered a summary and nothing behind it -- a disclosure that opens onto nothing, which
+    /// is this screen's own standard broken from the other side: an absence with no reason beside it reads as
+    /// a screen that failed rather than as a season the file has nothing in yet.
+    /// <para>
+    /// THE SENTENCE ASKS FOR NOTHING, which is what separates it from the one beside the season select. There
+    /// is no control inside this disclosure to carry an instruction out, and an instruction the owner cannot
+    /// carry out is the defect SC 3.3.3 is about rather than a help -- so the assertion that no "Choose" is in
+    /// it is the point of the sentence and not a spelling check.
+    /// </para>
+    /// <para>
+    /// The season that DOES list an episode is asserted here too, and it is the half a guard written the wrong
+    /// way round fails: a sentence in every season, or panels in the empty one, each pass one of these pairs
+    /// and fail the other.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task AnEmptySeasonsDisclosureCarriesTheReasonItHoldsNothing()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: EmptyFirstSeason());
+        var cut = screen.Chosen();
+
+        var seasons = cut.FindAll("details.episode-season");
+
+        // Both numbered seasons are disclosed, the empty one included -- the same rule the select follows.
+        Assert.Equal(
+            ["Season 1", "Season 2"],
+            seasons.Select(s => s.QuerySelector("summary")!.TextContent.Trim()));
+
+        // THE EMPTY ONE: the sentence, and no episode to correct.
+        Assert.Empty(seasons[0].QuerySelectorAll(".episode-panel"));
+
+        var why = Assert.Single(seasons[0].QuerySelectorAll("p.episode-nowhere")).TextContent.Trim();
+
+        Assert.Equal(EpisodeScreen.EmptySeasonInListSentence(1), why);
+        Assert.Contains("Season 1 lists no episode", why, StringComparison.Ordinal);
+        Assert.Contains("nothing on this screen adds one", why, StringComparison.Ordinal);
+        Assert.DoesNotContain("Choose", why, StringComparison.Ordinal);
+
+        // THE ONE THAT LISTS AN EPISODE: its panel, and no sentence over it.
+        Assert.Single(seasons[1].QuerySelectorAll(".episode-panel"));
+        Assert.Empty(seasons[1].QuerySelectorAll("p.episode-nowhere"));
+
+        Assert.Empty(screen.Written);
+    }
+
     /// <remarks>The evidence is captured on save, so the owner never types it and cannot omit it.</remarks>
     [Fact]
     public async Task SavingAnOverwriteRecordsWhatTmdbCurrentlySays()

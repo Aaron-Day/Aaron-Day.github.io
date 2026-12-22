@@ -34,7 +34,18 @@
            THE LAST SPAN IS THE MATCH, IN ConfidenceBand'S OWN WORDS and never restated here, exactly as
            the tile's badge is. It is the reason the counts beside it are the shorter form, so a reader
            who is told the totals are missing is told why in the same breath and in the same place. The
-           confident case renders nothing at all: BadgeFor returns null for it. *@
+           confident case renders nothing at all: BadgeFor returns null for it.
+
+           STATED HERE ONCE AND NOT REPEATED ON THE SEASONS, DECIDED 2026-12-21. Below the accept
+           threshold a season the owner holds nothing of lists nothing, however many episodes the
+           source lists for it, and the reason is this span and only this span -- which a reader who
+           opens a season disclosure directly, or who lands part-way down the page, may never have
+           read. The editor screen accepted exactly that argument for its own per-row sentence: a
+           reader arriving by focus lands inside the group and has no "above" to have read. The owner
+           was asked and chose to leave this page as it stands: the match band is on the page, the
+           argument for stating it once is the paragraph above, and on the series worst affected the
+           same sentence would repeat on every empty season of it, which is its own cost. Neither way
+           breaks a WCAG 2.2 A or AA criterion, so this is a judgement and not a conformance fix. *@
         <p class="show-byline">
             @if (byline.FirstYear is { } year)
             {
@@ -184,43 +195,66 @@
                    season sound alike and give no reason to open one. *@
                 <summary>@ShowText.Season(season.N, season.Owned, season.Total, Trusted)</summary>
 
-                @* role="list" DECLARED BY HAND because the stylesheet removes the markers, and Safari
-                   drops the list semantics from a ul whose list-style is none. Without it the episodes
-                   are announced as loose text and the count is never read.
+                @* NO EMPTY LIST. A season with no episode to show renders no ul at all rather than a ul
+                   with no listitem in it, which declares a structure contract the page does not keep and
+                   paints a blank padded panel inside the season's border. Two causes reach that state:
+                   the published file lists the season with no episode in it, or the match scored below
+                   the accept threshold and the owner holds none of what the season lists -- see Episodes,
+                   which then keeps only the owned ones.
 
-                   @key on the episode NUMBER, which is unique within a season and stable across a
-                   re-render. *@
-                <ul class="episode-list" role="list">
-                    @foreach (var episode in Episodes(season))
-                    {
-                        @* THE EPISODE TITLE IS THE ONE LINK IN A ROW, and the number and the mark are
-                           plain text either side of it, so the link's name is the episode's name and not
-                           "3 The Missing One Missing". The number stays out because the unplaced bucket's
-                           numbers renumber whenever any stray row is placed, and a number in the name would
-                           become a different episode's name silently.
+                   THE HAND-DECLARED role="list" BELOW KEEPS EVERY BIT OF ITS PURPOSE. Its own reason,
+                   stated with it, is about the markers the stylesheet removes -- and a list with no row
+                   in it has no marker to remove. The guard keeps the attribute exactly where it is
+                   load-bearing and drops it only where it is not.
 
-                           THE COST IS ONE OPEN SEASON, not 559: the inside of a closed disclosure is not a
-                           tab stop, and every season starts closed. Measured in
-                           OneOpenSeasonCostsOneTabStopPerEpisodeAndAClosedOneCostsNone.
+                   THIS DOES NOT OFFEND THIS PAGE'S STABLE-CONTAINER RULE. That rule is about the state
+                   container whose node a virtual cursor may be sitting on during a load. A season's list
+                   renders once, when the record arrives, and nothing on this page mutates a season after
+                   that, so there is no transition here for a swapped node to destroy.
 
-                           "Missing" IS VISIBLE TEXT AT THE END OF THE ROW, never a color, an icon or an
-                           attribute. At the end because the number and the title are what a reader is
-                           scanning for and the mark is the qualifier on them; as text because SC 1.4.1
-                           Use of Color forbids carrying it by color alone and SC 1.1.1 forbids leaving
-                           it to a glyph. It is absent entirely where the match is not trusted -- see
-                           Episodes, which then lists nothing to mark. *@
-                        <li @key="episode.E">
-                            <span class="episode-number">@episode.E</span>
-                            <span class="episode-title">
-                                <a href="@Address(season, episode)">@episode.T</a>
-                            </span>
-                            @if (Trusted && !episode.O)
-                            {
-                                <span class="episode-missing">Missing</span>
-                            }
-                        </li>
-                    }
-                </ul>
+                   MATERIALISED ONCE, because Episodes is a LINQ chain: asked for it twice,
+                   EpisodeOrder.Sorted would sort the season a second time. *@
+                @{ var episodes = Episodes(season).ToList(); }
+                @if (episodes.Count > 0)
+                {
+                    @* role="list" DECLARED BY HAND because the stylesheet removes the markers, and Safari
+                       drops the list semantics from a ul whose list-style is none. Without it the episodes
+                       are announced as loose text and the count is never read.
+
+                       @key on the episode NUMBER, which is unique within a season and stable across a
+                       re-render. *@
+                    <ul class="episode-list" role="list">
+                        @foreach (var episode in episodes)
+                        {
+                            @* THE EPISODE TITLE IS THE ONE LINK IN A ROW, and the number and the mark are
+                               plain text either side of it, so the link's name is the episode's name and not
+                               "3 The Missing One Missing". The number stays out because the unplaced bucket's
+                               numbers renumber whenever any stray row is placed, and a number in the name would
+                               become a different episode's name silently.
+
+                               THE COST IS ONE OPEN SEASON, not 559: the inside of a closed disclosure is not a
+                               tab stop, and every season starts closed. Measured in
+                               OneOpenSeasonCostsOneTabStopPerEpisodeAndAClosedOneCostsNone.
+
+                               "Missing" IS VISIBLE TEXT AT THE END OF THE ROW, never a color, an icon or an
+                               attribute. At the end because the number and the title are what a reader is
+                               scanning for and the mark is the qualifier on them; as text because SC 1.4.1
+                               Use of Color forbids carrying it by color alone and SC 1.1.1 forbids leaving
+                               it to a glyph. It is absent entirely where the match is not trusted -- see
+                               Episodes, which then lists nothing to mark. *@
+                            <li @key="episode.E">
+                                <span class="episode-number">@episode.E</span>
+                                <span class="episode-title">
+                                    <a href="@Address(season, episode)">@episode.T</a>
+                                </span>
+                                @if (Trusted && !episode.O)
+                                {
+                                    <span class="episode-missing">Missing</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
             </details>
             }
         </div>

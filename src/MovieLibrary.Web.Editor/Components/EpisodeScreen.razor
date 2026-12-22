@@ -199,102 +199,130 @@
             <details class="episode-season">
                 <summary>@SeasonName(season)</summary>
 
-                @foreach (var episode in season.Eps)
+                @* A SEASON THE SERIES LISTS WITH NO EPISODE IN IT gets a sentence in place of the rows.
+                   Without one the disclosure opens onto nothing, which reads as a screen that failed to
+                   load rather than as a season the published file has nothing in yet.
+
+                   THE SENTENCE ASKS FOR NOTHING, which is what separates it from the sentence beside
+                   the season select. That one may end "Choose a season that lists one" because the
+                   select is right there to carry it out. Inside this disclosure there is no
+                   control and no action, and an instruction the owner cannot carry out is the defect
+                   SC 3.3.3 is about rather than a help.
+
+                   IT NAMES ITS SEASON NUMBER rather than saying "this season", because a virtual cursor
+                   reaches the paragraph on its own and need not have read the summary above it.
+
+                   A COUNT IN THE SUMMARY IS THE OTHER WAY TO SAY IT, AND IS NOT TAKEN. The published
+                   series page counts in its own summaries, but this screen cannot call the helper that
+                   formats them -- the project reference runs the other way -- so a count here would be
+                   another hand-copy of one format across two projects. BucketSentence's own doc rules
+                   against counting in a name two elements from what it counts: "a heading that counted
+                   would be a heading that changes". And the two readers differ -- the series page's is
+                   choosing which season of a long series to open, while whoever opens this screen came
+                   to correct one named episode. *@
+                @if (season.Eps.Length == 0)
                 {
-                    var panelId = PanelId(season.N, episode.E);
-                    var nameId = panelId + "-name";
-                    var noteId = panelId + "-outcome";
-                    var form = FormFor(panelId, series, season.N, episode);
-                    var panelSaid = outcomes.TryGetValue(noteId, out var note) && note.Length > 0 ? noteId : null;
+                    <p class="episode-nowhere">@EmptySeasonInListSentence(season.N)</p>
+                }
+                else
+                {
+                    @foreach (var episode in season.Eps)
+                    {
+                        var panelId = PanelId(season.N, episode.E);
+                        var nameId = panelId + "-name";
+                        var noteId = panelId + "-outcome";
+                        var form = FormFor(panelId, series, season.N, episode);
+                        var panelSaid = outcomes.TryGetValue(noteId, out var note) && note.Length > 0 ? noteId : null;
 
-                    @* A GROUP ROLE AND NOT A SECTION, and the paragraph above names it: group is the one
-                       naming-capable container role that is not a landmark, and the worklist's open row is
-                       built the same way. The attribute is aria-labelledby and not the misspelling that
-                       cost this project eight days.
-                       THE TABINDEX OF MINUS ONE IS NOT A LIVE TARGET TODAY. Nothing on this screen focuses
-                       this container: every report here moves focus to a state paragraph, an outcome
-                       paragraph, a season select or a new extra field's name box. It is kept because the
-                       worklist's open-row panel, which this is built from, IS focused, a group container
-                       that can take focus costs nothing, and the day a report here needs to land on the
-                       whole episode rather than on one sentence the target is already there. *@
-                    <div id="@panelId" class="episode-panel" role="group" aria-labelledby="@nameId" tabindex="-1">
-                        <p id="@nameId" class="episode-name">@EpisodeName(episode)</p>
+                        @* A GROUP ROLE AND NOT A SECTION, and the paragraph above names it: group is the one
+                           naming-capable container role that is not a landmark, and the worklist's open row is
+                           built the same way. The attribute is aria-labelledby and not the misspelling that
+                           cost this project eight days.
+                           THE TABINDEX OF MINUS ONE IS NOT A LIVE TARGET TODAY. Nothing on this screen focuses
+                           this container: every report here moves focus to a state paragraph, an outcome
+                           paragraph, a season select or a new extra field's name box. It is kept because the
+                           worklist's open-row panel, which this is built from, IS focused, a group container
+                           that can take focus costs nothing, and the day a report here needs to land on the
+                           whole episode rather than on one sentence the target is already there. *@
+                        <div id="@panelId" class="episode-panel" role="group" aria-labelledby="@nameId" tabindex="-1">
+                            <p id="@nameId" class="episode-name">@EpisodeName(episode)</p>
 
-                        <fieldset>
-                            <legend>What the site shows</legend>
+                            <fieldset>
+                                <legend>What the site shows</legend>
 
-                            <div class="episode-fields">
-                                @foreach (var (slug, field) in Typed(form))
+                                <div class="episode-fields">
+                                    @foreach (var (slug, field) in Typed(form))
+                                    {
+                                        var fieldId = panelId + "-" + slug;
+
+                                        <div class="episode-field">
+                                            <label class="episode-toggle">
+                                                <input type="checkbox" id="@(fieldId + "-override")"
+                                                       checked="@field.Overridden"
+                                                       @onchange="e => Toggle(field, e)" />
+                                                @field.OverrideLabel
+                                            </label>
+
+                                            <label for="@fieldId">@field.Label</label>
+                                            @* Text with a numeric input mode for the runtime, never
+                                               type=number, and nothing carries pattern, min, max, step,
+                                               maxlength or required: each turns on native constraint
+                                               validation, whose bubble is a second error channel with no
+                                               described-by link of its own. The validation is in C#. *@
+                                            <input id="@fieldId" type="text" value="@field.Typed"
+                                                   inputmode="@(field.Shape == FieldShape.Integer ? "numeric" : null)"
+                                                   autocomplete="off" aria-describedby="@(fieldId + "-state")"
+                                                   @oninput="e => Type(field, e)" @onblur="() => Leave(field)" />
+                                            <p id="@(fieldId + "-state")" class="episode-field-state">@field.Describe()</p>
+                                        </div>
+                                    }
+                                </div>
+                            </fieldset>
+
+                            <fieldset>
+                                <legend>Extra fields</legend>
+
+                                @for (var i = 0; i < form.Extras.Count; i++)
                                 {
-                                    var fieldId = panelId + "-" + slug;
+                                    var position = Spell(i + 1);
+                                    var extra = form.Extras[i];
+                                    var extraName = panelId + "-extra-" + position + "-name";
+                                    var extraValue = panelId + "-extra-" + position + "-value";
 
-                                    <div class="episode-field">
-                                        <label class="episode-toggle">
-                                            <input type="checkbox" id="@(fieldId + "-override")"
-                                                   checked="@field.Overridden"
-                                                   @onchange="e => Toggle(field, e)" />
-                                            @field.OverrideLabel
-                                        </label>
+                                    @* Each pair is its own group with its own labels, and the key is the row's
+                                       synthetic id: a key on the loop index shifts when a row is added and a key
+                                       on the typed name changes on every keystroke, and either destroys the box
+                                       the owner is typing in. *@
+                                    <fieldset class="episode-extra" @key="extra.Id">
+                                        <legend>Extra field @position</legend>
 
-                                        <label for="@fieldId">@field.Label</label>
-                                        @* Text with a numeric input mode for the runtime, never
-                                           type=number, and nothing carries pattern, min, max, step,
-                                           maxlength or required: each turns on native constraint
-                                           validation, whose bubble is a second error channel with no
-                                           described-by link of its own. The validation is in C#. *@
-                                        <input id="@fieldId" type="text" value="@field.Typed"
-                                               inputmode="@(field.Shape == FieldShape.Integer ? "numeric" : null)"
-                                               autocomplete="off" aria-describedby="@(fieldId + "-state")"
-                                               @oninput="e => Type(field, e)" @onblur="() => Leave(field)" />
-                                        <p id="@(fieldId + "-state")" class="episode-field-state">@field.Describe()</p>
-                                    </div>
+                                        <div class="episode-fields">
+                                            <div class="episode-field">
+                                                <label for="@extraName">Field @position name</label>
+                                                <input id="@extraName" type="text" value="@extra.Name"
+                                                       autocomplete="off" @oninput="e => Name(extra, e)"
+                                                       @ref="Slot(extraName).Element" />
+                                            </div>
+
+                                            <div class="episode-field">
+                                                <label for="@extraValue">Field @position value</label>
+                                                <input id="@extraValue" type="text" value="@extra.Value"
+                                                       autocomplete="off" @oninput="e => Value(extra, e)" />
+                                            </div>
+                                        </div>
+                                    </fieldset>
                                 }
-                            </div>
-                        </fieldset>
 
-                        <fieldset>
-                            <legend>Extra fields</legend>
+                                <button type="button" class="episode-add" @onclick="() => Add(panelId, form)">@AddName</button>
+                            </fieldset>
 
-                            @for (var i = 0; i < form.Extras.Count; i++)
-                            {
-                                var position = Spell(i + 1);
-                                var extra = form.Extras[i];
-                                var extraName = panelId + "-extra-" + position + "-name";
-                                var extraValue = panelId + "-extra-" + position + "-value";
+                            <button type="button" class="episode-save" aria-describedby="@panelSaid"
+                                    @onclick="() => OverwriteAsync(series, season.N, episode)">@SaveName(episode)</button>
 
-                                @* Each pair is its own group with its own labels, and the key is the row's
-                                   synthetic id: a key on the loop index shifts when a row is added and a key
-                                   on the typed name changes on every keystroke, and either destroys the box
-                                   the owner is typing in. *@
-                                <fieldset class="episode-extra" @key="extra.Id">
-                                    <legend>Extra field @position</legend>
-
-                                    <div class="episode-fields">
-                                        <div class="episode-field">
-                                            <label for="@extraName">Field @position name</label>
-                                            <input id="@extraName" type="text" value="@extra.Name"
-                                                   autocomplete="off" @oninput="e => Name(extra, e)"
-                                                   @ref="Slot(extraName).Element" />
-                                        </div>
-
-                                        <div class="episode-field">
-                                            <label for="@extraValue">Field @position value</label>
-                                            <input id="@extraValue" type="text" value="@extra.Value"
-                                                   autocomplete="off" @oninput="e => Value(extra, e)" />
-                                        </div>
-                                    </div>
-                                </fieldset>
-                            }
-
-                            <button type="button" class="episode-add" @onclick="() => Add(panelId, form)">@AddName</button>
-                        </fieldset>
-
-                        <button type="button" class="episode-save" aria-describedby="@panelSaid"
-                                @onclick="() => OverwriteAsync(series, season.N, episode)">@SaveName(episode)</button>
-
-                        <p id="@noteId" class="episode-outcome" tabindex="-1"
-                           @ref="Slot(noteId).Element">@OutcomeFor(noteId)</p>
-                    </div>
+                            <p id="@noteId" class="episode-outcome" tabindex="-1"
+                               @ref="Slot(noteId).Element">@OutcomeFor(noteId)</p>
+                        </div>
+                    }
                 }
             </details>
         }
@@ -380,6 +408,31 @@
     internal static string EmptySeasonSentence(int season) =>
         $"Season {Spell(season)} lists no episode, so there is nothing in it to place this purchase into. "
         + "Choose a season that lists one.";
+
+    /// <summary>
+    /// Why a numbered season's disclosure in the Seasons section holds no episode to correct: the series
+    /// lists that season with no episode in it, which is what an announced season nobody has filled in
+    /// yet looks like. Without this sentence the disclosure would open onto nothing at all.
+    /// </summary>
+    /// <remarks>
+    /// <b>It asks for nothing</b>, and that is what separates it from <see cref="EmptySeasonSentence"/>.
+    /// That one may end "Choose a season that lists one" because it sits beside a select that can carry the
+    /// instruction out; inside this disclosure there is no control and no action, and an instruction the
+    /// owner cannot carry out is the defect SC 3.3.3 is about rather than a help --
+    /// <see cref="NowhereToPlaceSentence"/>'s own remark states that rule.
+    /// <para>
+    /// It NAMES ITS SEASON NUMBER rather than saying "this season", because the paragraph is reachable by a
+    /// virtual cursor independently of the summary above it. <see cref="EmptySeasonSentence"/> names its
+    /// number for the same reason.
+    /// </para>
+    /// <para>
+    /// It says where the seasons come from, as <see cref="NowhereToPlaceSentence"/> does, because an absence
+    /// with no reason beside it reads as a screen that is broken.
+    /// </para>
+    /// </remarks>
+    internal static string EmptySeasonInListSentence(int season) =>
+        $"Season {Spell(season)} lists no episode, so there is nothing in it to correct. The seasons and "
+        + "their episodes come from the published series file, and nothing on this screen adds one.";
 
     internal static string ShowingSentence(string title) =>
         $"Showing \"{title}\". Its unplaced purchases come first, then its seasons.";
