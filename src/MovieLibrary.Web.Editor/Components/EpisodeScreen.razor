@@ -420,13 +420,32 @@
         "The published catalogue has no series under that name, so nothing is shown for it.";
 
     /// <summary>
-    /// What a save that reached the file is told. It says what the next build will do, because nothing on the
-    /// published site changes until then: the catalogue is not rebuilt by a save, so the bucket this row came
-    /// out of still holds it here and will until the build runs.
+    /// The half of a successful save's sentence that is true of every save: what the next build will do,
+    /// because nothing on the published site changes until then -- a save does not rebuild the catalogue.
     /// </summary>
-    internal const string SavedSentence =
+    private const string SavedPrefix =
         $"Saved into {RecordStoreReader.DefaultFileName}. The next build applies this correction; nothing on "
-        + "the published site changes until then, so this row stays where it is for now.";
+        + "the published site changes until then, ";
+
+    /// <summary>
+    /// What a save is told when the correction PINS A PURCHASE ROW to a slot: the bucket this row came out
+    /// of still holds it here and will until the build runs.
+    /// </summary>
+    /// <remarks>
+    /// A placement always carries a row; an overwrite carries whichever row the correction it is editing
+    /// already had (<c>EpisodeDraft.Overwrite</c> copies it through), so this is the sentence for an
+    /// overwrite on top of a placement too, and there it is still true. Where the correction carries no row
+    /// <see cref="CorrectedSentence"/> is said instead: "this row stays where it is" named a row that was
+    /// not in play, which is what the second sentence is here to stop.
+    /// </remarks>
+    internal const string SavedSentence = SavedPrefix + "so this row stays where it is for now.";
+
+    /// <summary>
+    /// What a save that pins no purchase row is told -- an overwrite of an episode's own fields. Same first
+    /// half, and then the thing the owner is actually waiting on.
+    /// </summary>
+    internal const string CorrectedSentence =
+        SavedPrefix + "so the episode reads on the site as it does now.";
 
     internal const string DownloadedSentence =
         $"This browser has no folder access, so {RecordStoreReader.DefaultFileName} was downloaded instead. "
@@ -581,12 +600,19 @@
     /// </summary>
     /// <remarks>
     /// <b>Not on load, and that is a requirement rather than a preference.</b> Four suites render the host
-    /// page through one shared helper, and every one of their catalogue stubs refuses both series members
-    /// deliberately -- a stub returning an empty list is the trap, because a test asserting "no series" goes
-    /// green without ever reaching its subject. A fetch on load would make every one of those renders throw,
-    /// surfacing through the helper's wrapper, whose message blames a missing service registration: the wrong
-    /// diagnosis. It is also the honest cost: this screen sits behind a folder grant the owner may never
-    /// give, and a section nobody opens should fetch nothing.
+    /// page with a catalogue stub that THROWS from both series members, deliberately -- a stub returning an
+    /// empty list is the trap, because a test asserting "no series" goes green without ever reaching its
+    /// subject. A fetch on load would make every one of those renders throw. Three of the four
+    /// (EditorContractTests, EditorSaveTests, RecordEditorTests) go through EditorPage's shared helper and
+    /// would surface it through that wrapper, whose message blames a missing service registration: the
+    /// wrong diagnosis. EditorShellTests renders RecordEditor directly and would meet the stub's own
+    /// exception instead, which at least names the stub. EditorContractTests also carries a SECOND stub
+    /// that serves both members, for the one contract scope that opens this section on a chosen series, so
+    /// "every stub in those suites refuses them" is not the claim and was wrong when it was.
+    /// <para>
+    /// It is also the honest cost: this screen sits behind a folder grant the owner may never give, and a
+    /// section nobody opens should fetch nothing.
+    /// </para>
     /// </remarks>
     private async Task OpenAsync()
     {
@@ -824,7 +850,12 @@
             else await Folder.DownloadAsync(RecordStoreReader.DefaultFileName, json);
 
             draft = next;
-            Say(noteId, apiSupported ? SavedSentence : DownloadedSentence);
+            // WHICH SENTENCE DEPENDS ON THE CORRECTION AND NOT ON THE PRESS: one that pins a purchase row
+            // says the row stays put, and one that does not says the episode reads as it does. An overwrite
+            // on top of a placement keeps the row, so it takes the first.
+            Say(noteId, apiSupported
+                ? written.Row is not null ? SavedSentence : CorrectedSentence
+                : DownloadedSentence);
         }
         catch (RecordStoreException ex)
         {
@@ -990,12 +1021,18 @@
     /// describes it: an attribute naming an id with no text behind it is a resolve target with nothing in it.
     /// </summary>
     /// <remarks>
-    /// <b>NOT document order, and the two callers deliberately are not in it.</b> Both pass the row's own
-    /// outcome first and the standing explanation second, while the outcome paragraph is the LAST child of
-    /// the fieldset and the explanation sits above it. The answer to the press the owner has just made comes
-    /// before a sentence that has been standing there since he changed the season; the other way round puts
-    /// the news last. Reachable: take a refusal, then choose a season the series lists with no episode in it
-    /// -- a season change does not clear an outcome.
+    /// <b>NOT document order, and on a bucket row deliberately not.</b> The row's season select and its
+    /// press both pass the row's own outcome first and the standing explanation second, while the outcome
+    /// paragraph is the LAST child of the fieldset and the explanation sits above it. The answer to the
+    /// press the owner has just made comes before a sentence that has been standing there since he changed
+    /// the season; the other way round puts the news last. Reachable: take a refusal, then choose a season
+    /// the series lists with no episode in it -- a season change does not clear an outcome.
+    /// <para>
+    /// The remaining caller, a field's input inside an episode panel, passes its state sentence and then
+    /// its error, which IS the order those two are rendered in -- so it is not an exception and is not
+    /// trying to be one. What the method promises is only the caller's order; which order a caller should
+    /// choose is the caller's to argue, and each of them does, beside itself.
+    /// </para>
     /// </remarks>
     private static string? Describes(params string?[] ids) =>
         string.Join(" ", ids.Where(id => id is not null)) is { Length: > 0 } list ? list : null;
@@ -1093,8 +1130,10 @@
     /// A BUCKET NUMBER MAY BE IN AN ID THOUGH IT MAY NOT BE IN A LEGEND, A NAME OR A KEY (the fieldset
     /// above says why it is in none of those): the build assigns 1..n as it walks a name-ordered list, so
     /// the number is unique within one render and shifts between builds. An id has to be unique in the
-    /// document and nowhere else -- it is not announced, not stored and not matched across renders -- so
-    /// the one property the number has is exactly the one needed.
+    /// document and nowhere else -- it is not announced, not stored, and no render compares it with the
+    /// last one's -- so the one property the number has is exactly the one needed. (The phrasing goes round
+    /// the two words EditorShellTests forbids in every editor file, comments included: they are a
+    /// confidence band's name, and a second spelling of one is a second name for it.)
     /// </para>
     /// </remarks>
     private static string RowId(EpisodeRecord row)

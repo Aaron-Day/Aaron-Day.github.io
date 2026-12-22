@@ -828,6 +828,13 @@ public class EpisodeScreenTests
         // The runtime, which no correction stands over, IS captured from the published record -- and the
         // published 52 is TMDB's for exactly that reason.
         Assert.Equal(52, evidence.Runtime);
+
+        // AND THE OWNER IS NOT TOLD ABOUT A ROW. This correction pins no purchase: the sentence that ends
+        // "this row stays where it is for now" is for a placement, and said here it names something not in
+        // play. Both literals, because the two sentences share their first half and only the tail differs.
+        var said = cut.Find($"#{panel}-outcome").TextContent;
+        Assert.Contains("so the episode reads on the site as it does now", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("this row stays where it is", said, StringComparison.Ordinal);
     }
 
     /// <remarks>
