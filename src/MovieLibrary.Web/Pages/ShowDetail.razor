@@ -46,7 +46,14 @@
            paragraph above records, on the tile a reader comes from; the argument for stating it once
            is that same paragraph; and on the series worst affected the sentence would repeat on every
            empty season of it, which is its own cost. Neither way breaks a WCAG 2.2 A or AA criterion,
-           so this is a judgement and not a conformance fix. *@
+           so this is a judgement and not a conformance fix.
+
+           THIS RECORD IS ABOUT THE UNTRUSTED CAUSE AND ONLY THAT ONE, which is worth saying because a
+           season renders no list for two reasons and the other one WAS answered with a sentence, on
+           2026-12-22. That one is the published file listing a season with nothing in it, a season a
+           trusted match announces and nobody has filled in; it is reached only where this span renders
+           nothing at all, so the two never appear together and neither decision revises the other. The
+           sentence and its scope are in the else arm beside the episode list. *@
         <p class="show-byline">
             @if (byline.FirstYear is { } year)
             {
@@ -201,7 +208,10 @@
                    paints a blank padded panel inside the season's border. Two causes reach that state:
                    the published file lists the season with no episode in it, or the match scored below
                    the accept threshold and the owner holds none of what the season lists -- see Episodes,
-                   which then keeps only the owned ones.
+                   which then keeps only the owned ones. THE TWO CAUSES ARE ANSWERED DIFFERENTLY and were
+                   decided a day apart: the first gets a sentence inside the disclosure, in the else arm
+                   below, and the second is stated once in the byline. The paragraph on each records which
+                   cause it is about.
 
                    THE HAND-DECLARED role="list" BELOW KEEPS EVERY BIT OF ITS PURPOSE. Its own reason,
                    stated with it, is about the markers the stylesheet removes -- and a list with no row
@@ -263,6 +273,41 @@
                             </li>
                         }
                     </ul>
+                }
+                else if (Trusted)
+                {
+                    @* WHY A TRUSTED SEASON'S DISCLOSURE OPENS ONTO NOTHING. DECIDED 2026-12-22, and its scope
+                       is narrower than it looks: this arm is reached ONLY where the match is trusted, and
+                       with Trusted true Episodes returns the season's own rows unfiltered -- so an empty
+                       list here means the published file lists the season with no episode in it, which is
+                       what an announced season nobody has filled in yet looks like. It is live today on one
+                       series whose season 3 is empty at source.
+
+                       THE UNTRUSTED CAUSE IS A DIFFERENT QUESTION AND KEEPS ITS OWN ANSWER. Below the accept
+                       threshold a season the owner holds nothing of also lists nothing, and the owner decided
+                       on 2026-12-21 that THAT cause is stated once in the byline and not repeated on each
+                       season -- the paragraph on the byline records the argument on both sides. This arm
+                       cannot reach that case, so the two decisions do not meet. Moving this sentence outside
+                       the Trusted test would overturn the earlier one by accident.
+
+                       THE SUMMARY ALREADY COUNTS, so nobody is misled -- it reads "Season 3, 0 of 0
+                       episodes". What it does not do is tell a reader who opened it that there was nothing
+                       to open; the editor's own screen answers exactly this case with a sentence, and this
+                       page was the surface that did not.
+
+                       IT ASKS FOR NOTHING. There is no control in this disclosure and no action the reader
+                       could take, and an instruction that cannot be carried out is what SC 3.3.3 is about
+                       rather than a help. EpisodeScreen.EmptySeasonInListSentence's own doc settles this in
+                       the same words for the same shape.
+
+                       IT NAMES ITS SEASON NUMBER rather than saying "this season", because a virtual cursor
+                       reaches the paragraph on its own and need not have read the summary above it.
+
+                       .no-episodes, WHICH IS THE SIBLING STATE'S CLASS AND HAS NO RULE IN app.css. The
+                       sentence where a whole series' episodes would be uses it already; this is the same
+                       sentence one level down, so it takes the same hook rather than adding a selector that
+                       styles nothing. *@
+                    <p class="no-episodes">@EmptySeasonInList(season.N)</p>
                 }
             </details>
             }
@@ -385,6 +430,39 @@
     /// The sentence where the seasons would be, for a series that matched but carries no episode list.
     /// </summary>
     internal const string NoEpisodeList = "No episode list for this series.";
+
+    /// <summary>
+    /// Why a numbered season this page lists holds no episode: the published file lists it with nothing in
+    /// it. OWNER DECISION, 2026-12-22.
+    /// </summary>
+    /// <remarks>
+    /// <b>FOR THE TRUSTED CAUSE ONLY, and the markup's own test is what keeps it there.</b> A season renders
+    /// no list for two reasons -- the published file lists it empty, or the match scored below the accept
+    /// threshold and the owner holds none of what it lists -- and only the first reaches this sentence. The
+    /// second was put to the owner on 2026-12-21 and settled the other way: stated once in the byline, not
+    /// repeated on each season. The two decisions are about two different causes and neither revises the
+    /// other.
+    /// <para>
+    /// IT ASKS FOR NOTHING, which <c>EpisodeScreen.EmptySeasonInListSentence</c> settles in the same words
+    /// for the same shape: there is no control inside the disclosure, and an instruction the reader cannot
+    /// carry out is the defect SC 3.3.3 is about rather than a help. It NAMES ITS SEASON NUMBER rather than
+    /// saying "this season", because a virtual cursor reaches the paragraph independently of the summary.
+    /// </para>
+    /// <para>
+    /// The season number is NOT culture-formatted, which is <see cref="ShowText"/>'s rule for an identifier
+    /// and is restated wherever one is interpolated: "Season 1.001" would be nonsense. Plain interpolation of
+    /// an <c>int</c> groups in no culture.
+    /// </para>
+    /// <para>
+    /// It is not in <c>ShowText</c> because this page is the only one that renders it, which is the rule
+    /// <c>EpisodeDetail.SlotOf</c> states for itself; the moment a second page says it, that is where it
+    /// goes. The editor's own copy cannot be shared either way -- the project reference runs one way and its
+    /// wording is about correcting an episode, not about reading one.
+    /// </para>
+    /// </remarks>
+    internal static string EmptySeasonInList(int season) =>
+        $"Season {season} lists no episode. The seasons and their episodes come from the published series "
+        + "file, which lists this one with nothing in it.";
 
     /// <summary>
     /// The heading in each state, and each one is a claim the page can stand behind. "Series not found" is

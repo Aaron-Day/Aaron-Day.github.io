@@ -1,4 +1,4 @@
-using Bunit;
+﻿using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 #if DEBUG
@@ -229,8 +229,14 @@ internal static class AnnouncerTestExtensions
     /// "so the loop above is not reading an empty section" and one asserts a season's episode numbers are not
     /// empty, so an empty season makes each of them vacuous for that season and honouring them would change
     /// what they assert. The guard that hides an empty season's list is pinned through the uncertain series
-    /// instead, whose unowned season renders empty by the same path; what stays uncovered is a TRUSTED match
-    /// with a season empty at the source.
+    /// instead, whose unowned season renders empty by the same path.
+    /// <para>
+    /// A TRUSTED MATCH WITH A SEASON EMPTY AT THE SOURCE is no longer uncovered, and it is not covered from
+    /// here: <c>ShowDetailTests.ASeasonTheFileListsWithNothingInItSaysSoInsideItsDisclosure</c> scripts the
+    /// season onto this file for its own test, which is what the owner's decision of 2026-12-22 needed -- the
+    /// two causes of an empty season are answered differently now, so both have to be in front of a test, and
+    /// neither can be if this fixture holds only one of them for everybody.
+    /// </para>
     /// </remarks>
     public const string ShowSlug = "the-bureau";
 

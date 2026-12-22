@@ -589,4 +589,98 @@ public class ShowDetailTests : BunitContext
         Assert.Contains(expected[(expected.IndexOf(' ') + 1)..], named);
         Assert.DoesNotContain("", named);
     }
+
+    /// <remarks>
+    /// <b>OWNER DECISION, 2026-12-22: A SEASON EMPTY IN THE PUBLISHED FILE SAYS SO INSIDE ITS DISCLOSURE.</b>
+    /// A trusted match announces the season, nobody has filled it in, and opening it gave a blank panel. The
+    /// summary already counts -- "Season 3, 0 of 0 episodes" -- so nobody was misled; what was missing was
+    /// anything telling a reader who opened it that there was nothing to open. This is live on one series
+    /// whose season 3 is empty at source.
+    /// <para>
+    /// <b>SCRIPTED HERE AND DELIBERATELY NOT IN THE SHARED FIXTURE.</b> The remark on
+    /// <c>AnnouncerTestExtensions.TheBureau</c> measured the cost of adding this season to it: eight
+    /// assertions across six tests, two of which are not numbers to bump -- one counts the disclosures "so
+    /// the loop above is not reading an empty section" and one asserts a season's episode numbers are not
+    /// empty, and an empty season makes each vacuous for that season. That remark names this branch as the
+    /// one left uncovered; it is covered here instead.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void ASeasonTheFileListsWithNothingInItSaysSoInsideItsDisclosure()
+    {
+        var (_, stub) = this.AddAnnouncerAndCatalog(
+            AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+
+        var json = AnnouncerTestExtensions.SeriesFiles
+            .First(f => f.Slug == AnnouncerTestExtensions.ShowSlug).Json;
+        var withEmpty = json.Replace(
+            "\"seasons\":[", "\"seasons\":[{\"n\":3,\"owned\":0,\"total\":0,\"eps\":[]},",
+            StringComparison.Ordinal);
+
+        // A replacement that matched nothing would leave the fixture alone and every assertion below would
+        // then be about a season that is not there.
+        Assert.NotEqual(json, withEmpty);
+
+        stub.Serves(StubCatalog.Series(AnnouncerTestExtensions.ShowSlug), StubCatalog.Json(withEmpty));
+
+        var cut = this.RenderAppAt("/tv/" + AnnouncerTestExtensions.ShowSlug);
+        var seasons = Seasons(cut);
+
+        // Ordered sorts the numbered seasons by number and puts the bucket last, so season 3 is the third of
+        // four -- the file writes it FIRST, which is what makes that failable.
+        var third = seasons[2];
+
+        Assert.Equal("Season 3, 0 of 0 episodes", third.QuerySelector("summary")!.TextContent.Trim());
+        Assert.Empty(third.QuerySelectorAll("li"));
+        Assert.Empty(third.QuerySelectorAll("ul"));
+
+        var said = third.QuerySelector("p.no-episodes")!.TextContent.Trim();
+
+        Assert.Equal(ShowDetail.EmptySeasonInList(3), said);
+        Assert.Contains("Season 3 lists no episode", said, StringComparison.Ordinal);
+        Assert.Contains("published series file", said, StringComparison.Ordinal);
+
+        // IT ASKS FOR NOTHING: there is no control in this disclosure, so an instruction would be the defect
+        // SC 3.3.3 is about. The editor's own sentence for this shape settles it in the same words.
+        Assert.DoesNotContain("Choose", said, StringComparison.Ordinal);
+        Assert.Empty(third.QuerySelectorAll("button, a, input, select"));
+
+        // AND THE SEASONS THAT DO LIST EPISODES ARE UNTOUCHED, which is the half a sentence rendered
+        // unconditionally would break.
+        Assert.Equal(["1 Pilot", "2 The Second", "3 The Missing One Missing", "4 The Fourth"], Rows(seasons[0]));
+        Assert.Empty(seasons[0].QuerySelectorAll("p.no-episodes"));
+    }
+
+    /// <remarks>
+    /// <b>THE OTHER CAUSE OF AN EMPTY SEASON KEEPS THE ANSWER IT WAS GIVEN ON 2026-12-21: SILENCE HERE.</b>
+    /// Below the accept threshold the episode list may belong to a different series, so the page lists only
+    /// what the owner HAS -- and a season he holds nothing of lists nothing however many episodes the source
+    /// claims. The owner was asked and chose to state that once, in the byline, rather than on every empty
+    /// season; the byline's own paragraph records the argument on both sides. The sentence added for the
+    /// source-empty cause must not leak into this one, and the Trusted test in the markup is the whole
+    /// mechanism that keeps it out.
+    /// <para>
+    /// "a-doubtful-series" is mc 0.55 with season 2 holding two episodes the owner has never had, which is
+    /// this shape in the shared fixture: the page renders the disclosure, the summary counts "0 episodes",
+    /// and the panel is empty by the FILTER rather than by the file.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void ASeasonEmptiedByTheTrustConditionStillSaysNothingInsideItsDisclosure()
+    {
+        var cut = Render(AnnouncerTestExtensions.UncertainShowSlug);
+        var second = Seasons(cut)[1];
+
+        Assert.Equal("Season 2, 0 episodes", second.QuerySelector("summary")!.TextContent.Trim());
+        Assert.Empty(second.QuerySelectorAll("li"));
+
+        // No sentence at all, and specifically not the source-empty one: this season is NOT empty in the
+        // file -- it lists two episodes -- so that sentence would be a false claim about the published data.
+        Assert.Empty(second.QuerySelectorAll("p.no-episodes"));
+        Assert.DoesNotContain("lists no episode", cut.Markup, StringComparison.Ordinal);
+
+        // The reason IS on the page, once, where the owner put it.
+        Assert.Contains("Needs review", Text(cut, ".show-byline span"));
+    }
 }
