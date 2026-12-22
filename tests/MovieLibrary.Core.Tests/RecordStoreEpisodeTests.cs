@@ -154,6 +154,11 @@ public class RecordStoreEpisodeTests
         var error = Rejected(Series("""[{"season":1,"episode":1,"title":"Typed","runtime":42}]"""));
 
         Assert.Contains("overwrites title, runtime with no \"tmdb\" block", error.Message, StringComparison.Ordinal);
+
+        // AND IT NAMES BOTH WAYS OUT. A field TMDB gave no value for has no value to copy, so an instruction
+        // that only says "hold the value TMDB gave" is one the owner cannot carry out for the very field he
+        // most wants to overwrite. The listing is the other way, and the message has to say so.
+        Assert.Contains("\"gaveNothing\"", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -163,6 +168,10 @@ public class RecordStoreEpisodeTests
 
         Assert.Contains("overwrites title but its \"tmdb\" block records nothing for it", error.Message,
             StringComparison.Ordinal);
+
+        // Same reason as the no-block message: either the value or the listing satisfies this rule, and a
+        // message naming only the value sends the owner of an empty field looking for one that is not there.
+        Assert.Contains("\"gaveNothing\"", error.Message, StringComparison.Ordinal);
     }
 
     /// <remarks>Each field is checked on its own: every one overwritten with evidence for another is named.</remarks>

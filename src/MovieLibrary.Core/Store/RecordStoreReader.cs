@@ -360,8 +360,9 @@ public static class RecordStoreReader
                         $"{which} overwrites {string.Join(", ", overwritten)} with no \"tmdb\" block " +
                         "recording what TMDB said when it was written. Without that the build cannot tell " +
                         "you when TMDB has moved on, and a hand-typed value goes stale with nothing to " +
-                        "notice. Nothing writes this block for you yet: add a \"tmdb\" block holding the value " +
-                        "TMDB gave for each field you overwrote.");
+                        "notice. Add a \"tmdb\" block holding the value TMDB gave for each field you " +
+                        "overwrote, and naming in \"gaveNothing\" each field TMDB gave no value for. The " +
+                        "editor's episode screen writes this block itself.");
 
                 // A LIST OF NAMES IS A NEW WAY TO BE WRONG, so each way is refused here rather than read as a
                 // claim about no field at all. These run before the rules below because they say which line is
@@ -428,8 +429,10 @@ public static class RecordStoreReader
                 if (unevidenced.Count > 0)
                     throw new RecordStoreException(
                         $"{which} overwrites {string.Join(", ", unevidenced)} but its \"tmdb\" block records " +
-                        "nothing for " + (unevidenced.Count == 1 ? "it" : "them") + ". The block must hold " +
-                        "what TMDB said for EACH field overwritten, or the build cannot tell when one goes stale.");
+                        "nothing for " + (unevidenced.Count == 1 ? "it" : "them") + ". The block must say, for " +
+                        "EACH field overwritten, either the value TMDB gave or that TMDB gave none, the second " +
+                        "by naming the field in \"gaveNothing\". Otherwise the build cannot tell when an " +
+                        "overwrite goes stale.");
 
                 bool RecordedAsNone(string field) => episode.Tmdb?.GaveNothingFor(field) == true;
             }
