@@ -905,19 +905,63 @@ public class EpisodeDetailTests : BunitContext
     /// any of them is placed, so a favourite saved against one would come back on a different row at the
     /// next build -- silently, and in the one direction nothing on the page could report. The frame is
     /// still there, because the frame is the artwork's box as well as the controls'.
+    /// <para>
+    /// <b>AND NEITHER DOES THE HIDDEN HEADING OVER THEM, since 2026-12-22.</b> "Your library" was
+    /// unconditional while both controls were gated, so every unplaced row offered a reader navigating by
+    /// heading an entry point to a section that was empty -- the rotor promised something the page did not
+    /// have. A heading labelling nothing is worse than no heading. The FRAME still has no aria-hidden:
+    /// putting one there would be the SC 4.1.2 failure the frame's own comment warns about, on the placed
+    /// rows where it does hold a button.
+    /// </para>
     /// </remarks>
     [Fact]
-    public void AnUnplacedRowCarriesNeitherMark()
+    public void AnUnplacedRowCarriesNeitherMarkAndNoHeadingOverTheGapTheyLeave()
     {
         var cut = At("/tv/" + AnnouncerTestExtensions.ShowSlug + "/unknown/a-row-that-matched-nothing");
 
         // The positive control: this is the unplaced page, rendered, so the absences below are about a page
         // that exists rather than about a page that never came up.
         Assert.Equal("A Row That Matched Nothing", Heading(cut));
-        Assert.Single(cut.FindAll(".episode-still-frame"));
+        var frame = Assert.Single(cut.FindAll(".episode-still-frame"));
+        Assert.Null(frame.GetAttribute("aria-hidden"));
 
         Assert.Empty(cut.FindAll("button.tile-fav"));
         Assert.Empty(cut.FindAll("fieldset.rating"));
+
+        // The heading is gone with them, and the whole page is checked and not just the frame: moved
+        // somewhere else on the page it would still be a heading over nothing.
+        Assert.DoesNotContain(
+            "Your library", cut.FindAll("h2").Select(h => h.TextContent.Trim()));
+
+        // THE PLACED ROW IS THE OTHER HALF, and it is TheFrameAndItsHiddenHeadingAreThereWithAStillAndWithout
+        // above, whose two cases are both placed: it asserts the h2 is the frame's FIRST child, with those
+        // words, on an episode with a still and on one without. A gate written as "never" fails there. It is
+        // not re-asserted here because a second render in one test would register the announcer twice into a
+        // provider bUnit has already sealed.
+    }
+
+    /// <remarks>
+    /// <b>THE HEART'S NAME IS "Favorite, " PLUS THE TITLE, so a blank title left it with nothing to tell it
+    /// from any other control</b> -- on the one page where it is the owner's only mark, which makes SC 4.1.2
+    /// Name, Role, Value the criterion and not a nicety. It takes the owner's fallback of 2026-12-22, the
+    /// same words the heading above it carries, which is the NUMBERED form here: the control is rendered only
+    /// where the mark key is non-null, and that is only a placed episode.
+    /// </remarks>
+    [Fact]
+    public void TheHeartOnAnEpisodeWithNoTitleIsStillNamedByTheEpisode()
+    {
+        var (_, stub) = this.AddAnnouncerAndCatalog(
+            AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Series(AnnouncerTestExtensions.ShowSlug), StubCatalog.Json(Blanked("The Fourth")));
+
+        var cut = this.RenderAppAt("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e4");
+
+        // The visually-hidden span IS the name: the component forbids aria-label, title and id, and its own
+        // comment records why -- real text cannot drift out of step with an attribute nobody can see.
+        Assert.Equal(
+            "Favorite, Episode 4",
+            cut.Find("button.tile-fav span.visually-hidden").TextContent.Trim());
     }
 
     /// <remarks>

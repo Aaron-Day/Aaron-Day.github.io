@@ -183,12 +183,27 @@
            CDN answers -- which matters most under magnification. The test is `is { Length: > 0 }` and not a
            null check: a published record can carry s: "", and an empty src renders broken-image chrome in
            some browsers and is exposed as text by others. *@
+        @{ var markKey = MarkKey(f.Season.N, f.Episode.E); }
+
         <div class="episode-still-frame">
-            @* The frame's hidden "Your library" heading, first in the frame. FilmDetail.razor:124-135 has
-               the reasoning -- why hidden, why first, and why it is a plain h2 and never a wrapper: an
-               element between the frame and the heart that declared position, transform, filter, contain,
-               will-change or container-type would silently become the heart's containing block. *@
-            <h2 class="visually-hidden">Your library</h2>
+            @* The frame's hidden "Your library" heading, first in the frame. FilmDetail.razor has the
+               reasoning in its own frame, in the paragraph beginning "THE GROUPING, BACK" -- why hidden, why
+               first, and why it is a plain h2 and never a wrapper: an element between the frame and the heart
+               that declared position, transform, filter, contain, will-change or container-type would
+               silently become the heart's containing block.
+
+               AND ON THIS PAGE IT IS GATED ON THE SAME CONDITION AS THE CONTROLS IT NAMES, which is this
+               page's difference from the film page: a film always has a key and its controls are always
+               there, while a row the build could not place gets none -- see the marks below. Unconditional,
+               the heading stood over an empty frame on every unplaced row: a reader navigating by heading
+               was given "Your library" as an entry point, followed it, and arrived at nothing. A heading
+               labelling an empty section is worse than no heading, because the rotor makes a promise the
+               page does not keep. There is no sentence in its place: the facts column already says the
+               build could not place this episode, so it has no number here and no rating of its own. *@
+            @if (markKey is not null)
+            {
+                <h2 class="visually-hidden">Your library</h2>
+            }
             @if (f.Episode.S is { Length: > 0 } still)
             {
                 <img class="episode-still" src="@($"https://image.tmdb.org/t/p/w300{still}")" alt=""
@@ -232,6 +247,13 @@
                recovered there, and the slot half is TMDB's own numbering, which this app has no record of
                ever having renumbered. So there is nothing to save beside the key and nothing that reads it.
 
+               AND Title TAKES THE FALLBACK, NOT THE RAW FIELD. The heart's accessible name is
+               "Favorite, " + Title, so a record with no title made it read "Favorite, " -- a control with
+               nothing in its name to tell it from any other, on the one page where it is the owner's only
+               mark. ShowText.EpisodeName gives it the same words the heading above it carries, which is the
+               owner's decision of 2026-12-22. It is always the NUMBERED half here, because this control is
+               rendered only where markKey is non-null and that is only a placed episode.
+
                Year="null" IS THE RIGHT VALUE AND NOT AN OVERSIGHT; DO NOT "FIX" IT TO MATCH THE OTHER TWO
                PAGES. Year is int? and the only year within reach here is the SERIES' first year, which
                would make the heart's name read "Favorite, Pilot, 2015" for an episode that aired in 2019 --
@@ -270,11 +292,10 @@
                assigned in name order among the strays and RENUMBER whenever any of them is placed, so a
                mark saved against one would come back on a different row at the next build -- silently, and
                in the one direction nothing on this page could report. *@
-            @{ var markKey = MarkKey(f.Season.N, f.Episode.E); }
-
             @if (markKey is not null)
             {
-                <FavoriteButton Kind="TitleKind.Episode" Key="@markKey" Title="@f.Episode.T" Year="null"
+                <FavoriteButton Kind="TitleKind.Episode" Key="@markKey" Year="null"
+                                Title="@ShowText.EpisodeName(f.Season.N, f.Episode.E, f.Episode.T)"
                                 Refused="OnStorageRefused" />
 
                 <RatingChoice Kind="TitleKind.Episode" Key="@markKey" Refused="OnStorageRefused" />
@@ -389,11 +410,15 @@
 
     /// <summary>The visible loading copy, with the ellipsis CHARACTER rather than three full stops.</summary>
     /// <remarks>
-    /// There is no <c>LoadingSpoken</c>, though the ruling (task-3-addendum.md, section 1) names one, "Loading
-    /// episode" without the ellipsis. Nothing is announced while loading -- the heading already says it and
-    /// focus has just landed on it, which section 2 of the same ruling mandates -- so a spoken variant would
-    /// have no caller. The pair reduces to this one constant, as on FilmDetail. A page that starts speaking
-    /// its loading state adds the second constant then.
+    /// There is no <c>LoadingSpoken</c> beside it, though the other two record pages each have one and the
+    /// ruling behind them names a spoken form for this page too: "Loading episode", without the ellipsis,
+    /// because a screen reader either reads the character aloud or swallows it. Nothing is announced while
+    /// this page loads -- the heading already says it and focus has just landed on it, which is the half of
+    /// the same ruling that requires the arrival to be carried by the focus move rather than by a second
+    /// utterance -- so a spoken variant would have no caller. The pair reduces to this one constant, as on
+    /// <c>FilmDetail</c>. A page that starts speaking its loading state adds the second constant then. The
+    /// ruling is not cited by filename on purpose: it lives under a directory this repository does not
+    /// publish, so a reader of this file could not follow the pointer.
     /// </remarks>
     internal const string LoadingVisible = "Loading episode…";
 
@@ -518,6 +543,21 @@
     private bool Trusted => show is { } s && ConfidenceBand.Of(s) == Confidence.Confident;
 
     /// <summary>
+    /// The preference key for one slot of THIS address's series, or null where there is no mark to save.
+    /// </summary>
+    /// <remarks>
+    /// Null on a season-0 row, which is how the bucket gets no controls -- and, since 2026-12-22, no hidden
+    /// "Your library" heading over the empty frame either; the markup there records why. Null on a missing
+    /// slug as well, which cannot happen where a record was found -- the record was fetched BY that slug --
+    /// and is written as a null rather than a null-forgiving operator so that the impossible case drops the
+    /// controls instead of throwing into the layout's error bar.
+    /// </remarks>
+    private string? MarkKey(int season, int episode) =>
+        season > 0 && Slug is { Length: > 0 } slug
+            ? EpisodeCode.PreferenceKey(slug, season, episode)
+            : null;
+
+    /// <summary>
     /// The heading in each state, and each one is a claim the page can stand behind.
     /// </summary>
     /// <remarks>
@@ -535,20 +575,6 @@
     /// and saying it was not would be the page claiming the opposite of what it knows.
     /// </para>
     /// </remarks>
-    /// <summary>
-    /// The preference key for one slot of THIS address's series, or null where there is no mark to save.
-    /// </summary>
-    /// <remarks>
-    /// Null on a season-0 row, which is how the bucket gets no controls. Null on a missing slug as well,
-    /// which cannot happen where a record was found -- the record was fetched BY that slug -- and is written
-    /// as a null rather than a null-forgiving operator so that the impossible case drops the controls
-    /// instead of throwing into the layout's error bar.
-    /// </remarks>
-    private string? MarkKey(int season, int episode) =>
-        season > 0 && Slug is { Length: > 0 } slug
-            ? EpisodeCode.PreferenceKey(slug, season, episode)
-            : null;
-
     private string Heading => series.State switch
     {
         CatalogState.Failed => UnavailableHeading,
