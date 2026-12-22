@@ -27,7 +27,13 @@ namespace MovieLibrary.Web.Tests;
 public class EpisodeScreenTests
 {
     private const string Title = "A Show";
-    private const string Slug = "a-show";
+
+    /// <summary>
+    /// DELIBERATELY NOT what <c>Slug.From(Title)</c> would make. TitleNormalizer folds punctuation to spaces,
+    /// so "a-show" and "A Show" have one folded value and therefore ONE identity key: with the realistic slug
+    /// here, keying an entry on the slug instead of the series name was a mutation no assertion could see.
+    /// </summary>
+    private const string Slug = "a-show-file";
     private const string Stray = "Cold Open";
 
     private static EpisodeRecord Ep(int e, string t) => new(e, t, true, null, null, null, null);
