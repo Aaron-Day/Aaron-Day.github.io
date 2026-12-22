@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -348,6 +348,20 @@ public static class RecordStoreReader
                     throw new RecordStoreException(
                         $"{which} has an \"extra\" key that is blank. Every extra field needs a name a " +
                         "human can read, because the name is what the site would show.");
+
+                // THE SAME REFUSAL A FILM OR A SERIES RECORD GETS in RequireUsableRecord, in the same words,
+                // and the episode path did not inherit it until 2026-12-22. It is the one owner-visible
+                // validation the record path had and this one did not: "runtime": -47 loaded without a word
+                // and Overwritten published it, so the episode page rendered a negative runtime -- or, at 0,
+                // dropped the fact entirely, because the byline tests `Rt is { } r && r > 0`. UNLIKE the
+                // extra-key rule above, whose value half is deliberately unchecked, a runtime is a NUMBER with
+                // one legal shape, so there is no judgement here for the owner to be making. The baseline in
+                // the "tmdb" block is deliberately NOT checked the same way: that records what TMDB said, and
+                // TMDB really does answer 0 for an episode that has not aired.
+                if (episode.Runtime is { } minutes and <= 0)
+                    throw new RecordStoreException(
+                        $"{which} has \"runtime\": {minutes.ToString(CultureInfo.InvariantCulture)}. " +
+                        "A runtime is in whole minutes and is positive.");
 
                 var overwritten = new (string Name, object? Value)[]
                 {

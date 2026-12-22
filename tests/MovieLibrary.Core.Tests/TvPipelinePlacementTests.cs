@@ -1,4 +1,4 @@
-using MovieLibrary.Core.Identity;
+﻿using MovieLibrary.Core.Identity;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Store;
 using MovieLibrary.Enrich.Pipeline;
@@ -140,6 +140,46 @@ public class TvPipelinePlacementTests
         Assert.Equal("Beta", show.Seasons.Single(s => s.N == 0).Eps.Single().T);
         Assert.True(Owns(show, 1, 2));
         Assert.Equal(2, show.OwnedEpisodes);   // s1e2 plus "Beta", which found its slot taken and is in the bucket
+    }
+
+    /// <remarks>
+    /// <b>THE QUEUE FOR THE CASE ABOVE, which nothing asserted and which was wrong.</b> "Beta" went to the
+    /// bucket because the owner's own correction took s1e2, and the report said
+    /// "1 owned row(s) not found on TMDB's list" -- about a row TMDB lists at s1e2 BY THAT EXACT NAME. The
+    /// slot a correction holds is in <c>claimed</c>, so the existing exclusion read the displacement as an
+    /// ordinary name match by another row; only an <c>Owned: false</c>, which leaves the slot unclaimed, was
+    /// recognised. Fixed 2026-12-22, and the row gets a line of its own instead: excluding it without one
+    /// would take a displaced purchase out of the report altogether.
+    /// </remarks>
+    [Fact]
+    public async Task ABareRowACorrectionDisplacedIsNotBlamedOnTmdbAndIsReportedAsTheOwnersDoing()
+    {
+        var queue = (await Run(
+            Store(corrections: new EpisodeOverride(1, 2, Row: "Beta Reprise")), "Beta", "Beta Reprise"))
+            .ReviewQueue;
+
+        Assert.DoesNotContain(queue, line =>
+            line.Contains("not found on TMDB's list", StringComparison.Ordinal));
+
+        var said = Assert.Single(queue, line => line.Contains("Beta", StringComparison.Ordinal));
+
+        Assert.Contains("a correction has already given to another row", said, StringComparison.Ordinal);
+        Assert.Contains("unplaced episodes", said, StringComparison.Ordinal);
+        Assert.Contains(Series, said, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>THE OTHER HALF: a bare row TMDB really does not list is still blamed on TMDB.</b> Without this the
+    /// exclusion above could be written as "never count a bare row" and nothing would fail -- which would
+    /// silence the one line the owner uses to find a purchase his library cannot place.
+    /// </remarks>
+    [Fact]
+    public async Task ABareRowTmdbDoesNotListIsStillReportedAsNotOnTmdbsList()
+    {
+        var queue = (await Run(Store(), "A Row That Matches Nothing")).ReviewQueue;
+
+        Assert.Contains(queue, line =>
+            line.Contains("1 owned row(s) not found on TMDB's list", StringComparison.Ordinal));
     }
 
     [Fact]

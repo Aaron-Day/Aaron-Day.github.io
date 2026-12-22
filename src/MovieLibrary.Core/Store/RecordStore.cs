@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace MovieLibrary.Core.Store;
 
@@ -161,6 +161,11 @@ public sealed record EpisodeTmdb(
 /// alongside <c>false</c> is NOT READ: the slot is unclaimed and whichever row the passes had put there goes
 /// back to the bucket, so naming a row here changes nothing. Null with no <see cref="Row"/> claims nothing: a
 /// correction that carries only metadata does not mark its slot owned.
+/// </param>
+/// <param name="Runtime">
+/// Minutes, and POSITIVE: the reader refuses 0 or a negative in the same words it refuses one on a film
+/// record. That rule reached this path on 2026-12-22 and not before, so a store written earlier could carry a
+/// negative runtime the build published without a word.
 /// </param>
 /// <param name="Tmdb">Required whenever any of Title, Air, Runtime or Overview is set.</param>
 public sealed record EpisodeOverride(

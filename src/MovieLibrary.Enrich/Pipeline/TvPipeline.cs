@@ -454,9 +454,13 @@ public sealed class TvPipeline(
     private sealed record Slot(int Season, int Episode, string Name);
 
     /// <param name="NotOnTmdb">
-    /// Owned rows TMDB's list could not place. It leaves out the rows the owner's own corrections sent to the
-    /// bucket (an <c>Owned: false</c>, or a numbered row aimed at a slot a correction gave to another row):
-    /// those are his decisions and carry their own lines, and counting them here would blame TMDB for them.
+    /// Owned rows TMDB's list could not place. IT LEAVES OUT EVERY ROW THE OWNER'S OWN CORRECTIONS SENT TO THE
+    /// BUCKET, and there are three ways that happens: an <c>Owned: false</c>, a NUMBERED row aimed at a slot a
+    /// correction gave to another row, and a BARE row whose name matches only slots a correction has given
+    /// away. Counting any of them here would blame TMDB for the owner's own decision. The third was counted
+    /// until 2026-12-22, because a slot a correction holds is in <c>claimed</c> and so looked like an ordinary
+    /// name match by another row. The two correction cases each file a review line naming the row; an
+    /// <c>Owned: false</c> files none, because the owner wrote that line himself.
     /// </param>
     private sealed record Placement(SeasonRecord[] Seasons, int NotOnTmdb);
 
@@ -633,8 +637,26 @@ public sealed class TvPipeline(
             if (free is null)
             {
                 unplaced.Add(row);
-                // Would have had a slot but for an Owned: false: the owner's decision and not a TMDB miss.
-                if (named.Any(s => !claimed.Contains((s.Season, s.Episode)))) returnedByOwner++;
+
+                // WOULD HAVE HAD A SLOT BUT FOR THE OWNER: his decision and not a TMDB miss, so it must not
+                // reach NotOnTmdb, which blames TMDB in so many words. TWO WAYS that happens and the second
+                // was missing until 2026-12-22. An Owned: false leaves the named slot out of `claimed`, which
+                // the first half of this test has always caught. A CORRECTION THAT GAVE THE SLOT TO ANOTHER
+                // ROW puts it IN `claimed`, so the first half reads it as an ordinary name match by somebody
+                // else and the row was reported as "not found on TMDB's list" -- about a row TMDB lists by
+                // that exact name. It cannot be this row's own correction: a row a correction names is spent
+                // and never reaches this loop.
+                var displaced = named.Any(s => !claimed.Contains((s.Season, s.Episode))
+                                               || heldByRow.ContainsKey((s.Season, s.Episode)));
+                if (displaced) returnedByOwner++;
+
+                // AND IT IS SAID OUT LOUD, because the exclusion alone would take the row out of the report
+                // altogether: the owner moved a purchase and would see nothing about the one it displaced.
+                // The numbered half of this case files the same kind of line a few blocks up.
+                if (named.Any(s => heldByRow.ContainsKey((s.Season, s.Episode))))
+                    review.Add($"{seriesName} → \"{row.Name}\" names an episode a correction has already " +
+                               "given to another row; it was left with the unplaced episodes");
+
                 continue;
             }
 

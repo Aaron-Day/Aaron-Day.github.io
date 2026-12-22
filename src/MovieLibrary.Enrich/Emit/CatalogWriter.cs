@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using MovieLibrary.Core.Models;
 
@@ -247,7 +247,11 @@ public sealed class CatalogWriter(string outputRoot)
     /// <para><b>Case.</b> The keep set ignores case because CI runs on Linux, where <c>Fringe.json</c> and
     /// <c>fringe.json</c> are two files, while on the owner's Windows they are one: an ignore-case set can miss
     /// an orphan whose case drifted, and can never delete the file this run just published. Slug case is already
-    /// unified by <see cref="EnsureSlugsAreUsable"/>, so the miss needs a build older than that rule.</para>
+    /// unified by <c>Slug.From</c>, through <c>TitleNormalizer.Normalize</c>'s <c>char.ToLowerInvariant</c>, so
+    /// the miss needs a build older than that. NOT by <see cref="EnsureSlugsAreUsable"/>, which this paragraph
+    /// used to cite: that method REJECTS two slugs differing only in case and leaves each slug's own case
+    /// alone, so a reader following the old pointer found no lowercasing there and could not tell whether the
+    /// conclusion held. It does hold; only the citation was wrong.</para>
     /// <para>Best effort per file, like <see cref="TryDelete"/>: a held handle leaves the orphan for the next
     /// run rather than failing a build whose catalog is already published and sound - and says so in the
     /// returned <c>NotPruned</c>, so the run reports the orphan it could not remove.</para>

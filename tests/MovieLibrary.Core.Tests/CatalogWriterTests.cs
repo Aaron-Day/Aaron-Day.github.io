@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using System.Text.Json;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Enrich.Emit;
@@ -244,7 +244,9 @@ public class CatalogWriterTests : IDisposable
     public async Task APublishedSlugIsKeptWhateverItsCase()
     {
         // ONLY DISCRIMINATING ON A CASE-SENSITIVE FILE SYSTEM, which is CI (ubuntu-latest) and not the owner's
-        // Windows. MEASURED: swapping the keep set's comparer to Ordinal leaves all 74 tests here green,
+        // Windows. MEASURED: swapping the keep set's comparer to Ordinal leaves all 78 test cases across the
+        // four CatalogWriter files green on this box -- counted 2026-12-22, where the figure read 74 before
+        // that and matched no grouping of these files at any commit. Re-count rather than trusting it. Green
         // because on NTFS the planted Fringe.json and the published fringe.json are ONE file and the move
         // adopts the new case, so the enumerated name matches either comparer. On Linux they are two files and
         // the Ordinal mutation deletes the one this run published - which is what this pins, there.

@@ -1,4 +1,4 @@
-using MovieLibrary.Core.Store;
+﻿using MovieLibrary.Core.Store;
 
 namespace MovieLibrary.Core.Tests;
 
@@ -344,8 +344,11 @@ public class RecordStoreEpisodeTests
     }
 
     /// <remarks>
-    /// <b>A v2 file has no episodes anywhere, which is indistinguishable from a v4 file with the member
-    /// omitted</b> -- so the upgrade is the version number and nothing else.
+    /// <b>A v2 file has no episodes anywhere, which is indistinguishable from a version-5 file with the
+    /// member omitted</b> -- so the upgrade is the version number and nothing else. The construction is
+    /// deliberately "version-5" and not "v4", which is what this said while 4 was current: the assertion two
+    /// lines down is that the CURRENT version is 5, and a reader comparing the two sentences read the older
+    /// one as naming the version in force.
     /// </remarks>
     [Fact]
     public void AVersionTwoStoreReadsAsCurrentVersionWithNoEpisodeOverrides()
@@ -512,5 +515,55 @@ public class RecordStoreEpisodeTests
             """));
 
         Assert.Equal(2, Assert.Single(store.Series).Episodes.Count);
+    }
+
+    /// <remarks>
+    /// <b>THE RUNTIME RULE THE EPISODE PATH DID NOT INHERIT UNTIL 2026-12-22.</b> The record path has refused
+    /// a non-positive runtime since it existed and the episode loop never did, so
+    /// <c>{"runtime": -47}</c> loaded without a word and <c>TvPipeline.Overwritten</c> published it: the
+    /// episode page rendered a negative runtime, or at 0 dropped the fact entirely, because the byline tests
+    /// the value is above zero. The message is the record path's own, word for word, so the owner meets one
+    /// sentence wherever he writes the mistake.
+    /// <para>
+    /// A POSITIVE RUNTIME STILL LOADS, which is the half that would break something: every correction the
+    /// editor writes carries one.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData("-47")]
+    [InlineData("0")]
+    public void AnEpisodeCorrectionWithANonPositiveRuntimeIsRefused(string minutes)
+    {
+        var error = Rejected(Series(
+            "[{\"season\":1,\"episode\":4,\"runtime\":" + minutes + ",\"tmdb\":{\"runtime\":44}}]"));
+
+        Assert.Contains("\"runtime\": " + minutes, error.Message, StringComparison.Ordinal);
+        Assert.Contains("A runtime is in whole minutes and is positive.", error.Message, StringComparison.Ordinal);
+
+        // It names the SLOT, so the owner knows which of his corrections to open.
+        Assert.Contains("s1e4", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <remarks>The other side of the rule above: a real runtime is accepted, which is the common case.</remarks>
+    [Fact]
+    public void AnEpisodeCorrectionWithAPositiveRuntimeLoads()
+    {
+        var store = Read(Series("""[{"season":1,"episode":4,"runtime":44,"tmdb":{"runtime":41}}]"""));
+
+        Assert.Equal(44, Assert.Single(Assert.Single(store.Series).Episodes).Runtime);
+    }
+
+    /// <remarks>
+    /// <b>THE BASELINE IS DELIBERATELY NOT HELD TO THE SAME RULE.</b> The "tmdb" block records what TMDB SAID,
+    /// and TMDB really does answer 0 for an episode that has not aired -- so refusing it would reject a
+    /// faithful recording of the thing the staleness alarm exists to compare against. Only the value this
+    /// store PUBLISHES has one legal shape.
+    /// </remarks>
+    [Fact]
+    public void ABaselineRuntimeOfZeroIsWhatTmdbSaidAndIsKept()
+    {
+        var store = Read(Series("""[{"season":1,"episode":4,"runtime":44,"tmdb":{"runtime":0}}]"""));
+
+        Assert.Equal(0, Assert.Single(Assert.Single(store.Series).Episodes).Tmdb!.Runtime);
     }
 }

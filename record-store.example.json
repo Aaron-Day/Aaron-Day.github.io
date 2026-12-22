@@ -1,4 +1,4 @@
-// record-store.example.json -- a worked example of every member of record-store.json.
+﻿// record-store.example.json -- a worked example of every member of record-store.json.
 //
 // NOTHING LOADS THIS FILE. The enrich tool reads "record-store.json" at the repository root, by
 // that exact name (RecordStoreReader.DefaultFileName), or whatever --store names. This one is
@@ -127,9 +127,11 @@
 
   // One entry per SERIES on the Shows tab. A series publishes exactly one record, so this member
   // is "record" and not "records". Only "tmdbId", "candidates", "titles", "extra" and "hidden"
-  // mean anything in it: "runtime" and "year" are per-episode, a series has no directors or purchase
-  // info of its own, and the reader REFUSES those four rather than accepting a value it would
-  // silently drop. The key comes from the series name alone, so "sheet" needs only its title.
+  // mean anything in it, and the reader REFUSES FIVE members outright rather than accepting a value
+  // it would silently drop: "runtime" and "year", which are per-episode; "directors" and
+  // "purchaseInfo", which a series has none of its own; and "appleGenre", because a series' genre is
+  // read from its own rows on the Shows tab, so a value here would have nothing to apply to. The key
+  // comes from the series name alone, so "sheet" needs only its title.
   "series": [
     {
       "identityKey": "72413ee4d726e08aabf4e4c543331ae42ab3e6f9",
@@ -148,7 +150,10 @@
       "episodes": [
         // A PLACEMENT, with nothing overwritten. "row" names the sheet row this episode spends, which
         // takes it out of the unplaced bucket; it is a claim and never the key, and no two overrides in
-        // one series may claim the same row. "owned": true marks the episode as one you have.
+        // one series may claim the same row -- EXCEPT that an "owned": false override is exempt from
+        // that rule, so a disown of one slot and a placement of another may name the same row. That is
+        // how you MOVE a row: disown the slot it is on, place it on the slot it belongs to, and name it
+        // in both. "owned": true marks the episode as one you have.
         { "season": 1, "episode": 3, "row": "Lanterns of Brackwater - The Flood", "owned": true },
 
         // AN OVERWRITE. "title", "air", "runtime" and "overview" replace what TMDB says, and doing so

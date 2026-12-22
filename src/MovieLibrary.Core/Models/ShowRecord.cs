@@ -1,4 +1,4 @@
-namespace MovieLibrary.Core.Models;
+﻿namespace MovieLibrary.Core.Models;
 
 /// <param name="Ex">
 /// The owner's own fields for this episode, from the record store, or null. <c>string</c> to
@@ -69,6 +69,8 @@ public sealed record ShowRecord(
 /// in this pipeline it is <c>TvPipeline</c>'s bucket for episodes it could not place -- owned rows that
 /// matched nothing, or every row of an unmatched series -- so counting it would show "6 seasons" for a
 /// five-season show. 7 of the owner's 122 series have a <see cref="SeasonCount"/> of 0 for that reason and
+/// still own episodes.
+/// </para>
 /// <para>
 /// <b><see cref="Srt"/> IS HERE BECAUSE THE WALL SORTS, AND IT IS THE SAME FIELD
 /// <see cref="ShowRecord.Srt"/> ALREADY CARRIES.</b> The pipeline derives a sort title for a series
