@@ -1,4 +1,4 @@
-/* ===========================================================================
+﻿/* ===========================================================================
    Base: screen-reader-only utilities
    ---------------------------------------------------------------------------
    These two rules are Bootstrap 5.3.3's own, with the declarations unchanged and the selectors the same
@@ -597,14 +597,27 @@ body {
    Wraps at 320px: the sentence claims its own line through its flex-basis and
    the button drops below it. SC 1.4.10 Reflow, Level AA. */
 /* EVERY STATE CONTAINER, through one rule. .catalog-state is the films list's, .film-state is one film's,
-   .tv-state is the series list's and .show-state is one series', and they are one thing in four pages: a
-   stable flex row
-   holding a sentence and sometimes a Try again control, focused programmatically on a failure. The class
-   names differ only so the browser gate can tell which page it is looking at -- RouteScanTests keys its
-   settle wait off them -- and a second copy of this rule and the reasoning around it is the drift this
-   project keeps collapsing. The film page's byline paragraph overrides the paragraph rule below from its
-   own scoped sheet, which wins on specificity rather than on load order. */
-.catalog-state, .film-state, .tv-state, .show-state {
+   .tv-state is the series list's, .show-state is one series' and .episode-state is one episode's, and they
+   are one thing in five pages: a stable flex row holding a sentence and sometimes a Try again control,
+   focused programmatically on a failure. The class names differ only so the browser gate can tell which
+   page it is looking at -- PageSession.SettledAsync keys its settle wait off them, with one arm per name
+   and the detail pages asked about first -- and a second copy of this rule
+   and the reasoning around it is the drift this project keeps collapsing. The film page's byline paragraph overrides the paragraph rule below from its
+   own scoped sheet, which wins on specificity rather than on load order; the series page's and the episode
+   page's do the same.
+   THE LIST IS HAND-MAINTAINED AND A CLASS LEFT OUT OF IT FAILS NOTHING. A selector matching nothing is not
+   an error, so a sixth state container added without being named here renders with no flex row, loses the
+   paragraph's flex-basis and its SC 1.4.10 reflow floor, and leaves its Try again button unstyled, with
+   every test in the project still green. .episode-state was added on 2026-12-15 for exactly that reason.
+   AND .lists-state IS NOT THE SIXTH, although its name reads like one, and it is left out deliberately
+   rather than by the oversight the paragraph above warns about. The lists page's container is a STACK of
+   standing paragraphs -- where the lists live, a refused save, and the catalogue being unavailable -- with
+   no fetch state, no Try again control and no focus move: there is no sentence-and-a-button row for the
+   flex rule to lay out, and the paragraph rule below would cap a stack of three at one measure between
+   them. It is also in no arm of PageSession.SettledAsync, which is the one place that absence has a cost:
+   see the paragraph there. A genuine sixth -- another page that FETCHES, with a failure to report and a
+   control to retry with -- belongs in both selector lists. */
+.catalog-state, .film-state, .tv-state, .show-state, .episode-state {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -621,7 +634,7 @@ body {
    container is not keyboard operable, so 2.4.7 has no claim on it. It is an orientation loss, which is reason
    enough. */
 
-.catalog-state p, .film-state p, .tv-state p, .show-state p {
+.catalog-state p, .film-state p, .tv-state p, .show-state p, .episode-state p {
     flex: 1 1 18rem;        /* forces its own line at 320px */
     max-width: 68ch;
     margin: 0;              /* beats the base section's p { margin-bottom: 1rem } */

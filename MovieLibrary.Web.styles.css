@@ -108,15 +108,19 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 /* app.css's base section makes the tap highlight transparent, so a pressed summary needs its own :active. */
 .facet-group > summary:active[b-9jfn63vvns] { background-color: var(--line); }
 /* /Components/FavoriteButton.razor.rz.scp.css */
-/* The heart. ONE APPEARANCE AT ALL FOUR CALL SITES -- Movies.razor, Tv.razor, FilmDetail.razor,
-   ShowDetail.razor -- each putting it in the upper-right corner of the poster beside it. No second
-   placement, no ancestor selector, no specificity pairing to keep in step, and SC 3.2.4 Consistent
-   Identification comes free: the same glyph in the same corner of the same kind of artwork everywhere.
+/* The heart. ONE APPEARANCE AT ALL FIVE CALL SITES -- Movies.razor, Tv.razor, FilmDetail.razor,
+   ShowDetail.razor, EpisodeDetail.razor -- each putting it in the upper-right corner of the artwork beside
+   it. No second placement, no ancestor selector, no specificity pairing to keep in step, and SC 3.2.4
+   Consistent Identification comes free: the same glyph in the same corner of the same kind of artwork
+   everywhere.
 
-   IT NEEDS A POSITIONED ANCESTOR IN THREE PLACES, and nothing in CSS can say so: `.tile` in
-   PosterTile.razor.css, `.film-poster-frame` in FilmDetail.razor.css and `.show-poster-frame` in
-   ShowDetail.razor.css. Each declares position: relative with a comment pointing here. Lose one and sixty
-   hearts collect in a corner of the page -- a failure that reads as a bug in this file.
+   IT NEEDS A POSITIONED ANCESTOR IN FOUR PLACES, and nothing in CSS can say so: `.tile` in
+   PosterTile.razor.css, `.film-poster-frame` in FilmDetail.razor.css, `.show-poster-frame` in
+   ShowDetail.razor.css and `.episode-still-frame` in EpisodeDetail.razor.css. Each declares
+   position: relative with a comment pointing here. FOUR PLACES AND FIVE CALL SITES, which is not a
+   contradiction and is the one thing to read carefully before editing either number: Movies.razor and
+   Tv.razor both render their hearts inside PosterTile's `.tile`, so two of the five share one frame. Lose
+   one and sixty hearts collect in a corner of the page -- a failure that reads as a bug in this file.
 
    THE DISC IS THE CONSTANT REFERENCE TONE, and it is the whole reason the state cue works. An earlier
    design put two tones on the glyph itself and had no backdrop: whichever tone was near the artwork
@@ -269,7 +273,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
      the one thing this rule may never become.
 
      AND IT IS SC 1.4.13's ONE LIVE FAILURE IN THIS APP, WHICH THIS FILE HAD NEVER MENTIONED. The trigger
-     is an ANCESTOR -- the three frames named below -- so the revealed heart is content in addition to the
+     is an ANCESTOR -- the four frames named below -- so the revealed heart is content in addition to the
      trigger rather than the trigger itself, and the criterion engages. Hoverable conforms (the heart sits
      inside the frame that reveals it) and Persistent conforms. DISMISSABLE FAILS: there is no dismiss
      mechanism, which is the literal shape of failure F114, and the "does not obscure or replace other
@@ -286,15 +290,32 @@ select[b-9jfn63vvns] { align-self: flex-start; }
      cross-reference that stops the next reader concluding from silence that the question was never asked,
      or that it is still open.
 
-     THE THREE FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
-     "my positioned ancestor", and those three are the same three the file's opening comment lists; a
-     fourth call site has to be added here by hand or its hearts never appear. StyleContractTests pins
-     the list against that comment. */
+     AND IT NOW HAS A FOURTH SURFACE, WITH THE OWNER'S EXPLICIT AGREEMENT GIVEN ON 2026-12-20.
+     `.episode-still-frame` joined the reveal list below when the episode page grew the owner's marks. That
+     EXTENDS AN ACCEPTED FAILURE to one more frame rather than introducing a new one: the mechanism, the
+     criterion, the F114 shape, and the narrowing to a hover-capable machine with no coarse pointer are all
+     exactly as they were, and the only thing that moved is how many frames can reveal a heart. He was asked
+     in those terms before the selector was added and he agreed to it. It is recorded here the way the
+     2026-12-07 decision is recorded, and for the same reason: a reader must not conclude from silence that
+     a fourth surface was added to a known failure without anybody asking.
+
+     THE FOUR FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
+     "my positioned ancestor", and those four are the same four the file's opening comment lists; a call
+     site whose artwork sits in a frame of its own has to be added here BY HAND or its hearts never appear.
+     A further WALL would not: a third grid reusing PosterTile's `.tile` is already covered by the first
+     selector, which is why this list is four long where the call sites are five.
+     WHAT THE TEST ACTUALLY PINS, since this sentence used to claim more: StyleContractTests'
+     AnUnmarkedHeartIsRevealedByEveryPointerAndByFocus names the same four frames as its own literals and
+     asserts that each has a ":hover .tile-fav" selector here. So DROPPING one of the four fails it, and
+     nothing compares either list with this comment in either direction -- ADDING a fifth frame to the
+     selectors below without adding it to the test passes, and so does the reverse until the selector is
+     missing. The two lists and this paragraph are kept level by hand. */
   .tile-fav[aria-pressed="false"][b-kxxvow5ov1] { opacity: 0; }
 
   .tile:hover .tile-fav[b-kxxvow5ov1],
   .film-poster-frame:hover .tile-fav[b-kxxvow5ov1],
-  .show-poster-frame:hover .tile-fav[b-kxxvow5ov1] { opacity: 1; }
+  .show-poster-frame:hover .tile-fav[b-kxxvow5ov1],
+  .episode-still-frame:hover .tile-fav[b-kxxvow5ov1] { opacity: 1; }
 
   /* :focus-visible AND NOT :focus, WHICH IS WHAT THE OWNER ASKED FOR AND IS A REVERSAL RECORDED HERE.
      This was :focus for one build, on the reasoning that a focused control should never be invisible.
@@ -1252,6 +1273,143 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
     .nav-toggle[b-wx8l9rtebe] { display: none; }
     .nav-links[b-wx8l9rtebe], .nav-links.collapsed[b-wx8l9rtebe] { display: flex; flex-basis: auto; gap: 1rem; }
 }
+/* /Pages/EpisodeDetail.razor.rz.scp.css */
+/* THE EPISODE BYLINE, the same shape as the film page's and the series page's: a wrapping flex row whose
+   gap IS the separator. No middot and no slash anywhere in the DOM -- a middot is read inconsistently by
+   screen readers, and moving it into ::before does not hide it from the accessibility tree. nowrap on each
+   part so "27 April 2015" breaks between parts rather than through one.
+
+   IT OVERRIDES app.css's STATE PARAGRAPH, and it does so on specificity rather than on load order: this
+   selector compiles with the page's own scope attribute, which outweighs `.episode-state p`. The film
+   page's byline is the same arrangement and app.css's own note records it. */
+.episode-byline[b-qqg0z3rsop] {
+  display: flex; flex-wrap: wrap; gap: 0 .75rem;
+  color: var(--dim); margin: 0; line-height: 1.5;
+}
+
+.episode-byline > span[b-qqg0z3rsop] { white-space: nowrap; }
+
+/* THE WAY BACK, in its own paragraph. No text-decoration of any kind here: app.css:283-289 measures
+   --accent2 against the surrounding --txt at 2.18:1, cites failure F73, and says never to set
+   text-decoration: none on a link inside running text. The browser's underline comes from app.css's base
+   link rule and this file leaves it alone. No outline either -- see the closing note. */
+.episode-back[b-qqg0z3rsop] { margin: .75rem 0 0; }
+
+/* WHAT THE BUCKET COSTS THE READER. --dim is 6.33:1 on --bg, past SC 1.4.3's 4.5:1, and nothing here is
+   carried by colour: remove every colour from this page and the sentences still read. */
+.episode-note[b-qqg0z3rsop] { color: var(--dim); max-width: 68ch; }
+
+/* An overview can be one long unbroken token -- a title with no spaces, a URL somebody typed into the
+   sheet -- and a grid column will not shrink below it. anywhere rather than break-word so the break can
+   fall inside the word at 320px (SC 1.4.10 Reflow). The series page's episode titles carry the same rule
+   for the same reason. */
+.episode-overview[b-qqg0z3rsop] { overflow-wrap: anywhere; }
+
+/* THE TWO-COLUMN ART GRID, and it is .film-art's and .show-art's rule with their reasoning: ONE COLUMN AT
+   PHONE WIDTH AND TWO FROM 48rem, in that order, so the base layout is the narrow one and the media query
+   ADDS a column rather than undoing one. The owner asked on 2026-12-01 that the film side and the series
+   side stop being two designs; a third record page arriving with a breakpoint of its own would reopen
+   that.
+
+   THE BREAKPOINT IS IN rem AND MUST STAY IN rem. A rem query stops matching when the reader turns text up,
+   so at 200% this page reflows to ONE column and the facts get the full width. In px the query would keep
+   matching and the column would be squeezed instead.
+
+   minmax(0, 1fr) ON THE CONTENT TRACK, NEVER A BARE 1fr. A grid item's automatic minimum size is its
+   min-content width, so without the wrap a long word in the overview would refuse to shrink and push the
+   row past the viewport (SC 1.4.4, SC 1.4.10). The STILL track may stay a bare 15rem: a fixed length is
+   definite and has no min-content floor to escape.
+
+   align-items: start keeps a short still from stretching beside a long overview. The space above the
+   artwork is this rule's margin-top and is never a margin on the frame: a grid item establishes an
+   independent formatting context, so a margin there would stop collapsing and become additive to the gap.
+   .show-poster-frame records that at length, having lost it once.
+
+   NO order:, NO row-reverse AND NO grid-template-areas: DOM order is reading order here as it is on the
+   series page (SC 1.3.2 Meaningful Sequence, SC 2.4.3 Focus Order). */
+.episode-art[b-qqg0z3rsop] { display: grid; gap: 1.5rem; align-items: start; margin-top: 1rem; }
+
+@media (min-width: 48rem) {
+  .episode-art[b-qqg0z3rsop] { grid-template-columns: 15rem minmax(0, 1fr); }
+}
+
+/* THE STILL ON ONE SCREEN AND THE FACTS ON THE OTHER when a dual-screen phone has this page spanned across
+   both. The 15rem track above would put the hinge through the middle of the second column; two equal tracks
+   with the hinge as the gap put each column on its own screen. app.css owns --seam, the arithmetic and the
+   reason this is not an orientation query. It sits directly AFTER the 48rem rule, which is what makes it
+   win at the same specificity -- StyleContractTests asserts that order and that these two declarations are
+   the only ones here, on this sheet and on the three it was written for. */
+@media (horizontal-viewport-segments: 2) {
+  .episode-art[b-qqg0z3rsop] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}
+
+/* THE FACTS COLUMN, and the floor is PAGE-SCOPED ON PURPOSE. .page-section is app.css's and three other
+   pages use it, so a min-width: 0 there would be a global change made for one column on one page. This div
+   is the one element that is only ever this column. */
+.episode-facts[b-qqg0z3rsop] { min-width: 0; }
+
+/* THE STILL FRAME EXISTS TO BE A CONTAINING BLOCK and does nothing else. FavoriteButton.razor.css positions
+   the heart into the artwork's upper-right corner, so position: relative here is LOAD-BEARING from that
+   file: without it the heart's containing block is the nearest positioned ancestor or the initial one, and
+   it lands in a corner of the page. The heart and the ten stars are rendered at the foot of this frame on
+   every placed episode, so this declaration is load-bearing today and not in anticipation.
+
+   THE CAP IS 15rem AND IT IS THE OTHER TWO FRAMES' CAP ON PURPOSE. A w300 still is 304px of intrinsic
+   width, so 19rem would fit it exactly and was the obvious number; 15rem is 240px, which is what
+   .film-poster-frame and .show-poster-frame carry, and RatingChoice.razor.css:1 opens "Ten 24px cells in
+   one row is 240px, which is the poster's own width above it, and that is the whole layout" with line 31
+   deriving its 320px reflow measurement from max-width: 15rem. On a 19rem frame that sentence stops being
+   true of one of the three frames it describes, and a comment that is true of two frames out of three is
+   worse than a still scaled down by 21%. The still is width: 100% with height: auto, so a w300 rendition
+   simply renders at 240px and loses nothing a reader can see.
+
+   THE CONTAINING-BLOCK RULE, STATED EXACTLY, because the loose form is wrong and the loose form is the one
+   that gets enforced. The heart is position: absolute, so its containing block is its nearest POSITIONED
+   ANCESTOR, which is this element. Only this element, and anything BETWEEN it and the heart, is forbidden
+   position other than static, transform, translate, rotate, scale, perspective, filter, backdrop-filter,
+   contain, will-change of any of those, and container-type. The hidden h2 above the artwork is a SIBLING of
+   where the heart will go and may declare all of them; it declares none.
+
+   AND NO overflow, EVER -- NOT hidden, NOT auto, NOT scroll, NOT clip. The star row's tooltip is painted
+   above the row in a strip reserved for it and any clipping box cuts the tip off on the stars nearest the
+   top; and app.css reserves scroll-padding-bottom on html for the fixed error bar, which governs the ROOT
+   scrollport only, so a scrolling box here would land a focused control under that bar (SC 2.4.11 Focus Not
+   Obscured (Minimum), Level AA, failed by layout and not by the focus code). Worse on hidden, which is a
+   scroll container no pointer gesture can scroll. StyleContractTests pins the absence. */
+.episode-still-frame[b-qqg0z3rsop] { position: relative; width: 100%; max-width: 15rem; }
+
+/* The still is decorative and sized by its own attributes; this fills the frame that caps it. The radius
+   and the border are .film-poster's and .show-poster's, to the pixel and the token. --line is 1.37:1 on
+   --bg and app.css records it as FAILING SC 1.4.11, which is correct here: the artwork is neither a user
+   interface component nor a graphic required to understand the page -- the title is the h1 and every fact
+   about the episode is text. Do not promote it to --line-strong. */
+.episode-still[b-qqg0z3rsop] {
+  width: 100%; height: auto; display: block;
+  border-radius: 6px; border: 1px solid var(--line);
+}
+
+/* The placeholder, which this page needs more than either other record page: an unplaced row is guaranteed
+   to carry no still, so the box with no artwork in it is this page's COMMON state. With no else arm the
+   frame would not exist at all on those records, and the favourite control the frame is a containing block
+   for would vanish with it -- which is exactly what .show-poster-placeholder was added to stop one page
+   over. 16 / 9 rather than 2 / 3, because a still is a frame of video. Same gradient, same tokens and the
+   same --line reasoning as the two posters'. */
+.episode-still-placeholder[b-qqg0z3rsop] {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+  border-radius: 6px; border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--panel2), var(--panel));
+}
+
+/* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
+   rule in StyleContractTests reads this file by glob and will say so if that stops being true.
+
+   AND NO outline PROPERTY OF ANY KIND, which is the sibling absence and is just as deliberate: not
+   outline: none, not a replacement ring, and not a "nicer" offset on the back-link. The app has exactly one
+   ring (app.css:301), two offset-only adjustments and two suppressions, and app.css:291-300 states that the
+   ring survives on structure and not on weight. StyleContractTests reads this file for that too. */
 /* /Pages/FilmDetail.razor.rz.scp.css */
 /* The detail page declares no background of its own, so its text sits on --bg, where PosterTile.razor.css
    records the measurements this file relies on: --txt is 16.16:1 and --dim is 6.33:1, both past SC 1.4.3's
@@ -1661,14 +1819,29 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
 
 /* THE EPISODES. list-style: none is what the markup's role="list" exists to repair -- Safari with
    VoiceOver strips list semantics from a list whose markers are removed -- and PosterGrid.razor.css and
-   the film page's cast list both make the same pair for the same reason. */
+   the film page's cast list both make the same pair for the same reason.
+
+   THE FIRST ROW'S TITLE LINK NEEDS ROOM ABOVE IT, FOR SC 2.5.8, which is what the .25rem of padding-top
+   is. A row's link is about 21px of text in a 24px line box, under the 24px minimum, so the criterion's
+   spacing exception applies: a 24px circle centred on the link must touch no other target and no other
+   undersized target's circle. The first row's neighbour is the season's own summary, which met the
+   list's box with no space at all. The link's centre is 12px below that edge, so the largest circle
+   centred there that touches nothing else was 24px across: exactly the criterion's boundary, and what
+   axe's target-size rule reported as 23.x. That figure is axe's target-offset reading, the diameter of
+   that circle, and not white space -- there was never 23px of clearance, only the line box's
+   half-leading of about 1.4px. With the padding the centre is 16px from the summary and the circle is
+   32px: 24 required, 32 achieved (DomStateTests.TheSeriesPageWithItsSeasonsOpenIsClean).
+
+   THE gap BELOW IS HOLDING UP THE SAME CRITERION BETWEEN ROWS. Two links are a 24px line box plus the
+   gap apart, so 28px centre to centre against the 24px that two non-intersecting 24px circles need. At
+   gap: 0 that is exactly 24px, back on the boundary, and the padding above does nothing for that case. */
 .episode-list[b-24uezls7k1] {
-  list-style: none; margin: 0; padding: 0 .75rem .75rem;
+  list-style: none; margin: 0; padding: .25rem .75rem .75rem;
   display: grid; gap: .25rem;
 }
 
-/* A ROW, and nothing in it is focusable: there can be 559 of them on one page, and a tab stop apiece would
-   make the keyboard route past this page longer than the page itself.
+/* A ROW holds exactly one tab stop, its title link. The seasons are collapsed disclosures, so only an
+   OPENED season's rows are reachable: the figure that matters is one season's rows and not the page's 559.
    The number column is minmax(0, auto) and never a fixed width, so a three-figure episode number widens
    the column instead of overflowing it; the title takes the rest and wraps. "Missing" is the last column
    and claims only the width of its own words. */
@@ -1683,9 +1856,11 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
 
 .episode-title[b-24uezls7k1] { color: var(--txt); overflow-wrap: anywhere; }
 
-/* MISSING IS WORDS, AND THE WORDS ARE THE WHOLE MARK. --dim is 6.33:1 on --bg, past SC 1.4.3's 4.5:1, and
-   nothing here is carried by color alone (SC 1.4.1) or by a glyph with no text equivalent (SC 1.1.1):
-   remove every color from this page and the row still says "Missing".
+/* MISSING IS WORDS, AND THE WORDS ARE THE WHOLE MARK. --dim is 5.43:1 on --panel2, past SC 1.4.3's 4.5:1.
+   --panel2 and not --bg: a .season paints it, so it is the ground this mark and the row number sit on
+   (--dim is 6.33:1 on --bg, which never applies here). And nothing here is carried by color alone
+   (SC 1.4.1) or by a glyph with no text equivalent (SC 1.1.1): remove every color from this page and the
+   row still says "Missing".
    No forced-colors block for the same reason -- there is no color to repair, and the text survives any
    palette the system imposes. */
 .episode-missing[b-24uezls7k1] { color: var(--dim); font-size: .9rem; white-space: nowrap; }
