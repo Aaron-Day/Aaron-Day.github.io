@@ -16,12 +16,19 @@
     margin: 1.25rem 0 .25rem;
 }
 
-/* Measure, so a sentence the owner has to read is not a line he loses his place in. */
+/* Measure, so a sentence the owner has to read is not a line he loses his place in.
+
+   A FIELD'S ERROR IS IN THIS LIST AND HAS NO RULE OF ITS OWN, which is deliberate. It needs the measure, and
+   it needs nothing else: it is rendered after the state sentence, which is `--dim`, so inheriting `--txt`
+   already tells the two apart without the error depending on a colour to be read as one. The film form's
+   `.record-field-error` adds a weight for the same separation; a second rule here would buy that and move
+   this sheet's pinned rule count for it. */
 .episode-state,
 .episode-count,
 .episode-nowhere,
 .episode-outcome,
-.episode-field-state {
+.episode-field-state,
+.episode-field-error {
     max-width: 80ch;
     line-height: 1.5;
     margin: .25rem 0;

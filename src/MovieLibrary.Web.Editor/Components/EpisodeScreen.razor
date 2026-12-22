@@ -254,6 +254,8 @@
                                     @foreach (var (slug, field) in Typed(form))
                                     {
                                         var fieldId = panelId + "-" + slug;
+                                        var errorId = fieldId + "-error";
+                                        var wrong = ShowProblem(form, field);
 
                                         <div class="episode-field">
                                             <label class="episode-toggle">
@@ -271,9 +273,25 @@
                                                described-by link of its own. The validation is in C#. *@
                                             <input id="@fieldId" type="text" value="@field.Typed"
                                                    inputmode="@(field.Shape == FieldShape.Integer ? "numeric" : null)"
-                                                   autocomplete="off" aria-describedby="@(fieldId + "-state")"
-                                                   @oninput="e => Type(field, e)" @onblur="() => Leave(field)" />
+                                                   autocomplete="off"
+                                                   aria-invalid="@(wrong ? "true" : null)"
+                                                   aria-describedby="@(Describes(fieldId + "-state", wrong ? errorId : null))"
+                                                   @oninput="e => Type(field, e)" @onblur="() => Leave(field)"
+                                                   @ref="Slot(fieldId).Element" />
                                             <p id="@(fieldId + "-state")" class="episode-field-state">@field.Describe()</p>
+
+                                            @* THE ERROR AFTER THE INPUT AND AFTER THE STATE SENTENCE, which is
+                                               the order RecordForm settled on: the state sentence is the
+                                               field's permanent description and the error is a visitor, so
+                                               putting the error first would move the one element that is
+                                               always there. It is inside this field's own container and is
+                                               reached from the input's own described-by list, and it is in
+                                               that list only while it is rendered -- an always-rendered empty
+                                               paragraph is a resolve target with no text in it. *@
+                                            @if (wrong)
+                                            {
+                                                <p id="@errorId" class="episode-field-error">@field.Problem</p>
+                                            }
                                         </div>
                                     }
                                 </div>
@@ -288,6 +306,8 @@
                                     var extra = form.Extras[i];
                                     var extraName = panelId + "-extra-" + position + "-name";
                                     var extraValue = panelId + "-extra-" + position + "-value";
+                                    var extraError = panelId + "-extra-" + position + "-error";
+                                    var extraWrong = ShowProblem(form, extra);
 
                                     @* Each pair is its own group with its own labels, and the key is the row's
                                        synthetic id: a key on the loop index shifts when a row is added and a key
@@ -299,9 +319,20 @@
                                         <div class="episode-fields">
                                             <div class="episode-field">
                                                 <label for="@extraName">Field @position name</label>
+                                                @* The row's error is reported on its NAME box, because the name
+                                                   is what both rules are about: a value with no name, and a name
+                                                   another row above already uses. *@
                                                 <input id="@extraName" type="text" value="@extra.Name"
-                                                       autocomplete="off" @oninput="e => Name(extra, e)"
+                                                       autocomplete="off"
+                                                       aria-invalid="@(extraWrong ? "true" : null)"
+                                                       aria-describedby="@(extraWrong ? extraError : null)"
+                                                       @oninput="e => Name(extra, e)" @onblur="() => Leave(extra)"
                                                        @ref="Slot(extraName).Element" />
+
+                                                @if (extraWrong)
+                                                {
+                                                    <p id="@extraError" class="episode-field-error">@ProblemFor(form, extra)</p>
+                                                }
                                             </div>
 
                                             <div class="episode-field">
@@ -499,6 +530,18 @@
         public List<ExtraRow> Extras { get; } = [];
 
         public int NextId;
+
+        /// <summary>
+        /// Whether Save has been pressed on THIS panel, which is the other half of the condition that shows a
+        /// field's error.
+        /// </summary>
+        /// <remarks>
+        /// Per panel and not per screen, because the screen holds one form per episode and a press on one
+        /// episode is not a statement about another: a screen-wide flag would mark every field of every open
+        /// season the moment one save was refused. <c>RecordDraft.SaveAttempted</c> is the same fact one
+        /// record at a time.
+        /// </remarks>
+        public bool SaveAttempted;
     }
 
     // ============================================================ the fetches
@@ -668,6 +711,30 @@
         if (Blocked(noteId)) return;
 
         var form = FormFor(panelId, series, season, episode);
+
+        // "Save has been pressed on this panel" is a fact about this press, so it is recorded here: it is what
+        // turns on the errors for fields the owner never visited, which is the half blur alone cannot reach.
+        form.SaveAttempted = true;
+
+        // A VALUE THIS SCREEN CANNOT READ IS NOT WRITTEN AND NOT REPORTED AS SAVED. Until 2026-12-22 the
+        // problem was computed and rendered nowhere: a ticked runtime holding "fifty", or holding nothing,
+        // reached EpisodeDraft.Overwrite as null, which it reads as "not overwritten", so the value was
+        // dropped while the paragraph beside the box still said it was overridden and this paragraph said the
+        // next build would apply the correction. Where the runtime was the only ticked field, the file gained
+        // a correction that corrects nothing and the owner was told it was one.
+        //
+        // The report is the focus move and the field's own error read as its description, which is what
+        // RecordEditor does with a refused film save -- no summary at the top, because that forces a second
+        // journey back down to the field it names. The outcome paragraph is CLEARED rather than written into:
+        // a stale "Saved into ..." from an earlier press standing over a refused one is the sentence this
+        // whole change exists to stop.
+        if (FirstProblem(panelId, form) is { } wrong)
+        {
+            outcomes[noteId] = "";
+            pendingFocus = wrong;
+            return;
+        }
+
         var current = Correction(series, season, episode.E);
 
         var written = EpisodeDraft.Overwrite(
@@ -754,6 +821,77 @@
     {
         outcomes[noteId] = sentence;
         pendingFocus = noteId;
+    }
+
+    // ============================================================ what is wrong with a field
+
+    /// <summary>
+    /// Whether a field's error is SHOWN yet: once the field has been left, or once Save has been pressed on
+    /// its panel, and never per keystroke.
+    /// </summary>
+    /// <remarks>
+    /// An <c>aria-invalid</c> flipping on every character is noise the owner cannot stop, and a freshly ticked
+    /// override would otherwise announce an error he has not made yet. The same condition and the same reason
+    /// as <c>RecordDraft.ShowProblem</c>; it is spelled again here because this screen holds no
+    /// <c>RecordDraft</c> and the two states it combines -- the field's own and the panel's -- live in
+    /// different objects.
+    /// </remarks>
+    private static bool ShowProblem(EpisodeForm form, FieldDraft field) =>
+        (form.SaveAttempted || field.Left) && field.Problem is not null;
+
+    private static bool ShowProblem(EpisodeForm form, ExtraRow row) =>
+        (form.SaveAttempted || row.Left) && ProblemFor(form, row) is not null;
+
+    /// <summary>What is wrong with one extras row, reported on its NAME box, or null.</summary>
+    /// <remarks>
+    /// <b>Two rules, and the second is a silent loss rather than a refusal.</b> A row whose value is filled in
+    /// with no name reaches <c>ExtraRow.Map</c> as the key <c>""</c>, which the record store's reader refuses
+    /// by name -- so without this rule the owner meets it as an operation-level sentence about a file,
+    /// with nothing marked and no field identified. Two rows sharing a name are worse: <c>Map</c> assigns
+    /// through the indexer, so the later row silently replaces the earlier and the save reports success
+    /// having dropped a field the owner typed. The LATER row carries the error, because it is the one he just
+    /// typed. <c>RecordDraft.ProblemFor(ExtraRow)</c> states the same two rules for a film; the wording is
+    /// shared with it deliberately, so one screen does not teach a different rule from the other.
+    /// </remarks>
+    private static string? ProblemFor(EpisodeForm form, ExtraRow row)
+    {
+        if (row.Empty) return null;
+
+        if (row.Name.Trim().Length == 0)
+            return "Give this field a name, or clear its value. The name is what the site would show.";
+
+        foreach (var earlier in form.Extras)
+        {
+            if (ReferenceEquals(earlier, row)) break;
+            if (!earlier.Empty && string.Equals(earlier.Name.Trim(), row.Name.Trim(), StringComparison.Ordinal))
+                return $"Another field above is already called \"{row.Name.Trim()}\". Give each extra field its "
+                       + "own name.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The id of the first control on this panel whose value is wrong, in render order, or null when none is.
+    /// </summary>
+    /// <remarks>
+    /// In the order the markup renders them -- the four fields as <see cref="Typed"/> lists them, then the
+    /// extras rows in their own order -- so the owner is sent to the first thing wrong on the way down rather
+    /// than to whichever rule happened to be checked first. It reads <c>Problem</c> directly and not
+    /// <see cref="ShowProblem"/>: a field he never visited is still wrong, and the press is what makes its
+    /// error visible.
+    /// </remarks>
+    private static string? FirstProblem(string panelId, EpisodeForm form)
+    {
+        foreach (var (slug, field) in Typed(form))
+            if (field.Problem is not null)
+                return panelId + "-" + slug;
+
+        for (var i = 0; i < form.Extras.Count; i++)
+            if (ProblemFor(form, form.Extras[i]) is not null)
+                return panelId + "-extra-" + Spell(i + 1) + "-name";
+
+        return null;
     }
 
     /// <summary>
@@ -924,6 +1062,8 @@
     private static void Value(ExtraRow row, ChangeEventArgs e) => row.Value = e.Value as string ?? "";
 
     private static void Leave(FieldDraft field) => field.Left = true;
+
+    private static void Leave(ExtraRow row) => row.Left = true;
 
     /// <summary>
     /// Focus moves into the new pair, or the add is invisible: it appears below the control he pressed with

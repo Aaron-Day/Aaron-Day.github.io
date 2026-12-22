@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -795,6 +795,160 @@ public class EpisodeScreenTests
         // The runtime, which no correction stands over, IS captured from the published record -- and the
         // published 52 is TMDB's for exactly that reason.
         Assert.Equal(52, evidence.Runtime);
+    }
+
+    /// <remarks>
+    /// <b>THE SILENT LOSS, AND THE SAVE THAT CALLED IT A SUCCESS.</b> <c>FieldDraft.Problem</c> was computed
+    /// for every field on this screen and rendered zero times, and the blur handler set a <c>Left</c> flag
+    /// nothing read. A ticked runtime holding text that is not a whole number reaches
+    /// <c>EpisodeDraft.Overwrite</c> as null, which it reads as "not overwritten", so the value was dropped;
+    /// the paragraph beside the box went on saying it was overridden and the outcome said the next build
+    /// would apply the correction. With the runtime the only ticked field, the committed file gained a
+    /// correction that corrects nothing and the owner was told it was one.
+    /// <para>
+    /// What is asserted is what a reader HEARS: the box is marked invalid, the error is in that box's own
+    /// described-by list, and the error says what is wrong and what to do. The state sentence is asserted
+    /// alongside it because the two must not repeat each other -- one says what the field holds, the other
+    /// what is wrong with it.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task ATickedRuntimeThatIsNotAWholeNumberIsRefusedRatherThanDroppedInSilence()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+
+        const string panel = "episode-s1-e1";
+
+        cut.Find($"#{panel}-runtime-override").Change(true);
+        cut.Find($"#{panel}-runtime").Input("fifty");
+        cut.Find($"#{panel} button.episode-save").Click();
+
+        // NOTHING WAS WRITTEN AND NOTHING SAYS IT WAS, by either route out of this screen.
+        Assert.Empty(screen.Written);
+        Assert.Empty(screen.Downloaded);
+        Assert.Equal("", cut.Find($"#{panel}-outcome").TextContent.Trim());
+
+        var box = cut.Find($"#{panel}-runtime");
+
+        Assert.Equal("true", box.GetAttribute("aria-invalid"));
+        Assert.Contains($"{panel}-runtime-error", box.GetAttribute("aria-describedby")!, StringComparison.Ordinal);
+        Assert.Contains($"{panel}-runtime-state", box.GetAttribute("aria-describedby")!, StringComparison.Ordinal);
+
+        // WHAT IS WRONG AND WHAT TO DO, never "Invalid", and not carried by a colour or an icon.
+        Assert.Equal("Enter a whole number, for example 126.", cut.Find($"#{panel}-runtime-error").TextContent.Trim());
+
+        // And the state sentence says what the field HOLDS, quoted as typed, so neither repeats the other.
+        Assert.Equal("Overridden to \"fifty\".", cut.Find($"#{panel}-runtime-state").TextContent.Trim());
+
+        // The fields the owner never ticked are not marked, so the press did not turn the whole panel red.
+        Assert.Null(cut.Find($"#{panel}-title").GetAttribute("aria-invalid"));
+        Assert.Empty(cut.FindAll($"#{panel}-title-error"));
+    }
+
+    /// <remarks>
+    /// The other half of the same box: ticked with nothing in it. <c>int?</c> has no empty, so "overridden to
+    /// empty" is a state the store cannot hold, and the sentence that says the box is empty doubles as the
+    /// error -- which is why this is the one case where the two paragraphs do carry the same words.
+    /// </remarks>
+    [Fact]
+    public async Task ATickedRuntimeWithAnEmptyBoxIsRefusedAsWell()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+
+        const string panel = "episode-s1-e1";
+
+        // Ticking fills the box with the published runtime, so emptying it is a separate act.
+        cut.Find($"#{panel}-runtime-override").Change(true);
+        cut.Find($"#{panel}-runtime").Input("");
+        cut.Find($"#{panel} button.episode-save").Click();
+
+        Assert.Empty(screen.Written);
+        Assert.Equal(
+            "Overridden, but no value is entered yet.",
+            cut.Find($"#{panel}-runtime-error").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// <b>A value typed with the override box clear is dropped at save, which A57 forbids doing in
+    /// silence.</b> The text fields have no unusable value -- empty is a value the store accepts -- so this
+    /// is the one way one of them can be wrong, and it is reachable the moment the owner types before
+    /// ticking. The suggestion names the box by its own visible label, because that is the control that
+    /// carries the instruction out.
+    /// </remarks>
+    [Fact]
+    public async Task AValueTypedWithTheOverrideBoxClearIsReportedRatherThanDropped()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+
+        const string panel = "episode-s1-e1";
+
+        cut.Find($"#{panel}-title").Input("Pilot As It Should Be");
+        cut.Find($"#{panel} button.episode-save").Click();
+
+        Assert.Empty(screen.Written);
+        Assert.Equal(
+            "This value is not saved while \"Override episode title\" is clear. Tick that box to save it, "
+            + "or clear this field.",
+            cut.Find($"#{panel}-title-error").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// <b>TWO ROWS WITH ONE NAME WERE COLLAPSED IN SILENCE.</b> <c>ExtraRow.Map</c> assigns through the
+    /// indexer, so the second row replaced the first and the save reported success having dropped a field
+    /// the owner typed -- no exception, no review line, nothing. The LATER row carries the error, because it
+    /// is the one he just typed, and the earlier one is left unmarked.
+    /// </remarks>
+    [Fact]
+    public async Task TwoExtraFieldsWithOneNameAreRefusedRatherThanCollapsed()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+
+        const string panel = "episode-s1-e1";
+
+        cut.Find($"#{panel} button.episode-add").Click();
+        cut.Find($"#{panel} button.episode-add").Click();
+
+        cut.Find($"#{panel}-extra-1-name").Input("Format");
+        cut.Find($"#{panel}-extra-1-value").Input("4K");
+        cut.Find($"#{panel}-extra-2-name").Input("Format");
+        cut.Find($"#{panel}-extra-2-value").Input("Blu-ray");
+
+        cut.Find($"#{panel} button.episode-save").Click();
+
+        Assert.Empty(screen.Written);
+        Assert.Equal(
+            "Another field above is already called \"Format\". Give each extra field its own name.",
+            cut.Find($"#{panel}-extra-2-error").TextContent.Trim());
+
+        // The first row is the one that would have survived the collapse, so it is not what is wrong.
+        Assert.Empty(cut.FindAll($"#{panel}-extra-1-error"));
+    }
+
+    /// <remarks>
+    /// A row with a value and no name reaches <c>ExtraRow.Map</c> as the key <c>""</c>, which the record
+    /// store's reader refuses by name. Caught in the field, so the owner is marked at the box rather than
+    /// handed an operation-level sentence about a file with nothing identified in it.
+    /// </remarks>
+    [Fact]
+    public async Task AnExtraFieldWithAValueAndNoNameIsRefusedAtTheBox()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+
+        const string panel = "episode-s1-e1";
+
+        cut.Find($"#{panel} button.episode-add").Click();
+        cut.Find($"#{panel}-extra-1-value").Input("4K");
+        cut.Find($"#{panel} button.episode-save").Click();
+
+        Assert.Empty(screen.Written);
+        Assert.Equal(
+            "Give this field a name, or clear its value. The name is what the site would show.",
+            cut.Find($"#{panel}-extra-1-error").TextContent.Trim());
     }
 
     private static string RowId => "episode-row-" + Stray.ToLowerInvariant().Replace(' ', '-');
