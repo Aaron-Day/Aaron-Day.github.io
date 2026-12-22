@@ -643,8 +643,12 @@
     /// <summary>Writes one episode's overwritten fields, with the evidence the staleness alarm needs.</summary>
     /// <remarks>
     /// The whole form is submitted on every save, which is why <see cref="EpisodeDraft.Overwrite"/> keys its
-    /// evidence off whether a field's VALUE changed rather than off whether this call set it. The evidence
-    /// itself is captured from the published record and never typed, so the owner cannot omit it.
+    /// evidence off whether the correction on file ALREADY OVERWRITES that field, rather than off whether
+    /// this call set it or whether its text changed. The evidence is captured and never typed, so the owner
+    /// cannot omit it -- but what is handed over is the PUBLISHED record, and for a field a correction
+    /// already stands over the published value is the owner's own text read back and not TMDB's answer. That
+    /// is the reason the capture cannot simply take it; <see cref="EpisodeDraft.Overwrite"/>'s own remarks
+    /// carry the rule, the build line it follows from, and the one gap it leaves.
     /// </remarks>
     private async Task OverwriteAsync(ShowRecord series, int season, EpisodeRecord episode)
     {

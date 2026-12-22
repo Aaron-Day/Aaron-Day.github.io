@@ -670,6 +670,75 @@ public class EpisodeScreenTests
         Assert.Null(written.Tmdb.Overview);
     }
 
+    /// <remarks>
+    /// <b>THE LIVE PATH OF THE 2026-12-22 DEFECT, which the unit fixtures could only describe.</b> The screen
+    /// reads the PUBLISHED series file, and the build publishes a corrected field as the owner's own text:
+    /// <c>TvPipeline.Overwritten</c> writes <c>T = fix.Title ?? built.T</c>. So this fixture gives s1e1 a
+    /// title correction on file AND a published title equal to it -- the state every episode with a
+    /// correction is in one build later -- and then edits a different field. If the capture read the
+    /// published record for the title, the evidence would come back as the owner's own "The Pilot As
+    /// Corrected", the alarm would compare his words with TMDB's on every build, and nothing would say so.
+    /// <para>
+    /// Asserted at the screen and not only in <c>EpisodeDraftTests</c> because the screen is what chooses
+    /// which record to hand over, and it is the half that was wrong: the rule could be correct and the
+    /// argument still be the owner's own file.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task SavingASecondFieldKeepsTheFirstFieldsBaselineAndNotThePublishedCorrection()
+    {
+        const string corrected = "The Pilot As Corrected";
+
+        var current = new EpisodeOverride(1, 1, Title: corrected, Tmdb: new EpisodeTmdb("Pilot"));
+
+        // The published record carries the correction, which is what the build does with it. Everything else
+        // about s1e1 is Show()'s own, so the runtime below is still TMDB's.
+        var published = Show() with
+        {
+            Seasons =
+            [
+                Show().Seasons[0],
+                new SeasonRecord(1, 2, 3,
+                [
+                    new EpisodeRecord(1, corrected, true, "2015-04-27", 52, null, "Today's overview."),
+                    Ep(3, "The Missing One"),
+                ]),
+                Show().Seasons[2],
+            ],
+        };
+
+        await using var screen = new Screen(StoreWith(current), show: published);
+        var cut = screen.Chosen();
+
+        const string panel = "episode-s1-e1";
+
+        // The title box opens ticked and pre-filled from the correction, and is left exactly as it is.
+        Assert.Equal(corrected, cut.Find($"#{panel}-title").GetAttribute("value"));
+
+        // A SECOND FIELD is what this save is for: the runtime, which has no correction on file.
+        cut.Find($"#{panel}-runtime-override").Change(true);
+        cut.Find($"#{panel}-runtime").Input("55");
+        cut.Find($"#{panel} button.episode-save").Click();
+
+        var written = Assert.Single(Assert.Single(Saved(screen).Series).Episodes);
+
+        Assert.Equal(55, written.Runtime);
+        Assert.Equal(corrected, written.Title);
+
+        var evidence = written.Tmdb;
+        Assert.NotNull(evidence);
+
+        Assert.True(evidence.Title == "Pilot",
+            "The title's baseline must still be what TMDB said when the correction was written. It is "
+            + $"\"{evidence.Title}\". The published title is the owner's own correction, so capturing it "
+            + "files his words as TMDB's answer and the staleness alarm then compares his words with "
+            + "TMDB's on every build, forever.");
+
+        // The runtime, which no correction stands over, IS captured from the published record -- and the
+        // published 52 is TMDB's for exactly that reason.
+        Assert.Equal(52, evidence.Runtime);
+    }
+
     private static string RowId => "episode-row-" + Stray.ToLowerInvariant().Replace(' ', '-');
 
     private static List<string> Options(IRenderedComponent<EpisodeScreen> cut, string part) =>

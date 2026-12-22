@@ -84,37 +84,67 @@ public static class EpisodeDraft
     /// <summary>
     /// The correction for one episode with its overwritten fields, and the evidence the staleness alarm needs.
     /// </summary>
+    /// <param name="published">
+    /// The episode as <c>tv/{slug}.json</c> publishes it. TMDB's own answer for a field no correction stands
+    /// over, and the owner's own text read back for one that does -- see the remarks, which are mostly about
+    /// that distinction.
+    /// </param>
     /// <remarks>
     /// <para>
-    /// <b>The evidence is captured from <paramref name="asTmdbHasIt"/> and never typed.</b> A null argument
-    /// means that field is not overwritten. The reader needs evidence for each overwritten field, refuses an
-    /// evidence block with nothing in it, and so <see cref="EpisodeOverride.Tmdb"/> is null when nothing is
-    /// overwritten.
+    /// <b>The evidence is captured and never typed.</b> A null field argument means that field is not
+    /// overwritten. The reader needs evidence for each overwritten field, refuses an evidence block with
+    /// nothing in it, and so <see cref="EpisodeOverride.Tmdb"/> is null when nothing is overwritten.
     /// </para>
     /// <para>
     /// <b>EVIDENCE COMES IN TWO KINDS, and the second is the one a later author will collapse into the
     /// first.</b> A field TMDB has a value for records that value. A field TMDB has NOTHING for records its
     /// name in <see cref="EpisodeTmdb.GaveNothing"/>, which is the commonest overwrite there is: TMDB holding
-    /// nothing is the main reason to type a value. The whole rule, per field:
+    /// nothing is the main reason to type a value.
+    /// </para>
+    /// <para>
+    /// <b><paramref name="published"/> IS TMDB'S ANSWER ONLY FOR A FIELD NO CORRECTION STANDS OVER, and that
+    /// is the shape of this whole method.</b> <c>TvPipeline.Overwritten</c> publishes
+    /// <c>T = fix.Title ?? built.T</c> and the same for the air date, the runtime and the overview, so one
+    /// build after a correction the published value for THAT field is the owner's own text handed back.
+    /// Recording it as evidence would file his words as TMDB's: the alarm would compare his words against
+    /// TMDB's and report drift that never happened, on every build, for as long as the correction stands.
+    /// Worse for a field recorded as one TMDB gave nothing for, since replacing that listing with a value
+    /// destroys the only fact the Filled half of the alarm reads -- the half that tells him TMDB has since
+    /// supplied the field he typed because it was empty. So a field <paramref name="current"/> ALREADY
+    /// OVERWRITES keeps the evidence <paramref name="current"/> holds for it, value or listing, and only a
+    /// field with no correction on file is captured from <paramref name="published"/>. The whole rule, per
+    /// field:
     /// <list type="table">
-    /// <item><term>not overwritten</term><description>neither a value nor a listing</description></item>
-    /// <item><term>overwritten, value unchanged from <paramref name="current"/>'s</term>
+    /// <item><term>not overwritten by this save</term><description>neither a value nor a listing</description></item>
+    /// <item><term>overwritten, and <paramref name="current"/> overwrote it too</term>
     /// <description>keep what <paramref name="current"/> recorded: its evidence value, OR its listing</description></item>
-    /// <item><term>overwritten, new or changed, the record has a value</term>
+    /// <item><term>overwritten for the first time, <paramref name="published"/> has a value</term>
     /// <description>that value</description></item>
-    /// <item><term>overwritten, new or changed, the record's value is null</term>
+    /// <item><term>overwritten for the first time, <paramref name="published"/>'s value is null</term>
     /// <description>the field's name, listed</description></item>
     /// </list>
     /// </para>
     /// <para>
-    /// <b>The rule is per field and keys off whether THAT FIELD'S VALUE CHANGED, not whether the call set it.</b>
-    /// The screen submits the whole form on every save, so a field the owner did not touch arrives again with
-    /// the same text. Recapturing it would re-point its baseline at what TMDB says today; the pipeline then
-    /// compares two equal values and never reports the drift the owner has not seen, so editing one field
-    /// would erase the warning for every other. A field whose value is unchanged and already has evidence
-    /// keeps that evidence, and a listing is evidence for this purpose too: a field he filled in because TMDB
-    /// was empty must not stop being one of those because he edited a different field. A field that is new or
-    /// changed is captured fresh, since the owner has just decided against what TMDB says now.
+    /// <b>Which of the two sources a field's evidence comes from keys off whether THAT FIELD WAS ALREADY
+    /// OVERWRITTEN</b>, and not off whether its text changed this time. The screen submits the whole form on
+    /// every save, so every ticked field arrives set whether or not the owner touched it; capturing on that
+    /// would erase the warning for every field but the one he edited. Keying off the TEXT was the rule until
+    /// 2026-12-22, and it captured too readily for the same reason this one does not: a field whose text he
+    /// CHANGES has no fresh baseline available either, because the only record this method can see already
+    /// holds his previous text for it.
+    /// </para>
+    /// <para>
+    /// <b>Known gap, recorded rather than designed around.</b> Nothing here can take a fresh baseline for a
+    /// field a correction already stands over, because the editor cannot see TMDB. One sequence still files
+    /// his own words: clear the override box, save, tick it again and save, all before the next build runs.
+    /// The first save drops that field's evidence along with the correction, so the second finds no
+    /// correction on file and captures from <paramref name="published"/> -- which holds his own text until
+    /// that build republishes the field without it. The sequence stops being available as soon as a build
+    /// runs, but the baseline it filed stays: this method keeps a corrected field's evidence, so no later
+    /// save replaces it, and recovering TMDB's value means clearing the override, letting a build run, and
+    /// ticking it again. The film side has a second source for this and the episode side has none --
+    /// <c>RecordDraft.uncorrectedMinutes</c> reads the entry's sheet echo, and no published field of an
+    /// episode carries what TMDB said before the correction.
     /// </para>
     /// <para>
     /// <see cref="EpisodeOverride.Extra"/> has no evidence slot, since TMDB has no field for the owner's
@@ -123,15 +153,15 @@ public static class EpisodeDraft
     /// </para>
     /// </remarks>
     public static EpisodeOverride Overwrite(
-        EpisodeOverride? current, int season, int episode, EpisodeRecord asTmdbHasIt,
+        EpisodeOverride? current, int season, int episode, EpisodeRecord published,
         string? title, string? air, int? runtime, string? overview, Dictionary<string, string>? extra)
     {
         var was = current?.Tmdb;
 
-        var forTitle = Evidence(title, current?.Title, was?.Title, Recorded(was, "title"), asTmdbHasIt.T);
-        var forAir = Evidence(air, current?.Air, was?.Air, Recorded(was, "air"), asTmdbHasIt.Air);
-        var forRuntime = Evidence(runtime, current?.Runtime, was?.Runtime, Recorded(was, "runtime"), asTmdbHasIt.Rt);
-        var forOverview = Evidence(overview, current?.Overview, was?.Overview, Recorded(was, "overview"), asTmdbHasIt.Ov);
+        var forTitle = Evidence(title, current?.Title, was?.Title, Recorded(was, "title"), published.T);
+        var forAir = Evidence(air, current?.Air, was?.Air, Recorded(was, "air"), published.Air);
+        var forRuntime = Evidence(runtime, current?.Runtime, was?.Runtime, Recorded(was, "runtime"), published.Rt);
+        var forOverview = Evidence(overview, current?.Overview, was?.Overview, Recorded(was, "overview"), published.Ov);
 
         var overwrites = title is not null || air is not null || runtime is not null || overview is not null;
 
@@ -202,24 +232,43 @@ public static class EpisodeDraft
     /// <summary>What <paramref name="was"/> recorded for one field, when what it recorded is "TMDB had none".</summary>
     private static bool Recorded(EpisodeTmdb? was, string field) => was?.GaveNothingFor(field) == true;
 
+    /// <remarks>
+    /// Two overloads and not one, because <c>T?</c> on an UNCONSTRAINED type parameter is not
+    /// <c>Nullable&lt;T&gt;</c>: the runtime needs <c>where T : struct</c> to be passed as an <c>int?</c> at
+    /// all, and the three text fields cannot satisfy it. <see cref="Pick"/> is where the rule lives, so the
+    /// two cannot answer differently.
+    /// </remarks>
     private static (T? Value, bool None) Evidence<T>(
-        T? value, T? currentValue, T? baseline, bool baselineNone, T? tmdbNow) where T : struct =>
-        Pick(value is null, EqualityComparer<T?>.Default.Equals(value, currentValue), baseline, baselineNone, tmdbNow);
+        T? value, T? currentValue, T? baseline, bool baselineNone, T? published) where T : struct =>
+        Pick(value is null, currentValue is not null, baseline, baselineNone, published);
 
     private static (string? Value, bool None) Evidence(
-        string? value, string? currentValue, string? baseline, bool baselineNone, string? tmdbNow) =>
-        Pick(value is null, string.Equals(value, currentValue, StringComparison.Ordinal), baseline, baselineNone, tmdbNow);
+        string? value, string? currentValue, string? baseline, bool baselineNone, string? published) =>
+        Pick(value is null, currentValue is not null, baseline, baselineNone, published);
 
     /// <summary>The four rows of the table in <see cref="Overwrite"/>'s remarks, in that order.</summary>
+    /// <param name="alreadyOverwritten">
+    /// Whether the correction on file overwrites this field. It is the same test
+    /// <c>TvPipeline.Overwritten</c> applies when it decides whether to publish the owner's value over
+    /// TMDB's, which is why it is also the test for whether the published value is TMDB's to capture.
+    /// </param>
     /// <returns>
     /// The value to record for the field, and whether to record instead that TMDB had no value for it. A
-    /// baseline counts as one to keep when it is either a value or a listing, which is what makes an
-    /// unchanged field that TMDB never had a value for keep its listing rather than being captured fresh.
+    /// baseline counts as one to keep when it is either a value or a listing, which is what makes a field
+    /// TMDB never had a value for keep its listing rather than gaining a value TMDB never gave.
+    /// <para>
+    /// The second arm's <c>baseline is not null || baselineNone</c> cannot be false where
+    /// <paramref name="alreadyOverwritten"/> is true: <c>RecordStoreReader</c> refuses an overwritten field
+    /// whose evidence block records neither a value nor a listing for it, and every store this reaches came
+    /// through that reader or through <c>StoreDraft.ToValidatedJson</c>, which is the same rules. It is kept
+    /// because falling through to a published value the owner wrote is the defect this rule exists to stop,
+    /// and an arm that holds only while another type keeps a rule is one to state rather than to assume.
+    /// </para>
     /// </returns>
     private static (T? Value, bool None) Pick<T>(
-        bool notOverwritten, bool unchanged, T? baseline, bool baselineNone, T? tmdbNow) =>
+        bool notOverwritten, bool alreadyOverwritten, T? baseline, bool baselineNone, T? published) =>
         notOverwritten ? (default, false)
-        : unchanged && (baseline is not null || baselineNone) ? (baseline, baselineNone)
-        : tmdbNow is not null ? (tmdbNow, false)
+        : alreadyOverwritten && (baseline is not null || baselineNone) ? (baseline, baselineNone)
+        : published is not null ? (published, false)
         : (default, true);
 }

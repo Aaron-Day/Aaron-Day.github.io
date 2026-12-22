@@ -152,7 +152,9 @@ public sealed class EpisodeDraftTests
     /// <remarks>
     /// <b>The evidence is captured from the record and never typed.</b> That is what makes the staleness
     /// alarm trustworthy -- typed evidence would be a second thing to get wrong -- and the store rejects an
-    /// overwrite with none at all.
+    /// overwrite with none at all. This episode has no correction on file, which is the one state in which
+    /// the published record really does carry what TMDB currently says; <see cref="AsPublished"/> and the
+    /// tests below it are about the state where it does not.
     /// </remarks>
     [Fact]
     public void AnOverwriteRecordsWhatTmdbCurrentlySays()
@@ -184,38 +186,98 @@ public sealed class EpisodeDraftTests
     private static EpisodeOverride TitledLongAgo() => new(
         1, 1, Title: "The Pilot", Tmdb: new EpisodeTmdb("Pilot As It Was"));
 
+    /// <summary>What TMDB answers for s1e1 today, with no correction written over any of it.</summary>
     private static EpisodeRecord TmdbToday() =>
         new(1, "Pilot As It Is Now", true, "2015-04-27", 52, null, "Today's overview.");
 
+    /// <summary>
+    /// What the build publishes for an episode carrying <paramref name="fix"/>: TMDB's own answer with the
+    /// owner's overwrites written over it. That file is the only record the editor's screen can read.
+    /// </summary>
+    /// <remarks>
+    /// <b>EVERY FIXTURE THAT PAIRS A CORRECTION WITH A PUBLISHED RECORD HAS TO GO THROUGH THIS, and until
+    /// 2026-12-22 not one of them did.</b> <c>TvPipeline.Overwritten</c> publishes
+    /// <c>T = fix.Title ?? built.T</c> and the same for the air date, the runtime and the overview, so one
+    /// build after a correction the published value for a corrected field IS the owner's own text. A fixture
+    /// pairing a correction with a record that still shows TMDB's value for the corrected field describes a
+    /// state the screen cannot be in, and that is what let the capture file his own words as TMDB's answer
+    /// with every test in this file green.
+    /// <para>
+    /// Hand-copied rather than called, because this project cannot reference MovieLibrary.Enrich, where the
+    /// published shape is decided. The two have to change together; the pipeline's own side is pinned by
+    /// <c>TvPipelineOverwriteTests.AnOverwrittenTitleIsWhatThePublishedEpisodeCarries</c> and
+    /// <c>AnOverwrittenAirDateRuntimeAndOverviewAreAllPublished</c> in the Core suite.
+    /// </para>
+    /// </remarks>
+    private static EpisodeRecord AsPublished(EpisodeRecord built, EpisodeOverride fix) => built with
+    {
+        T = fix.Title ?? built.T,
+        Air = fix.Air ?? built.Air,
+        Rt = fix.Runtime ?? built.Rt,
+        Ov = fix.Overview ?? built.Ov,
+    };
+
     /// <remarks>
     /// The form is resubmitted whole, so the unchanged title arrives again with a new runtime. Its baseline
-    /// must stay what TMDB said when the owner decided, or the drift since is never reported.
+    /// must stay what TMDB said when the owner decided, or the drift since is never reported. The runtime
+    /// has no correction on file, so the published 52 minutes really are TMDB's and are the right capture.
     /// </remarks>
     [Fact]
     public void EditingOneFieldDoesNotRebaselineTheStalenessWarningOfAnother()
     {
-        var fix = EpisodeDraft.Overwrite(TitledLongAgo(), 1, 1, TmdbToday(), title: "The Pilot",
+        var current = TitledLongAgo();
+
+        var fix = EpisodeDraft.Overwrite(current, 1, 1, AsPublished(TmdbToday(), current), title: "The Pilot",
             air: null, runtime: 55, overview: null, extra: null);
 
         Assert.Equal("Pilot As It Was", fix.Tmdb!.Title);
         Assert.Equal(52, fix.Tmdb.Runtime);
     }
 
+    /// <remarks>
+    /// <b>THE DEFECT THIS WHOLE HELPER WAS RESHAPED FOR, and the case no fixture could reach while the
+    /// published record was typed by hand.</b> The title already carries a correction, so the build has
+    /// published "The Pilot" into <c>T</c>; the owner now rewrites it. Capturing fresh would file his own
+    /// previous words as TMDB's answer, after which the alarm compares his words with TMDB's and reports
+    /// drift that never happened on every build for as long as the correction stands. The baseline he
+    /// decided against is the one that has to survive, whether or not he changed the text this time.
+    /// <para>
+    /// The assertion discriminates three wrong answers: "The Pilot" is what a capture from the published
+    /// record gives, "Pilot As It Is Now" is what one from an unreachable fixture gives, and
+    /// "A Different Title" is what typing the evidence would give.
+    /// </para>
+    /// </remarks>
     [Fact]
-    public void ChangingAFieldsOverrideTextRebaselinesThatField()
+    public void ChangingAFieldsOverrideTextStillKeepsTheBaselineTmdbGaveWhenItWasWritten()
     {
-        var fix = EpisodeDraft.Overwrite(TitledLongAgo(), 1, 1, TmdbToday(), title: "A Different Title",
+        var current = TitledLongAgo();
+        var published = AsPublished(TmdbToday(), current);
+
+        // The published title IS the owner's correction, which is the premise of this test.
+        Assert.Equal("The Pilot", published.T);
+
+        var fix = EpisodeDraft.Overwrite(current, 1, 1, published, title: "A Different Title",
             air: null, runtime: null, overview: null, extra: null);
 
-        Assert.Equal("Pilot As It Is Now", fix.Tmdb!.Title);
+        Assert.Equal("Pilot As It Was", fix.Tmdb!.Title);
     }
 
+    /// <remarks>
+    /// The other half of the same rule: a field with NO correction on file has a published value that really
+    /// is TMDB's, so it is captured from there. The runtime here is corrected, so its published 50 minutes
+    /// are the owner's own and the 49 on file is the baseline that must survive -- the two numbers differ so
+    /// that a capture from the record cannot coincide with the right answer.
+    /// </remarks>
     [Fact]
-    public void AnUnchangedFieldWithNoEvidenceOnFileIsCapturedFresh()
+    public void AFieldWithNoCorrectionOnFileIsCapturedFromThePublishedRecord()
     {
-        var current = new EpisodeOverride(1, 1, Title: "The Pilot", Runtime: 50, Tmdb: new EpisodeTmdb(Runtime: 49));
+        var current = new EpisodeOverride(1, 1, Runtime: 50, Tmdb: new EpisodeTmdb(Runtime: 49));
+        var published = AsPublished(TmdbToday(), current);
 
-        var fix = EpisodeDraft.Overwrite(current, 1, 1, TmdbToday(), title: "The Pilot",
+        Assert.Equal(50, published.Rt);
+        Assert.Equal("Pilot As It Is Now", published.T);
+
+        var fix = EpisodeDraft.Overwrite(current, 1, 1, published, title: "The Pilot",
             air: null, runtime: 50, overview: null, extra: null);
 
         Assert.Equal("Pilot As It Is Now", fix.Tmdb!.Title);
@@ -223,16 +285,18 @@ public sealed class EpisodeDraftTests
     }
 
     /// <remarks>
-    /// Each baseline differs from the others and from what TMDB says today, so a line that passes another
-    /// field's baseline, or recaptures, cannot coincide with the right answer.
+    /// Each baseline differs from the others and from what the published record shows, so a line that passes
+    /// another field's baseline, or captures from the record, cannot coincide with the right answer. The
+    /// title's evidence is for a field this correction does not overwrite, which the reader allows and which
+    /// this save drops along with the un-ticked field.
     /// </remarks>
     [Fact]
-    public void UnchangedAirAndOverviewKeepTheirOwnBaselines()
+    public void AirAndOverviewKeepTheirOwnBaselines()
     {
         var current = new EpisodeOverride(1, 1, Air: "2015-05-01", Overview: "Mine.",
             Tmdb: new EpisodeTmdb(Title: "Title Baseline", Air: "2014-01-09", Overview: "Overview Baseline"));
 
-        var fix = EpisodeDraft.Overwrite(current, 1, 1, TmdbToday(), title: null,
+        var fix = EpisodeDraft.Overwrite(current, 1, 1, AsPublished(TmdbToday(), current), title: null,
             air: "2015-05-01", runtime: null, overview: "Mine.", extra: null);
 
         Assert.Equal("2014-01-09", fix.Tmdb!.Air);
@@ -243,8 +307,9 @@ public sealed class EpisodeDraftTests
     public void ACorrectionThatOverwritesNothingCarriesNoEvidenceBlock()
     {
         var extra = new Dictionary<string, string> { ["Format"] = "4K" };
+        var current = TitledLongAgo();
 
-        var fix = EpisodeDraft.Overwrite(TitledLongAgo(), 1, 1, TmdbToday(), title: null,
+        var fix = EpisodeDraft.Overwrite(current, 1, 1, AsPublished(TmdbToday(), current), title: null,
             air: null, runtime: null, overview: null, extra: extra);
 
         Assert.Null(fix.Tmdb);
@@ -298,39 +363,46 @@ public sealed class EpisodeDraftTests
     /// <remarks>
     /// <b>THE SECOND KIND OF BASELINE, and the half a later author will collapse into the first.</b> The form
     /// is resubmitted whole, so the overview the owner has not touched arrives again beside a new runtime. Its
-    /// baseline is a LISTING rather than a value, and recapturing it would record the overview TMDB has today
-    /// as the one he decided against -- the alarm would then compare two equal values and never report that
-    /// TMDB has filled in a field he wrote because it was empty. TMDB has an overview now, so a recapture
-    /// cannot coincide with the right answer.
+    /// baseline is a LISTING rather than a value, and replacing it with a value would destroy the one fact
+    /// the Filled half of the alarm reads -- the half that reports that TMDB has since supplied a field he
+    /// wrote because it was empty. The published overview is his own text, so a capture from the record would
+    /// also file words TMDB never said.
     /// </remarks>
     [Fact]
     public void AFieldRecordedAsOneTmdbGaveNothingForKeepsThatRecordingWhenAnotherFieldIsEdited()
     {
         var current = new EpisodeOverride(1, 1, Overview: "Mine.", Tmdb: new EpisodeTmdb(GaveNothing: ["overview"]));
 
-        var fix = EpisodeDraft.Overwrite(current, 1, 1, TmdbToday(), title: null,
+        var fix = EpisodeDraft.Overwrite(current, 1, 1, AsPublished(TmdbToday(), current), title: null,
             air: null, runtime: 55, overview: "Mine.", extra: null);
 
         Assert.Equal(["overview"], fix.Tmdb!.GaveNothing!);
         Assert.Null(fix.Tmdb.Overview);
-        Assert.Equal(52, fix.Tmdb.Runtime);          // the field he did edit is captured fresh
+        Assert.Equal(52, fix.Tmdb.Runtime);          // no runtime correction stands over it, so 52 is TMDB's
     }
 
     /// <remarks>
-    /// The other direction, which is what stops a listing outliving the decision it recorded: the owner
-    /// retypes the field, TMDB has a value for it now, and the fresh capture is that value. A listing left
-    /// behind here would contradict the value beside it and the store's reader would refuse the next save.
+    /// <b>THE WORSE HALF OF THE 2026-12-22 DEFECT, and the reason the rule cannot key off the text.</b> The
+    /// owner wrote this overview because TMDB had none, so its evidence is a LISTING; he now rewrites it. The
+    /// published overview is his own first attempt, and capturing it would turn the listing into a value TMDB
+    /// never gave -- which deletes the Filled alarm permanently, because that alarm reads the listing and
+    /// nothing else. The listing is a decision about what TMDB answered, so it survives the owner changing
+    /// his mind about his own text. The published value is non-null here, which is exactly what a capture
+    /// would have taken, so this assertion fails against that capture rather than passing vacuously.
     /// </remarks>
     [Fact]
-    public void ChangingAFieldThatWasRecordedAsGivenNothingRecapturesTheValueAndDropsTheListing()
+    public void ChangingAFieldRecordedAsGivenNothingKeepsThatRecordingRatherThanFilingAValue()
     {
         var current = new EpisodeOverride(1, 1, Overview: "Mine.", Tmdb: new EpisodeTmdb(GaveNothing: ["overview"]));
+        var published = AsPublished(TmdbToday(), current);
 
-        var fix = EpisodeDraft.Overwrite(current, 1, 1, TmdbToday(), title: null,
+        Assert.Equal("Mine.", published.Ov);
+
+        var fix = EpisodeDraft.Overwrite(current, 1, 1, published, title: null,
             air: null, runtime: null, overview: "Mine, rewritten.", extra: null);
 
-        Assert.Equal("Today's overview.", fix.Tmdb!.Overview);
-        Assert.Null(fix.Tmdb.GaveNothing);
+        Assert.Equal(["overview"], fix.Tmdb!.GaveNothing!);
+        Assert.Null(fix.Tmdb.Overview);
     }
 
     /// <remarks>
@@ -371,7 +443,9 @@ public sealed class EpisodeDraftTests
     [Fact]
     public void AnOverwriteOfSeveralFieldsRoundTripsThroughTheStore()
     {
-        var fix = EpisodeDraft.Overwrite(TitledLongAgo(), 1, 1, TmdbToday(), title: "The Pilot",
+        var current = TitledLongAgo();
+
+        var fix = EpisodeDraft.Overwrite(current, 1, 1, AsPublished(TmdbToday(), current), title: "The Pilot",
             air: "2015-05-01", runtime: 55, overview: "Mine.", extra: null);
         var store = RecordStore.Empty with
         {
