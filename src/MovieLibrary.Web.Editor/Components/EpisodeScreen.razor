@@ -380,10 +380,9 @@
         apiSupported = await Folder.SupportedAsync();
         await ReadStoreAsync();
 
-        state = (fetched == CatalogState.Failed
-                ? IndexRefusedSentence
-                : index.Count == 0 ? NoSeriesSentence : ReadySentence(index.Count))
-            + (reading == StoreReading.Refused ? " " + StoreNotReadNote : "");
+        state = WithStoreNote(fetched == CatalogState.Failed
+            ? IndexRefusedSentence
+            : index.Count == 0 ? NoSeriesSentence : ReadySentence(index.Count));
 
         pendingFocus = ScreenState;
     }
@@ -404,9 +403,9 @@
         forms.Clear();
         outcomes.Clear();
 
-        state = fetched == CatalogState.Failed
+        state = WithStoreNote(fetched == CatalogState.Failed
             ? SeriesRefusedSentence
-            : record is null ? NoSuchSeriesSentence : ShowingSentence(record.T);
+            : record is null ? NoSuchSeriesSentence : ShowingSentence(record.T));
 
         pendingFocus = ScreenState;
     }
@@ -440,6 +439,15 @@
             storeProblem = ex.Message;
         }
     }
+
+    /// <summary>
+    /// Every state sentence carries the store's own while there is one. A store this editor could not read
+    /// makes every save on this screen a refusal, and saying so when the section opened and then dropping it
+    /// on the next press would leave the owner reading about the series he chose with nothing about the file
+    /// his corrections cannot reach.
+    /// </summary>
+    private string WithStoreNote(string sentence) =>
+        reading == StoreReading.Refused ? sentence + " " + StoreNotReadNote : sentence;
 
     private string StoreNotReadNote =>
         $"{RecordStoreReader.DefaultFileName} could not be read, so nothing can be saved from here yet. "

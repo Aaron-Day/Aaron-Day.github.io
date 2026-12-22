@@ -326,6 +326,32 @@ public class EpisodeScreenTests
         Assert.DoesNotContain("Saved into", said, StringComparison.Ordinal);
     }
 
+    /// <remarks>
+    /// <b>A store this editor could not read is a store it must not write over.</b> Reading one is not a
+    /// failure of the save and is reported when the section opens, not when a press lands; what the press gets
+    /// is a refusal naming the file and carrying the reader's own words, because the fix is in the file. The
+    /// screen's empty draft would otherwise be written out as the whole store, which deletes every correction
+    /// the file holds.
+    /// </remarks>
+    [Fact]
+    public async Task ASaveIsRefusedOutrightWhileTheStoreCouldNotBeRead()
+    {
+        await using var screen = new Screen("{ this is not a record store");
+        var cut = screen.Chosen();
+
+        // Said when the section opens, because it is true before any press and the owner can act on it then.
+        var opening = cut.Find("p.episode-state").TextContent;
+        Assert.Contains(RecordStoreReader.DefaultFileName, opening, StringComparison.Ordinal);
+        Assert.Contains("could not be read", opening, StringComparison.Ordinal);
+
+        cut.Find($"#{RowId} button.episode-save").Click();
+
+        var said = cut.Find($"#{RowId}-outcome").TextContent;
+        Assert.Contains("Nothing was saved", said, StringComparison.Ordinal);
+        Assert.Contains("never writes over a file it could not read", said, StringComparison.Ordinal);
+        Assert.Empty(screen.Written);
+    }
+
     /// <remarks>The evidence is captured on save, so the owner never types it and cannot omit it.</remarks>
     [Fact]
     public async Task SavingAnOverwriteRecordsWhatTmdbCurrentlySays()
