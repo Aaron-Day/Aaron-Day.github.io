@@ -70,9 +70,11 @@
    excluded by name rather than left to source order. Blazor's scope rewrite appends an attribute to the last
    compound selector of every rule in this file, so this one resolves at (0,2,1) while `.episode-stray` and
    `.episode-extra` resolve at (0,2,0). Specificity is read before source order, so without the exclusion this
-   rule won wherever it sat in the file and both fieldsets lost their border, their padding and their margin.
-   `.episode-panel` is a div, which this selector cannot match, so it kept its box and the stray rows rendered
-   as unbounded abutting blocks beside properly boxed episode panels. */
+   rule won wherever it sat in the file and both fieldsets lost their border and their padding, and the stray
+   row its margin as well. `.episode-panel` is a div, which this selector cannot match, so it kept its box and
+   the stray rows rendered as unbounded abutting blocks beside properly boxed episode panels.
+   `.episode-extra` declares its own `margin: 0` because the reset is no longer there to zero it: a fieldset's
+   UA margin is `margin-inline: 2px`, which this rule used to mask, and that 2px is nobody's decision. */
 .episode-screen fieldset:not(.episode-stray):not(.episode-extra) {
     margin: 0;
     padding: 0;
@@ -80,6 +82,7 @@
 }
 
 .episode-extra {
+    margin: 0;
     padding: .5rem;
     border: 1px solid var(--line);
 }

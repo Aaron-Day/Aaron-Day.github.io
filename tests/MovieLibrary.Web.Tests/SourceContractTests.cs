@@ -1215,7 +1215,7 @@ public class SourceContractTests
 
         // T2: there are shared classes to check. Six today (clear-filters, facts, no-match, page-section,
         // try-again, visually-hidden); zero would mean the attribute scan stopped working, not that the pages share nothing.
-        Assert.True(shared.Count >= 4,
+        Assert.True(shared.Count >= 6,
             $"This rule found {shared.Count} class(es) used by more than one page. There are six.");
 
         // Comments stripped first, because app.css's own note names these classes in prose and a substring

@@ -94,7 +94,7 @@
                 @if (placeable.Count == 0)
                 {
                     @* NO PRESS WHERE THERE IS NO SLOT TO PLACE INTO, and a sentence where the press would
-                       have been. A series that lists no season with an episode in it has nowhere for a
+                       have been. A series that lists no numbered season with an episode in it has nowhere for a
                        purchase to go, and the only aims left would be season 0 -- the unplaced bucket, whose
                        numbers the build assigns as it walks a name-ordered list and which therefore shift the
                        moment any row is placed -- or an episode number of zero, which is no episode. Both are
@@ -354,8 +354,8 @@
         + " published. Choose one and show its episodes.";
 
     /// <summary>
-    /// Why a row in the bucket is offered no Place control at all: the series lists no season with an
-    /// episode in it, so there is nowhere in this series for a purchase to go.
+    /// Why a row in the bucket is offered no Place control at all: the series lists no numbered season
+    /// with an episode in it, so there is nowhere in this series for a purchase to go.
     /// </summary>
     /// <remarks>
     /// It says where the seasons come from, because an absence with no reason reads as a screen that is
@@ -363,8 +363,9 @@
     /// instruction the owner cannot carry out is the defect SC 3.3.3 is about rather than a help.
     /// </remarks>
     internal const string NowhereToPlaceSentence =
-        "This series lists no season with an episode in it, so there is nothing here to place this purchase "
-        + "into. The seasons come from the published series file, and nothing on this screen adds one.";
+        "This series lists no numbered season with an episode in it, so there is nothing here to place "
+        + "this purchase into. The seasons come from the published series file, and nothing on this "
+        + "screen adds one.";
 
     /// <summary>
     /// Why the season the owner chose offers no episode and no press: the series lists that season with no

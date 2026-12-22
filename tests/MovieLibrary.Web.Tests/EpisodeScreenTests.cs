@@ -525,7 +525,7 @@ public class EpisodeScreenTests
         // AND NOTHING IS OFFERED TO PLACE IT WITH. Not the press, and not the selects either: a season select
         // over an empty list and an episode select over the bucket are both controls that cannot work.
         Assert.True(cut.FindAll("button.episode-save").Count == 0,
-            "This series lists no season with an episode in it and a Place control is offered anyway. The "
+            "This series lists no numbered season with an episode in it and a Place control is offered anyway. The "
             + "only slot it can aim at is season 0 and episode 0, and season 0 is the unplaced bucket: the "
             + "press is refused by a rule the owner was handed a control for.");
         Assert.True(cut.FindAll($"#{RowId}-season").Count == 0,
@@ -538,7 +538,7 @@ public class EpisodeScreenTests
 
         var why = cut.Find($"#{RowId}-nowhere").TextContent.Trim();
         Assert.Equal(EpisodeScreen.NowhereToPlaceSentence, why);
-        Assert.Contains("lists no season with an episode in it", why, StringComparison.Ordinal);
+        Assert.Contains("lists no numbered season with an episode in it", why, StringComparison.Ordinal);
 
         Assert.Empty(screen.Written);
     }
