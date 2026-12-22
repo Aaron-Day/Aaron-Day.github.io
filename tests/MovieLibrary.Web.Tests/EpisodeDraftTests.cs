@@ -34,6 +34,17 @@ public sealed class EpisodeDraftTests
             EpisodeDraft.CheckPlacement(Show(), [], "Cold Open", 9, 9));
     }
 
+    /// <remarks>
+    /// Season 0 is listed by the series (the bucket), so this is not the "series does not list it" refusal:
+    /// the bucket is not a slot, and the reader throws on any season below 1.
+    /// </remarks>
+    [Fact]
+    public void SeasonZeroIsRefusedEvenThoughTheSeriesListsIt()
+    {
+        Assert.Equal(PlacementRefusal.NoSuchSlot,
+            EpisodeDraft.CheckPlacement(Show(), [], "Cold Open", 0, 1));
+    }
+
     /// <remarks>The reader rejects two corrections for one slot, so the screen refuses it first.</remarks>
     [Fact]
     public void ASlotAnotherCorrectionAlreadyHoldsIsRefused()
@@ -76,6 +87,41 @@ public sealed class EpisodeDraftTests
 
         Assert.Equal(PlacementRefusal.SlotAlreadyCorrected,
             EpisodeDraft.CheckPlacement(Show(), existing, "Cold Open", 1, 3));
+    }
+
+    [Fact]
+    public void ASlotAlreadyCorrectedOutranksASpentRowThatIsNotAStray()
+    {
+        var existing = new[]
+        {
+            new EpisodeOverride(1, 3, Row: "Pilot"),
+            new EpisodeOverride(1, 1, Row: "Pilot"),
+        };
+
+        Assert.Equal(PlacementRefusal.SlotAlreadyCorrected,
+            EpisodeDraft.CheckPlacement(Show(), existing, "Pilot", 1, 3));
+    }
+
+    [Fact]
+    public void ASpentRowOutranksARowThatIsNotAStray()
+    {
+        var existing = new[] { new EpisodeOverride(1, 1, Row: "Pilot") };
+
+        Assert.Equal(PlacementRefusal.RowAlreadyPlaced,
+            EpisodeDraft.CheckPlacement(Show(), existing, "Pilot", 1, 3));
+    }
+
+    [Fact]
+    public void PlacementNamesTheRowAndTheSlot()
+    {
+        var placed = EpisodeDraft.Placement("Cold Open", 2, 5);
+
+        Assert.Equal(2, placed.Season);
+        Assert.Equal(5, placed.Episode);
+        Assert.Equal("Cold Open", placed.Row);
+        Assert.Null(placed.Owned);
+        Assert.Null(placed.Title);
+        Assert.Null(placed.Tmdb);
     }
 
     [Fact]
@@ -176,6 +222,23 @@ public sealed class EpisodeDraftTests
         Assert.Equal(49, fix.Tmdb.Runtime);
     }
 
+    /// <remarks>
+    /// Each baseline differs from the others and from what TMDB says today, so a line that passes another
+    /// field's baseline, or recaptures, cannot coincide with the right answer.
+    /// </remarks>
+    [Fact]
+    public void UnchangedAirAndOverviewKeepTheirOwnBaselines()
+    {
+        var current = new EpisodeOverride(1, 1, Air: "2015-05-01", Overview: "Mine.",
+            Tmdb: new EpisodeTmdb(Title: "Title Baseline", Air: "2014-01-09", Overview: "Overview Baseline"));
+
+        var fix = EpisodeDraft.Overwrite(current, 1, 1, TmdbToday(), title: null,
+            air: "2015-05-01", runtime: null, overview: "Mine.", extra: null);
+
+        Assert.Equal("2014-01-09", fix.Tmdb!.Air);
+        Assert.Equal("Overview Baseline", fix.Tmdb.Overview);
+    }
+
     [Fact]
     public void ACorrectionThatOverwritesNothingCarriesNoEvidenceBlock()
     {
@@ -216,6 +279,7 @@ public sealed class EpisodeDraftTests
 
         var back = RecordStoreReader.Read(RecordStoreReader.Write(store), "a draft");
 
-        Assert.Equal(fix.Tmdb, Assert.Single(Assert.Single(back.Series).Episodes).Tmdb);
+        var read = Assert.Single(Assert.Single(back.Series).Episodes).Tmdb;
+        Assert.Equal(new EpisodeTmdb("Pilot As It Was", "2015-04-27", 52, "Today's overview."), read);
     }
 }

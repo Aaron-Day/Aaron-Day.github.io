@@ -8,7 +8,12 @@ public enum PlacementRefusal
 {
     None,
 
-    /// <summary>The series does not list that season and episode. The pipeline never invents an episode.</summary>
+    /// <summary>
+    /// The slot is not one the owner may correct, for one of two separate reasons. The series does not list that
+    /// season and episode, which is the pipeline's rule: it never invents an episode, and the reader holds no
+    /// catalogue so it cannot check this. Or the season is 0, which the series does list, but season 0 is the
+    /// unplaced bucket and not a slot, and the reader independently throws on any season below 1.
+    /// </summary>
     NoSuchSlot,
 
     /// <summary>Another correction already holds that slot. The reader allows one correction per slot.</summary>
@@ -25,8 +30,13 @@ public enum PlacementRefusal
 /// The rules an episode correction must meet, as pure functions: no renderer, no JS interop, no folder grant.
 /// </summary>
 /// <remarks>
-/// Each guard mirrors a rule the record store's reader enforces, so a refusal here is the sentence the owner
-/// reads instead of a failed save at <see cref="StoreDraft.ToValidatedJson"/>.
+/// Each guard is a rule of the record store's reader, of the pipeline that consumes the store, or of both, and
+/// a refusal here is the sentence the owner reads instead of a failed save at
+/// <see cref="StoreDraft.ToValidatedJson"/> (the reader's rules) or a correction that saves and then does
+/// nothing (the pipeline's). <see cref="PlacementRefusal.SlotAlreadyCorrected"/> and
+/// <see cref="PlacementRefusal.RowAlreadyPlaced"/> are the reader's. <see cref="PlacementRefusal.NotAStrayRow"/>
+/// is the pipeline's, since the reader does not know what is in the bucket. <see cref="PlacementRefusal.NoSuchSlot"/>
+/// is both: the pipeline's for whether the series lists the slot, the reader's for season 0.
 /// </remarks>
 public static class EpisodeDraft
 {
@@ -37,6 +47,9 @@ public static class EpisodeDraft
     /// The order is the order of the members of <see cref="PlacementRefusal"/>, so a row that is both spent and
     /// aimed at a claimed slot reports one reason: a screen shows one sentence. Row names compare ordinally
     /// because nothing else in the store folds case, and folding here would refuse a row the reader accepts.
+    /// The bucket is matched on the episode's title because the build writes the row's name verbatim into a
+    /// season-0 episode's title field, so that title is the row name; for the same reason the comparison is
+    /// ordinal.
     /// A correction that disowns an episode (<c>Owned: false</c>) never reads its row, so it does not spend
     /// one, which is the reader's own exemption from the one-purchase rule.
     /// </remarks>
@@ -69,7 +82,9 @@ public static class EpisodeDraft
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>The evidence is captured from <paramref name="asTmdbHasIt"/> and never typed.</b> A null argument
+    /// <b>The evidence is captured from <paramref name="asTmdbHasIt"/> and never typed.</b> Known gap, handled
+    /// outside this task: when TMDB has no value for a field the owner overwrites, that capture is null, and
+    /// the reader then refuses the save naming an evidence block the owner never typed. A null argument
     /// means that field is not overwritten. The reader needs evidence for each overwritten field, refuses an
     /// evidence block with nothing in it, and so <see cref="EpisodeOverride.Tmdb"/> is null when nothing is
     /// overwritten.
