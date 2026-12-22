@@ -1,10 +1,10 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace MovieLibrary.Web.Models;
 
 /// <summary>
-/// The text a series' own numbers turn into on screen, in ONE place because the list and the show page
-/// render the same counts.
+/// The text a series' own numbers and names turn into on screen, in ONE place because the list and the show
+/// page render the same counts and the series page and the episode page name the same episode.
 /// </summary>
 /// <remarks>
 /// The sibling of <see cref="FilmText"/> and extracted on the same argument: a second copy of a format is a
@@ -106,4 +106,50 @@ internal static class ShowText
         => owned.ToString("N0", CultureInfo.CurrentCulture)
          + " of " + total.ToString("N0", CultureInfo.CurrentCulture)
          + (total == 1 ? " episode" : " episodes");
+
+    /// <summary>
+    /// What an episode is CALLED wherever this app names one: its own title, or a fallback where the record
+    /// carries none -- "Episode 7" in a numbered season, <see cref="UnplacedEpisode"/> in the bucket.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>A BLANK TITLE IS REACHABLE, AND THE FALLBACK IS AN OWNER DECISION taken 2026-12-22.</b> No episode
+    /// in the owner's catalogue has one today, so nothing on screen changes yet; but TMDB returns an empty
+    /// name for an episode that has not aired, <c>TvPipeline</c> writes the name straight through, and
+    /// <c>RecordStoreReader</c> refuses a blank row name and a blank extra key while having no rule against a
+    /// blank title. Without this the series page rendered a link with no accessible name at all (SC 2.4.4
+    /// Link Purpose, SC 4.1.2 Name, Role, Value) and the episode page rendered an empty <c>h1</c> and an
+    /// empty browser-tab title, with the arrival announcing nothing. The editor's own episode screen and
+    /// <see cref="Services.EpisodeCode.RowSlug"/> already guarded for it, which is what left these two
+    /// published surfaces the odd ones out.
+    /// </para>
+    /// <para>
+    /// <b>TWO FALLBACKS AND NOT ONE SHARED STRING</b>, because the two cases know different things. A
+    /// numbered episode's number identifies it for good, so the fallback uses it. A bucket row's number is
+    /// assigned in name order among the strays and RENUMBERS whenever any of them is placed, so "Episode 2"
+    /// there would be a different episode's name at the next build -- silently, in the one string a reader
+    /// would trust. "Unplaced episode" is what is actually known about such a row. The SERIES name is not a
+    /// candidate for either: it would put a confident, wrong title on the link, the heading and the tab.
+    /// </para>
+    /// <para>
+    /// The number is never culture-formatted, which is this file's rule for a season number and holds for the
+    /// same reason: it identifies the episode rather than counting anything, and "Episode 1.001" would be
+    /// nonsense. Plain interpolation of an <c>int</c> groups in no culture.
+    /// </para>
+    /// <para>
+    /// WHITESPACE COUNTS AS BLANK, and the trimmed title is what is returned. A title of one space would
+    /// otherwise pass a length test and render a link whose name is a space -- the same defect wearing a
+    /// character. <c>EpisodeScreen.EpisodeName</c> trims on the same argument.
+    /// </para>
+    /// </remarks>
+    public static string EpisodeName(int season, int episode, string title)
+        => title.Trim() is { Length: > 0 } named ? named
+         : season == 0 ? UnplacedEpisode
+         : $"Episode {episode}";
+
+    /// <summary>
+    /// What a row in the bucket carrying no title of its own is called. See <see cref="EpisodeName"/> for why
+    /// it has no number in it and <see cref="Unplaced"/> for what the bucket itself is called.
+    /// </summary>
+    internal const string UnplacedEpisode = "Unplaced episode";
 }

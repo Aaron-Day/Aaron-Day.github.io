@@ -1,4 +1,4 @@
-@page "/tv/{Slug}"
+﻿@page "/tv/{Slug}"
 @implements IDisposable
 @inject CatalogService Catalog
 @inject Announcer Announcer
@@ -242,11 +242,19 @@
                                scanning for and the mark is the qualifier on them; as text because SC 1.4.1
                                Use of Color forbids carrying it by color alone and SC 1.1.1 forbids leaving
                                it to a glyph. It is absent entirely where the match is not trusted -- see
-                               Episodes, which then lists nothing to mark. *@
+                               Episodes, which then lists nothing to mark.
+
+                               AND THE LINK'S NAME COMES THROUGH ShowText.EpisodeName, NOT STRAIGHT FROM THE
+                               RECORD. A record with a blank title rendered a link with no accessible name at
+                               all here, which fails SC 2.4.4 Link Purpose and SC 4.1.2 Name, Role, Value
+                               together, and nothing prevents one: TMDB returns an empty name for an episode
+                               that has not aired and the pipeline writes the name straight through. The helper has the owner's decision of
+                               2026-12-22 and the reason the bucket's fallback carries no number. Nothing in
+                               the live catalogue changes; no episode in it is blank today. *@
                             <li @key="episode.E">
                                 <span class="episode-number">@episode.E</span>
                                 <span class="episode-title">
-                                    <a href="@Address(season, episode)">@episode.T</a>
+                                    <a href="@Address(season, episode)">@ShowText.EpisodeName(season.N, episode.E, episode.T)</a>
                                 </span>
                                 @if (Trusted && !episode.O)
                                 {

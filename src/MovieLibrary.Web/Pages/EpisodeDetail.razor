@@ -1,4 +1,4 @@
-@page "/tv/{Slug}/{Code}"
+﻿@page "/tv/{Slug}/{Code}"
 @page "/tv/{Slug}/unknown/{Row}"
 @using System.Globalization
 @implements IDisposable
@@ -521,10 +521,19 @@
     /// The heading in each state, and each one is a claim the page can stand behind.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// IT READS THE EPISODE AND NEVER <c>series.Value</c>, which is the trap in copying the series page's
     /// expression here. <c>series.Value</c> is the SERIES, and it is non-null in the slot-absent state -- so
     /// <c>series.Value?.T ?? NotFoundHeading</c> would put "The Bureau" at the top of a page holding no
     /// episode at all: a confident, wrong title where the reader needs the one fact the page knows.
+    /// </para>
+    /// <para>
+    /// AND THE EPISODE'S TITLE COMES THROUGH <see cref="ShowText.EpisodeName"/>, which supplies the owner's
+    /// fallback of 2026-12-22 where the record carries none. This one string is the <c>h1</c>, the
+    /// <c>PageTitle</c> and the arrival announcement at once, so a blank title emptied all three and the
+    /// arrival said nothing at all. The fallback is NOT <see cref="NotFoundHeading"/>: the episode was found,
+    /// and saying it was not would be the page claiming the opposite of what it knows.
+    /// </para>
     /// </remarks>
     /// <summary>
     /// The preference key for one slot of THIS address's series, or null where there is no mark to save.
@@ -544,7 +553,7 @@
     {
         CatalogState.Failed => UnavailableHeading,
         CatalogState.Loading => LoadingVisible,
-        _ => found?.Episode.T ?? NotFoundHeading,
+        _ => found is { } f ? ShowText.EpisodeName(f.Season.N, f.Episode.E, f.Episode.T) : NotFoundHeading,
     };
 
     /// <summary>

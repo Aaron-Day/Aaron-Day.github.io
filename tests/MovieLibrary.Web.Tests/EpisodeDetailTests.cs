@@ -1,4 +1,4 @@
-using Bunit;
+﻿using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -103,6 +103,49 @@ public class EpisodeDetailTests : BunitContext
         cut.FindAll(".episode-byline span").Select(e => e.TextContent.Trim()).ToList();
 
     private const string Pilot = "/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e1";
+
+    /// <summary>
+    /// The shared series file with one episode's title emptied, which is the shape TMDB returns for an
+    /// episode that has not aired. <paramref name="was"/> is the title to blank, matched on its JSON literal.
+    /// </summary>
+    /// <remarks>
+    /// <b>Scripted per test rather than put into the shared fixture</b>, which six suites read: an episode
+    /// with no title in it would make the row assertions in <c>ShowDetailTests</c> read a fallback where they
+    /// mean to read a record's own text, and the byline and marks assertions here address the Pilot by name.
+    /// The remark on <c>AnnouncerTestExtensions.TheBureau</c> records the same decision for the empty season.
+    /// <para>
+    /// SHOWS.JSON YIELDS, so the arrival is a COLD one and the announcement branch is reached. That is the
+    /// arrival an unaired episode really has: nothing links to it from a wall.
+    /// </para>
+    /// </remarks>
+    private (IRenderedComponent<MovieLibrary.Web.App> Cut, ManualTimeProvider Clock) ColdWithBlankTitle(
+        string address, string was)
+    {
+        var (clock, stub) = this.AddAnnouncerAndCatalog(
+            AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Shows, AnnouncerTestExtensions.ShowsAfterYielding());
+        stub.Serves(
+            StubCatalog.Series(AnnouncerTestExtensions.ShowSlug),
+            StubCatalog.Json(Blanked(was)));
+
+        return (this.RenderAppAt(address), clock);
+    }
+
+    /// <summary>The shared series file with one title emptied, and it must really have changed it.</summary>
+    private static string Blanked(string was)
+    {
+        var json = AnnouncerTestExtensions.SeriesFiles
+            .First(f => f.Slug == AnnouncerTestExtensions.ShowSlug).Json;
+
+        var blanked = json.Replace($"\"t\":\"{was}\"", "\"t\":\"\"", StringComparison.Ordinal);
+
+        // A replacement that matched nothing would leave the title in place and the test would assert the
+        // fallback against a record that still has a name -- green for the wrong reason, and invisible.
+        Assert.NotEqual(json, blanked);
+
+        return blanked;
+    }
 
     // ============================================================ what the page says about an episode
 
@@ -551,6 +594,81 @@ public class EpisodeDetailTests : BunitContext
 
         Assert.NotNull(this.RenderAppAt(address));
         head.WaitForAssertion(() => Assert.Equal(expected, head.Find("title").TextContent));
+    }
+
+    /// <remarks>
+    /// <b>THE OWNER'S FALLBACK OF 2026-12-22, ON ALL THREE SURFACES THIS ONE STRING FEEDS.</b> A record with
+    /// a blank title emptied the h1, emptied the browser-tab title and made the arrival announce nothing --
+    /// three failures from one expression, because the h1, the <c>PageTitle</c> and <c>Announcer.Status</c>
+    /// all read <c>Heading</c>. No episode in the owner's catalogue is blank today; TMDB returns an empty
+    /// name for an episode that has not aired, the pipeline writes the name straight through, and nothing
+    /// between them refuses it.
+    /// <para>
+    /// It is "Episode 4" and NOT "Episode not found": the episode was found, and the page may not claim the
+    /// opposite of what it knows. Not the series name either -- that would be a confident, wrong title.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task AnEpisodeWithNoTitleIsStillNamedOnTheHeadingAndInTheAnnouncement()
+    {
+        var (cut, clock) = ColdWithBlankTitle("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e4", "The Fourth");
+
+        await SettledAsync(cut, "Episode 4");
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal("Episode 4", Heading(cut));
+        Assert.Equal("Episode 4", Spoken().StatusText);
+        Assert.Equal("", Spoken().AlertText);
+
+        // AND THE PAGE IS THE EPISODE'S, not the not-found state: the byline is there and the sentence is not.
+        Assert.Contains("Season 1, episode 4", Byline(cut));
+        Assert.DoesNotContain(EpisodeDetail.NoSuchEpisode, cut.Markup, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>The bucket's half, and it carries NO NUMBER.</b> A row's number in season 0 is assigned in name
+    /// order among the strays and renumbers whenever any of them is placed, so "Episode 1" on this page would
+    /// be a different row's name at the next build -- silently, in the one string a reader would trust. The
+    /// address is the slug of the row's own name, and <c>EpisodeCode.RowSlug</c> already answers "episode"
+    /// for a blank one, which is how this page is reachable at all.
+    /// </remarks>
+    [Fact]
+    public async Task AnUnplacedRowWithNoTitleIsNamedByItsStateAndNeverByItsBucketNumber()
+    {
+        var (cut, clock) = ColdWithBlankTitle(
+            "/tv/" + AnnouncerTestExtensions.ShowSlug + "/unknown/episode", "A Row That Matched Nothing");
+
+        await SettledAsync(cut, "Unplaced episode");
+        clock.Advance(Announcer.SettleDelay);
+
+        Assert.Equal("Unplaced episode", Heading(cut));
+        Assert.Equal("Unplaced episode", Spoken().StatusText);
+
+        // The row's own bucket number is 1 in this fixture, and it appears nowhere in the name.
+        Assert.DoesNotContain("1", Heading(cut), StringComparison.Ordinal);
+
+        // It IS the unplaced page: the sentence that says why there is no number here is on it.
+        Assert.Contains(EpisodeDetail.UnplacedSentence, cut.Markup, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// The tab, which is the surface a reader never sees change and is the one most easily left behind: a
+    /// title of " - Film and TV library" names nothing at all and fails SC 2.4.2 Page Titled.
+    /// </remarks>
+    [Fact]
+    public void TheDocumentTitleCarriesTheFallbackToo()
+    {
+        var (clock, stub) = this.AddAnnouncerAndCatalog(
+            AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        Assert.NotNull(clock);
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Series(AnnouncerTestExtensions.ShowSlug), StubCatalog.Json(Blanked("The Fourth")));
+
+        var head = Render<Microsoft.AspNetCore.Components.Web.HeadOutlet>();
+
+        Assert.NotNull(this.RenderAppAt("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e4"));
+        head.WaitForAssertion(
+            () => Assert.Equal("Episode 4 - Film and TV library", head.Find("title").TextContent));
     }
 
     // ============================================================ the trust condition, and the bucket

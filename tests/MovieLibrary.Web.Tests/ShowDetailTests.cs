@@ -1,4 +1,4 @@
-using AngleSharp.Dom;
+﻿using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -534,5 +534,59 @@ public class ShowDetailTests : BunitContext
 
         Assert.Equal("A Doubtful Series", cut.Find("h1").TextContent);
         Assert.Equal(["1 Owned One", "3 Owned Two"], Rows(Seasons(cut)[0]));
+    }
+
+    /// <remarks>
+    /// <b>THE OWNER'S FALLBACK OF 2026-12-22: A ROW WITH A BLANK TITLE STILL NAMES ITS LINK.</b> The title is
+    /// the one link in a row, so a blank one rendered a link with NO ACCESSIBLE NAME AT ALL -- SC 2.4.4 Link
+    /// Purpose and SC 4.1.2 Name, Role, Value together, and a target a keyboard reader reaches and cannot
+    /// identify. Nothing prevents a blank: TMDB returns an empty name for an episode that has not aired,
+    /// <c>TvPipeline</c> writes the name straight through, and <c>RecordStoreReader</c> refuses a blank row
+    /// name and a blank extra key while having no rule against a blank title. No episode in the owner's
+    /// catalogue is blank today.
+    /// <para>
+    /// A NUMBERED row takes its number -- which is beside it in the row as plain text, so the two agree --
+    /// and a BUCKET row takes "Unplaced episode" with no number in it at all, because the bucket's numbers
+    /// are assigned in name order among the strays and renumber whenever any of them is placed.
+    /// </para>
+    /// <para>
+    /// Scripted onto this one test rather than into the shared fixture, which six suites read: a blank title
+    /// in it would make the row assertions above read a fallback where they mean to read a record's own text.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData("The Fourth", 0, "4 Episode 4")]
+    [InlineData("A Row That Matched Nothing", 2, "1 Unplaced episode")]
+    public void AnEpisodeWithNoTitleStillGivesItsLinkAName(string was, int season, string expected)
+    {
+        var (_, stub) = this.AddAnnouncerAndCatalog(
+            AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+
+        var json = AnnouncerTestExtensions.SeriesFiles
+            .First(f => f.Slug == AnnouncerTestExtensions.ShowSlug).Json;
+        var blanked = json.Replace($"\"t\":\"{was}\"", "\"t\":\"\"", StringComparison.Ordinal);
+
+        // A replacement that matched nothing would leave the title in place and this would assert a fallback
+        // against a record that still has a name -- green for the wrong reason, and invisible.
+        Assert.NotEqual(json, blanked);
+
+        stub.Serves(StubCatalog.Series(AnnouncerTestExtensions.ShowSlug), StubCatalog.Json(blanked));
+
+        var cut = this.RenderAppAt("/tv/" + AnnouncerTestExtensions.ShowSlug);
+
+        // Ordered puts the numbered seasons first and the bucket last, so index 0 is season 1 and index 2
+        // is the bucket.
+        Assert.Contains(expected, Rows(Seasons(cut)[season]));
+
+        // AND THE NAME IS THE LINK'S, not text beside it: the fallback has to be inside the anchor or the
+        // row reads right and the link is still nameless.
+        var named = Seasons(cut)[season]
+            .QuerySelectorAll("span.episode-title > a")
+            .Select(a => a.TextContent.Trim())
+            .ToList();
+
+        Assert.Contains(expected[(expected.IndexOf(' ') + 1)..], named);
+        Assert.DoesNotContain("", named);
     }
 }

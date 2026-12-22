@@ -1,4 +1,4 @@
-using MovieLibrary.Web.Models;
+﻿using MovieLibrary.Web.Models;
 
 namespace MovieLibrary.Web.Tests;
 
@@ -111,5 +111,72 @@ public class ShowTextTests
         Assert.Equal("1 of 1 episode", ShowText.Episodes(1, 1));
         Assert.Equal("0 of 1 episode", ShowText.Episodes(0, 1));
         Assert.Equal("1 of 2 episodes", ShowText.Episodes(1, 2));
+    }
+
+    /// <remarks>
+    /// <b>An episode with a title keeps it, and the helper must not touch it.</b> Every episode in the live
+    /// catalogue is in this case, so this is the half that would break something.
+    /// </remarks>
+    [Theory]
+    [InlineData(3, 7, "The Bureau")]
+    [InlineData(0, 2, "A Stray Row")]
+    public void AnEpisodeWithATitleIsCalledByIt(int season, int episode, string title)
+    {
+        Assert.Equal(title, ShowText.EpisodeName(season, episode, title));
+    }
+
+    /// <remarks>
+    /// <b>The owner's fallback of 2026-12-22, and the two halves differ on purpose.</b> This string becomes
+    /// the series page's link name, the episode page's h1, its browser-tab title and its arrival
+    /// announcement, so a blank title emptied all four. A NUMBERED episode's number identifies it for good
+    /// and goes in; a BUCKET row's number is assigned in name order among the strays and renumbers whenever
+    /// any of them is placed, so a number there would be a different episode's name at the next build.
+    /// Reachable today: TMDB returns an empty name for an episode that has not aired.
+    /// </remarks>
+    [Theory]
+    [InlineData(3, 7, "", "Episode 7")]
+    [InlineData(1, 1, "   ", "Episode 1")]
+    [InlineData(0, 2, "", "Unplaced episode")]
+    [InlineData(0, 2, " ", "Unplaced episode")]
+    public void AnEpisodeWithNoTitleIsNamedByItsSlotAndABucketRowByItsState(
+        int season, int episode, string title, string expected)
+    {
+        Assert.Equal(expected, ShowText.EpisodeName(season, episode, title));
+    }
+
+    /// <remarks>
+    /// <b>No number in the bucket's fallback, in any culture, and nothing of the series in either.</b> The
+    /// first is the renumbering trap; the second is the one wrong answer a reader would believe, because the
+    /// series name on an episode's heading reads as a fact rather than as a gap.
+    /// </remarks>
+    [Fact]
+    public void TheBucketsFallbackCarriesNoNumberAndNeitherFallbackNamesTheSeries()
+    {
+        var bucket = ShowText.EpisodeName(0, 2, "");
+
+        Assert.DoesNotContain("2", bucket, StringComparison.Ordinal);
+        Assert.DoesNotContain("0", bucket, StringComparison.Ordinal);
+        Assert.Equal(ShowText.UnplacedEpisode, bucket);
+
+        // And it is not the bucket's own name either: "Season unknown" names the DISCLOSURE, and an episode
+        // called that would read as a season.
+        Assert.NotEqual(ShowText.Unplaced, bucket);
+    }
+
+    /// <remarks>
+    /// <b>The number in a numbered fallback is an IDENTIFIER and is never grouped</b>, which is this file's
+    /// subject. 1,001 episodes in one season is not reachable on the owner's catalogue -- the longest season
+    /// is far short of it -- but the format string is the thing being pinned, and under de-DE a grouped
+    /// number would read "Episode 1.001" for episode 1001.
+    /// </remarks>
+    [Theory]
+    [InlineData("de-DE")]
+    [InlineData("en-US")]
+    [InlineData("")]
+    public void ANumberedFallbackIsNeverGrouped(string culture)
+    {
+        using var _ = new CultureScope(culture);
+
+        Assert.Equal("Episode 1001", ShowText.EpisodeName(1, 1001, ""));
     }
 }
