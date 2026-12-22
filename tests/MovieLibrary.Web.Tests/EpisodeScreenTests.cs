@@ -91,6 +91,19 @@ public class EpisodeScreenTests
         [new SeasonRecord(1, 1, 1, [new EpisodeRecord(1, "Pilot", true, "2015-04-27", 52, null, "Today's overview.")])],
         1, 1, 0);
 
+    /// <summary>
+    /// Two bucket rows whose names FOLD to one string: the id derivation lower-cases and turns every
+    /// non-alphanumeric character into a hyphen, so "Cold Open" and "COLD OPEN" reduce alike. They are two
+    /// rows to the store, to the placement rule and to the owner.
+    /// </summary>
+    private static ShowRecord FoldingStrayNames() => new(
+        1, Title, Slug, null, 2015, "TV-14",
+        [
+            new SeasonRecord(0, 2, 2, [Ep(1, Stray), Ep(2, "COLD OPEN")]),
+            new SeasonRecord(1, 1, 1, [new EpisodeRecord(1, "Pilot", true, "2015-04-27", 52, null, null)]),
+        ],
+        1, 3, 0);
+
     private static ShowSummary Summary() => new(1, Title, Slug, null, 2015, "TV-14", 2, 2, 5, 0);
 
     /// <summary>A catalogue that serves THIS series and refuses the film members, which the screen never calls.</summary>
@@ -971,7 +984,48 @@ public class EpisodeScreenTests
             cut.Find($"#{panel}-extra-1-error").TextContent.Trim());
     }
 
-    private static string RowId => "episode-row-" + Stray.ToLowerInvariant().Replace(' ', '-');
+    // A LITERAL, including the trailing "-1": that is the Stray row's bucket number, and RowId's whole
+    // purpose is that the number is there. Folding the name here the way the screen folds it would be the
+    // same expression on both sides of every assertion that uses this.
+    private const string RowId = "episode-row-cold-open-1";
+
+    /// <remarks>
+    /// <b>A REFUSAL BELONGS TO THE ROW THAT WAS PRESSED, and two rows whose names fold together are the
+    /// case that decides it.</b> The ids are lower-cased with every non-alphanumeric character turned into
+    /// a hyphen, so without the row's bucket number in them "Cold Open" and "COLD OPEN" would be one id --
+    /// one fieldset id, one outcome paragraph, one described-by target, one reference slot and one aim for
+    /// two sets of selects. The owner would press Place on the second and read the answer under the first
+    /// as well, and a duplicate id is an accessibility failure on its own account.
+    /// <para>
+    /// The ids are LITERALS, both of them. Calling the screen's own derivation for the expected side would
+    /// pass over any derivation at all, this one included.
+    /// </para>
+    /// <para>
+    /// SlotAlreadyCorrected is the refusal used because it needs nothing of the row: a correction already
+    /// holds season 1 episode 1, which is where both rows' controls start, so a press on either is refused
+    /// for the same reason and the only question left is WHERE the sentence lands.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task TwoStrayRowsWhoseNamesFoldTogetherAreStillTwoRowsInTheMarkup()
+    {
+        await using var screen = new Screen(
+            StoreWith(EpisodeDraft.Placement("Some Other Row", 1, 1)), show: FoldingStrayNames());
+        var cut = screen.Chosen();
+
+        Assert.Equal(
+            ["episode-row-cold-open-1", "episode-row-cold-open-2"],
+            cut.FindAll("fieldset.episode-stray").Select(f => f.GetAttribute("id")).ToList());
+
+        cut.Find("#episode-row-cold-open-2 button.episode-save").Click();
+
+        Assert.Contains(
+            "That episode already carries a correction",
+            cut.Find("#episode-row-cold-open-2-outcome").TextContent, StringComparison.Ordinal);
+        Assert.Contains(
+            "COLD OPEN", cut.Find("#episode-row-cold-open-2-outcome").TextContent, StringComparison.Ordinal);
+        Assert.Equal("", cut.Find("#episode-row-cold-open-1-outcome").TextContent.Trim());
+    }
 
     private static List<string> Options(IRenderedComponent<EpisodeScreen> cut, string part) =>
         cut.Find($"#{RowId}-{part}").QuerySelectorAll("option").Select(o => o.GetAttribute("value")!).ToList();

@@ -75,11 +75,15 @@
 
 /* THE RESET IS FOR THE FIELDSETS THAT ARE A GROUPING AND NOT A BOX, and the two that declare a box are
    excluded by name rather than left to source order. Blazor's scope rewrite appends an attribute to the last
-   compound selector of every rule in this file, so this one resolves at (0,2,1) while `.episode-stray` and
-   `.episode-extra` resolve at (0,2,0). Specificity is read before source order, so without the exclusion this
-   rule won wherever it sat in the file and both fieldsets lost their border and their padding, and the stray
-   row its margin as well. `.episode-panel` is a div, which this selector cannot match, so it kept its box and
-   the stray rows rendered as unbounded abutting blocks beside properly boxed episode panels.
+   compound selector of every rule in this file, and an attribute counts where a class does, so
+   `.episode-stray` and `.episode-extra` resolve at (0,2,0). Without the exclusions this rule would be the
+   `.episode-screen fieldset` shape directly above -- (0,2,1), one class ahead of them -- and specificity is
+   read before source order, so it won wherever it sat in the file and both fieldsets lost their border and
+   their padding, and the stray row its margin as well. Each `:not()` contributes its own argument's
+   specificity, so the rule AS WRITTEN resolves at (0,4,1); that figure is not what the exclusions are for
+   and does not decide anything here, and this comment read it as the rule's own number for a while.
+   `.episode-panel` is a div, which this selector cannot match, so it kept its box and the stray rows
+   rendered as unbounded abutting blocks beside properly boxed episode panels.
    `.episode-extra` declares its own `margin: 0` because the reset is no longer there to zero it: a fieldset's
    UA margin is `margin-inline: 2px`, which this rule used to mask, and that 2px is nobody's decision. */
 .episode-screen fieldset:not(.episode-stray):not(.episode-extra) {

@@ -167,14 +167,17 @@
                        the subject of SC 2.5.3, and the editor's own contract records that it holds exactly
                        one such control. Built from the row's own text, for the reason the legend is.
                        TWO STRAYS OF ONE SERIES CAN CARRY THE SAME NAME, and CheckPlacement compares the
-                       row ordinally, so the rule itself cannot tell them apart either. THE MARKUP CANNOT
-                       EITHER, and that is the part a later author has to read here: both rows' ids are
-                       built from the same text, so they share this fieldset's id, the outcome
-                       paragraph's, the reference slot behind it and the aim the two selects write. A
-                       described-by reference resolves to the first of the two, focus lands on the first,
-                       and a press on either writes its outcome into both. There is nothing on this screen
-                       to separate them with and nothing invented to pretend otherwise; it needs a
-                       store-level decision about identity that is not this screen's to make.
+                       row ordinally, so the PLACEMENT RULE cannot tell them apart: a press on either
+                       spends whichever of the two the build wrote first, and which that is the owner
+                       cannot see. That is a store-level question about identity and not this screen's to
+                       settle, so nothing here pretends otherwise.
+                       THE MARKUP DOES SEPARATE THEM, and that is the part a later author has to read
+                       here: RowId carries the row's bucket number for exactly this reason, because
+                       without it both the same-named pair AND any pair whose names merely fold together
+                       ("Cold Open" and "COLD OPEN") would share this fieldset's id, the outcome
+                       paragraph's, the reference slot behind it and the aim the two selects write -- and
+                       a refusal would then be read out under a row nobody pressed. This paragraph used to
+                       blame the store for that half too; the cause was this screen's own id derivation.
 
                        THE PRESS IS KEPT AND MARKED UNAVAILABLE WHERE THE CHOSEN SEASON LISTS NO EPISODE,
                        rather than removed with the episode select. Decided 2026-12-22, asked in those
@@ -1074,6 +1077,26 @@
     /// selector needs, and every character that is not a letter or a digit becomes a hyphen so a title's
     /// punctuation cannot close an attribute early.
     /// </summary>
+    /// <summary>
+    /// The id prefix for one bucket row's fieldset, its two selects, its outcome paragraph and its
+    /// reference slot.
+    /// </summary>
+    /// <remarks>
+    /// <b>THE NUMBER IS THE DISAMBIGUATOR AND IT IS THERE BECAUSE THE TEXT FOLDS.</b> Every character that
+    /// is not an ASCII letter or digit becomes a hyphen and the rest is lower-cased, so "COLD OPEN",
+    /// "Cold Open" and "Cold/Open" all reduce to the same string -- and two rows that the store, the
+    /// placement rule and the owner all read as different would otherwise share a fieldset id, an outcome
+    /// paragraph, a described-by target, a reference slot and the one aim their selects write. Duplicate
+    /// ids are an accessibility failure in their own right, and the symptom a reader would have met is a
+    /// refusal appearing under a row nobody pressed. Two rows with the SAME name collapsed the same way.
+    /// <para>
+    /// A BUCKET NUMBER MAY BE IN AN ID THOUGH IT MAY NOT BE IN A LEGEND, A NAME OR A KEY (the fieldset
+    /// above says why it is in none of those): the build assigns 1..n as it walks a name-ordered list, so
+    /// the number is unique within one render and shifts between builds. An id has to be unique in the
+    /// document and nowhere else -- it is not announced, not stored and not matched across renders -- so
+    /// the one property the number has is exactly the one needed.
+    /// </para>
+    /// </remarks>
     private static string RowId(EpisodeRecord row)
     {
         var id = new char[row.T.Length];
@@ -1081,7 +1104,7 @@
         for (var i = 0; i < row.T.Length; i++)
             id[i] = char.IsAsciiLetterOrDigit(row.T[i]) ? char.ToLowerInvariant(row.T[i]) : '-';
 
-        return "episode-row-" + new string(id);
+        return "episode-row-" + new string(id) + "-" + Spell(row.E);
     }
 
     private static string PanelId(int season, int episode) => $"episode-s{Spell(season)}-e{Spell(episode)}";
