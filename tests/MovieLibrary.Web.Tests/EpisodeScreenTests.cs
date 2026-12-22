@@ -166,6 +166,17 @@ public class EpisodeScreenTests
             "The bucket and its rows must come before the seasons heading and the first season, in the "
             + $"markup's own order. Found them at {bucket}, {row}, {seasons} and {firstSeason}.");
 
+        // AND THE BUCKET HOLDS SEASON 0 AND NOTHING ELSE. An episode the build placed has no business in it:
+        // the Place control exists for a stray row, and a press on a row the build already placed is refused
+        // by a rule the owner should never have been offered a control for.
+        Assert.Equal(
+            [Stray, "Another Stray Row"],
+            cut.FindAll("fieldset.episode-stray > legend").Select(l => l.TextContent));
+
+        // The count is in a sentence under the heading and not in the heading, which is the bucket's name.
+        Assert.Contains("2 purchases of this series could not be matched",
+            cut.Find("p.episode-count").TextContent, StringComparison.Ordinal);
+
         // AND THE ORDER IS NOT PUT BACK BY THE STYLESHEET. A reordering rule would leave this test green and
         // still give a sighted reader a different sequence from a keyboard reader's.
         var sheet = WebRoot.WithoutComments(
