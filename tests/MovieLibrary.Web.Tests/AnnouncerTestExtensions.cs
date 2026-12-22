@@ -220,8 +220,18 @@ internal static class AnnouncerTestExtensions
 #endif
 
     /// <summary>
-    /// The slug of the series that carries EVERY branch the series page renders, so nothing retypes it.
+    /// The slug of the series that carries the branches the series page renders, so nothing retypes it.
     /// </summary>
+    /// <remarks>
+    /// It does NOT carry a numbered season the source lists with no episode in it, which the published
+    /// catalogue does hold. That branch was measured and left out on purpose: adding the season here breaks
+    /// eight assertions across six tests, and two of them are not numbers to bump. One counts the disclosures
+    /// "so the loop above is not reading an empty section" and one asserts a season's episode numbers are not
+    /// empty, so an empty season makes each of them vacuous for that season and honouring them would change
+    /// what they assert. The guard that hides an empty season's list is pinned through the uncertain series
+    /// instead, whose unowned season renders empty by the same path; what stays uncovered is a TRUSTED match
+    /// with a season empty at the source.
+    /// </remarks>
     public const string ShowSlug = "the-bureau";
 
     /// <summary>The series page's address for <see cref="ShowSlug"/>.</summary>
