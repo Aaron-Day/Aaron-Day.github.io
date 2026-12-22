@@ -361,6 +361,42 @@ public sealed class EpisodeDraftTests
     }
 
     /// <remarks>
+    /// <b>A BLANK IS NOTHING, AND THE TITLE IS THE FIELD THAT PROVES IT.</b> <c>EpisodeRecord.T</c> is not
+    /// nullable, so an episode TMDB has no name for arrives as <c>""</c> and never as null -- and the arm
+    /// that records "TMDB gave no value for this" was therefore unreachable for the title whatever TMDB
+    /// held. What was written instead was <c>"tmdb": { "title": "" }</c>, which <c>EpisodeTmdb</c>'s own
+    /// documentation rules out in those words: an empty value field "reads as something TMDB said and the
+    /// owner cannot tell one from the other". The Filled half of the staleness alarm reads the listing, so
+    /// the cost is the alarm never reporting that TMDB has since named the episode.
+    /// <para>
+    /// An unaired episode is exactly this case and the owner naming one himself is the commonest reason to
+    /// write a correction at all. Both halves are asserted -- the listing present AND the value absent --
+    /// because recording both would satisfy either one alone.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void AnEpisodeTmdbHasNoNameForRecordsTheListingAndNotAnEmptyTitle()
+    {
+        var unnamed = new EpisodeRecord(1, "", true, null, null, null, null);
+
+        var fix = EpisodeDraft.Overwrite(null, 1, 1, unnamed, title: "Mine, because TMDB has none.",
+            air: null, runtime: null, overview: null, extra: null);
+
+        Assert.Equal(["title"], fix.Tmdb!.GaveNothing!);
+        Assert.Null(fix.Tmdb.Title);
+
+        // AND THE STORE TAKES IT. The reader refuses an overwritten field whose evidence records neither a
+        // value nor a listing, which is what a blank title used to be one mistake away from.
+        var store = RecordStore.Empty with
+        {
+            Series = [new SeriesEntry { IdentityKey = new string('b', 40), Record = new RecordOverride(), Episodes = [fix] }],
+        };
+
+        var back = RecordStoreReader.Read(RecordStoreReader.Write(store), "a draft");
+        Assert.Equal(["title"], Assert.Single(Assert.Single(back.Series).Episodes).Tmdb!.GaveNothing!);
+    }
+
+    /// <remarks>
     /// <b>THE SECOND KIND OF BASELINE, and the half a later author will collapse into the first.</b> The form
     /// is resubmitted whole, so the overview the owner has not touched arrives again beside a new runtime. Its
     /// baseline is a LISTING rather than a value, and replacing it with a value would destroy the one fact

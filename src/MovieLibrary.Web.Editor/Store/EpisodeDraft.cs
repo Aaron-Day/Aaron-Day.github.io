@@ -244,7 +244,29 @@ public static class EpisodeDraft
 
     private static (string? Value, bool None) Evidence(
         string? value, string? currentValue, string? baseline, bool baselineNone, string? published) =>
-        Pick(value is null, currentValue is not null, baseline, baselineNone, published);
+        Pick(value is null, currentValue is not null, baseline, baselineNone, Said(published));
+
+    /// <summary>
+    /// What TMDB actually said for a text field, or null where it said nothing -- and a BLANK is nothing.
+    /// </summary>
+    /// <remarks>
+    /// <b>Without this, a blank title could never be recorded as a field TMDB gave no value for.</b>
+    /// <c>EpisodeRecord.T</c> is not nullable, so the published title arrives as <c>""</c> rather than as
+    /// null and <see cref="Pick"/>'s last arm -- the one that records the listing -- was unreachable for the
+    /// title whatever TMDB held. TMDB returns an empty name for an unaired episode, and this screen plainly
+    /// expects one: its own Unset, EpisodeName and SaveName all branch on a blank title. The result was
+    /// <c>"tmdb": { "title": "" }</c>, and <see cref="EpisodeTmdb"/>'s own documentation says what is wrong
+    /// with that: an empty value field "reads as something TMDB said and the owner cannot tell one from the
+    /// other". The editor's episode screen is the only writer of that block, so the rule belongs here.
+    /// <para>
+    /// Whitespace counts as blank for the same reason, and the value RECORDED is TMDB's own text untrimmed:
+    /// this decides whether TMDB said anything, not what it said. The air date and the overview go through
+    /// it too -- they are nullable and so could already reach the listing, but <c>""</c> reaches it from
+    /// neither, and one rule for the three text fields is one rule to read.
+    /// </para>
+    /// </remarks>
+    private static string? Said(string? published) =>
+        published is not null && published.Trim().Length > 0 ? published : null;
 
     /// <summary>The four rows of the table in <see cref="Overwrite"/>'s remarks, in that order.</summary>
     /// <param name="alreadyOverwritten">
