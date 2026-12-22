@@ -91,8 +91,10 @@
     [Parameter, EditorRequired] public required string Key { get; set; }
 
     /// <summary>
-    /// The record's TMDB id, saved beside the key so a re-keyed record can be found again. 0 for an
-    /// unmatched record, and 0 is written as 0 -- see <c>PreferenceStore.RecoverMovedKeysAsync</c>.
+    /// The record's TMDB id, saved beside the key so a re-keyed record could be found again. 0 for an
+    /// unmatched record, and 0 is written as 0 -- see <c>PreferenceStore.RecoverMovedKeysAsync</c>, which
+    /// is where that rule is stated and which has no production caller yet, so the id is saved against a
+    /// recovery that nothing runs.
     /// </summary>
     [Parameter] public int TmdbId { get; set; }
 

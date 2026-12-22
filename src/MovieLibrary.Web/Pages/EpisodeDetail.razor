@@ -248,9 +248,12 @@
 
                NO TmdbId, AND THE 0 IT DEFAULTS TO IS THE TRUE ANSWER RATHER THAN A GAP. EpisodeRecord
                carries no TMDB id at all, and PreferenceStore.RecoverMovedKeysAsync excludes episodes from
-               key recovery on purpose -- the slug half of an episode key moves with its series and is
-               recovered there, and the slot half is TMDB's own numbering, which this app has no record of
-               ever having renumbered. So there is nothing to save beside the key and nothing that reads it.
+               key recovery on purpose: the slug half of an episode key moves with its series, so recovering
+               the series would carry it, and the slot half is TMDB's own numbering, which this app has no
+               record of ever having renumbered. So there is nothing to save beside the key and nothing that
+               reads it. Said in the conditional because that method has no production caller -- its own
+               remarks say so, and nothing in this app recovers a key of any kind today -- so this is what
+               the exclusion WOULD mean rather than something happening elsewhere.
 
                AND Title TAKES THE FALLBACK, NOT THE RAW FIELD. The heart's accessible name is
                "Favorite, " + Title, so a record with no title made it read "Favorite, " -- a control with
@@ -290,8 +293,17 @@
                anything -- so keying off the address is keying off the one spelling every reader of this mark
                already uses. A record whose own Slug disagreed with its filename would otherwise save the
                owner's marks under a string the lists page can never match: the row would count the episode
-               as unpublished and read "0 titles" over a list he had filled, which is the defect the episode
-               arm of CountInPublished was added to fix, reached by another route.
+               as unpublished, which is the defect the episode arm of CountInPublished was added to fix,
+               reached by another route.
+
+               HOW FAR THAT GOES TODAY, STATED RATHER THAN OVERSTATED. No page puts an episode INTO a list:
+               ListChoices renders on the film page and the series page and nowhere else, and this page
+               carries the heart and the stars alone. So an episode key in a list can only come from a
+               hand-edited import file -- the app's own export writes none -- and the "0 titles over a list
+               the owner has filled" row this paragraph used to describe is not a state the UI can produce.
+               The marks themselves ARE saved per episode and read on every page, so keying them off the
+               wrong spelling loses them whatever the lists page does, which is why the rule above is not
+               softened with the illustration.
 
                AND ONLY ON A PLACED EPISODE: MarkKey returns null for a bucket row, whose numbers are
                assigned in name order among the strays and RENUMBER whenever any of them is placed, so a
@@ -495,6 +507,12 @@
     /// episode's facts under the second episode's address: a page that is wrong about the owner's library
     /// and looks entirely healthy. The FETCH is still guarded on the slug, because the series file is
     /// cached and moving between two episodes of one series must cost no request.
+    /// <para>
+    /// THIS GUARD COVERS ARRIVALS AND NOT THE RETRY. <see cref="TryAgain"/> awaits a fetch of its own and
+    /// nothing here runs when it lands, so it re-checks the address itself, against the slug it was issued
+    /// for; the reason that is not <c>addressed</c>'s job, and not a check on <c>fetched</c> either, is
+    /// written out there.
+    /// </para>
     /// </remarks>
     private (string? Slug, string? Code, string? Row) addressed;
 
@@ -853,10 +871,24 @@
         series = new(CatalogState.Loading, null);   // the loading copy, visibly
         found = null;
 
-        var result = await Catalog.GetShowAsync(Slug ?? string.Empty);
+        var retried = Slug;
+
+        // THE ADDRESS IS RE-CHECKED AFTER THE AWAIT, against the slug this retry was issued for and not
+        // against `fetched`. OnParametersSetAsync keeps `fetched` level with the address, so by the time a
+        // stale retry lands the two agree again and a `fetched`-based guard would pass. Reachable: the
+        // series fetch fails, the reader presses Try again, and before it resolves he goes Back to another
+        // episode -- Back is the only route out, since the failed state renders no back-link and the nav
+        // drawer disposes this component. CatalogService caches tv/{slug}.json per slug, so the new
+        // address's fetch can finish first and this continuation would then write the OLD series over it
+        // and recompute `found` against the NEW route parameters: one episode's facts under another's
+        // address, which is exactly the class the `addressed` guard above exists to close. `retrying` is
+        // cleared on the way out so the new address keeps a working Try again of its own.
+        var result = await Catalog.GetShowAsync(retried ?? string.Empty);
         if (disposed) return;
 
         retrying = false;
+        if (!string.Equals(retried, Slug, StringComparison.Ordinal)) return;
+
         series = result;
         found = Find();
 

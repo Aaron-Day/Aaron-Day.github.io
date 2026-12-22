@@ -246,6 +246,56 @@ public class ShowDetailTests : BunitContext
     }
 
     /// <remarks>
+    /// <b>A RETRY THAT LANDS AFTER THE READER HAS REACHED ANOTHER SERIES MUST NOT WRITE ITS SERIES OVER
+    /// HIS.</b> The fetch fails, he presses Try again, and before it resolves he goes BACK to another series
+    /// -- Back is the route, since the failed state renders no links of its own. CatalogService caches
+    /// tv/{slug}.json per slug, so the new address's fetch finishes while the retry is still held, and the
+    /// retry's continuation then had nothing stopping it from assigning the OLD series: one series' page
+    /// under another's address.
+    /// <para>
+    /// The guard cannot be on the page's own fetch bookkeeping, which is why this is worth a test:
+    /// OnParametersSetAsync keeps that level with the address, so by the time the stale retry lands the two
+    /// agree. The retry compares against the slug IT was issued for. The episode page carries the same
+    /// guard and <c>EpisodeDetailTests</c> pins it there; the films page needs none, because its retry
+    /// re-fetches the whole catalog and finds its record from the current route parameter afterwards.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task ARetryThatLandsAfterTheReaderHasReachedAnotherSeriesIsDiscarded()
+    {
+        var gate = new StubCatalog.Gate();
+        var (_, stub) = this.AddAnnouncerAndCatalog(
+            AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Shows, AnnouncerTestExtensions.ShowsResponder(CatalogOutcome.Ready));
+        stub.Serves(
+            StubCatalog.Series(AnnouncerTestExtensions.UncertainShowSlug),
+            AnnouncerTestExtensions.SeriesResponder(
+                AnnouncerTestExtensions.UncertainShowSlug, CatalogOutcome.Ready));
+        stub.Serves(
+            StubCatalog.Series(AnnouncerTestExtensions.ShowSlug),
+            AnnouncerTestExtensions.SeriesResponder(AnnouncerTestExtensions.ShowSlug, CatalogOutcome.Failed),
+            gate.Holding(
+                AnnouncerTestExtensions.SeriesResponder(
+                    AnnouncerTestExtensions.ShowSlug, CatalogOutcome.Ready)));
+
+        var cut = this.RenderAppAt("/tv/" + AnnouncerTestExtensions.ShowSlug);
+
+        // NOT AWAITED: the retry's fetch is held open, so the handler's task does not complete here.
+        var retry = cut.Find("button.try-again").ClickAsync(new());
+
+        cut.Services.GetRequiredService<NavigationManager>()
+            .NavigateTo("/tv/" + AnnouncerTestExtensions.UncertainShowSlug);
+
+        Assert.Equal("A Doubtful Series", cut.Find("h1").TextContent);
+
+        gate.Open();
+        await retry;
+
+        Assert.Equal("A Doubtful Series", cut.Find("h1").TextContent);
+    }
+
+    /// <remarks>
     /// SC 3.2.3 Consistent Navigation and SC 3.2.4 Consistent Identification: "Details" and
     /// "Additional information" say the same thing about a series as about a film, at the same
     /// level and in the same order, so a reader who has learned one page has learned the other. "Seasons" is

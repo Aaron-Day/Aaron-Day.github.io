@@ -569,6 +569,48 @@ public class EpisodeDetailTests : BunitContext
     }
 
     /// <remarks>
+    /// <b>A RETRY THAT LANDS AFTER THE READER HAS MOVED ON MUST NOT WRITE ITS SERIES OVER HIS.</b> The
+    /// series fetch fails, he presses Try again, and before it resolves he goes BACK to an episode of
+    /// another series -- Back is the only route out, because the failed state renders no back-link and the
+    /// nav drawer disposes this component. CatalogService caches tv/{slug}.json per slug, so the new
+    /// address's fetch finishes while the retry is still held, and the retry's continuation then had
+    /// nothing stopping it from assigning the OLD series and recomputing the episode against the NEW route
+    /// parameters: one series' episode under another's address, with the back-link pointing at the wrong
+    /// one.
+    /// <para>
+    /// The guard cannot be on <c>fetched</c>, which is what made this worth a test. OnParametersSetAsync
+    /// keeps <c>fetched</c> level with the address, so by the time the stale retry lands the two agree and
+    /// a <c>fetched</c> check passes. The retry compares against the slug IT was issued for.
+    /// </para>
+    /// <para>
+    /// The expected heading is a literal from the other series' fixture, so a page showing the wrong
+    /// episode fails on the words a reader would see.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task ARetryThatLandsAfterTheReaderHasReachedAnotherSeriesIsDiscarded()
+    {
+        var gate = new StubCatalog.Gate();
+        var (cut, _, _) = FailsThen(Pilot, gate.Holding(YieldingSeries()));
+
+        // NOT AWAITED: the retry's fetch is held open, so the handler's task does not complete here.
+        var retry = cut.Find("button.try-again").ClickAsync(new());
+
+        cut.Services.GetRequiredService<NavigationManager>()
+            .NavigateTo("/tv/" + AnnouncerTestExtensions.UncertainShowSlug + "/s1e1");
+
+        Assert.Equal("Owned One", Heading(cut));
+
+        gate.Open();
+        await retry;
+
+        Assert.Equal("Owned One", Heading(cut));
+        Assert.Equal(
+            "tv/" + AnnouncerTestExtensions.UncertainShowSlug,
+            cut.Find("a.episode-series-link").GetAttribute("href"));
+    }
+
+    /// <remarks>
     /// The loading copy, with the ellipsis CHARACTER rather than three full stops, which the other two
     /// record pages also carry.
     /// </remarks>

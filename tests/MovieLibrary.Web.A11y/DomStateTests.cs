@@ -567,9 +567,11 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The episode page's failure, with focus left on its own state container. A fifth element with a fifth
-    /// class: the film, series and films-list arms above each cover only their own, and the episode page was
-    /// the one record page with no browser-level proof that the move reaches a real element.
+    /// State 16: the episode page's failure, with focus left on its own state container - a fifth element
+    /// with a fifth class, so none of the FOUR scans above covers it: the films list (State 2), a film
+    /// (State 11), the series list (State 13) and a series (State 15) each cover only their own. The
+    /// episode page was the one record page with no browser-level proof that the move reaches a real
+    /// element.
     /// </summary>
     [BrowserFact]
     public async Task AnEpisodeThatFailedIsCleanAndHoldsFocusWithoutAlsoAlerting()
@@ -598,7 +600,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// State 16: an address with a slug no series carries. The index loaded and there is simply no such
+    /// State 17: an address with a slug no series carries. The index loaded and there is simply no such
     /// series, so there is no Try again - the same distinction the film page makes, and the state a stale
     /// bookmark reaches after the owner removes a series from the sheet.
     /// </summary>
@@ -618,7 +620,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// State 17: a wall with a favorite MARKED. The one state in the app that renders
+    /// State 18: a wall with a favorite MARKED. The one state in the app that renders
     /// <c>aria-pressed="true"</c>, and the only one where a control's own appearance carries meaning.
     /// </summary>
     /// <remarks>
@@ -666,7 +668,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// State 18: a record page with both marks made - the star pressed and a SCORE chosen. The only state
+    /// State 19: a record page with both marks made - the star pressed and a SCORE chosen. The only state
     /// in the app that renders a radio group, and the only one with a checked radio in it.
     /// </summary>
     /// <remarks>
@@ -752,7 +754,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// State 19: a record page with the add-to-a-list panel OPEN. The second disclosure in the app, after
+    /// State 20: a record page with the add-to-a-list panel OPEN. The second disclosure in the app, after
     /// the nav drawer, and a DOM state axe has never seen: a named group holding a visible label, a text
     /// box and a button, none of which is on screen while the panel is closed.
     /// </summary>
@@ -793,7 +795,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// State 20: the series page with its seasons OPEN. The one state in which axe can see an episode row
+    /// State 21: the series page with its seasons OPEN. The one state in which axe can see an episode row
     /// at all -- every season starts closed, a closed disclosure's contents are hidden, and the row link,
     /// the row number and the Missing mark are therefore evaluated by no scan in this project.
     /// </summary>

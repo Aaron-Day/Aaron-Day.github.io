@@ -51,11 +51,26 @@ public static class EpisodeDraft
     /// The order is the order of the members of <see cref="PlacementRefusal"/>, so a row that is both spent and
     /// aimed at a claimed slot reports one reason: a screen shows one sentence. Row names compare ordinally
     /// because nothing else in the store folds case, and folding here would refuse a row the reader accepts.
-    /// The bucket is matched on the episode's title because the build writes the row's name verbatim into a
-    /// season-0 episode's title field, so that title is the row name; for the same reason the comparison is
-    /// ordinal.
+    /// The bucket is matched on the episode's title because that title is what the build put there for the
+    /// row; for the same reason the comparison is ordinal.
     /// A correction that disowns an episode (<c>Owned: false</c>) never reads its row, so it does not spend
     /// one, which is the reader's own exemption from the one-purchase rule.
+    /// <para>
+    /// <b>IT IS THE PARSED NAME AND NOT THE SHEET TITLE, AND THAT IS A KNOWN GAP RATHER THAN A DETAIL.</b>
+    /// <c>TvPipeline</c> parses every row with <c>EpisodeTitleParser.Parse</c> and fills the bucket with
+    /// <c>o.Name</c>, so a sheet row reading "Season 1, Episode 2: Beta" that ends up unplaced -- returned
+    /// by an <c>Owned: false</c> correction, or displaced by a correction conflict -- reaches the owner here
+    /// as "Beta". A placement made from this screen can therefore only ever write the plain form, and
+    /// <see cref="EpisodeOverride.Row"/>'s own documentation says what that costs: where a numbered and an
+    /// unnumbered row share a name, "a plain name finds the UNNUMBERED row first and never reaches the
+    /// numbered one, with no note". So in a series holding both, a placement made here can spend the wrong
+    /// purchase and no review line reports it.
+    /// </para>
+    /// <para>
+    /// It is recorded rather than fixed because the fix is not this screen's: the numbered form is not in
+    /// the published file at all, and only the pipeline could carry it through. The owner can still write
+    /// the whole title by hand into the file, which is what <c>Row</c>'s documentation tells him to do.
+    /// </para>
     /// </remarks>
     /// <param name="existing">The corrections the series already has.</param>
     public static PlacementRefusal CheckPlacement(

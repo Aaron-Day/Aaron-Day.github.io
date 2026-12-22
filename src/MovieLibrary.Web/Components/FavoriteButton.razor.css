@@ -194,7 +194,12 @@
      site whose artwork sits in a frame of its own has to be added here BY HAND or its hearts never appear.
      A further WALL would not: a third grid reusing PosterTile's `.tile` is already covered by the first
      selector, which is why this list is four long where the call sites are five.
-     StyleContractTests pins the list against that comment. */
+     WHAT THE TEST ACTUALLY PINS, since this sentence used to claim more: StyleContractTests'
+     AnUnmarkedHeartIsRevealedByEveryPointerAndByFocus names the same four frames as its own literals and
+     asserts that each has a ":hover .tile-fav" selector here. So DROPPING one of the four fails it, and
+     nothing compares either list with this comment in either direction -- ADDING a fifth frame to the
+     selectors below without adding it to the test passes, and so does the reverse until the selector is
+     missing. The two lists and this paragraph are kept level by hand. */
   .tile-fav[aria-pressed="false"] { opacity: 0; }
 
   .tile:hover .tile-fav,

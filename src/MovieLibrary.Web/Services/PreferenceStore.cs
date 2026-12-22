@@ -235,10 +235,14 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// </para>
     /// <para>
     /// <b>The direction of that error was chosen and not inherited.</b> Leaving episodes out made every
-    /// episode read as unpublished, so a list holding nothing but episodes showed "0 titles" in its row while
-    /// its delete question read "3 titles come out of it, 3 of them not in the library at the moment": a row
-    /// that denies a list the owner has filled, and a confirmation whose one clause was false about every
-    /// title it covered. That is wrong always. This is wrong for an episode whose series was re-cut after he
+    /// episode read as unpublished, so a list holding nothing but episodes showed "0 titles" in its row
+    /// while its delete question read "3 titles come out of it, 3 of them not in the library at the moment":
+    /// a row that denies a list with something in it, and a confirmation whose one clause was false about
+    /// every title it covered. That is wrong always. The state is reachable only through a hand-edited
+    /// import file today, since no page puts an episode into a list -- <c>ListChoices</c> renders on the
+    /// film page and the series page alone -- and it is answered here rather than left to that, because
+    /// this type takes the keys it is given and a reader with an imported file is the reader least able to
+    /// explain a wrong number. This is wrong for an episode whose series was re-cut after he
     /// rated it. Nothing on the lists page says anything about the case, because a caveat the page cannot
     /// condition on would be read in every row for ever and there is nothing the reader could do with it; the
     /// episode's own address answers a slot the library does not carry with the not-found state

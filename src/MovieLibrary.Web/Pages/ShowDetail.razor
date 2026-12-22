@@ -759,10 +759,22 @@
         movedFocusToFailure = false;
         series = new(CatalogState.Loading, series.Value);
 
-        var result = await Catalog.GetShowAsync(Slug ?? string.Empty);
+        var retried = Slug;
+
+        // THE ADDRESS IS RE-CHECKED AFTER THE AWAIT, against the slug this retry was issued for. The reader
+        // can reach another series while a retry is in flight -- Back is the route, since the failed state
+        // renders no links of its own -- and CatalogService caches tv/{slug}.json per slug, so the new
+        // address's fetch can finish first. Without this the stale retry writes the old series over the new
+        // one and the page shows one series under another's address. The episode page carries the same
+        // guard, for the same reason and against the same cache; the films page does not need one, because
+        // its retry re-fetches the whole catalog and its record is found from the current route parameter
+        // afterwards. `retrying` is cleared on the way out so the new address keeps a working Try again.
+        var result = await Catalog.GetShowAsync(retried ?? string.Empty);
         if (disposed) return;
 
         retrying = false;
+        if (!string.Equals(retried, Slug, StringComparison.Ordinal)) return;
+
         series = result;
         focusHeadingAfterRetry = result.State == CatalogState.Ready;
     }
