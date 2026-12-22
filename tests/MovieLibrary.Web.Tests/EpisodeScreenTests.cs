@@ -559,11 +559,12 @@ public class EpisodeScreenTests
     /// season's episodes straight through with no floor and the record is built with no filter on the count, so
     /// an announced season nobody has filled in arrives as a season that lists nothing. Aimed at, it makes the
     /// episode 0, and the placement check answers no-such-slot -- a refusal four separate comments say cannot
-    /// arise from this screen. It stays unarisable because the default aim skips such a season and no press is
-    /// offered for one.
+    /// arise from this screen. It stays unarisable because the default aim skips such a season, and because
+    /// the press standing beside one is marked unavailable and its click ignored before any rule is asked
+    /// (owner decision, 2026-12-22; the reasoning is on the press itself).
     /// </remarks>
     [Fact]
-    public async Task ASeasonThatListsNoEpisodeIsNotAimedAtAndOffersNoPress()
+    public async Task ASeasonThatListsNoEpisodeIsNotAimedAtAndItsPressDoesNothing()
     {
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: EmptyFirstSeason());
         var cut = screen.Chosen();
@@ -581,18 +582,14 @@ public class EpisodeScreenTests
         Assert.True(cut.FindAll($"#{RowId}-nowhere").Count == 0,
             "Nothing is missing in this state, so there is no absence for a sentence to explain.");
 
-        // AND CHOOSING IT OFFERS NO PRESS, with the reason named by the select that caused it and an
-        // instruction that can be carried out, because this branch is only reached where another season has
-        // an episode in it.
+        // AND CHOOSING IT DROPS THE EPISODE SELECT, with the reason named by the select that caused it and
+        // an instruction that can be carried out, because this branch is only reached where another season
+        // has an episode in it.
         cut.Find($"#{RowId}-season").Change("1");
 
         Assert.True(cut.FindAll($"#{RowId}-episode").Count == 0,
             "Season 1 lists no episode and an episode select is offered for it anyway, so it has no option "
             + "in it and the aim behind it is episode 0.");
-        Assert.True(cut.FindAll($"#{RowId} button.episode-save").Count == 0,
-            "Season 1 lists no episode and a Place control is offered for it anyway. It can only aim at "
-            + "episode 0, which is no episode, and the placement check answers no-such-slot -- the refusal "
-            + "this screen states cannot arise from it.");
 
         var why = cut.Find($"#{RowId}-nowhere").TextContent.Trim();
         Assert.Equal(EpisodeScreen.EmptySeasonSentence(1), why);
@@ -601,7 +598,26 @@ public class EpisodeScreenTests
         Assert.Contains($"{RowId}-nowhere", cut.Find($"#{RowId}-season").GetAttribute("aria-describedby")!,
             StringComparison.Ordinal);
 
+        // THE PRESS IS STILL THERE AND SAYS IT IS UNAVAILABLE (owner decision, 2026-12-22). Removing it took
+        // a tab stop away under the owner's hand while the only explanation was attached to the select he
+        // still had focus on, where a changing description is not reliably spoken.
+        var press = Assert.Single(cut.FindAll($"#{RowId} button.episode-save"));
+
+        Assert.Equal("true", press.GetAttribute("aria-disabled"));
+        Assert.Contains($"{RowId}-nowhere", press.GetAttribute("aria-describedby")!, StringComparison.Ordinal);
+
+        // AND PRESSING IT DOES NOTHING AT ALL -- no write, and no sentence either, because the control and
+        // its description have already said why. Its aim is episode 0, which is no episode, so a press that
+        // went through would reach the no-such-slot refusal this screen states cannot arise from it.
+        press.Click();
+
         Assert.Empty(screen.Written);
+        Assert.Equal("", cut.Find($"#{RowId}-outcome").TextContent.Trim());
+
+        // The season that DOES list an episode still offers a live press, which is the half a guard written
+        // the wrong way round fails.
+        cut.Find($"#{RowId}-season").Change("2");
+        Assert.Null(cut.Find($"#{RowId} button.episode-save").GetAttribute("aria-disabled"));
     }
 
     /// <remarks>

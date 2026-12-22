@@ -123,7 +123,8 @@
                        announced: the owner is looking at the control he just changed.
                        THE SEASON SELECT OFFERS EVERY NUMBERED SEASON, the ones with no episode in them
                        included, so a season the series lists is never silently missing from it; choosing one
-                       of those drops the episode select and the press, and says why instead. *@
+                       of those drops the episode select, says why instead, and leaves the press standing
+                       and marked unavailable -- see the paragraph on the press for why it is not removed. *@
                     <div class="episode-slot">
                         <label for="@seasonId">Season</label>
                         <select id="@seasonId" aria-describedby="@(Describes(described, listed.Count == 0 ? nowhereId : null))"
@@ -139,11 +140,12 @@
                     @if (listed.Count == 0)
                     {
                         @* AN ANNOUNCED SEASON WITH NOTHING IN IT YET is a season the series lists and no slot
-                           at all, so the press is not offered for it either. It is named by the season
-                           select's own described-by while it stands, so the reason reaches the control that
-                           caused it. It asks for a season that lists an episode, and that instruction can
-                           always be carried out where this sentence is shown: the whole group is replaced
-                           when the series has no such season. *@
+                           at all, so the episode select is dropped -- a select with no option in it is not a
+                           control, and there is no number in that season for it to offer. The sentence is
+                           named by the season select's described-by AND by the press's while it stands, so
+                           the reason reaches whichever of the two the owner is at. It asks for a season that
+                           lists an episode, and that instruction can always be carried out where this
+                           sentence is shown: the whole group is replaced when the series has no such season. *@
                         <p id="@nowhereId" class="episode-nowhere">@EmptySeasonSentence(aim.Season)</p>
                     }
                     else
@@ -158,23 +160,42 @@
                                 }
                             </select>
                         </div>
-
-                        @* THE ROW GOES IN THE PRESS'S NAME, visible word first, and never in an aria-label on
-                           a select: a control whose accessible name is not contained in its visible label is
-                           the subject of SC 2.5.3, and the editor's own contract records that it holds exactly
-                           one such control. Built from the row's own text, for the reason the legend is.
-                           TWO STRAYS OF ONE SERIES CAN CARRY THE SAME NAME, and CheckPlacement compares the
-                           row ordinally, so the rule itself cannot tell them apart either. THE MARKUP CANNOT
-                           EITHER, and that is the part a later author has to read here: both rows' ids are
-                           built from the same text, so they share this fieldset's id, the outcome
-                           paragraph's, the reference slot behind it and the aim the two selects write. A
-                           described-by reference resolves to the first of the two, focus lands on the first,
-                           and a press on either writes its outcome into both. There is nothing on this screen
-                           to separate them with and nothing invented to pretend otherwise; it needs a
-                           store-level decision about identity that is not this screen's to make. *@
-                        <button type="button" class="episode-save" aria-describedby="@described"
-                                @onclick="() => PlaceAsync(series, row)">Place "@row.T"</button>
                     }
+
+                    @* THE ROW GOES IN THE PRESS'S NAME, visible word first, and never in an aria-label on
+                       a select: a control whose accessible name is not contained in its visible label is
+                       the subject of SC 2.5.3, and the editor's own contract records that it holds exactly
+                       one such control. Built from the row's own text, for the reason the legend is.
+                       TWO STRAYS OF ONE SERIES CAN CARRY THE SAME NAME, and CheckPlacement compares the
+                       row ordinally, so the rule itself cannot tell them apart either. THE MARKUP CANNOT
+                       EITHER, and that is the part a later author has to read here: both rows' ids are
+                       built from the same text, so they share this fieldset's id, the outcome
+                       paragraph's, the reference slot behind it and the aim the two selects write. A
+                       described-by reference resolves to the first of the two, focus lands on the first,
+                       and a press on either writes its outcome into both. There is nothing on this screen
+                       to separate them with and nothing invented to pretend otherwise; it needs a
+                       store-level decision about identity that is not this screen's to make.
+
+                       THE PRESS IS KEPT AND MARKED UNAVAILABLE WHERE THE CHOSEN SEASON LISTS NO EPISODE,
+                       rather than removed with the episode select. Decided 2026-12-22, asked in those
+                       terms. Removing it took a tab stop away under the owner's own hand: the explanation
+                       is attached to the season select he is still focused on, and a description that
+                       changes while focus is held is not reliably spoken, so for a screen-reader reader two
+                       controls vanished in silence and the reason was reachable only by tabbing away and
+                       back. The alternative weighed was announcing the change from a region of its own,
+                       which this project does not allow on a page -- MainLayout owns every one of them, a
+                       raw source scan enforces it, and the one polite region on the host page belongs to
+                       the worklist's debounced count, where a second caller silences one of the two. The
+                       attribute is WAI-ARIA's own mechanism for "unavailable but still perceivable and
+                       focusable" and it is what the Try again control on all five state containers uses;
+                       the disabled ATTRIBUTE is not, because it takes the element out of the tab order and
+                       drops focus to the body, which is the defect this is here to avoid, at the other end.
+                       The click is ignored in C#, and NOTHING MOVES FOCUS for this: the owner is looking at
+                       the control he just changed. *@
+                    <button type="button" class="episode-save"
+                            aria-disabled="@(listed.Count == 0 ? "true" : null)"
+                            aria-describedby="@(Describes(described, listed.Count == 0 ? nowhereId : null))"
+                            @onclick="() => PlaceAsync(series, row)">Place "@row.T"</button>
                 }
 
                 @* THE ROW'S OWN OUTCOME, one stable paragraph per row and the same element in every state,
@@ -435,6 +456,12 @@
     /// sentence is shown: the whole control group is replaced by
     /// <see cref="NowhereToPlaceSentence"/> when the series has no such season, so this one is only ever
     /// read beside a select that offers one.
+    /// <para>
+    /// It is in the described-by list of the season select AND of the press, which is kept rendered and
+    /// marked unavailable in this state rather than removed (owner decision, 2026-12-22 -- the markup on
+    /// the press carries the reasoning). So the sentence is what tells the owner why a control he can still
+    /// reach will do nothing, which is the job <c>app.css</c> gives the sentence beside every Try again.
+    /// </para>
     /// </remarks>
     internal static string EmptySeasonSentence(int season) =>
         $"Season {Spell(season)} lists no episode, so there is nothing in it to place this purchase into. "
@@ -667,10 +694,19 @@
     {
         var rowId = RowId(row);
         var outcomeId = rowId + "-outcome";
+        var aim = AimFor(rowId, series);
+
+        // THE C# HALF OF THE UNAVAILABLE PRESS (owner decision, 2026-12-22). The control stays rendered and
+        // carries aria-disabled where the chosen season lists no episode, so the tab stop does not vanish
+        // under the owner's hand; this is where the click is ignored. No report and no focus move: the
+        // control already says it is unavailable and the sentence beside it, which is in this press's own
+        // described-by list, already says why -- which is exactly what RecordForm does with its own
+        // unavailable Save. It is checked BEFORE the store guard for the same reason: a press that was never
+        // available has nothing to report about a file.
+        if (EpisodesOf(series, aim.Season).Count == 0) return;
 
         if (Blocked(outcomeId)) return;
 
-        var aim = AimFor(rowId, series);
         var refusal = EpisodeDraft.CheckPlacement(series, Existing(series), row.T, aim.Season, aim.Episode);
 
         if (refusal != PlacementRefusal.None)
@@ -947,9 +983,17 @@
     private string OutcomeFor(string noteId) => outcomes.TryGetValue(noteId, out var said) ? said : "";
 
     /// <summary>
-    /// The described-by list for one control, in reading order, or null when nothing describes it: an
-    /// attribute naming an id with no text behind it is a resolve target with nothing in it.
+    /// The described-by list for one control, in the order the caller gives them, or null when nothing
+    /// describes it: an attribute naming an id with no text behind it is a resolve target with nothing in it.
     /// </summary>
+    /// <remarks>
+    /// <b>NOT document order, and the two callers deliberately are not in it.</b> Both pass the row's own
+    /// outcome first and the standing explanation second, while the outcome paragraph is the LAST child of
+    /// the fieldset and the explanation sits above it. The answer to the press the owner has just made comes
+    /// before a sentence that has been standing there since he changed the season; the other way round puts
+    /// the news last. Reachable: take a refusal, then choose a season the series lists with no episode in it
+    /// -- a season change does not clear an outcome.
+    /// </remarks>
     private static string? Describes(params string?[] ids) =>
         string.Join(" ", ids.Where(id => id is not null)) is { Length: > 0 } list ? list : null;
 
