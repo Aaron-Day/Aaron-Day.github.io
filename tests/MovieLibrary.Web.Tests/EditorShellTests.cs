@@ -127,10 +127,13 @@ public sealed class EditorShellTests
         // band literals, which the contract walk does not.
         var files = WebRoot.EditorFiles("*.razor", "*.cs").ToList();
 
-        Assert.True(files.Count >= 14,
-            "This rule found " + files.Count + " editor source files. Fourteen were counted when it was "
-            + "written: four .razor and ten .cs. Fewer means the glob stopped finding them, not that the "
-            + "editor shrank, and a rule that loops over nothing passes without checking anything.");
+        // RE-MEASURED on 2026-12-21 at twenty-one. Fourteen was the count the day this was written and the
+        // editor has grown twice since, so the floor sat seven files below the tree: seven files could have
+        // dropped out of the glob with every assertion below still green.
+        Assert.True(files.Count >= 21,
+            "This rule found " + files.Count + " editor source files. There are twenty-one: six .razor and "
+            + "fifteen .cs. Fewer means the glob stopped finding them, not that the editor shrank, and a "
+            + "rule that loops over nothing passes without checking anything.");
 
         foreach (var file in files)
         {

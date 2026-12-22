@@ -156,12 +156,24 @@
     }
 
     /// <summary>Where the distinction actually lives, and why this screen cannot hold it.</summary>
+    /// <remarks>
+    /// <b>The consequence hangs off the clause that entails it, which decides the order of the last two.</b>
+    /// The list reading movies.json is why a series row on the Movies tab appears in it as a film; the
+    /// episode section reading the series files does not entail that at all, and while it sat between the
+    /// two the "so" hung off the wrong clause. The episode section therefore comes last.
+    /// <para>
+    /// <b>And it says nothing spatial.</b> An earlier correction de-spatialised "appears here as a film" and
+    /// introduced "the section below it" in the same breath. The rule is the one
+    /// <see cref="DetailsNotWritten"/>'s remark records: a reader arriving by focus has no "above" and no
+    /// "below". The section's own heading names it, which is all the reference it needs.
+    /// </para>
+    /// </remarks>
     internal const string FilmOrSeriesIsTheSheetsTab =
         "Whether a title is a film or a series is decided by which tab of the sheet its row is on: Movies or "
         + "Shows. The list of published records on this page holds films only, because it reads the published "
-        + $"movies.json, and the {EpisodeScreen.Heading} section below it reads the published series files "
-        + "instead, so a series whose row is on the Movies tab appears in that list as a film, and nothing on "
-        + "this screen can move it.";
+        + "movies.json, so a series whose row is on the Movies tab appears in that list as a film, and "
+        + $"nothing on this screen can move it. The {EpisodeScreen.Heading} section reads the published "
+        + "series files rather than movies.json.";
 
     /// <summary>
     /// What to do instead, and the consequence that is otherwise found the hard way: the correction is

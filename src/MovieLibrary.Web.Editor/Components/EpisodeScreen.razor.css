@@ -19,6 +19,7 @@
 /* Measure, so a sentence the owner has to read is not a line he loses his place in. */
 .episode-state,
 .episode-count,
+.episode-nowhere,
 .episode-outcome,
 .episode-field-state {
     max-width: 80ch;
@@ -59,11 +60,23 @@
     font-weight: 600;
 }
 
+/* min-width on EVERY fieldset here, the two that keep a box included: a fieldset's own min-width is
+   min-content, which stops a grid track inside it from shrinking and overflows its column. */
 .episode-screen fieldset {
+    min-width: 0;
+}
+
+/* THE RESET IS FOR THE FIELDSETS THAT ARE A GROUPING AND NOT A BOX, and the two that declare a box are
+   excluded by name rather than left to source order. Blazor's scope rewrite appends an attribute to the last
+   compound selector of every rule in this file, so this one resolves at (0,2,1) while `.episode-stray` and
+   `.episode-extra` resolve at (0,2,0). Specificity is read before source order, so without the exclusion this
+   rule won wherever it sat in the file and both fieldsets lost their border, their padding and their margin.
+   `.episode-panel` is a div, which this selector cannot match, so it kept its box and the stray rows rendered
+   as unbounded abutting blocks beside properly boxed episode panels. */
+.episode-screen fieldset:not(.episode-stray):not(.episode-extra) {
     margin: 0;
     padding: 0;
     border: 0;
-    min-width: 0;
 }
 
 .episode-extra {

@@ -339,6 +339,14 @@ public sealed class EditorCatalog(ICatalogSource catalog, LocalDirectory directo
         return (recorded, derived);
     }
 
+    /// <remarks>
+    /// <b>THE SAME READ IS WRITTEN OUT TWICE IN THIS PROJECT.</b> <c>EpisodeScreen</c>'s own private
+    /// <c>ReadStoreAsync</c> makes these same three arms -- no text, read, refused -- for the episode screen,
+    /// and the two are deliberately not shared: extracting them is a refactor across two components and was
+    /// left out of scope rather than done half way. Each names the other so neither can quietly answer one of
+    /// the three differently; that screen's copy also records what an empty draft costs on the no-text arm,
+    /// which is a fact about both.
+    /// </remarks>
     private async Task<Reading> ReadStoreAsync()
     {
         // Query-only on load: a picker or a prompt fires on a user gesture and never on load (A52), and

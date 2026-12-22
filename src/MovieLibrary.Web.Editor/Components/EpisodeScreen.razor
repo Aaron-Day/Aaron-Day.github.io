@@ -50,6 +50,7 @@
     @if (show is { } series)
     {
         var strays = Strays(series);
+        var placeable = Placeable(series);
 
         <h3>@series.T</h3>
 
@@ -72,7 +73,7 @@
             var seasonId = rowId + "-season";
             var episodeId = rowId + "-episode";
             var outcomeId = rowId + "-outcome";
-            var aim = AimFor(rowId, series);
+            var nowhereId = rowId + "-nowhere";
             var described = outcomes.TryGetValue(outcomeId, out var said) && said.Length > 0 ? outcomeId : null;
 
             @* A FIELDSET AND A LEGEND PER ROW, both halves and not either: a legend names the group and is
@@ -82,51 +83,99 @@
                moment any row is placed, and a name built from one would silently become another row's name.
                No @key either, for the same reason and one more: a key is an identity across renders, and a
                renumbered bucket would carry one row's typed state into the next. The list is rebuilt whole
-               when another series is chosen, so position matching is right here. *@
+               when another series is chosen, so position matching is right here.
+               NO BUCKET NUMBER REACHES A CONTROL EITHER: the season select offers the numbered seasons
+               alone, the episode select is built from the season that select names, and neither is
+               rendered at all for a series with no numbered season that lists an episode. One thing on
+               this screen reads season 0's episodes, and it is the bucket this fieldset is one row of. *@
             <fieldset id="@rowId" class="episode-stray">
                 <legend>@row.T</legend>
 
-                @* TWO DEPENDENT SELECTS AND NEVER NUMBER INPUTS. The valid values are known -- they are the
-                   seasons and episodes this series lists -- and a season's episode numbers are not a
-                   contiguous range, so a season can list 1 and 3 and no 2. No typed validation message could
-                   state that truthfully, and type=number is banned project-wide besides: its spinner arrows
-                   are well under the target-size floor and adjacent, its scroll wheel changes the value in
-                   silence, and it is announced as a spin button for what is a plain number.
-                   The episode select is rebuilt when the season changes. The episode is kept where the new
-                   season lists it and otherwise falls back to that season's first, and nothing is announced:
-                   the owner is looking at the control he just changed. *@
-                <div class="episode-slot">
-                    <label for="@seasonId">Season</label>
-                    <select id="@seasonId" aria-describedby="@described"
-                            @onchange="e => SeasonChanged(rowId, series, e)"
-                            @ref="Slot(seasonId).Element">
-                        @foreach (var season in Numbered(series))
-                        {
-                            <option value="@Spell(season.N)" selected="@(season.N == aim.Season)">@Spell(season.N)</option>
-                        }
-                    </select>
-                </div>
+                @if (placeable.Count == 0)
+                {
+                    @* NO PRESS WHERE THERE IS NO SLOT TO PLACE INTO, and a sentence where the press would
+                       have been. A series that lists no season with an episode in it has nowhere for a
+                       purchase to go, and the only aims left would be season 0 -- the unplaced bucket, whose
+                       numbers the build assigns as it walks a name-ordered list and which therefore shift the
+                       moment any row is placed -- or an episode number of zero, which is no episode. Both are
+                       the no-such-slot refusal this file states cannot arise here, and the way that stays
+                       true is that the control is never offered, not that the claim is softened.
+                       A control that cannot work is worse than an absence with its reason beside it, which is
+                       the argument the whole screen sits behind a folder grant for. The sentence is per row
+                       rather than once under the bucket's heading because a reader arriving by focus lands
+                       inside this group and has no "above" to have read it in. *@
+                    <p id="@nowhereId" class="episode-nowhere">@NowhereToPlaceSentence</p>
+                }
+                else
+                {
+                    var aim = AimFor(rowId, series);
+                    var listed = EpisodesOf(series, aim.Season);
 
-                <div class="episode-slot">
-                    <label for="@episodeId">Episode</label>
-                    <select id="@episodeId" aria-describedby="@described"
-                            @onchange="e => EpisodeChanged(rowId, e)">
-                        @foreach (var episode in EpisodesOf(series, aim.Season))
-                        {
-                            <option value="@Spell(episode.E)" selected="@(episode.E == aim.Episode)">@Spell(episode.E)</option>
-                        }
-                    </select>
-                </div>
+                    @* TWO DEPENDENT SELECTS AND NEVER NUMBER INPUTS. The valid values are known -- they are
+                       the seasons and episodes this series lists -- and a season's episode numbers are not a
+                       contiguous range, so a season can list 1 and 3 and no 2. No typed validation message
+                       could state that truthfully, and type=number is banned project-wide besides: its
+                       spinner arrows are well under the target-size floor and adjacent, its scroll wheel
+                       changes the value in silence, and it is announced as a spin button for what is a plain
+                       number.
+                       The episode select is rebuilt when the season changes. The episode is kept where the
+                       new season lists it and otherwise falls back to that season's first, and nothing is
+                       announced: the owner is looking at the control he just changed.
+                       THE SEASON SELECT OFFERS EVERY NUMBERED SEASON, the ones with no episode in them
+                       included, so a season the series lists is never silently missing from it; choosing one
+                       of those drops the episode select and the press, and says why instead. *@
+                    <div class="episode-slot">
+                        <label for="@seasonId">Season</label>
+                        <select id="@seasonId" aria-describedby="@(Describes(described, listed.Count == 0 ? nowhereId : null))"
+                                @onchange="e => SeasonChanged(rowId, series, e)"
+                                @ref="Slot(seasonId).Element">
+                            @foreach (var season in Numbered(series))
+                            {
+                                <option value="@Spell(season.N)" selected="@(season.N == aim.Season)">@Spell(season.N)</option>
+                            }
+                        </select>
+                    </div>
 
-                @* THE ROW GOES IN THE PRESS'S NAME, visible word first, and never in an aria-label on a
-                   select: a control whose accessible name is not contained in its visible label is the
-                   subject of SC 2.5.3, and the editor's own contract records that it holds exactly one such
-                   control. Built from the row's own text, for the reason the legend is.
-                   TWO STRAYS OF ONE SERIES CAN CARRY THE SAME NAME, and CheckPlacement compares the row
-                   ordinally, so the rule itself cannot tell them apart either. There is nothing here to
-                   separate them with and nothing invented to pretend otherwise. *@
-                <button type="button" class="episode-save" aria-describedby="@described"
-                        @onclick="() => PlaceAsync(series, row)">Place "@row.T"</button>
+                    @if (listed.Count == 0)
+                    {
+                        @* AN ANNOUNCED SEASON WITH NOTHING IN IT YET is a season the series lists and no slot
+                           at all, so the press is not offered for it either. It is named by the season
+                           select's own described-by while it stands, so the reason reaches the control that
+                           caused it. It asks for a season that lists an episode, and that instruction can
+                           always be carried out where this sentence is shown: the whole group is replaced
+                           when the series has no such season. *@
+                        <p id="@nowhereId" class="episode-nowhere">@EmptySeasonSentence(aim.Season)</p>
+                    }
+                    else
+                    {
+                        <div class="episode-slot">
+                            <label for="@episodeId">Episode</label>
+                            <select id="@episodeId" aria-describedby="@described"
+                                    @onchange="e => EpisodeChanged(rowId, e)">
+                                @foreach (var episode in listed)
+                                {
+                                    <option value="@Spell(episode.E)" selected="@(episode.E == aim.Episode)">@Spell(episode.E)</option>
+                                }
+                            </select>
+                        </div>
+
+                        @* THE ROW GOES IN THE PRESS'S NAME, visible word first, and never in an aria-label on
+                           a select: a control whose accessible name is not contained in its visible label is
+                           the subject of SC 2.5.3, and the editor's own contract records that it holds exactly
+                           one such control. Built from the row's own text, for the reason the legend is.
+                           TWO STRAYS OF ONE SERIES CAN CARRY THE SAME NAME, and CheckPlacement compares the
+                           row ordinally, so the rule itself cannot tell them apart either. THE MARKUP CANNOT
+                           EITHER, and that is the part a later author has to read here: both rows' ids are
+                           built from the same text, so they share this fieldset's id, the outcome
+                           paragraph's, the reference slot behind it and the aim the two selects write. A
+                           described-by reference resolves to the first of the two, focus lands on the first,
+                           and a press on either writes its outcome into both. There is nothing on this screen
+                           to separate them with and nothing invented to pretend otherwise; it needs a
+                           store-level decision about identity that is not this screen's to make. *@
+                        <button type="button" class="episode-save" aria-describedby="@described"
+                                @onclick="() => PlaceAsync(series, row)">Place "@row.T"</button>
+                    }
+                }
 
                 @* THE ROW'S OWN OUTCOME, one stable paragraph per row and the same element in every state,
                    including the empty one: replacing the node would destroy the one a screen reader's virtual
@@ -161,7 +210,13 @@
                     @* A GROUP ROLE AND NOT A SECTION, and the paragraph above names it: group is the one
                        naming-capable container role that is not a landmark, and the worklist's open row is
                        built the same way. The attribute is aria-labelledby and not the misspelling that
-                       cost this project eight days. *@
+                       cost this project eight days.
+                       THE TABINDEX OF MINUS ONE IS NOT A LIVE TARGET TODAY. Nothing on this screen focuses
+                       this container: every report here moves focus to a state paragraph, an outcome
+                       paragraph, a season select or a new extra field's name box. It is kept because the
+                       worklist's open-row panel, which this is built from, IS focused, a group container
+                       that can take focus costs nothing, and the day a report here needs to land on the
+                       whole episode rather than on one sentence the target is already there. *@
                     <div id="@panelId" class="episode-panel" role="group" aria-labelledby="@nameId" tabindex="-1">
                         <p id="@nameId" class="episode-name">@EpisodeName(episode)</p>
 
@@ -198,7 +253,7 @@
                         </fieldset>
 
                         <fieldset>
-                            <legend>Your own fields</legend>
+                            <legend>Extra fields</legend>
 
                             @for (var i = 0; i < form.Extras.Count; i++)
                             {
@@ -212,7 +267,7 @@
                                    on the typed name changes on every keystroke, and either destroys the box
                                    the owner is typing in. *@
                                 <fieldset class="episode-extra" @key="extra.Id">
-                                    <legend>Field @position</legend>
+                                    <legend>Extra field @position</legend>
 
                                     <div class="episode-fields">
                                         <div class="episode-field">
@@ -297,6 +352,33 @@
     internal static string ReadySentence(int count) =>
         (count == 1 ? "1 series is" : $"{count:N0} series are")
         + " published. Choose one and show its episodes.";
+
+    /// <summary>
+    /// Why a row in the bucket is offered no Place control at all: the series lists no season with an
+    /// episode in it, so there is nowhere in this series for a purchase to go.
+    /// </summary>
+    /// <remarks>
+    /// It says where the seasons come from, because an absence with no reason reads as a screen that is
+    /// broken. It does NOT ask for anything to be done here: nothing on this screen adds a season, and an
+    /// instruction the owner cannot carry out is the defect SC 3.3.3 is about rather than a help.
+    /// </remarks>
+    internal const string NowhereToPlaceSentence =
+        "This series lists no season with an episode in it, so there is nothing here to place this purchase "
+        + "into. The seasons come from the published series file, and nothing on this screen adds one.";
+
+    /// <summary>
+    /// Why the season the owner chose offers no episode and no press: the series lists that season with no
+    /// episode in it, which is what an announced season nobody has filled in yet looks like.
+    /// </summary>
+    /// <remarks>
+    /// It asks for a season that lists an episode, and that instruction is always carriable where this
+    /// sentence is shown: the whole control group is replaced by
+    /// <see cref="NowhereToPlaceSentence"/> when the series has no such season, so this one is only ever
+    /// read beside a select that offers one.
+    /// </remarks>
+    internal static string EmptySeasonSentence(int season) =>
+        $"Season {Spell(season)} lists no episode, so there is nothing in it to place this purchase into. "
+        + "Choose a season that lists one.";
 
     internal static string ShowingSentence(string title) =>
         $"Showing \"{title}\". Its unplaced purchases come first, then its seasons.";
@@ -419,8 +501,16 @@
         if (text is null)
         {
             // No text is the ordinary state of a fresh clone AND the state of a file that could not be read,
-            // and the script cannot tell them apart. An empty draft is safe only because the write side
-            // refuses to overwrite a file it could not read.
+            // and the script cannot tell them apart. THIS ARM IS NOT BLOCKED FROM SAVING, and the write side
+            // does not protect it: Blocked refuses a press only while the reader itself refused the text, and
+            // no text never reaches the reader. It is let through because a fresh clone has no store and a
+            // save there has to work, which is the state the file starts in. What it costs when the file was
+            // there and unreadable is that the save writes a store without that file's corrections in it.
+            //
+            // THE SAME READ IS WRITTEN OUT TWICE IN THIS PROJECT. EditorCatalog's own private ReadStoreAsync
+            // makes these same three arms for the worklist, and the two are deliberately not shared:
+            // extracting them is a refactor across two components. Each names the other so neither can drift
+            // into a different answer for one of the three without somebody reading about the other.
             draft = StoreDraft.From(RecordStore.Empty);
             reading = StoreReading.NotRead;
             return;
@@ -484,8 +574,11 @@
             // focus goes to the first of them and the refusal is read as its own description. A spent row and
             // a row the build already placed cannot be fixed on this screen at all, so focus goes to the
             // sentence itself: sending him to a control that cannot carry out the instruction is worse than
-            // no instruction. The no-such-slot refusal does not arise here, because both selects offer only
-            // what the series lists and neither offers season 0.
+            // no instruction. The no-such-slot refusal does not arise here, and three things together are why:
+            // the season select offers the numbered seasons alone and so never season 0, the episode select is
+            // built from the season that select names, and this press is not rendered at all unless that
+            // season lists an episode. There is no state of this screen with a Place control in it that can
+            // aim at a slot the series does not list.
             pendingFocus = refusal == PlacementRefusal.SlotAlreadyCorrected ? rowId + "-season" : outcomeId;
             return;
         }
@@ -570,6 +663,17 @@
         }
     }
 
+    /// <summary>
+    /// Whether this press must be refused outright, which is only while the reader REFUSED the store's text.
+    /// </summary>
+    /// <remarks>
+    /// <b>It does not cover <see cref="StoreReading.NotRead"/>, and widening it to would be wrong.</b> No text
+    /// at all is a checkout with no store in it as much as it is a file this page could not read, and nothing
+    /// here can tell the two apart, so refusing it would refuse every save in a fresh clone -- which is the
+    /// state the file starts in and the state the owner most needs a save to work in. A refusal is for a store
+    /// that exists and was rejected, where the fix is in the file and a write would destroy it. What the other
+    /// case costs is recorded where the text is read, which is the only place that knows it happened.
+    /// </remarks>
     private bool Blocked(string noteId)
     {
         if (reading != StoreReading.Refused) return false;
@@ -608,6 +712,14 @@
     private static IReadOnlyList<SeasonRecord> Numbered(ShowRecord series) =>
         [.. series.Seasons.Where(s => s.N > 0).OrderBy(s => s.N)];
 
+    /// <summary>
+    /// The seasons a purchase can be placed into: the numbered ones that list an episode. Season 0 is the
+    /// unplaced bucket rather than a season, and a numbered season with no episode in it holds no slot, so
+    /// neither is a destination and neither is offered as one.
+    /// </summary>
+    private static IReadOnlyList<SeasonRecord> Placeable(ShowRecord series) =>
+        [.. Numbered(series).Where(s => s.Eps.Length > 0)];
+
     private static IReadOnlyList<EpisodeRecord> Strays(ShowRecord series) =>
         [.. series.Seasons.Where(s => s.N == 0).SelectMany(s => s.Eps)];
 
@@ -628,15 +740,41 @@
 
     private string OutcomeFor(string noteId) => outcomes.TryGetValue(noteId, out var said) ? said : "";
 
+    /// <summary>
+    /// The described-by list for one control, in reading order, or null when nothing describes it: an
+    /// attribute naming an id with no text behind it is a resolve target with nothing in it.
+    /// </summary>
+    private static string? Describes(params string?[] ids) =>
+        string.Join(" ", ids.Where(id => id is not null)) is { Length: > 0 } list ? list : null;
+
+    /// <summary>
+    /// Which slot a row's two selects start out aimed at: the first season that has an episode to aim at, and
+    /// that season's first episode.
+    /// </summary>
+    /// <remarks>
+    /// <b>The default never leaves the seasons a purchase can be placed into, and nothing here falls back to
+    /// season 0.</b> <see cref="EpisodesOf"/> filters on the same season number <see cref="Strays"/> does, so a
+    /// fallback to 0 would answer with the unplaced bucket and offer its numbers as episodes to place into --
+    /// and the build assigns those numbers as it walks a name-ordered list, so every one of them shifts the
+    /// moment any row is placed. A numbered season the series lists with no episode in it is no better: the
+    /// aim would be episode 0, which is no episode. Both are the no-such-slot refusal, which this screen
+    /// states cannot arise from it, so a series with no season to place into gets no control rather than a
+    /// control aimed at nothing.
+    /// </remarks>
     private Aim AimFor(string rowId, ShowRecord series)
     {
         if (aims.TryGetValue(rowId, out var held)) return held;
 
-        var seasons = Numbered(series);
-        var season = seasons.Count > 0 ? seasons[0].N : 0;
-        var listed = EpisodesOf(series, season);
+        var aim = new Aim();
+        var seasons = Placeable(series);
 
-        return aims[rowId] = new Aim { Season = season, Episode = listed.Count > 0 ? listed[0].E : 0 };
+        if (seasons.Count > 0)
+        {
+            aim.Season = seasons[0].N;
+            aim.Episode = EpisodesOf(series, aim.Season)[0].E;
+        }
+
+        return aims[rowId] = aim;
     }
 
     private EpisodeForm FormFor(string panelId, ShowRecord series, int season, EpisodeRecord episode)

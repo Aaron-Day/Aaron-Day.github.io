@@ -236,8 +236,10 @@ public class StyleContractTests
     /// would reject correct CSS, which is rule T5's failure.
     /// </para>
     /// <para>
-    /// T1: the only assertion is inside the loop, so the discovered set has a floor and six of the eight
-    /// sheets are named (the four web sheets that carry layout or tiles, and both editor sheets).
+    /// T1: the only assertion is inside the loop, so the discovered set has a floor and six of the nineteen
+    /// sheets are named (the four web sheets that carry layout or tiles, and two of the five editor sheets).
+    /// It said "six of the eight" and "both editor sheets" while the message two lines below the floor said
+    /// nineteen: the prose was written when there were eight and never moved with the number.
     /// </para>
     /// </remarks>
     [Fact]
@@ -540,6 +542,72 @@ public class StyleContractTests
     /// </remarks>
     private static IReadOnlyList<(string Path, string Text)> Stylesheets() =>
         WebRoot.FilesWithEditor("app.css", "*.razor.css").ToList();
+
+    /// <summary>
+    /// The episode screen's fieldset reset must not reach the two fieldsets that declare a box of their own.
+    /// </summary>
+    /// <remarks>
+    /// <b>MEASURED IN THE GENERATED BUNDLE AND NOT REASONED FROM THE AUTHORED FILE.</b> Blazor's scope rewrite
+    /// appends an attribute to the last compound selector of every rule in a scoped sheet, so the reset
+    /// compiled to <c>.episode-screen fieldset[b-...]</c> at (0,2,1) while <c>.episode-stray[b-...]</c> and
+    /// <c>.episode-extra[b-...]</c> compiled at (0,2,0). Specificity is read before source order, so the reset
+    /// won wherever it sat in the file and both fieldsets lost their border, their padding and their margin --
+    /// while <c>.episode-panel</c>, a div the selector cannot match, kept its box. The stray rows rendered as
+    /// unbounded abutting blocks beside properly boxed episode panels, with nothing in any computed style to
+    /// say why, which is why this is a contract rather than a note.
+    /// <para>
+    /// The assertion reads the AUTHORED sheet, because that is where the exclusion has to live and what the
+    /// next editor of this file sees. Only a rule that zeroes a BOX on a bare <c>fieldset</c> is held to it: a
+    /// rule declaring something else on every fieldset -- the min-width that stops a grid track inside one
+    /// from refusing to shrink -- is not this hazard and must not be forced to carry the exclusion.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheEpisodeScreensFieldsetResetDoesNotReachAFieldsetThatDeclaresABox()
+    {
+        var css = WithoutComments(
+            WebRoot.ReadSibling("MovieLibrary.Web.Editor", "Components", "EpisodeScreen.razor.css"));
+
+        var rules = Regex.Matches(css, @"(?<sel>[^{}]+)\{(?<body>[^{}]*)\}")
+            .Select(m => (Selector: Regex.Replace(m.Groups["sel"].Value, @"\s+", " ").Trim(),
+                          Body: m.Groups["body"].Value))
+            .ToList();
+
+        // T1: the block scan read the sheet. Twenty-one rules, measured on 2026-12-21; zero or a handful
+        // would mean the match stopped working and everything below passes over nothing.
+        Assert.True(rules.Count >= 21,
+            $"This rule found {rules.Count} rule(s) in EpisodeScreen.razor.css. There are twenty-one, so "
+            + "fewer means the block scan stopped matching and the checks below read an empty set.");
+
+        // T2: the two fieldsets really do declare a box, or there is no box for a reset to take away and this
+        // contract is about nothing.
+        foreach (var boxed in new[] { "episode-stray", "episode-extra" })
+            Assert.True(
+                rules.Any(r => r.Selector.Contains("." + boxed, StringComparison.Ordinal)
+                               && Regex.IsMatch(r.Body, @"(?<![-\w])border\s*:\s*1px")),
+                $".{boxed} declares no 1px border in EpisodeScreen.razor.css, so this rule is guarding a box "
+                + "that is no longer there.");
+
+        // T3: and there is a reset to hold to the exclusion. None would make every loop below vacuous.
+        var resets = rules
+            .Where(r => Regex.IsMatch(r.Selector, @"(?<![-\w.])fieldset(?![-\w])")
+                        && Regex.IsMatch(r.Body, @"(?<![-\w])(border|padding|margin)\s*:"))
+            .ToList();
+
+        Assert.True(resets.Count >= 1,
+            "No rule in EpisodeScreen.razor.css zeroes a border, a padding or a margin on a bare fieldset, so "
+            + "there is nothing here for the exclusion below to be asserted of.");
+
+        foreach (var reset in resets)
+            foreach (var boxed in new[] { "episode-stray", "episode-extra" })
+                Assert.True(
+                    reset.Selector.Contains(":not(." + boxed + ")", StringComparison.Ordinal),
+                    "`" + reset.Selector + "` zeroes a box on every fieldset of the episode screen, "
+                    + $".{boxed} included, and after the scope rewrite it outranks that class by the "
+                    + "attribute appended to the descendant selector's last compound. Whatever the source "
+                    + $"order, .{boxed} then loses its border, its padding and its margin while "
+                    + ".episode-panel, a div, keeps its box. Exclude it by name.");
+    }
 
     private const string AnyOverflowDeclaration = @"(?<![-\w])overflow(-x|-y|-block|-inline)?\s*:";
 

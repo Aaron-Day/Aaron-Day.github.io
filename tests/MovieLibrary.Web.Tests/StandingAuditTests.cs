@@ -53,9 +53,11 @@ public class StandingAuditTests
 
         // The glob has to have found the real files. A count alone survives one being swapped for another.
         var names = files.Select(f => f.Path).ToList();
-        Assert.True(files.Count >= 15,
-            "The standing accessibility rules found " + files.Count + " files to scan. Fifteen were counted: "
-            + "ten .razor files and index.html in the web project, four .razor files in the editor. Fewer "
+        // RE-MEASURED on 2026-12-21 at twenty-five. Fifteen was the count when this was written and the
+        // prose named the files it was made of, so both halves had fallen behind the tree together.
+        Assert.True(files.Count >= 25,
+            "The standing accessibility rules found " + files.Count + " files to scan. There are twenty-five: "
+            + "eighteen .razor files and index.html in the web project, six .razor files in the editor. Fewer "
             + "means WebRoot.FilesWithEditor stopped finding them, and a rule with no subjects passes over "
             + "nothing.");
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", names);
@@ -65,6 +67,7 @@ public class StandingAuditTests
         Assert.Contains("Components/PosterTile.razor", names);
         Assert.Contains("Components/PosterGrid.razor", names);
         Assert.Contains("Pages/Movies.razor", names);
+        Assert.Contains(WebRoot.EditorPrefix + "Components/EpisodeScreen.razor", names);
         Assert.Contains("wwwroot/index.html", names);
         return files;
     }

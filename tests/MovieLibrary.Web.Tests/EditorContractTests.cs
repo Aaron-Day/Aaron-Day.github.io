@@ -61,7 +61,47 @@ public sealed class EditorContractTests
             Task.FromResult((State, (CatalogMeta?)(CatalogMeta.Empty with { Fixtures = Fixtures })));
     }
 
-    private enum Open { No, Row, RowWithAnExtraField }
+    /// <summary>
+    /// The film every other scope sees, plus one series, for the scope that opens the episode section.
+    /// </summary>
+    /// <remarks>
+    /// <b>A SECOND CLASS AND NOT A WEAKENING OF <see cref="Source"/>.</b> That stub and the four like it in
+    /// the other suites throw from both series members on purpose: a stub answering "no series" is the trap,
+    /// because a rule asserting "no series" goes green without ever reaching its subject, and four suites
+    /// render this page through one shared helper. The film members are delegated rather than copied, so the
+    /// poster the image rules need is the same film in this scope as in the other four.
+    /// </remarks>
+    private sealed class FilmsAndOneSeries : ICatalogSource
+    {
+        private const string Title = "A Show";
+
+        private const string Slug = "a-show-file";
+
+        private readonly Source films = new();
+
+        private static readonly MovieLibrary.Core.Models.ShowRecord Series = new(
+            1, Title, Slug, null, 2015, "TV-14",
+            [
+                new SeasonRecord(0, 1, 1, [new EpisodeRecord(1, "Cold Open", true, null, null, null, null)]),
+                new SeasonRecord(1, 1, 1,
+                    [new EpisodeRecord(1, "Pilot", true, "2015-04-27", 52, null, "Today's overview.")]),
+            ],
+            2, 2, 0);
+
+        public Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() => films.MoviesAsync();
+
+        public Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync() => films.MetaAsync();
+
+        public Task<(CatalogState State, IReadOnlyList<MovieLibrary.Core.Models.ShowSummary> Shows)> ShowsAsync() =>
+            Task.FromResult<(CatalogState, IReadOnlyList<MovieLibrary.Core.Models.ShowSummary>)>(
+                (CatalogState.Ready, [new MovieLibrary.Core.Models.ShowSummary(1, Title, Slug, null, 2015, "TV-14", 1, 2, 2, 0)]));
+
+        public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
+            Task.FromResult<(CatalogState, MovieLibrary.Core.Models.ShowRecord?)>(
+                (CatalogState.Ready, string.Equals(slug, Slug, StringComparison.Ordinal) ? Series : null));
+    }
+
+    private enum Open { No, Row, RowWithAnExtraField, EpisodeSectionOnASeries }
 
     /// <summary>The folder the granted scopes are given, and so the name the granted sentence must carry.</summary>
     private const string GrantedFolder = "MovieLibrary";
@@ -69,7 +109,8 @@ public sealed class EditorContractTests
     private const string ExtraFieldScope = "the editor ready, folder granted, a row open with an extra field";
 
     private static Scope Render(
-        string where, string environment = "Development", Source? source = null, string? folder = GrantedFolder,
+        string where, string environment = "Development", ICatalogSource? source = null,
+        string? folder = GrantedFolder,
         Open open = Open.No, string waitFor = "ul.worklist")
     {
         var context = new BunitContext();
@@ -86,7 +127,15 @@ public sealed class EditorContractTests
             var cut = EditorPage.Render(context);
             if (waitFor.Length > 0) cut.WaitForState(() => cut.FindAll(waitFor).Count > 0);
 
-            if (open != Open.No)
+            if (open == Open.EpisodeSectionOnASeries)
+            {
+                // Two presses, because the screen fetches nothing until the section is opened and the series
+                // index and the series itself are two fetches. No worklist row is opened here: the open-row
+                // states are three scopes already, and this one is named for the episode section alone.
+                cut.Find("button.episode-open").Click();
+                cut.Find("button.episode-choose").Click();
+            }
+            else if (open != Open.No)
             {
                 cut.Find("button.worklist-row").Click();
                 if (open == Open.RowWithAnExtraField) cut.Find("button.record-add").Click();
@@ -111,7 +160,9 @@ public sealed class EditorContractTests
     /// <para>
     /// "No grant" and "a grant" are rendered with a row open: a closed worklist reads the same either way,
     /// because the folder is only ever shown inside the form, so closed they would be one scope twice. The
-    /// last scope adds one extra field, the only state in which the remove button exists.
+    /// seventh scope adds one extra field, the only state in which the remove button exists, and the eighth
+    /// opens the episode section on a chosen series, which is the only state that renders the episode
+    /// screen's own headings, groups and controls rather than just its always-rendered heading.
     /// </para>
     /// </summary>
     private static readonly Lazy<IReadOnlyList<(Scope Scope, Func<IElement, bool> Reached)>> Scopes = new(() =>
@@ -133,22 +184,33 @@ public sealed class EditorContractTests
             Says("Saving to: " + GrantedFolder, ".record-grant")),
         (Render(ExtraFieldScope, open: Open.RowWithAnExtraField),
             Has("button.record-remove")),
+        // THE EPISODE SECTION, OPEN, ON A CHOSEN SERIES. Every scope above renders the screen CLOSED -- they
+        // press only the worklist row -- so the only heading any rule here could see was the always-rendered
+        // h2, and the screen's h3, its two h4s, its group role, its labelled-by reference, its described-by
+        // ids and its fieldset-and-legend pairs were asserted by nothing: changing both h4s to h5 or to p was
+        // green everywhere. This scope is what makes those contracts reach the markup the episode screen's
+        // accessibility ruling prescribes.
+        (Render("the editor ready, folder granted, the episode section open on a series",
+                source: new FilmsAndOneSeries(), open: Open.EpisodeSectionOnASeries),
+            Has("fieldset.episode-stray")),
     ]);
 
     private static IReadOnlyList<Scope> EveryScope() => Scopes.Value.Select(s => s.Scope).ToList();
 
-    private static void TheScopesAreTheSevenStatesTheyAreNamedFor()
+    private static void TheScopesAreTheEightStatesTheyAreNamedFor()
     {
         var scopes = Scopes.Value;
 
         // Scopes is a hand-written literal, so this count can only change at a visible edit of that list;
         // it will not notice a state rendering wrongly. The loop below is the real guard, and it is what
         // stops two entries standing in for one another.
-        Assert.True(scopes.Count == 7,
-            "The editor contracts have " + scopes.Count + " scopes, so the list was edited. Seven states "
+        Assert.True(scopes.Count == 8,
+            "The editor contracts have " + scopes.Count + " scopes, so the list was edited. Eight states "
             + "are covered: not local, loading, failed, synthetic, ready with no grant, ready with a grant, "
-            + "and a row open with an extra field. A different number means one was added or dropped, and "
-            + "every message here that says seven needs the same edit.");
+            + "a row open with an extra field, and the episode section open on a chosen series. A different "
+            + "number means one was added or dropped, and every message and floor here needs re-measuring "
+            + "rather than adjusting -- a count that looks arithmetic is where this project's counting "
+            + "errors have come from.");
 
         foreach (var (scope, reached) in scopes)
             Assert.True(reached(scope.Root), scope.Where + " did not reach the state it is named for.");
@@ -174,15 +236,15 @@ public sealed class EditorContractTests
     }
 
     [Fact]
-    public void TheScopesReachTheStatesTheyAreNamedFor() => TheScopesAreTheSevenStatesTheyAreNamedFor();
+    public void TheScopesReachTheStatesTheyAreNamedFor() => TheScopesAreTheEightStatesTheyAreNamedFor();
 
     [Fact]
     public void EveryStateOfTheEditorRendersExactlyOneH1()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
-        Subjects(s => MarkupRules.TopLevelHeadings(s).Count, "<h1>", 7,
-            "The heading is outside every branch of RecordEditor and so is one per scope, seven; fewer means "
+        Subjects(s => MarkupRules.TopLevelHeadings(s).Count, "<h1>", 8,
+            "The heading is outside every branch of RecordEditor and so is one per scope, eight; fewer means "
             + "a branch of the page stopped rendering it.");
 
         NoViolations(MarkupRules.ExactlyOneTopLevelHeading,
@@ -192,12 +254,16 @@ public sealed class EditorContractTests
     [Fact]
     public void EveryEditorHeadingLevelFollowsTheOneBeforeIt()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
         // 10, measured from the tree on 2026-12-21, the day the episode screen's own h2 arrived. Not derived
         // from any earlier number: a count that looks arithmetic is where this project's heading-count errors
         // have come from.
-        Subjects(s => MarkupRules.AdjacentHeadingPairs(s).Count, "adjacent heading pair", 10,
+        // RE-MEASURED at 15 the same day, when the eighth scope opened the episode section on a series. While
+        // every scope rendered the screen CLOSED this rule only ever saw that always-rendered h2, so the
+        // screen's h3 and its two h4s -- the structure the accessibility ruling prescribes -- were compared by
+        // nothing, and changing both h4s to h5 or to p was green across the whole suite.
+        Subjects(s => MarkupRules.AdjacentHeadingPairs(s).Count, "adjacent heading pair", 15,
             "The skip rule loops over these. Fewer means a heading the page or the episode screen used to "
             + "render stopped rendering, and the rule is then comparing less than it reads as comparing.");
 
@@ -209,12 +275,12 @@ public sealed class EditorContractTests
     [Fact]
     public void EveryEditorImgHasAnAltAttributeEvenIfEmpty()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
-        Subjects(s => MarkupRules.Images(s).Count, "<img>", 4,
-            "One thumbnail in each of the four scopes that list the film (synthetic, and the three with a row "
-            + "open). Fewer means the Source here lost its poster path or the worklist row stopped emitting "
-            + "the image, and both image contracts are then checking nothing.");
+        Subjects(s => MarkupRules.Images(s).Count, "<img>", 5,
+            "One thumbnail in each of the five scopes that list the film (synthetic, the three with a row "
+            + "open, and the episode section's). Fewer means a Source here lost its poster path or the "
+            + "worklist row stopped emitting the image, and both image contracts are then checking nothing.");
 
         NoViolations(MarkupRules.EveryImageHasAnAltAttribute,
             "An <img> with no alt attribute makes a screen reader announce the file name.");
@@ -223,12 +289,12 @@ public sealed class EditorContractTests
     [Fact]
     public void EveryEditorImgHasExplicitWidthAndHeight()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
-        Subjects(s => MarkupRules.Images(s).Count, "<img>", 4,
-            "One thumbnail in each of the four scopes that list the film (synthetic, and the three with a row "
-            + "open). Fewer means the Source here lost its poster path or the worklist row stopped emitting "
-            + "the image, and both image contracts are then checking nothing.");
+        Subjects(s => MarkupRules.Images(s).Count, "<img>", 5,
+            "One thumbnail in each of the five scopes that list the film (synthetic, the three with a row "
+            + "open, and the episode section's). Fewer means a Source here lost its poster path or the "
+            + "worklist row stopped emitting the image, and both image contracts are then checking nothing.");
 
         NoViolations(MarkupRules.EveryImageHasExplicitWidthAndHeight,
             "Without width and height the user agent cannot reserve the box before the image arrives.");
@@ -237,12 +303,16 @@ public sealed class EditorContractTests
     [Fact]
     public void NoFocusableWidgetInTheEditorIsNestedInsideAnother()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
         // 98, measured from the tree on 2026-12-08 after the match decision replaced two override
         // checkboxes with a radio group: 95 before, +3. NOT derived from the old number -- a count that
         // looks arithmetic is exactly where the 82/85 error came from.
-        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 98,
+        // RE-MEASURED at 142 on 2026-12-21. The floor had lagged the tree twice over: at seven scopes the
+        // tree already held 123, because every Local scope renders the episode screen's own open control, and
+        // the eighth scope then brought the section's own selects, boxes and presses. A floor 44 below the
+        // tree is 44 controls that could stop rendering as widgets with this rule still green.
+        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 142,
             "The nested-widget rule loops over these. Fewer means worklist rows, search, filter or form "
             + "controls stopped rendering as widgets in the ready scopes.");
 
@@ -253,15 +323,18 @@ public sealed class EditorContractTests
     [Fact]
     public void EveryEditorInteractiveElementHasAnAccessibleName()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
         // 108, measured from the tree on 2026-12-08. The floor said 99 while the tree held 105, so nine
         // controls -- the whole search block and more -- could have stopped rendering with this rule still
         // green. A floor is only a drop detector if it is the number the tree actually has.
-        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 108,
+        // RE-MEASURED at 158 on 2026-12-21, and the same lesson landed again: at seven scopes the tree held
+        // 133 while this said 108, so twenty-five controls could have gone unnoticed. The eighth scope adds
+        // the episode section's own chooser, selects, override boxes, field inputs and presses.
+        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 158,
             "The accessible-name rule loops over these. Fewer means controls stopped rendering in the ready "
-            + "scopes, for instance the whole worklist search block (24 of the 108); the contract below "
-            + "names the ones that must not go missing.");
+            + "scopes, for instance the whole worklist search block in each of the five scopes that list the "
+            + "film; the contract below names the ones that must not go missing.");
 
         NoViolations(MarkupRules.EveryInteractiveElementHasAnAccessibleName,
             "A control with no accessible name is announced as its role and nothing else (SC 4.1.2).");
@@ -276,7 +349,7 @@ public sealed class EditorContractTests
     [Fact]
     public void TheRemoveButtonSatisfiesLabelInNameAndIsASubject()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
         var withField = Scopes.Value.Single(s => s.Scope.Where == ExtraFieldScope).Scope;
         var subjects = MarkupRules.ElementsWhoseLabelReplacesVisibleText(withField.Root);
@@ -292,9 +365,12 @@ public sealed class EditorContractTests
     }
 
     /// <summary>
-    /// MEASURED, from the tree: across the seven scopes the contracts see 7 headings, 4 images, 99 interactive
-    /// elements, 95 leaf widgets, 20 tabindex carriers and 82 failable id references, and each rule above
-    /// holds its own floor at that number. A floor survives one control being swapped for another and a
+    /// MEASURED, from the tree on 2026-12-21: across the eight scopes the contracts see 8 headings, 5 images,
+    /// 158 interactive elements, 142 leaf widgets, 38 tabindex carriers and 123 failable id references, and
+    /// each rule above holds its own floor at that number. Five of those floors had fallen behind the tree
+    /// before the eighth scope was added, which is the drift a hand-maintained floor has and the reason every
+    /// one of them was re-measured here rather than adjusted.
+    /// A floor survives one control being swapped for another and a
     /// whole block vanishing only if the block is large enough to move it, so the controls the worklist and
     /// form are built around are NAMED here as well. The case this exists for: the search block closes before
     /// the list, so deleting it left every wait-for-the-list satisfied and every row clickable while taking
@@ -303,13 +379,13 @@ public sealed class EditorContractTests
     [Fact]
     public void TheContractsCanSeeTheEditorsOwnControlsByName()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
         var listed = Scopes.Value.Where(s => s.Scope.Root.QuerySelector("ul.worklist") is not null)
             .Select(s => s.Scope).ToList();
 
-        Assert.True(listed.Count == 4,
-            "Four scopes list the film, and " + listed.Count + " do. Fewer means a ready scope stopped "
+        Assert.True(listed.Count == 5,
+            "Five scopes list the film, and " + listed.Count + " do. Fewer means a ready scope stopped "
             + "reaching the worklist, and the named controls below would be looked for in fewer places.");
 
         foreach (var scope in listed)
@@ -337,14 +413,20 @@ public sealed class EditorContractTests
     [Fact]
     public void NoEditorElementHasAPositiveTabIndex()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
         // 20, and re-measured at 20 after the match decision: the radio group adds no focus target with a
         // tabindex of its own, because a radio group's focus is the platform's to manage.
-        Subjects(s => MarkupRules.ElementsWithATabIndex(s).Count, "element with a tabindex", 20,
-            "The heading and the state container carry tabindex minus one in every state, and the worklist "
-            + "and form add the rest. Fewer means a focus target lost its tabindex, and the positive-tabindex "
-            + "rule is then reading less of the page.");
+        // RE-MEASURED at 38 on 2026-12-21. This message used to enumerate its whole composition and had
+        // stopped accounting for the episode screen's own state paragraph, which every Local scope renders:
+        // the tree held 32 at seven scopes while this said 20. The eighth scope adds the section's per-row
+        // and per-episode outcome paragraphs and the episode panel itself.
+        Subjects(s => MarkupRules.ElementsWithATabIndex(s).Count, "element with a tabindex", 38,
+            "The page's heading and its state container carry tabindex minus one in every state, the episode "
+            + "screen's own state paragraph does in every state that renders the screen, and the worklist, "
+            + "the open forms and the episode section's outcome paragraphs and episode panel add the rest. "
+            + "Fewer means a focus target lost its tabindex, and the positive-tabindex rule is then reading "
+            + "less of the page.");
 
         NoViolations(MarkupRules.NoElementHasAPositiveTabIndex,
             "A positive tabindex jumps an element ahead of document order for the whole page.");
@@ -353,7 +435,7 @@ public sealed class EditorContractTests
     [Fact]
     public void EveryEditorIdReferenceResolvesToAnIdInTheSameRender()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
         // 94, RE-MEASURED after the match decision rather than derived: 85 before, +9. The two override
         // checkboxes it removed were wrapping labels with no for attribute, so they held no reference, and
@@ -372,7 +454,9 @@ public sealed class EditorContractTests
         // own reference count. The real detectors are EveryAriaAttributeInTheEditorIsARealAriaAttribute for
         // the markup side and MarkupRuleTests' IdReferenceAttributes check for the array side; this floor
         // only answers "is the rule still looking at the references it was written for".
-        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 94,
+        // RE-MEASURED at 123 on 2026-12-21: 109 at seven scopes, where this floor still said 94, and the
+        // eighth scope adds the episode section's own label, description and group-name references.
+        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 123,
             "The labels, descriptions and aria-controls in the worklist and the open forms are the "
             + "references. Fewer means a label or description was removed, so whatever it provided is no "
             + "longer checked to resolve; losing the search block alone takes two per ready scope.");
@@ -402,7 +486,7 @@ public sealed class EditorContractTests
     [Fact]
     public void EveryAriaAttributeInTheEditorIsARealAriaAttribute()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
         Subjects(s => MarkupRules.ElementsWithAnAriaAttribute(s).Count, "element carrying an aria- attribute",
             AriaAttributeFloor,
@@ -425,8 +509,13 @@ public sealed class EditorContractTests
     /// nothing, which is the point of using a fieldset, a legend and real radios rather than ARIA -- and the
     /// three were re-measured rather than reasoned about, because the whole value of a floor is that it is
     /// the tree's own number and not a number that looks derivable.
+    /// <para>
+    /// 57, re-measured on 2026-12-21 across the eight scopes. It read 51 at seven, so this floor had fallen
+    /// six behind on its own; the eighth scope adds the episode section's described-by references and its
+    /// panel's labelled-by.
+    /// </para>
     /// </remarks>
-    private const int AriaAttributeFloor = 45;
+    private const int AriaAttributeFloor = 57;
 
     /// <remarks>
     /// THE EDITOR IS WHERE THIS DEFECT ACTUALLY HAPPENED, which is why the rule exists and why the floor is
@@ -441,13 +530,14 @@ public sealed class EditorContractTests
     [Fact]
     public void EveryNameInTheEditorSitsOnARoleThatPermitsIt()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
         Subjects(s => MarkupRules.ElementsWithANamingAttribute(s).Count,
             "element carrying aria-label or aria-labelledby", NamingAttributeFloor,
-            "The panel's own aria-labelledby is one per open-row scope and the remove control's aria-label "
-            + "is the fourth. Fewer means the panel stopped naming itself, which is the defect this rule "
-            + "exists for, or a state stopped rendering an open row at all.");
+            "The worklist panel's own aria-labelledby is one per open-row scope, the remove control's "
+            + "aria-label is the fourth and the episode panel's labelled-by is the fifth. Fewer means a panel "
+            + "stopped naming itself, which is the defect this rule exists for, or a state stopped rendering "
+            + "an open row or an open episode section at all.");
 
         NoViolations(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne,
             "A name on a role that forbids one is computed and then dropped, so the element arrives silent "
@@ -455,18 +545,20 @@ public sealed class EditorContractTests
     }
 
     /// <summary>
-    /// Measured across the seven scopes on 2026-12-08: four elements carry a naming attribute -- the
-    /// disclosure panel in each of the three open-row scopes, and the remove control in the one scope that
-    /// has an extra field to remove.
+    /// Measured across the eight scopes on 2026-12-21: five elements carry a naming attribute -- the
+    /// worklist's disclosure panel in each of the three open-row scopes, the remove control in the one scope
+    /// that has an extra field to remove, and the episode screen's own episode panel in the scope that opens
+    /// the episode section. It read four across seven scopes, which is what it was measured at on 2026-12-08.
     /// </summary>
     /// <remarks>
     /// FOUR IS THE POINT, not a thin floor to apologise for. The editor names almost nothing by hand: every
     /// field has a real label, every group a real legend, and both are read by the host language rather than
     /// by an ARIA attribute. The two places that could not use a label -- a focusable container and an
     /// icon-free control whose own text would repeat the field's -- are hand-named, and one of those two was
-    /// where the name was being dropped. A rule over four subjects is covering the whole population.
+    /// where the name was being dropped. A rule over five subjects is covering the whole population, and the
+    /// fifth is the same shape as the first: a focusable container that no label can name.
     /// </remarks>
-    private const int NamingAttributeFloor = 4;
+    private const int NamingAttributeFloor = 5;
 
     /// <remarks>
     /// The role half, in the project where a mangled role token would do the most damage: the editor's
@@ -476,12 +568,13 @@ public sealed class EditorContractTests
     [Fact]
     public void EveryRoleInTheEditorIsARealRole()
     {
-        TheScopesAreTheSevenStatesTheyAreNamedFor();
+        TheScopesAreTheEightStatesTheyAreNamedFor();
 
         Subjects(s => MarkupRules.ElementsWithARole(s).Count, "element carrying a role attribute",
             RoleFloor,
-            "The worklist's own role=\"list\" and the open panel's role=\"group\" are the subjects. Fewer "
-            + "means one of the two went, and the panel's is what makes its name exposable at all.");
+            "The worklist's own role=\"list\", the open worklist panel's role=\"group\" and the episode "
+            + "screen's episode panel's are the subjects. Fewer means one of the three went, and each "
+            + "group role is what makes that panel's name exposable at all.");
 
         NoViolations(MarkupRules.EveryRoleIsARealRole,
             "A token that is not a role is ignored by ARIA and reported by nothing, so the element keeps "
@@ -489,9 +582,11 @@ public sealed class EditorContractTests
     }
 
     /// <summary>
-    /// Measured across the seven scopes on 2026-12-08: seven elements declare a role. One per scope that
-    /// renders the worklist (its <c>role="list"</c>) and a second in each of the three open-row scopes (the
-    /// panel's <c>role="group"</c>).
+    /// Measured across the eight scopes on 2026-12-21: nine elements declare a role. One per scope that
+    /// renders the worklist (its <c>role="list"</c>), which is five of the eight, a second in each of the
+    /// three open-row scopes (the worklist panel's <c>role="group"</c>), and the episode screen's own episode
+    /// panel (the same role, for the same reason) in the scope that opens the episode section. It read seven
+    /// across seven scopes, which is what it was measured at on 2026-12-08.
     /// </summary>
-    private const int RoleFloor = 7;
+    private const int RoleFloor = 9;
 }

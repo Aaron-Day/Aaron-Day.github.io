@@ -355,9 +355,12 @@ public class SourceContractTests
         // RE-MEASURED again the same day at forty-nine, for Models/FilterText.cs, and at fifty on
         // 2026-11-30 for Models/Paging.cs.
         // RE-MEASURED on 2026-12-15 at fifty-eight, of which EpisodeDetail.razor is one.
-        Assert.True(files.Count >= 58,
-            "This rule found " + files.Count + " files. There are fifty-eight hand-written .razor and .cs "
-            + "files across the web and the editor projects. Fewer means "
+        // RE-MEASURED on 2026-12-21 at sixty-one: EpisodeScreen.razor and the editor's own .cs files had
+        // both grown past this floor, and the number is the tree's, counted rather than carried forward.
+        Assert.True(files.Count >= 61,
+            "This rule found " + files.Count + " files. There are sixty-one hand-written .razor and .cs "
+            + "files across the web and the editor projects: twenty-four .razor (eighteen web, six editor) "
+            + "and thirty-seven .cs (twenty-two web, fifteen editor). Fewer means "
             + "WebRoot.FilesWithEditor stopped finding them.");
 
         var paths = files.Select(f => f.Path).ToList();
@@ -503,8 +506,8 @@ public class SourceContractTests
         // T1: a walk that stopped matching would find no caller at all, and "exactly one" would then fail on
         // the wrong side. The service itself is named so that the subject set is known to include it, and
         // so is an editor file, because the walk was widened to the editor and a floor of its own says so.
-        // Counted: 14 .razor files plus the .cs files of both projects. The floor is the measured
-        // total.
+        // The floor is the measured total of both projects' .razor and .cs files; the "14 .razor files" this
+        // note used to give was the web project's count of a day long past and said nothing about the walk.
         Assert.Contains("Services/QueryState.cs", files.Select(f => f.Path));
         Assert.Contains(WebRoot.EditorPrefix + "Store/EditorState.cs", files.Select(f => f.Path));
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", files.Select(f => f.Path));
@@ -512,8 +515,10 @@ public class SourceContractTests
         // thirty-three, forty-nine later the same day for Models/FilterText.cs, and fifty on 2026-11-30
         // for Models/Paging.cs.
         // RE-MEASURED on 2026-12-15 at fifty-eight, of which EpisodeDetail.razor is one.
-        Assert.True(files.Count >= 58,
-            "This rule walked " + files.Count + " source files for a NavigateTo( caller. Fifty-eight were counted "
+        // RE-MEASURED on 2026-12-21 at sixty-one: EpisodeScreen.razor and the editor's own .cs files had
+        // both grown past this floor, and the number is the tree's, counted rather than carried forward.
+        Assert.True(files.Count >= 61,
+            "This rule walked " + files.Count + " source files for a NavigateTo( caller. Sixty-one were counted "
             + "across the web and editor projects. Fewer means WebRoot.FilesWithEditor stopped finding "
             + "files, and a caller added in the missing ones would never be seen.");
 
@@ -726,9 +731,11 @@ public class SourceContractTests
         // RE-MEASURED on 2026-11-29: forty-nine, where this floor had stood at thirty-three, fifty later
         // the same day for Models/FilterText.cs, and fifty-one on 2026-11-30 for Models/Paging.cs.
         // RE-MEASURED on 2026-12-15 at fifty-nine, of which EpisodeDetail.razor is one.
-        Assert.True(files.Count >= 59,
-            $"This rule found {files.Count} hand-written source file(s). There are fifty-nine - "
-            + "fifty-eight .razor and .cs files across the web and editor projects, plus index.html - so "
+        // RE-MEASURED on 2026-12-21 at sixty-two, which is the sixty-one above plus index.html. Counted, not
+        // carried forward from the floor beside it.
+        Assert.True(files.Count >= 62,
+            $"This rule found {files.Count} hand-written source file(s). There are sixty-two - "
+            + "sixty-one .razor and .cs files across the web and editor projects, plus index.html - so "
             + "fewer means the glob stopped finding them and the loop below passes over nothing.");
 
         var hits = files
@@ -972,9 +979,12 @@ public class SourceContractTests
         // file whose justification is a // comment (the reason the stripper was widened), and the page with
         // the most call sites to convert.
         // RE-MEASURED on 2026-12-15 at fifty-eight, of which EpisodeDetail.razor is one.
-        Assert.True(files.Count >= 58,
-            "This rule scanned " + files.Count + " files. Fewer than that means WebRoot.FilesWithEditor "
-            + "stopped finding them, not that the app shrank -- and a rule with no subjects passes over nothing.");
+        // RE-MEASURED on 2026-12-21 at sixty-one: EpisodeScreen.razor and the editor's own .cs files had
+        // both grown past this floor, and the number is the tree's, counted rather than carried forward.
+        Assert.True(files.Count >= 61,
+            "This rule scanned " + files.Count + " files. There are sixty-one. Fewer than that means "
+            + "WebRoot.FilesWithEditor stopped finding them, not that the app shrank -- and a rule with no "
+            + "subjects passes over nothing.");
         foreach (var (path, _, _) in RawFocusCalls) Assert.Contains(path, paths);
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", paths);
         Assert.Contains("Pages/Lists.razor", paths);
@@ -1329,9 +1339,10 @@ public class SourceContractTests
     {
         var files = WebRoot.FilesWithEditor("*.cs", "*.razor").ToList();
 
-        // T1: the scan read the tree. Fifty-eight files today across the two projects, measured on
-        // 2026-12-15.
-        Assert.True(files.Count >= 58, $"This rule read {files.Count} file(s); there are fifty-eight.");
+        // T1: the scan read the tree. Fifty-eight files across the two projects, measured on 2026-12-15, and
+        // RE-MEASURED at sixty-one on 2026-12-21: the same count the three walks above hold, counted again
+        // here rather than taken from one of them.
+        Assert.True(files.Count >= 61, $"This rule read {files.Count} file(s); there are sixty-one.");
 
         // T2: and it reads their CONTENT. A rule that matched nothing because every file came back empty would
         // pass silently. Non-empty is the honest check here: anything more specific is a guess about what every

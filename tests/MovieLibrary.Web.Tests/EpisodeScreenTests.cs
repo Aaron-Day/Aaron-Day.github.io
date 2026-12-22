@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Core.Identity;
 using MovieLibrary.Core.Models;
@@ -55,6 +56,29 @@ public class EpisodeScreenTests
             new SeasonRecord(2, 0, 1, [Ep(4, "Late Arrival")]),
         ],
         2, 5, 0);
+
+    /// <summary>
+    /// A series with nothing but the unplaced bucket: no numbered season at all, which is the state in which
+    /// a season fallback outside the numbered seasons offers the bucket's own episode numbers as slots.
+    /// </summary>
+    private static ShowRecord StraysOnly() => new(
+        1, Title, Slug, null, 2015, "TV-14",
+        [new SeasonRecord(0, 1, 1, [Ep(1, Stray)])],
+        0, 1, 0);
+
+    /// <summary>
+    /// A series whose FIRST numbered season lists no episode -- an announced season nothing has filled in --
+    /// and whose second lists one. Two things turn on it: the default aim must skip season 1 and land on
+    /// season 2, and choosing season 1 must offer no press, because episode 0 is no episode.
+    /// </summary>
+    private static ShowRecord EmptyFirstSeason() => new(
+        1, Title, Slug, null, 2015, "TV-14",
+        [
+            new SeasonRecord(0, 1, 1, [Ep(1, Stray)]),
+            new SeasonRecord(1, 0, 0, []),
+            new SeasonRecord(2, 1, 1, [Ep(4, "Late Arrival")]),
+        ],
+        1, 2, 0);
 
     private static ShowSummary Summary() => new(1, Title, Slug, null, 2015, "TV-14", 2, 2, 5, 0);
 
@@ -120,6 +144,17 @@ public class EpisodeScreenTests
         public List<string> Written => Module.Invocations
             .Where(i => i.Identifier == "writeText")
             .Select(i => (string)i.Arguments[1]!)
+            .ToList();
+
+        /// <summary>Every text that crossed the boundary as a browser download, in order.</summary>
+        public List<string> Downloaded => Module.Invocations
+            .Where(i => i.Identifier == "download")
+            .Select(i => (string)i.Arguments[1]!)
+            .ToList();
+
+        /// <summary>Every focus move the screen asked the browser for, in order.</summary>
+        public List<JSRuntimeInvocation> Focuses => Context.JSInterop.Invocations
+            .Where(i => i.Identifier.EndsWith("focus", StringComparison.Ordinal))
             .ToList();
 
         public ValueTask DisposeAsync() => Context.DisposeAsync();
@@ -250,16 +285,25 @@ public class EpisodeScreenTests
     }
 
     /// <remarks>
-    /// Each refusal reaches the owner as a sentence naming the rule, through the row's own outcome paragraph.
-    /// The four cases are EpisodeDraft's, and this test proves the screen SHOWS them rather than swallowing
-    /// them: a refusal nobody sees is a correction the owner thinks he made.
-    /// <para><b>Two of the four cannot be produced from this screen at all, and the test says so rather than
-    /// pretending otherwise.</b> The two selects offer only the seasons and episodes the series lists and
-    /// never season 0, so no such slot cannot be aimed at; and a Place control exists only for a row the
-    /// bucket holds, so a row the build already placed has none. For those two the assertion is that the
-    /// screen offers nothing that produces them -- checked against every pair the controls really offer --
-    /// and that the sentence exists anyway, because CheckPlacement is public and a refusal with no sentence
-    /// is reported as an empty paragraph.</para>
+    /// Each refusal reaches the owner as a sentence naming the rule, through the row's own outcome paragraph,
+    /// and the focus move is half of that report rather than a detail of it. The four cases are EpisodeDraft's,
+    /// and this test proves the screen SHOWS them rather than swallowing them: a refusal nobody sees is a
+    /// correction the owner thinks he made.
+    /// <para><b>The sentence is pinned by a literal that is in it and in no other one.</b> All four interpolate
+    /// the row's name, so "the sentence contains the row" passes for every one of them -- swapping two arms'
+    /// bodies left the whole suite green -- and comparing the rendered text with
+    /// <c>EpisodeDraft.Sentence(refusal, ...)</c> compares two readings of the same function. The consequence
+    /// is not cosmetic: the two reachable refusals have different focus targets, so a spent row under the
+    /// claimed-slot sentence would read "choose another episode" and be dropped on a select that cannot
+    /// un-spend a purchase, which is an instruction the owner cannot carry out (SC 3.3.3).</para>
+    /// <para><b>Two of the four cannot be produced from this screen at all, and they are not proven the same
+    /// way, because they are not decided the same way.</b> No such slot is decided FROM the season and the
+    /// episode, so looping every pair the two dependent selects really offer is that claim itself. Not a stray
+    /// row is decided from the show and the row NAME alone -- season and episode never enter it -- so the same
+    /// loop would prove only that the fixture's bucket holds the row; what carries that claim is WHICH ROWS
+    /// GET A CONTROL, asserted against the rows the screen actually offers a press for, with a row the bucket
+    /// does not hold as the positive control. Both sentences exist anyway, because CheckPlacement is public
+    /// and a refusal with no sentence is reported as an empty paragraph.</para>
     /// </remarks>
     [Theory]
     [InlineData(PlacementRefusal.NoSuchSlot)]
@@ -269,7 +313,24 @@ public class EpisodeScreenTests
     public async Task ARefusedPlacementIsReportedAndNothingIsWritten(PlacementRefusal refusal)
     {
         var sentence = EpisodeDraft.Sentence(refusal, Stray);
+
+        // ONE DISTINGUISHING LITERAL PER REFUSAL. Each of these four phrases is in its own sentence and in no
+        // other, which the loop below is what actually says: a marker shared by two sentences would make this
+        // whole test pass with the two arms' bodies exchanged.
+        var marker = refusal switch
+        {
+            PlacementRefusal.NoSuchSlot => "season 0 is the unplaced bucket rather than a season",
+            PlacementRefusal.SlotAlreadyCorrected => "the record store keeps one correction per episode",
+            PlacementRefusal.RowAlreadyPlaced => "one purchase cannot be two episodes",
+            PlacementRefusal.NotAStrayRow => "The build already placed",
+            _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "No marker for this refusal."),
+        };
+
+        Assert.Contains(marker, sentence, StringComparison.Ordinal);
         Assert.Contains(Stray, sentence, StringComparison.Ordinal);
+
+        foreach (var other in Enum.GetValues<PlacementRefusal>().Where(r => r != refusal))
+            Assert.DoesNotContain(marker, EpisodeDraft.Sentence(other, Stray), StringComparison.Ordinal);
 
         var store = refusal switch
         {
@@ -285,8 +346,11 @@ public class EpisodeScreenTests
         await using var screen = new Screen(store);
         var cut = screen.Chosen();
 
-        if (refusal is PlacementRefusal.NoSuchSlot or PlacementRefusal.NotAStrayRow)
+        if (refusal is PlacementRefusal.NoSuchSlot)
         {
+            // THE SEASON AND THE EPISODE ARE WHAT THIS REFUSAL IS DECIDED FROM, so every pair the controls
+            // offer is the claim. The season select offers numbered seasons alone and the episode select is
+            // rebuilt from whichever one is chosen, so this walks the whole offered set.
             foreach (var season in Options(cut, "season"))
             {
                 cut.Find($"#{RowId}-season").Change(season);
@@ -303,26 +367,72 @@ public class EpisodeScreenTests
             return;
         }
 
+        if (refusal is PlacementRefusal.NotAStrayRow)
+        {
+            // SEASON AND EPISODE NEVER ENTER THIS ONE, so the claim is about which rows carry a press. Every
+            // row the screen offers one for is a row the bucket holds, so no press can reach this refusal.
+            var offered = cut.FindAll("fieldset.episode-stray")
+                .Where(f => f.QuerySelector("button.episode-save") is not null)
+                .Select(f => f.QuerySelector("legend")!.TextContent)
+                .ToList();
+
+            Assert.Equal([Stray, "Another Stray Row"], offered);
+
+            foreach (var name in offered)
+                Assert.NotEqual(refusal, EpisodeDraft.CheckPlacement(Show(), [], name, 1, 1));
+
+            // AND THE RULE IS NOT VACUOUS: a row the bucket does not hold is exactly what it refuses, "Pilot"
+            // is such a row in this fixture, and the screen offers no press for it.
+            Assert.Equal(refusal, EpisodeDraft.CheckPlacement(Show(), [], "Pilot", 1, 3));
+            Assert.DoesNotContain("Pilot", offered);
+
+            Assert.Empty(screen.Written);
+            return;
+        }
+
+        // The two candidate landings, read BEFORE the press: bUnit emits an element's reference id into the
+        // markup it parses, and the re-render the press causes does not carry it, so reading it afterwards
+        // answers with an empty string and compares equal to nothing.
+        var seasonRef = cut.Find($"#{RowId}-season").GetAttribute("blazor:elementreference");
+        var outcomeRef = cut.Find($"#{RowId}-outcome").GetAttribute("blazor:elementreference");
+
+        Assert.False(string.IsNullOrEmpty(seasonRef) || string.IsNullOrEmpty(outcomeRef) || seasonRef == outcomeRef,
+            "The season select and the outcome paragraph must each carry a reference of its own, or the "
+            + $"focus assertion below cannot tell the two landings apart. Read \"{seasonRef}\" and "
+            + $"\"{outcomeRef}\".");
+
+        var before = screen.Focuses.Count;
         cut.Find($"#{RowId} button.episode-save").Click();
 
         var outcome = cut.Find($"#{RowId}-outcome");
         Assert.Equal(sentence, outcome.TextContent.Trim());
+        Assert.Contains(marker, outcome.TextContent, StringComparison.Ordinal);
 
         // The paragraph is named by the controls only while it carries text, so the refusal is reachable from
         // the control that caused it in the same render that wrote it.
         Assert.Equal($"{RowId}-outcome", cut.Find($"#{RowId}-season").GetAttribute("aria-describedby"));
+
+        // WHERE FOCUS LANDED IS THE OTHER HALF OF THE REPORT. A claimed slot is a thing the two selects can
+        // fix, so focus goes to the season select and the sentence is read as its own description. A spent row
+        // cannot be fixed by anything on this screen, so focus goes to the sentence itself rather than to a
+        // control that cannot carry the instruction out.
+        var landing = refusal == PlacementRefusal.SlotAlreadyCorrected ? seasonRef : outcomeRef;
+
+        Assert.Equal(landing, ((ElementReference)Assert.Single(screen.Focuses.Skip(before)).Arguments[0]!).Id);
 
         // NOTHING WAS WRITTEN. A refusal that also saved would be the worst of both answers.
         Assert.Empty(screen.Written);
     }
 
     /// <remarks>
-    /// <b>The one failure that must never be silent.</b> With no folder grant the write cannot happen; a save
-    /// that quietly did nothing is the worst outcome available, which is why LocalDirectory throws on a write
-    /// with no grant rather than no-opping.
+    /// <b>The one failure that must never be silent.</b> The API is there and the write is really attempted;
+    /// the script answers false, which is the lapsed-permission-or-unreadable-file case. A save that quietly
+    /// did nothing is the worst outcome available, which is why LocalDirectory throws on a write it could not
+    /// make rather than no-opping. The NAME says that case and not "no folder grant", which was a different
+    /// branch from the one this arranges.
     /// </remarks>
     [Fact]
-    public async Task ASaveWithNoFolderGrantSaysSoAndDoesNotClaimToHaveSaved()
+    public async Task ASaveTheFolderScriptRefusesToWriteSaysSoAndDoesNotClaimToHaveSaved()
     {
         // The module is there and says the API is supported, so the write is really attempted; what it
         // answers is false, which is the lapsed-or-unreadable case LocalDirectory refuses rather than no-ops.
@@ -360,6 +470,110 @@ public class EpisodeScreenTests
         var said = cut.Find($"#{RowId}-outcome").TextContent;
         Assert.Contains("Nothing was saved", said, StringComparison.Ordinal);
         Assert.Contains("never writes over a file it could not read", said, StringComparison.Ordinal);
+        Assert.Empty(screen.Written);
+    }
+
+    /// <remarks>
+    /// <b>THE ONE SAVE ROUTE A BROWSER WITHOUT THE FOLDER API HAS, and nothing exercised it.</b> Every other
+    /// arrangement in this class says the API is supported, so the download arm and its sentence were never
+    /// executed by any test: deleting the arm outright compiles clean under warnings-as-errors and leaves the
+    /// whole suite green, while an owner on such a browser is told to go and fetch a file that was never
+    /// produced and loses the correction he just made. That fallback exists precisely so those owners can keep
+    /// their corrections.
+    /// </remarks>
+    [Fact]
+    public async Task ASaveOnABrowserWithoutTheFolderApiDownloadsTheStoreAndSaysSo()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), supported: false);
+        var cut = screen.Chosen();
+        cut.Find($"#{RowId} button.episode-save").Click();
+
+        // THE STORE CROSSED THE BOUNDARY, as a download and not as a write, and it is the real store rather
+        // than a file name: what the owner is told to put back has to be what he was handed.
+        Assert.Empty(screen.Written);
+        var json = Assert.Single(screen.Downloaded);
+
+        var entry = Assert.Single(RecordStoreReader.Read(json, "the store this test just downloaded").Series);
+        var written = Assert.Single(entry.Episodes);
+        Assert.Equal((1, 1, Stray), (written.Season, written.Episode, written.Row));
+
+        // AND HE IS TOLD WHICH OF THE TWO HAPPENED, because what he has to do next is different.
+        var said = cut.Find($"#{RowId}-outcome").TextContent;
+        Assert.Contains(EpisodeScreen.DownloadedSentence, said, StringComparison.Ordinal);
+        Assert.Contains("Put it back in the repository yourself", said, StringComparison.Ordinal);
+        Assert.DoesNotContain(EpisodeScreen.SavedSentence, said, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>The season a row's selects start out aimed at must be one a purchase can go into.</b> EpisodesOf and
+    /// Strays filter on the same season number, so a fallback to season 0 populates the episode select FROM
+    /// THE BUCKET -- and the build assigns those numbers as it walks a name-ordered list, so every one of them
+    /// shifts the moment any row is placed. Offering one as an episode to place into hands the owner a number
+    /// that means a different row by the time he presses it. There is nothing in this series to place into, so
+    /// there is no control, and the reason stands where the control would have been.
+    /// </remarks>
+    [Fact]
+    public async Task ASeriesWithNoNumberedSeasonOffersNoPlaceControlAndSaysWhy()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: StraysOnly());
+        var cut = screen.Chosen();
+
+        // The row is still named and still there: it is a purchase the build could not place, and that it
+        // exists is the thing this screen is for saying.
+        Assert.Equal([Stray], cut.FindAll("fieldset.episode-stray > legend").Select(l => l.TextContent));
+
+        // AND NOTHING IS OFFERED TO PLACE IT WITH. Not the press, and not the selects either: a season select
+        // over an empty list and an episode select over the bucket are both controls that cannot work.
+        Assert.Empty(cut.FindAll("button.episode-save"));
+        Assert.Empty(cut.FindAll($"#{RowId}-season"));
+        Assert.Empty(cut.FindAll($"#{RowId}-episode"));
+
+        var why = cut.Find($"#{RowId}-nowhere").TextContent.Trim();
+        Assert.Equal(EpisodeScreen.NowhereToPlaceSentence, why);
+        Assert.Contains("lists no season with an episode in it", why, StringComparison.Ordinal);
+
+        Assert.Empty(screen.Written);
+    }
+
+    /// <remarks>
+    /// <b>A numbered season the series lists with no episode in it is no slot either.</b> The pipeline writes a
+    /// season's episodes straight through with no floor and the record is built with no filter on the count, so
+    /// an announced season nobody has filled in arrives as a season that lists nothing. Aimed at, it makes the
+    /// episode 0, and the placement check answers no-such-slot -- a refusal four separate comments say cannot
+    /// arise from this screen. It stays unarisable because the default aim skips such a season and no press is
+    /// offered for one.
+    /// </remarks>
+    [Fact]
+    public async Task ASeasonThatListsNoEpisodeIsNotAimedAtAndOffersNoPress()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: EmptyFirstSeason());
+        var cut = screen.Chosen();
+
+        // EVERY NUMBERED SEASON IS STILL OFFERED, the empty one included: a season the series lists is never
+        // silently missing from the select the owner chooses in.
+        Assert.Equal(["1", "2"], Options(cut, "season"));
+
+        // BUT THE DEFAULT AIM SKIPS IT, and lands on the first season that has an episode to aim at.
+        Assert.Equal("2", Selected(cut, "season"));
+        Assert.Equal(["4"], Options(cut, "episode"));
+        Assert.Single(cut.FindAll($"#{RowId} button.episode-save"));
+        Assert.Empty(cut.FindAll($"#{RowId}-nowhere"));
+
+        // AND CHOOSING IT OFFERS NO PRESS, with the reason named by the select that caused it and an
+        // instruction that can be carried out, because this branch is only reached where another season has
+        // an episode in it.
+        cut.Find($"#{RowId}-season").Change("1");
+
+        Assert.Empty(cut.FindAll($"#{RowId}-episode"));
+        Assert.Empty(cut.FindAll($"#{RowId} button.episode-save"));
+
+        var why = cut.Find($"#{RowId}-nowhere").TextContent.Trim();
+        Assert.Equal(EpisodeScreen.EmptySeasonSentence(1), why);
+        Assert.Contains("Season 1 lists no episode", why, StringComparison.Ordinal);
+        Assert.Contains("Choose a season that lists one", why, StringComparison.Ordinal);
+        Assert.Contains($"{RowId}-nowhere", cut.Find($"#{RowId}-season").GetAttribute("aria-describedby")!,
+            StringComparison.Ordinal);
+
         Assert.Empty(screen.Written);
     }
 
