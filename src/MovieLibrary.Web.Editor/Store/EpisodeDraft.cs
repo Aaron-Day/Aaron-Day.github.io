@@ -30,13 +30,17 @@ public enum PlacementRefusal
 /// The rules an episode correction must meet, as pure functions: no renderer, no JS interop, no folder grant.
 /// </summary>
 /// <remarks>
-/// Each guard is a rule of the record store's reader, of the pipeline that consumes the store, or of both, and
-/// a refusal here is the sentence the owner reads instead of a failed save at
-/// <see cref="StoreDraft.ToValidatedJson"/> (the reader's rules) or a correction that saves and then does
-/// nothing (the pipeline's). <see cref="PlacementRefusal.SlotAlreadyCorrected"/> and
-/// <see cref="PlacementRefusal.RowAlreadyPlaced"/> are the reader's. <see cref="PlacementRefusal.NotAStrayRow"/>
-/// is the pipeline's, since the reader does not know what is in the bucket. <see cref="PlacementRefusal.NoSuchSlot"/>
-/// is both: the pipeline's for whether the series lists the slot, the reader's for season 0.
+/// Each guard is a rule of the record store's reader, of the pipeline that consumes the store, or of both,
+/// and a refusal here is the sentence the owner reads instead of one of two worse endings: a failed save at
+/// <see cref="StoreDraft.ToValidatedJson"/>, naming internals the owner never typed, for the reader's rules;
+/// or, for the pipeline's, a correction that saves, changes nothing, and says so only in a review-queue line
+/// the owner meets with the next job report.
+/// <para>
+/// <see cref="PlacementRefusal.SlotAlreadyCorrected"/> and <see cref="PlacementRefusal.RowAlreadyPlaced"/>
+/// are the reader's. <see cref="PlacementRefusal.NotAStrayRow"/> is the pipeline's, since the reader does
+/// not know what is in the bucket. <see cref="PlacementRefusal.NoSuchSlot"/> is both: the pipeline's for
+/// whether the series lists the slot, the reader's for season 0.
+/// </para>
 /// </remarks>
 public static class EpisodeDraft
 {
