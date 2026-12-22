@@ -40,7 +40,7 @@ internal sealed class EditorCatalogSource(CatalogService catalog) : ICatalogSour
         return (Map(result.State), result.Value);
     }
 
-    // A null Show beside Ready means the index carries no series with that slug; beside Failed it says nothing.
+    // What a null Show means beside each state is ICatalogSource.ShowAsync's contract, stated there.
     public async Task<(EditorCatalogState State, ShowRecord? Show)> ShowAsync(string slug)
     {
         var result = await catalog.GetShowAsync(slug);

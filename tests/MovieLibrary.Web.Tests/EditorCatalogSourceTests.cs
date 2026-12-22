@@ -120,7 +120,7 @@ public sealed class EditorCatalogSourceTests : IDisposable
     }
 
     [Fact]
-    public async Task TheSourceAndTheServiceShareOneFetch()
+    public async Task TwoCallsThroughTheSourceCostOneRequest()
     {
         var stub = Stub().Serves(StubCatalog.Shows, StubCatalog.Json(TwoShows));
         var source = Source(stub);

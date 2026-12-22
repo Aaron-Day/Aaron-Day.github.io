@@ -33,11 +33,20 @@ public interface ICatalogSource
     /// <summary>
     /// Every series in the published catalogue, which is <c>shows.json</c>: the index, with no episodes in
     /// it. The editor needs the list to offer a choice; one series' episodes come from
-    /// <see cref="ShowAsync"/> and are fetched only when a series is opened, because the owner's 122 series
-    /// hold 18,208 episodes between them and about 5 MB of per-series files.
+    /// <see cref="ShowAsync"/> and are fetched only when a series is opened, because the per-series files
+    /// run to megabytes between them while the index does not.
     /// </summary>
+    /// <remarks>
+    /// No episode total is quoted here on purpose. The library's own records disagree about it -- the
+    /// published meta, the development copy and this project's notes have each carried a different figure --
+    /// and the argument needs none: the index is small, the episodes are not.
+    /// </remarks>
     Task<(CatalogState State, IReadOnlyList<ShowSummary> Shows)> ShowsAsync();
 
-    /// <summary>One series' full record, episodes and all.</summary>
+    /// <summary>
+    /// One series' full record, episodes and all. A null record beside <see cref="CatalogState.Ready"/> means
+    /// the index carries no series with that slug; beside <see cref="CatalogState.Failed"/> it says nothing
+    /// about the library, because the fetch did not produce one.
+    /// </summary>
     Task<(CatalogState State, ShowRecord? Show)> ShowAsync(string slug);
 }
