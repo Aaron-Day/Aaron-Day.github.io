@@ -86,6 +86,15 @@ public sealed class EpisodeDraftTests
     }
 
     [Fact]
+    public void ASpentRowIsMatchedByOrdinalNotFoldedCase()
+    {
+        var existing = new[] { new EpisodeOverride(1, 4, Row: "cold open") };
+
+        Assert.Equal(PlacementRefusal.None,
+            EpisodeDraft.CheckPlacement(Show(), existing, "Cold Open", 1, 3));
+    }
+
+    [Fact]
     public void ADisownedEpisodeDoesNotSpendItsRow()
     {
         var existing = new[] { new EpisodeOverride(1, 4, Row: "Cold Open", Owned: false) };
