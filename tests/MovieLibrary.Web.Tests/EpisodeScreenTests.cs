@@ -355,7 +355,21 @@ public class EpisodeScreenTests
     private static List<string> Options(IRenderedComponent<EpisodeScreen> cut, string part) =>
         cut.Find($"#{RowId}-{part}").QuerySelectorAll("option").Select(o => o.GetAttribute("value")!).ToList();
 
-    private static string Selected(IRenderedComponent<EpisodeScreen> cut, string part) =>
-        cut.Find($"#{RowId}-{part}").QuerySelectorAll("option")
-            .Where(o => o.HasAttribute("selected")).Select(o => o.GetAttribute("value")!).Single();
+    /// <summary>
+    /// The one option the select marks as chosen, and it says so rather than throwing on the empty case: a
+    /// select showing a number nothing chose is the defect, and "sequence contains no elements" does not name
+    /// it.
+    /// </summary>
+    private static string Selected(IRenderedComponent<EpisodeScreen> cut, string part)
+    {
+        var options = cut.Find($"#{RowId}-{part}").QuerySelectorAll("option");
+        var marked = options.Where(o => o.HasAttribute("selected")).Select(o => o.GetAttribute("value")!).ToList();
+
+        Assert.True(marked.Count == 1,
+            $"The {part} select must mark exactly one option as chosen, or it shows a number nothing chose. "
+            + $"It marks {marked.Count} of its {options.Length} option(s): "
+            + string.Join(", ", options.Select(o => o.GetAttribute("value"))));
+
+        return marked[0];
+    }
 }
