@@ -232,22 +232,50 @@ public class MarkupContractTests
 
     /// <remarks>
     /// The subject count, named and exact, which is the half <c>Subjects</c> cannot give: it only says
-    /// "more than none". Three pairs, all of them on the detail page with a film in it -- h1 to Overview,
-    /// Overview to Cast, Cast to Details, Details to Additional information is four -- so the number is
-    /// what the one scope with every section in it produces, and a section lost from that fixture takes it
-    /// down rather than leaving the rule looking just as green with less to check.
+    /// "more than none". THIRTEEN PAIRS OVER THREE SCOPES, counted against the tree on 2026-12-22 and
+    /// enumerated below rather than summarised, because a pair that goes missing is the thing this exists to
+    /// report and a total cannot say which one it was.
+    /// <list type="bullet">
+    /// <item><b>The film with every field: five.</b> h1 "Se7en" to "Your library", then Your library to
+    /// Overview, Overview to Cast, Cast to Details, and Details to Additional information. "Your library" is
+    /// the hidden h2 in the poster frame and is as much a pair as the visible ones -- it is in the outline a
+    /// reader navigating by heading builds, which is what this rule is about.</item>
+    /// <item><b>The series with every field: four.</b> h1 "The Bureau" to "Your library", Your library to
+    /// Seasons, Seasons to Details, and Details to Additional information. One fewer than the film because
+    /// a series has no Cast section.</item>
+    /// <item><b>The lists page: four.</b> h1 "Lists" to "Make a list", Make a list to Your lists, Your lists
+    /// to Save a copy, and Save a copy to Read a copy back.</item>
+    /// </list>
+    /// <para>
+    /// THE EPISODE SCOPES GIVE NONE, and that is the fixture rather than the page: <c>AddressOf</c> fills
+    /// {Code} and {Row} with "1", so both of that page's routes are scanned in their NOT-FOUND state, which
+    /// renders a heading and a sentence and no sections at all. Its Ready state has an outline -- h1 to the
+    /// frame's hidden "Your library", on a PLACED episode -- and <c>EpisodeDetailTests</c> is where that is
+    /// asserted, because these scopes never reach it.
+    /// </para>
+    /// <para>
+    /// <b>THE FIGURE WAS "Three pairs" AND THE FLOOR WAS 4 UNTIL 2026-12-22, and both were wrong in ways
+    /// that cancelled out.</b> The prose said three and then enumerated four, naming only the film page's
+    /// visible sections and leaving out "Your library" -- so a reader could not tell whether the floor or the
+    /// sentence was the error. The real figure had been more than four since the lists page went in and more
+    /// again since the series page gained its sections, and every one of those pairs could have gone missing
+    /// with this test green. Raise the floor in the commit that adds a section, not later.
+    /// </para>
     /// </remarks>
     [Fact]
-    public void TheHeadingOrderContractHasTheSubjectsTheDetailPageGaveIt()
+    public void TheHeadingOrderContractHasTheSubjectsTheOutlinedScopesGiveIt()
     {
         var pairs = EveryScope().Sum(s => MarkupRules.AdjacentHeadingPairs(s.Root).Count);
 
-        Assert.True(pairs >= 4,
-            "There are " + pairs + " adjacent heading pairs in the app. Four exist, all in the scope that "
-            + "renders a film with every field: h1 to Overview, Overview to Cast, Cast to Details, and "
-            + "Details to Additional information. Fewer means AnnouncerTestExtensions's fixture film has "
-            + "lost a field and HeadingLevelsNeverSkipALevel is checking a shorter outline than it reads as "
-            + "checking.");
+        Assert.True(pairs >= 13,
+            "There are " + pairs + " adjacent heading pairs in the app, against the 13 measured on "
+            + "2026-12-22 across three scopes: five on the film with every field (h1 to Your library, then "
+            + "Overview, Cast, Details and Additional information), four on the series with every field (h1 "
+            + "to Your library, then Seasons, Details and Additional information), and four on the lists "
+            + "page (h1 to Make a list, then Your lists, Save a copy and Read a copy back). Fewer means a "
+            + "scope has lost a section -- most likely AnnouncerTestExtensions's fixture film or series "
+            + "losing a field, or the hidden Your library heading going from a record page -- and "
+            + "HeadingLevelsNeverSkipALevel is then checking a shorter outline than it reads as checking.");
     }
 
     /// <remarks>
@@ -743,6 +771,17 @@ public class MarkupContractTests
         // against one. The heart and the ten stars ARE asserted, on the episode page's own fixture in
         // EpisodeDetailTests, where a scan does reach a found episode. A floor that had been reasoned
         // upwards from "two controls on two scopes" would have been 211 and would have failed on arrival.
+        //
+        // AND THEN AN EPISODE ROW BECAME A LINK (c62ffaa), which is NINE more on ONE scope: 189 to 198,
+        // measured on 2026-12-22 the way the entry above was measured, by raising the floor absurdly high
+        // and reading the count out of this message. Nine is the series scope's own episode count -- three
+        // unplaced rows, four in season 1 and two in season 2 -- and every one of them is a subject here
+        // although every season starts CLOSED: the inside of a closed disclosure is in the DOM and carries
+        // an accessible name, it is only out of the tab order. Nothing on the film side moved, and the
+        // episode scopes did not move either, for the reason two paragraphs up: both of them are scanned in
+        // their not-found state, which lists nothing. THE FLOOR WAS LEFT AT 189 BY THAT COMMIT and stayed
+        // there for the whole of the series branch -- nine link subjects could have gone missing with this
+        // test green -- which is what a floor costs when it is not raised in the commit that moves it.
 
         // A control on a tile is the first subject these contracts have had sixty copies of in the real
         // library, which is why the name rule above matters more than the count: sixty controls that
@@ -751,14 +790,15 @@ public class MarkupContractTests
         // each of those labels now a visually-hidden number beside an aria-hidden star rather than the
         // visible text it used to be -- and the accessible-name contract is what keeps them from going
         // missing, which on a star is the whole of the name rather than a part of it.
-        Assert.True(controls >= 189,
+        Assert.True(controls >= 198,
             "The accessible-name and nested-widget contracts have " + controls + " subjects across "
-            + EveryScope().Count + " scopes, against the 189 measured on 2026-12-15. Fewer means a scope "
-            + "stopped rendering what it used to -- most likely a page that is no longer reaching its "
-            + "Ready state in these scopes, a wall that has stopped putting a favorite control on each "
-            + "of its tiles or a Favorites only box on its panel, a record page that has lost its "
-            + "favorite heart or one of its ten rating stars, or the series wall's panel having gone "
-            + "back to the owner's two facets alone.");
+            + EveryScope().Count + " scopes, against the 198 measured on 2026-12-22 over 14 scopes. Fewer "
+            + "means a scope stopped rendering what it used to -- most likely a page that is no longer "
+            + "reaching its Ready state in these scopes, a wall that has stopped putting a favorite control "
+            + "on each of its tiles or a Favorites only box on its panel, a record page that has lost its "
+            + "favorite heart or one of its ten rating stars, the series wall's panel having gone back to "
+            + "the owner's two facets alone, or the series page's nine episode rows having stopped being "
+            + "links.");
 
         // And the filter controls are NAMED in the subject set, not just counted: a floor survives one
         // control being swapped for another, and the panel is the first thing a refactor of the films page

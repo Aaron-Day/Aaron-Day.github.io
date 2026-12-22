@@ -1,4 +1,4 @@
-@page "/movies/{Key}"
+﻿@page "/movies/{Key}"
 @using System.Globalization
 @implements IDisposable
 @inject CatalogService Catalog
@@ -31,7 +31,10 @@
 
    .film-state AND NOT .catalog-state. The browser gate keys its settle wait off the films page's container
    ("if .catalog-state is present, wait for the tile grid"), so reusing that class would have every scan of
-   this page wait for a grid that never comes. RouteScanTests.SettledAsync knows both names. *@
+   this page wait for a grid that never comes. PageSession.SettledAsync knows all FIVE state-container
+   names, not just these two: one film, the films list, the series list, one series and one episode. It was
+   RouteScanTests.SettledAsync with two names in it when this was written, and both halves of that pointer
+   have since changed. *@
 @* The sentence a refused save puts here is the SAME constant the walls use, for the same reason: the
    cause is this device, not this film, and a reader who meets one sentence on the wall should meet the
    same words on the page. Still plain text and still no live region of any kind in this container; the

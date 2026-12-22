@@ -291,10 +291,16 @@ public class ShowDetailTests : BunitContext
     /// "3 The Missing One Missing", and nothing in a row carries a label, a role or a tabindex of its own.
     /// </para>
     /// <para>
-    /// THESE LINKS ARE AXE-UNMEASURED UNTIL THE GATE OPENS A SEASON. The browser gate scans /tv/{slug} with
-    /// every season closed, so axe sees no anchor in any row, and <c>link-in-text-block</c> and
-    /// <c>target-size</c> never run against them. That is a decision and not an oversight: the opened-season
-    /// scan belongs to the browser-gate task, not this one.
+    /// THESE LINKS ARE AXE-MEASURED, which this paragraph used to deny. The ARRIVAL scan of /tv/{slug} does
+    /// land with every season closed, so axe sees no anchor in any row there -- that half was true -- but
+    /// <c>DomStateTests.TheSeriesPageWithItsSeasonsOpenIsClean</c> opens every season and scans the state
+    /// the links are in. It asserts the links are there before it scans, so a page that stopped rendering
+    /// them fails rather than passing with nothing to check. A detailed run of that row reported
+    /// <c>link-name</c>, <c>listitem</c> and <c>target-size</c> among the APPLICABLE rules and
+    /// <c>link-in-text-block</c> among the inapplicable -- the row is a grid, so the link's nearest block
+    /// ancestor is the title cell holding nothing but the link, and a link alone in its block is not a link
+    /// in a block of text. The scan went in with the episode page and the measurement was recorded a commit
+    /// later; this paragraph was written before either and was never revisited.
     /// </para>
     /// </remarks>
     [Fact]

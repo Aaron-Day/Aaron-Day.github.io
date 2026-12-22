@@ -22,8 +22,11 @@
 
    .show-state AND NOT .tv-state. The browser gate keys its settle wait off the class name -- the series
    LIST's arm waits for a full page of tiles -- so reusing that class would have every scan of this page
-   wait for a grid that never comes and fail on a timeout. RouteScanTests.SettledAsync knows all four
-   names and the film page's container records the same trap one page over. *@
+   wait for a grid that never comes and fail on a timeout. PageSession.SettledAsync knows all FIVE names,
+   one per state container in the app, and the film page's container records the same trap one page over.
+   The count was four and the method was RouteScanTests.SettledAsync when this was written; the episode
+   page brought the fifth and the helper moved, so neither the name nor the number is what it says here
+   -- which is why both are spelled out rather than pointed at. *@
 <div class="show-state" tabindex="-1" @ref="stateContainer">
     @if (show is { } byline)
     {

@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using MovieLibrary.Web.A11y.Harness;
 using Xunit.Abstractions;
 
@@ -15,8 +15,13 @@ namespace MovieLibrary.Web.A11y;
 /// which a standalone WebAssembly app takes from the dev server's own <c>Blazor-Environment</c> header. So
 /// the Release publish the rest of this project scans contains no editor at all, and <c>/editor</c> on a
 /// static host renders the not-found page. <c>Site.Addresses()</c> is deliberately NOT extended with it:
-/// <c>RouteScanTests</c> settles every address by waiting for tiles, which the editor has none of, so the
-/// address would hang to the boot timeout rather than scan.
+/// every address there is scanned against the RELEASE publish this assembly serves in-process, which holds
+/// no editor, so the row would scan the not-found page and report it clean. The settle wait is a second
+/// reason and no longer the one this paragraph used to give -- it claimed every address is settled by
+/// waiting for tiles, which <c>PageSession.SettledAsync</c> has not done since it grew an arm per state
+/// container. What is true of the editor is worse than a tile wait: it renders a
+/// <c>div.catalog-state</c> of its own and, once a series record is open, a <c>p.episode-state</c>, so it
+/// would take a SITE page's arm and wait for a tile grid or an episode byline that is never coming.
 /// </para>
 /// <para>
 /// <b>What it costs, and who pays.</b> Nothing, on every pull request. These rows are
