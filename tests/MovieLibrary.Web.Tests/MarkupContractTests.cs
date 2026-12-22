@@ -57,17 +57,24 @@ public class MarkupContractTests
     private sealed record Scope(string Where, IElement Root);
 
     /// <summary>
-    /// Rendered once for the whole class. Each address gets its own context so that four live routers do
-    /// not react to each other's navigation, and the markup is re-parsed into a standalone document so
-    /// nothing here outlives the context it came from.
+    /// Rendered once for the whole class. Each scope gets its own context -- one router per render, one
+    /// render per scope -- so that no two live routers react to each other's navigation, and the markup is
+    /// re-parsed into a standalone document so nothing here outlives the context it came from.
     /// <para>
-    /// There is a sixth scope: the films page with a FAILED catalog fetch. Since Task 5 the app's markup
+    /// BEYOND THE DISCOVERED ADDRESSES THERE ARE THREE MORE SCOPES, and no ordinal is given for them: this
+    /// block numbered them "a sixth" and "a seventh" from a route set that has since grown, and an
+    /// ordinal written here goes stale the next time a page gets a route. What a reader should check is
+    /// <see cref="TheContractsRunOverEveryAddressTheSiteServes"/>, which asserts the three and the host
+    /// page as "addresses + 3" and "addresses + 4" and so cannot go stale when an address is added.
+    /// </para>
+    /// <para>
+    /// THE FIRST IS THE FILMS PAGE WITH A FAILED CATALOG FETCH. Since Task 5 the app's markup
     /// depends on a fetch outcome, and the Try again button exists in no other render -- so without this
     /// scope every rule below would be checking a control that only ever appears in the one state nothing
     /// looks at. The loading state adds no element these rules can fail on, so it has no scope of its own.
     /// </para>
     /// <para>
-    /// AND A SEVENTH, WHICH IS THE WHOLE OF THE DETAIL PAGE'S COVERAGE HERE. The discovered address for
+    /// THE SECOND IS THE WHOLE OF THE FILM DETAIL PAGE'S COVERAGE HERE. The discovered address for
     /// <c>/movies/{Key}</c> is <c>AddressOf</c>'s <c>/movies/1</c>, and "1" is not a key in
     /// <c>AnnouncerTestExtensions</c>'s catalog -- so that scope renders the NOT-FOUND state, which has no
     /// image, no description list and no heading below the first in it. Left at that, every rule below would
@@ -75,6 +82,13 @@ public class MarkupContractTests
     /// scope renders the page at a real key, on the one fixture film that carries a backdrop, a poster, an
     /// overview, a tagline, a cast with and without photos, a collection, a purchase note and the owner's own
     /// extra fields. Both states are therefore in front of every rule, which is the point.
+    /// </para>
+    /// <para>
+    /// THE THIRD IS THE SERIES PAGE, for exactly the same reason: <c>AddressOf</c> fills
+    /// <c>/tv/{Slug}</c> as <c>/tv/1</c>, which is no series in the fixture catalog, so the discovered
+    /// scope renders the not-found state there too. This one renders a real series -- seasons, a bucket of
+    /// unmatched rows, episode links, the details list -- so the rules below see the markup the series page
+    /// actually serves and not just the state it falls back to.
     /// </para>
     /// </summary>
     private static readonly Lazy<IReadOnlyList<Scope>> RouteScopes = new(() =>

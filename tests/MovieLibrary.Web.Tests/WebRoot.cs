@@ -58,6 +58,15 @@ internal static class WebRoot
                       @"(?m)^[ \t]*//.*$", "");
 
     /// <summary>
+    /// The same job for a STYLESHEET, which shares neither comment syntax with the above: CSS has only
+    /// <c>/* */</c>, and <see cref="WithoutComments"/> leaves every one of them in place. A scan that reads
+    /// a <c>.css</c> file through the wrong stripper is reading comment prose as live declarations, so a
+    /// comment that merely NAMES the property the scan forbids fails it.
+    /// </summary>
+    public static string WithoutCssComments(string css) =>
+        Regex.Replace(css, @"/\*.*?\*/", "", RegexOptions.Singleline);
+
+    /// <summary>
     /// A file in another project under <c>src/</c>. Only for contracts about what the web payload drags in
     /// with it: this project's one ProjectReference is cheap because of what is NOT in the project it points
     /// at, which is a fact about that project's file and not about this one.

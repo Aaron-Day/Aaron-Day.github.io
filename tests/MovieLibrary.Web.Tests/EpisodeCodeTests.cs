@@ -122,8 +122,11 @@ public class EpisodeCodeTests
 
     /// <remarks>
     /// A name with nothing a slug can keep still has to produce SOMETHING, because the row exists and its
-    /// page has to be reachable. Two such rows collide, which the spec records as a known limitation with
-    /// the review queue as its outlet. "(2015)" and "[1999]" are the sharp cases: Slug.From peels the year and
+    /// page has to be reachable. Two such rows collide, and that is a known limitation whose outlet is the
+    /// build's review queue: the queue names the row it could not place, so the one left unreachable is
+    /// reported rather than merely lost. Stated here rather than cited, because the ruling behind it lives
+    /// under a directory this repository does not publish, so a pointer to it resolves to nothing on a
+    /// clone. "(2015)" and "[1999]" are the sharp cases: Slug.From peels the year and
     /// re-appends it, so an empty name part still yields "-2015", which is not empty and has a leading hyphen
     /// no slug rule produces.
     /// </remarks>

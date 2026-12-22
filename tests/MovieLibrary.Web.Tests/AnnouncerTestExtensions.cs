@@ -102,10 +102,18 @@ internal static class AnnouncerTestExtensions
          {"i":0,"k":"u-d2f1c6e2","t":"An Unlisted Film","rt":101,"g":[],"ag":"Documentary","vote":0,"dir":[],"cast":[],"mc":0}]
         """;
 
-    /// <summary>The meta document for the same tiny catalog, so <c>movieCount</c> agrees with it.</summary>
+    /// <summary>
+    /// The meta document for the same tiny catalog, so its counts agree with it: three films, four series,
+    /// and 18 episodes, which is 10 + 5 + 3 + 0 across the four series in the index above. Nothing in the
+    /// web app or in these tests reads <c>totalEpisodeCount</c>, so a wrong figure here fails nothing -- it
+    /// stood at 17 from before The Bureau was raised from 9 episodes to 10. It is kept honest anyway,
+    /// because EnrichRun.cs defines the field as exactly <c>c.Shows.Sum(s =&gt; s.TotalEpisodes)</c>, so a
+    /// fixture that disagrees with its own index is a shape no real meta.json could have, and a fixture
+    /// nothing reads is the one a future test reaches for first.
+    /// </summary>
     private const string OneFilmPerBandMeta =
         """
-        {"builtUtc":"2026-11-04T09:00:00Z","movieCount":3,"showCount":4,"totalEpisodeCount":17,
+        {"builtUtc":"2026-11-04T09:00:00Z","movieCount":3,"showCount":4,"totalEpisodeCount":18,
          "genres":{"18":"Drama","53":"Thriller","99":"Documentary"},
          "attribution":"This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.",
          "reviewQueue":[]}

@@ -160,8 +160,10 @@ public class EpisodeDetailTests : BunitContext
     /// </para>
     /// <para>
     /// THE AIR DATE IS NOT THE ISO STRING. "2015-04-27" is read out as digits and dashes, and it would be
-    /// this app's first full date; the format is culture-INDEPENDENT because CI runs invariant and this
-    /// project has already lost a deploy to a culture-dependent one.
+    /// this app's first full date. That it is culture-INDEPENDENT is not argued here but MEASURED, by
+    /// <see cref="TheAirDateReadsTheSameWhateverCultureTheBrowserIsIn"/>: this test alone cannot say so,
+    /// because CI runs invariant and this machine runs en-US, and a page that formatted the date on
+    /// CurrentCulture would read "27 April 2015" under both.
     /// </para>
     /// <para>
     /// "In your library" IS THE LAST PART, as visible text. The literals are asserted rather than the
@@ -177,6 +179,30 @@ public class EpisodeDetailTests : BunitContext
         Assert.Equal("Pilot", Heading(cut));
         Assert.Equal(["Season 1, episode 1", "27 April 2015", "52m", "In your library"], Byline(cut));
         Assert.Equal("An agent comes home.", cut.Find(".episode-overview").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// <b>fr-FR, because it is the culture that MOVES this string.</b> Under invariant and under en-US a
+    /// date formatted on CurrentCulture reads "27 April 2015" exactly as the invariant one does, so the
+    /// test above stays green under both and says nothing about the format -- which is the gap this closes.
+    /// French gives "27 avril 2015" for the same pattern, so a page that dropped
+    /// <c>CultureInfo.InvariantCulture</c> from either the parse or the ToString fails here and nowhere
+    /// else. The project has already lost a deploy to a culture-dependent format, and
+    /// <c>FilmDetailTests.TheMatchScoreReadsTheSameWhateverCultureTheBrowserIsIn</c> is the house pattern
+    /// this follows.
+    /// <para>
+    /// The whole byline is compared rather than the date alone: the season-and-episode sentence and the
+    /// runtime are formatted numbers on the same line and would be the next thing to drift.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheAirDateReadsTheSameWhateverCultureTheBrowserIsIn()
+    {
+        using var culture = new CultureScope("fr-FR");
+
+        var cut = At(Pilot);
+
+        Assert.Equal(["Season 1, episode 1", "27 April 2015", "52m", "In your library"], Byline(cut));
     }
 
     /// <remarks>
@@ -993,10 +1019,24 @@ public class EpisodeDetailTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>THE ONE FIXTURE THAT CAN TELL THE TWO SPELLINGS APART, and without it a mutation swapping them
-    /// survives.</b> Every other fixture here spells the record's slug and its address the same way, so
-    /// either field passes. Here the index still says "the-bureau" -- it has to, or the route would resolve
-    /// to nothing -- while the record served at that address spells its own slug differently.
+    /// <b>THE ONE FIXTURE THAT CAN TELL THE TWO SPELLINGS APART ON THIS PAGE, and without it a mutation
+    /// swapping them survives.</b> The Bureau spells its record's slug and its address the same way, as
+    /// every other address this class renders does, so either field passes everywhere else here. The
+    /// rewrite below leaves the index saying "the-bureau" -- it has to, or the route would resolve to
+    /// nothing -- while the record served at that address spells its own slug differently.
+    /// <para>
+    /// <b>IT IS AD HOC, AND NOT BECAUSE NOTHING ELSE DIVERGES.</b> Two shared fixtures already disagree
+    /// with the index on purpose: <c>a-doubtful-series</c>'s record says "doubtful-series-record-spelling"
+    /// and <c>an-unlisted-series</c>'s says "unlisted-series-record-spelling", and
+    /// <c>ShowDetailTests</c> proves the series page and the bucket rows against exactly those two. Neither
+    /// carries this claim: an episode page on <c>a-doubtful-series</c> would rest on the trust condition as
+    /// well as on the spelling, since that series is in the uncertain band, and a failure would not say
+    /// which of the two broke; <c>an-unlisted-series</c> holds a season-0 bucket and nothing else, and the
+    /// bucket arm builds its key from the row's own name rather than from a season and an episode number,
+    /// which is a different key and a different rule. A FIFTH shared series would instead move counts the
+    /// walls and the index assert -- <c>showCount</c>, the one-row-per-confidence-band list, the tile
+    /// totals. So the one render that needs the divergence makes it locally.
+    /// </para>
     /// <para>
     /// <b>This test pins TWO claims against that one fixture: the star's saved key and the back-link.</b>
     /// The star is the first; the back-link assertion at the end is a separate claim, not part of the star,
@@ -1036,8 +1076,9 @@ public class EpisodeDetailTests : BunitContext
         // THE BACK-LINK IS THE SAME QUESTION WITH A WORSE ANSWER, and this is the only fixture that can
         // ask it. CatalogService.GetShowAsync matches the INDEX on an exact ordinal comparison, so an
         // address built on the record's own slug matches no entry at all and the link lands on the
-        // series-not-found state. The assertion in ThePageLinksBackToItsSeries cannot see this: it
-        // compares against ShowSlug, which every other fixture spells the same in both fields.
+        // series-not-found state. The assertion in ThePageLinksBackToItsSeries cannot see this: it compares
+        // against ShowSlug, and The Bureau's record spells that the same in both fields, so the assertion
+        // passes whichever of the two the link is built from.
         Assert.Equal(
             "tv/" + AnnouncerTestExtensions.ShowSlug,
             cut.Find("a.episode-series-link").GetAttribute("href"));

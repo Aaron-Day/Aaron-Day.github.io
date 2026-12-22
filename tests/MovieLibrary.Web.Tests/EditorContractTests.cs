@@ -15,11 +15,16 @@ namespace MovieLibrary.Web.Tests;
 /// The editor's markup under the same <see cref="MarkupRules"/> the public pages answer to: "exempt from
 /// nothing". MarkupContractTests cannot reach it, by design -- its scopes are the addresses the SITE serves,
 /// AppUnderTest reflects over the web assembly alone, and splicing "/editor" in would break the identity
-/// "addresses + 2 = scopes" and the two skip guards, which are claims about the web app's markup and stay
-/// true. So the editor has its own scopes here, rendered directly with RecordEditor as the root, exactly as
-/// the other editor test classes do (it needs no router and no route; the test project references the
-/// editor unconditionally, so these contracts run in Release as well, which spec 8.5 "exempt from
-/// nothing" requires), and the same house pattern: every rule asserts its subject set has a measured floor
+/// that file asserts between its address set and its scope count -- "addresses + 3" route scopes and
+/// "addresses + 4" in all, the four extras being the films page's failed state, a film page with a real
+/// film in it, a series page with a real series in it and the host page -- as well as the two skip guards,
+/// which are claims about the web app's markup and stay true. (That identity read "addresses + 2" here
+/// while two of those extras did not exist; it is spelled out rather than quoted so the next reader checks
+/// the file.) So the editor has its own scopes here, rendered directly with RecordEditor as the root,
+/// exactly as the other editor test classes do (it needs no router and no route; the test project
+/// references the editor unconditionally, so these contracts run in Release as well, which is what "exempt
+/// from nothing" asks for: the editor answers to the same markup rules in the configuration the site ships
+/// in, not only in the one it is reachable in), and the same house pattern: every rule asserts its subject set has a measured floor
 /// first, because a loop over nothing passes.
 /// <para>
 /// Heading ORDER is a contract here, and the paragraph this one replaces was false. It said the editor has
@@ -476,8 +481,10 @@ public sealed class EditorContractTests
     /// law of the harness -- A11Y_BASE_URL (Harness/Gate.cs) points the browser at any running server and
     /// bypasses the static host entirely, and the editor has been scanned that way twice by hand.
     /// <para>
-    /// What this test gives that those scans do not: it runs on every build, in Release, over all seven
-    /// states, with no publish, no server and no Debug artefact. And it exists for a defect a scan DID catch
+    /// What this test gives that those scans do not: it runs on every build, in Release, over all EIGHT
+    /// states, with no publish, no server and no Debug artefact. Eight is what
+    /// TheScopesAreTheEightStatesTheyAreNamedFor asserts and what every other number in this file was
+    /// re-measured against; this sentence said seven from before the eighth scope went in. And it exists for a defect a scan DID catch
     /// and a gate would have swallowed -- see the history in MarkupRules.EveryAriaAttributeIsARealOne: the
     /// attribute was written correctly, proved correct by one of those scans, and then renamed by a
     /// repo-wide American-English spelling pass.

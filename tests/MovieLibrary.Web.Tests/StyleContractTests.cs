@@ -726,7 +726,9 @@ public class StyleContractTests
         Assert.All(motion, m => Assert.True(IsGuardedAgainstReducedMotion(m, guarded), Unguarded(m)));
     }
 
-    private static string WithoutComments(string css) => Regex.Replace(css, @"/\*.*?\*/", "", RegexOptions.Singleline);
+    // One implementation, in WebRoot, because EpisodeScreenTests needs it too and reached for the Razor
+    // stripper instead. The local name is kept so the call sites below read as they did.
+    private static string WithoutComments(string css) => WebRoot.WithoutCssComments(css);
 
     private static IReadOnlyList<MotionDeclaration> MotionDeclarations(string css) =>
         Declarations(WithoutComments(css))

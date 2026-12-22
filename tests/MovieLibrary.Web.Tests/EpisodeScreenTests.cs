@@ -225,7 +225,11 @@ public class EpisodeScreenTests
 
         // AND THE ORDER IS NOT PUT BACK BY THE STYLESHEET. A reordering rule would leave this test green and
         // still give a sighted reader a different sequence from a keyboard reader's.
-        var sheet = WebRoot.WithoutComments(
+        //
+        // WithoutCssComments, not WithoutComments: this is a stylesheet, and the Razor stripper takes out
+        // "@* *@" and whole-line "//" while leaving every "/* */" standing. Read through that one, a comment
+        // in this sheet that merely named "order:" or "-reverse" would fail the two scans below.
+        var sheet = WebRoot.WithoutCssComments(
             WebRoot.ReadSibling("MovieLibrary.Web.Editor", "Components", "EpisodeScreen.razor.css"));
 
         // Word-bounded, because "border:" ends in the property this rule is about.

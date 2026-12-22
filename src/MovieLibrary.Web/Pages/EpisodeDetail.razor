@@ -625,8 +625,10 @@
             // series page lists the bucket in -- so "the first" means the first as the reader sees them and
             // not the first the build happened to write. Two strays can share one address, because the slug
             // folds case, punctuation and accents; the page says so beside the row rather than guessing
-            // which of them was meant, and the spec records the collision as a known limitation with the
-            // build's review queue as its outlet.
+            // which of them was meant. The collision is a known limitation whose outlet is the build's
+            // review queue, which names the row it could not place, so the stray left unreachable here is
+            // reported rather than merely lost. Said in full rather than cited: the ruling behind it is
+            // under a directory this repository does not publish.
             //
             // THE TRUST CONDITION IS NOT APPLIED HERE, ON PURPOSE, and that is sound only because a season-0
             // row is owned by construction (CatalogMeta.cs, line 10: "a season-0 row is genuinely owned"), so
