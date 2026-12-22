@@ -442,13 +442,23 @@
     /// not part of the heading, which is the literal name of the bucket: a heading that counted would be a
     /// heading that changes, and the count belongs to the rows rather than to the bucket's name.
     /// </summary>
-    internal static string BucketSentence(int count) =>
-        (count == 0
-            ? "No purchase of this series is unplaced."
-            : count == 1
-                ? "1 purchase of this series could not be matched to an episode."
-                : $"{count:N0} purchases of this series could not be matched to an episode.")
-        + " Place each one into the episode it really is.";
+    /// <remarks>
+    /// <b>THE INSTRUCTION IS INSIDE THE TERNARY, and until 2026-12-22 it was appended outside it.</b> An
+    /// empty bucket is the ORDINARY state of a series the build matched: <c>TvPipeline</c> writes
+    /// <c>seasons[0]</c> only when something is left over, so such a series has no season 0 at all, this
+    /// screen finds no stray to render, and the heading stands over nothing but this paragraph. Appended
+    /// unconditionally, the zero arm read "No purchase of this series is unplaced. Place each one into the
+    /// episode it really is." -- an instruction with no row to carry it out on and no control anywhere under
+    /// the heading. That is the defect SC 3.3.3 is about rather than a help, and it is the same one
+    /// <see cref="NowhereToPlaceSentence"/> and <see cref="EmptySeasonInListSentence"/> are each written to
+    /// avoid; the zero arm asks for nothing for the reason those two do.
+    /// </remarks>
+    internal static string BucketSentence(int count) => count == 0
+        ? "No purchase of this series is unplaced."
+        : (count == 1
+            ? "1 purchase of this series could not be matched to an episode."
+            : $"{count:N0} purchases of this series could not be matched to an episode.")
+          + " Place each one into the episode it really is.";
 
     /// <summary>The id of the screen's own state paragraph, which is also its reference slot's key.</summary>
     private const string ScreenState = "episode-state";

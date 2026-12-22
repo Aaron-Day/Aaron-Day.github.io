@@ -80,6 +80,17 @@ public class EpisodeScreenTests
         ],
         1, 2, 0);
 
+    /// <summary>
+    /// A series the build placed completely, so it has NO season 0 at all: <c>TvPipeline</c> writes
+    /// <c>seasons[0]</c> only where something is left over. This is the ordinary state of a well-matched
+    /// series and the great majority of the owner's are in it, and until 2026-12-22 no fixture here reached
+    /// it.
+    /// </summary>
+    private static ShowRecord NoStrays() => new(
+        1, Title, Slug, null, 2015, "TV-14",
+        [new SeasonRecord(1, 1, 1, [new EpisodeRecord(1, "Pilot", true, "2015-04-27", 52, null, "Today's overview.")])],
+        1, 1, 0);
+
     private static ShowSummary Summary() => new(1, Title, Slug, null, 2015, "TV-14", 2, 2, 5, 0);
 
     /// <summary>A catalogue that serves THIS series and refuses the film members, which the screen never calls.</summary>
@@ -591,6 +602,43 @@ public class EpisodeScreenTests
             StringComparison.Ordinal);
 
         Assert.Empty(screen.Written);
+    }
+
+    /// <remarks>
+    /// <b>THE ORDINARY STATE OF A WELL-MATCHED SERIES, and no fixture here reached it until 2026-12-22.</b>
+    /// <c>TvPipeline</c> writes <c>seasons[0]</c> only where something is left over, so a series the build
+    /// placed completely has no bucket at all and no row under the bucket's heading. The sentence appended
+    /// its instruction OUTSIDE its ternary, so this state read "No purchase of this series is unplaced.
+    /// Place each one into the episode it really is." -- something to do, with nothing to do it to and no
+    /// control anywhere under that heading. It is the SC 3.3.3 defect three other sentences on this screen
+    /// are each written to avoid, in the one state most of the owner's series are in.
+    /// <para>
+    /// The seasons and the panel are asserted too, because a guard that emptied the whole screen would
+    /// satisfy the absence assertions above on its own.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task AnEmptyBucketIsNotToldToPlaceAnything()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: NoStrays());
+        var cut = screen.Chosen();
+
+        Assert.Empty(cut.FindAll("fieldset.episode-stray"));
+
+        var said = cut.Find("p.episode-count").TextContent.Trim();
+
+        Assert.Equal("No purchase of this series is unplaced.", said);
+        Assert.DoesNotContain("Place each one", said, StringComparison.Ordinal);
+
+        // THE HEADING STILL STANDS OVER SOMETHING. This paragraph is the bucket's whole content here, so an
+        // empty bucket is a section that states its own emptiness rather than a heading over nothing.
+        Assert.Equal(
+            [EpisodeScreen.UnplacedHeading, EpisodeScreen.SeasonsHeading],
+            cut.FindAll("h4").Select(h => h.TextContent.Trim()));
+
+        // And the series is still fully rendered, which is what a guard that emptied the screen fails.
+        Assert.Single(cut.FindAll("details.episode-season"));
+        Assert.Single(cut.FindAll(".episode-panel"));
     }
 
     /// <remarks>
