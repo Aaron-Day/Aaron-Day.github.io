@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using MovieLibrary.Core.Caching;
 using MovieLibrary.Core.Identity;
@@ -47,7 +47,18 @@ public sealed record StoredSeason(DateTimeOffset FetchedUtc, TmdbSeason? Season)
 /// search, is <c>Mc</c> 1.0 (a human confirmed it, the only way to earn that unchecked) and gets no review line.
 /// Only its details (one request, by id) and seasons are fetched. A forced id beats a cached guess, and is not
 /// written to the index. An entry may instead withhold the id and offer candidates, or set the display title,
-/// sort title and extras. It can never change the slug.</para>
+/// sort title and extras. It can never change the slug. AND IT CARRIES PER-EPISODE CORRECTIONS, which this
+/// paragraph used to leave out although they are the half that changes what the published episodes SAY: each
+/// one names a slot and may claim a row for it, disown it, or overwrite the title, air date, runtime,
+/// overview and the owner's own extras on it. They are read with the entry, beside the id, and
+/// <b>Corrections</b> below says what they do.</para>
+/// <para><b>Corrections.</b> One per slot -- the store's reader rejects a second for the same one -- and they
+/// are applied in two unrelated places. In MATCHING, a correction that names a row holds that slot for it, and
+/// a disowned slot is held against every row: both are settled before the numbered rows claim anything, which
+/// is why the claim rule below is not simply "by number". In EMISSION, a correction on a slot TMDB lists
+/// overwrites the fields it carries on the episode built for it, field by field, and one carrying nothing is a
+/// no-op rather than a special case. A correction naming a slot TMDB does not list is refused with a review
+/// line, so there is never an episode invented here.</para>
 /// <para><b>Is it the right show?</b> TMDB's first search result is only a guess. The search carries the Sheet
 /// name's trailing year as <c>first_air_date_year</c>, and the result's name is folded and compared with the
 /// Sheet's. An exact match is <c>Mc</c> 1.0; any other name is 0.5 and goes to the review queue naming both
@@ -62,11 +73,19 @@ public sealed record StoredSeason(DateTimeOffset FetchedUtc, TmdbSeason? Season)
 /// emitted with an <c>O</c> flag, so the owned-only view and the reveal toggle are both client-side filters.
 /// A bare-named row can belong to any season, so the whole series is needed to place it. Season 0 (TMDB's
 /// specials) is never fetched.</para>
-/// <para><b>Matching.</b> A numbered row claims its episode by number, exactly. A bare-named row claims, by
-/// folded name, the first unclaimed episode in season order, and is flagged when the name occurs more than
-/// once. Numbered rows claim first. Sheet runtimes are never used. An owned row that claims nothing is kept,
-/// never dropped: a numbered one as an extra episode in its own season, any other in season 0, the "unplaced"
-/// group.</para>
+/// <para><b>Matching.</b> A numbered row claims its episode by number and by nothing else -- the name plays no
+/// part -- BUT NOT UNCONDITIONALLY, which this paragraph used to claim. A correction is settled first, so a
+/// slot a correction has given to another row, or disowned, is not the numbered row's to take. A bare-named
+/// row claims, by folded name, the first unclaimed episode in season order, and is flagged when the name
+/// occurs more than once. Numbered rows claim first. Sheet runtimes are never used.</para>
+/// <para><b>What happens to a row that claims nothing.</b> It is kept, never dropped, and WHERE it is kept
+/// depends on why it claimed nothing. A numbered row whose slot TMDB simply does not list keeps its season and
+/// number and is emitted as an extra episode in its own season. A numbered row turned away by a CORRECTION --
+/// its slot disowned, or already given to a row that is not value-equal to it -- has its season and number
+/// STRIPPED and goes to season 0 with the bare rows, because the number it carries now names an episode that
+/// is somebody else's; the second of those two also files a review line saying one of the pair is wrong. Any
+/// other row goes to season 0 as well. Season 0 is the "unplaced" group and its episodes are RENUMBERED from
+/// 1 in name order, so nothing may build an address, a key or a name on a number taken from it.</para>
 /// <para><b>Budget.</b> A budget trip mid-lookup leaves that series unresolved: an exhausted client's null is
 /// indistinguishable from "TMDB has no such series", so it is never cached as a negative. A trip between
 /// seasons keeps the series and the seasons already fetched, each stored with its own stamp, and the next run
@@ -566,7 +585,10 @@ public sealed class TvPipeline(
             claimed.Add(slot);
         }
 
-        // Numbered rows claim first and by number alone, exactly: the name plays no part.
+        // Numbered rows claim first, and by number alone: the name plays no part. NOT unconditionally,
+        // though -- the four branches below are the conditions, and all four are a CORRECTION'S doing. A slot
+        // the owner disowned, or one a correction has already given to a row that is not this one, is not
+        // this row's to take however exactly its number names it.
         foreach (var row in owned.Where(o => o.Season is not null && !spent.Contains(o)))
         {
             var slot = (row.Season!.Value, row.Episode!.Value);
@@ -648,7 +670,10 @@ public sealed class TvPipeline(
                     : built;
             })];
 
-        // An owned row that claimed nothing is still owned. A numbered one keeps its season and number.
+        // An owned row that claimed nothing is still owned. A numbered one keeps its season and number -- but
+        // only the ones that reached here WITH one: a numbered row turned away by a correction had its season
+        // and episode stripped above, precisely so that it lands in season 0 instead of being emitted as an
+        // extra episode under a number that now belongs to another row.
         foreach (var row in unplaced.Where(o => o.Season >= 1)
                                     .OrderBy(o => o.Season).ThenBy(o => o.Episode)
                                     .ThenBy(o => o.Name, StringComparer.Ordinal))
