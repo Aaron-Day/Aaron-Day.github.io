@@ -152,11 +152,11 @@ public class ShowDetailTests : BunitContext
         Assert.Empty(Rows(Seasons(cut)[1]));
         Assert.Empty(cut.FindAll(".episode-missing"));
 
-        // THE LINE ABOVE CANNOT TELL THE TWO STATES APART AND THESE TWO CAN. Rows is QuerySelectorAll("li"),
-        // which comes back empty whether the season's list is empty or absent, so on its own it would pass a
-        // page that rendered a ul with no listitem in it -- a structure contract the page would not keep.
-        // The season the owner holds nothing of renders no list at all; the one above it still renders one,
-        // which is the half that fails if the guard drops every list instead of the empty one.
+        // THE Rows ASSERTION ABOVE CANNOT TELL THE TWO STATES APART AND THESE TWO CAN. Rows is
+        // QuerySelectorAll("li"), which comes back empty whether the season's list is empty or absent, so
+        // on its own it would pass a page that rendered a ul with no listitem in it -- a structure contract
+        // the page would not keep. The season the owner holds nothing of renders no list at all, and the
+        // Single is what stops that Empty from passing on a page which rendered no list anywhere.
         Assert.Single(Seasons(cut)[0].QuerySelectorAll(".episode-list"));
         Assert.Empty(Seasons(cut)[1].QuerySelectorAll(".episode-list"));
     }
