@@ -524,9 +524,17 @@ public class EpisodeScreenTests
 
         // AND NOTHING IS OFFERED TO PLACE IT WITH. Not the press, and not the selects either: a season select
         // over an empty list and an episode select over the bucket are both controls that cannot work.
-        Assert.Empty(cut.FindAll("button.episode-save"));
-        Assert.Empty(cut.FindAll($"#{RowId}-season"));
-        Assert.Empty(cut.FindAll($"#{RowId}-episode"));
+        Assert.True(cut.FindAll("button.episode-save").Count == 0,
+            "This series lists no season with an episode in it and a Place control is offered anyway. The "
+            + "only slot it can aim at is season 0 and episode 0, and season 0 is the unplaced bucket: the "
+            + "press is refused by a rule the owner was handed a control for.");
+        Assert.True(cut.FindAll($"#{RowId}-season").Count == 0,
+            "A season select is offered over a series with no numbered season, so it has no option in it "
+            + "and nothing it offers can be chosen.");
+        Assert.True(cut.FindAll($"#{RowId}-episode").Count == 0,
+            "An episode select is offered over a series with no numbered season. Its options can only be "
+            + "the unplaced bucket's own episode numbers, which the build assigns over a name-ordered list "
+            + "and which mean a different row the moment any row is placed.");
 
         var why = cut.Find($"#{RowId}-nowhere").TextContent.Trim();
         Assert.Equal(EpisodeScreen.NowhereToPlaceSentence, why);
@@ -556,16 +564,24 @@ public class EpisodeScreenTests
         // BUT THE DEFAULT AIM SKIPS IT, and lands on the first season that has an episode to aim at.
         Assert.Equal("2", Selected(cut, "season"));
         Assert.Equal(["4"], Options(cut, "episode"));
-        Assert.Single(cut.FindAll($"#{RowId} button.episode-save"));
-        Assert.Empty(cut.FindAll($"#{RowId}-nowhere"));
+        Assert.True(cut.FindAll($"#{RowId} button.episode-save").Count == 1,
+            "The default aim is a season that lists an episode, so the row must offer exactly one Place "
+            + "control in this state.");
+        Assert.True(cut.FindAll($"#{RowId}-nowhere").Count == 0,
+            "Nothing is missing in this state, so there is no absence for a sentence to explain.");
 
         // AND CHOOSING IT OFFERS NO PRESS, with the reason named by the select that caused it and an
         // instruction that can be carried out, because this branch is only reached where another season has
         // an episode in it.
         cut.Find($"#{RowId}-season").Change("1");
 
-        Assert.Empty(cut.FindAll($"#{RowId}-episode"));
-        Assert.Empty(cut.FindAll($"#{RowId} button.episode-save"));
+        Assert.True(cut.FindAll($"#{RowId}-episode").Count == 0,
+            "Season 1 lists no episode and an episode select is offered for it anyway, so it has no option "
+            + "in it and the aim behind it is episode 0.");
+        Assert.True(cut.FindAll($"#{RowId} button.episode-save").Count == 0,
+            "Season 1 lists no episode and a Place control is offered for it anyway. It can only aim at "
+            + "episode 0, which is no episode, and the placement check answers no-such-slot -- the refusal "
+            + "this screen states cannot arise from it.");
 
         var why = cut.Find($"#{RowId}-nowhere").TextContent.Trim();
         Assert.Equal(EpisodeScreen.EmptySeasonSentence(1), why);
