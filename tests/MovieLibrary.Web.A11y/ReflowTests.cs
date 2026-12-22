@@ -129,8 +129,12 @@ public class ReflowTests(BrowserGate gate, ITestOutputHelper output)
     /// <summary>
     /// The episode page at the normative viewport. The theory above drives "/" alone, and this page lays
     /// out nothing it covers: a two-column art grid that falls to one column below 48rem, an artwork frame
-    /// capped at 15rem, and a prose paragraph in a min-width: 0 column -- every one of which
-    /// EpisodeDetail.razor.css:38-46 and :73-76 cite SC 1.4.4 and SC 1.4.10 for, and none of which is
+    /// capped at 15rem, and a prose paragraph in a min-width: 0 column. Only ONE of those three names a
+    /// criterion in the stylesheet -- the content track's minmax(0, 1fr), whose paragraph cites SC 1.4.4 and
+    /// SC 1.4.10 for a long word pushing the row past the viewport. The rem breakpoint states the reflow
+    /// argument in words without naming a criterion, and the 15rem frame cap names none at all; an earlier
+    /// version of this summary said all three cited both, by line, and the ranges had drifted as well. None
+    /// of the three is
     /// measured anywhere today. Both addresses: the placeholder box and the still box are the same width
     /// but only one of them has an img in it, and only the furnished one renders the overview.
     /// </summary>

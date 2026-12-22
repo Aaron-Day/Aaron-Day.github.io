@@ -208,9 +208,13 @@ public sealed class PageSession : IAsyncDisposable
     public Task TvSentenceAsync(string sentence) => SentenceAsync(".tv-state p", sentence);
 
     /// <summary>
-    /// One wait, parameterized by the container, because the three above differ in nothing else. The third
-    /// page is what moved it: each page has a state container of its own so the gate can tell which page it
-    /// is looking at, and three copies of one Playwright wait is how that design turns into drift.
+    /// One wait, parameterized by the container, because the FIVE above differ in nothing else:
+    /// <c>StateSentenceAsync</c>, <c>FilmSentenceAsync</c>, <c>ShowSentenceAsync</c>,
+    /// <c>EpisodeSentenceAsync</c> and <c>TvSentenceAsync</c>, one per state container. The THIRD page is
+    /// what moved this out into a parameter -- each page has a state container of its own so the gate can
+    /// tell which page it is looking at, and copies of one Playwright wait are how that design turns into
+    /// drift -- and the count said "three" from then on, through the fourth and through the fifth being
+    /// added directly above it.
     /// </summary>
     private Task SentenceAsync(string selector, string sentence) =>
         Page.Locator(selector)

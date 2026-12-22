@@ -608,7 +608,15 @@ body {
    THE LIST IS HAND-MAINTAINED AND A CLASS LEFT OUT OF IT FAILS NOTHING. A selector matching nothing is not
    an error, so a sixth state container added without being named here renders with no flex row, loses the
    paragraph's flex-basis and its SC 1.4.10 reflow floor, and leaves its Try again button unstyled, with
-   every test in the project still green. .episode-state was added on 2026-12-15 for exactly that reason. */
+   every test in the project still green. .episode-state was added on 2026-12-15 for exactly that reason.
+   AND .lists-state IS NOT THE SIXTH, although its name reads like one, and it is left out deliberately
+   rather than by the oversight the paragraph above warns about. The lists page's container is a STACK of
+   standing paragraphs -- where the lists live, a refused save, and the catalogue being unavailable -- with
+   no fetch state, no Try again control and no focus move: there is no sentence-and-a-button row for the
+   flex rule to lay out, and the paragraph rule below would cap a stack of three at one measure between
+   them. It is also in no arm of PageSession.SettledAsync, which is the one place that absence has a cost:
+   see the paragraph there. A genuine sixth -- another page that FETCHES, with a failure to report and a
+   control to retry with -- belongs in both selector lists. */
 .catalog-state, .film-state, .tv-state, .show-state, .episode-state {
     display: flex;
     flex-wrap: wrap;

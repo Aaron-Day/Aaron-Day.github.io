@@ -149,9 +149,11 @@
            positioned ancestor or the initial containing block and land in a corner of the PAGE. The
            owner's two marks are at the foot of this frame; the comment there has the rest.
 
-           AND IT IS OUTSIDE THE @if, WITH A PLACEHOLDER IN THE else. ShowDetail.razor:91-97 records this as
-           the whole reason that page grew a placeholder: with the frame inside the @if the favourite
-           control VANISHES on every record with no artwork and nothing says so. Here the stillless case is
+           AND IT IS OUTSIDE THE @if, WITH A PLACEHOLDER IN THE else. ShowDetail.razor records this as the
+           whole reason that page grew a placeholder, in its own paragraph beginning "AND IT IS OUTSIDE THE
+           @if" -- by its words, because the line range this used to give moved twelve lines when that
+           page's byline comment grew: with the frame inside the @if the favourite control VANISHES on
+           every record with no artwork and nothing says so. Here the stillless case is
            not an edge case at all -- an unplaced row is guaranteed to have no still, and most episodes in
            the live catalog carry none.
 
@@ -172,10 +174,13 @@
            THE STILL IS SET DRESSING, WHICH IS THE BACKDROP'S GROUND FOR alt="" AND NOT THE POSTER'S. A
            poster is empty-alt because the title is the h1 above it and a description would be the title
            twice; a still is a frame of video, so that argument does not reach it, and
-           FavoriteButton.razor.css:168 warns in terms against reaching for the redundant-text ground where
-           it does not apply. What does reach it: the record carries no description of the still, so any alt
-           would be fabricated from the title, and nothing in the picture is required to understand a page
-           whose every fact -- the title, the slot, the air date, the runtime, the in-library state and the
+           FavoriteButton.razor.css warns in terms against reaching for the redundant-text ground where it
+           does not apply, in the paragraph beginning "Do NOT reach for the poster's" -- cited by those
+           words and not by line, which is this file's own rule two paragraphs down and the reason that
+           citation had already drifted four lines. What does reach it: the record carries no description
+           of the still, so any alt would be fabricated from the title, and nothing in the picture is
+           required to understand a page whose every fact -- the title, the slot, the air date, the
+           runtime, the in-library state and the
            overview -- is text. A MISSING alt would be the defect and is indistinguishable in a browser,
            which is why MarkupContractTests requires the attribute rather than preferring it.
 

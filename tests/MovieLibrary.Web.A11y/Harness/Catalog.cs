@@ -343,7 +343,9 @@ internal static class Catalog
     /// frame holds no focusable control at all. So s1e1 stays bare and this is a second address.
     /// <para>
     /// UNOWNED, because that is a third subject for one fixture change: the byline renders "In your library"
-    /// and "Not in your library" as visible text in both polarities (EpisodeDetail.razor:59-63, :77), owned
+    /// and "Not in your library" as visible text in both polarities -- the page's own paragraph beginning
+    /// "In your library" IS PRESENT IN BOTH POLARITIES says why, and is cited by those words rather than by
+    /// line, which is the lesson that very paragraph states and this citation did not apply to itself -- owned
     /// comes from the FRONT here, and s1e1 is therefore owned -- so the negative polarity is rendered by no
     /// scan in this project. The last numbered season is where the gap is, by construction.
     /// </para>
