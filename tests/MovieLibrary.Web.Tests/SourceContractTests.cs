@@ -107,9 +107,10 @@ public class SourceContractTests
         // RE-MEASURED on 2026-12-15 at twenty-three, where this floor had stood at twenty-one. One of the
         // two is EpisodeDetail.razor; the other predates this task, which is the drift a hand-maintained
         // floor has and the reason the number is measured rather than reasoned from the sentence below it.
-        Assert.True(files.Count >= 23,
-            "This rule found " + files.Count + " components. There are twenty-three hand-written .razor "
-            + "files: eighteen under the web project and five under the editor project. Fewer means "
+        // RE-MEASURED on 2026-12-21 at twenty-four: EpisodeScreen.razor, the editor's episode screen.
+        Assert.True(files.Count >= 24,
+            "This rule found " + files.Count + " components. There are twenty-four hand-written .razor "
+            + "files: eighteen under the web project and six under the editor project. Fewer means "
             + "WebRoot.FilesWithEditor stopped finding them, not that the app shrank -- and a rule with no "
             + "subjects passes over nothing.");
 
@@ -313,9 +314,10 @@ public class SourceContractTests
         // here when it was written. A floor that lags the tree by six files is six files the glob could
         // stop finding without this rule noticing, which is the one thing it exists to notice.
         // RE-MEASURED on 2026-12-15: twenty-three, one of them EpisodeDetail.razor.
-        Assert.True(files.Count >= 23,
-            "This rule found " + files.Count + " components. There are twenty-three hand-written .razor "
-            + "files (eighteen in the web project, five in the editor); fewer means "
+        // RE-MEASURED on 2026-12-21: twenty-four, one of them EpisodeScreen.razor.
+        Assert.True(files.Count >= 24,
+            "This rule found " + files.Count + " components. There are twenty-four hand-written .razor "
+            + "files (eighteen in the web project, six in the editor); fewer means "
             + "WebRoot.FilesWithEditor stopped finding them.");
         Assert.Contains("Layout/MainLayout.razor", files.Select(f => f.Path));
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", files.Select(f => f.Path));
@@ -601,7 +603,9 @@ public class SourceContractTests
         // substring match and a comment quoting a marker fails just as the attribute would.
         // RE-MEASURED on 2026-12-15 at twenty-two, of which EpisodeDetail.razor is one. It is the .razor
         // count above less MainLayout.razor, so the two move together.
-        Assert.True(failable.Count >= 22,
+        // RE-MEASURED on 2026-12-21 at twenty-three, of which EpisodeScreen.razor is one. Still the .razor
+        // count above less MainLayout.razor, so the two keep moving together.
+        Assert.True(failable.Count >= 23,
             "This rule found " + failable.Count + " components it could fail on, and the floor is every "
             + "hand-written .razor file outside the layout's own MainLayout, in the web project and the "
             + "editor. Fewer means WebRoot.FilesWithEditor stopped finding them, not that the app shrank "

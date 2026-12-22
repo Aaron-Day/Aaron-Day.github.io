@@ -418,9 +418,13 @@ public sealed class RecordEditorTests
         Assert.Equal(2, section.QuerySelectorAll("li").Length);
         Assert.StartsWith("Hollow Moon", section.QuerySelectorAll("li")[0].TextContent, StringComparison.Ordinal);
 
-        // TWO h2s, both children of the same parent as the h1's siblings, and the worklist's follows the section.
+        // THREE h2s, all children of the same parent as the h1's siblings, in the page's own order: the
+        // hidden section, then the worklist, then the episode screen. The third is a SIBLING of the other two
+        // and not something under the worklist -- episodes do not depend on a film row existing -- so it is
+        // an h2 as well, and this is where that order is pinned.
         var headings = cut.FindAll("h2").Select(h => h.TextContent).ToList();
-        Assert.Equal([RecordEditor.HiddenHeading, RecordEditor.WorklistHeading], headings);
+        Assert.Equal(
+            [RecordEditor.HiddenHeading, RecordEditor.WorklistHeading, EpisodeScreen.Heading], headings);
         Assert.Single(cut.FindAll("h1"));
         var worklistHeading = cut.FindAll("h2").Single(h => h.TextContent == RecordEditor.WorklistHeading);
         Assert.Same(cut.Find("h1").ParentElement, section.ParentElement);

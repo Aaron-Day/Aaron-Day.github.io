@@ -135,6 +135,40 @@ public static class EpisodeDraft
                 : null);
     }
 
+    /// <summary>What the owner reads when a placement is refused. One sentence: what is wrong, and what to do.</summary>
+    /// <remarks>
+    /// <para>The sentences live beside the rule rather than in the screen, as the field rules' own messages do.
+    /// <see cref="PlacementRefusal"/> carries five names and no owner-facing text, and a refusal with no
+    /// sentence is reported as nothing at all.</para>
+    /// <para><b><see cref="PlacementRefusal.NoSuchSlot"/> has a sentence even though the editor's own screen
+    /// cannot produce it.</b> That screen offers the seasons and episodes the series lists, as two dependent
+    /// selects, so there is no way to aim at a slot the series does not list and no way to choose season 0.
+    /// <see cref="CheckPlacement"/> is public, though, and a caller that builds the numbers some other way
+    /// reaches the refusal; leaving it without a sentence would report it as an empty paragraph.</para>
+    /// </remarks>
+    public static string Sentence(PlacementRefusal refusal, string rowName) => refusal switch
+    {
+        PlacementRefusal.None => "",
+
+        PlacementRefusal.NoSuchSlot =>
+            $"This series does not list that episode, and season 0 is the unplaced bucket rather than a season, "
+            + $"so \"{rowName}\" cannot go there. Choose a season and an episode the series lists.",
+
+        PlacementRefusal.SlotAlreadyCorrected =>
+            $"That episode already carries a correction, and the record store keeps one correction per episode. "
+            + $"Choose another episode for \"{rowName}\", or change the correction that holds this one.",
+
+        PlacementRefusal.RowAlreadyPlaced =>
+            $"Another correction already places \"{rowName}\", and one purchase cannot be two episodes. Change "
+            + "that correction rather than adding a second one.",
+
+        PlacementRefusal.NotAStrayRow =>
+            $"The build already placed \"{rowName}\", so it is not in the unplaced bucket. Nothing on this "
+            + "screen moves an episode the build matched.",
+
+        _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "No sentence for this refusal."),
+    };
+
     private static T? Evidence<T>(T? value, T? currentValue, T? baseline, T? tmdbNow) where T : struct =>
         Pick(value is null, EqualityComparer<T?>.Default.Equals(value, currentValue), baseline, tmdbNow);
 

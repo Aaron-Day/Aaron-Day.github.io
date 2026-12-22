@@ -3,8 +3,8 @@ using MovieLibrary.Core.Store;
 namespace MovieLibrary.Web.Editor.Store;
 
 /// <summary>
-/// A store being edited: the loaded <see cref="RecordStore"/> plus the three operations the editor performs on
-/// it, and one way to turn it back into bytes.
+/// A store being edited: the loaded <see cref="RecordStore"/> plus the operations the editor performs on it,
+/// and one way to turn it back into bytes.
 /// </summary>
 /// <remarks>
 /// <para><b>The reader is the only validator.</b> <see cref="ToValidatedJson"/> serializes and then reads the
@@ -55,6 +55,33 @@ public sealed record StoreDraft
         else films.Add(entry);
 
         return new StoreDraft(Store with { Films = films });
+    }
+
+    /// <summary>The series entry under this key, or null when the store holds none.</summary>
+    /// <remarks>
+    /// Named for what it reads rather than overloaded on the entry type, and so is <see cref="WithSeries"/>:
+    /// the store holds two lists of entries whose shapes are near enough that a call reading the wrong one
+    /// would compile and find nothing.
+    /// </remarks>
+    public SeriesEntry? Series(string identityKey)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(identityKey);
+
+        return Store.Series.FirstOrDefault(s => string.Equals(s.IdentityKey, identityKey, StringComparison.Ordinal));
+    }
+
+    /// <summary>Puts a series entry in, replacing the one under its key and keeping that one's position.</summary>
+    public StoreDraft WithSeries(SeriesEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        var series = Store.Series.ToList();
+        var at = series.FindIndex(s => string.Equals(s.IdentityKey, entry.IdentityKey, StringComparison.Ordinal));
+
+        if (at >= 0) series[at] = entry;
+        else series.Add(entry);
+
+        return new StoreDraft(Store with { Series = series });
     }
 
     public StoreDraft Without(string identityKey)

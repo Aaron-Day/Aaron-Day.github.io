@@ -89,6 +89,16 @@
     </Worklist>
 }
 
+@* ITS OWN BLOCK, AFTER THE WORKLIST'S AND NOT INSIDE IT. The worklist renders only when there are film rows
+   to show; episodes do not depend on a film row existing, and a screen that disappeared whenever movies.json
+   came back empty would be a screen the owner cannot find when the catalogue is the thing that is wrong. It
+   is behind the same Local guard, because its save needs the granted folder and a control that cannot work
+   is worse than no control. The screen fetches nothing until the owner opens it. *@
+@if (Local)
+{
+    <EpisodeScreen />
+}
+
 @code {
     // Outside every branch, and focusable, because App.razor's FocusOnNavigate selector is "#app h1" and
     // ElementReference.FocusAsync() does not add tabindex itself -- it fails silently on an element that cannot
@@ -148,8 +158,10 @@
     /// <summary>Where the distinction actually lives, and why this screen cannot hold it.</summary>
     internal const string FilmOrSeriesIsTheSheetsTab =
         "Whether a title is a film or a series is decided by which tab of the sheet its row is on: Movies or "
-        + "Shows. This editor lists films only, because it reads the published movies.json, so a series whose row "
-        + "is on the Movies tab appears here as a film, and nothing on this screen can move it.";
+        + "Shows. The list of published records on this page holds films only, because it reads the published "
+        + $"movies.json, and the {EpisodeScreen.Heading} section below it reads the published series files "
+        + "instead, so a series whose row is on the Movies tab appears in that list as a film, and nothing on "
+        + "this screen can move it.";
 
     /// <summary>
     /// What to do instead, and the consequence that is otherwise found the hard way: the correction is

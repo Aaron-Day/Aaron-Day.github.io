@@ -1,0 +1,138 @@
+/* The episode screen. Layout and boundaries only: the button look belongs to the base `button` rule in the
+   site's own stylesheet and is declared there once, so nothing here restyles a button.
+
+   NO MOTION of any kind, nothing revealed by a pointer alone, and nothing pinned to the viewport. A
+   control the owner can reach with a keyboard is a control that is always there to reach. */
+
+.episode-screen {
+    margin: 2rem 0 0;
+}
+
+.episode-screen h3 {
+    margin: 1.5rem 0 .25rem;
+}
+
+.episode-screen h4 {
+    margin: 1.25rem 0 .25rem;
+}
+
+/* Measure, so a sentence the owner has to read is not a line he loses his place in. */
+.episode-state,
+.episode-count,
+.episode-outcome,
+.episode-field-state {
+    max-width: 80ch;
+    line-height: 1.5;
+    margin: .25rem 0;
+}
+
+/* The outcome paragraph is rendered in every state, the empty one included, so it must not reserve a line
+   while it is empty: the gap under a row would otherwise say something is there when nothing is. */
+.episode-outcome:empty {
+    margin: 0;
+}
+
+.episode-chooser {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: flex-end;
+    margin: .5rem 0;
+}
+
+.episode-stray,
+.episode-panel {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    margin: .75rem 0;
+    padding: .75rem;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+}
+
+.episode-stray legend,
+.episode-extra legend {
+    float: none;
+    width: auto;
+    padding: 0 .35rem;
+    font-weight: 600;
+}
+
+.episode-screen fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.episode-extra {
+    padding: .5rem;
+    border: 1px solid var(--line);
+}
+
+.episode-slot {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+/* auto-fit, so two fields sit side by side where there is room and stack where there is not, without a
+   breakpoint. The min() keeps a narrow column from overflowing its own track. */
+.episode-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+    gap: .75rem;
+    margin: .5rem 0;
+}
+
+.episode-field {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+.episode-toggle {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.episode-screen label {
+    font-weight: 600;
+}
+
+/* 16px at least, because a smaller font makes a mobile browser zoom the page on focus, and a boundary strong
+   enough to be seen: the decoration token is for decoration and never for the edge of a control. */
+.episode-screen select,
+.episode-screen input[type="text"] {
+    min-height: var(--touch);
+    padding: .4rem .5rem;
+    font: inherit;
+    font-size: max(16px, 1rem);
+    color: var(--txt);
+    background: var(--panel);
+    border: 2px solid var(--line-strong);
+}
+
+.episode-season {
+    margin: .5rem 0;
+    border-block-end: 1px solid var(--line);
+}
+
+/* A press target that is tall enough, made from padding rather than a height, so the summary still grows
+   with its own text. */
+.episode-season > summary {
+    padding-block: max(.35rem, calc((var(--touch) - 1.5rem) / 2));
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.episode-name {
+    margin: 0;
+    font-weight: 600;
+}
+
+.episode-field-state {
+    color: var(--dim);
+}

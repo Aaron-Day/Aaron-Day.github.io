@@ -22,9 +22,12 @@ namespace MovieLibrary.Web.Tests;
 /// nothing" requires), and the same house pattern: every rule asserts its subject set has a measured floor
 /// first, because a loop over nothing passes.
 /// <para>
-/// Heading ORDER is not a contract here, on purpose: the editor has exactly one heading in its whole markup,
-/// so there is no adjacent pair for a rule to compare, and a heading invented to make one possible would be
-/// markup added for a test.
+/// Heading ORDER is a contract here, and the paragraph this one replaces was false. It said the editor has
+/// exactly one heading in its whole markup, so there was no adjacent pair to compare: the page renders an h1
+/// and two h2s of its own, the episode screen adds a third h2 always and an h3 with two h4s under it once a
+/// series is open. There were always pairs, and while that paragraph stood it was the stated reason heading
+/// order went ungated in the editor -- so the structure the episode screen's accessibility ruling prescribes
+/// would have been asserted by nothing at all.
 /// </para>
 /// </summary>
 public sealed class EditorContractTests
@@ -184,6 +187,23 @@ public sealed class EditorContractTests
 
         NoViolations(MarkupRules.ExactlyOneTopLevelHeading,
             "The editor must render exactly one <h1> in every state: FocusOnNavigate's selector is \"#app h1\".");
+    }
+
+    [Fact]
+    public void EveryEditorHeadingLevelFollowsTheOneBeforeIt()
+    {
+        TheScopesAreTheSevenStatesTheyAreNamedFor();
+
+        // 10, measured from the tree on 2026-12-21, the day the episode screen's own h2 arrived. Not derived
+        // from any earlier number: a count that looks arithmetic is where this project's heading-count errors
+        // have come from.
+        Subjects(s => MarkupRules.AdjacentHeadingPairs(s).Count, "adjacent heading pair", 10,
+            "The skip rule loops over these. Fewer means a heading the page or the episode screen used to "
+            + "render stopped rendering, and the rule is then comparing less than it reads as comparing.");
+
+        NoViolations(MarkupRules.HeadingLevelsNeverSkipALevel,
+            "A heading level skipped on the way down tells a reader navigating by heading that a level "
+            + "exists which does not, so the outline they build of the page is wrong (SC 1.3.1).");
     }
 
     [Fact]

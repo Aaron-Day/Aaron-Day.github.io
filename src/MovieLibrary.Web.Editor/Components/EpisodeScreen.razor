@@ -1,0 +1,763 @@
+@using System.Globalization
+@using MovieLibrary.Core.Identity
+@using MovieLibrary.Core.Store
+@inject ICatalogSource Source
+@inject LocalDirectory Folder
+
+@* A div and an h2, and never a section with a name: a named section is a region landmark, which this
+   project's accessibility gate fails on. The host page already owns the h1 and two h2s, so this screen is a
+   sibling of the worklist rather than something under it, and its own heading is an h2 for that reason.
+   Always rendered, so the heading never sits over nothing and the owner can always find the screen. *@
+<div class="episode-screen">
+    <h2>@Heading</h2>
+
+    @* THE SCREEN'S OWN STATE, one stable paragraph in every state including the empty one: replacing the
+       node would destroy the one a screen reader's virtual cursor may be sitting on. It carries tabindex of
+       minus one so the answer to a press can take focus, which is how it is stated.
+
+       No live-region attribute and no status or alert role appears anywhere in this file; a focused
+       container's own text is the statement. (Spelled in words on purpose: a test scans these files for the
+       literal markers and a comment quoting one fails exactly as the attribute would.) The page's one polite
+       region belongs to the worklist's debounced count, where the latest message wins and a second caller
+       silences one of the two; its assertive region is only for a failure whose focus move did not happen. *@
+    <p class="episode-state" tabindex="-1" @ref="Slot(ScreenState).Element">@state</p>
+
+    @if (!opened)
+    {
+        @* THE INDEX IS FETCHED HERE AND NOT ON LOAD. shows.json is small but it is still a fetch, and this
+           screen sits behind a folder grant the owner may never give on a page whose other list is films;
+           an episode section nobody opens should cost nothing. The control is removed by the press that
+           works, which is safe only because the press deliberately moves focus to the state paragraph. *@
+        <button type="button" class="episode-open" @onclick="OpenAsync">@OpenName</button>
+    }
+    else if (index.Count > 0)
+    {
+        <div class="episode-chooser">
+            @* A SELECT AND A SEPARATE PRESS, because choosing a series is a fetch and then a different
+               screen: changing a select must not change what is around it, so the fetch is on the button. *@
+            <label for="episode-series">Series</label>
+            <select id="episode-series" @onchange="PickSeries">
+                @foreach (var summary in index)
+                {
+                    <option value="@summary.Slug" selected="@(summary.Slug == chosen)">@summary.T</option>
+                }
+            </select>
+
+            <button type="button" class="episode-choose" @onclick="ChooseAsync">@ChooseName</button>
+        </div>
+    }
+
+    @if (show is { } series)
+    {
+        var strays = Strays(series);
+
+        <h3>@series.T</h3>
+
+        @* THE UNPLACED ROWS COME FIRST, and that order is in this markup rather than in the stylesheet: a
+           reordering rule would walk a keyboard reader through the rows in one order and a sighted reader in
+           another (SC 1.3.2 Meaningful Sequence). It is the opposite of the public site's order, which puts
+           the numbered seasons first and the bucket last. The site is for reading a series; this screen
+           exists to empty the bucket, so what it exists to fix is the first thing in it.
+
+           The heading is the literal "Season unknown", the same words the published site gives the bucket.
+           THAT STRING LIVES IN TWO FILES: ShowText in the web project holds the other copy, and this project
+           cannot reference it because the project reference runs the other way, in Debug only. Changing one
+           means changing both, and a reader who meets two names for one bucket cannot tell they are one. *@
+        <h4>@UnplacedHeading</h4>
+        <p class="episode-count">@BucketSentence(strays.Count)</p>
+
+        @foreach (var row in strays)
+        {
+            var rowId = RowId(row);
+            var seasonId = rowId + "-season";
+            var episodeId = rowId + "-episode";
+            var outcomeId = rowId + "-outcome";
+            var aim = AimFor(rowId, series);
+            var described = outcomes.TryGetValue(outcomeId, out var said) && said.Length > 0 ? outcomeId : null;
+
+            @* A FIELDSET AND A LEGEND PER ROW, both halves and not either: a legend names the group and is
+               not part of a control's accessible name, so a legend alone would leave every season select on
+               the screen called "Season". The legend is the row's own text and carries NO NUMBER. The build
+               fills the bucket as it walks a name-ordered list, so every number in the bucket shifts the
+               moment any row is placed, and a name built from one would silently become another row's name.
+               No @key either, for the same reason and one more: a key is an identity across renders, and a
+               renumbered bucket would carry one row's typed state into the next. The list is rebuilt whole
+               when another series is chosen, so position matching is right here. *@
+            <fieldset id="@rowId" class="episode-stray">
+                <legend>@row.T</legend>
+
+                @* TWO DEPENDENT SELECTS AND NEVER NUMBER INPUTS. The valid values are known -- they are the
+                   seasons and episodes this series lists -- and a season's episode numbers are not a
+                   contiguous range, so a season can list 1 and 3 and no 2. No typed validation message could
+                   state that truthfully, and type=number is banned project-wide besides: its spinner arrows
+                   are well under the target-size floor and adjacent, its scroll wheel changes the value in
+                   silence, and it is announced as a spin button for what is a plain number.
+                   The episode select is rebuilt when the season changes. The episode is kept where the new
+                   season lists it and otherwise falls back to that season's first, and nothing is announced:
+                   the owner is looking at the control he just changed. *@
+                <div class="episode-slot">
+                    <label for="@seasonId">Season</label>
+                    <select id="@seasonId" aria-describedby="@described"
+                            @onchange="e => SeasonChanged(rowId, series, e)"
+                            @ref="Slot(seasonId).Element">
+                        @foreach (var season in Numbered(series))
+                        {
+                            <option value="@Spell(season.N)" selected="@(season.N == aim.Season)">@Spell(season.N)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="episode-slot">
+                    <label for="@episodeId">Episode</label>
+                    <select id="@episodeId" aria-describedby="@described"
+                            @onchange="e => EpisodeChanged(rowId, e)">
+                        @foreach (var episode in EpisodesOf(series, aim.Season))
+                        {
+                            <option value="@Spell(episode.E)" selected="@(episode.E == aim.Episode)">@Spell(episode.E)</option>
+                        }
+                    </select>
+                </div>
+
+                @* THE ROW GOES IN THE PRESS'S NAME, visible word first, and never in an aria-label on a
+                   select: a control whose accessible name is not contained in its visible label is the
+                   subject of SC 2.5.3, and the editor's own contract records that it holds exactly one such
+                   control. Built from the row's own text, for the reason the legend is.
+                   TWO STRAYS OF ONE SERIES CAN CARRY THE SAME NAME, and CheckPlacement compares the row
+                   ordinally, so the rule itself cannot tell them apart either. There is nothing here to
+                   separate them with and nothing invented to pretend otherwise. *@
+                <button type="button" class="episode-save" aria-describedby="@described"
+                        @onclick="() => PlaceAsync(series, row)">Place "@row.T"</button>
+
+                @* THE ROW'S OWN OUTCOME, one stable paragraph per row and the same element in every state,
+                   including the empty one: replacing the node would destroy the one a screen reader's virtual
+                   cursor may be sitting on, and an always-rendered container is what lets a refusal be
+                   reached by a described-by reference in the same render that writes it. Named in the
+                   described-by list only WHILE it carries text, because an always-listed empty paragraph is
+                   a resolve target with nothing in it. *@
+                <p id="@outcomeId" class="episode-outcome" tabindex="-1"
+                   @ref="Slot(outcomeId).Element">@OutcomeFor(outcomeId)</p>
+            </fieldset>
+        }
+
+        <h4>@SeasonsHeading</h4>
+
+        @foreach (var season in Numbered(series))
+        {
+            @* NO HEADING PER SEASON, and a disclosure instead. The site's own series page made the same
+               trade: a heading per season buys heading navigation and costs the owner a stop on every season
+               he is not looking at, and a series of twenty-four seasons is twenty-four stops. The summary is
+               the control and the name, and a details element needs no ARIA of its own. *@
+            <details class="episode-season">
+                <summary>@SeasonName(season)</summary>
+
+                @foreach (var episode in season.Eps)
+                {
+                    var panelId = PanelId(season.N, episode.E);
+                    var nameId = panelId + "-name";
+                    var noteId = panelId + "-outcome";
+                    var form = FormFor(panelId, series, season.N, episode);
+                    var panelSaid = outcomes.TryGetValue(noteId, out var note) && note.Length > 0 ? noteId : null;
+
+                    @* A GROUP ROLE AND NOT A SECTION, and the paragraph above names it: group is the one
+                       naming-capable container role that is not a landmark, and the worklist's open row is
+                       built the same way. The attribute is aria-labelledby and not the misspelling that
+                       cost this project eight days. *@
+                    <div id="@panelId" class="episode-panel" role="group" aria-labelledby="@nameId" tabindex="-1">
+                        <p id="@nameId" class="episode-name">@EpisodeName(episode)</p>
+
+                        <fieldset>
+                            <legend>What the site shows</legend>
+
+                            <div class="episode-fields">
+                                @foreach (var (slug, field) in Typed(form))
+                                {
+                                    var fieldId = panelId + "-" + slug;
+
+                                    <div class="episode-field">
+                                        <label class="episode-toggle">
+                                            <input type="checkbox" id="@(fieldId + "-override")"
+                                                   checked="@field.Overridden"
+                                                   @onchange="e => Toggle(field, e)" />
+                                            @field.OverrideLabel
+                                        </label>
+
+                                        <label for="@fieldId">@field.Label</label>
+                                        @* Text with a numeric input mode for the runtime, never
+                                           type=number, and nothing carries pattern, min, max, step,
+                                           maxlength or required: each turns on native constraint
+                                           validation, whose bubble is a second error channel with no
+                                           described-by link of its own. The validation is in C#. *@
+                                        <input id="@fieldId" type="text" value="@field.Typed"
+                                               inputmode="@(field.Shape == FieldShape.Integer ? "numeric" : null)"
+                                               autocomplete="off" aria-describedby="@(fieldId + "-state")"
+                                               @oninput="e => Type(field, e)" @onblur="() => Leave(field)" />
+                                        <p id="@(fieldId + "-state")" class="episode-field-state">@field.Describe()</p>
+                                    </div>
+                                }
+                            </div>
+                        </fieldset>
+
+                        <fieldset>
+                            <legend>Your own fields</legend>
+
+                            @for (var i = 0; i < form.Extras.Count; i++)
+                            {
+                                var position = Spell(i + 1);
+                                var extra = form.Extras[i];
+                                var extraName = panelId + "-extra-" + position + "-name";
+                                var extraValue = panelId + "-extra-" + position + "-value";
+
+                                @* Each pair is its own group with its own labels, and the key is the row's
+                                   synthetic id: a key on the loop index shifts when a row is added and a key
+                                   on the typed name changes on every keystroke, and either destroys the box
+                                   the owner is typing in. *@
+                                <fieldset class="episode-extra" @key="extra.Id">
+                                    <legend>Field @position</legend>
+
+                                    <div class="episode-fields">
+                                        <div class="episode-field">
+                                            <label for="@extraName">Field @position name</label>
+                                            <input id="@extraName" type="text" value="@extra.Name"
+                                                   autocomplete="off" @oninput="e => Name(extra, e)"
+                                                   @ref="Slot(extraName).Element" />
+                                        </div>
+
+                                        <div class="episode-field">
+                                            <label for="@extraValue">Field @position value</label>
+                                            <input id="@extraValue" type="text" value="@extra.Value"
+                                                   autocomplete="off" @oninput="e => Value(extra, e)" />
+                                        </div>
+                                    </div>
+                                </fieldset>
+                            }
+
+                            <button type="button" class="episode-add" @onclick="() => Add(panelId, form)">@AddName</button>
+                        </fieldset>
+
+                        <button type="button" class="episode-save" aria-describedby="@panelSaid"
+                                @onclick="() => OverwriteAsync(series, season.N, episode)">@SaveName(episode)</button>
+
+                        <p id="@noteId" class="episode-outcome" tabindex="-1"
+                           @ref="Slot(noteId).Element">@OutcomeFor(noteId)</p>
+                    </div>
+                }
+            </details>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>Literal and never computed, so the heading can never come out empty.</summary>
+    internal const string Heading = "Episodes";
+
+    /// <summary>
+    /// The unplaced bucket's name: the same words the published site gives season 0.
+    /// </summary>
+    /// <remarks>
+    /// <b>THE OTHER COPY IS <c>ShowText.Unplaced</c> IN THE WEB PROJECT, and both have to change together.</b>
+    /// This project cannot reference it: the project reference runs the other way, and only in Debug. Two
+    /// names for one bucket is two things as far as the owner can tell, and he reaches this screen from the
+    /// series page that uses the other copy.
+    /// </remarks>
+    internal const string UnplacedHeading = "Season unknown";
+
+    internal const string SeasonsHeading = "Seasons";
+
+    internal const string OpenName = "Show the series list";
+
+    internal const string ChooseName = "Show this series' episodes";
+
+    internal const string AddName = "Add a field";
+
+    internal const string IndexRefusedSentence =
+        "The list of series could not be read, so there is nothing to choose from. Reload the page to try again.";
+
+    internal const string NoSeriesSentence =
+        "The published catalogue holds no series, so there is nothing here to place.";
+
+    internal const string SeriesRefusedSentence =
+        "That series could not be read, so nothing is shown for it. Reload the page to try again.";
+
+    internal const string NoSuchSeriesSentence =
+        "The published catalogue has no series under that name, so nothing is shown for it.";
+
+    /// <summary>
+    /// What a save that reached the file is told. It says what the next build will do, because nothing on the
+    /// published site changes until then: the catalogue is not rebuilt by a save, so the bucket this row came
+    /// out of still holds it here and will until the build runs.
+    /// </summary>
+    internal const string SavedSentence =
+        $"Saved into {RecordStoreReader.DefaultFileName}. The next build applies this correction; nothing on "
+        + "the published site changes until then, so this row stays where it is for now.";
+
+    internal const string DownloadedSentence =
+        $"This browser has no folder access, so {RecordStoreReader.DefaultFileName} was downloaded instead. "
+        + "Put it back in the repository yourself, or the correction is not in the file the build reads.";
+
+    internal static string ReadySentence(int count) =>
+        (count == 1 ? "1 series is" : $"{count:N0} series are")
+        + " published. Choose one and show its episodes.";
+
+    internal static string ShowingSentence(string title) =>
+        $"Showing \"{title}\". Its unplaced purchases come first, then its seasons.";
+
+    /// <summary>
+    /// How many purchases of this series the build could not match, and what to do with them. A SENTENCE and
+    /// not part of the heading, which is the literal name of the bucket: a heading that counted would be a
+    /// heading that changes, and the count belongs to the rows rather than to the bucket's name.
+    /// </summary>
+    internal static string BucketSentence(int count) =>
+        (count == 0
+            ? "No purchase of this series is unplaced."
+            : count == 1
+                ? "1 purchase of this series could not be matched to an episode."
+                : $"{count:N0} purchases of this series could not be matched to an episode.")
+        + " Place each one into the episode it really is.";
+
+    /// <summary>The id of the screen's own state paragraph, which is also its reference slot's key.</summary>
+    private const string ScreenState = "episode-state";
+
+    private bool opened;
+    private bool apiSupported;
+    private IReadOnlyList<ShowSummary> index = [];
+    private string chosen = "";
+    private ShowRecord? show;
+    private string state = "";
+    private StoreDraft draft = StoreDraft.From(RecordStore.Empty);
+    private StoreReading reading = StoreReading.NotRead;
+    private string? storeProblem;
+    private string? pendingFocus;
+
+    private readonly Dictionary<string, string> outcomes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Aim> aims = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, EpisodeForm> forms = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, RefSlot> slots = new(StringComparer.Ordinal);
+
+    private sealed class RefSlot { public ElementReference Element; }
+
+    /// <summary>Which slot a row's two selects are aimed at. Mutable, because it is what the selects write.</summary>
+    private sealed class Aim
+    {
+        public int Season;
+        public int Episode;
+    }
+
+    /// <summary>One episode's overwrite form: the four fields the store can overwrite, and the owner's own.</summary>
+    private sealed class EpisodeForm
+    {
+        public required FieldDraft Title { get; init; }
+        public required FieldDraft Air { get; init; }
+        public required FieldDraft Runtime { get; init; }
+        public required FieldDraft Overview { get; init; }
+
+        public List<ExtraRow> Extras { get; } = [];
+
+        public int NextId;
+    }
+
+    // ============================================================ the fetches
+
+    /// <summary>
+    /// The index, the folder's capability and the store, all at the moment the owner opens the section.
+    /// </summary>
+    /// <remarks>
+    /// <b>Not on load, and that is a requirement rather than a preference.</b> Four suites render the host
+    /// page through one shared helper, and every one of their catalogue stubs refuses both series members
+    /// deliberately -- a stub returning an empty list is the trap, because a test asserting "no series" goes
+    /// green without ever reaching its subject. A fetch on load would make every one of those renders throw,
+    /// surfacing through the helper's wrapper, whose message blames a missing service registration: the wrong
+    /// diagnosis. It is also the honest cost: this screen sits behind a folder grant the owner may never
+    /// give, and a section nobody opens should fetch nothing.
+    /// </remarks>
+    private async Task OpenAsync()
+    {
+        opened = true;
+
+        var (fetched, shows) = await Source.ShowsAsync();
+        index = fetched == CatalogState.Ready ? shows : [];
+        chosen = index.Count > 0 ? index[0].Slug : "";
+
+        apiSupported = await Folder.SupportedAsync();
+        await ReadStoreAsync();
+
+        state = (fetched == CatalogState.Failed
+                ? IndexRefusedSentence
+                : index.Count == 0 ? NoSeriesSentence : ReadySentence(index.Count))
+            + (reading == StoreReading.Refused ? " " + StoreNotReadNote : "");
+
+        pendingFocus = ScreenState;
+    }
+
+    /// <summary>
+    /// Choosing a series is itself a fetch: the per-series files run to megabytes between them, so one
+    /// arrives only when it is asked for. Reported the way the rest of the editor reports a fetch -- the
+    /// screen's own state paragraph, with focus moved to it -- and never through the page's status region,
+    /// which the worklist owns alone: a second caller there silences one of the two unpredictably, and the
+    /// worklist and this screen are both on the page at once.
+    /// </summary>
+    private async Task ChooseAsync()
+    {
+        var (fetched, record) = await Source.ShowAsync(chosen);
+
+        show = record;
+        aims.Clear();
+        forms.Clear();
+        outcomes.Clear();
+
+        state = fetched == CatalogState.Failed
+            ? SeriesRefusedSentence
+            : record is null ? NoSuchSeriesSentence : ShowingSentence(record.T);
+
+        pendingFocus = ScreenState;
+    }
+
+    private void PickSeries(ChangeEventArgs e) => chosen = e.Value as string ?? chosen;
+
+    private async Task ReadStoreAsync()
+    {
+        var text = await Folder.ReadTextAsync(RecordStoreReader.DefaultFileName);
+
+        if (text is null)
+        {
+            // No text is the ordinary state of a fresh clone AND the state of a file that could not be read,
+            // and the script cannot tell them apart. An empty draft is safe only because the write side
+            // refuses to overwrite a file it could not read.
+            draft = StoreDraft.From(RecordStore.Empty);
+            reading = StoreReading.NotRead;
+            return;
+        }
+
+        try
+        {
+            draft = StoreDraft.From(RecordStoreReader.Read(text, RecordStoreReader.DefaultFileName));
+            reading = StoreReading.Read;
+            storeProblem = null;
+        }
+        catch (RecordStoreException ex)
+        {
+            draft = StoreDraft.From(RecordStore.Empty);
+            reading = StoreReading.Refused;
+            storeProblem = ex.Message;
+        }
+    }
+
+    private string StoreNotReadNote =>
+        $"{RecordStoreReader.DefaultFileName} could not be read, so nothing can be saved from here yet. "
+        + storeProblem;
+
+    private string StoreRefusedSentence =>
+        $"Nothing was saved. {RecordStoreReader.DefaultFileName} could not be read, and this editor never "
+        + $"writes over a file it could not read. {storeProblem}";
+
+    // ============================================================ the save
+
+    /// <summary>
+    /// Places one stray row into the slot its two selects are aimed at, or reports why it cannot be placed.
+    /// </summary>
+    /// <remarks>
+    /// Every rule is <see cref="EpisodeDraft"/>'s and every sentence is too. This method decides nothing: it
+    /// asks, and shows the answer. A refusal nobody sees is a correction the owner thinks he made.
+    /// </remarks>
+    private async Task PlaceAsync(ShowRecord series, EpisodeRecord row)
+    {
+        var rowId = RowId(row);
+        var outcomeId = rowId + "-outcome";
+
+        if (Blocked(outcomeId)) return;
+
+        var aim = AimFor(rowId, series);
+        var refusal = EpisodeDraft.CheckPlacement(series, Existing(series), row.T, aim.Season, aim.Episode);
+
+        if (refusal != PlacementRefusal.None)
+        {
+            outcomes[outcomeId] = EpisodeDraft.Sentence(refusal, row.T);
+
+            // WHERE FOCUS GOES IS PART OF THE REPORT. A claimed slot is a thing the two selects can fix, so
+            // focus goes to the first of them and the refusal is read as its own description. A spent row and
+            // a row the build already placed cannot be fixed on this screen at all, so focus goes to the
+            // sentence itself: sending him to a control that cannot carry out the instruction is worse than
+            // no instruction. The no-such-slot refusal does not arise here, because both selects offer only
+            // what the series lists and neither offers season 0.
+            pendingFocus = refusal == PlacementRefusal.SlotAlreadyCorrected ? rowId + "-season" : outcomeId;
+            return;
+        }
+
+        await WriteAsync(series, outcomeId, null, EpisodeDraft.Placement(row.T, aim.Season, aim.Episode));
+    }
+
+    /// <summary>Writes one episode's overwritten fields, with the evidence the staleness alarm needs.</summary>
+    /// <remarks>
+    /// The whole form is submitted on every save, which is why <see cref="EpisodeDraft.Overwrite"/> keys its
+    /// evidence off whether a field's VALUE changed rather than off whether this call set it. The evidence
+    /// itself is captured from the published record and never typed, so the owner cannot omit it.
+    /// </remarks>
+    private async Task OverwriteAsync(ShowRecord series, int season, EpisodeRecord episode)
+    {
+        var panelId = PanelId(season, episode.E);
+        var noteId = panelId + "-outcome";
+
+        if (Blocked(noteId)) return;
+
+        var form = FormFor(panelId, series, season, episode);
+        var current = Correction(series, season, episode.E);
+
+        var written = EpisodeDraft.Overwrite(
+            current, season, episode.E, episode,
+            form.Title.AsText, form.Air.AsText, form.Runtime.AsNumber, form.Overview.AsText,
+            ExtraRow.Map(form.Extras));
+
+        await WriteAsync(series, noteId, current, written);
+    }
+
+    /// <remarks>
+    /// <para><b>The exception arms are two facts and not one.</b> A store exception is a file the next build
+    /// would reject, caught before anything is written and reported in the reader's own words with one
+    /// framing clause in front, because the reader was handed "the record store about to be saved" as the
+    /// thing it is reading. The others are a write that DID NOT HAPPEN, and the message is
+    /// <see cref="LocalDirectory"/>'s own: three causes sit behind it and a sentence of mine would have to
+    /// guess which. A save that quietly did nothing is the worst outcome available, which is why that type
+    /// throws on a write it cannot make rather than returning.</para>
+    /// <para>Anything uncaught reaches the host page's error bar, which carries a role of its own and would
+    /// be a second spoken statement for one event.</para>
+    /// </remarks>
+    private async Task WriteAsync(
+        ShowRecord series, string noteId, EpisodeOverride? replacing, EpisodeOverride written)
+    {
+        try
+        {
+            var key = KeyOf(series);
+
+            // The echo is written for a NEW entry only. An existing entry's echo and note are the file's own,
+            // and the echo is what a human reads to find the entry in a diff.
+            var entry = draft.Series(key) ?? new SeriesEntry
+            {
+                IdentityKey = key,
+                Sheet = new SheetEcho(series.T),
+                Record = new RecordOverride(),
+            };
+
+            var episodes = entry.Episodes.ToList();
+            var at = replacing is null ? -1 : episodes.IndexOf(replacing);
+
+            if (at >= 0) episodes[at] = written;
+            else episodes.Add(written);
+
+            var next = draft.WithSeries(entry with { Episodes = episodes });
+            var json = next.ToValidatedJson();
+
+            if (apiSupported) await Folder.WriteTextAsync(RecordStoreReader.DefaultFileName, json);
+            else await Folder.DownloadAsync(RecordStoreReader.DefaultFileName, json);
+
+            draft = next;
+            Say(noteId, apiSupported ? SavedSentence : DownloadedSentence);
+        }
+        catch (RecordStoreException ex)
+        {
+            Say(noteId, $"Nothing was saved. {ex.Message}");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or JSException
+                                      or TaskCanceledException or ObjectDisposedException)
+        {
+            Say(noteId, ex.Message);
+        }
+    }
+
+    private bool Blocked(string noteId)
+    {
+        if (reading != StoreReading.Refused) return false;
+
+        Say(noteId, StoreRefusedSentence);
+        return true;
+    }
+
+    private void Say(string noteId, string sentence)
+    {
+        outcomes[noteId] = sentence;
+        pendingFocus = noteId;
+    }
+
+    /// <summary>
+    /// This series' key in the record store: the pipeline's own, a pure function of the series' name.
+    /// </summary>
+    /// <remarks>
+    /// <b>Known gap, recorded rather than designed around.</b> The pipeline keys a series entry on the
+    /// SHEET's series name and then publishes that entry's display-title override in its place, so for a
+    /// series whose existing entry renames it this key is not that entry's and a save writes a second entry.
+    /// The build reports such an entry as one no sheet row claims, in a review-queue line, rather than
+    /// applying it in silence. No published field of a series carries the sheet's own name, so there is
+    /// nothing on this screen to recover it from.
+    /// </remarks>
+    private static string KeyOf(ShowRecord series) => IdentityKey.ForSeriesName(series.T);
+
+    private IReadOnlyList<EpisodeOverride> Existing(ShowRecord series) =>
+        draft.Series(KeyOf(series))?.Episodes ?? [];
+
+    private EpisodeOverride? Correction(ShowRecord series, int season, int episode) =>
+        Existing(series).FirstOrDefault(o => o.Season == season && o.Episode == episode);
+
+    // ============================================================ what the markup reads
+
+    private static IReadOnlyList<SeasonRecord> Numbered(ShowRecord series) =>
+        [.. series.Seasons.Where(s => s.N > 0).OrderBy(s => s.N)];
+
+    private static IReadOnlyList<EpisodeRecord> Strays(ShowRecord series) =>
+        [.. series.Seasons.Where(s => s.N == 0).SelectMany(s => s.Eps)];
+
+    private static IReadOnlyList<EpisodeRecord> EpisodesOf(ShowRecord series, int season) =>
+        [.. series.Seasons.Where(s => s.N == season).SelectMany(s => s.Eps).OrderBy(e => e.E)];
+
+    private static string SeasonName(SeasonRecord season) => $"Season {Spell(season.N)}";
+
+    private static string EpisodeName(EpisodeRecord episode) =>
+        episode.T.Trim() is { Length: > 0 } title
+            ? $"Episode {Spell(episode.E)}: {title}"
+            : $"Episode {Spell(episode.E)}";
+
+    private static string SaveName(EpisodeRecord episode) =>
+        episode.T.Trim() is { Length: > 0 } title
+            ? $"Save \"{title}\""
+            : $"Save episode {Spell(episode.E)}";
+
+    private string OutcomeFor(string noteId) => outcomes.TryGetValue(noteId, out var said) ? said : "";
+
+    private Aim AimFor(string rowId, ShowRecord series)
+    {
+        if (aims.TryGetValue(rowId, out var held)) return held;
+
+        var seasons = Numbered(series);
+        var season = seasons.Count > 0 ? seasons[0].N : 0;
+        var listed = EpisodesOf(series, season);
+
+        return aims[rowId] = new Aim { Season = season, Episode = listed.Count > 0 ? listed[0].E : 0 };
+    }
+
+    private EpisodeForm FormFor(string panelId, ShowRecord series, int season, EpisodeRecord episode)
+    {
+        if (forms.TryGetValue(panelId, out var held)) return held;
+
+        var current = Correction(series, season, episode.E);
+
+        var form = new EpisodeForm
+        {
+            Title = FieldDraft.Text("episode title", Unset(episode.T), current?.Title, resolved: episode.T),
+            Air = FieldDraft.Text("air date", Unset(episode.Air), current?.Air, resolved: episode.Air ?? ""),
+            Runtime = FieldDraft.Integer(
+                "runtime",
+                episode.Rt is { } minutes
+                    ? $"Not overridden. The site shows {Spell(minutes)} minutes."
+                    : "Not overridden. The site shows no runtime.",
+                IntegerRule.Runtime, current?.Runtime, unit: " minutes", label: "Runtime in minutes",
+                resolved: episode.Rt),
+            Overview = FieldDraft.Text("overview", Unset(episode.Ov), current?.Overview, resolved: episode.Ov ?? ""),
+        };
+
+        if (current?.Extra is { } extra)
+            foreach (var pair in extra)
+                form.Extras.Add(new ExtraRow(form.NextId++) { Name = pair.Key, Value = pair.Value });
+
+        return forms[panelId] = form;
+    }
+
+    /// <summary>The unset sentence names the value the site shows, because the box is empty until it is ticked.</summary>
+    private static string Unset(string? shown) =>
+        shown?.Trim() is { Length: > 0 } value
+            ? $"Not overridden. The site shows \"{value}\"."
+            : "Not overridden. The site shows nothing here.";
+
+    private static (string Slug, FieldDraft Field)[] Typed(EpisodeForm form) =>
+    [
+        ("title", form.Title),
+        ("air", form.Air),
+        ("runtime", form.Runtime),
+        ("overview", form.Overview),
+    ];
+
+    /// <summary>
+    /// A row's ids, built from the row's own text and never from its place in the bucket, which renumbers
+    /// whenever any row is placed. Prefixed so an id always begins with a letter, which is what a bare CSS
+    /// selector needs, and every character that is not a letter or a digit becomes a hyphen so a title's
+    /// punctuation cannot close an attribute early.
+    /// </summary>
+    private static string RowId(EpisodeRecord row)
+    {
+        var id = new char[row.T.Length];
+
+        for (var i = 0; i < row.T.Length; i++)
+            id[i] = char.IsAsciiLetterOrDigit(row.T[i]) ? char.ToLowerInvariant(row.T[i]) : '-';
+
+        return "episode-row-" + new string(id);
+    }
+
+    private static string PanelId(int season, int episode) => $"episode-s{Spell(season)}-e{Spell(episode)}";
+
+    private static string Spell(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private RefSlot Slot(string id)
+    {
+        if (!slots.TryGetValue(id, out var slot)) slots[id] = slot = new RefSlot();
+
+        return slot;
+    }
+
+    // ============================================================ the edits
+
+    private static void Toggle(FieldDraft field, ChangeEventArgs e) => field.Tick(e.Value is true);
+
+    private static void Type(FieldDraft field, ChangeEventArgs e) => field.Typed = e.Value as string ?? "";
+
+    private static void Name(ExtraRow row, ChangeEventArgs e) => row.Name = e.Value as string ?? "";
+
+    private static void Value(ExtraRow row, ChangeEventArgs e) => row.Value = e.Value as string ?? "";
+
+    private static void Leave(FieldDraft field) => field.Left = true;
+
+    /// <summary>
+    /// Focus moves into the new pair, or the add is invisible: it appears below the control he pressed with
+    /// nothing to tell him so. The new box's own label is read as focus arrives, which IS the statement.
+    /// </summary>
+    private void Add(string panelId, EpisodeForm form)
+    {
+        form.Extras.Add(new ExtraRow(form.NextId++));
+        pendingFocus = panelId + "-extra-" + Spell(form.Extras.Count) + "-name";
+    }
+
+    private void SeasonChanged(string rowId, ShowRecord series, ChangeEventArgs e)
+    {
+        if (!TryRead(e, out var season)) return;
+
+        var aim = AimFor(rowId, series);
+        aim.Season = season;
+
+        // The episode is KEPT where the new season lists it, because moving a row between two seasons that
+        // both hold episode 3 is the ordinary case, and otherwise falls back to that season's first: a
+        // season's episode numbers are not a contiguous range, so the number he had may not exist here at
+        // all. Nothing is announced either way -- he is looking at the control he just changed.
+        var listed = EpisodesOf(series, season);
+        if (!listed.Any(x => x.E == aim.Episode)) aim.Episode = listed.Count > 0 ? listed[0].E : 0;
+    }
+
+    private void EpisodeChanged(string rowId, ChangeEventArgs e)
+    {
+        if (TryRead(e, out var episode) && aims.TryGetValue(rowId, out var aim)) aim.Episode = episode;
+    }
+
+    /// <summary>
+    /// A select's value is a string of digits this file wrote with the invariant culture, and it is read back
+    /// with it: a machine whose own culture groups digits differently must not read a different number.
+    /// </summary>
+    private static bool TryRead(ChangeEventArgs e, out int value) =>
+        int.TryParse(e.Value as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+
+    /// <summary>
+    /// Every report is raised HERE and never from the handler that caused it: the element a report moves
+    /// focus to may not exist until the render that writes the sentence into it, and focusing one that is not
+    /// in the document yet drops focus to the body.
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (pendingFocus is not { } id) return;
+
+        pendingFocus = null;
+        _ = await EditorFocus.Outright(Slot(id).Element);
+    }
+}
