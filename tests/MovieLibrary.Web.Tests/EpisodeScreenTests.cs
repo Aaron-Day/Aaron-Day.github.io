@@ -674,18 +674,26 @@ public class EpisodeScreenTests
     /// <b>THE LIVE PATH OF THE 2026-12-22 DEFECT, which the unit fixtures could only describe.</b> The screen
     /// reads the PUBLISHED series file, and the build publishes a corrected field as the owner's own text:
     /// <c>TvPipeline.Overwritten</c> writes <c>T = fix.Title ?? built.T</c>. So this fixture gives s1e1 a
-    /// title correction on file AND a published title equal to it -- the state every episode with a
-    /// correction is in one build later -- and then edits a different field. If the capture read the
-    /// published record for the title, the evidence would come back as the owner's own "The Pilot As
-    /// Corrected", the alarm would compare his words with TMDB's on every build, and nothing would say so.
+    /// title correction on file AND a published title equal to it -- the state every corrected episode is in
+    /// one build later -- and then REWRITES that title. Capturing from the record would file the owner's own
+    /// "The Pilot As Corrected" as TMDB's answer, after which the alarm compares his words with TMDB's on
+    /// every build and nothing says so.
+    /// <para>
+    /// <b>Rewriting the corrected field is what triggers it, not editing a neighbour.</b> A field the owner
+    /// leaves alone arrives with the same text, which the rule up to 2026-12-22 treated as a reason to keep
+    /// the baseline -- so a save that only touches a second field was already safe, by accident of that
+    /// rule. It is the field he retypes that had no baseline left to keep. The runtime is ticked here as
+    /// well so that both halves are in one save: a field with no correction on file still captures from the
+    /// published record, which for that field really is TMDB's.
+    /// </para>
     /// <para>
     /// Asserted at the screen and not only in <c>EpisodeDraftTests</c> because the screen is what chooses
-    /// which record to hand over, and it is the half that was wrong: the rule could be correct and the
+    /// which record to hand over, and that is the half that was wrong: the rule could be right and the
     /// argument still be the owner's own file.
     /// </para>
     /// </remarks>
     [Fact]
-    public async Task SavingASecondFieldKeepsTheFirstFieldsBaselineAndNotThePublishedCorrection()
+    public async Task SavingACorrectedEpisodeKeepsTheBaselineAndNotThePublishedCorrection()
     {
         const string corrected = "The Pilot As Corrected";
 
@@ -712,10 +720,12 @@ public class EpisodeScreenTests
 
         const string panel = "episode-s1-e1";
 
-        // The title box opens ticked and pre-filled from the correction, and is left exactly as it is.
+        // The title box opens ticked and pre-filled from the correction, which is the premise of this test.
         Assert.Equal(corrected, cut.Find($"#{panel}-title").GetAttribute("value"));
 
-        // A SECOND FIELD is what this save is for: the runtime, which has no correction on file.
+        cut.Find($"#{panel}-title").Input("The Pilot, Part One");
+
+        // And a second field, which has no correction on file.
         cut.Find($"#{panel}-runtime-override").Change(true);
         cut.Find($"#{panel}-runtime").Input("55");
         cut.Find($"#{panel} button.episode-save").Click();
@@ -723,7 +733,7 @@ public class EpisodeScreenTests
         var written = Assert.Single(Assert.Single(Saved(screen).Series).Episodes);
 
         Assert.Equal(55, written.Runtime);
-        Assert.Equal(corrected, written.Title);
+        Assert.Equal("The Pilot, Part One", written.Title);
 
         var evidence = written.Tmdb;
         Assert.NotNull(evidence);
