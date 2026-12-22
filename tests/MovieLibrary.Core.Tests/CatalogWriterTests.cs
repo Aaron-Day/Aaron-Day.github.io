@@ -218,6 +218,81 @@ public class CatalogWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task ARunWhoseSeriesCountCollapsedShortOfZeroPrunesNothingAndSaysWhy()
+    {
+        // The shape the zero check cannot see, and the one this guard exists for: a Shows tab that exported
+        // partly, or was read while it was being written, arrives with a FEW rows and not with none. Four files
+        // from the last build against one arriving series -- the keep set holds one name, so the other three
+        // would be deleted in a single run.
+        PlantTv("fringe.json");
+        PlantTv("wonderfalls.json");
+        PlantTv("firefly.json");
+        PlantTv("carnivale.json");
+        var writer = new CatalogWriter(_dir);
+
+        await writer.WriteAsync([Movie(348, "Alien")], [Show("Fringe", "fringe")], Meta(), default);
+
+        Assert.Empty(writer.Pruned);
+        Assert.True(File.Exists(TvFile("wonderfalls.json")));
+        Assert.True(File.Exists(TvFile("firefly.json")));
+        Assert.True(File.Exists(TvFile("carnivale.json")));
+
+        // And every kept file carries the reason. JobReport prints Stale verbatim, so without it this run reads
+        // in the report exactly like four files a held handle refused to delete.
+        Assert.Equal(4, writer.NotPruned.Count);
+        Assert.All(writer.NotPruned, line =>
+            Assert.Contains("1 series published where the last build had 4", line, StringComparison.Ordinal));
+
+        // The series that DID arrive is published over its planted file, and so are the films: this is a guard
+        // on the prune, not a refusal of the run.
+        Assert.Contains("Fringe", await File.ReadAllTextAsync(TvFile("fringe.json")));
+        Assert.Contains("Alien", await File.ReadAllTextAsync(Path.Combine(_dir, "movies.json")));
+    }
+
+    [Fact]
+    public async Task AnOrdinaryShrinkStillPrunesItsOrphan()
+    {
+        // The guard must not stop the thing the prune is for. Four files, three series arriving: one orphan,
+        // far inside the floor, so it goes. Without this a guard that refused EVERY prune would satisfy the
+        // collapse test above and nothing would notice.
+        PlantTv("fringe.json");
+        PlantTv("wonderfalls.json");
+        PlantTv("firefly.json");
+        PlantTv("carnivale.json");
+        var writer = new CatalogWriter(_dir);
+
+        await writer.WriteAsync(
+            [Movie(348, "Alien")],
+            [Show("Fringe", "fringe"), Show("Wonderfalls", "wonderfalls"), Show("Firefly", "firefly")],
+            Meta(), default);
+
+        Assert.Equal(["tv/carnivale.json"], writer.Pruned);
+        Assert.Empty(writer.NotPruned);
+        Assert.False(File.Exists(TvFile("carnivale.json")));
+    }
+
+    [Fact]
+    public async Task ExactlyHalfIsNotACollapseAndStillPrunes()
+    {
+        // The comparison is "fewer than half", not "half or fewer", and nothing else in this suite tells those
+        // two apart: at two series against four files a <= would refuse this prune while every assertion in the
+        // collapse test above still passed.
+        PlantTv("fringe.json");
+        PlantTv("wonderfalls.json");
+        PlantTv("firefly.json");
+        PlantTv("carnivale.json");
+        var writer = new CatalogWriter(_dir);
+
+        await writer.WriteAsync(
+            [Movie(348, "Alien")],
+            [Show("Fringe", "fringe"), Show("Wonderfalls", "wonderfalls")],
+            Meta(), default);
+
+        Assert.Equal(["tv/carnivale.json", "tv/firefly.json"], writer.Pruned.Order(StringComparer.Ordinal));
+        Assert.Empty(writer.NotPruned);
+    }
+
+    [Fact]
     public async Task APruneThatCannotListTheFolderIsReportedAsNotPrunedAndNotAsAPartialPublish()
     {
         // meta.json is staged and moved last, so by the time it lands every file this run publishes is in place.

@@ -121,6 +121,13 @@ public sealed class CatalogWriter(string outputRoot)
         foreach (var abandoned in Directory.EnumerateFiles(outputRoot, "*" + TempSuffix, SearchOption.AllDirectories))
             File.Delete(abandoned);
 
+        // How many series the LAST build left behind, read before the moves: once they run, tv/ holds this
+        // build's files too and the number the prune has to judge against cannot be recovered from the folder.
+        // It counts any orphan an earlier build left as well, so it is a floor on what was being served rather
+        // than an exact history. That is the safe direction: an over-count can only make the collapse guard in
+        // PruneOrphans refuse a prune it should have allowed, never allow one it should have refused.
+        var publishedBefore = Directory.EnumerateFiles(Path.Combine(outputRoot, "tv"), "*.json").Count();
+
         var staged = new List<(string Temp, string Final)>();
         try
         {
@@ -159,7 +166,7 @@ public sealed class CatalogWriter(string outputRoot)
             // failed. So the failure is reported as an orphan check that did not happen, like a refused delete.
             try
             {
-                (Pruned, NotPruned) = PruneOrphans(shows);
+                (Pruned, NotPruned) = PruneOrphans(shows, publishedBefore);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -240,7 +247,9 @@ public sealed class CatalogWriter(string outputRoot)
     /// <remarks>
     /// <b>The keep set is the published slugs, and that alone is not a safety net.</b> With no slugs the keep set
     /// is empty and every file here is an orphan, so the run that publishes no series at all is refused
-    /// separately, below. What keying to the slugs does buy is independence from "files this run wrote": the two
+    /// separately, below -- and so is the run whose series count collapsed to under half of what the last
+    /// build published, which the empty check cannot see because a truncated tab arrives with a few rows
+    /// rather than none. What keying to the slugs does buy is independence from "files this run wrote": the two
     /// sets are the same today and stop being the same the moment anything else writes into tv/.
     /// <para>Only <c>*.json</c> directly under <c>tv/</c>. Not recursive, so nothing outside the one folder
     /// this writer owns can be reached, and a non-JSON file there is left alone.</para>
@@ -258,7 +267,7 @@ public sealed class CatalogWriter(string outputRoot)
     /// <para>A fixture run reaches this too, but <c>EnrichOptions</c> points <c>--fixtures</c> at <c>dev-data</c>
     /// unless <c>--out</c> says otherwise, so a synthetic catalog cannot prune the real folder by default.</para>
     /// </remarks>
-    private (List<string> Pruned, List<string> Left) PruneOrphans(IReadOnlyList<ShowRecord> shows)
+    private (List<string> Pruned, List<string> Left) PruneOrphans(IReadOnlyList<ShowRecord> shows, int publishedBefore)
     {
         var files = Directory.EnumerateFiles(Path.Combine(outputRoot, "tv"), "*.json").ToList();
 
@@ -267,9 +276,25 @@ public sealed class CatalogWriter(string outputRoot)
         // equivalent for shows, because a library with no television is legitimate and a film library with no
         // films is not. Deleting here would take every series file the last build published, so this run deletes
         // nothing and reports what it left. Zero and not a percentage, for RequireAFilmLibrary's reason: the
-        // zero case is the catastrophic one and is free. A Shows tab that drops from 124 rows to 1 still prunes
-        // 123 files, and only a floor read from the last build would catch that.
+        // zero case is the catastrophic one and is free.
         if (shows.Count == 0) return ([], [.. files.Select(f => "tv/" + Path.GetFileName(f))]);
+
+        // AND A COLLAPSE SHORT OF ZERO, which the check above cannot see: a Shows tab that drops from 124 rows
+        // to 1 leaves a keep set of one and prunes 123 files. This IS the percentage the paragraph above
+        // declined to use, and it is here because zero turned out not to be the only catastrophic shape -- a tab
+        // that exported partly, or was read while it was being written, arrives with a few rows and not with
+        // none. Fewer than half of what the last build published is the line: a personal library does not lose
+        // half its television between two runs, while every truncation shape lands far below it.
+        //
+        // IT DOES NOT CLEAR ITSELF, and that is deliberate. The files it declines to delete are the same files
+        // the next run counts, so a library that really did halve stays refused until the owner deletes them
+        // himself -- which the report supports, because every kept file is named with the reason beside it. A
+        // guard that stood down on the second run would not be a guard at all: the truncated tab's next export
+        // would prune exactly what the first one was stopped from pruning.
+        if (shows.Count * 2 < publishedBefore)
+            return ([], [.. files.Select(f =>
+                $"tv/{Path.GetFileName(f)} → kept: {shows.Count} series published where the last build had " +
+                $"{publishedBefore}, so no orphan was removed")]);
 
         var keep = shows.Select(s => s.Slug + ".json").ToHashSet(StringComparer.OrdinalIgnoreCase);
         var pruned = new List<string>();
