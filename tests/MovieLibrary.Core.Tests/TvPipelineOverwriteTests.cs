@@ -231,6 +231,65 @@ public class TvPipelineOverwriteTests
     }
 
     /// <remarks>
+    /// <b>THE POINT OF THE WHOLE MEMBER.</b> The owner typed an air date and an overview BECAUSE TMDB had
+    /// none for them, and TMDB now has both: a field he filled in because TMDB was empty is precisely the
+    /// field he wants to hear about when TMDB fills it, and that transition was invisible until the evidence
+    /// could say "TMDB gave none". There is no recorded value to print, so the line says what the evidence
+    /// records and what TMDB gives now, and it ends in the same clause the others do -- he is being told
+    /// about drift, not about a change the build made.
+    /// </remarks>
+    [Fact]
+    public async Task AFieldRecordedAsOneTmdbGaveNothingForAlarmsWhenTmdbFillsItIn()
+    {
+        var result = await Run(Store(corrections:
+            Fix(new EpisodeTmdb(GaveNothing: ["air", "overview"]), air: "1999-01-02", overview: "Mine.")));
+
+        var ep = Ep(Assert.Single(result.Shows), 2);
+        Assert.Equal(("1999-01-02", "Mine."), (ep.Air, ep.Ov));   // published regardless
+
+        Assert.Contains("s1e2 air date was overwritten when TMDB gave none for it; TMDB now says "
+                        + "\"2001-10-02\". The overwrite still applies.",
+                        Assert.Single(result.ReviewQueue, l => l.Contains("air date")), StringComparison.Ordinal);
+        Assert.Contains("s1e2 overview was overwritten when TMDB gave none for it; TMDB now says "
+                        + "\"Beta overview.\". The overwrite still applies.",
+                        Assert.Single(result.ReviewQueue, l => l.Contains("overview")), StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// TMDB still giving nothing is the state the overwrite was written in: no news, and an alarm that fires
+    /// every run is an alarm nobody reads. The unfurnished fixture serves every episode with no air date,
+    /// runtime or overview, the way TMDB serves an episode it holds nothing about -- which is how the owner's
+    /// own episode looked when he wrote these three.
+    /// </remarks>
+    [Fact]
+    public async Task AFieldRecordedAsOneTmdbGaveNothingForStaysSilentWhileTmdbStillGivesNone()
+    {
+        var result = await Run(Store(corrections:
+            Fix(new EpisodeTmdb(GaveNothing: ["air", "runtime", "overview"]),
+                air: "1999-01-02", runtime: 61, overview: "Mine.")),
+            furnished: false);
+
+        var ep = Ep(Assert.Single(result.Shows), 2);
+        Assert.Equal(("1999-01-02", 61, "Mine."), (ep.Air, ep.Rt, ep.Ov));   // the overwrites did run
+        Assert.Empty(result.ReviewQueue);
+    }
+
+    /// <remarks>
+    /// The runtime is int-typed and takes its own line rather than going through the string helper, in this
+    /// half of the alarm exactly as in the other, so it is the one field that can be wired on one side and
+    /// not the other. Minutes, and no quotation marks.
+    /// </remarks>
+    [Fact]
+    public async Task TheRuntimeRecordedAsOneTmdbGaveNothingForAlarmsInMinutes()
+    {
+        var result = await Run(Store(corrections: Fix(new EpisodeTmdb(GaveNothing: ["runtime"]), runtime: 61)));
+
+        Assert.Contains("s1e2 runtime was overwritten when TMDB gave none for it; TMDB now says 44 min. "
+                        + "The overwrite still applies.", Assert.Single(result.ReviewQueue), StringComparison.Ordinal);
+        Assert.Equal(61, Ep(Assert.Single(result.Shows), 2).Rt);
+    }
+
+    /// <remarks>
     /// <b>TMDB DROPPING A VALUE IS DRIFT, AND THE LINE MUST NOT RENDER IT AS A VALUE.</b> An episode TMDB holds
     /// nothing about carries no runtime, overview or air date, so the alarm has a recorded "was" and nothing to
     /// compare it against. That is exactly the case the owner needs told, but an empty pair of quotes -- or a

@@ -32,6 +32,14 @@ public static class RecordStoreReader
     private const int KeyLength = 40;
 
     /// <summary>
+    /// The fields an episode correction can overwrite, and so the only names
+    /// <see cref="EpisodeTmdb.GaveNothing"/> may hold. The rules that pair a name with its value spell their
+    /// own names beside those values; this list is what a name in "gaveNothing" is tested against AND what the
+    /// refusal prints as the spellings to use, so those two can never disagree about which names are valid.
+    /// </summary>
+    private static readonly string[] EpisodeFields = ["title", "air", "runtime", "overview"];
+
+    /// <summary>
     /// A worked example of every member, at the repository root and TRACKED. Named in the parse failure
     /// because nothing else points a hand-editor at the format: Phase 1 ships no README and no seed path
     /// (<see cref="Write"/> exists, but only a test calls it).
@@ -165,10 +173,10 @@ public static class RecordStoreReader
         if (store is null)
             throw new RecordStoreException($"'{whatItIs}' could not be read as a record store: the body was JSON null.");
 
-        // A RANGE, and not an equality. Version 2 added RecordOverride.PublishedKey, version 3 Hidden and
-        // version 4 SeriesEntry.Episodes, and nothing else, so an older file is a current one with those
-        // members omitted everywhere -- which each member's own contract already allows (a missing
-        // "episodes" array is []). Rejecting it would mean hand-migrating a file whose content needs no change.
+        // A RANGE, and not an equality. Version 2 added RecordOverride.PublishedKey, version 3 Hidden,
+        // version 4 SeriesEntry.Episodes and version 5 EpisodeTmdb.GaveNothing, and nothing else, so an older
+        // file is a current one with those members omitted everywhere -- which each member's own contract
+        // already allows (a missing "episodes" array is [], an absent "gaveNothing" is absent). Rejecting it would mean hand-migrating a file whose content needs no change.
         // The range is still CLOSED at the top: a file from a NEWER build may use members this one would have to
         // drop, and UnmappedMemberHandling.Disallow has already refused it by then with a worse message, so the
         // version is checked first to say what actually happened.
@@ -355,30 +363,75 @@ public static class RecordStoreReader
                         "notice. Nothing writes this block for you yet: add a \"tmdb\" block holding the value " +
                         "TMDB gave for each field you overwrote.");
 
+                // A LIST OF NAMES IS A NEW WAY TO BE WRONG, so each way is refused here rather than read as a
+                // claim about no field at all. These run before the rules below because they say which line is
+                // wrong: a misspelled name would otherwise be reported as a field with no evidence, which
+                // names the block and not the name that is actually at fault.
+                if (episode.Tmdb is { GaveNothing: { } gaveNothing } evidence)
+                {
+                    // THE SAME REFUSAL AN EMPTY "candidates" LIST GETS, on the same reasoning: a member that is
+                    // present and says nothing is one its writer meant to say something with.
+                    if (gaveNothing.Length == 0)
+                        throw new RecordStoreException(
+                            $"{which} has an empty \"gaveNothing\" list. Name the field or fields TMDB gave no " +
+                            "value for, or omit the member altogether.");
+
+                    var unknown = gaveNothing.Where(n => !EpisodeFields.Contains(n, StringComparer.Ordinal)).ToList();
+                    if (unknown.Count > 0)
+                        throw new RecordStoreException(
+                            $"{which} lists \"{unknown[0]}\" in \"gaveNothing\", which is not one of the fields " +
+                            $"a \"tmdb\" block records: {string.Join(", ", EpisodeFields)}. Correct the spelling " +
+                            "or remove the name. A name nothing recognizes records nothing, so the field it was " +
+                            "meant for would be refused for having no evidence, and that message names the block " +
+                            "rather than the one word that is wrong.");
+
+                    var both = new (string Name, bool Evidenced)[]
+                    {
+                        ("title", evidence.Title is not null),
+                        ("air", evidence.Air is not null),
+                        ("runtime", evidence.Runtime is not null),
+                        ("overview", evidence.Overview is not null),
+                    }.Where(f => f.Evidenced && evidence.GaveNothingFor(f.Name)).Select(f => f.Name).ToList();
+
+                    if (both.Count > 0)
+                        throw new RecordStoreException(
+                            $"{which} records a TMDB value for {string.Join(", ", both)} and also lists " +
+                            (both.Count == 1 ? "it" : "them") + " in \"gaveNothing\". They say opposite things " +
+                            "about the same field -- a value is what TMDB answered, a listing is TMDB answering " +
+                            "with nothing -- and nothing here could choose between them. Keep whichever is true.");
+                }
+
                 // An evidence block with no evidence in it cannot be what the rule above is for. The evidence is
                 // PER FIELD, and that is decided: the staleness alarm compares each overwritten field with
                 // TMDB's value for that same field, and a field with nothing recorded has nothing to compare, so
                 // it would either never match or never be checked. Evidence for a field that is NOT overwritten
-                // is harmless and allowed.
-                if (episode.Tmdb is { Title: null, Air: null, Runtime: null, Overview: null })
+                // is harmless and allowed. A block that lists a field in "gaveNothing" is NOT empty: that
+                // listing is the one fact the block exists to carry for a field TMDB had no value for.
+                if (episode.Tmdb is { Title: null, Air: null, Runtime: null, Overview: null, GaveNothing: null or [] })
                     throw new RecordStoreException(
                         $"{which} has a \"tmdb\" block with nothing in it. The block records what TMDB said " +
-                        "when an overwrite was written, so give it the value or values that were replaced, or " +
+                        "when an overwrite was written, so give it the value or values that were replaced, " +
+                        "list in \"gaveNothing\" the fields TMDB had no value for, or " +
                         "omit it when nothing is overwritten.");
 
-                var unevidenced = new (string Name, bool Overwritten, bool Evidenced)[]
+                // EVIDENCED OR RECORDED AS NONE, and the second is as good as the first: a field listed in
+                // "gaveNothing" carries what TMDB answered for it, which was nothing. The message below is for
+                // a field that is genuinely neither.
+                var unevidenced = new (string Name, bool Overwritten, bool Evidenced, bool RecordedAsNone)[]
                 {
-                    ("title", episode.Title is not null, episode.Tmdb?.Title is not null),
-                    ("air", episode.Air is not null, episode.Tmdb?.Air is not null),
-                    ("runtime", episode.Runtime is not null, episode.Tmdb?.Runtime is not null),
-                    ("overview", episode.Overview is not null, episode.Tmdb?.Overview is not null),
-                }.Where(f => f.Overwritten && !f.Evidenced).Select(f => f.Name).ToList();
+                    ("title", episode.Title is not null, episode.Tmdb?.Title is not null, RecordedAsNone("title")),
+                    ("air", episode.Air is not null, episode.Tmdb?.Air is not null, RecordedAsNone("air")),
+                    ("runtime", episode.Runtime is not null, episode.Tmdb?.Runtime is not null, RecordedAsNone("runtime")),
+                    ("overview", episode.Overview is not null, episode.Tmdb?.Overview is not null, RecordedAsNone("overview")),
+                }.Where(f => f.Overwritten && !f.Evidenced && !f.RecordedAsNone).Select(f => f.Name).ToList();
 
                 if (unevidenced.Count > 0)
                     throw new RecordStoreException(
                         $"{which} overwrites {string.Join(", ", unevidenced)} but its \"tmdb\" block records " +
                         "nothing for " + (unevidenced.Count == 1 ? "it" : "them") + ". The block must hold " +
                         "what TMDB said for EACH field overwritten, or the build cannot tell when one goes stale.");
+
+                bool RecordedAsNone(string field) => episode.Tmdb?.GaveNothingFor(field) == true;
             }
         }
     }

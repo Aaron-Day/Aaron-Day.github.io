@@ -679,7 +679,8 @@ public sealed class TvPipeline(
 
     /// <summary>
     /// Applies one episode's overwrites to what TMDB returned, and raises the alarm when the evidence stored
-    /// with them no longer matches TMDB.
+    /// with them no longer matches TMDB -- including when TMDB fills in a field the evidence records it had
+    /// no value for.
     /// </summary>
     /// <remarks>
     /// <b>THE ALARM INFORMS AND NEVER DECIDES.</b> The overwrite is applied whether or not the evidence still
@@ -695,6 +696,8 @@ public sealed class TvPipeline(
         // A field overwritten with NO evidence recorded for it is not compared at all: there is nothing to
         // say it drifted from, and comparing null with TMDB's value could never match, so the alarm would
         // fire every run with an empty "was". The reader refuses that shape at load; this does not rely on it.
+        // A field whose evidence is a LISTING in "gaveNothing" has no "was" either and is not this method's
+        // case: Filled below is the half that reports it.
         void Stale(string field, string? was, string? now)
         {
             if (was is not null && !string.Equals(was, now, StringComparison.Ordinal))
@@ -704,8 +707,22 @@ public sealed class TvPipeline(
 
         // TMDB dropping a value it used to have IS drift and must still be reported, but it is not TMDB
         // saying "": an empty pair of quotes reads as a value, and the owner cannot tell one from the
-        // other. The runtime line below says the same thing in its own words, for the same reason.
+        // other. The runtime lines below say the same thing in their own words, for the same reason.
         static string Says(string? now) => now is null ? "TMDB now gives none" : $"TMDB now says \"{now}\"";
+
+        // THE OTHER HALF OF THE ALARM, and the reason a field TMDB had no value for can be overwritten at
+        // all. There is no "was" to compare here: the evidence is that TMDB answered with nothing, so the
+        // drift is TMDB ANSWERING. The owner typed that value BECAUSE the field was empty, which makes a
+        // value arriving in it exactly what he would want to hear about; TMDB still giving none is the state
+        // he wrote the overwrite in and is no news at all. Says is reused rather than spelled a second time.
+        // The two halves read different members, so neither relies on the reader having refused a field that
+        // claims both a value and a listing.
+        void Filled(string field, string recorded, string? now)
+        {
+            if (fix.Tmdb?.GaveNothingFor(recorded) == true && now is not null)
+                review.Add($"{seriesName} → s{season}e{fix.Episode} {field} was overwritten when TMDB gave " +
+                           $"none for it; {Says(now)}. The overwrite still applies.");
+        }
 
         if (fix.Tmdb is { } evidence)
         {
@@ -717,6 +734,16 @@ public sealed class TvPipeline(
                            $"{evidence.Runtime} min; " +
                            (built.Rt is null ? "TMDB now gives none" : $"TMDB now says {built.Rt} min") +
                            ". The overwrite still applies.");
+
+            if (fix.Title is not null) Filled("title", "title", built.T);
+            if (fix.Air is not null) Filled("air date", "air", built.Air);
+            if (fix.Overview is not null) Filled("overview", "overview", built.Ov);
+
+            // The runtime is int-typed and has no string line to share, exactly as its stale half above has
+            // none, so it says the same thing in minutes.
+            if (fix.Runtime is not null && evidence.GaveNothingFor("runtime") && built.Rt is not null)
+                review.Add($"{seriesName} → s{season}e{fix.Episode} runtime was overwritten when TMDB gave " +
+                           $"none for it; TMDB now says {built.Rt} min. The overwrite still applies.");
         }
 
         // Ex IS NOT AN OVERWRITE AND HAS NO EVIDENCE BLOCK, so it is absent from the alarm above rather

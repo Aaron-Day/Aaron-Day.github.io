@@ -98,8 +98,37 @@ public sealed record FilmEntry
 /// <c>TvPipeline</c> compares it with what TMDB returns and writes a review line when the two differ. The
 /// alarm is the whole reason this record exists; an overwrite with no evidence is rejected by the reader.
 /// </remarks>
+/// <param name="GaveNothing">
+/// The fields TMDB gave NO value for when the overwrite was written, by name: any of <c>title</c>,
+/// <c>air</c>, <c>runtime</c> and <c>overview</c>, and the reader refuses a name that is none of those.
+/// Overwriting a field TMDB carries nothing for is the commonest reason to write an overwrite at all, and
+/// until this member there was no evidence such an overwrite could record: the block came out empty and the
+/// reader refused the save, naming a block the owner never typed. A listing here IS the evidence -- it says
+/// TMDB was asked and answered with nothing -- and <c>TvPipeline</c> raises its review line when TMDB later
+/// fills that field in, which is the drift this member exists to make visible.
+/// <para><b>AN EMPTY STRING IS NOT THIS MARKER AND MUST NOT BECOME ONE.</b> A value field holding <c>""</c>
+/// reads as something TMDB said and the owner cannot tell one from the other, which is the same reasoning
+/// <c>TvPipeline.Overwritten</c> states for its own wording. The four value fields take no sentinel of any kind.</para>
+/// <para>An ARRAY, matching <see cref="RecordOverride.Candidates"/>' style rather than introducing a
+/// collection type this file does not already use. Four nullable flags were the alternative and were
+/// rejected: four more keys in a file the owner maintains by hand, where one list reads as a sentence.</para>
+/// </param>
 public sealed record EpisodeTmdb(
-    string? Title = null, string? Air = null, int? Runtime = null, string? Overview = null);
+    string? Title = null, string? Air = null, int? Runtime = null, string? Overview = null,
+    string[]? GaveNothing = null)
+{
+    /// <summary>Whether <see cref="GaveNothing"/> records that TMDB had no value for <paramref name="field"/>.</summary>
+    /// <remarks>
+    /// ONE SPELLING OF THE MEMBERSHIP TEST, shared by the reader's rules, the pipeline's alarm and the
+    /// editor's capture, because three copies of an ordinal comparison against the same four names are three
+    /// chances for one to fold case or misspell a name and claim a field is unlisted when it is not. A method
+    /// and not a property: a property would be serialized, and this is a question about the member above
+    /// rather than a member of its own.
+    /// </remarks>
+    /// <param name="field">One of <c>title</c>, <c>air</c>, <c>runtime</c> and <c>overview</c>.</param>
+    public bool GaveNothingFor(string field)
+        => GaveNothing is { } names && names.Contains(field, StringComparer.Ordinal);
+}
 
 /// <summary>
 /// One episode's correction, keyed by the slot it corrects.
@@ -187,14 +216,16 @@ public sealed record SeriesEntry
 public sealed record RecordStore
 {
     /// <summary>What a save writes. A store read at an older version is upgraded to this on load.</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     /// <summary>
     /// The oldest version this build still reads. Version 1 has no <see cref="RecordOverride.PublishedKey"/>,
-    /// version 2 no <see cref="RecordOverride.Hidden"/> and version 3 no <see cref="SeriesEntry.Episodes"/>,
+    /// version 2 no <see cref="RecordOverride.Hidden"/>, version 3 no <see cref="SeriesEntry.Episodes"/> and
+    /// version 4 no <see cref="EpisodeTmdb.GaveNothing"/>,
     /// and in every case an omitted member is
     /// indistinguishable from the default the member's own contract already allows - so each upgrade is
-    /// nothing but the version number (a version-3 file with no "episodes" array reads as [], the member's own
+    /// nothing but the version number (a version-3 file with no "episodes" array reads as [], and a version-4
+    /// file with no "gaveNothing" reads as absent, each the member's own
     /// default), and the reader does it rather than asking anyone to migrate a file by
     /// hand.
     /// </summary>

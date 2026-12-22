@@ -80,7 +80,7 @@ public class RecordStoreReaderTests
     }
 
     [Theory]
-    [InlineData("{ \"version\": 5, \"films\": [], \"series\": [] }", "version 5")]
+    [InlineData("{ \"version\": 6, \"films\": [], \"series\": [] }", "version 6")]
     [InlineData("not json at all", "could not be read")]
     public void AStoreThatIsNotAReadableVersionOrNotJsonIsRejected(string json, string mustSay)
         => Assert.Contains(mustSay, Rejected(json).Message, StringComparison.OrdinalIgnoreCase);

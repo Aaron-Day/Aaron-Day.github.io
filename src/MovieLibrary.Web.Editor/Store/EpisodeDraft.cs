@@ -86,12 +86,25 @@ public static class EpisodeDraft
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>The evidence is captured from <paramref name="asTmdbHasIt"/> and never typed.</b> Known gap, handled
-    /// outside this task: when TMDB has no value for a field the owner overwrites, that capture is null, and
-    /// the reader then refuses the save naming an evidence block the owner never typed. A null argument
+    /// <b>The evidence is captured from <paramref name="asTmdbHasIt"/> and never typed.</b> A null argument
     /// means that field is not overwritten. The reader needs evidence for each overwritten field, refuses an
     /// evidence block with nothing in it, and so <see cref="EpisodeOverride.Tmdb"/> is null when nothing is
     /// overwritten.
+    /// </para>
+    /// <para>
+    /// <b>EVIDENCE COMES IN TWO KINDS, and the second is the one a later author will collapse into the
+    /// first.</b> A field TMDB has a value for records that value. A field TMDB has NOTHING for records its
+    /// name in <see cref="EpisodeTmdb.GaveNothing"/>, which is the commonest overwrite there is: TMDB holding
+    /// nothing is the main reason to type a value. The whole rule, per field:
+    /// <list type="table">
+    /// <item><term>not overwritten</term><description>neither a value nor a listing</description></item>
+    /// <item><term>overwritten, value unchanged from <paramref name="current"/>'s</term>
+    /// <description>keep what <paramref name="current"/> recorded: its evidence value, OR its listing</description></item>
+    /// <item><term>overwritten, new or changed, the record has a value</term>
+    /// <description>that value</description></item>
+    /// <item><term>overwritten, new or changed, the record's value is null</term>
+    /// <description>the field's name, listed</description></item>
+    /// </list>
     /// </para>
     /// <para>
     /// <b>The rule is per field and keys off whether THAT FIELD'S VALUE CHANGED, not whether the call set it.</b>
@@ -99,8 +112,9 @@ public static class EpisodeDraft
     /// the same text. Recapturing it would re-point its baseline at what TMDB says today; the pipeline then
     /// compares two equal values and never reports the drift the owner has not seen, so editing one field
     /// would erase the warning for every other. A field whose value is unchanged and already has evidence
-    /// keeps that evidence. A field that is new or changed is captured fresh, since the owner has just decided
-    /// against what TMDB says now.
+    /// keeps that evidence, and a listing is evidence for this purpose too: a field he filled in because TMDB
+    /// was empty must not stop being one of those because he edited a different field. A field that is new or
+    /// changed is captured fresh, since the owner has just decided against what TMDB says now.
     /// </para>
     /// <para>
     /// <see cref="EpisodeOverride.Extra"/> has no evidence slot, since TMDB has no field for the owner's
@@ -114,12 +128,21 @@ public static class EpisodeDraft
     {
         var was = current?.Tmdb;
 
-        var evidenceTitle = Evidence(title, current?.Title, was?.Title, asTmdbHasIt.T);
-        var evidenceAir = Evidence(air, current?.Air, was?.Air, asTmdbHasIt.Air);
-        var evidenceRuntime = Evidence(runtime, current?.Runtime, was?.Runtime, asTmdbHasIt.Rt);
-        var evidenceOverview = Evidence(overview, current?.Overview, was?.Overview, asTmdbHasIt.Ov);
+        var forTitle = Evidence(title, current?.Title, was?.Title, Recorded(was, "title"), asTmdbHasIt.T);
+        var forAir = Evidence(air, current?.Air, was?.Air, Recorded(was, "air"), asTmdbHasIt.Air);
+        var forRuntime = Evidence(runtime, current?.Runtime, was?.Runtime, Recorded(was, "runtime"), asTmdbHasIt.Rt);
+        var forOverview = Evidence(overview, current?.Overview, was?.Overview, Recorded(was, "overview"), asTmdbHasIt.Ov);
 
         var overwrites = title is not null || air is not null || runtime is not null || overview is not null;
+
+        // In the order the block lists the fields, and NULL rather than an empty array when no field is
+        // recorded as none: the reader refuses a "gaveNothing" with nothing in it, as it refuses an empty
+        // "candidates" list, and the store is sparse by house rule.
+        var gaveNothing = new (string Name, bool None)[]
+        {
+            ("title", forTitle.None), ("air", forAir.None),
+            ("runtime", forRuntime.None), ("overview", forOverview.None),
+        }.Where(f => f.None).Select(f => f.Name).ToArray();
 
         return new EpisodeOverride(
             season, episode,
@@ -131,7 +154,8 @@ public static class EpisodeDraft
             Runtime: runtime,
             Overview: overview,
             Tmdb: overwrites
-                ? new EpisodeTmdb(evidenceTitle, evidenceAir, evidenceRuntime, evidenceOverview)
+                ? new EpisodeTmdb(forTitle.Value, forAir.Value, forRuntime.Value, forOverview.Value,
+                                  gaveNothing.Length > 0 ? gaveNothing : null)
                 : null);
     }
 
@@ -175,12 +199,27 @@ public static class EpisodeDraft
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "No sentence for this refusal."),
     };
 
-    private static T? Evidence<T>(T? value, T? currentValue, T? baseline, T? tmdbNow) where T : struct =>
-        Pick(value is null, EqualityComparer<T?>.Default.Equals(value, currentValue), baseline, tmdbNow);
+    /// <summary>What <paramref name="was"/> recorded for one field, when what it recorded is "TMDB had none".</summary>
+    private static bool Recorded(EpisodeTmdb? was, string field) => was?.GaveNothingFor(field) == true;
 
-    private static string? Evidence(string? value, string? currentValue, string? baseline, string? tmdbNow) =>
-        Pick(value is null, string.Equals(value, currentValue, StringComparison.Ordinal), baseline, tmdbNow);
+    private static (T? Value, bool None) Evidence<T>(
+        T? value, T? currentValue, T? baseline, bool baselineNone, T? tmdbNow) where T : struct =>
+        Pick(value is null, EqualityComparer<T?>.Default.Equals(value, currentValue), baseline, baselineNone, tmdbNow);
 
-    private static T? Pick<T>(bool notOverwritten, bool unchanged, T? baseline, T? tmdbNow) =>
-        notOverwritten ? default : unchanged && baseline is not null ? baseline : tmdbNow;
+    private static (string? Value, bool None) Evidence(
+        string? value, string? currentValue, string? baseline, bool baselineNone, string? tmdbNow) =>
+        Pick(value is null, string.Equals(value, currentValue, StringComparison.Ordinal), baseline, baselineNone, tmdbNow);
+
+    /// <summary>The four rows of the table in <see cref="Overwrite"/>'s remarks, in that order.</summary>
+    /// <returns>
+    /// The value to record for the field, and whether to record instead that TMDB had no value for it. A
+    /// baseline counts as one to keep when it is either a value or a listing, which is what makes an
+    /// unchanged field that TMDB never had a value for keep its listing rather than being captured fresh.
+    /// </returns>
+    private static (T? Value, bool None) Pick<T>(
+        bool notOverwritten, bool unchanged, T? baseline, bool baselineNone, T? tmdbNow) =>
+        notOverwritten ? (default, false)
+        : unchanged && (baseline is not null || baselineNone) ? (baseline, baselineNone)
+        : tmdbNow is not null ? (tmdbNow, false)
+        : (default, true);
 }

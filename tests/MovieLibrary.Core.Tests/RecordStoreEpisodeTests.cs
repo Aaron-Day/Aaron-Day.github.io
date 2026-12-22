@@ -11,7 +11,7 @@ public class RecordStoreEpisodeTests
 
     private static string Series(string episodes) =>
         """
-        {"version":4,"films":[],"series":[
+        {"version":5,"films":[],"series":[
           {"identityKey":"0123456789abcdef0123456789abcdef01234567",
            "record":{"tmdbId":11},
            "episodes":
@@ -187,6 +187,118 @@ public class RecordStoreEpisodeTests
         Assert.Equal(42, Assert.Single(Assert.Single(store.Series).Episodes).Tmdb!.Runtime);
     }
 
+    /// <remarks>
+    /// <b>THE RULE THE TASK TURNS ON: a field is evidenced OR recorded as one TMDB gave nothing for.</b> The
+    /// owner overwrites a field TMDB carries no value for, which is the main reason to write an overwrite at
+    /// all, and the only evidence there is to record is that TMDB answered with nothing. The block here holds
+    /// a value for another field, so it is not empty and the per-field rule is the only one that could refuse
+    /// it.
+    /// </remarks>
+    [Fact]
+    public void AnOverwrittenFieldRecordedAsOneTmdbGaveNothingForIsEvidencedEnough()
+    {
+        var store = Read(Series("""
+            [{"season":1,"episode":1,"title":"T","overview":"Mine.",
+              "tmdb":{"title":"Old","gaveNothing":["overview"]}}]
+            """));
+
+        var evidence = Assert.Single(Assert.Single(store.Series).Episodes).Tmdb!;
+        Assert.Equal("Old", evidence.Title);
+        Assert.Equal(["overview"], evidence.GaveNothing!);
+        Assert.True(evidence.GaveNothingFor("overview"));
+        Assert.False(evidence.GaveNothingFor("title"));
+    }
+
+    /// <remarks>
+    /// <b>AND A BLOCK THAT LISTS A FIELD IS NOT A BLOCK WITH NOTHING IN IT.</b> Every value is null here,
+    /// which is the exact shape the empty-block rule refuses, and the listing is the one fact the block
+    /// exists to carry: TMDB was asked for that field and answered with nothing. This is what the editor
+    /// writes when the owner overwrites a field TMDB has no value for, so refusing it is the dead end he met.
+    /// </remarks>
+    [Fact]
+    public void ABlockWhoseOnlyContentIsAGaveNothingListingIsNotEmpty()
+    {
+        var store = Read(Series("""[{"season":1,"episode":1,"overview":"Mine.","tmdb":{"gaveNothing":["overview"]}}]"""));
+
+        var evidence = Assert.Single(Assert.Single(store.Series).Episodes).Tmdb!;
+        Assert.Null(evidence.Overview);
+        Assert.Equal(["overview"], evidence.GaveNothing!);
+    }
+
+    /// <remarks>
+    /// A name nothing recognizes records nothing, so without this the field it was meant for is refused for
+    /// having no evidence and the message names the block rather than the one word that is wrong. The
+    /// capitalized case is here because the comparison is ordinal, as every other comparison in this store
+    /// is: folding case would accept a name the pipeline's own lookup would then miss.
+    /// </remarks>
+    [Theory]
+    [InlineData("overveiw")]
+    [InlineData("Overview")]
+    [InlineData("air date")]
+    public void ANameThatIsNotOneOfTheFourFieldsIsRejected(string name)
+    {
+        var error = Rejected(Series(
+            "[{\"season\":1,\"episode\":1,\"overview\":\"Mine.\",\"tmdb\":{\"gaveNothing\":[\"" + name + "\"]}}]"));
+
+        Assert.Contains($"lists \"{name}\" in \"gaveNothing\"", error.Message, StringComparison.Ordinal);
+        Assert.Contains("title, air, runtime, overview", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// Two opposite claims about one field, with no right answer to pick between them: a value is what TMDB
+    /// answered, a listing is TMDB answering with nothing. Both the one-field and the two-field wording,
+    /// because a message that said "lists it" of two fields would be describing something else.
+    /// </remarks>
+    [Fact]
+    public void AFieldBothEvidencedAndListedInGaveNothingIsRejected()
+    {
+        var one = Rejected(Series("""
+            [{"season":1,"episode":1,"overview":"Mine.","tmdb":{"overview":"TMDB's.","gaveNothing":["overview"]}}]
+            """));
+        var two = Rejected(Series("""
+            [{"season":1,"episode":1,"title":"T","overview":"Mine.",
+              "tmdb":{"title":"Old","overview":"TMDB's.","gaveNothing":["overview","title"]}}]
+            """));
+
+        Assert.Contains("records a TMDB value for overview and also lists it in \"gaveNothing\"", one.Message,
+            StringComparison.Ordinal);
+        Assert.Contains("Keep whichever is true", one.Message, StringComparison.Ordinal);
+        Assert.Contains("records a TMDB value for title, overview and also lists them in \"gaveNothing\"",
+            two.Message, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>THE SAME REFUSAL AN EMPTY "candidates" LIST GETS, on the same reasoning</b>: a member that is present
+    /// and says nothing is one its writer meant to say something with. The message says to leave the member
+    /// out, because an empty list is not how "nothing was missing" is written.
+    /// </remarks>
+    [Fact]
+    public void AnEmptyGaveNothingListIsRejected()
+    {
+        var error = Rejected(Series("""[{"season":1,"episode":1,"title":"T","tmdb":{"title":"Old","gaveNothing":[]}}]"""));
+
+        Assert.Contains("has an empty \"gaveNothing\" list", error.Message, StringComparison.Ordinal);
+        Assert.Contains("omit the member altogether", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// <b>A version-4 file has no "gaveNothing" anywhere, which is indistinguishable from a version-5 file
+    /// with the member omitted</b> -- the version-3 sentence one number along, and the reason this upgrade is
+    /// the version number and nothing else.
+    /// </remarks>
+    [Fact]
+    public void AVersionFourStoreReadsAsCurrentWithNoGaveNothingListing()
+    {
+        var store = Read("""
+            {"version":4,"films":[],"series":[{"identityKey":"0123456789abcdef0123456789abcdef01234567",
+             "record":{"tmdbId":11},
+             "episodes":[{"season":1,"episode":1,"title":"T","tmdb":{"title":"Old"}}]}]}
+            """);
+
+        Assert.Equal(5, store.Version);
+        Assert.Null(Assert.Single(Assert.Single(store.Series).Episodes).Tmdb!.GaveNothing);
+    }
+
     [Fact]
     public void AnEmptyRowNameIsRejected()
     {
@@ -231,8 +343,8 @@ public class RecordStoreEpisodeTests
     {
         var store = Read("""{"version":2,"films":[],"series":[{"identityKey":"0123456789abcdef0123456789abcdef01234567","record":{"tmdbId":11}}]}""");
 
-        Assert.Equal(4, store.Version);
-        Assert.Equal(4, RecordStore.CurrentVersion);
+        Assert.Equal(5, store.Version);
+        Assert.Equal(5, RecordStore.CurrentVersion);
         Assert.Empty(Assert.Single(store.Series).Episodes);
     }
 
@@ -311,18 +423,37 @@ public class RecordStoreEpisodeTests
         Assert.Equal("Seven", episode.Row);
     }
 
+    /// <remarks>
+    /// <b>The editor's save path is Write then Read</b>, so a listing the writer dropped would be a save that
+    /// comes back as an overwrite with no evidence at all: refused on the next read, naming a block the owner
+    /// never typed. The absent half is here too, because the store is sparse by house rule and an episode
+    /// whose fields TMDB all answered has no listing to write.
+    /// </remarks>
+    [Fact]
+    public void AGaveNothingListingIsWrittenAndReadBackAndIsAbsentWhenThereIsNone()
+    {
+        var listed = RecordStoreReader.Write(StoreWith(new EpisodeOverride(
+            1, 1, Overview: "Mine.", Tmdb: new EpisodeTmdb(GaveNothing: ["overview"]))));
+        var valued = RecordStoreReader.Write(StoreWith(new EpisodeOverride(
+            1, 1, Title: "Mine", Tmdb: new EpisodeTmdb(Title: "TMDB's"))));
+
+        Assert.Contains("\"gaveNothing\": [", listed, StringComparison.Ordinal);
+        Assert.DoesNotContain("gaveNothing", valued, StringComparison.Ordinal);
+        Assert.Equal(["overview"], Assert.Single(Assert.Single(Read(listed).Series).Episodes).Tmdb!.GaveNothing!);
+    }
+
     [Fact]
     public void AVersionThreeStoreWithNoEpisodesArrayReadsAsEmpty()
     {
         var store = Read("""{"version":3,"films":[],"series":[{"identityKey":"0123456789abcdef0123456789abcdef01234567","record":{"tmdbId":11}}]}""");
 
-        Assert.Equal(4, store.Version);
+        Assert.Equal(5, store.Version);
         Assert.Empty(Assert.Single(store.Series).Episodes);
     }
 
     /// <summary>A series entry with exactly the record and episodes given, for the cases the helper above cannot spell.</summary>
     private static string Entry(string record, string episodes) =>
-        "{\"version\":4,\"films\":[],\"series\":[{\"identityKey\":\"0123456789abcdef0123456789abcdef01234567\"," +
+        "{\"version\":5,\"films\":[],\"series\":[{\"identityKey\":\"0123456789abcdef0123456789abcdef01234567\"," +
         "\"record\":" + record + ",\"episodes\":" + episodes + "}]}";
 
     /// <remarks>

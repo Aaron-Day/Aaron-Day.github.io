@@ -267,6 +267,107 @@ public sealed class EpisodeDraftTests
         Assert.Equal("4K", Assert.Single(Assert.Single(back.Series).Episodes).Extra!["Format"]);
     }
 
+    /// <remarks>
+    /// <b>THE DEAD END THE OWNER REPORTED, and the reason this capture has two kinds of baseline.</b> He ticks
+    /// the override box for a field TMDB carries no value for -- which is the main reason to write one -- and
+    /// the capture has no value to take, so the save failed at the reader naming an evidence block he never
+    /// typed. Recording the field as one TMDB gave nothing for is a fact the block can hold, so the save
+    /// completes and the alarm has something to watch.
+    /// </remarks>
+    [Fact]
+    public void AnOverwriteOfAFieldTmdbGivesNothingForRoundTripsThroughTheStore()
+    {
+        var unfurnished = new EpisodeRecord(1, "Pilot", true, null, null, null, null);
+
+        var fix = EpisodeDraft.Overwrite(null, 1, 1, unfurnished, title: null,
+            air: null, runtime: null, overview: "Mine, because TMDB has none.", extra: null);
+
+        var store = RecordStore.Empty with
+        {
+            Series = [new SeriesEntry { IdentityKey = new string('a', 40), Record = new RecordOverride(), Episodes = [fix] }],
+        };
+
+        var back = RecordStoreReader.Read(RecordStoreReader.Write(store), "a draft");
+
+        var episode = Assert.Single(Assert.Single(back.Series).Episodes);
+        Assert.Equal("Mine, because TMDB has none.", episode.Overview);
+        Assert.Equal(["overview"], episode.Tmdb!.GaveNothing!);
+        Assert.Null(episode.Tmdb.Overview);
+    }
+
+    /// <remarks>
+    /// <b>THE SECOND KIND OF BASELINE, and the half a later author will collapse into the first.</b> The form
+    /// is resubmitted whole, so the overview the owner has not touched arrives again beside a new runtime. Its
+    /// baseline is a LISTING rather than a value, and recapturing it would record the overview TMDB has today
+    /// as the one he decided against -- the alarm would then compare two equal values and never report that
+    /// TMDB has filled in a field he wrote because it was empty. TMDB has an overview now, so a recapture
+    /// cannot coincide with the right answer.
+    /// </remarks>
+    [Fact]
+    public void AFieldRecordedAsOneTmdbGaveNothingForKeepsThatRecordingWhenAnotherFieldIsEdited()
+    {
+        var current = new EpisodeOverride(1, 1, Overview: "Mine.", Tmdb: new EpisodeTmdb(GaveNothing: ["overview"]));
+
+        var fix = EpisodeDraft.Overwrite(current, 1, 1, TmdbToday(), title: null,
+            air: null, runtime: 55, overview: "Mine.", extra: null);
+
+        Assert.Equal(["overview"], fix.Tmdb!.GaveNothing!);
+        Assert.Null(fix.Tmdb.Overview);
+        Assert.Equal(52, fix.Tmdb.Runtime);          // the field he did edit is captured fresh
+    }
+
+    /// <remarks>
+    /// The other direction, which is what stops a listing outliving the decision it recorded: the owner
+    /// retypes the field, TMDB has a value for it now, and the fresh capture is that value. A listing left
+    /// behind here would contradict the value beside it and the store's reader would refuse the next save.
+    /// </remarks>
+    [Fact]
+    public void ChangingAFieldThatWasRecordedAsGivenNothingRecapturesTheValueAndDropsTheListing()
+    {
+        var current = new EpisodeOverride(1, 1, Overview: "Mine.", Tmdb: new EpisodeTmdb(GaveNothing: ["overview"]));
+
+        var fix = EpisodeDraft.Overwrite(current, 1, 1, TmdbToday(), title: null,
+            air: null, runtime: null, overview: "Mine, rewritten.", extra: null);
+
+        Assert.Equal("Today's overview.", fix.Tmdb!.Overview);
+        Assert.Null(fix.Tmdb.GaveNothing);
+    }
+
+    /// <remarks>
+    /// The runtime is the int-typed field and takes the other of the two capture helpers, so it is the one
+    /// that can be wired on one side and not the other. TMDB has no runtime for this episode, so the overwrite
+    /// has no value to record and the listing is the whole of its evidence.
+    /// </remarks>
+    [Fact]
+    public void TheRuntimeOfAnEpisodeTmdbHasNoRuntimeForIsRecordedAsGivenNothing()
+    {
+        var unfurnished = new EpisodeRecord(1, "Pilot", true, "2015-04-27", null, null, "Today's overview.");
+
+        var fix = EpisodeDraft.Overwrite(null, 1, 1, unfurnished, title: null,
+            air: null, runtime: 55, overview: null, extra: null);
+
+        Assert.Equal(55, fix.Runtime);
+        Assert.Null(fix.Tmdb!.Runtime);
+        Assert.Equal(["runtime"], fix.Tmdb.GaveNothing!);
+    }
+
+    /// <remarks>
+    /// Several at once, in the order the block lists the fields, because a list assembled per field could put
+    /// them in the order the owner happened to tick the boxes. The air date is the one TMDB HAS, so it is
+    /// evidenced by value and must not appear in the listing beside the other two.
+    /// </remarks>
+    [Fact]
+    public void TheFieldsTmdbGaveNothingForAreListedTogetherInTheBlocksOwnOrder()
+    {
+        var sparse = new EpisodeRecord(1, "Pilot", true, "2015-04-27", null, null, null);
+
+        var fix = EpisodeDraft.Overwrite(null, 1, 1, sparse, title: null,
+            air: "2015-05-01", runtime: 55, overview: "Mine.", extra: null);
+
+        Assert.Equal(["runtime", "overview"], fix.Tmdb!.GaveNothing!);
+        Assert.Equal("2015-04-27", fix.Tmdb.Air);
+    }
+
     [Fact]
     public void AnOverwriteOfSeveralFieldsRoundTripsThroughTheStore()
     {

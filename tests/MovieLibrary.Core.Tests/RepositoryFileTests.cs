@@ -224,6 +224,12 @@ public class RepositoryFileTests
         Assert.Equal("The Long Tide", episodes[1].Title);
         Assert.Equal("Tide", episodes[1].Tmdb!.Title);
 
+        // And the overwrite of a field TMDB gave NOTHING for, which is the commonest overwrite there is and
+        // the one a hand-editor cannot write from the other half of the example: its evidence is a listing
+        // rather than a value. Named so that dropping it from the file fails rather than passing quietly.
+        Assert.Equal(["overview"], episodes[1].Tmdb!.GaveNothing!);
+        Assert.NotNull(episodes[1].Overview);
+
         // The sheet echo is the one block that makes the file readable by a human, so an example without it
         // would be missing the part that is not about the reader at all.
         Assert.All(store.Films, f => Assert.False(string.IsNullOrWhiteSpace(f.Sheet.Title)));
