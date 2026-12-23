@@ -43,10 +43,19 @@ public class CertificationTests
     /// <remarks>
     /// <para>
     /// <b>Why the wire text is asserted and not only the round-trip.</b> The object-level distinction
-    /// SURVIVES a change that rewrites every payload in the cache: if <c>CachePayload.Options</c> were to
-    /// omit nulls, a checked-none lookup would be written as <c>{}</c>, which still deserializes to a
-    /// non-null lookup with a null <c>Value</c>, so a round-trip alone stays green while the tracked
-    /// <c>enrich-cache/</c> payloads all change. The text assertions are what catch that.
+    /// SURVIVES a change to the cache's bytes: if <c>CachePayload.Options</c> were to omit nulls, a
+    /// checked-none lookup would be written as <c>{}</c>, which still deserializes to a non-null lookup
+    /// with a null <c>Value</c>, so a round-trip alone stays green while tracked <c>enrich-cache/</c>
+    /// payloads change on disk. The text assertions are what catch that.
+    /// </para>
+    /// <para>
+    /// <b>Not every payload, and the difference was measured, not assumed.</b> On 2026-12-22, 570 of the
+    /// 1,474 tracked movie payloads held at least one null and would shrink under omit-nulls; the other
+    /// 904 held none and would be byte-identical. An earlier draft of this remark said they all change.
+    /// That is wrong, and so is the usual reason given for it -- that TMDB's <c>tagline</c> and
+    /// <c>belongs_to_collection</c> are routinely null. This file stores a TYPED PROJECTION
+    /// (<see cref="StoredMovie"/> around <see cref="TmdbMovie"/>), not TMDB's raw body, so a field TMDB
+    /// sent as null is frequently not a member here at all. The churn is real and large; it is not total.
     /// </para>
     /// <para>
     /// Both states are round-tripped, never-checked included, so that the final comparison is a
