@@ -1714,9 +1714,10 @@ public class MoviesFilterTests : BunitContext
     ];
 
     /// <remarks>
-    /// The panel has no rating control yet, so the grid is the only place the parameter can be seen. The
-    /// unchecked Delta is hidden by every rating the address asks for, and shown by none. The last two rows
-    /// are rows for a rating no film holds (TV-MA is a series rating): dropped, so the wall is not emptied,
+    /// These cases arrive by address and read the result off the grid; the panel's own boxes are
+    /// exercised in FacetPanelTests and again at the foot of this file. The unchecked Delta is hidden by
+    /// every rating the address asks for, and shown by none. The last two rows are rows for a rating no
+    /// film holds (TV-MA is a series rating): dropped, so the wall is not emptied,
     /// and the positive case beside it (R) still narrows. One render per case: a context renders once.
     /// </remarks>
     [Theory]

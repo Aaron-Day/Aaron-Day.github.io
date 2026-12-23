@@ -911,7 +911,17 @@ public class FacetPanelTests : BunitContext
     {
         var group = RatingGroup(Panel(ratings: ["R", "NR"], hasNoRating: true));
 
-        Assert.Empty(group.QuerySelectorAll("[aria-label], [aria-labelledby], [title], [role], [tabindex]"));
+        var everyElement = group.QuerySelectorAll("*").Prepend(group).ToList();
+
+        // Attribute NAMES are enumerated, not a known list searched: an attribute nobody thought of is caught.
+        Assert.Empty(everyElement.SelectMany(e => e.Attributes
+            .Where(a => a.Name.StartsWith("aria-", StringComparison.OrdinalIgnoreCase)
+                        || a.Name is "role" or "tabindex" or "title")
+            .Select(a => e.LocalName + "[" + a.Name + "]")));
+        // The <details> carries class and (when a selection opened it) open, and Blazor's own b-xxxx
+        // scoped-style marker, and nothing else.
+        Assert.All(group.Attributes.Where(a => !a.Name.StartsWith("b-", StringComparison.Ordinal)),
+                   a => Assert.Contains(a.Name, new[] { "class", "open" }));
         Assert.Empty(group.QuerySelectorAll("label > :not(input)"));
     }
 
@@ -952,15 +962,35 @@ public class FacetPanelTests : BunitContext
     public void TickingAnOptionAndTheBucketRaiseTheirOwnState()
     {
         var panel = Panel(ratings: ["G", "R"], hasNoRating: true);
-        var boxes = RatingGroup(panel).QuerySelectorAll("input[type=checkbox]");
+        // Re-found after every change: a raised state re-renders and retires the old handlers.
+        IElement Box(int i) => RatingGroup(panel).QuerySelectorAll("input[type=checkbox]")[i];
 
-        boxes[1].Change(true);
+        Box(0).Change(true);
+        Assert.Equal(["G"], raised[^1].Ratings);
+
+        Box(1).Change(true);
         Assert.Equal(["R"], raised[^1].Ratings);
         Assert.False(raised[^1].RatingNone);
 
-        boxes[2].Change(true);
+        Box(2).Change(true);
         Assert.True(raised[^1].RatingNone);
         Assert.Empty(raised[^1].Ratings);
+    }
+
+    [Fact]
+    public void UntickingAnOptionAndTheBucketRaiseTheStateWithThemRemoved()
+    {
+        var panel = Panel(ratings: ["G", "R"], hasNoRating: true,
+                          state: FilterState.Default with { Ratings = ["G", "R"], RatingNone = true });
+        IElement Box(int i) => RatingGroup(panel).QuerySelectorAll("input[type=checkbox]")[i];
+
+        Box(0).Change(false);
+        Assert.Equal(["R"], raised[^1].Ratings);
+        Assert.True(raised[^1].RatingNone);
+
+        Box(2).Change(false);
+        Assert.False(raised[^1].RatingNone);
+        Assert.Equal(["G", "R"], raised[^1].Ratings);
     }
 
     [Fact]
