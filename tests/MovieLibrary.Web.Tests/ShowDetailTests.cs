@@ -56,6 +56,159 @@ public class ShowDetailTests : BunitContext
             .Select(li => string.Join(" ", li.QuerySelectorAll("span").Select(s => s.TextContent.Trim())))
             .ToList();
 
+    /// <summary>
+    /// A series' page with the given members added to its own file. Its file is the record the page reads,
+    /// so this is where the certification has to be put; the fixtures carry none. The replacement is checked
+    /// so that one which matched nothing cannot leave a test asserting about the unscripted record.
+    /// </summary>
+    private IRenderedComponent<MovieLibrary.Web.App> RenderWith(string slug, string members)
+    {
+        var (_, stub) = this.AddAnnouncerAndCatalog(AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+
+        var json = AnnouncerTestExtensions.SeriesFiles.First(f => f.Slug == slug).Json;
+        var scripted = json.Replace("\"ownedEpisodes\":", members + ",\"ownedEpisodes\":", StringComparison.Ordinal);
+
+        Assert.NotEqual(json, scripted);
+
+        stub.Serves(StubCatalog.Series(slug), StubCatalog.Json(scripted));
+
+        return this.RenderAppAt("/tv/" + slug);
+    }
+
+    private static List<string> ContentRatingTerms(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        [.. cut.FindAll("dl.facts dt").Select(t => t.TextContent.Trim()).Where(t => t == "Content rating")];
+
+    private static string ContentRatingValue(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.FindAll("dl.facts dt").Single(t => t.TextContent.Trim() == "Content rating")
+            .NextElementSibling!.TextContent.Trim();
+
+    private static IReadOnlyList<string> Dds(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        Text(cut, "dl.facts dd");
+
+    /// <remarks>
+    /// The dt carries the category so the dd is the bare token, and it is "Content rating" for the same
+    /// reason the film page says so: one noun phrase for one quantity. Verbatim, so lower case and an
+    /// off-scale token come out as TMDB spelled them.
+    /// </remarks>
+    [Theory]
+    [InlineData("TV-MA")]
+    [InlineData("TV-Y7")]
+    [InlineData("NR")]
+    [InlineData("tv-14")]
+    public void ARatedSeriesStatesItsContentRatingAsTheBareToken(string token)
+    {
+        var cut = RenderWith(AnnouncerTestExtensions.ShowSlug, $"\"cert\":\"{token}\",\"certChecked\":true");
+
+        Assert.Equal(token, ContentRatingValue(cut));
+    }
+
+    /// <remarks>
+    /// The one row in this list present with no value: absence would claim a completed lookup about a
+    /// series nobody looked up. The Bureau is matched and carries neither member.
+    /// </remarks>
+    [Fact]
+    public void AMatchedSeriesNothingHasLookedAtSaysSo()
+    {
+        var cut = Render();
+
+        Assert.Equal("Not checked yet", ContentRatingValue(cut));
+    }
+
+    /// <remarks>
+    /// A stored false is not a completed lookup: <c>is null</c> would send it to no row.
+    /// </remarks>
+    [Fact]
+    public void AStoredFalseIsStillNeverChecked()
+    {
+        var cut = RenderWith(AnnouncerTestExtensions.ShowSlug, "\"certChecked\":false");
+
+        Assert.Equal("Not checked yet", ContentRatingValue(cut));
+    }
+
+    [Fact]
+    public void ASeriesTmdbCarriesNoCertificationForGetsNoRowAtAll()
+    {
+        var cut = RenderWith(AnnouncerTestExtensions.ShowSlug, "\"certChecked\":true");
+
+        Assert.Empty(ContentRatingTerms(cut));
+        Assert.DoesNotContain("Not checked yet", Dds(cut));
+    }
+
+    /// <remarks>
+    /// An unmatched series has no id, so it can never be checked and "Not checked yet" would promise a
+    /// lookup that will never happen. THIS PAGE HAS NO MATCH ROW: what explains the series is the byline's
+    /// badge, which is still on the page.
+    /// </remarks>
+    [Fact]
+    public void AnUnmatchedSeriesGetsNoRatingRowAndItsBylineStillExplainsIt()
+    {
+        var cut = Render(AnnouncerTestExtensions.UnmatchedShowSlug);
+
+        Assert.Empty(ContentRatingTerms(cut));
+        Assert.DoesNotContain("Not checked yet", Dds(cut));
+        Assert.Equal("Not matched", cut.Find(".show-byline .show-match").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// A whitespace token is no token: never an empty dd, and never two states for one input.
+    /// </remarks>
+    [Theory]
+    [InlineData("\"cert\":\" \"", true)]
+    [InlineData("\"cert\":\" \",\"certChecked\":false", true)]
+    [InlineData("\"cert\":\" \",\"certChecked\":true", false)]
+    public void AWhitespaceTokenIsNoTokenAndNeverAnEmptyValue(string members, bool saysNotCheckedYet)
+    {
+        var cut = RenderWith(AnnouncerTestExtensions.ShowSlug, members);
+
+        if (saysNotCheckedYet)
+        {
+            Assert.Equal("Not checked yet", ContentRatingValue(cut));
+        }
+        else
+        {
+            Assert.Empty(ContentRatingTerms(cut));
+        }
+
+        Assert.DoesNotContain("", Dds(cut));
+    }
+
+    /// <remarks>
+    /// One wrapper div holding the dt and the dd after it, a child of the dl: the grid lives on the wrapper.
+    /// No class, no live region and nothing but words, so a state is never carried by styling alone and the
+    /// row is not announced.
+    /// </remarks>
+    [Theory]
+    [InlineData("\"cert\":\"TV-MA\",\"certChecked\":true")]
+    [InlineData("\"certChecked\":false")]
+    public void TheRowIsOneWrapperHoldingItsTermAndValueWithNothingStyledOrAnnounced(string members)
+    {
+        var cut = RenderWith(AnnouncerTestExtensions.ShowSlug, members);
+
+        var dt = cut.FindAll("dl.facts dt").Single(t => t.TextContent.Trim() == "Content rating");
+        var row = dt.ParentElement!;
+
+        Assert.Equal("DIV", row.TagName);
+        Assert.Equal("facts", row.ParentElement!.ClassName);
+        Assert.Equal("DD", dt.NextElementSibling!.TagName);
+        Assert.Equal(2, row.Children.Length);
+        Assert.Null(row.GetAttribute("class"));
+        Assert.Null(dt.NextElementSibling.GetAttribute("class"));
+        Assert.Empty(row.QuerySelectorAll("[aria-live],[role=status],[role=alert],[aria-label],abbr,[title]"));
+    }
+
+    /// <remarks>
+    /// Directly after Genre and before First aired: the same relative slot as on the film page, and not
+    /// last just because this page has no Match row.
+    /// </remarks>
+    [Fact]
+    public void TheRowSitsAfterGenreAndBeforeFirstAired()
+    {
+        var cut = Render();
+
+        Assert.Equal(["Genre", "Content rating", "First aired", "Seasons", "Episodes"], Text(cut, ".facts dt").Take(5));
+    }
+
     /// <remarks>
     /// The byline's three facts and the ABSENCE of a fourth. A confident match renders no match span at all
     /// -- <c>ConfidenceBand.BadgeFor</c> returns null for it -- and a page that printed "Matched" there
@@ -212,7 +365,7 @@ public class ShowDetailTests : BunitContext
         // "Your library" is the poster frame's hidden heading, first in the document and present whatever the
         // record holds, so it is named here rather than filtered out.
         Assert.Equal(["Your library", "Details"], Text(cut, "h2"));
-        Assert.Equal(["Genre", "First aired"], Text(cut, ".facts dt"));
+        Assert.Equal(["Genre", "Content rating", "First aired"], Text(cut, ".facts dt"));
     }
 
     /// <remarks>
@@ -556,7 +709,7 @@ public class ShowDetailTests : BunitContext
         var withExtra = Render();
 
         Assert.Contains("Additional information", Text(withExtra, "h2"));
-        Assert.Equal(["Genre", "First aired", "Seasons", "Episodes", "Box", "Shelf"],
+        Assert.Equal(["Genre", "Content rating", "First aired", "Seasons", "Episodes", "Box", "Shelf"],
                      Text(withExtra, ".facts dt"));
         Assert.Contains("C1", Text(withExtra, ".facts dd"));
         Assert.DoesNotContain("Disc", Text(withExtra, ".facts dt"));

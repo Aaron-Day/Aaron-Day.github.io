@@ -247,9 +247,26 @@
        spec allows one div per group inside a dl) and is what lets the pair be a grid cell without
        display: contents, which Chrome and Safari both used to drop from the accessibility tree.
 
-       EVERY ROW IS GUARDED, and none of them is padded with a placeholder. "Unknown" in a dd is the page
-       stating that the library knows the answer is unknown, when what is true is that the catalog has no
-       field for it; an absent row says exactly that and says it shorter.
+       EVERY ROW IS GUARDED, and a dd never stands in for a value the catalog has no field for. "Unknown"
+       in a dd is the page stating that the library knows the answer is unknown, when what is true is that
+       the catalog has no field for it; an absent row says exactly that and says it shorter.
+
+       ONE ROW IS DELIBERATELY PRESENT WITH NO VALUE: Content rating, on a MATCHED title nothing has ever
+       looked up, where it says "Not checked yet". That is not a placeholder, and the difference is the
+       ground it stands on. An absent row in this list is itself a statement -- "nothing to report" -- and
+       that is TRUE of a title TMDB was asked about and has nothing for, and FALSE of a title nobody asked
+       about: silence there would present a lookup that never happened as a finished one, on every page the
+       backfill has not reached. The words report a state the catalog DOES have a field for (CertChecked);
+       a placeholder is value-shaped filler such as "Unknown" or "N/A" for a field it does not.
+
+       THIS IS NOT A PRECEDENT, and it does not stretch to its neighbours. It does NOT apply to a title TMDB
+       carries no certification for (checked, nothing found): there silence is the true answer, so there is
+       no row, and never "Not rated" or "Unrated", which are certification values. It does NOT apply to an
+       UNMATCHED record: no id, never checkable, and "yet" would promise a lookup that will never come.
+       And "the page knows a stored fact" is not the reason, since checked-with-none is also stored.
+       The row will vanish from nearly every page once the backfill has run, surviving only on titles added
+       since. That is the design and not a reason to delete it. The decision is FilmText.ContentRating's,
+       shared with the series page.
 
        THE MATCH QUALITY IS TEXT HERE AND NOT THE TILE'S BADGE, deliberately. The badge exists because a
        wall of sixty posters has no room for a label, and its rules are scoped to PosterTile.razor.css --
@@ -274,6 +291,19 @@
                 <div>
                     <dt>Genres</dt>
                     <dd>@genres</dd>
+                </div>
+            }
+
+            @* Directly after Genres and before the library's own category, so the TMDB-derived descriptors sit
+               together and Match stays last as the qualifier for everything above it. The dt is "Content
+               rating" everywhere (filter, legend, this row): there are three different quantities about one
+               title. The dd is the bare token, verbatim, and no class and no live region on any of its states:
+               the words carry "Not checked yet", never styling alone. *@
+            @if (FilmText.ContentRating(f.Cert, f.CertChecked, f.I) is { } contentRating)
+            {
+                <div>
+                    <dt>Content rating</dt>
+                    <dd>@contentRating</dd>
                 </div>
             }
 

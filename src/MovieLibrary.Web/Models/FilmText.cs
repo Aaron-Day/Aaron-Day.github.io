@@ -64,4 +64,32 @@ internal static class FilmText
     /// said.
     /// </remarks>
     public static string Certification(string token) => "Rated " + token;
+
+    /// <summary>The words a matched title nothing has looked at carries in its Content rating row.</summary>
+    public const string NotCheckedYet = "Not checked yet";
+
+    /// <summary>
+    /// What a detail page's Content rating row says, or null when the row is absent. ONE decision for both
+    /// pages, so the three states cannot be decided three ways.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A token is returned verbatim. Otherwise a title with a real id (<paramref name="id"/> above zero)
+    /// that nothing has looked at gets <see cref="NotCheckedYet"/>, and every other title gets null: one
+    /// TMDB was asked about and carries nothing for (silence is the true answer), and one with no id, which
+    /// can never be checked and for which "yet" would promise a lookup that will never come.
+    /// </para>
+    /// <para>
+    /// <b>NEVER LOOKED AT IS <c>wasChecked is not true</c>, NOT <c>is null</c>.</b> The flag records
+    /// whether a lookup happened, so anything but true means it did not. The writer only ever emits null or
+    /// true, but the field is a <c>bool?</c> (the spec's section 2 says a bool defaulting to false, which is
+    /// not what ships), and under <c>is null</c> a stored false would fall through to no row and assert a
+    /// completed lookup nobody ran. A whitespace token counts as no token for the same reason the tile and
+    /// the filter say so: rendering it would be an empty dd.
+    /// </para>
+    /// </remarks>
+    public static string? ContentRating(string? cert, bool? wasChecked, int id) =>
+        !string.IsNullOrWhiteSpace(cert) ? cert
+        : id > 0 && wasChecked is not true ? NotCheckedYet
+        : null;
 }

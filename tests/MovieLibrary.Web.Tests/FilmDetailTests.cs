@@ -421,11 +421,176 @@ public class FilmDetailTests : BunitContext
         Assert.Equal(
             [("Director", "David Fincher"),
              ("Genres", "Thriller"),
+             ("Content rating", "Not checked yet"),
              ("Category in the library", "Thriller"),
              ("Collection", "The Se7en Collection"),
              ("Bought as part of", "New Line 3-Film Collection"),
              ("Match", "Matched, 95%")],
             Facts(cut, 0));
+    }
+
+    /// <summary>
+    /// Se7en's page with the given members appended to its record, so a test can say what has or has not
+    /// looked it up. The fixture film carries no certification, and the replacement is checked so that one
+    /// that matched nothing cannot leave a test asserting about the unscripted record.
+    /// </summary>
+    private IRenderedComponent<MovieLibrary.Web.App> RenderSe7enWith(string members)
+    {
+        var (_, stub) = this.AddAnnouncerAndCatalog(AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+
+        var json = AnnouncerTestExtensions.FilmsJson;
+        var scripted = json.Replace("\"mc\":0.95}", "\"mc\":0.95," + members + "}", StringComparison.Ordinal);
+
+        Assert.NotEqual(json, scripted);
+
+        stub.Serves(StubCatalog.Movies, StubCatalog.Json(scripted));
+
+        return this.RenderAppAt(AnnouncerTestExtensions.FilmAddress);
+    }
+
+    private static List<string> ContentRatingTerms(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        [.. cut.FindAll("dl.facts dt").Select(t => t.TextContent.Trim()).Where(t => t == "Content rating")];
+
+    private static string ContentRatingValue(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        Facts(cut, 0).Single(f => f.Term == "Content rating").Value;
+
+    /// <remarks>
+    /// The dt carries the category so the dd is the bare token -- the house pattern for this dl, and
+    /// "Rated PG-13" after a dt that already says so would be the category twice. "Content rating" and
+    /// never "Rating": three different numbers about one film are in play. Verbatim, so lower case and an
+    /// off-scale token come out as TMDB spelled them.
+    /// </remarks>
+    [Theory]
+    [InlineData("PG-13")]
+    [InlineData("R")]
+    [InlineData("NR")]
+    [InlineData("nc-17")]
+    public void ARatedFilmStatesItsContentRatingAsTheBareToken(string token)
+    {
+        var cut = RenderSe7enWith($"\"cert\":\"{token}\",\"certChecked\":true");
+
+        Assert.Equal(token, ContentRatingValue(cut));
+    }
+
+    /// <remarks>
+    /// The one row in this list present with no value, and the ground is that an ABSENT row would be a
+    /// false statement here: absence means "nothing to report", true of a title TMDB was asked about and
+    /// untrue of one nobody asked about. The default Se7en record is matched and carries neither member.
+    /// </remarks>
+    [Fact]
+    public void AMatchedFilmNothingHasLookedAtSaysSo()
+    {
+        var (cut, _) = RenderFilm();
+
+        Assert.Equal("Not checked yet", ContentRatingValue(cut));
+    }
+
+    /// <remarks>
+    /// A stored false is NOT a completed lookup. The writer emits null or true only, but the field is a
+    /// bool?, and a predicate written <c>is null</c> would send this to no row, asserting a lookup nobody
+    /// ran.
+    /// </remarks>
+    [Fact]
+    public void AStoredFalseIsStillNeverChecked()
+    {
+        var cut = RenderSe7enWith("\"certChecked\":false");
+
+        Assert.Equal("Not checked yet", ContentRatingValue(cut));
+    }
+
+    /// <remarks>
+    /// "Not rated" and "Unrated" are certification values and this film has none, so silence is the true
+    /// answer. Asserted on the dt elements and the dd texts, never on the whole page's markup.
+    /// </remarks>
+    [Fact]
+    public void AFilmTmdbCarriesNoCertificationForGetsNoRowAtAll()
+    {
+        var cut = RenderSe7enWith("\"certChecked\":true");
+
+        Assert.Empty(ContentRatingTerms(cut));
+        Assert.DoesNotContain("Not checked yet", cut.FindAll("dl.facts dd").Select(d => d.TextContent.Trim()));
+    }
+
+    /// <remarks>
+    /// An unmatched record has no TMDB id, so it can never be checked and "Not checked yet" would promise a
+    /// lookup that will never happen. The record is the fixture's third film, never looked at and carrying
+    /// no id; its Match row still explains it.
+    /// </remarks>
+    [Fact]
+    public void AnUnmatchedFilmGetsNoRatingRowBecauseItCanNeverBeChecked()
+    {
+        var (cut, _) = RenderFilm("/movies/u-d2f1c6e2");
+
+        Assert.Empty(ContentRatingTerms(cut));
+        Assert.DoesNotContain("Not checked yet", cut.FindAll("dl.facts dd").Select(d => d.TextContent.Trim()));
+        Assert.Equal("Not matched", Facts(cut, 0).Single(f => f.Term == "Match").Value);
+    }
+
+    /// <remarks>
+    /// A whitespace token is no token, decided once for the page, the tile and the filter. It must neither
+    /// render an empty dd nor fall into two states: with the flag unset it is never checked, and with the
+    /// flag true it is checked-with-none.
+    /// </remarks>
+    [Theory]
+    [InlineData("\"cert\":\" \"", true)]
+    [InlineData("\"cert\":\" \",\"certChecked\":false", true)]
+    [InlineData("\"cert\":\" \",\"certChecked\":true", false)]
+    public void AWhitespaceTokenIsNoTokenAndNeverAnEmptyValue(string members, bool saysNotCheckedYet)
+    {
+        var cut = RenderSe7enWith(members);
+
+        if (saysNotCheckedYet)
+        {
+            Assert.Equal("Not checked yet", ContentRatingValue(cut));
+        }
+        else
+        {
+            Assert.Empty(ContentRatingTerms(cut));
+        }
+
+        Assert.DoesNotContain("", cut.FindAll("dl.facts dd").Select(d => d.TextContent.Trim()));
+    }
+
+    /// <remarks>
+    /// Every pair is a div holding its dt and the dd right after it, and the div is a child of the dl: the
+    /// two-column grid lives on that wrapper, so a bare dt and dd would be stray grid items. The never-checked
+    /// state carries no class, no live region and nothing but its words: a state carried by styling alone
+    /// would be colour-only, and a row that appears with the page must not be announced.
+    /// </remarks>
+    [Theory]
+    [InlineData("\"cert\":\"PG-13\",\"certChecked\":true")]
+    [InlineData("\"certChecked\":false")]
+    public void TheRowIsOneWrapperHoldingItsTermAndValueWithNothingStyledOrAnnounced(string members)
+    {
+        var cut = RenderSe7enWith(members);
+
+        var dt = cut.FindAll("dl.facts dt").Single(t => t.TextContent.Trim() == "Content rating");
+        var row = dt.ParentElement!;
+
+        Assert.Equal("DIV", row.TagName);
+        Assert.Equal("facts", row.ParentElement!.ClassName);
+        Assert.Equal("DD", dt.NextElementSibling!.TagName);
+        Assert.Equal(2, row.Children.Length);
+        Assert.Null(row.GetAttribute("class"));
+        Assert.Null(dt.NextElementSibling.GetAttribute("class"));
+        Assert.Empty(row.QuerySelectorAll("[aria-live],[role=status],[role=alert],[aria-label],abbr,[title]"));
+    }
+
+    /// <remarks>
+    /// After Genres and before the library's own category: the TMDB-derived descriptors sit together and
+    /// Match stays last as the qualifier for everything above it.
+    /// </remarks>
+    [Fact]
+    public void TheRowSitsAfterGenresAndBeforeTheLibrarysOwnCategory()
+    {
+        var (cut, _) = RenderFilm();
+
+        var terms = Facts(cut, 0).Select(f => f.Term).ToList();
+
+        Assert.Equal(terms.IndexOf("Genres") + 1, terms.IndexOf("Content rating"));
+        Assert.Equal(terms.IndexOf("Content rating") + 1, terms.IndexOf("Category in the library"));
+        Assert.Equal("Match", terms[^1]);
     }
 
     /// <remarks>

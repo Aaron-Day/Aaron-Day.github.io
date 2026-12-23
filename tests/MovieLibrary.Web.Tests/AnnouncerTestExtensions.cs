@@ -398,6 +398,13 @@ internal static class AnnouncerTestExtensions
          "ownedEpisodes":0,"totalEpisodes":0,"mc":0.9,"seasons":[]}
         """;
 
+    /// <summary>
+    /// The films index this catalog serves, for a test that scripts one field onto it. Se7en is matched and
+    /// carries no certification at all, and the third film is unmatched with none either, so a test that
+    /// wants a rating has to put it there.
+    /// </summary>
+    internal static string FilmsJson => OneFilmPerBand;
+
     /// <summary>Every series file this fixture publishes, keyed by the slug the index spells.</summary>
     internal static readonly (string Slug, string Json)[] SeriesFiles =
     [
