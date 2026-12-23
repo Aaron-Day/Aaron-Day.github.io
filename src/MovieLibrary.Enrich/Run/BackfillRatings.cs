@@ -1,0 +1,161 @@
+using MovieLibrary.Core.Caching;
+using MovieLibrary.Enrich.Caching;
+using MovieLibrary.Enrich.Pipeline;
+using MovieLibrary.Enrich.Tmdb;
+
+namespace MovieLibrary.Enrich.Run;
+
+/// <summary>What one backfill pass did.</summary>
+/// <param name="Checked">Titles asked about in this pass whose answer was recorded, "checked, none" included.</param>
+/// <param name="Skipped">Index entries that can never be checked: no TMDB id, or an id with no payload on disk.</param>
+/// <param name="Remaining">Titles still never checked when the pass ended: the budget stopped it, or TMDB gave no answer.</param>
+public sealed record BackfillReport(
+    int Checked, int Skipped, int Remaining, int IndexEntriesBefore, int IndexEntriesAfter);
+
+/// <summary>
+/// Fills in the certification for titles already in the cache, without re-resolving a single match.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>THIS IS NOT A REFRESH AND MUST NEVER BECOME ONE.</b> It loads the committed index, writes payload
+/// files, and leaves the index exactly as it found it. <c>EnrichOptions</c> refuses --force-refresh under
+/// a budget because a forced run never loads the index while <c>CacheStore.SaveAsync</c> replaces it
+/// whole, so a budget-stopped forced run commits a truncated index that costs about 7,000 requests to
+/// recover. Do not call <c>SaveAsync</c> from here, and do not call anything that resolves a match.
+/// </para>
+/// <para>
+/// <b>It writes the certification and NOTHING ELSE, <c>FetchedUtc</c> included.</b> A payload's
+/// <c>FetchedUtc</c> is what <c>RefreshPolicy.NeedsRefresh</c> reads to decide when its title, runtime, cast and
+/// poster are bought again. The backfill refetched none of those, so re-stamping would push every payload's
+/// refresh out by another 150 days while claiming the metadata was fresh: one field purchased, the whole
+/// payload's age reset.
+/// </para>
+/// <para>
+/// <b>Resumable by construction.</b> A pass asks only about payloads that carry no <c>CertificationLookup</c>,
+/// so a pass stopped by its budget is resumed by running it again. A lookup whose <c>Value</c> is null means
+/// "checked, TMDB carries none" and is never asked about again; a lookup that got no answer is NOT recorded
+/// as that, because a title wrongly landed in "checked, none" is permanent and silent.
+/// </para>
+/// <para>
+/// <b>Series ARE in the index</b> (<c>TvPipeline</c> puts one entry per series, keyed by its TMDB id), but that id
+/// names a <c>tv/{id}/series.json</c> payload, not a <c>movies/{id}.json</c> one, and the two id spaces overlap.
+/// So the series pass is handed its own ids, and an index entry whose id is one of them is not a film.
+/// </para>
+/// </remarks>
+public static class BackfillRatings
+{
+    public static async Task<BackfillReport> RunAsync(
+        CacheStore cache,
+        Func<int, CancellationToken, Task<CertificationLookup?>> lookUpFilm,
+        Func<int, CancellationToken, Task<CertificationLookup?>> lookUpSeries,
+        IReadOnlyCollection<int> seriesIds,
+        Func<bool> budgetExhausted,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(cache);
+        ArgumentNullException.ThrowIfNull(lookUpFilm);
+        ArgumentNullException.ThrowIfNull(lookUpSeries);
+        ArgumentNullException.ThrowIfNull(seriesIds);
+        ArgumentNullException.ThrowIfNull(budgetExhausted);
+
+        var before = cache.Entries.Count;
+        var tally = new Tally();
+        var series = new HashSet<int>(seriesIds);
+
+        // FILMS come through the index, which is the only place a film's id is written down. An id is asked
+        // about once however many entries name it: an alias entry shares its source's id.
+        var asked = new HashSet<int>();
+        foreach (var entry in cache.Entries)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            if (entry.TmdbId is not { } id) { tally.Skipped++; continue; }
+            if (!asked.Add(id)) continue;
+
+            var path = CachePayload.PathFor(id);
+            var payload = await cache.ReadPayloadAsync<StoredMovie>(path, ct);
+            if (payload is null)
+            {
+                // A series entry names tv/{id}/series.json, handled below; it is not a film with a lost payload.
+                if (!series.Contains(id)) tally.Skipped++;
+                continue;
+            }
+
+            if (payload.Certification is not null) continue;
+            if (budgetExhausted()) { tally.Remaining++; continue; }
+
+            var found = await lookUpFilm(id, ct);
+            if (found is null) { tally.Remaining++; continue; }
+
+            await cache.WritePayloadAsync(path, payload with { Certification = found }, ct);
+            tally.Done++;
+        }
+
+        // SERIES are handed over by id: the walk of the index above cannot tell a series entry from a film's.
+        foreach (var id in seriesIds.Distinct())
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var path = SeriesPath(id);
+            var payload = await cache.ReadPayloadAsync<StoredSeries>(path, ct);
+            if (payload is null) { tally.Skipped++; continue; }
+
+            if (payload.Certification is not null) continue;
+            if (budgetExhausted()) { tally.Remaining++; continue; }
+
+            var found = await lookUpSeries(id, ct);
+            if (found is null) { tally.Remaining++; continue; }
+
+            await cache.WritePayloadAsync(path, payload with { Certification = found }, ct);
+            tally.Done++;
+        }
+
+        return new BackfillReport(tally.Done, tally.Skipped, tally.Remaining, before, cache.Entries.Count);
+    }
+
+    private sealed class Tally
+    {
+        public int Done;
+        public int Skipped;
+        public int Remaining;
+    }
+
+    internal static string SeriesPath(int id)
+        => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"tv/{id}/series.json");
+
+    /// <summary>
+    /// The ids of every series payload on disk under <paramref name="cacheRoot"/>: the folders <c>tv/{id}</c>
+    /// that hold a <c>series.json</c>. Sorted, so a resumed pass walks in the order the last one did.
+    /// </summary>
+    internal static IReadOnlyList<int> SeriesIdsOnDisk(string cacheRoot)
+    {
+        var tv = Path.Combine(cacheRoot, "tv");
+        if (!Directory.Exists(tv)) return [];
+
+        return [.. Directory.EnumerateDirectories(tv)
+            .Select(d => (Dir: d, Name: Path.GetFileName(d)))
+            .Where(x => int.TryParse(x.Name, System.Globalization.NumberStyles.None,
+                                     System.Globalization.CultureInfo.InvariantCulture, out _)
+                        && File.Exists(Path.Combine(x.Dir, "series.json")))
+            .Select(x => int.Parse(x.Name, System.Globalization.CultureInfo.InvariantCulture))
+            .Order()];
+    }
+
+    /// <summary>
+    /// The film question, bound to the one request that asks only it. <c>release_dates</c> alone: the credits
+    /// variant would buy cast and crew that this mode then throws away.
+    /// </summary>
+    /// <remarks>
+    /// Three outcomes, and they are not the same fact. A block present, even with empty <c>results</c>, parses to a
+    /// lookup: CHECKED, terminal (its value is null when TMDB carries none). A null from the client (404, or the
+    /// budget tripped) and a film that came back with no block at all are both NEVER CHECKED: the answer was not
+    /// obtained, so none is recorded and a later pass asks again. A malformed block throws
+    /// <see cref="TmdbShapeException"/> and stops the pass.
+    /// </remarks>
+    internal static Func<int, CancellationToken, Task<CertificationLookup?>> FilmLookup(TmdbClient tmdb)
+        => async (id, ct) => (await tmdb.GetMovieWithReleasesAsync(id, ct))?.Certification();
+
+    /// <summary>The series question: <c>GetSeriesWithRatingAsync</c> is already the single minimal request.</summary>
+    internal static Func<int, CancellationToken, Task<CertificationLookup?>> SeriesLookup(TmdbClient tmdb)
+        => async (id, ct) => (await tmdb.GetSeriesWithRatingAsync(id, ct)).Certification;
+}

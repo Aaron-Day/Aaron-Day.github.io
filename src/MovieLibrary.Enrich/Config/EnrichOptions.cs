@@ -25,6 +25,12 @@ namespace MovieLibrary.Enrich.Config;
 /// A path given with <c>--store</c> is still relative to the working directory. An absent file is an empty
 /// store, which is the normal state of a fresh clone. A path, never a secret.
 /// </param>
+/// <param name="BackfillRatings">
+/// <c>--backfill-ratings</c> (or <c>BACKFILL_RATINGS</c>): ask TMDB only for the certification of titles already in the
+/// cache that nothing has looked at yet, write it into their payloads, and stop. It reads no Sheet, resolves no match,
+/// publishes no catalog and never rewrites the cache index. Unlike <c>--force-refresh</c> it is allowed under a budget,
+/// because that is how it is meant to be run: see <c>BackfillRatings</c>.
+/// </param>
 /// <param name="PrintKeys">
 /// <c>--print-keys</c>: print the identity key of every row on the sheet and stop. A diagnostic about the
 /// SHEET, not a run - it makes no TMDB request, needs no token, reads no record store and publishes nothing.
@@ -34,7 +40,7 @@ namespace MovieLibrary.Enrich.Config;
 public sealed record EnrichOptions(
     string SheetId, [property: JsonIgnore] string Token, int MaxRequests,
     string CacheRoot, string OutputRoot, bool Fixtures, bool ForceRefresh,
-    string StoreFile = RecordStoreReader.DefaultFileName, bool PrintKeys = false)
+    string StoreFile = RecordStoreReader.DefaultFileName, bool PrintKeys = false, bool BackfillRatings = false)
 {
     public const string DefaultSheetId = "1gkDwOi5-Gvm48WkYz8noYUb5i6QjfQSDLpEDYV5QlHk";
 
@@ -42,7 +48,7 @@ public sealed record EnrichOptions(
         => $"EnrichOptions {{ SheetId = {SheetId}, Token = {(Token.Length == 0 ? "<none>" : "<redacted>")}, " +
            $"MaxRequests = {MaxRequests}, CacheRoot = {CacheRoot}, OutputRoot = {OutputRoot}, " +
            $"Fixtures = {Fixtures}, ForceRefresh = {ForceRefresh}, StoreFile = {StoreFile}, " +
-           $"PrintKeys = {PrintKeys} }}";
+           $"PrintKeys = {PrintKeys}, BackfillRatings = {BackfillRatings} }}";
 
     /// <summary>The boolean switches: <c>--flag</c> or <c>--flag=true</c>, never a following word.</summary>
     /// <remarks>
@@ -50,7 +56,7 @@ public sealed record EnrichOptions(
     /// <see cref="RequireKnownArguments"/> refuses everything else. Adding a flag means adding it here too,
     /// or the flag parses and the argument that spells it is then rejected.
     /// </remarks>
-    private static readonly string[] SwitchFlags = ["--fixtures", "--force-refresh", "--print-keys"];
+    private static readonly string[] SwitchFlags = ["--fixtures", "--force-refresh", "--print-keys", "--backfill-ratings"];
 
     /// <inheritdoc cref="SwitchFlags"/>
     /// <summary>The value flags: <c>--flag value</c> or <c>--flag=value</c>.</summary>
@@ -202,6 +208,27 @@ public sealed record EnrichOptions(
                 "entries it managed to fetch, and every other film and series then costs a full lookup again. Pass " +
                 "--max-requests 0 to force-refresh the whole library, or drop --force-refresh.");
 
+        var backfill = Switch(given, "--backfill-ratings")
+                       ?? (Get(env, "BACKFILL_RATINGS") is { } b && Truth(b.Trim(), "BACKFILL_RATINGS"));
+
+        if (backfill && force)
+            throw new ArgumentException(
+                "--backfill-ratings fills in certifications without touching the index, and --force-refresh " +
+                "re-fetches the whole library and rewrites it. Asking for both asks for the index to be " +
+                "both preserved and replaced. Run one or the other.");
+
+        // The backfill has no Sheet and no catalog, which is all a fixture run or a key listing is about, and both of
+        // those are forbidden to make a request while this mode exists only to make them. A run that read one of them
+        // as the winner would either spend nothing and report success, or publish a catalog the owner never asked for.
+        if (backfill && (fixtures || printKeys))
+            throw new ArgumentException(
+                "--backfill-ratings makes TMDB requests and publishes nothing, while --fixtures and --print-keys are " +
+                "runs that are forbidden to make a request. Run one or the other.");
+
+        // NO BUDGET GUARD HERE, on purpose, unlike --force-refresh above. A backfill never loads-then-replaces the
+        // index (it writes payload files only), so a budget-stopped pass loses nothing and is resumed by running it
+        // again. Refusing a budget would make the mode unusable on a library that costs ~1,596 requests.
+
         return new EnrichOptions(
             SheetId: Flag(given, "--sheet-id") ?? Get(env, "SHEET_ID") ?? DefaultSheetId,
             // A print-keys run is held to the same rule as a fixture run: it cannot authenticate a request,
@@ -217,7 +244,8 @@ public sealed record EnrichOptions(
             Fixtures: fixtures,
             ForceRefresh: force,
             StoreFile: Flag(given, "--store") ?? RepoRoot.Anchor(RecordStoreReader.DefaultFileName),
-            PrintKeys: printKeys);
+            PrintKeys: printKeys,
+            BackfillRatings: backfill);
     }
 
     /// <summary>

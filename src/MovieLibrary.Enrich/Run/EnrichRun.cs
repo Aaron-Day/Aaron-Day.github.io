@@ -40,7 +40,7 @@ namespace MovieLibrary.Enrich.Run;
 /// </remarks>
 public sealed class EnrichRun(EnrichOptions options, RunServices services)
 {
-    private enum Phase { Starting, Sheet, Cache, Films, Series, Publishing }
+    private enum Phase { Starting, Sheet, Cache, Films, Series, Publishing, Backfill }
 
     /// <summary>
     /// How many titles between progress lines in each pass. Chosen for the real library (1,457 films, 122 series): about
@@ -178,6 +178,9 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
                 "Add it to .env locally, or as an Actions *repository* secret in CI. Codespaces secrets are a separate " +
                 "store and are not visible here. Nothing was written.");
 
+        // Before the Sheet is fetched: the backfill reads nothing from it, so it must not depend on it or fail on it.
+        if (options.BackfillRatings) return await BackfillAsync(ct);
+
         _phase = Phase.Sheet;
         var sheets = new GoogleSheetClient(services.SheetHttp);
 
@@ -231,6 +234,43 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
         RequireAFilmLibrary(movieRows);
 
         return await RunAgainstTmdbAsync(movieRows, showRows, bound, ct);
+    }
+
+    /// <summary>
+    /// <c>--backfill-ratings</c>: the certification of every cached title nothing has looked at yet, and nothing else.
+    /// </summary>
+    /// <remarks>
+    /// <b>The cache index is loaded and never saved.</b> There is deliberately no <c>TrySaveCacheAsync</c> here: see
+    /// <see cref="BackfillRatings"/> for why a save from this mode is the --force-refresh failure by another route.
+    /// The result is never deployable, because no catalog was written; the next ordinary run publishes the ratings
+    /// from the payloads this one filled in.
+    /// </remarks>
+    private async Task<RunResult> BackfillAsync(CancellationToken ct)
+    {
+        var cache = new CacheStore(options.CacheRoot);
+        _phase = Phase.Cache;
+        await cache.LoadAsync(ct);       // a corrupt index must reach the operator, as it does for a normal run
+
+        _phase = Phase.Backfill;
+        var tmdb = _tmdb = new TmdbClient(
+            services.TmdbHttp, options.Token, services.Limiter, new RequestBudget(options.MaxRequests), services.Now);
+
+        var report = await BackfillRatings.RunAsync(
+            cache, BackfillRatings.FilmLookup(tmdb), BackfillRatings.SeriesLookup(tmdb),
+            BackfillRatings.SeriesIdsOnDisk(options.CacheRoot), () => tmdb.BudgetExhausted, ct);
+
+        Say($"Backfill: {report.Checked} title(s) checked, {report.Remaining} still to check, " +
+            $"{report.Skipped} entr{(report.Skipped == 1 ? "y" : "ies")} skipped (no TMDB id or no payload). " +
+            $"{tmdb.RequestsUsed} request(s) used. The cache index was not changed " +
+            $"({report.IndexEntriesAfter} entries).");
+        if (report.Remaining > 0)
+            Say(tmdb.BudgetExhausted
+                ? "Stopped on the request budget. Run it again to continue: finished titles are not asked about twice."
+                : "Some titles got no answer from TMDB and will be asked about again on the next run.");
+
+        var result = new RunResult(0, tmdb.BudgetExhausted, Deployable: false, CacheSaved: true);
+        await WriteOutputsAsync(result);
+        return result;
     }
 
     /// <summary>
