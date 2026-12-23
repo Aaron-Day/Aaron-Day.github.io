@@ -821,4 +821,38 @@ public class TvFilterTests : BunitContext
     [InlineData("/tv?cert=PG-13&cert=TV-MA", "Dark")]
     public void ACertParameterIsReadOnArrivalAndNarrowsTheSeriesWall(string address, string expected) =>
         Assert.Equal(expected.Split(','), Titles(Render(address, shows: RatedShows).Cut));
+
+    private static AngleSharp.Dom.IElement RatingGroup(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.FindAll("details.facet-group")
+           .Single(d => d.QuerySelector("summary")!.TextContent.Contains("Content rating"));
+
+    /// <remarks>
+    /// The series wall's own vocabulary, in the TV scale order, with the bucket last; no film rating and
+    /// no genre. A page that handed the panel the films list, or nothing, fails here.
+    /// </remarks>
+    [Fact]
+    public void TheSeriesWallOffersItsOwnRatingsAndTheAbsentBucket() =>
+        Assert.Equal(["TV-Y", "TV-MA", "No content rating on TMDB"],
+                     RatingGroup(Render(shows: RatedShows).Cut).QuerySelectorAll("label")
+                         .Select(l => l.TextContent.Trim()).ToArray());
+
+    [Fact]
+    public void TickingARatingNarrowsTheSeriesWallAndWritesTheAddress()
+    {
+        var open = Render(shows: RatedShows);
+
+        RatingGroup(open.Cut).QuerySelectorAll("input[type=checkbox]")[1].Change(true);
+        Settle(open);
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(new[] { "Dark" }, Titles(open.Cut)));
+        Assert.EndsWith("tv?cert=TV-MA", open.Nav.Uri);
+    }
+
+    [Fact]
+    public void ARatingAddressOpensTheGroupOnTheSeriesWall()
+    {
+        var open = Render("/tv?cert=none", shows: RatedShows);
+
+        Assert.True(RatingGroup(open.Cut).HasAttribute("open"));
+    }
 }

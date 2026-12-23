@@ -39,7 +39,8 @@ public class FacetPanelTests : BunitContext
         FilterState? state = null, string typedQuery = "", IReadOnlyList<GenreOption>? genres = null,
         IReadOnlyList<int>? decades = null, bool unknownYear = true,
         IReadOnlyList<TitleList>? lists = null, string? searchLabel = null,
-        string? runtimeSortLabel = null) =>
+        string? runtimeSortLabel = null, IReadOnlyList<string>? ratings = null,
+        bool hasNoRating = false) =>
         Render<FacetPanel>(p =>
         {
             p.Add(x => x.State, state ?? FilterState.Default)
@@ -47,6 +48,8 @@ public class FacetPanelTests : BunitContext
              .Add(x => x.Genres, genres ?? Genres)
              .Add(x => x.Decades, decades ?? [2000, 1990, 1980])
              .Add(x => x.HasUnknownYear, unknownYear)
+             .Add(x => x.Ratings, ratings ?? [])
+             .Add(x => x.HasNoRating, hasNoRating)
              .Add(x => x.Lists, lists ?? [])
              .Add(x => x.QueryInput, (string text) => typed.Add(text))
              .Add(x => x.StateChanged, (FilterState next) => raised.Add(next));
@@ -62,9 +65,10 @@ public class FacetPanelTests : BunitContext
     /// The strings are Tv.razor's, spelled again here on purpose. A helper that read them from the page
     /// would pass whatever the page said, including a page that had stopped passing them at all.
     /// </remarks>
-    private IRenderedComponent<FacetPanel> SeriesPanel(IReadOnlyList<TitleList>? lists = null) =>
+    private IRenderedComponent<FacetPanel> SeriesPanel(
+        IReadOnlyList<TitleList>? lists = null, IReadOnlyList<string>? ratings = null) =>
         Panel(genres: [], lists: lists, searchLabel: "Search titles",
-              runtimeSortLabel: "Episodes, most first");
+              runtimeSortLabel: "Episodes, most first", ratings: ratings);
 
     private static IElement Root(IRenderedComponent<FacetPanel> cut) => MarkupRules.Parse(cut.Markup);
 
@@ -791,6 +795,185 @@ public class FacetPanelTests : BunitContext
         Assert.Empty(MarkupRules.NoFocusableWidgetIsNestedInsideAnother(root));
         Assert.Empty(MarkupRules.EveryIdReferenceResolves(root));
         Assert.Equal(3, MarkupRules.FailableIdReferences(root).Count);   // label[for] on q, list and sort
+    }
+
+    // ================================================================ the content rating group
+
+    private static IElement RatingGroup(IRenderedComponent<FacetPanel> cut) =>
+        cut.FindAll("details.facet-group")
+           .Single(d => d.QuerySelector("summary")!.TextContent.Contains("Content rating"));
+
+    private const string NoneLabel = "No content rating on TMDB";
+
+    /// <remarks>
+    /// SC 3.2.4 Consistent Identification. One phrase standing for two quantities is what it forbids;
+    /// differing OPTIONS under one name doing one job is expressly fine, and this project has already read
+    /// it that way for the sort select. "Content rating" and never "Rating": the catalog carries the
+    /// owner's own score AND TMDB's vote, so three numbers are in play.
+    /// </remarks>
+    [Fact]
+    public void BothWallsCallTheGroupContentRatingAndOfferTheirOwnVocabulary()
+    {
+        var films = Panel(ratings: ["PG-13", "R"]);
+        var shows = SeriesPanel(ratings: ["TV-14", "TV-MA"]);
+
+        foreach (var wall in new[] { films, shows })
+        {
+            var group = RatingGroup(wall);
+
+            Assert.Equal("Content rating", group.QuerySelector("legend")!.TextContent.Trim());
+            Assert.Contains("Content rating", group.QuerySelector("summary")!.TextContent);
+            Assert.DoesNotContain("MPAA", group.TextContent, StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.Contains("PG-13", films.Markup);
+        Assert.DoesNotContain("TV-MA", films.Markup);
+        Assert.Contains("TV-MA", shows.Markup);
+        Assert.DoesNotContain("PG-13", shows.Markup);
+    }
+
+    /// <remarks>
+    /// The options arrive in scale order from CatalogFilter and the panel must render them in the order it
+    /// was handed, not sort them. Reading the rendered labels back in order is the only assertion that can
+    /// fail on a re-sort.
+    /// </remarks>
+    [Fact]
+    public void TheOptionsRenderInTheOrderTheyArriveAndAreNotReSorted()
+    {
+        var panel = Panel(ratings: ["G", "PG-13", "R", "NC-17"]);
+
+        Assert.Equal(["G", "PG-13", "R", "NC-17"], Labels(RatingGroup(panel)));
+    }
+
+    /// <remarks>
+    /// Scale tokens, then off-scale ones as CatalogFilter appends them, then the sentinel last, as Decade
+    /// does. "NR" is a value TMDB really returns, and it sits directly above a bucket meaning TMDB carries
+    /// none: two facts that both sound like "none", which is why the bucket spells itself out.
+    /// </remarks>
+    [Fact]
+    public void AnOffScaleTokenSitsAfterTheScaleAndTheAbsentBucketIsLast()
+    {
+        var panel = Panel(ratings: ["R", "NR"], hasNoRating: true);
+
+        Assert.Equal(["R", "NR", NoneLabel], Labels(RatingGroup(panel)));
+    }
+
+    [Fact]
+    public void TheAbsentBucketIsOfferedOnlyWhenSomeTitleIsInThatState()
+    {
+        Assert.DoesNotContain(NoneLabel, Panel(ratings: ["R"], hasNoRating: false).Markup);
+        Assert.Contains(NoneLabel, Panel(ratings: ["R"], hasNoRating: true).Markup);
+    }
+
+    /// <remarks>
+    /// "Not rated", "Unrated" and "NR" are certification VALUES. A title TMDB carries nothing for is not a
+    /// title a board declined to rate. And "Not checked" is the detail pages' THIRD state, which this
+    /// control deliberately excludes.
+    /// </remarks>
+    [Fact]
+    public void TheAbsentBucketIsNeverLabelledWithACertificationValueOrTheThirdState()
+    {
+        var group = RatingGroup(Panel(ratings: ["R"], hasNoRating: true));
+
+        Assert.Contains(NoneLabel, Labels(group));
+        foreach (var banned in new[] { "Not rated", "Unrated", "Not checked", "Unchecked", "checked titles" })
+            Assert.DoesNotContain(banned, group.TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void TheGroupIsOmittedEntirelyWhenTheWallOffersNothing()
+    {
+        var panel = Panel(ratings: [], hasNoRating: false);
+
+        Assert.DoesNotContain("Content rating", panel.Markup);
+    }
+
+    /// <remarks>
+    /// Only the bucket on offer, which a wall holding nothing but checked-and-absent titles really is. The
+    /// gate is an OR; an AND here would hide the one control such a wall has.
+    /// </remarks>
+    [Fact]
+    public void TheGroupRendersWithOnlyTheBucketWhenThereAreNoOptions()
+    {
+        var group = RatingGroup(Panel(ratings: [], hasNoRating: true));
+
+        Assert.Equal([NoneLabel], Labels(group));
+    }
+
+    /// <remarks>
+    /// The group carries no author label of any kind. MarkupContractTests holds a LIVE assertion that zero
+    /// controls app-wide have an author label over visible text; one here trips it. A title attribute is
+    /// separately banned by existing tests. An option's text is exactly the bare token and nothing inside
+    /// a label is markup.
+    /// </remarks>
+    [Fact]
+    public void NothingInTheGroupCarriesAnAuthorLabelOrATitleAttributeOrInnerMarkup()
+    {
+        var group = RatingGroup(Panel(ratings: ["R", "NR"], hasNoRating: true));
+
+        Assert.Empty(group.QuerySelectorAll("[aria-label], [aria-labelledby], [title], [role], [tabindex]"));
+        Assert.Empty(group.QuerySelectorAll("label > :not(input)"));
+    }
+
+    [Fact]
+    public void TheGroupStartsOpenWhenTheAddressAlreadyAsksForARating()
+    {
+        var panel = Panel(ratings: ["R"], state: FilterState.Default with { Ratings = ["R"] });
+
+        Assert.True(RatingGroup(panel).HasAttribute("open"));
+    }
+
+    /// <remarks>
+    /// The sentinel alone must open the group: a collapsed group would hide the ticked box and leave the
+    /// count in the summary as the only cue, and the count names no option.
+    /// </remarks>
+    [Fact]
+    public void TheGroupStartsOpenWhenOnlyTheAbsentBucketIsAsked()
+    {
+        var panel = Panel(ratings: [], hasNoRating: true, state: FilterState.Default with { RatingNone = true });
+
+        Assert.True(RatingGroup(panel).HasAttribute("open"));
+        Assert.Equal("Content rating (1)", RatingGroup(panel).QuerySelector("summary")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheGroupIsClosedWhenNothingIsSelectedAndStaysOpenOnceItHeldASelection()
+    {
+        var panel = Panel(ratings: ["R"]);
+        Assert.False(RatingGroup(panel).HasAttribute("open"));
+
+        panel.Render(p => p.Add(x => x.State, FilterState.Default with { RatingNone = true }));
+        panel.Render(p => p.Add(x => x.State, FilterState.Default));
+
+        Assert.True(RatingGroup(panel).HasAttribute("open"));
+    }
+
+    [Fact]
+    public void TickingAnOptionAndTheBucketRaiseTheirOwnState()
+    {
+        var panel = Panel(ratings: ["G", "R"], hasNoRating: true);
+        var boxes = RatingGroup(panel).QuerySelectorAll("input[type=checkbox]");
+
+        boxes[1].Change(true);
+        Assert.Equal(["R"], raised[^1].Ratings);
+        Assert.False(raised[^1].RatingNone);
+
+        boxes[2].Change(true);
+        Assert.True(raised[^1].RatingNone);
+        Assert.Empty(raised[^1].Ratings);
+    }
+
+    [Fact]
+    public void ACheckedStateShowsOnTheMatchingBoxesOnly()
+    {
+        var panel = Panel(ratings: ["G", "R"], hasNoRating: true,
+                          state: FilterState.Default with { Ratings = ["R"] });
+
+        var checkedBoxes = RatingGroup(panel).QuerySelectorAll("label")
+            .Where(l => ((AngleSharp.Html.Dom.IHtmlInputElement)l.QuerySelector("input")!).IsChecked)
+            .Select(l => l.TextContent.Trim());
+
+        Assert.Equal(["R"], checkedBoxes);
     }
 
     // ================================================================ which control focus lands on

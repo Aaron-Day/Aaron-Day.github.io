@@ -1728,4 +1728,43 @@ public class MoviesFilterTests : BunitContext
     [InlineData("/movies?cert=TV-MA&cert=R", "Alpha")]
     public void ACertParameterIsReadOnArrivalAndNarrowsTheWall(string address, string expected) =>
         Assert.Equal(expected.Split(','), Titles(Render(Rated, address).Cut));
+
+    private static string[] RatingLabels(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.FindAll("details.facet-group")
+           .Single(d => d.QuerySelector("summary")!.TextContent.Contains("Content rating"))
+           .QuerySelectorAll("label").Select(l => l.TextContent.Trim()).ToArray();
+
+    /// <remarks>
+    /// The page hands the panel its own vocabulary and its bucket flag: the options in scale order and the
+    /// bucket last. Delta, never checked, contributes to neither.
+    /// </remarks>
+    [Fact]
+    public void TheFilmsWallOffersItsOwnRatingsAndTheAbsentBucket() =>
+        Assert.Equal(["G", "R", "No content rating on TMDB"], RatingLabels(Render(Rated).Cut));
+
+    /// <remarks>Ticking a rating reaches the address and narrows the wall; ticking the bucket does the same.</remarks>
+    [Fact]
+    public void TickingARatingNarrowsTheFilmsWallAndWritesTheAddress()
+    {
+        var open = Render(Rated);
+        var boxes = open.Cut.FindAll("details.facet-group")
+                        .Single(d => d.QuerySelector("summary")!.TextContent.Contains("Content rating"))
+                        .QuerySelectorAll("input[type=checkbox]");
+
+        boxes[1].Change(true);
+        Settle(open);
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(["Alpha"], Titles(open.Cut)));
+        Assert.EndsWith("movies?cert=R", open.Nav.Uri);
+    }
+
+    [Fact]
+    public void ARatingAddressOpensTheGroupOnTheFilmsWall()
+    {
+        var open = Render(Rated, "/movies?cert=none");
+
+        Assert.True(open.Cut.FindAll("details.facet-group")
+                        .Single(d => d.QuerySelector("summary")!.TextContent.Contains("Content rating"))
+                        .HasAttribute("open"));
+    }
 }

@@ -159,6 +159,46 @@
         </details>
     }
 
+    @* THE CERTIFICATION SCALE IS THE OPTION ORDER, and CatalogFilter.RatingOptions hands it over already
+       ordered. Nothing here sorts: alphabetising gives "NC-17, PG, PG-13, R", and SC 1.3.1 Info and
+       Relationships is the reason -- the scale is a relationship between the options and their sequence is
+       the only place it can live.
+
+       "CONTENT RATING" ON BOTH WALLS, and not "Rating": the catalog carries the owner's own score and
+       TMDB's vote as well, so three different numbers are in play and one of them already took "Your
+       rating" for this reason. Not "MPAA rating" either -- SC 3.2.4 Consistent Identification, and the
+       films wall also answers at "/", so a reader can meet this vocabulary with no other wall to compare
+       it against. Differing OPTIONS under one name doing one job is already ruled fine here.
+
+       "NO CONTENT RATING ON TMDB" AND NEVER "NOT RATED". Those are certification values. A title TMDB
+       carries nothing for is not a title a board declined to rate. The full three words, because the tiles
+       already show TMDB's vote as 8.4/10 and a bare "rating" is ambiguous in a controls list (SC 2.4.6).
+       The bucket is offered only when some title is really in that state, the way "Year unknown" is, and
+       a title nobody has looked at is in NEITHER this bucket nor the options -- so ticking anything here
+       hides it, which is why the wall looks emptier than the total until the backfill has run. *@
+    @if (Ratings.Count > 0 || HasNoRating)
+    {
+        <details class="facet-group" open="@ratingOpen">
+            <summary>@GroupName("Content rating", State.Ratings.Count + (State.RatingNone ? 1 : 0))</summary>
+            <fieldset>
+                <legend class="visually-hidden">Content rating</legend>
+                <div class="options">
+                    @foreach (var option in Ratings)
+                    {
+                        var token = option;
+                        <label><input type="checkbox" checked="@State.Ratings.Contains(token, StringComparer.Ordinal)"
+                                      @onchange="e => SetRating(token, (bool)e.Value!)" /> @token</label>
+                    }
+                    @if (HasNoRating)
+                    {
+                        <label><input type="checkbox" checked="@State.RatingNone"
+                                      @onchange="e => SetRatingNone((bool)e.Value!)" /> No content rating on TMDB</label>
+                    }
+                </div>
+            </fieldset>
+        </details>
+    }
+
     <div class="facet-sort">
         <label for="sort">Sort by</label>
         <select id="sort" value="@QueryState.SortToken(State.Sort)" @onchange="OnSort">
@@ -186,11 +226,13 @@
     private ElementReference search;
     private bool genreOpen;
     private bool decadeOpen;
+    private bool ratingOpen;
 
     protected override void OnParametersSet()
     {
         genreOpen |= State.Genres.Count > 0;
         decadeOpen |= State.Decades.Count > 0 || State.YearUnknown;
+        ratingOpen |= State.Ratings.Count > 0 || State.RatingNone;
     }
 
     private static string GroupName(string name, int selected) => selected > 0 ? $"{name} ({selected})" : name;
@@ -256,6 +298,12 @@
     /// <summary>Whether to offer "Year unknown": some film has no year.</summary>
     [Parameter] public bool HasUnknownYear { get; set; }
 
+    /// <summary>The certifications this wall offers, already in scale order. Empty hides the group.</summary>
+    [Parameter] public IReadOnlyList<string> Ratings { get; set; } = [];
+
+    /// <summary>Whether some title on this wall was checked and TMDB carried nothing.</summary>
+    [Parameter] public bool HasNoRating { get; set; }
+
     /// <summary>Every keystroke in the search box, with the whole text. The page debounces; this does not.</summary>
     [Parameter] public EventCallback<string> QueryInput { get; set; }
 
@@ -288,6 +336,10 @@
     private Task SetDecade(int decade, bool on) => StateChanged.InvokeAsync(State.WithDecade(decade, on));
 
     private Task SetYearUnknown(bool on) => StateChanged.InvokeAsync(State with { YearUnknown = on });
+
+    private Task SetRating(string token, bool on) => StateChanged.InvokeAsync(State.WithRating(token, on));
+
+    private Task SetRatingNone(bool on) => StateChanged.InvokeAsync(State.WithRatingNone(on));
 
     private Task OnSort(ChangeEventArgs e) =>
         StateChanged.InvokeAsync(State with { Sort = QueryState.ReadSort(e.Value as string) });

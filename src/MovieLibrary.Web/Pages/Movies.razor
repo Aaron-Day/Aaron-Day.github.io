@@ -88,6 +88,7 @@
     <div class="movies-layout">
         <FacetPanel @ref="panel" State="Effective" TypedQuery="@typedQuery" Genres="genreOptions"
                     Decades="decadeOptions" HasUnknownYear="anyYearUnknown" Lists="Preferences.Lists"
+                    Ratings="ratingOptions" HasNoRating="anyNoRating"
                     QueryInput="OnQueryInput" StateChanged="OnFacetChanged" />
 
         <div class="movies-results">
