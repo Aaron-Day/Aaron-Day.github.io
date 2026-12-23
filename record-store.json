@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 5,
   "films": [
     {
       "identityKey": "01c8f4d61aaba5e41bdfcd2776ee5906b73959c6",
@@ -1108,6 +1108,9 @@
         {
           "tmdbId": 13335,
           "runtime": 107,
+          "titles": {
+            "sort": "Harold and Kumar 2008"
+          },
           "publishedKey": "13335-107"
         }
       ]
@@ -1700,7 +1703,7 @@
           "tmdbId": 55465,
           "runtime": 96,
           "titles": {
-            "sort": "Harold \u0026 Kumar Christmas (Extended Cut)"
+            "sort": "Harold and Kumar 2011"
           },
           "publishedKey": "55465-96"
         }
@@ -2045,6 +2048,7 @@
           "tmdbId": 36557,
           "runtime": 144,
           "titles": {
+            "display": "James Bond: Casino Royale",
             "sort": "James Bond 2006"
           },
           "publishedKey": "36557-144"
@@ -2507,7 +2511,8 @@
             "display": "Hitman",
             "sort": "Hitman 2007A"
           },
-          "publishedKey": "1620-92"
+          "publishedKey": "1620-92",
+          "hidden": true
         }
       ]
     },
@@ -7624,7 +7629,8 @@
             "display": "Friday the 13th",
             "sort": "Friday the 13th 2009"
           },
-          "publishedKey": "13207-97"
+          "publishedKey": "13207-97",
+          "hidden": true
         }
       ]
     },
@@ -8657,7 +8663,8 @@
           "titles": {
             "sort": "Lord of the Rings 2001A"
           },
-          "publishedKey": "120-178"
+          "publishedKey": "120-178",
+          "hidden": true
         }
       ]
     },
@@ -8674,7 +8681,8 @@
           "titles": {
             "sort": "Lord of the Rings 2003A"
           },
-          "publishedKey": "122-201"
+          "publishedKey": "122-201",
+          "hidden": true
         }
       ]
     },
@@ -8691,7 +8699,8 @@
           "titles": {
             "sort": "Lord of the Rings 2002A"
           },
-          "publishedKey": "121-179"
+          "publishedKey": "121-179",
+          "hidden": true
         }
       ]
     },
@@ -8860,7 +8869,7 @@
         {
           "runtime": 138,
           "titles": {
-            "sort": "Matrix 2003"
+            "sort": "Matrix 2003a"
           },
           "publishedKey": "604-138"
         }
@@ -8894,7 +8903,7 @@
         {
           "runtime": 129,
           "titles": {
-            "sort": "Matrix 2003"
+            "sort": "Matrix 2003b"
           },
           "publishedKey": "605-129"
         }
@@ -11697,7 +11706,8 @@
           "titles": {
             "sort": "Terminator 1991A"
           },
-          "publishedKey": "280-137"
+          "publishedKey": "280-137",
+          "hidden": true
         }
       ]
     },
@@ -12895,6 +12905,137 @@
             "sort": "Hercule Poirot 2023"
           },
           "publishedKey": "945729-103"
+        }
+      ]
+    },
+    {
+      "identityKey": "97ce59f46f54bcb621f72df075a9354d0185f66d",
+      "sheet": {
+        "title": "The 40-Year-Old Virgin",
+        "runtime": "1:56:00",
+        "directors": "Judd Apatow"
+      },
+      "records": [
+        {
+          "runtime": 116,
+          "publishedKey": "6957-116",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "identityKey": "2f8536446c5b68d1e246b804a72d7af9d161e19d",
+      "sheet": {
+        "title": "Harold \u0026 Kumar Go to White Castle (Extreme Unrated)",
+        "runtime": "1:28:00",
+        "directors": "Danny Leiner"
+      },
+      "records": [
+        {
+          "runtime": 88,
+          "titles": {
+            "sort": "Harold and Kumar 2004"
+          },
+          "publishedKey": "11282-88"
+        }
+      ]
+    },
+    {
+      "identityKey": "9946281f24093ffeaf809e0034f698fc17b939c7",
+      "sheet": {
+        "title": "The Martian",
+        "runtime": "2:22:00",
+        "directors": "Ridley Scott"
+      },
+      "records": [
+        {
+          "runtime": 142,
+          "publishedKey": "286217-142",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "identityKey": "74a947819769562cf699a08b65812b7900e92a1a",
+      "sheet": {
+        "title": "Moonraker",
+        "runtime": "2:06:00",
+        "directors": "Lewis Gilbert"
+      },
+      "records": [
+        {
+          "runtime": 126,
+          "titles": {
+            "display": "James Bond: Moonraker",
+            "sort": "James Bond 1979"
+          },
+          "publishedKey": "698-126"
+        }
+      ]
+    },
+    {
+      "identityKey": "767cfc5d87ae64fc0338792f6d1d61f5d283b1a1",
+      "sheet": {
+        "title": "The Living Daylights",
+        "runtime": "2:10:00",
+        "directors": "John Glen"
+      },
+      "records": [
+        {
+          "runtime": 130,
+          "titles": {
+            "display": "James Bond: The Living Daylights",
+            "sort": "James Bond 1987"
+          },
+          "publishedKey": "708-130"
+        }
+      ]
+    },
+    {
+      "identityKey": "921ed5a83752000c6adf5ea12c190575ddf7a209",
+      "sheet": {
+        "title": "A View to a Kill",
+        "runtime": "2:11:00",
+        "directors": "John Glen"
+      },
+      "records": [
+        {
+          "runtime": 131,
+          "titles": {
+            "display": "James Bond: A View to a Kill",
+            "sort": "James Bond 1985"
+          },
+          "publishedKey": "707-131"
+        }
+      ]
+    },
+    {
+      "identityKey": "86f034a53dad7792d864d3b283930001794d546d",
+      "sheet": {
+        "title": "Captain America: The First Avenger",
+        "runtime": "2:04:00",
+        "directors": "Joe Johnston"
+      },
+      "records": [
+        {
+          "runtime": 124,
+          "publishedKey": "1771-124",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "identityKey": "551458d7e2b177a2a647d2676c4e83605ecc7f2b",
+      "sheet": {
+        "title": "The Exorcist",
+        "runtime": "2:01:00",
+        "directors": "William Friedkin"
+      },
+      "records": [
+        {
+          "runtime": 121,
+          "publishedKey": "9552-121",
+          "hidden": true
         }
       ]
     }
