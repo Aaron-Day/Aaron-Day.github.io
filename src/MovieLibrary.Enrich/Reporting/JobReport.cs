@@ -11,6 +11,7 @@ namespace MovieLibrary.Enrich.Reporting;
 /// <param name="MatchedFilms">Films TMDB identified (<c>I != 0</c>). The denominator for the empty-cast count.</param>
 /// <param name="FilmsWithEmptyCast">Matched films whose record has no cast at all.</param>
 /// <param name="CastMembersSkipped">Cast members this run's TMDB responses carried that were skipped as unreadable.</param>
+/// <param name="CertificationsSkipped">Titles whose content-rating block was in a shape the parser does not read, so were recorded as not checked yet.</param>
 /// <param name="Bands">
 /// How far the pipeline trusted each film's match. The same rule the site badges films with, so the two cannot disagree.
 /// </param>
@@ -22,7 +23,7 @@ public sealed record JobReport(
     int Films, int Series, int TotalEpisodes, int OwnedEpisodes,
     int RequestsUsed, int MaxRequests, bool StoppedOnBudget, bool Fixtures,
     ReviewQueue Review,
-    int MatchedFilms, int FilmsWithEmptyCast, int CastMembersSkipped,
+    int MatchedFilms, int FilmsWithEmptyCast, int CastMembersSkipped, int CertificationsSkipped,
     BandCounts Bands,
     string? CacheSaveError = null)
 {

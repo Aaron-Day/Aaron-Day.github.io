@@ -16,7 +16,7 @@ namespace MovieLibrary.Core.Tests;
 internal static partial class TestPipeline
 {
     /// <summary>The pipeline plus what a test may want to inspect or tamper with: the cache, the requests, its directory.</summary>
-    public sealed record Harness(MoviePipeline Pipeline, CacheStore Cache, StubHandler Handler, string CacheDir);
+    public sealed record Harness(MoviePipeline Pipeline, CacheStore Cache, StubHandler Handler, string CacheDir, TmdbClient Tmdb);
 
     public static readonly DateTimeOffset Now = new(2026, 10, 24, 12, 0, 0, TimeSpan.Zero);
 
@@ -85,7 +85,7 @@ internal static partial class TestPipeline
         lock (TempDirs) TempDirs.Add(dir);
         var cache = new CacheStore(dir);
 
-        return new Harness(new MoviePipeline(tmdb, cache, clock, progress), cache, handler, dir);
+        return new Harness(new MoviePipeline(tmdb, cache, clock, progress), cache, handler, dir, tmdb);
     }
 
     public static bool IsSearch(HttpRequestMessage req) => req.RequestUri!.AbsolutePath == "/3/search/movie";

@@ -13,7 +13,7 @@ namespace MovieLibrary.Core.Tests;
 internal static partial class TestPipeline
 {
     /// <summary>The pipeline plus what a test may want to inspect or tamper with: the cache, the requests, its directory.</summary>
-    public sealed record TvHarness(TvPipeline Pipeline, CacheStore Cache, StubHandler Handler, string CacheDir);
+    public sealed record TvHarness(TvPipeline Pipeline, CacheStore Cache, StubHandler Handler, string CacheDir, TmdbClient Tmdb);
 
     /// <summary>TMDB knows one series, <paramref name="seriesId"/>, and returns it for whatever name is searched. Unlimited budget.</summary>
     /// <param name="furnished">
@@ -79,6 +79,6 @@ internal static partial class TestPipeline
             cache = freshIndex ? new CacheStore(dir) : shareCacheWith.Cache;
         }
 
-        return new TvHarness(new TvPipeline(tmdb, cache, clock), cache, handler, dir);
+        return new TvHarness(new TvPipeline(tmdb, cache, clock), cache, handler, dir, tmdb);
     }
 }

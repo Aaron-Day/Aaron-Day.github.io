@@ -394,15 +394,46 @@ public class BackfillRatingsTests
         Assert.Equal(before, world.IndexBytes());
     }
 
-    /// <remarks>A block of the wrong shape is TMDB changing its response, not a title with no rating. It stops the pass.</remarks>
+    /// <remarks>
+    /// A block of the wrong shape is skipped, counted and left never checked: the pass carries on to the next title.
+    /// It is NOT recorded as checked-none, which is terminal and would claim TMDB was asked and carries nothing. The
+    /// two states are asserted apart: a null LOOKUP here, against a lookup whose Value is null for the second film.
+    /// </remarks>
     [Fact]
-    public async Task AMalformedBlockStopsThePassAndRecordsNothing()
+    public async Task AMalformedFilmBlockIsNeverCheckedCountedAndThePassCarriesOn()
     {
-        await using var world = await BackfillWorld.Bound(1, 0, 0, r => Ok(FilmBody(IdOf(r), "[]")));
+        await using var world = await BackfillWorld.Bound(3, 0, 0,
+            r => Ok(FilmBody(IdOf(r), IdOf(r) switch { 1000 => "[]", 1001 => NoResults, _ => UsPg13 })));
 
-        await Assert.ThrowsAsync<TmdbShapeException>(() => world.RunAsync());
+        var first = await world.RunAsync();
 
-        Assert.Null((await world.FilmAsync(BackfillWorld.FirstFilmId))!.Certification);
+        Assert.Equal(2, first.Checked);                                  // the pass reached the third title
+        Assert.Equal(1, first.Remaining);
+        Assert.Equal(1, world.Tmdb!.CertificationsSkipped);
+        Assert.Null((await world.FilmAsync(1000))!.Certification);       // never checked: no lookup at all
+        var none = (await world.FilmAsync(1001))!.Certification;
+        Assert.NotNull(none);                                            // checked, none: a lookup that ran
+        Assert.Null(none.Value);
+        Assert.Equal("PG-13", (await world.FilmAsync(1002))!.Certification!.Value);
+
+        var second = await world.RunAsync();                             // and the skipped one is asked again
+        Assert.Equal(1, second.Remaining);
+        Assert.Equal(4, world.RequestedIds.Count);
+    }
+
+    [Fact]
+    public async Task AMalformedSeriesBlockIsNeverCheckedCountedAndThePassCarriesOn()
+    {
+        await using var world = await BackfillWorld.Bound(0, 2, 0,
+            r => Ok(SeriesBody(IdOf(r), IdOf(r) == BackfillWorld.FirstSeriesId ? "5" : UsTvMa)));
+
+        var report = await world.RunAsync();
+
+        Assert.Equal(1, report.Checked);
+        Assert.Equal(1, report.Remaining);
+        Assert.Equal(1, world.Tmdb!.CertificationsSkipped);
+        Assert.Null((await world.SeriesAsync(BackfillWorld.FirstSeriesId))!.Certification);
+        Assert.Equal("TV-MA", (await world.SeriesAsync(BackfillWorld.FirstSeriesId + 1))!.Certification!.Value);
     }
 
     // ---- a film the index does not know ------------------------------------------------------------

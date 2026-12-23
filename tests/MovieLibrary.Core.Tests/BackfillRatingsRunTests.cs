@@ -125,7 +125,8 @@ public class BackfillRatingsRunTests
     // ---- a failure part-way ---------------------------------------------------------------------------
 
     /// <remarks>
-    /// The films are answered and then the series' block is the wrong shape, so the pass fails AFTER filling payloads.
+    /// The films are answered and then the series' RECORD is the wrong shape (a typed member, not its content_ratings block,
+    /// which is skipped and counted instead), so the pass fails AFTER filling payloads.
     /// "Nothing was written." is true of an ordinary run's failures and false here: the owner would read it as his
     /// ~1,600 requests being lost and start again.
     /// </remarks>
@@ -136,7 +137,7 @@ public class BackfillRatingsRunTests
         var before = world.IndexBytes();
         using var h = Harness(world, budget: 0);
         h.Tmdb = req => req.RequestUri!.AbsolutePath.StartsWith("/3/tv/", StringComparison.Ordinal)
-            ? TestPipeline.Json("""{"id":5000,"name":"S","overview":"x","poster_path":"/s.jpg","first_air_date":"2010-01-01","in_production":false,"number_of_seasons":3,"content_ratings":[]}""")
+            ? TestPipeline.Json("""{"id":5000,"name":"S","overview":"x","poster_path":"/s.jpg","first_air_date":"2010-01-01","in_production":false,"number_of_seasons":"three"}""")
             : Answer(req);
 
         var result = await h.RunAsync();

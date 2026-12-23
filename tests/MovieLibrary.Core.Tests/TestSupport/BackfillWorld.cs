@@ -134,12 +134,16 @@ internal sealed class BackfillWorld : IAsyncDisposable
             http, "eyJ.stub.token", new SlidingWindowRateLimiter(100_000, TimeSpan.FromSeconds(1)),
             new RequestBudget(_budget), () => RunHarness.T0);
 
+        Tmdb = tmdb;
         return await BackfillRatings.RunAsync(
             cache, BackfillRatings.FilmLookup(tmdb), BackfillRatings.SeriesLookup(tmdb), SeriesIds,
             BackfillRatings.FilmIdsOnDisk(_root), () => tmdb.BudgetExhausted, ct);
     }
 
     public string? LastQuery { get; private set; }
+
+    /// <summary>The real client of the latest bound pass, so a test can read what it counted.</summary>
+    public TmdbClient? Tmdb { get; private set; }
 
     /// <summary>
     /// A film payload on disk that NO index entry names, as the editor leaves one when the owner accepts a film's

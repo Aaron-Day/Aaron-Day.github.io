@@ -76,7 +76,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
     /// <summary>Everything the publish step needs, from either source.</summary>
     private sealed record Catalog(
         IReadOnlyList<MovieRecord> Movies, IReadOnlyList<ShowRecord> Shows, ReviewQueue Review,
-        IReadOnlyDictionary<int, string> Genres, int RequestsUsed, bool StoppedOnBudget, int CastMembersSkipped, bool Fixtures,
+        IReadOnlyDictionary<int, string> Genres, int RequestsUsed, bool StoppedOnBudget, int CastMembersSkipped, int CertificationsSkipped, bool Fixtures,
         IReadOnlyList<string> Hidden);
 
     public async Task<RunResult> RunAsync(CancellationToken ct)
@@ -225,7 +225,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
             Say("Fixture mode: synthesizing a full catalog, no TMDB calls.");
             var (movies, shows) = FixtureGenerator.Build(movieRows, showRows);
             var synthetic = new Catalog(movies, shows, ReviewQueue.Empty, FixtureGenerator.Genres,
-                                          RequestsUsed: 0, StoppedOnBudget: false, CastMembersSkipped: 0, Fixtures: true,
+                                          RequestsUsed: 0, StoppedOnBudget: false, CastMembersSkipped: 0, CertificationsSkipped: 0, Fixtures: true,
                                           Hidden: []);
             return await ConcludeAsync(await PublishAsync(synthetic, ct));
         }
@@ -540,6 +540,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
             tmdb.RequestsUsed,
             movieResult.StoppedOnBudget || tvResult.StoppedOnBudget,
             tmdb.CastMembersSkipped,
+            tmdb.CertificationsSkipped,
             Fixtures: false,
             Hidden: [.. movieResult.Hidden, .. tvResult.Hidden]);
     }
@@ -675,6 +676,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
             MatchedFilms: matched.Count,
             FilmsWithEmptyCast: matched.Count(m => m.Cast.Length == 0),
             CastMembersSkipped: c.CastMembersSkipped,
+            CertificationsSkipped: c.CertificationsSkipped,
             Bands: BandCounts.Of(c.Movies))
         {
             Hidden = [.. c.Hidden],

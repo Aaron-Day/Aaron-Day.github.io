@@ -105,7 +105,8 @@ public sealed record StoredSeason(DateTimeOffset FetchedUtc, TmdbSeason? Season)
 /// arrive as <see cref="HttpRequestException"/>. A series or season body that parses but whose typed members have
 /// the wrong shape, a search response with no <c>results</c> array, and a first search hit with no integer <c>id</c>,
 /// all arrive as <see cref="Tmdb.TmdbShapeException"/>: the request succeeded and the body parsed, so it is neither a
-/// request failure nor retryable. This pipeline reads no credits, so the credits-shape
+/// request failure nor retryable. A malformed <c>content_ratings</c> block is not among them: it leaves the series
+/// never checked and is counted in <see cref="TmdbClient.CertificationsSkipped"/>. This pipeline reads no credits, so the credits-shape
 /// <see cref="InvalidDataException"/> that films can raise does not arise here. The cache
 /// index lives in memory until the caller saves it, so a caller that wants the work kept across a failure must
 /// call <see cref="CacheStore.SaveAsync"/> in a <c>finally</c>.</para>

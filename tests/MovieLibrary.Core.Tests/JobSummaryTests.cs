@@ -21,7 +21,7 @@ public class JobSummaryTests
     private static JobReport Healthy() => new(
         Films: 1457, Series: 122, TotalEpisodes: 13850, OwnedEpisodes: 9120,
         RequestsUsed: 38, MaxRequests: 40, StoppedOnBudget: false, Fixtures: false,
-        Review: ReviewQueue.Empty, MatchedFilms: 1400, FilmsWithEmptyCast: 0, CastMembersSkipped: 0,
+        Review: ReviewQueue.Empty, MatchedFilms: 1400, FilmsWithEmptyCast: 0, CastMembersSkipped: 0, CertificationsSkipped: 0,
         Bands: new BandCounts(Confident: 1300, Uncertain: 100, Unmatched: 57))   // 1,457, the Films count above
     { Hidden = [], Stale = [], Removed = [] };
 
@@ -94,6 +94,25 @@ public class JobSummaryTests
 
         Assert.Contains("Cast members skipped as unreadable: **3**", text);
         Assert.DoesNotContain("no cast", text);
+    }
+
+    [Fact]
+    public void SkippedContentRatingsAreCountedWhenThereAreAnyAndSayWhatThatMeans()
+    {
+        var text = Page(Healthy() with { CertificationsSkipped = 4 });
+
+        Assert.Contains("Content ratings skipped as unreadable: **4**", text);
+        Assert.Contains("not checked yet", text);
+        Assert.Contains("### Check these", text);
+    }
+
+    [Fact]
+    public void ACleanRunSaysNothingAboutContentRatings()
+    {
+        var text = Page(Healthy());
+
+        Assert.DoesNotContain("Content ratings skipped", text);
+        Assert.DoesNotContain("### Check these", text);
     }
 
     [Fact]

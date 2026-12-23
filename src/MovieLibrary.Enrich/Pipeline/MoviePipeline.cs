@@ -62,11 +62,13 @@ public sealed record MoviePipelineResult(
 /// spends none of the TMDB budget. Its review lines come first in <see cref="MoviePipelineResult.ReviewQueue"/>.</para>
 /// <para><b>Failures.</b> None of these are caught here. Transport faults, a bad status and a body that is not JSON
 /// arrive as <see cref="HttpRequestException"/>. A details body that parses but whose typed members have the wrong
-/// shape (<c>genres</c>, <c>belongs_to_collection</c>, a malformed <c>release_dates</c>), and a search response with no <c>results</c> array, arrive as
+/// shape (<c>genres</c>, <c>belongs_to_collection</c>), and a search response with no <c>results</c> array, arrive as
 /// <see cref="Tmdb.TmdbShapeException"/>: the request succeeded and the body parsed, so it is neither a request
 /// failure nor retryable, and TMDB would send the identical body to every retry. Credits whose
 /// <c>cast</c> or <c>crew</c> container has the wrong shape throw <see cref="InvalidDataException"/>, so a changed
-/// TMDB response stops the run instead of caching a blank cast; a single unreadable cast member is skipped instead.
+/// TMDB response stops the run instead of caching a blank cast; a single unreadable cast member is skipped instead. So is a
+/// winner's malformed <c>release_dates</c>: that title is recorded as never checked and counted in
+/// <see cref="TmdbClient.CertificationsSkipped"/>, because a certification is additive and the genre filter does not depend on it.
 /// A malformed sheet runtime throws <see cref="FormatException"/> before any request is made. The cache index lives in
 /// memory until the caller saves it, so a caller that wants the work kept across a failure must call
 /// <see cref="CacheStore.SaveAsync"/> in a <c>finally</c>.</para>
@@ -385,8 +387,9 @@ public sealed class MoviePipeline(
                 enrichment.Details.TryGetValue(matched, out fresh);
                 enrichment.Cast.TryGetValue(matched, out freshCast);
 
-                // Parsed here, for the winner only. A loser's malformed block was never read, so it cannot stop the run.
-                if (enrichment.Releases.TryGetValue(matched, out var winner)) freshCert = winner.Certification();
+                // Parsed here, for the winner only: a loser's block is never read at all. A winner's malformed block
+                // is a never-checked title and a count, not a halt: see TmdbClient.CertificationsSkipped.
+                if (enrichment.Releases.TryGetValue(matched, out var winner)) freshCert = tmdb.CertificationOf(winner);
             }
 
             // BudgetExhausted flips inside the call that hits the ceiling, so it can only be read

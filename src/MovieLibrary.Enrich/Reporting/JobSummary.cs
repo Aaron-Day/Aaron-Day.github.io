@@ -81,7 +81,7 @@ public static class JobSummary
             ? $"- TMDB requests: **{N(r.RequestsUsed)}** (fixture run, none made)"
             : $"- TMDB requests: **{N(r.RequestsUsed)}**" + (r.MaxRequests > 0 ? $" of {N(r.MaxRequests)}" : " (unlimited)"));
 
-        if (r.FilmsWithEmptyCast > 0 || r.CastMembersSkipped > 0)
+        if (r.FilmsWithEmptyCast > 0 || r.CastMembersSkipped > 0 || r.CertificationsSkipped > 0)
         {
             sb.AppendLine().AppendLine("### Check these").AppendLine();
             if (r.FilmsWithEmptyCast > 0)
@@ -91,6 +91,10 @@ public static class JobSummary
             if (r.CastMembersSkipped > 0)
                 sb.AppendLine($"- Cast members skipped as unreadable: **{N(r.CastMembersSkipped)}**. One odd entry is " +
                               "skipped so it cannot stop a run; a large number means TMDB changed the shape of a cast entry.");
+            if (r.CertificationsSkipped > 0)
+                sb.AppendLine($"- Content ratings skipped as unreadable: **{N(r.CertificationsSkipped)}**. One odd block " +
+                              "leaves its title as not checked yet so it cannot stop a run; a large number means TMDB changed " +
+                              "the shape of the rating block, and the ratings backfill will keep counting those titles as remaining.");
         }
 
         AppendReview(sb, r.Review, capped);

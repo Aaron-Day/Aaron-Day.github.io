@@ -302,9 +302,13 @@ public class CertificationPipelineTests
         Assert.Equal("PG-13", r.Cert);
         Assert.True(r.CertChecked);
         Assert.Equal("PG-13", (await Stored(h))!.Certification!.Value);
+        Assert.Equal(0, h.Tmdb.CertificationsSkipped);   // never read, so never counted either
     }
 
-    /// <summary>The other side of the same boundary: the winner's own malformed block is still a fault.</summary>
+    /// <summary>
+    /// The winner's own malformed block is skipped, not a halt: the title is NEVER CHECKED (no lookup, so the backfill asks
+    /// again) and the count reads 1. Asserted apart from checked-none, whose lookup exists and is terminal.
+    /// </summary>
     [Theory]
     [InlineData("""{"results":5}""")]
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":"R"}]}""")]
@@ -315,14 +319,83 @@ public class CertificationPipelineTests
     [InlineData("null")]
     [InlineData("[]")]
     [InlineData("true")]
-    public async Task AMalformedBlockOnTheWinnerStillHaltsTheRun(string winnerBlock)
+    public async Task AMalformedBlockOnTheWinnerIsNeverCheckedCountedAndDoesNotHaltTheRun(string winnerBlock)
     {
         var h = Searching(winnerBlock, UsPg13.Replace("PG-13", "R"));
+
+        var r = Assert.Single((await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None)).Records);
+
+        Assert.Equal(275, r.I);                         // the run completed and the film is matched
+        Assert.Null(r.Cert);                            // not the loser's "R"
+        Assert.Null(r.CertChecked);                     // NEVER CHECKED, not checked-none (which would be true here)
+        Assert.Null((await Stored(h))!.Certification);  // no lookup stored at all
+        Assert.Equal(1, h.Tmdb.CertificationsSkipped);
+    }
+
+    private static string WithBadGenres(string body)
+        => body.Replace("\"genres\":[{\"id\":80,\"name\":\"Crime\"}]", "\"genres\":\"crime\"");
+
+    /// <summary>
+    /// THE ASSERTION THAT PROVES THE CATCH IS NARROW. A <c>genres</c> fault on the very same fetch still halts the run:
+    /// a catch around the whole method body would swallow it and every other test here would still pass.
+    /// </summary>
+    [Fact]
+    public async Task AGenresFaultOnTheWinnerStillHaltsTheRun()
+    {
+        var bad = WithBadGenres(Body(UsPg13));
+        Assert.NotEqual(Body(UsPg13), bad);   // the substitution happened
+        var routes = new Dictionary<string, string>
+        {
+            ["/3/search/movie"] = """{"results":[{"id":275,"title":"Fargo","release_date":"1996-03-08","popularity":30}]}""",
+            ["/3/movie/275"] = bad,
+            ["/3/movie/275/credits"] = FargoCoens,
+        };
+        var h = TestPipeline.Create(0, req => routes.TryGetValue(req.RequestUri!.AbsolutePath, out var b)
+            ? TestPipeline.Json(b) : TestPipeline.NotFound());
 
         var ex = await Assert.ThrowsAsync<MovieLibrary.Enrich.Tmdb.TmdbShapeException>(
             () => h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None));
 
-        Assert.Contains("3/movie/275", ex.Message, StringComparison.Ordinal); // the winner's, not the loser's
+        Assert.Contains("3/movie/275", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AMalformedBlockOnTheRefreshPathIsCountedAndKeepsTheStoredRating()
+    {
+        var h = Refreshing(Body("""{"results":5}"""));
+        await SeedAsync(h, new StoredMovie(TestPipeline.Now.AddDays(-200), Bare(), null, new CertificationLookup("R")));
+
+        var r = Assert.Single((await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None)).Records);
+
+        Assert.Equal(1, h.Tmdb.CertificationsSkipped);
+        Assert.Equal("Fresh", (await Stored(h))!.Movie!.Overview);         // the refresh itself was kept
+        Assert.Equal("R", r.Cert);                                         // a null lookup falls back to what was stored
+    }
+
+    [Fact]
+    public async Task AMalformedBlockOnTheRefreshPathOfAnUnratedFilmIsNeverCheckedNotCheckedNone()
+    {
+        var h = Refreshing(Body("""{"results":5}"""));
+        await SeedAsync(h, new StoredMovie(TestPipeline.Now.AddDays(-200), Bare()));
+
+        var r = Assert.Single((await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None)).Records);
+
+        Assert.Null(r.Cert);
+        Assert.Null(r.CertChecked);
+        Assert.Null((await Stored(h))!.Certification);
+        Assert.Equal(1, h.Tmdb.CertificationsSkipped);
+    }
+
+    [Fact]
+    public async Task AGenresFaultOnTheRefreshPathStillHaltsTheRun()
+    {
+        var bad = WithBadGenres(Body(UsPg13));
+        Assert.NotEqual(Body(UsPg13), bad);
+        var h = Refreshing(bad);
+        await SeedAsync(h, new StoredMovie(TestPipeline.Now.AddDays(-200), Bare()));
+
+        await Assert.ThrowsAsync<MovieLibrary.Enrich.Tmdb.TmdbShapeException>(
+            () => h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None));
     }
 
     [Fact]
@@ -425,6 +498,40 @@ public class CertificationPipelineTests
         Assert.Null(show.Cert);
         Assert.Null(show.CertChecked);
         Assert.Null((await StoredSeriesOf(h))!.Certification);
+    }
+
+    [Theory]
+    [InlineData("""{"results":5}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":7}]}""")]
+    [InlineData("5")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    public async Task AMalformedContentRatingsBlockLeavesTheSeriesNeverCheckedAndCountedAndDoesNotHaltTheRun(string block)
+    {
+        var h = Tv(block);
+
+        var show = Assert.Single((await h.Pipeline.RunAsync([Alias], BoundStore.Empty, CancellationToken.None)).Shows);
+
+        Assert.Equal("Alias", show.T);                              // the run completed and published the series
+        Assert.Null(show.Cert);
+        Assert.Null(show.CertChecked);                              // never checked, not checked-none
+        Assert.Null((await StoredSeriesOf(h))!.Certification);      // no lookup stored at all
+        Assert.Equal(1, h.Tmdb.CertificationsSkipped);
+    }
+
+    /// <summary>The series twin of the narrowness test: a fault in the series record itself still halts.</summary>
+    [Fact]
+    public async Task AFaultInTheSeriesRecordItselfStillHaltsTheRun()
+    {
+        var h = TestPipeline.CreateTv(0, req => req.RequestUri!.AbsolutePath switch
+        {
+            "/3/search/tv" => TestPipeline.Json("""{"results":[{"id":456,"name":"Alias"}]}"""),
+            "/3/tv/456" => TestPipeline.Json("""{"id":456,"name":"Alias","number_of_seasons":"three","content_ratings":{"results":[]}}"""),
+            _ => TestPipeline.NotFound(),
+        });
+
+        await Assert.ThrowsAsync<MovieLibrary.Enrich.Tmdb.TmdbShapeException>(
+            () => h.Pipeline.RunAsync([Alias], BoundStore.Empty, CancellationToken.None));
     }
 
     [Fact]

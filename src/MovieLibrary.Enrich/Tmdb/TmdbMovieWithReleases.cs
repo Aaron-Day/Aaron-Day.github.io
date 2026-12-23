@@ -14,7 +14,8 @@ namespace MovieLibrary.Enrich.Tmdb;
 public sealed record TmdbMovieWithReleases(int Id, TmdbMovie Movie, JsonElement? ReleaseDates)
 {
     /// <summary>
-    /// The certification, parsed now. Null when there was no block (never checked); otherwise a lookup, whose value is
+    /// The certification, parsed now; callers go through <see cref="TmdbClient.CertificationOf"/>, which counts a fault
+    /// instead of throwing it. Null when there was no block (never checked); otherwise a lookup, whose value is
     /// null when TMDB carries none (checked, none).
     /// </summary>
     /// <exception cref="TmdbShapeException">The block has the wrong shape: see <see cref="TmdbClient.UsCertification"/>.</exception>

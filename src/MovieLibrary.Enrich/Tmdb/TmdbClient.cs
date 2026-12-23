@@ -59,6 +59,17 @@ public sealed class TmdbClient(
     /// </summary>
     public int CastMembersSkipped { get; private set; }
 
+    /// <summary>
+    /// Titles whose content-rating block (<c>release_dates</c> or <c>content_ratings</c>) was not in a shape the parser
+    /// reads, across every response this client has read. A certification is additive, unlike <c>genres</c>, which the
+    /// genre filter depends on and which therefore still halts the run. One odd block is skipped by design, so a run is not
+    /// lost to it: TMDB sends the same body every time, so a halt would last until the code changed. The title is recorded
+    /// as never checked (a null lookup), never as checked-none, which is terminal and would claim TMDB was asked and
+    /// carries nothing. The count is how that stays visible. A TMDB change to the block skips every title, which is
+    /// thousands here and zero on a healthy run.
+    /// </summary>
+    public int CertificationsSkipped { get; private set; }
+
     public async Task<IReadOnlyList<MovieCandidate>> SearchMoviesAsync(
         string title, int? year, CancellationToken ct)
     {
@@ -96,7 +107,7 @@ public sealed class TmdbClient(
     /// caller parses the WINNER's with <see cref="TmdbMovieWithReleases.Certification"/> and nobody else's.
     /// </remarks>
     /// <exception cref="TmdbShapeException">A typed member of the details body has the wrong shape. The
-    /// <c>release_dates</c> block is NOT checked here.</exception>
+    /// <c>release_dates</c> block is NOT checked here: <see cref="CertificationOf"/> reads it.</exception>
     public async Task<TmdbMovieWithReleases?> GetMovieWithReleasesAsync(int id, CancellationToken ct)
     {
         var path = $"3/movie/{id}?append_to_response=release_dates";
@@ -142,10 +153,13 @@ public sealed class TmdbClient(
     /// an empty cast rather than a second request or an exception. A <c>credits</c> that is present but not an object,
     /// or whose <c>cast</c> is present but not an array, throws: see <see cref="GetCreditsAsync"/>. A body with no
     /// <c>release_dates</c> property gives a null certification (never checked); one with the property but no US
-    /// certification in it gives a lookup whose value is null (checked, none): see <see cref="UsCertification"/>.
+    /// certification in it gives a lookup whose value is null (checked, none): see <see cref="UsCertification"/>. A
+    /// <c>release_dates</c> block of the wrong shape gives a null certification too (never checked) and counts one in
+    /// <see cref="CertificationsSkipped"/>; the rest of the body is still read, and still throws.
     /// </summary>
     /// <exception cref="InvalidDataException">The <c>credits</c> value or its <c>cast</c> has the wrong shape.</exception>
-    /// <exception cref="TmdbShapeException">The <c>release_dates</c> block has the wrong shape: see <see cref="UsCertification"/>.</exception>
+    /// <exception cref="TmdbShapeException">A typed member of the details body, such as <c>genres</c>, has the wrong
+    /// shape. The <c>release_dates</c> block does not throw.</exception>
     public async Task<TmdbMovieWithCast?> GetMovieWithCreditsAsync(int id, int castLimit, CancellationToken ct)
     {
         using var doc = await GetAsync($"3/movie/{id}?append_to_response=credits,release_dates", ct);
@@ -164,9 +178,33 @@ public sealed class TmdbClient(
         // No release_dates property at all is NULL (never checked), not a lookup that found nothing: TMDB omits an
         // appended block it could not build, and that is not the same as the country carrying no certification.
         var certification = doc.RootElement.TryGetProperty("release_dates", out var releases)
-            ? UsCertification(releases, id)
+            ? ReadCertification(() => UsCertification(releases, id))
             : null;
         return new TmdbMovieWithCast(movie, cast, certification);
+    }
+
+    /// <summary>
+    /// A film's certification from its carried <c>release_dates</c> block: null when the body had no block, and null
+    /// (counted in <see cref="CertificationsSkipped"/>) when the block has the wrong shape. Never checked in both cases.
+    /// </summary>
+    internal CertificationLookup? CertificationOf(TmdbMovieWithReleases movie)
+        => ReadCertification(() => movie.Certification());
+
+    /// <summary>
+    /// Runs one certification parse and turns its shape fault into a null lookup and a count. The catch is around the
+    /// parse and nothing else: a fault in a record parse (<c>Shaped</c>) is load-bearing and must reach the caller.
+    /// </summary>
+    private CertificationLookup? ReadCertification(Func<CertificationLookup?> parse)
+    {
+        try
+        {
+            return parse();
+        }
+        catch (TmdbShapeException)
+        {
+            CertificationsSkipped++;
+            return null;
+        }
     }
 
     /// <summary>The US certification on a film's <c>release_dates</c>, or a lookup that found none.</summary>
@@ -350,10 +388,11 @@ public sealed class TmdbClient(
     /// <summary>A series and its US rating in ONE request, which is why the rating costs nothing.</summary>
     /// <remarks>
     /// The one call that fetches a series. A body with no <c>content_ratings</c> property gives a null rating
-    /// (never checked), not a lookup that found none.
+    /// (never checked), not a lookup that found none. A block of the wrong shape (see <see cref="UsRating"/>) gives a
+    /// null rating too and counts one in <see cref="CertificationsSkipped"/>.
     /// </remarks>
-    /// <exception cref="TmdbShapeException">The <c>content_ratings</c> block has the wrong shape: see
-    /// <see cref="UsRating"/>.</exception>
+    /// <exception cref="TmdbShapeException">A typed member of the details body has the wrong shape. The
+    /// <c>content_ratings</c> block does not throw.</exception>
     public async Task<(TmdbSeries? Series, CertificationLookup? Certification)> GetSeriesWithRatingAsync(
         int id, CancellationToken ct)
     {
@@ -364,7 +403,7 @@ public sealed class TmdbClient(
         if (series is null) return (null, null);
 
         var rating = doc.RootElement.TryGetProperty("content_ratings", out var ratings)
-            ? UsRating(ratings, id)
+            ? ReadCertification(() => UsRating(ratings, id))
             : null;
 
         return (series, rating);
