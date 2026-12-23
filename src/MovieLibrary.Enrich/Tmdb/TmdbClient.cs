@@ -114,13 +114,16 @@ public sealed class TmdbClient(
     }
 
     /// <summary>
-    /// Details (with genres and collection) and the top-billed cast in a single request, for the paths that never saw
-    /// the credits during a search: a payload past its refresh window and a film named by an override. A body with no
-    /// <c>credits</c> property at all (TMDB omits it without <c>append_to_response</c>) gives an empty cast rather than
-    /// a second request or an exception. A <c>credits</c> that is present but not an object, or whose <c>cast</c> is
-    /// present but not an array, throws: see <see cref="GetCreditsAsync"/>.
+    /// Details (with genres and collection), the top-billed cast and the US certification in a single request, for the
+    /// paths that never saw the credits during a search: a payload past its refresh window and a film named by an
+    /// override. A body with no <c>credits</c> property at all (TMDB omits it without <c>append_to_response</c>) gives
+    /// an empty cast rather than a second request or an exception. A <c>credits</c> that is present but not an object,
+    /// or whose <c>cast</c> is present but not an array, throws: see <see cref="GetCreditsAsync"/>. A body with no
+    /// <c>release_dates</c> property gives a null certification (never checked); one with the property but no US
+    /// certification in it gives a lookup whose value is null (checked, none): see <see cref="UsCertification"/>.
     /// </summary>
     /// <exception cref="InvalidDataException">The <c>credits</c> value or its <c>cast</c> has the wrong shape.</exception>
+    /// <exception cref="TmdbShapeException">The <c>release_dates</c> block has the wrong shape: see <see cref="UsCertification"/>.</exception>
     public async Task<TmdbMovieWithCast?> GetMovieWithCreditsAsync(int id, int castLimit, CancellationToken ct)
     {
         using var doc = await GetAsync($"3/movie/{id}?append_to_response=credits,release_dates", ct);
@@ -159,7 +162,8 @@ public sealed class TmdbClient(
     /// a different state from never having looked, and the caller stores that difference.
     /// </para>
     /// </remarks>
-    /// <exception cref="TmdbShapeException">The <c>results</c> or the US entry's <c>release_dates</c> is present but not an array.</exception>
+    /// <exception cref="TmdbShapeException">The <c>results</c> or the US entry's <c>release_dates</c> is present but not an array, or a
+    /// <c>certification</c> on the US entry is present but not a string. An ABSENT member is an absence, not a fault.</exception>
     internal static CertificationLookup UsCertification(JsonElement releaseDates, int id)
     {
         if (!releaseDates.TryGetProperty("results", out var results)) return new CertificationLookup(null);
@@ -182,7 +186,9 @@ public sealed class TmdbClient(
             {
                 if (entry.ValueKind != JsonValueKind.Object) continue;
                 if (!entry.TryGetProperty("certification", out var cert)) continue;
-                if (cert.ValueKind != JsonValueKind.String) continue;
+                if (cert.ValueKind != JsonValueKind.String)
+                    throw new TmdbShapeException(
+                        $"3/movie/{id} release_dates for {Certifications.Country} has a certification that is {cert.ValueKind}, not a string.");
 
                 var text = cert.GetString();
                 if (!string.IsNullOrWhiteSpace(text)) return new CertificationLookup(text.Trim());
@@ -200,7 +206,8 @@ public sealed class TmdbClient(
     /// same two rules hold: whitespace is not a rating, and finding nothing returns a result rather than
     /// null.
     /// </remarks>
-    /// <exception cref="TmdbShapeException">The <c>results</c> is present but not an array.</exception>
+    /// <exception cref="TmdbShapeException">The <c>results</c> is present but not an array, or the US entry's <c>rating</c> is present
+    /// but not a string. An ABSENT <c>rating</c> is an absence, not a fault.</exception>
     internal static CertificationLookup UsRating(JsonElement contentRatings, int id)
     {
         if (!contentRatings.TryGetProperty("results", out var results)) return new CertificationLookup(null);
@@ -215,7 +222,9 @@ public sealed class TmdbClient(
             if (!string.Equals(code.GetString(), Certifications.Country, StringComparison.Ordinal)) continue;
 
             if (!country.TryGetProperty("rating", out var rating)) return new CertificationLookup(null);
-            if (rating.ValueKind != JsonValueKind.String) return new CertificationLookup(null);
+            if (rating.ValueKind != JsonValueKind.String)
+                throw new TmdbShapeException(
+                    $"3/tv/{id} content_ratings for {Certifications.Country} has a rating that is {rating.ValueKind}, not a string.");
 
             var text = rating.GetString();
             return new CertificationLookup(string.IsNullOrWhiteSpace(text) ? null : text.Trim());

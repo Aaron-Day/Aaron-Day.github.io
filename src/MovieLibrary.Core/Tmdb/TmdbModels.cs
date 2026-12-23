@@ -16,7 +16,7 @@ public sealed record TmdbCastMember(
 /// <summary>Directors (for scoring) and the top-billed cast (for the record), from one credits response.</summary>
 public sealed record TmdbCredits(IReadOnlyList<string> Directors, IReadOnlyList<TmdbCastMember> Cast);
 
-/// <summary>A film's details and its top-billed cast from one <c>append_to_response=credits</c> request.</summary>
+/// <summary>A film's details, its top-billed cast and its US certification from one <c>append_to_response=credits,release_dates</c> request.</summary>
 /// <remarks>
 /// The certification is a TRAILING OPTIONAL member so that every existing construction site keeps
 /// compiling, and it rides here rather than on <see cref="TmdbMovie"/> deliberately: that record is

@@ -1,6 +1,6 @@
+using System.Net;
 using System.Text.Json;
 using MovieLibrary.Core.Caching;
-using System.Net;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Throttling;
 using MovieLibrary.Enrich.Tmdb;
@@ -100,19 +100,22 @@ public class CertificationTests
     [InlineData("""{"results":[]}""", null)]
     // Whitespace is not a certification.
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":"  "}]}]}""", null)]
+    // Padding around a real value is trimmed.
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":" R "}]}]}""", "R")]
     public void AFilmsUsCertificationIsTheFirstNonEmptyOneOnTheUsEntry(string body, string? expected)
     {
         using var doc = JsonDocument.Parse(body);
 
         var found = TmdbClient.UsCertification(doc.RootElement, 550);
 
-        Assert.NotNull(found);
         Assert.Equal(expected, found.Value);
     }
 
     [Theory]
     [InlineData("""{"results":[{"iso_3166_1":"US","rating":"TV-MA"}]}""", "TV-MA")]
     [InlineData("""{"results":[{"iso_3166_1":"US","rating":""}]}""", null)]
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":"  "}]}""", null)]
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":" TV-MA "}]}""", "TV-MA")]
     [InlineData("""{"results":[{"iso_3166_1":"JP","rating":"G"}]}""", null)]
     [InlineData("""{"results":[]}""", null)]
     public void ASeriesUsRatingIsTheUsEntrysRating(string body, string? expected)
@@ -121,7 +124,6 @@ public class CertificationTests
 
         var found = TmdbClient.UsRating(doc.RootElement, 1399);
 
-        Assert.NotNull(found);
         Assert.Equal(expected, found.Value);
     }
 
@@ -132,11 +134,27 @@ public class CertificationTests
     [Theory]
     [InlineData("""{"results":{"iso_3166_1":"US"}}""")]
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":"R"}]}""")]
+    // Present but not a string: a changed response, never "checked, nothing".
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":7}]}]}""")]
     public void AWrongShapedReleaseDatesIsAResponseShapeFaultAndNotAnAbsence(string body)
     {
         using var doc = JsonDocument.Parse(body);
 
         Assert.Throws<TmdbShapeException>(() => TmdbClient.UsCertification(doc.RootElement, 550));
+    }
+
+    /// <remarks>
+    /// The series parser's own shape faults. Nothing else drives <c>UsRating</c>'s throws, and a changed
+    /// <c>content_ratings</c> shape swallowed into an absence would mark every series checked-with-nothing.
+    /// </remarks>
+    [Theory]
+    [InlineData("""{"results":{"iso_3166_1":"US"}}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":7}]}""")]
+    public void AWrongShapedContentRatingsIsAResponseShapeFaultAndNotAnAbsence(string body)
+    {
+        using var doc = JsonDocument.Parse(body);
+
+        Assert.Throws<TmdbShapeException>(() => TmdbClient.UsRating(doc.RootElement, 1399));
     }
 
     // ---- through the client, against a canned handler (never the network) ----

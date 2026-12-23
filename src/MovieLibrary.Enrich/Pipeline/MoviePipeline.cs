@@ -45,7 +45,7 @@ public sealed record MoviePipelineResult(
 /// popular nor named exactly as the sheet names it, and costs up to about 21. The matched film's details
 /// and its credits (genres, top-billed cast) are reused for its record, not refetched: the cast comes out of the same
 /// credits response that gave the directors. A payload past its refresh window, and a film the store forces an id for,
-/// take details, genres and cast from one <c>append_to_response=credits</c> request.</para>
+/// take details, genres and cast from one <c>append_to_response=credits,release_dates</c> request.</para>
 /// <para><b>Budget.</b> A budget trip mid-row makes that row's lookup incomplete: an exhausted client's empty or
 /// partial answer is indistinguishable from "TMDB has no such film". The scored result is still used for this
 /// run, but it is never cached, so the next run redoes the row instead of suppressing the film for 30 days.</para>
@@ -57,7 +57,7 @@ public sealed record MoviePipelineResult(
 /// spends none of the TMDB budget. Its review lines come first in <see cref="MoviePipelineResult.ReviewQueue"/>.</para>
 /// <para><b>Failures.</b> None of these are caught here. Transport faults, a bad status and a body that is not JSON
 /// arrive as <see cref="HttpRequestException"/>. A details body that parses but whose typed members have the wrong
-/// shape (<c>genres</c>, <c>belongs_to_collection</c>), and a search response with no <c>results</c> array, arrive as
+/// shape (<c>genres</c>, <c>belongs_to_collection</c>, a malformed <c>release_dates</c>), and a search response with no <c>results</c> array, arrive as
 /// <see cref="Tmdb.TmdbShapeException"/>: the request succeeded and the body parsed, so it is neither a request
 /// failure nor retryable, and TMDB would send the identical body to every retry. Credits whose
 /// <c>cast</c> or <c>crew</c> container has the wrong shape throw <see cref="InvalidDataException"/>, so a changed
