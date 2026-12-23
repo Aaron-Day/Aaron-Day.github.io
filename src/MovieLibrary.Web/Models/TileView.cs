@@ -98,7 +98,7 @@ public sealed record TileView(
     /// unplaced bucket, which is season 0 and is not a season -- so <c>SeasonCount</c> is 0 on them while
     /// their episode counts are not. "0 seasons" would state as a fact that a series the owner holds 21
     /// episodes of has none. A fact nobody measured is ABSENT, so those tiles show a title, a year, an
-    /// episode count, a certification where TMDB has one, and a badge.
+    /// episode count, a certification where TMDB has one, and, in a local build, a badge.
     /// </para>
     /// <para>
     /// The EPISODE guard has no subject today -- every one of the 122 carries at least one -- and it stays

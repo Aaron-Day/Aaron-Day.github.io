@@ -257,10 +257,11 @@
        ground it stands on. An absent row in this list is itself a statement -- "nothing to report" -- and
        that is TRUE of a title TMDB was asked about and has nothing for, and FALSE of a title nobody asked
        about: silence there would present a lookup that never happened as a finished one, on every page the
-       backfill has not reached. (That reading is of the rows every build draws. The deployed build also
-       leaves out the Category, Collection and Match rows altogether, whatever they hold; see
-       LocalOnlyFields. Their absence there says nothing about the title.) The words report a state the catalog DOES have a field for (CertChecked);
-       a placeholder is value-shaped filler such as "Unknown" or "N/A" for a field it does not.
+       backfill has not reached. The words report a state the catalog DOES have a field for (CertChecked);
+       a placeholder is value-shaped filler such as "Unknown" or "N/A" for a field it does not. That reading
+       of an absent row holds for the rows every build draws. The deployed build also leaves out the
+       Category, Collection and Match rows altogether, whatever they hold (LocalOnlyFields), so their
+       absence there says nothing about the title.
 
        THIS IS NOT A PRECEDENT, and it does not stretch to its neighbours. It does NOT apply to a title TMDB
        carries no certification for (checked, nothing found): there silence is the true answer, so there is
@@ -272,8 +273,8 @@
        shared with the series page.
 
        THE MATCH QUALITY IS TEXT HERE AND NOT THE TILE'S BADGE, deliberately, in the local build that draws
-       it. The deployed build states no match quality, here or on the tile (LocalOnlyFields). The badge exists because a
-       wall of sixty posters has no room for a label, and its rules are scoped to PosterTile.razor.css --
+       it. The deployed build states no match quality, here or on the tile (LocalOnlyFields). The badge
+       exists because a wall of sixty posters has no room for a label, and its rules are scoped to PosterTile.razor.css --
        a second copy of them here is the drift this project keeps extracting helpers to avoid. On a page
        with room for a description list, the band's own words in a dd beside the score say more than a
        bordered box does, and they come from ConfidenceBand so the page, the tile and the build summary
@@ -311,8 +312,8 @@
                 }
 
                 @* Directly after Genres and before the library's own category, so the TMDB-derived descriptors sit
-                   together. Match, where it is drawn, stays last as the qualifier for everything above it. The dt is "Content
-                   rating" everywhere (filter, legend, this row): there are three different quantities about one
+                   together. Match, where it is drawn, stays last as the qualifier for everything above it.
+                   The dt is "Content rating" everywhere (filter, legend, this row): there are three different quantities about one
                    title. The dd is the bare token, verbatim, and no class and no live region on any of its states:
                    the words carry "Not checked yet", never styling alone. *@
                 @if (contentRating is not null)
