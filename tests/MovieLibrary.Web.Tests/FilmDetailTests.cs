@@ -574,7 +574,10 @@ public class FilmDetailTests : BunitContext
         Assert.Equal(2, row.Children.Length);
         Assert.Null(row.GetAttribute("class"));
         Assert.Null(dt.NextElementSibling.GetAttribute("class"));
-        Assert.Empty(row.QuerySelectorAll("[aria-live],[role=status],[role=alert],[aria-label],abbr,[title]"));
+        // A query rooted at an element does not inspect that element, so the wrapper is matched itself.
+        const string Forbidden = "[aria-live],[aria-atomic],[aria-relevant],[role=status],[role=alert],[role=log],[aria-label],abbr,[title]";
+        Assert.False(row.Matches(Forbidden), "the wrapper div carries a live region, a label or a title");
+        Assert.Empty(row.QuerySelectorAll(Forbidden));
     }
 
     /// <remarks>

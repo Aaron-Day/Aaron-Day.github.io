@@ -98,10 +98,12 @@ public class MarkupContractTests
                              "the app at /movies with a failed catalog fetch"))
             .Append(Rendered(AnnouncerTestExtensions.FilmAddress, CatalogOutcome.Ready,
                              "the app at " + AnnouncerTestExtensions.FilmAddress + ", on a film that "
-                             + "carries every field a detail page can render"))
+                             + "carries every field a detail page can render except a fetched content rating: its "
+                             + "Content rating row is in the never-checked state, the only one these contracts reach"))
             .Append(Rendered(AnnouncerTestExtensions.ShowAddress, CatalogOutcome.Ready,
                              "the app at " + AnnouncerTestExtensions.ShowAddress + ", on a series that "
-                             + "carries every field a series page can render"))
+                             + "carries every field a series page can render except a fetched content rating: its "
+                             + "Content rating row is in the never-checked state, the only one these contracts reach"))
             .ToList());
 
     private static Scope Rendered(string address, CatalogOutcome catalog, string where)
