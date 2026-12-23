@@ -199,6 +199,10 @@ internal static class AnnouncerTestExtensions
         // The films page writes its filter into the address through this, and Program.cs registers it the same way.
         context.Services.AddScoped<QueryState>();
 
+        // The owner's local-only fields, as a local build has them. A test about the deployed site calls
+        // AddLocalOnlyFields(shown: false) after this and before it renders.
+        context.AddLocalOnlyFields();
+
         // THE OWNER'S SAVED STATE, and it is registered for every test rather than only for the ones that
         // press a star: both walls inject the store now, so a page rendered without one fails at DI with a
         // message about a service it does not use for the thing the test was about. The fake is registered

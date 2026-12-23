@@ -4,6 +4,7 @@
 @inject CatalogService Catalog
 @inject Announcer Announcer
 @inject QueryState Address
+@inject LocalOnlyFields LocalOnly
 @inject TimeProvider Time
 @inject IJSRuntime Js
 @inject PreferenceStore Preferences
@@ -750,7 +751,7 @@
     /// </remarks>
     private void AdoptAddress()
     {
-        var fromAddress = QueryState.Read(Q, Conf, Genre, Decade, Cert, SortParam, FavParam, ListParam);
+        var fromAddress = QueryState.Read(LocalOnly, Q, Conf, Genre, Decade, Cert, SortParam, FavParam, ListParam);
         var addressPage = QueryState.ReadPage(PageParam);
         var addressSize = QueryState.ReadSize(SizeParam);
 

@@ -113,7 +113,11 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
         var tile = session.Page.Locator("a.tile-body").Filter(new LocatorFilterOptions { HasTextString = "An Unlisted Fixture Film" });
         Assert.Equal(1, await tile.CountAsync());
         Assert.Equal(0, await session.Page.Locator(".tile-cert").CountAsync());
-        Assert.Equal(1, await session.Page.Locator(".badge").CountAsync());   // "Not matched": the tile really is the degraded one
+        // The gate publishes Release, which draws no confidence badge and no confidence filter, so an unmatched
+        // film's tile is where the deployed arm of Program.cs's LocalOnlyFields registration shows in a browser.
+        // That the record IS the unmatched one rests on the search: one tile, for the fixture's unmatched title.
+        Assert.Equal(0, await session.Page.Locator(".badge").CountAsync());
+        Assert.Equal(0, await session.Page.Locator("input[name=conf]").CountAsync());
 
         var scan = await AxeScan.OfAsync(session.Page, "the unmatched film's tile", output);
         scan.MustBeClean(["skip-link", "listitem"]);

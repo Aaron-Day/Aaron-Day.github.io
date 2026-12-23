@@ -5,6 +5,7 @@
 @inject Announcer Announcer
 @inject IJSRuntime Js
 @inject PreferenceStore Preferences
+@inject LocalOnlyFields LocalOnly
 
 @* One film, everything the catalog holds about it.
 
@@ -256,7 +257,9 @@
        ground it stands on. An absent row in this list is itself a statement -- "nothing to report" -- and
        that is TRUE of a title TMDB was asked about and has nothing for, and FALSE of a title nobody asked
        about: silence there would present a lookup that never happened as a finished one, on every page the
-       backfill has not reached. The words report a state the catalog DOES have a field for (CertChecked);
+       backfill has not reached. (That reading is of the rows every build draws. The deployed build also
+       leaves out the Category, Collection and Match rows altogether, whatever they hold; see
+       LocalOnlyFields. Their absence there says nothing about the title.) The words report a state the catalog DOES have a field for (CertChecked);
        a placeholder is value-shaped filler such as "Unknown" or "N/A" for a field it does not.
 
        THIS IS NOT A PRECEDENT, and it does not stretch to its neighbours. It does NOT apply to a title TMDB
@@ -268,80 +271,97 @@
        since. That is the design and not a reason to delete it. The decision is FilmText.ContentRating's,
        shared with the series page.
 
-       THE MATCH QUALITY IS TEXT HERE AND NOT THE TILE'S BADGE, deliberately. The badge exists because a
+       THE MATCH QUALITY IS TEXT HERE AND NOT THE TILE'S BADGE, deliberately, in the local build that draws
+       it. The deployed build states no match quality, here or on the tile (LocalOnlyFields). The badge exists because a
        wall of sixty posters has no room for a label, and its rules are scoped to PosterTile.razor.css --
        a second copy of them here is the drift this project keeps extracting helpers to avoid. On a page
        with room for a description list, the band's own words in a dd beside the score say more than a
        bordered box does, and they come from ConfidenceBand so the page, the tile and the build summary
-       cannot disagree. *@
-    <div class="page-section">
-        <h2>Details</h2>
+       cannot disagree.
 
-        <dl class="facts">
-            @if (f.Dir is { Length: > 0 })
-            {
-                <div>
-                    <dt>@(f.Dir.Length == 1 ? "Director" : "Directors")</dt>
-                    <dd>@string.Join(", ", f.Dir)</dd>
-                </div>
-            }
+       THE SECTION IS GUARDED AS WELL AS ITS ROWS. In a local build Match is always there, so the list
+       always has a row. In the deployed build no row is unconditional, and an unmatched film with no
+       director and no purchase line in the sheet has none: without the guard that is a Details heading
+       over an empty list. The condition names every row the deployed build can draw, so a row added below
+       is added here too. *@
+    var genres = GenreNames(f);
+    var contentRating = FilmText.ContentRating(f.Cert, f.CertChecked, f.I);
 
-            @if (GenreNames(f) is { Length: > 0 } genres)
-            {
-                <div>
-                    <dt>Genres</dt>
-                    <dd>@genres</dd>
-                </div>
-            }
+    if (LocalOnly.Shown || f.Dir is { Length: > 0 } || genres.Length > 0 || contentRating is not null
+        || f.Own is { Length: > 0 })
+    {
+        <div class="page-section">
+            <h2>Details</h2>
 
-            @* Directly after Genres and before the library's own category, so the TMDB-derived descriptors sit
-               together and Match stays last as the qualifier for everything above it. The dt is "Content
-               rating" everywhere (filter, legend, this row): there are three different quantities about one
-               title. The dd is the bare token, verbatim, and no class and no live region on any of its states:
-               the words carry "Not checked yet", never styling alone. *@
-            @if (FilmText.ContentRating(f.Cert, f.CertChecked, f.I) is { } contentRating)
-            {
-                <div>
-                    <dt>Content rating</dt>
-                    <dd>@contentRating</dd>
-                </div>
-            }
+            <dl class="facts">
+                @if (f.Dir is { Length: > 0 })
+                {
+                    <div>
+                        <dt>@(f.Dir.Length == 1 ? "Director" : "Directors")</dt>
+                        <dd>@string.Join(", ", f.Dir)</dd>
+                    </div>
+                }
 
-            @if (f.Ag is { Length: > 0 } appleGenre)
-            {
-                <div>
-                    <dt>Category in the library</dt>
-                    <dd>@appleGenre</dd>
-                </div>
-            }
+                @if (genres.Length > 0)
+                {
+                    <div>
+                        <dt>Genres</dt>
+                        <dd>@genres</dd>
+                    </div>
+                }
 
-            @if (f.Col is { Length: > 0 } collection)
-            {
-                <div>
-                    <dt>Collection</dt>
-                    <dd>@collection</dd>
-                </div>
-            }
+                @* Directly after Genres and before the library's own category, so the TMDB-derived descriptors sit
+                   together. Match, where it is drawn, stays last as the qualifier for everything above it. The dt is "Content
+                   rating" everywhere (filter, legend, this row): there are three different quantities about one
+                   title. The dd is the bare token, verbatim, and no class and no live region on any of its states:
+                   the words carry "Not checked yet", never styling alone. *@
+                @if (contentRating is not null)
+                {
+                    <div>
+                        <dt>Content rating</dt>
+                        <dd>@contentRating</dd>
+                    </div>
+                }
 
-            @* "Bought as part of" AND NOT "How it was bought", which this said first. MovieRecord.Own is
-               the Apple library's bundle column, and in the live catalog every one of its 721 distinct
-               values is the name of a set -- "Paramount Pictures 50-Movie Collection", "The James Bond
-               Collection" -- and never a price, a date or a shop. A label that promises how and answers
-               with what reads as a field that went wrong. *@
-            @if (f.Own is { Length: > 0 } purchase)
-            {
-                <div>
-                    <dt>Bought as part of</dt>
-                    <dd>@purchase</dd>
-                </div>
-            }
+                @if (LocalOnly.Shown && f.Ag is { Length: > 0 } appleGenre)
+                {
+                    <div>
+                        <dt>Category in the library</dt>
+                        <dd>@appleGenre</dd>
+                    </div>
+                }
 
-            <div>
-                <dt>Match</dt>
-                <dd>@MatchSentence(f)</dd>
-            </div>
-        </dl>
-    </div>
+                @if (LocalOnly.Shown && f.Col is { Length: > 0 } collection)
+                {
+                    <div>
+                        <dt>Collection</dt>
+                        <dd>@collection</dd>
+                    </div>
+                }
+
+                @* "Bought as part of" AND NOT "How it was bought", which this said first. MovieRecord.Own is
+                   the Apple library's bundle column, and in the live catalog every one of its 721 distinct
+                   values is the name of a set -- "Paramount Pictures 50-Movie Collection", "The James Bond
+                   Collection" -- and never a price, a date or a shop. A label that promises how and answers
+                   with what reads as a field that went wrong. *@
+                @if (f.Own is { Length: > 0 } purchase)
+                {
+                    <div>
+                        <dt>Bought as part of</dt>
+                        <dd>@purchase</dd>
+                    </div>
+                }
+
+                @if (LocalOnly.Shown)
+                {
+                    <div>
+                        <dt>Match</dt>
+                        <dd>@MatchSentence(f)</dd>
+                    </div>
+                }
+            </dl>
+        </div>
+    }
 
     @* THE OWNER'S OWN FIELDS. MovieRecord.Ex is a contract: a key added by hand to the record store
        survives every build in between with no code change, and nothing in this project interprets the
@@ -490,7 +510,8 @@
     /// The Confident case says so in words rather than returning null as <c>BadgeFor</c> does. A badge on
     /// 1,265 of 1,456 tiles would train the eye to ignore the ones that matter, which is why the tile shows
     /// nothing; one row in a description list on one film's page has no such cost, and leaving it out would
-    /// make "no Match row" mean both "matched well" and "a field this page forgot".
+    /// make "no Match row" mean both "matched well" and "a field this page forgot". That is the local build's
+    /// reasoning: the deployed build draws no Match row for any film (LocalOnlyFields).
     /// <para>
     /// An unmatched record's score is 0 and means nothing -- the pipeline writes 0 whatever the best
     /// candidate scored -- so it is not shown.

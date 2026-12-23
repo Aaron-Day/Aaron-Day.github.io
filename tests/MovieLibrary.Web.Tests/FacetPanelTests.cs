@@ -20,7 +20,11 @@ public class FacetPanelTests : BunitContext
     private readonly List<FilterState> raised = [];
     private readonly List<string> typed = [];
 
-    public FacetPanelTests() => JSInterop.Mode = JSRuntimeMode.Loose;
+    public FacetPanelTests()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        this.AddLocalOnlyFields();
+    }
 
     /// <summary>
     /// The owner's two lists, for the cases about the list picker. Ids that are not derived from the names,
@@ -221,6 +225,22 @@ public class FacetPanelTests : BunitContext
         Assert.NotNull(cut.Find("#sort"));
     }
 
+    /// <remarks>The same panel as the deployed site has it: the group goes whole, legend and all.</remarks>
+    [Fact]
+    public void OnTheDeployedSiteThereIsNoConfidenceFieldsetAtAll()
+    {
+        this.AddLocalOnlyFields(shown: false);
+
+        var cut = Panel(genres: []);
+
+        Assert.Equal(new[] { "Decade" },
+                     cut.FindAll("fieldset").Select(f => f.QuerySelector("legend")!.TextContent.Trim()));
+        Assert.Empty(cut.FindAll("input[name=conf]"));
+        Assert.All(cut.FindAll("fieldset"), f => Assert.NotEmpty(f.QuerySelectorAll("input")));
+        Assert.NotNull(cut.Find("#q"));
+        Assert.NotNull(cut.Find("#sort"));
+    }
+
     [Fact]
     public void OnlyTheChosenGenresAreChecked()
     {
@@ -374,13 +394,18 @@ public class FacetPanelTests : BunitContext
         Assert.Equal(2, MarkupRules.FailableIdReferences(root).Count);   // label[for=q] and label[for=sort]
     }
 
-    [Fact]
-    public void EveryFieldsetHasALegend()
+    /// <remarks>Three fieldsets in a local build; two on the deployed site, which has no confidence group.</remarks>
+    [Theory]
+    [InlineData(true, 3)]
+    [InlineData(false, 2)]
+    public void EveryFieldsetHasALegend(bool shown, int fieldsets)
     {
+        this.AddLocalOnlyFields(shown);
+
         var cut = Panel();
 
         Assert.All(cut.FindAll("fieldset"), f => Assert.NotNull(f.QuerySelector(":scope > legend")));
-        Assert.Equal(3, cut.FindAll("fieldset").Count);
+        Assert.Equal(fieldsets, cut.FindAll("fieldset").Count);
     }
 
     // ================================================================ focus
@@ -1023,6 +1048,7 @@ public class FacetPanelTests : BunitContext
         {
             using var context = new BunitContext();
             context.JSInterop.Mode = JSRuntimeMode.Loose;
+            context.AddLocalOnlyFields();
 
             var cut = context.Render<FacetPanel>(p => p
                 .Add(x => x.State, FilterState.Default)

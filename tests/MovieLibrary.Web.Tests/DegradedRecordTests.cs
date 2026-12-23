@@ -38,6 +38,7 @@ public class DegradedRecordTests : BunitContext
     public DegradedRecordTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
+        this.AddLocalOnlyFields();
         this.AddAnnouncer();
     }
 

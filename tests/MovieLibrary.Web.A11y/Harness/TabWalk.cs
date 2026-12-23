@@ -48,6 +48,11 @@ internal static class TabWalk
     /// <c>display: none</c> while collapsed and its links are not stops at all (NavDrawerTests pins that),
     /// so this is the count at a width where the drawer is laid out.
     /// <para>
+    /// <b>The confidence group is a stop in a local build only</b> (<c>LocalOnlyFields</c>), and the gate
+    /// publishes Release, so the page it walks has one stop fewer than this counts. It stays in the number
+    /// because this is a ceiling and has to hold for a build that draws the group.
+    /// </para>
+    /// <para>
     /// <b>The LIST picker is not in it, and that is the gate's browser rather than the page.</b> The select
     /// is drawn only where this browser holds a list, and the gate starts every scan on an empty
     /// <c>localStorage</c> -- so a scan never meets it, and a number that counted it would be a bound

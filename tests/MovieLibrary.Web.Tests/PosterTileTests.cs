@@ -18,6 +18,20 @@ namespace MovieLibrary.Web.Tests;
 /// </summary>
 public class PosterTileTests : BunitContext
 {
+    public PosterTileTests() => this.AddLocalOnlyFields();
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void ADegradedTileCarriesItsBadgeInALocalBuildOnly(bool shown, int badges)
+    {
+        this.AddLocalOnlyFields(shown);
+
+        var cut = RenderTile(Film() with { I = 0, Mc = 0d });
+
+        Assert.Equal(badges, cut.FindAll(".tile .badge").Count);
+    }
+
     /// <summary>
     /// A record with every field filled, so a test can vary the one it is about. The defaults are a
     /// confident match; <see cref="Unmatched"/> is the other end of the range.

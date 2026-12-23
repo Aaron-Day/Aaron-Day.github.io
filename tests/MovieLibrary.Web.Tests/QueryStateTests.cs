@@ -17,7 +17,7 @@ public class QueryStateTests : BunitContext
     private static FilterState Read(string? q = null, string? conf = null, string[]? genre = null,
                                     string[]? decade = null, string[]? cert = null, string? sort = null, string? fav = null,
                                     string? list = null) =>
-        QueryState.Read(q, conf, genre, decade, cert, sort, fav, list);
+        QueryState.Read(new LocalOnlyFields(Shown: true), q, conf, genre, decade, cert, sort, fav, list);
 
     // ================================================================ reading
 

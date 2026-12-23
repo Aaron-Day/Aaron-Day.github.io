@@ -1,3 +1,5 @@
+@inject LocalOnlyFields LocalOnly
+
 @* One title -- a film or a series -- as a poster and visible text. Rendered inside PosterGrid's list item;
    it is not itself the <li>, so this component stays renderable on its own and the list semantics stay
    with the grid.
@@ -96,8 +98,11 @@
        screen and the build summary the owner reads have to say the same thing; a second copy of either the
        strings or the I == 0 precedence is exactly how the two drift apart. BadgeFor returns null for
        Confident, which is why the ordinary case renders nothing at all rather than a third variant: a
-       badge on 1,265 of 1,456 records would train the eye to ignore the ones that matter. *@
-    @if (ConfidenceBand.BadgeFor(Tile.Band) is { } badge)
+       badge on 1,265 of 1,456 records would train the eye to ignore the ones that matter.
+
+       A LOCAL BUILD ONLY (LocalOnlyFields). In the deployed build no tile carries a badge, whatever its
+       band, so everything above describes what the owner sees when he runs the app himself. *@
+    @if (LocalOnly.Shown && ConfidenceBand.BadgeFor(Tile.Band) is { } badge)
     {
         <span class="badge @VariantClass(Tile.Band)">@badge</span>
     }

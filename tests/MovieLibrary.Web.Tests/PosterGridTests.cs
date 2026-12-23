@@ -27,6 +27,7 @@ public class PosterGridTests : BunitContext
     public PosterGridTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
+        this.AddLocalOnlyFields();
         clock = this.AddAnnouncer();
     }
 

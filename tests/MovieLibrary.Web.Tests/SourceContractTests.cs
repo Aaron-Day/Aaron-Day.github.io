@@ -26,6 +26,26 @@ public class SourceContractTests
         Assert.DoesNotMatch(registration, "// builder.Services.AddScoped<Announcer>();");
     }
 
+    /// <remarks>
+    /// The same hole as the others, with a second one beside it: every bUnit test registers its own value, and
+    /// <c>dotnet test</c> never compiles the Release arm, so both arms and which is which are pinned here.
+    /// </remarks>
+    [Fact]
+    public void ProgramRegistersTheLocalOnlyFieldsBecauseTheTestsRegisterTheirOwn()
+    {
+        const string registration =
+            @"(?m)^#if DEBUG\r?\n"
+            + @"builder\.Services\.AddSingleton\(new LocalOnlyFields\(Shown: true\)\);\r?\n"
+            + @"#else\r?\n"
+            + @"builder\.Services\.AddSingleton\(new LocalOnlyFields\(Shown: false\)\);\r?\n"
+            + @"#endif";
+
+        Assert.Matches(registration, WebRoot.Read("Program.cs"));
+        Assert.DoesNotMatch(registration,
+            "#if DEBUG\n// builder.Services.AddSingleton(new LocalOnlyFields(Shown: true));\n#else\n"
+            + "// builder.Services.AddSingleton(new LocalOnlyFields(Shown: false));\n#endif");
+    }
+
     [Fact]
     public void TheSkipLinkDoesNotRelyOnItsOwnHref()
     {

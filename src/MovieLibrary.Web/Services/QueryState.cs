@@ -84,8 +84,11 @@ public sealed class QueryState(NavigationManager nav)
     internal const string NoRating = "none";
 
     /// <summary>
-    /// The bands the panel offers a radio for. <see cref="Confidence.Confident"/> is not one of them, so it is not
-    /// readable from an address either: a filter the panel has no control for would narrow the list invisibly.
+    /// The bands the panel offers a radio for, in a build that draws the confidence group at all.
+    /// <see cref="Confidence.Confident"/> is not one of them, so it is not readable from an address either: a
+    /// filter the panel has no control for would narrow the list invisibly. Where
+    /// <see cref="LocalOnlyFields.Shown"/> is false the panel offers no band, so <see cref="ReadBand"/> reads
+    /// none, for the same reason.
     /// </summary>
     private static readonly Confidence[] OfferedBands = [Confidence.Uncertain, Confidence.Unmatched];
 
@@ -93,7 +96,7 @@ public sealed class QueryState(NavigationManager nav)
 
     /// <summary>The filter an address asks for. Total: no input throws, and an unreadable value means none.</summary>
     public static FilterState Read(
-        string? q, string? conf, string[]? genre, string[]? decade, string[]? cert,
+        LocalOnlyFields localOnly, string? q, string? conf, string[]? genre, string[]? decade, string[]? cert,
         string? sort, string? fav, string? list)
     {
         var decades = new List<int>();
@@ -120,7 +123,7 @@ public sealed class QueryState(NavigationManager nav)
 
         return new FilterState(
             Query: (q ?? string.Empty).Trim(),
-            Band: ReadBand(conf),
+            Band: ReadBand(localOnly, conf),
             Genres: [.. genres.Distinct().Order()],
             Decades: [.. decades.Distinct().Order()],
             YearUnknown: unknown,
@@ -147,10 +150,13 @@ public sealed class QueryState(NavigationManager nav)
     /// knows and a default is written as absent.
     /// </remarks>
     public static FilterState ReadMine(string? fav, string? list) =>
-        Read(null, null, null, null, null, null, fav, list);
+        // This wall-neutral reading asks for no band, so which build it is makes no difference to it.
+        Read(new LocalOnlyFields(Shown: false), null, null, null, null, null, null, fav, list);
 
-    private static Confidence? ReadBand(string? conf)
+    private static Confidence? ReadBand(LocalOnlyFields localOnly, string? conf)
     {
+        if (!localOnly.Shown) return null;
+
         foreach (var band in OfferedBands)
             if (string.Equals(BandToken(band), conf, StringComparison.OrdinalIgnoreCase)) return band;
 

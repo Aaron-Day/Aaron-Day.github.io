@@ -1,3 +1,5 @@
+@inject LocalOnlyFields LocalOnly
+
 @* The controls that narrow and order a wall of titles -- either wall. Every one is a native control with a
    visible label, and that is a ruling and not a preference.
 
@@ -14,7 +16,8 @@
    text and starts the timers. There is no form and no submit: with per-keystroke filtering there is nothing
    for Enter to submit, and a form whose submit does nothing is a worse control than none.
 
-   THE GENRE AND DECADE GROUPS ARE DISCLOSURES (details and summary), and the confidence radios are not. With the
+   THE GENRE AND DECADE GROUPS ARE DISCLOSURES (details and summary), and the confidence radios, which only a
+   local build draws (LocalOnlyFields), are not. With the
    full library the two groups were about 30 tab stops between the search box and the pager, none of them wanted by
    a visitor who is only paging; a closed group is one stop. The summary is the group name, then the selected
    count in parentheses when it is not zero: that is part of its accessible name and is deliberately not a live
@@ -36,7 +39,9 @@
 
 <search class="facets">
     @* EVERY FACET THIS PANEL HAS IS DRAWN ON EVERY WALL, and what varies between them is the COPY and
-       the data handed in -- never which controls exist. The CatalogFacets switch that used to remove the
+       the data handed in -- never which controls exist. What does vary which controls exist is the BUILD,
+       and it does so on both walls alike: the confidence group is drawn in a local build only
+       (LocalOnlyFields). The CatalogFacets switch that used to remove the
        search box, the bands and the sort on the series wall is gone: the owner ruled on 2026-12-01 that
        the series wall offers them too, which left a parameter whose false branch no page took and whose
        only remaining callers were its own tests.
@@ -93,18 +98,26 @@
     @* The two band words are ConfidenceBand's, the same call PosterTile makes, and are never spelled here. A tile
        badged "Needs review" under a filter that offered "Uncertain matches" would be two names for one band, and
        BadgeFor's remarks explain why "Uncertain" is not the name: it is jargon from a pipeline the reader does not
-       know exists. *@
-    <fieldset>
-        <legend>Match confidence</legend>
-        <div class="options">
-            <label><input type="radio" name="conf" checked="@(State.Band is null)"
-                          @onchange="() => SetBand(null)" /> All titles</label>
-            <label><input type="radio" name="conf" checked="@(State.Band == Confidence.Uncertain)"
-                          @onchange="() => SetBand(Confidence.Uncertain)" /> @ConfidenceBand.BadgeFor(Confidence.Uncertain)</label>
-            <label><input type="radio" name="conf" checked="@(State.Band == Confidence.Unmatched)"
-                          @onchange="() => SetBand(Confidence.Unmatched)" /> @ConfidenceBand.BadgeFor(Confidence.Unmatched)</label>
-        </div>
-    </fieldset>
+       know exists.
+
+       A LOCAL BUILD ONLY (LocalOnlyFields), and the whole fieldset goes, legend and all. Not rendered,
+       never aria-hidden: that would leave three focusable radios in a hidden subtree (SC 4.1.2).
+       QueryState.Read refuses a band from the address under the same value, so no filter is ever in force
+       without this control. *@
+    @if (LocalOnly.Shown)
+    {
+        <fieldset>
+            <legend>Match confidence</legend>
+            <div class="options">
+                <label><input type="radio" name="conf" checked="@(State.Band is null)"
+                              @onchange="() => SetBand(null)" /> All titles</label>
+                <label><input type="radio" name="conf" checked="@(State.Band == Confidence.Uncertain)"
+                              @onchange="() => SetBand(Confidence.Uncertain)" /> @ConfidenceBand.BadgeFor(Confidence.Uncertain)</label>
+                <label><input type="radio" name="conf" checked="@(State.Band == Confidence.Unmatched)"
+                              @onchange="() => SetBand(Confidence.Unmatched)" /> @ConfidenceBand.BadgeFor(Confidence.Unmatched)</label>
+            </div>
+        </fieldset>
+    }
 
     @* An empty map is the fetch having failed, and the panel then offers no genre control at all: not a bare
        id, not an empty fieldset with a dangling legend, and not an error. The other facets still work.

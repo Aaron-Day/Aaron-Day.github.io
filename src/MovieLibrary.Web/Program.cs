@@ -20,6 +20,14 @@ builder.Services.AddSingleton(TimeProvider.System);
 // SourceContractTests forbids a navigation call in any hand-written .razor.
 builder.Services.AddScoped<QueryState>();
 
+// Whether the owner's local-only fields are drawn: yes in a Debug build, no in the Release build that is
+// deployed. SourceContractTests pins both arms, because every bUnit test registers its own value.
+#if DEBUG
+builder.Services.AddSingleton(new LocalOnlyFields(Shown: true));
+#else
+builder.Services.AddSingleton(new LocalOnlyFields(Shown: false));
+#endif
+
 // One instance for the session, so the catalog is fetched once and every page shares the cached task.
 // SourceContractTests scans for this line as well as the Announcer's: every bUnit test registers its own, so
 // losing it here would pass the whole suite and then fail at boot with a DI error on the first page render.

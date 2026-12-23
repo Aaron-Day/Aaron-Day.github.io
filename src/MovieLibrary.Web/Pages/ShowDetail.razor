@@ -4,6 +4,7 @@
 @inject Announcer Announcer
 @inject IJSRuntime Js
 @inject PreferenceStore Preferences
+@inject LocalOnlyFields LocalOnly
 
 @* One series: its seasons, and every episode in each of them.
 
@@ -35,21 +36,28 @@
            content is exposed to the accessibility tree all the same.
 
            THE LAST SPAN IS THE MATCH, IN ConfidenceBand'S OWN WORDS and never restated here, exactly as
-           the tile's badge is. It is the reason the counts beside it are the shorter form, so a reader
-           who is told the totals are missing is told why in the same breath and in the same place. The
-           confident case renders nothing at all: BadgeFor returns null for it.
+           the tile's badge is, AND IT IS DRAWN IN A LOCAL BUILD ONLY (LocalOnlyFields). The confident case
+           renders nothing in either build: BadgeFor returns null for it.
 
-           STATED HERE ONCE AND NOT REPEATED ON THE SEASONS, DECIDED 2026-12-21. Below the accept
+           IN A LOCAL BUILD the span is the reason the counts beside it are the shorter form, so a reader
+           who is told the totals are missing is told why in the same breath and in the same place.
+
+           STATED ONCE THERE AND NOT REPEATED ON THE SEASONS, DECIDED 2026-12-21. Below the accept
            threshold a season the owner holds nothing of lists nothing, however many episodes the
            source lists for it, and the reason is this span and only this span -- which a reader who
            opens a season disclosure directly, or who lands part-way down the page, may never have
            read. The editor screen accepted exactly that argument for its own per-row sentence: a
            reader arriving by focus lands inside the group and has no "above" to have read. The owner
-           was asked and chose to leave this page as it stands: the badge is on this page and, as the
+           was asked and chose to leave this page as it stood: the badge was on this page and, as the
            paragraph above records, on the tile a reader comes from; the argument for stating it once
            is that same paragraph; and on the series worst affected the sentence would repeat on every
-           empty season of it, which is its own cost. Neither way breaks a WCAG 2.2 A or AA criterion,
-           so this is a judgement and not a conformance fix.
+           empty season of it, which is its own cost.
+
+           IN THE DEPLOYED BUILD IT IS STATED NOWHERE. Neither this span nor the tile's badge is drawn, so
+           an untrusted series shows the shorter counts and seasons that may open onto nothing with no
+           reason given. The owner decided on 2026-12-22 that the badges go from the deployed site, which
+           is a different decision from the one above. No replacement sentence: neither way breaks a
+           WCAG 2.2 A or AA criterion, and none was asked for.
 
            THIS RECORD IS ABOUT THE UNTRUSTED CAUSE AND ONLY THAT ONE, which is worth saying because a
            season renders no list for two reasons and the other one WAS answered with a sentence, on
@@ -71,7 +79,7 @@
                 <span>@(Trusted ? ShowText.Episodes(byline.OwnedEpisodes, byline.TotalEpisodes)
                                 : ShowText.Owned(byline.OwnedEpisodes))</span>
             }
-            @if (ConfidenceBand.BadgeFor(Band) is { } match)
+            @if (LocalOnly.Shown && ConfidenceBand.BadgeFor(Band) is { } match)
             {
                 <span class="show-match">@match</span>
             }
@@ -213,8 +221,8 @@
                    the accept threshold and the owner holds none of what the season lists -- see Episodes,
                    which then keeps only the owned ones. THE TWO CAUSES ARE ANSWERED DIFFERENTLY and were
                    decided a day apart: the first gets a sentence inside the disclosure, in the else arm
-                   below, and the second is stated once in the byline. The paragraph on each records which
-                   cause it is about.
+                   below, and the second is stated once in the byline in a local build and nowhere in the
+                   deployed one (LocalOnlyFields). The paragraph on each records which cause it is about.
 
                    THE HAND-DECLARED role="list" BELOW KEEPS EVERY BIT OF ITS PURPOSE. Its own reason,
                    stated with it, is about the markers the stylesheet removes -- and a list with no row
@@ -289,7 +297,8 @@
                        THE UNTRUSTED CAUSE IS A DIFFERENT QUESTION AND KEEPS ITS OWN ANSWER. Below the accept
                        threshold a season the owner holds nothing of also lists nothing, and the owner decided
                        on 2026-12-21 that THAT cause is stated once in the byline and not repeated on each
-                       season -- the paragraph on the byline records the argument on both sides. This arm
+                       season -- the paragraph on the byline records the argument on both sides, and that
+                       the deployed build, which draws no badge, states it nowhere. This arm
                        cannot reach that case, so the two decisions do not meet. Moving this sentence outside
                        the Trusted test would overturn the earlier one by accident.
 
@@ -340,8 +349,9 @@
        row in this list means "nothing to report", which is true of a series TMDB was asked about and has
        nothing for and false of one nobody asked about. It is not a precedent for other rows, and it does
        not apply to a series TMDB carries no certification for (no row, never "Not rated") or to an
-       UNMATCHED one (no id, never checkable). This page has no Match row, so an
-       unmatched series is explained by the byline's badge above (from ConfidenceBand) and not by this list.
+       UNMATCHED one (no id, never checkable). This page has no Match row, so in a
+       local build an unmatched series is explained by the byline's badge above (from ConfidenceBand) and not
+       by this list; the deployed build draws no badge and does not explain it (LocalOnlyFields).
        The row sits after Genre and before First aired, in the same
        relative slot as on the film page. It will vanish from nearly every page once the backfill has run;
        that is not a reason to delete it. *@
@@ -462,7 +472,8 @@
     /// no list for two reasons -- the published file lists it empty, or the match scored below the accept
     /// threshold and the owner holds none of what it lists -- and only the first reaches this sentence. The
     /// second was put to the owner on 2026-12-21 and settled the other way: stated once in the byline, not
-    /// repeated on each season. The two decisions are about two different causes and neither revises the
+    /// repeated on each season. That once is the local build's; the deployed build draws no badge
+    /// (<see cref="LocalOnlyFields"/>). The two decisions are about two different causes and neither revises the
     /// other.
     /// <para>
     /// IT ASKS FOR NOTHING, which <c>EpisodeScreen.EmptySeasonInListSentence</c> settles in the same words
@@ -554,7 +565,8 @@
     /// threshold -- or with no match at all -- the episode list may belong to a different series, so a
     /// denominator would state a gap in the owner's library on the authority of a match nobody trusts, and
     /// a "Missing" mark would name an episode he never had as one he is missing. Where it is false this
-    /// page shows the episodes he HAS and says so in the byline, in <c>ConfidenceBand</c>'s own words.
+    /// page shows the episodes he HAS, and in a local build says so in the byline, in
+    /// <c>ConfidenceBand</c>'s own words. The deployed build gives no reason (<see cref="LocalOnlyFields"/>).
     /// <para>
     /// The series LIST keeps its denominator in both cases, which is the owner's own decision: a wall of
     /// tiles is for finding gaps, and a row that quietly dropped its total would hide the one series most
@@ -571,7 +583,7 @@
     /// <remarks>
     /// Dropping the "Missing" mark alone would be worse than either option: the rows would still be there
     /// with nothing to tell an owned episode from one the owner has never had. So the untrusted case lists
-    /// what he has and the byline says why there is no more.
+    /// what he has, and in a local build the byline says why there is no more.
     /// <para>
     /// THE ORDER IS THIS APP'S RULING AND NOT THE FILE'S. <c>EpisodeOrder.Sorted</c> owns it -- number, then
     /// air date, then title -- and carries the reasoning, including why it is settled in C# rather than in

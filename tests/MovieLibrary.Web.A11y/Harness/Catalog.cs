@@ -58,10 +58,9 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// <see cref="TabWalk"/>), and <c>CatalogTests</c> pins both that and this catalog's fit.
 /// </para>
 /// <para>
-/// <b>What is still flat, and said so.</b> Every record is matched with <c>mc: 0.95</c>, so the confidence radios
-/// show an empty list for "Needs review" and "Not matched" in a browser. Giving some records the degraded
-/// shape would put the confidence badges into every existing scan, which is a change to what ten axe scans see
-/// and not something to do without running them.
+/// <b>What is still flat, and said so.</b> The loop's records are all matched with <c>mc: 0.95</c>. The
+/// confidence radios and badges are drawn in a local build only (<c>LocalOnlyFields</c>) and the gate
+/// publishes Release, so no scan here sees either, whatever shape a record has.
 /// </para>
 /// <para>
 /// Serialized through <c>MovieRecord</c> itself, so a change to the RECORD's shape - a renamed or retyped
@@ -465,7 +464,9 @@ internal static class Catalog
     /// the tile from being scanned over records that cannot tell each other apart:
     /// </para>
     /// <list type="bullet">
-    /// <item>every confidence band, so both badge variants and the unbadged majority are rendered;</item>
+    /// <item>every confidence band, so a series page is scanned both with TMDB's totals and without them.
+    /// The badges themselves are drawn in a local build only (<c>LocalOnlyFields</c>), so the gate, which
+    /// publishes Release, renders neither variant;</item>
     /// <item>one series with NO episode list at all -- <c>SeasonCount</c> and <c>TotalEpisodes</c> both 0
     /// -- so the tile that shows a title, a year and nothing else is in the scan. No series in the owner's
     /// library is in that state today, and the branch exists for the one that arrives in it;</item>
@@ -699,7 +700,7 @@ internal static class Catalog
         // /movies/<key> would then see a heading, a byline and one definition list, and would read as
         // covering a page most of which it never rendered -- the applicability hole rule T1 is about.
         // These are the members NO TILE READS, so furnishing them changes nothing in any other scan: a tile
-        // shows the title, the year, the runtime, the rating and the badge. P stays null here, because a
+        // shows the title, the year, the runtime, the rating and, in a local build only, the badge. P stays null here, because a
         // poster path on a record on page 1 WOULD change every Ready scan, and that is OnePosterAmong's job
         // and the budget rule in the remarks above. The backdrop and the portrait are requests this
         // process answers itself -- BrowserGate routes image.tmdb.org on every context it opens.
@@ -840,7 +841,7 @@ internal static class Catalog
     /// <b>RECORD ORDER, WHICH THE WALL NEVER SHOWS.</b> The wall sorts by title, and "An Unlisted Fixture Film"
     /// sorts straight after the 291-title "A Rather Longer" family, so it falls on wall page 5, not the last page.
     /// The arrival scan and the Next-button scans visit pages 1, 2 and the last of the films wall
-    /// (<c>DomStateTests</c>), so none of them shows it, and no earlier wall scan gains a "Not matched" badge. The tile is reached by
+    /// (<c>DomStateTests</c>), so none of them shows it. (No build the gate scans draws a badge: LocalOnlyFields.) The tile is reached by
     /// <c>CertificationGateTests.TheUnmatchedFilmsTileIsCleanAndCarriesNoCertificationFact</c>, which searches for
     /// it, and its detail page by the film-state theory.
     /// </remarks>

@@ -215,10 +215,11 @@ public class CatalogTests
     }
 
     /// <remarks>
-    /// The same argument as the genre spread above, one page over: a badge branch exercised over records
-    /// that all carry one band renders one variant and passes anyway. Both degraded bands have to be
-    /// present AND the confident majority with them, because the ordinary tile -- the one with no badge at
-    /// all -- is the one a wall is mostly made of.
+    /// The same argument as the genre spread above, one page over: a branch exercised over records that all
+    /// carry one band renders one variant and passes anyway. Both degraded bands have to be present AND the
+    /// confident majority with them, because a series page states TMDB's totals only for a confident one.
+    /// The badges are not part of this any more: the gate publishes Release, which draws none
+    /// (<c>LocalOnlyFields</c>).
     /// </remarks>
     [Fact]
     public void EveryConfidenceBandIsCarriedBySomeSeriesAndNotByAll()
