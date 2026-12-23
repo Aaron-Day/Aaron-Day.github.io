@@ -107,6 +107,28 @@ public class CertificationPipelineTests
         Assert.Equal("R", (await Stored(h))!.Certification!.Value);
     }
 
+    /// <summary>
+    /// <b>The direction the other refresh tests cannot reach:</b> a fetched "asked, TMDB carries none" must REPLACE a
+    /// stored rating. Those tests seed no stored lookup, so a stored "R" is never in play. The fallback is at the level of
+    /// the LOOKUP (a null lookup falls back to the stored one; a lookup whose value is null does not), and a coalesce one
+    /// level deeper, <c>fetched.Value ?? stored.Value</c>, would read "asked, none" as "nothing looked" and keep a stale
+    /// rating for good. The two members are asserted together: <c>Cert == null</c> alone is also true of never-checked.
+    /// </summary>
+    [Fact]
+    public async Task ARefreshedFilmTmdbNowCarriesNoUsCertificationForReplacesTheStoredRatingWithCheckedNone()
+    {
+        var h = Refreshing(Body(NoUs));
+        await SeedAsync(h, new StoredMovie(TestPipeline.Now.AddDays(-200), Bare(), null, new CertificationLookup("R")));
+
+        var r = Assert.Single((await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None)).Records);
+
+        Assert.Null(r.Cert);
+        Assert.True(r.CertChecked);      // checked, none: NOT never-checked
+        var lookup = (await Stored(h))!.Certification;
+        Assert.NotNull(lookup);
+        Assert.Null(lookup.Value);       // and the "R" did not leak through
+    }
+
     // ---- films: a payload still inside its window is served as it stands ----
 
     [Fact]
@@ -430,6 +452,46 @@ public class CertificationPipelineTests
         Assert.NotEmpty(later.Handler.Requests);                  // it really did refetch
         Assert.Equal("TV-MA", show.Cert);
         Assert.True(show.CertChecked);
+    }
+
+    /// <remarks>
+    /// The series twins of the film test above, one per site that coalesces (the searched refresh and the forced-id
+    /// refresh). A fetched block with no US entry is "asked, none" and replaces a stored "TV-MA"; only an absent block
+    /// (the tests above) falls back to it.
+    /// </remarks>
+    [Fact]
+    public async Task AnAgedSeriesTmdbNowRatesNowhereInTheUsForReplacesTheStoredRatingWithCheckedNone()
+    {
+        var cold = Tv(Rated);
+        await cold.Pipeline.RunAsync([Alias], BoundStore.Empty, CancellationToken.None);
+
+        var later = Tv(Unrated, () => TestPipeline.Now.AddDays(200), cold);
+        var show = Assert.Single((await later.Pipeline.RunAsync([Alias], BoundStore.Empty, CancellationToken.None)).Shows);
+
+        Assert.NotEmpty(later.Handler.Requests);                  // it really did refetch
+        Assert.Null(show.Cert);
+        Assert.True(show.CertChecked);
+        var lookup = (await StoredSeriesOf(later))!.Certification;
+        Assert.NotNull(lookup);
+        Assert.Null(lookup.Value);
+    }
+
+    [Fact]
+    public async Task AnAgedForcedSeriesTmdbNowRatesNowhereInTheUsForReplacesTheStoredRatingWithCheckedNone()
+    {
+        var cold = Tv(Rated);
+        await cold.Pipeline.RunAsync([Alias], TestStore.ForcingSeries(("Alias", 456)), CancellationToken.None);
+
+        var later = Tv(Unrated, () => TestPipeline.Now.AddDays(200), cold);
+        var show = Assert.Single((await later.Pipeline
+            .RunAsync([Alias], TestStore.ForcingSeries(("Alias", 456)), CancellationToken.None)).Shows);
+
+        Assert.NotEmpty(later.Handler.Requests);
+        Assert.Null(show.Cert);
+        Assert.True(show.CertChecked);
+        var lookup = (await StoredSeriesOf(later))!.Certification;
+        Assert.NotNull(lookup);
+        Assert.Null(lookup.Value);
     }
 
     [Fact]
