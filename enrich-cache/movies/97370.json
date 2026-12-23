@@ -47,5 +47,8 @@
       "character": "",
       "profile_path": null
     }
-  ]
+  ],
+  "certification": {
+    "value": "R"
+  }
 }

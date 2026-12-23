@@ -54,5 +54,8 @@
       "character": "Lt. Commander Geordi La Forge",
       "profile_path": "/tC74tISKpFGmJkrw24MMLix5nNa.jpg"
     }
-  ]
+  ],
+  "certification": {
+    "value": "PG-13"
+  }
 }

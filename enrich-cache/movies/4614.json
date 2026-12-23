@@ -47,5 +47,8 @@
       "character": "John Clark",
       "profile_path": "/26G7QjSb5ZazgWb9XB2X6SwcILQ.jpg"
     }
-  ]
+  ],
+  "certification": {
+    "value": "PG-13"
+  }
 }
