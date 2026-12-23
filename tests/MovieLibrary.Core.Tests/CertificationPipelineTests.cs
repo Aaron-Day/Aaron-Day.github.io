@@ -264,4 +264,52 @@ public class CertificationPipelineTests
         Assert.True(show.CertChecked);
         Assert.Equal("TV-MA", (await StoredSeriesOf(h))!.Certification!.Value);
     }
+
+    [Fact]
+    public async Task AForcedSeriesServedFromItsFreshPayloadPublishesTheStoredRatingWithNoRequest()
+    {
+        var cold = Tv(Rated);
+        await cold.Pipeline.RunAsync([Alias], TestStore.ForcingSeries(("Alias", 456)), CancellationToken.None);
+
+        var warm = TestPipeline.CreateTv(0, _ => throw new Xunit.Sdk.XunitException("no request was expected"), shareCacheWith: cold);
+        var show = Assert.Single((await warm.Pipeline
+            .RunAsync([Alias], TestStore.ForcingSeries(("Alias", 456)), CancellationToken.None)).Shows);
+
+        Assert.Equal("TV-MA", show.Cert);
+        Assert.True(show.CertChecked);
+    }
+
+    [Fact]
+    public async Task AnAgedForcedSeriesRefreshThatCarriesNoRatingKeepsTheStoredOne()
+    {
+        var cold = Tv(Rated);
+        await cold.Pipeline.RunAsync([Alias], TestStore.ForcingSeries(("Alias", 456)), CancellationToken.None);
+
+        var later = Tv(null, () => TestPipeline.Now.AddDays(200), cold);
+        var show = Assert.Single((await later.Pipeline
+            .RunAsync([Alias], TestStore.ForcingSeries(("Alias", 456)), CancellationToken.None)).Shows);
+
+        Assert.NotEmpty(later.Handler.Requests);
+        Assert.Equal("TV-MA", show.Cert);
+        Assert.True(show.CertChecked);
+        Assert.Equal("TV-MA", (await StoredSeriesOf(later))!.Certification!.Value);
+    }
+
+    [Fact]
+    public async Task AnAgedSeriesTmdbCannotBeAskedAboutStillPublishesItsStoredRating()
+    {
+        var cold = Tv(Rated);
+        await cold.Pipeline.RunAsync([Alias], BoundStore.Empty, CancellationToken.None);
+        // Age the PAYLOAD only: the index entry stays fresh, so the aged copy is what the fallback serves.
+        var kept = (await StoredSeriesOf(cold))!;
+        await cold.Cache.WritePayloadAsync("tv/456/series.json",
+            kept with { FetchedUtc = TestPipeline.Now.AddDays(-200) }, CancellationToken.None);
+
+        var down = TestPipeline.CreateTv(0, _ => TestPipeline.NotFound(), shareCacheWith: cold);
+        var show = Assert.Single((await down.Pipeline.RunAsync([Alias], BoundStore.Empty, CancellationToken.None)).Shows);
+
+        Assert.NotEmpty(down.Handler.Requests);                    // it did try, and TMDB had nothing
+        Assert.Equal("TV-MA", show.Cert);
+        Assert.True(show.CertChecked);
+    }
 }
