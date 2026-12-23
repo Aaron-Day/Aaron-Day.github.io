@@ -704,8 +704,18 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
         return result;
     }
 
+    internal const string BackfillKept =
+        "The payloads this pass had already filled are saved and the cache index was not touched, so running " +
+        "--backfill-ratings again resumes from where it stopped and does not ask about them twice.";
+
     private async Task<RunResult> FailAsync(string headline, string advice)
     {
+        // "Nothing was written." is true of every failure in an ordinary run and FALSE here: the backfill saves each
+        // payload as it fills it, so a pass that fails part-way has kept everything before the failure. Saying
+        // otherwise invites the owner to start again and re-spend requests he has already paid for.
+        if (_phase == Phase.Backfill)
+            advice = advice.Replace("Nothing was written.", BackfillKept, StringComparison.Ordinal);
+
         Warn(headline);
         Warn(advice);
 

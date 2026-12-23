@@ -135,6 +135,18 @@ public class RepositoryFileTests
         Assert.Contains("REQUIRES MAX_REQUESTS_PER_RUN=0", text);
     }
 
+    /// <summary>The backfill is a mode the owner runs by hand, and this file is the only place that says how.</summary>
+    [Fact]
+    public void TheExampleEnvFileDocumentsTheBackfillAndItsBudget()
+    {
+        var text = File.ReadAllText(Path.Combine(RepoRoot(), ".env.example"));
+
+        Assert.Contains("BACKFILL_RATINGS=false", text);
+        Assert.Contains("--backfill-ratings", text);
+        Assert.Contains("MAX_REQUESTS_PER_RUN=0", text);
+        Assert.Contains("RESUMABLE", text);
+    }
+
     /// <summary>
     /// <c>record-store.example.json</c> is where <see cref="RecordStoreReader"/>'s parse failure sends a
     /// hand-editor, and the only written-down copy of the store's format that is actually in the repository.

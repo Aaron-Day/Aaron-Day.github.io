@@ -33,12 +33,16 @@ public class BackfillRatingsRunTests
     public async Task TheModeReadsNoSheetPublishesNothingAndFillsThePayloads()
     {
         await using var world = await BackfillWorld.World(films: 3, series: 2);
+        var before = world.IndexBytes();
         using var h = Harness(world, budget: 0);
 
         var result = await h.RunAsync();
 
         Assert.Equal(0, result.ExitCode);
         Assert.False(result.Deployable);
+        // A FINISHED run, which the budget-stopped test below cannot reach. Bytes, not the count: a load followed by a
+        // save keeps the count, and only reorders the out-of-canonical-order file seeded here.
+        Assert.Equal(before, world.IndexBytes());
         Assert.Empty(h.SheetHandler.Requests);
         Assert.False(h.Wrote("movies.json"));
         Assert.False(h.Wrote("meta.json"));
@@ -102,6 +106,39 @@ public class BackfillRatingsRunTests
         Assert.Equal(6, asked.Distinct().Count());
         Assert.Equal(4, await world.FilmPayloadsWithACertificationAsync());
         Assert.Equal(2, await world.SeriesPayloadsWithACertificationAsync());
+    }
+
+    // ---- a failure part-way ---------------------------------------------------------------------------
+
+    /// <remarks>
+    /// The films are answered and then the series' block is the wrong shape, so the pass fails AFTER filling payloads.
+    /// "Nothing was written." is true of an ordinary run's failures and false here: the owner would read it as his
+    /// ~1,600 requests being lost and start again.
+    /// </remarks>
+    [Fact]
+    public async Task APassThatFailsPartWayKeepsWhatItFilledAndSaysSo()
+    {
+        await using var world = await BackfillWorld.World(films: 2, series: 1);
+        var before = world.IndexBytes();
+        using var h = Harness(world, budget: 0);
+        h.Tmdb = req => req.RequestUri!.AbsolutePath.StartsWith("/3/tv/", StringComparison.Ordinal)
+            ? TestPipeline.Json("""{"id":5000,"name":"S","overview":"x","poster_path":"/s.jpg","first_air_date":"2010-01-01","in_production":false,"number_of_seasons":3,"content_ratings":[]}""")
+            : Answer(req);
+
+        var result = await h.RunAsync();
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Equal(2, await world.FilmPayloadsWithACertificationAsync());      // saved before the failure
+        Assert.Equal(0, await world.SeriesPayloadsWithACertificationAsync());
+        Assert.Equal(before, world.IndexBytes());
+        Assert.Contains("already filled are saved", h.Err.ToString());
+        Assert.Contains("resumes from where it stopped", h.Err.ToString());
+        Assert.DoesNotContain("Nothing was written", h.Err.ToString());
+
+        // And it is true: the next pass asks only about the series, not the two films again.
+        var next = await world.RunAsync();
+        Assert.Equal(1, next.Checked);
+        Assert.Empty(world.RequestedIds);
     }
 
     // ---- the options ----------------------------------------------------------------------------------

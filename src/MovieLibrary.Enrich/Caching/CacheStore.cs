@@ -157,7 +157,22 @@ public sealed class CacheStore(string rootPath)
         var full = Path.Combine(rootPath, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
 
-        await using var stream = File.Create(full);
-        await JsonSerializer.SerializeAsync(stream, payload, CachePayload.Options, ct);
+        // Written beside the destination and moved over it, never into it. File.Create truncates, so a write that
+        // was cancelled or killed part-way left a partial file that every later read threw on until somebody found
+        // and deleted it by hand. The move is atomic on one volume, so a reader sees the old complete file or the new
+        // complete one. The temp file shares the directory for exactly that reason.
+        var temp = full + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await using (var stream = File.Create(temp))
+                await JsonSerializer.SerializeAsync(stream, payload, CachePayload.Options, ct);
+
+            File.Move(temp, full, overwrite: true);
+        }
+        finally
+        {
+            // Only reached with the temp file still there when the write failed or was cancelled.
+            try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { /* debris, not a fault */ }
+        }
     }
 }
