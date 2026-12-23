@@ -286,6 +286,26 @@ public class TmdbClientTests
         Assert.Equal("?append_to_response=release_dates&api_key=0123456789abcdef0123456789abcdef", req.RequestUri!.Query);
     }
 
+    /// <remarks>
+    /// The <c>"?"</c> arm of the v3-key joiner. The details call now carries its own <c>append_to_response</c>, so the
+    /// test above reaches the <c>"&amp;"</c> arm; a path with NO query of its own (credits, a season) is the only way
+    /// to reach this one, and a joiner that always wrote <c>&amp;</c> would send <c>/credits&amp;api_key=...</c>.
+    /// </remarks>
+    [Theory]
+    [InlineData("credits")]
+    [InlineData("season")]
+    public async Task V3KeyOnACallWithNoQueryOfItsOwnStartsTheQueryString(string call)
+    {
+        var (client, handler) = Build("0123456789abcdef0123456789abcdef", _ => Json(EverythingBody));
+
+        if (call == "credits") await client.GetCreditsAsync(348, 4, CancellationToken.None);
+        else await client.GetSeasonAsync(1399, 2, CancellationToken.None);
+
+        var req = handler.Requests.Single();
+        Assert.Equal(call == "credits" ? "/3/movie/348/credits" : "/3/tv/1399/season/2", req.RequestUri!.AbsolutePath);
+        Assert.Equal("?api_key=0123456789abcdef0123456789abcdef", req.RequestUri!.Query);
+    }
+
     [Fact]
     public async Task PersistentServerErrorThrowsAfterExactlyFiveAttempts()
     {
