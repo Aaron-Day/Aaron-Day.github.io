@@ -883,6 +883,18 @@ internal static class Catalog
             BuildShows(Series).Select(r => r.I == 0 ? r : r with { Cert = token, CertChecked = true }), Published);
 
     /// <summary>The key of the film at an index, read from the catalog so it cannot drift from it.</summary>
+    /// <summary>How many of the films carry this token, counted off the records the gate serves.</summary>
+    public static int FilmsRated(string token) => Build(Records).Count(r => r.Cert == token);
+
+    /// <summary>How many films were checked and TMDB carries nothing: the "No content rating on TMDB" bucket.</summary>
+    public static int FilmsCheckedNone() => Build(Records).Count(r => r.Cert is null && r.CertChecked == true);
+
+    /// <summary>How many of the series carry this token.</summary>
+    public static int SeriesRated(string token) => BuildShows(Series).Count(s => s.Cert == token);
+
+    /// <summary>How many series were checked and TMDB carries nothing.</summary>
+    public static int SeriesCheckedNone() => BuildShows(Series).Count(s => s.Cert is null && s.CertChecked == true);
+
     public static string KeyAt(int n) => Build(n == UnmatchedIndex ? Records : n + 1)[n].K;
 
     private static string TitleFor(int n) =>
