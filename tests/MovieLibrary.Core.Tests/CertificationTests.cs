@@ -36,43 +36,42 @@ public class CertificationTests
         Assert.Null(read.Certification);
     }
 
+    /// <summary>
+    /// "Checked, TMDB carries none" and "never checked" are different states, and this pins them in the
+    /// BYTES as well as in the objects.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>Why the wire text is asserted and not only the round-trip.</b> The object-level distinction
+    /// SURVIVES a change that rewrites every payload in the cache: if <c>CachePayload.Options</c> were to
+    /// omit nulls, a checked-none lookup would be written as <c>{}</c>, which still deserializes to a
+    /// non-null lookup with a null <c>Value</c>, so a round-trip alone stays green while the tracked
+    /// <c>enrich-cache/</c> payloads all change. The text assertions are what catch that.
+    /// </para>
+    /// <para>
+    /// Both states are round-tripped, never-checked included, so that the final comparison is a
+    /// deserialized absence against a deserialized lookup rather than a constructor default against the
+    /// object just constructed.
+    /// </para>
+    /// </remarks>
     [Fact]
     public void CheckedWithNoValueIsNotTheSameStateAsNeverChecked()
     {
         var checkedNone = new StoredMovie(DateTimeOffset.UnixEpoch, null, [], new CertificationLookup(null));
         var neverChecked = new StoredMovie(DateTimeOffset.UnixEpoch, null, []);
 
-        var roundTripped = JsonSerializer.Deserialize<StoredMovie>(
-            JsonSerializer.Serialize(checkedNone, CachePayload.Options), CachePayload.Options);
+        var checkedJson = JsonSerializer.Serialize(checkedNone, CachePayload.Options);
+        var neverJson = JsonSerializer.Serialize(neverChecked, CachePayload.Options);
 
-        Assert.NotNull(roundTripped!.Certification);
-        Assert.Null(roundTripped.Certification!.Value);
-        Assert.Null(neverChecked.Certification);
+        Assert.DoesNotContain("\"certification\"", neverJson);
+        Assert.Contains("\"certification\": {", checkedJson);
+        Assert.Contains("\"value\": null", checkedJson);
+
+        var checkedBack = JsonSerializer.Deserialize<StoredMovie>(checkedJson, CachePayload.Options);
+        var neverBack = JsonSerializer.Deserialize<StoredMovie>(neverJson, CachePayload.Options);
+
+        Assert.Null(neverBack!.Certification);
+        Assert.NotNull(checkedBack!.Certification);
+        Assert.Null(checkedBack.Certification!.Value);
     }
-
-    /// <remarks>
-    /// CertChecked is bool? and its only legal values are null and true. The publisher serializes with
-    /// JsonIgnoreCondition.WhenWritingNull, so a plain bool would write "certChecked":false on all ~1,600
-    /// published records -- about 32KB downloaded by every visitor to say nothing. False is never written.
-    /// </remarks>
-    [Fact]
-    public void ANeverCheckedRecordWritesNoCertificationMembersAtAll()
-    {
-        var film = Film() with { Cert = null, CertChecked = null };
-
-        var json = JsonSerializer.Serialize(film, Published);
-
-        Assert.DoesNotContain("cert", json, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static readonly JsonSerializerOptions Published = new()
-    {
-        WriteIndented = false,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
-    };
-
-    private static MovieRecord Film() =>
-        new(550, "k", "Se7en", 1995, 127, null, null, [], "Drama", 8.4d, ["David Fincher"],
-            null, null, [], null, null, 0.99d);
 }

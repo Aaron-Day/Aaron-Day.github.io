@@ -85,6 +85,8 @@ public sealed record ShowRecord(
 /// still carry no such field at all.
 /// </para>
 /// </remarks>
+/// <param name="Cert">US certification token; see <see cref="MovieRecord"/>.</param>
+/// <param name="CertChecked">Null or true only; see <see cref="MovieRecord"/>.</param>
 public sealed record ShowSummary(
     int I, string T, string Slug, string? P, int? FirstYear, string Ag,
     int SeasonCount, int OwnedEpisodes, int TotalEpisodes, double Mc,

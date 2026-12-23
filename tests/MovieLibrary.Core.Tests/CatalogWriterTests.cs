@@ -98,6 +98,61 @@ public class CatalogWriterTests : IDisposable
         Assert.Single(Regex.Matches(json, "\"ex\""));
     }
 
+    /// <remarks>
+    /// <c>CertChecked</c> is bool? and its only legal values are null and true. The writer serializes with
+    /// <c>JsonIgnoreCondition.WhenWritingNull</c>, so a plain bool would write <c>"certChecked":false</c> on
+    /// all ~1,600 published records -- about 32KB downloaded by every visitor to say nothing. This drives
+    /// the REAL writer: a private copy of its options would test the copy, and stay green when the real
+    /// ones changed. All three record types are covered, which means both files that hold them: movies.json
+    /// holds <see cref="MovieRecord"/>, shows.json holds <see cref="ShowSummary"/> and tv/{slug}.json holds
+    /// <see cref="ShowRecord"/>. The member NAMES are asserted, quotes and colon included, so a fixture
+    /// title that happened to contain "cert" could not fail it.
+    /// </remarks>
+    [Fact]
+    public async Task ARecordNobodyHasCheckedWritesNoCertificationMembersInAnyFile()
+    {
+        // These two `with`s change nothing at runtime, since null is the default. They are a compile-time
+        // guard that CertChecked is nullable and that both members exist on the records.
+        var film = Movie(348, "Alien") with { Cert = null, CertChecked = null };
+        var show = Show("Alias", "alias") with { Cert = null, CertChecked = null };
+
+        await new CatalogWriter(_dir).WriteAsync([film], [show], Meta(), CancellationToken.None);
+
+        foreach (var file in new[] { "movies.json", "shows.json", Path.Combine("tv", "alias.json") })
+        {
+            var json = await File.ReadAllTextAsync(Path.Combine(_dir, file));
+
+            Assert.DoesNotContain("\"cert\":", json);
+            Assert.DoesNotContain("\"certChecked\":", json);
+        }
+    }
+
+    /// <remarks>
+    /// The POSITIVE case: a certification that exists is written, under its camelCase names. Without this,
+    /// a member wrongly ignored outright would pass the absence test above. Checked-and-none is covered
+    /// too: it writes <c>certChecked</c> alone, and that lone member is the whole record of "TMDB has none".
+    /// <b>shows.json is NOT asserted here yet:</b> <c>CatalogWriter</c> builds each <see cref="ShowSummary"/>
+    /// without copying the pair, which is the job of the task that populates the records.
+    /// </remarks>
+    [Fact]
+    public async Task ACertificationThatExistsIsWrittenUnderItsCamelCaseNames()
+    {
+        var rated = Movie(348, "Alien") with { Cert = "R", CertChecked = true };
+        var none = Movie(349, "Unrated") with { CertChecked = true };
+        var show = Show("Alias", "alias") with { Cert = "TV-14", CertChecked = true };
+
+        await new CatalogWriter(_dir).WriteAsync([rated, none], [show], Meta(), CancellationToken.None);
+
+        var movies = await File.ReadAllTextAsync(Path.Combine(_dir, "movies.json"));
+        var tv = await File.ReadAllTextAsync(Path.Combine(_dir, "tv", "alias.json"));
+
+        Assert.Contains("\"cert\":\"R\"", movies);
+        Assert.Single(Regex.Matches(movies, "\"cert\":"));              // the checked-none film writes no token
+        Assert.Equal(2, Regex.Matches(movies, "\"certChecked\":true").Count);
+        Assert.Contains("\"cert\":\"TV-14\"", tv);
+        Assert.Contains("\"certChecked\":true", tv);
+    }
+
     [Fact]
     public async Task PerShowFileCarriesEveryEpisodeIncludingUnowned()
     {
