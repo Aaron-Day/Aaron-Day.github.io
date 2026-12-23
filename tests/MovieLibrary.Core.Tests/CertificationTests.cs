@@ -100,6 +100,9 @@ public class CertificationTests
     [InlineData("""{"results":[]}""", null)]
     // Whitespace is not a certification.
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":"  "}]}]}""", null)]
+    // JSON null is an absence, like a blank string, and the next entry is still read.
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":null}]}]}""", null)]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":null},{"certification":"PG"}]}]}""", "PG")]
     // Padding around a real value is trimmed.
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":" R "}]}]}""", "R")]
     public void AFilmsUsCertificationIsTheFirstNonEmptyOneOnTheUsEntry(string body, string? expected)
@@ -115,6 +118,8 @@ public class CertificationTests
     [InlineData("""{"results":[{"iso_3166_1":"US","rating":"TV-MA"}]}""", "TV-MA")]
     [InlineData("""{"results":[{"iso_3166_1":"US","rating":""}]}""", null)]
     [InlineData("""{"results":[{"iso_3166_1":"US","rating":"  "}]}""", null)]
+    // JSON null is an absence, like a blank string.
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":null}]}""", null)]
     [InlineData("""{"results":[{"iso_3166_1":"US","rating":" TV-MA "}]}""", "TV-MA")]
     [InlineData("""{"results":[{"iso_3166_1":"JP","rating":"G"}]}""", null)]
     [InlineData("""{"results":[]}""", null)]

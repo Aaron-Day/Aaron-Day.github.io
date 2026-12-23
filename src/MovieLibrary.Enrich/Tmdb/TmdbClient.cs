@@ -163,7 +163,8 @@ public sealed class TmdbClient(
     /// </para>
     /// </remarks>
     /// <exception cref="TmdbShapeException">The <c>results</c> or the US entry's <c>release_dates</c> is present but not an array, or a
-    /// <c>certification</c> on the US entry is present but not a string. An ABSENT member is an absence, not a fault.</exception>
+    /// <c>certification</c> on the US entry is present but is neither a string nor JSON <c>null</c> (a number, object, array
+    /// or boolean). An ABSENT member and a JSON <c>null</c> are both an absence, like a blank string, not a fault.</exception>
     internal static CertificationLookup UsCertification(JsonElement releaseDates, int id)
     {
         if (!releaseDates.TryGetProperty("results", out var results)) return new CertificationLookup(null);
@@ -186,6 +187,7 @@ public sealed class TmdbClient(
             {
                 if (entry.ValueKind != JsonValueKind.Object) continue;
                 if (!entry.TryGetProperty("certification", out var cert)) continue;
+                if (cert.ValueKind == JsonValueKind.Null) continue;
                 if (cert.ValueKind != JsonValueKind.String)
                     throw new TmdbShapeException(
                         $"3/movie/{id} release_dates for {Certifications.Country} has a certification that is {cert.ValueKind}, not a string.");
@@ -207,7 +209,8 @@ public sealed class TmdbClient(
     /// null.
     /// </remarks>
     /// <exception cref="TmdbShapeException">The <c>results</c> is present but not an array, or the US entry's <c>rating</c> is present
-    /// but not a string. An ABSENT <c>rating</c> is an absence, not a fault.</exception>
+    /// but is neither a string nor JSON <c>null</c> (a number, object, array or boolean). An ABSENT <c>rating</c> and a JSON
+    /// <c>null</c> are both an absence, like a blank string, not a fault.</exception>
     internal static CertificationLookup UsRating(JsonElement contentRatings, int id)
     {
         if (!contentRatings.TryGetProperty("results", out var results)) return new CertificationLookup(null);
@@ -222,6 +225,7 @@ public sealed class TmdbClient(
             if (!string.Equals(code.GetString(), Certifications.Country, StringComparison.Ordinal)) continue;
 
             if (!country.TryGetProperty("rating", out var rating)) return new CertificationLookup(null);
+            if (rating.ValueKind == JsonValueKind.Null) return new CertificationLookup(null);
             if (rating.ValueKind != JsonValueKind.String)
                 throw new TmdbShapeException(
                     $"3/tv/{id} content_ratings for {Certifications.Country} has a rating that is {rating.ValueKind}, not a string.");
