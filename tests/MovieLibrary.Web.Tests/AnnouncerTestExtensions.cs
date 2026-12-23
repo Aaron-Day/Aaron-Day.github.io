@@ -98,8 +98,10 @@ internal static class AnnouncerTestExtensions
           "tag":"Seven deadly sins. Seven ways to die.","col":"The Se7en Collection","own":"New Line 3-Film Collection",
           "cast":[{"n":"Brad Pitt","c":"Mills","p":"/pitt.jpg"},{"n":"Morgan Freeman","c":"Somerset"},{"n":"An Extra","c":""}],
           "ex":{"Shelf":"B3","Disc":"","":"orphaned","Spine":" ","Case":"keep case"},"mc":0.95},
-         {"i":601,"k":"601-88","t":"The Peeled Edition","y":1982,"rt":88,"g":[],"ag":"Drama","vote":6.2,"dir":[],"cast":[],"mc":0.55},
-         {"i":0,"k":"u-d2f1c6e2","t":"An Unlisted Film","rt":101,"g":[],"ag":"Documentary","vote":0,"dir":[],"cast":[],"mc":0}]
+         {"i":601,"k":"601-88","t":"The Peeled Edition","y":1982,"rt":88,"g":[],"ag":"Drama","vote":6.2,"dir":[],"cast":[],"mc":0.55,
+          "cert":"R","certChecked":true},
+         {"i":0,"k":"u-d2f1c6e2","t":"An Unlisted Film","rt":101,"g":[],"ag":"Documentary","vote":0,"dir":[],"cast":[],"mc":0,
+          "certChecked":true}]
         """;
 
     /// <summary>
@@ -282,11 +284,11 @@ internal static class AnnouncerTestExtensions
     private const string FourSeries =
         """
         [{"i":2309,"t":"The Bureau","slug":"the-bureau","p":"/bureau.jpg","firstYear":2015,"ag":"Drama",
-          "seasonCount":2,"ownedEpisodes":8,"totalEpisodes":10,"mc":0.95},
+          "seasonCount":2,"ownedEpisodes":8,"totalEpisodes":10,"mc":0.95,"cert":"TV-MA","certChecked":true},
          {"i":444,"t":"A Doubtful Series","slug":"a-doubtful-series","firstYear":1998,"ag":"Comedy",
           "seasonCount":2,"ownedEpisodes":2,"totalEpisodes":5,"mc":0.55},
          {"i":0,"t":"An Unlisted Series","slug":"an-unlisted-series","ag":"Home recordings",
-          "seasonCount":0,"ownedEpisodes":3,"totalEpisodes":3,"mc":0},
+          "seasonCount":0,"ownedEpisodes":3,"totalEpisodes":3,"mc":0,"certChecked":true},
          {"i":881,"t":"A Bare Series","slug":"a-bare-series","firstYear":2001,"ag":"Drama",
           "seasonCount":0,"ownedEpisodes":0,"totalEpisodes":0,"mc":0.9}]
         """;

@@ -172,10 +172,12 @@ public class TvFilterTests : BunitContext
         Assert.NotNull(open.Cut.Find("#sort"));
         Assert.Equal(3, open.Cut.FindAll("input[type=radio][name=conf]").Count);
 
-        // The decade disclosure and NOT a genre one: three of these four series have a first year and one
-        // has none, so there is a 2010s, a 1990s, a 2000s and a Year unknown to offer.
+        // The decade disclosure and the content rating one, and NOT a genre one: three of these four series
+        // have a first year and one has none, so there is a 2010s, a 1990s, a 2000s and a Year unknown to
+        // offer; one is certified and one is checked and carries none, so there is a rating and the
+        // "No content rating on TMDB" bucket to offer. The shared fixture gained those two in the final fix wave.
         Assert.Equal(
-            new[] { "Decade" },
+            new[] { "Decade", "Content rating" },
             open.Cut.FindAll("details > summary").Select(e => e.TextContent.Trim()).ToArray());
 
         // AND THE TWO WORDS THIS WALL CHANGES, which is the whole of what it changes.

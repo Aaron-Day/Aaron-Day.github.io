@@ -90,6 +90,18 @@ public class MarkupContractTests
     /// unmatched rows, episode links, the details list -- so the rules below see the markup the series page
     /// actually serves and not just the state it falls back to.
     /// </para>
+    /// <para>
+    /// <b>WHAT THESE SCOPES REACH OF THE CONTENT RATING, STATE BY STATE, AND WHAT THEY DO NOT.</b> The WALLS
+    /// ("/", "/movies" and "/tv") now render all three states between their fixtures' records: a certified
+    /// title (a <c>.tile-cert</c> fact on its tile and a token option in the Content rating group), a
+    /// checked-and-nothing-found title (no tile fact, but the "No content rating on TMDB" option) and
+    /// never-checked ones (neither). So every shared rule here runs over the group's checkboxes and labels and
+    /// over a tile carrying the fact. The two DETAIL pages are still reached only in the never-checked state:
+    /// neither detail fixture carries a rating, so a rated or checked-none Content rating row is in front of no
+    /// shared rule, and the bespoke tests in <c>FilmDetailTests</c> and <c>ShowDetailTests</c> are what cover
+    /// those two. And nothing here reaches a CHECKED box, an off-scale token, or the group's long-label case:
+    /// a bUnit render has no layout, so what a long token does to the wall is the browser gate's.
+    /// </para>
     /// </summary>
     private static readonly Lazy<IReadOnlyList<Scope>> RouteScopes = new(() =>
         AppUnderTest.Addresses()
@@ -637,6 +649,40 @@ public class MarkupContractTests
     /// 29: two pager buttons in each of the two Ready scopes.
     /// </para>
     /// </remarks>
+    /// <remarks>
+    /// <b>The certification markup is IN the subject sets, and this is the assertion that says so.</b> Every shared
+    /// rule loops over what <see cref="MarkupRules"/> finds in the scopes, and a loop over markup that holds no
+    /// certification passes for a feature it never saw: until the fixtures carried a rating, the records had no
+    /// <c>cert</c> member at all, so no scope rendered a <c>.tile-cert</c> fact or the Content rating group and the
+    /// rules covered neither. Exactly one tile fact and two options (a token, and "No content rating on TMDB") on
+    /// each of the three walls; the fixtures give exactly one certified and one checked-none title per wall.
+    /// </remarks>
+    [Fact]
+    public void TheWallScopesRenderTheCertificationFactAndTheContentRatingGroup()
+    {
+        TheRouteSetIsWhatItShouldBe();
+
+        var walls = RouteOnlyScopes().Where(s => s.Root.QuerySelector("ul.grid") is not null).ToList();
+        Assert.Equal(3, walls.Count);
+
+        foreach (var scope in walls)
+        {
+            var facts = scope.Root.QuerySelectorAll(".tile .tile-cert");
+            Assert.True(facts.Length == 1, scope.Where + " has " + facts.Length + " .tile-cert facts, expected 1.");
+
+            var group = scope.Root.QuerySelectorAll("details.facet-group")
+                .SingleOrDefault(d => d.QuerySelector("summary")!.TextContent.Trim().StartsWith("Content rating", StringComparison.Ordinal));
+            Assert.True(group is not null, scope.Where + " renders no Content rating group.");
+
+            var boxes = group!.QuerySelectorAll("input[type=checkbox]");
+            Assert.True(boxes.Length == 2, scope.Where + " has " + boxes.Length + " Content rating checkboxes, expected 2.");
+
+            var interactive = MarkupRules.InteractiveElements(scope.Root);
+            Assert.All(boxes, b => Assert.Contains(b, interactive));
+            Assert.Contains(group.QuerySelectorAll("label"), l => l.TextContent.Trim() == "No content rating on TMDB");
+        }
+    }
+
     [Fact]
     public void TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup()
     {
