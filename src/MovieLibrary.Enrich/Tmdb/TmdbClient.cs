@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using MovieLibrary.Core.Caching;
 using MovieLibrary.Core.Matching;
+using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Throttling;
 using MovieLibrary.Core.Tmdb;
 
@@ -122,10 +123,10 @@ public sealed class TmdbClient(
     /// <exception cref="InvalidDataException">The <c>credits</c> value or its <c>cast</c> has the wrong shape.</exception>
     public async Task<TmdbMovieWithCast?> GetMovieWithCreditsAsync(int id, int castLimit, CancellationToken ct)
     {
-        using var doc = await GetAsync($"3/movie/{id}?append_to_response=credits", ct);
+        using var doc = await GetAsync($"3/movie/{id}?append_to_response=credits,release_dates", ct);
         if (doc is null) return null;
 
-        var movie = Shaped<TmdbMovie>(doc.RootElement, $"3/movie/{id}?append_to_response=credits");
+        var movie = Shaped<TmdbMovie>(doc.RootElement, $"3/movie/{id}?append_to_response=credits,release_dates");
         if (movie is null) return null;
 
         IReadOnlyList<TmdbCastMember> cast = [];
@@ -134,7 +135,93 @@ public sealed class TmdbClient(
             RequireObject(credits, id);
             cast = TopBilledCast(credits, castLimit, id);
         }
-        return new TmdbMovieWithCast(movie, cast);
+
+        // No release_dates property at all is NULL (never checked), not a lookup that found nothing: TMDB omits an
+        // appended block it could not build, and that is not the same as the country carrying no certification.
+        var certification = doc.RootElement.TryGetProperty("release_dates", out var releases)
+            ? UsCertification(releases, id)
+            : null;
+        return new TmdbMovieWithCast(movie, cast, certification);
+    }
+
+    /// <summary>The US certification on a film's <c>release_dates</c>, or a lookup that found none.</summary>
+    /// <remarks>
+    /// <para>
+    /// <b>The FIRST NON-EMPTY certification on the US entry</b>, in the order TMDB lists them. TMDB's
+    /// entries are per release type (premiere, theatrical, digital, physical, TV) and several of them
+    /// routinely carry an empty string while a later one carries the rating, so a reader that takes the
+    /// first entry gets nothing for a great many films. The type is deliberately not inspected: the
+    /// certification does not differ between a film's own release types in practice, and a filter on type
+    /// would discard the rating whenever TMDB files it under one this code did not anticipate.
+    /// </para>
+    /// <para>
+    /// <b>A result is always returned, never null.</b> Finding nothing is the lookup having run, which is
+    /// a different state from never having looked, and the caller stores that difference.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="TmdbShapeException">The <c>results</c> or the US entry's <c>release_dates</c> is present but not an array.</exception>
+    internal static CertificationLookup UsCertification(JsonElement releaseDates, int id)
+    {
+        if (!releaseDates.TryGetProperty("results", out var results)) return new CertificationLookup(null);
+        if (results.ValueKind != JsonValueKind.Array)
+            throw new TmdbShapeException($"3/movie/{id} release_dates.results is {results.ValueKind}, not an array.");
+
+        foreach (var country in results.EnumerateArray())
+        {
+            if (country.ValueKind != JsonValueKind.Object) continue;
+            if (!country.TryGetProperty("iso_3166_1", out var code)) continue;
+            if (code.ValueKind != JsonValueKind.String) continue;
+            if (!string.Equals(code.GetString(), Certifications.Country, StringComparison.Ordinal)) continue;
+
+            if (!country.TryGetProperty("release_dates", out var entries)) return new CertificationLookup(null);
+            if (entries.ValueKind != JsonValueKind.Array)
+                throw new TmdbShapeException(
+                    $"3/movie/{id} release_dates for {Certifications.Country} is {entries.ValueKind}, not an array.");
+
+            foreach (var entry in entries.EnumerateArray())
+            {
+                if (entry.ValueKind != JsonValueKind.Object) continue;
+                if (!entry.TryGetProperty("certification", out var cert)) continue;
+                if (cert.ValueKind != JsonValueKind.String) continue;
+
+                var text = cert.GetString();
+                if (!string.IsNullOrWhiteSpace(text)) return new CertificationLookup(text.Trim());
+            }
+
+            return new CertificationLookup(null);
+        }
+
+        return new CertificationLookup(null);
+    }
+
+    /// <summary>The US rating on a series' <c>content_ratings</c>, or a lookup that found none.</summary>
+    /// <remarks>
+    /// One rating per country here, not a list per release type, so this is the simpler of the pair. The
+    /// same two rules hold: whitespace is not a rating, and finding nothing returns a result rather than
+    /// null.
+    /// </remarks>
+    /// <exception cref="TmdbShapeException">The <c>results</c> is present but not an array.</exception>
+    internal static CertificationLookup UsRating(JsonElement contentRatings, int id)
+    {
+        if (!contentRatings.TryGetProperty("results", out var results)) return new CertificationLookup(null);
+        if (results.ValueKind != JsonValueKind.Array)
+            throw new TmdbShapeException($"3/tv/{id} content_ratings.results is {results.ValueKind}, not an array.");
+
+        foreach (var country in results.EnumerateArray())
+        {
+            if (country.ValueKind != JsonValueKind.Object) continue;
+            if (!country.TryGetProperty("iso_3166_1", out var code)) continue;
+            if (code.ValueKind != JsonValueKind.String) continue;
+            if (!string.Equals(code.GetString(), Certifications.Country, StringComparison.Ordinal)) continue;
+
+            if (!country.TryGetProperty("rating", out var rating)) return new CertificationLookup(null);
+            if (rating.ValueKind != JsonValueKind.String) return new CertificationLookup(null);
+
+            var text = rating.GetString();
+            return new CertificationLookup(string.IsNullOrWhiteSpace(text) ? null : text.Trim());
+        }
+
+        return new CertificationLookup(null);
     }
 
     /// <summary>A string property, or null when it is absent, null, or not a string (GetString would throw on a number).</summary>
@@ -218,6 +305,26 @@ public sealed class TmdbClient(
 
     public async Task<TmdbSeries?> GetSeriesAsync(int id, CancellationToken ct)
         => await GetAsAsync<TmdbSeries>($"3/tv/{id}", ct);
+
+    /// <summary>A series and its US rating in ONE request, which is why the rating costs nothing.</summary>
+    /// <remarks>
+    /// <c>GetSeriesAsync</c> is kept beside this and unchanged: <c>TvPipeline</c> calls it on paths where
+    /// the rating is not wanted, and an appended block on those would be bytes bought and discarded. A body
+    /// with no <c>content_ratings</c> property gives a null rating (never checked), not a lookup that found none.
+    /// </remarks>
+    public async Task<(TmdbSeries? Series, CertificationLookup? Certification)> GetSeriesWithRatingAsync(
+        int id, CancellationToken ct)
+    {
+        using var doc = await GetAsync($"3/tv/{id}?append_to_response=content_ratings", ct);
+        if (doc is null) return (null, null);
+
+        var series = Shaped<TmdbSeries>(doc.RootElement, $"3/tv/{id}?append_to_response=content_ratings");
+        var rating = doc.RootElement.TryGetProperty("content_ratings", out var ratings)
+            ? UsRating(ratings, id)
+            : null;
+
+        return (series, rating);
+    }
 
     public async Task<TmdbSeason?> GetSeasonAsync(int seriesId, int season, CancellationToken ct)
         => await GetAsAsync<TmdbSeason>($"3/tv/{seriesId}/season/{season}", ct);

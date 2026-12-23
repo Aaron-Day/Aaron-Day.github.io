@@ -1,6 +1,9 @@
 using System.Text.Json;
 using MovieLibrary.Core.Caching;
+using System.Net;
 using MovieLibrary.Core.Models;
+using MovieLibrary.Core.Throttling;
+using MovieLibrary.Enrich.Tmdb;
 
 namespace MovieLibrary.Core.Tests;
 
@@ -82,5 +85,145 @@ public class CertificationTests
         Assert.Null(neverBack!.Certification);
         Assert.NotNull(checkedBack!.Certification);
         Assert.Null(checkedBack.Certification!.Value);
+    }
+
+    [Theory]
+    // A plain US certification among other countries.
+    [InlineData("""{"results":[{"iso_3166_1":"GB","release_dates":[{"certification":"18"}]},{"iso_3166_1":"US","release_dates":[{"certification":"R"}]}]}""", "R")]
+    // The US entry exists and its certification is empty -- checked, nothing there. NOT "".
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":""}]}]}""", null)]
+    // The US entry's first few release types carry nothing and a later one carries the rating.
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":""},{"certification":"PG-13"}]}]}""", "PG-13")]
+    // No US entry at all.
+    [InlineData("""{"results":[{"iso_3166_1":"FR","release_dates":[{"certification":"12"}]}]}""", null)]
+    // An empty results list.
+    [InlineData("""{"results":[]}""", null)]
+    // Whitespace is not a certification.
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":"  "}]}]}""", null)]
+    public void AFilmsUsCertificationIsTheFirstNonEmptyOneOnTheUsEntry(string body, string? expected)
+    {
+        using var doc = JsonDocument.Parse(body);
+
+        var found = TmdbClient.UsCertification(doc.RootElement, 550);
+
+        Assert.NotNull(found);
+        Assert.Equal(expected, found.Value);
+    }
+
+    [Theory]
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":"TV-MA"}]}""", "TV-MA")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":""}]}""", null)]
+    [InlineData("""{"results":[{"iso_3166_1":"JP","rating":"G"}]}""", null)]
+    [InlineData("""{"results":[]}""", null)]
+    public void ASeriesUsRatingIsTheUsEntrysRating(string body, string? expected)
+    {
+        using var doc = JsonDocument.Parse(body);
+
+        var found = TmdbClient.UsRating(doc.RootElement, 1399);
+
+        Assert.NotNull(found);
+        Assert.Equal(expected, found.Value);
+    }
+
+    /// <remarks>
+    /// A wrong-shaped member is a changed response, not a title with no certification. Swallowing it into
+    /// an absence would mark every title checked-with-nothing and the backfill would never ask again.
+    /// </remarks>
+    [Theory]
+    [InlineData("""{"results":{"iso_3166_1":"US"}}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":"R"}]}""")]
+    public void AWrongShapedReleaseDatesIsAResponseShapeFaultAndNotAnAbsence(string body)
+    {
+        using var doc = JsonDocument.Parse(body);
+
+        Assert.Throws<TmdbShapeException>(() => TmdbClient.UsCertification(doc.RootElement, 550));
+    }
+
+    // ---- through the client, against a canned handler (never the network) ----
+
+    /// <summary>Answers from a delegate and, like the real handler, honours the token it is handed.</summary>
+    private sealed class Canned(Func<HttpRequestMessage, string> body) : HttpMessageHandler
+    {
+        public List<string> Paths { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            Paths.Add(request.RequestUri!.PathAndQuery);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(body(request), System.Text.Encoding.UTF8, "application/json"),
+            });
+        }
+    }
+
+    private static (TmdbClient Client, Canned Handler) ClientAnswering(string body)
+    {
+        var handler = new Canned(_ => body);
+        var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.themoviedb.org/") };
+        var client = new TmdbClient(http, "eyJ.stub.token",
+            new SlidingWindowRateLimiter(100_000, TimeSpan.FromSeconds(1)), new RequestBudget(0),
+            () => new DateTimeOffset(2026, 10, 24, 12, 0, 0, TimeSpan.Zero));
+        return (client, handler);
+    }
+
+    [Fact]
+    public async Task AFilmDetailCallAsksForReleaseDatesAndCarriesTheUsCertification()
+    {
+        var (client, handler) = ClientAnswering(
+            """{"id":550,"title":"Fight Club","credits":{"cast":[]},"release_dates":{"results":[{"iso_3166_1":"US","release_dates":[{"certification":""},{"certification":"R"}]}]}}""");
+
+        var both = await client.GetMovieWithCreditsAsync(550, 5, CancellationToken.None);
+
+        Assert.Equal("/3/movie/550?append_to_response=credits,release_dates", Assert.Single(handler.Paths));
+        Assert.Equal("R", both!.Certification!.Value);
+    }
+
+    [Fact]
+    public async Task AFilmWithAnEmptyUsCertificationIsCheckedWithNothingNotNeverChecked()
+    {
+        var (client, _) = ClientAnswering(
+            """{"id":550,"title":"X","release_dates":{"results":[{"iso_3166_1":"US","release_dates":[{"certification":""}]}]}}""");
+
+        var both = await client.GetMovieWithCreditsAsync(550, 5, CancellationToken.None);
+
+        Assert.NotNull(both!.Certification);
+        Assert.Null(both.Certification.Value);
+    }
+
+    /// <remarks>A body with no release_dates block at all is a block TMDB did not build: never checked, so null.</remarks>
+    [Fact]
+    public async Task AFilmBodyWithNoReleaseDatesBlockIsNeverChecked()
+    {
+        var (client, _) = ClientAnswering("""{"id":550,"title":"X","credits":{"cast":[]}}""");
+
+        var both = await client.GetMovieWithCreditsAsync(550, 5, CancellationToken.None);
+
+        Assert.NotNull(both);
+        Assert.Null(both.Certification);
+    }
+
+    [Fact]
+    public async Task ASeriesDetailCallAsksForContentRatingsAndCarriesTheUsRating()
+    {
+        var (client, handler) = ClientAnswering(
+            """{"id":1399,"name":"Game of Thrones","content_ratings":{"results":[{"iso_3166_1":"GB","rating":"18"},{"iso_3166_1":"US","rating":"TV-MA"}]}}""");
+
+        var (series, rating) = await client.GetSeriesWithRatingAsync(1399, CancellationToken.None);
+
+        Assert.Equal("/3/tv/1399?append_to_response=content_ratings", Assert.Single(handler.Paths));
+        Assert.Equal("Game of Thrones", series!.Name);
+        Assert.Equal("TV-MA", rating!.Value);
+    }
+
+    [Fact]
+    public async Task ASeriesBodyWithNoContentRatingsBlockIsNeverChecked()
+    {
+        var (client, _) = ClientAnswering("""{"id":1399,"name":"Game of Thrones"}""");
+
+        var (series, rating) = await client.GetSeriesWithRatingAsync(1399, CancellationToken.None);
+
+        Assert.NotNull(series);
+        Assert.Null(rating);
     }
 }

@@ -129,7 +129,7 @@ public class TmdbClientCreditsTests
 
         var req = Assert.Single(handler.Requests);
         Assert.Equal("/3/movie/348", req.RequestUri!.AbsolutePath);
-        Assert.Equal("?append_to_response=credits", req.RequestUri!.Query);
+        Assert.Equal("?append_to_response=credits,release_dates", req.RequestUri!.Query);
         Assert.Equal(["Science Fiction", "Horror"], both!.Movie.Genres!.Select(g => g.Name));
         Assert.Equal(["Sigourney Weaver", "Tom Skerritt"], both.Cast.Select(c => c.Name)); // limit 2
         Assert.Equal(117, both.Movie.Runtime);
@@ -142,7 +142,7 @@ public class TmdbClientCreditsTests
 
         await client.GetMovieWithCreditsAsync(348, 4, CancellationToken.None);
 
-        Assert.Equal("?append_to_response=credits&api_key=0123456789abcdef0123456789abcdef",
+        Assert.Equal("?append_to_response=credits,release_dates&api_key=0123456789abcdef0123456789abcdef",
                      handler.Requests.Single().RequestUri!.Query);
     }
 

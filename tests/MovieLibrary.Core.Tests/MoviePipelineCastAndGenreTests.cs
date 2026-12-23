@@ -173,7 +173,7 @@ public class MoviePipelineCastAndGenreTests
         var result = await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None);
 
         var req = Assert.Single(h.Handler.Requests);
-        Assert.Equal("?append_to_response=credits", req.RequestUri!.Query);
+        Assert.Equal("?append_to_response=credits,release_dates", req.RequestUri!.Query);
         var r = Assert.Single(result.Records);
         Assert.Equal([80], r.G);
         Assert.Equal(["Frances McDormand"], r.Cast.Select(c => c.N));
