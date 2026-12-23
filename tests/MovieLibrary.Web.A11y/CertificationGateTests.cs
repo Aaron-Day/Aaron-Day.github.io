@@ -96,23 +96,72 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
         Assert.Equal(row, value.Trim());
     }
 
+    // ---- the unmatched film's tile -------------------------------------------------------------------------
+
+    /// <summary>
+    /// The one unmatched film's wall TILE, which no standing wall scan shows: the wall sorts by title, so the tile
+    /// is on wall page 5, and the arrival, Next-button and last-page scans visit pages 1, 2 and the last. Reached by
+    /// searching for its title, which leaves a wall of one.
+    /// </summary>
+    [BrowserFact]
+    public async Task TheUnmatchedFilmsTileIsCleanAndCarriesNoCertificationFact()
+    {
+        await using var session = await gate.OpenAsync();
+        await session.GotoAsync("/?q=An%20Unlisted%20Fixture%20Film");
+        await session.GridAsync(1);
+
+        var tile = session.Page.Locator("a.tile-body").Filter(new LocatorFilterOptions { HasTextString = "An Unlisted Fixture Film" });
+        Assert.Equal(1, await tile.CountAsync());
+        Assert.Equal(0, await session.Page.Locator(".tile-cert").CountAsync());
+        Assert.Equal(1, await session.Page.Locator(".badge").CountAsync());   // "Not matched": the tile really is the degraded one
+
+        var scan = await AxeScan.OfAsync(session.Page, "the unmatched film's tile", output);
+        scan.MustBeClean(["skip-link", "listitem"]);
+    }
+
     // ---- B5: the name a screen reader is given for a rated tile -----------------------------------------
 
     /// <summary>
     /// The computed ACCESSIBLE NAME of a certified tile's link, read from the browser's own accessibility tree,
-    /// has a word break between every pair of facts.
+    /// has a word break between every pair of facts -- on the films wall AND on the series wall.
     /// </summary>
     /// <remarks>
     /// <b>If this fails, it is a finding, and the repair is NOT to put a separator in the DOM.</b> The comment
     /// in PosterTile.razor forbids it for a reason that still holds: it would put punctuation into the spoken
-    /// name of every tile. Take the measurement to an accessibility ruling.
+    /// name of every tile. Take the measurement to an accessibility ruling. Measured in Chromium (Edge) only.
     /// </remarks>
     [BrowserFact]
     public async Task ARatedTilesAccessibleNameSeparatesEveryFact()
     {
+        var (dom, name) = await TileNameAsync("/");
+
+        Assert.Matches(@"\d/10Rated \S", dom);                          // a rated tile, and the DOM really has no separator
+
+        Assert.Matches(@"\d/10\s+Rated \S", name);                      // the join that has never existed here: digit-then-letter
+        Assert.Matches(@"\d+m\s+\d\.\d/10", name);                      // the existing letter-then-digit join
+        Assert.DoesNotContain("10Rated", name);
+    }
+
+    /// <summary>
+    /// The same for a SERIES tile, whose join is a different one ("Rated TV-MA" after the episode count) from the
+    /// film's "Rated R" after a vote. Only the series' own preceding fact is asserted; the film join is above.
+    /// </summary>
+    [BrowserFact]
+    public async Task ARatedSeriesTilesAccessibleNameSeparatesEveryFact()
+    {
+        var (dom, name) = await TileNameAsync("/tv");
+
+        Assert.Matches(@"\SRated TV-\S", dom);                          // the DOM really has no separator before the token
+        Assert.Matches(@"\S\s+Rated TV-\S", name);                      // and the accessible name does
+        Assert.DoesNotMatch(@"\SRated ", name);
+    }
+
+    /// <summary>The first wall tile carrying a certification fact: its DOM text and its accessible name.</summary>
+    private async Task<(string Dom, string Name)> TileNameAsync(string address)
+    {
         await using var session = await gate.OpenAsync();
-        await session.GotoAsync("/");
-        await session.GridAsync();
+        await session.GotoAsync(address);
+        await session.SettledAsync();
 
         // The wall sorts by title, so the first tile is not record 0; take the first tile that carries a
         // certification fact, and mark it so the accessibility tree can be asked about exactly that node.
@@ -121,14 +170,9 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
         var dom = (await link.EvaluateAsync<string>("e => e.textContent"))!;
         var name = await AccessibleNameAsync(session.Page, "a[data-probe='rated']");
 
-        output.WriteLine($"textContent:     \"{dom}\"");
-        output.WriteLine($"accessible name: \"{name}\"");
-
-        Assert.Matches(@"\d/10Rated \S", dom);                          // a rated tile, and the DOM really has no separator
-
-        Assert.Matches(@"\d/10\s+Rated \S", name);                      // the join that has never existed here: digit-then-letter
-        Assert.Matches(@"\d+m\s+\d\.\d/10", name);                      // the existing letter-then-digit join
-        Assert.DoesNotContain("10Rated", name);
+        output.WriteLine($"{address} textContent:     \"{dom}\"");
+        output.WriteLine($"{address} accessible name: \"{name}\"");
+        return (dom, name);
     }
 
     /// <summary>The name Chromium's accessibility tree computes for the first element matching a selector.</summary>
@@ -190,16 +234,23 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// REPORT-ONLY, AND IT REPORTS A DEFECT: with sixty tiles carrying a 35-character off-scale token, both walls
-    /// scroll horizontally at 320px. Nothing here asserts that, so the standing gate stays green over a finding
-    /// that is open; an assertion goes in when someone has ruled on the repair.
+    /// REPORT-ONLY, AND IT REPORTS A STRESS CASE, NOT A KNOWN DEFECT: with a 35-character off-scale token on
+    /// every tile, both walls scroll horizontally at 320px and 375px. Nothing here asserts that.
     /// </summary>
     /// <remarks>
-    /// <b>THE CAUSE IS NAMED, AND THE REPAIR IS NOT THIS TEST'S TO MAKE.</b> <c>PosterTile.razor.css</c> gives
-    /// <c>.tile-meta &gt; span</c> <c>white-space: nowrap</c>, so a caption fact is one unbreakable line, and a
-    /// fact wider than the column widens its grid track. The design stores and shows any token TMDB sends, so
-    /// the width of a token is not bounded by anything this app controls. The tokens TMDB's US scale carries
-    /// today are all short; this is the case the design permits and the stylesheet does not survive.
+    /// <para>
+    /// <b>THE CAUSE IS NAMED, AND THE THRESHOLD IS MEASURED.</b> <c>PosterTile.razor.css</c> gives
+    /// <c>.tile-meta &gt; span</c> <c>white-space: nowrap</c>, so a caption fact is one unbreakable line, and a fact
+    /// wider than the column widens its grid track. <see cref="ReportWhereTheCaptionStartsToWidenTheWall"/> found
+    /// the first overflow at 17 characters at 320px wide and 24 at 375px, on the films wall.
+    /// </para>
+    /// <para>
+    /// <b>WHETHER THAT IS REACHABLE DEPENDS ON AN UNVERIFIED ASSUMPTION.</b> The measurement assumes a ceiling of
+    /// roughly 9 characters for what TMDB sends as a US certification ("Not Rated"; the usual value is shorter).
+    /// That ceiling was recalled and never checked against TMDB, so a token of 17 or more characters turning up in
+    /// the real catalogue is what would turn this from a limitation into a live SC 1.4.10 failure. This test stays
+    /// report-only until then, and the repair is not this test's to make.
+    /// </para>
     /// </remarks>
     [BrowserTheory]
     [InlineData("/", 320, 256, "SC 1.4.10 Reflow's normative viewport")]
@@ -233,10 +284,11 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// REPORT-ONLY. The wall with realistic tokens on every tile, and a sweep of lengths to find where the
-    /// caption starts to widen the grid. The 35-character stress token above exceeds anything TMDB sends.
+    /// REPORT-ONLY, AND OPT-IN: skipped unless <c>A11Y_MEASURE=1</c>, because it opens about forty browser sessions
+    /// and asserts nothing. The wall with short tokens on every tile; the 35-character token above is a stress case
+    /// beyond the ~9-character ceiling this measurement ASSUMES (see the remarks on that test).
     /// </summary>
-    [BrowserTheory]
+    [MeasurementTheory]
     [InlineData("PG")]   // the baseline: a token on the scale, for comparison
     [InlineData("Not Rated")]
     [InlineData("TV-Y7-FV")]
@@ -268,7 +320,7 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
         }
     }
 
-    [BrowserFact]
+    [MeasurementFact]
     public async Task ReportWhereTheCaptionStartsToWidenTheWall()
     {
         const string Source = Harness.Catalog.LongToken;

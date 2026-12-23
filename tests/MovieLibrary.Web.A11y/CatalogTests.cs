@@ -538,26 +538,27 @@ public class CatalogTests
         Assert.All(Records, r => Assert.NotEqual(false, r.CertChecked));
         Assert.All(Records.Where(r => r.Cert is not null), r => Assert.True(r.CertChecked));
 
-        // THE FIRST PAGE IS ONE TITLE SHAPE. The wall sorts by title, so page 1 is whichever shape sorts first
-        // -- "A Rather Longer Fixture Title..." -- and that family (291 records, over five times a page) must
-        // itself carry every matched state, or the wall scans see a first page of identical captions.
+        // THE FIRST PAGES ARE ONE TITLE SHAPE. The wall sorts by title, so pages 1 and 2 are whichever shape sorts
+        // first -- "A Rather Longer Fixture Title..." -- and that family (291 records, nearly five pages) must
+        // itself carry every matched state, or the wall scans see pages of identical captions.
         var family = Records.Where(r => r.T.StartsWith("A Rather Longer", StringComparison.Ordinal)).ToList();
-        Assert.True(family.Count > Catalog.PageSize, $"{family.Count} record(s) in the family page 1 is drawn from");
+        Assert.True(family.Count >= 2 * Catalog.PageSize, $"{family.Count} record(s) in the family pages 1 and 2 are drawn from");
         Assert.True(family.Select(r => r.Cert).Where(c => c is not null).Distinct().Count() >= 5,
-                    "the first page's family needs at least five distinct tokens");
-
-        // The long token is on ONE film, outside that family, so no standing wall scan carries it. See the
-        // remarks on Catalog.LongToken, and CertificationGateTests for the report that does.
-        Assert.Equal(Catalog.LongToken, Records[3].Cert);
-        Assert.Single(Records, r => r.Cert == Catalog.LongToken);
-        Assert.DoesNotContain(family, r => r.Cert == Catalog.LongToken);
+                    "the first pages' family needs at least five distinct tokens");
         Assert.Contains(family, r => r.Cert is null && r.CertChecked is true);
         Assert.Contains(family, r => r.Cert is null && r.CertChecked is null);
-        Assert.DoesNotContain(Records.Take(Catalog.PageSize), r => r.I == 0);
 
-        // The unmatched film is on the LAST page so no earlier scan gains a badge.
+        // The long token is on ONE film, outside that family, so no standing wall scan carries it. See the
+        // remarks on Catalog.LongToken, and CertificationGateTests for the reports that measure it.
+        Assert.Single(Records, r => r.Cert == Catalog.LongToken);
+        Assert.DoesNotContain(family, r => r.Cert == Catalog.LongToken);
+
+        // The unmatched film is the only one with no id, and it is outside that family too, so neither of the
+        // first two wall pages shows it. Its place in RECORD order (the last) says nothing about the wall, which
+        // sorts by title: a browser measured it on wall page 5, which no standing scan visits (DomStateTests
+        // visits pages 1, 2 and the last). CertificationGateTests reaches its tile by search instead.
         Assert.Equal(1, Records.Count(r => r.I == 0));
-        Assert.True(Catalog.UnmatchedIndex >= Records.Length - Catalog.OnTheLastPage);
+        Assert.DoesNotContain(family, r => r.I == 0);
     }
 
     [Fact]

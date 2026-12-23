@@ -219,7 +219,10 @@ public static class FixtureGenerator
 
     // A certification fixture needs every matched state to exist, so the detail page's three renderings and the
     // facet are each met: a fetched token, a lookup that found nothing, and a title nothing has looked up.
-    // An UNMATCHED title is (null, null) at the call site, because the pipeline never looks up an id it lacks.
+    // An UNMATCHED film is (null, null) at its call site, because the pipeline never looks up an id it lacks.
+    // The SERIES call site has no such guard, because this generator never produces an unmatched series (every show
+    // is given an id); FixtureGeneratorCatalogTests pins that premise, so a generator that began to would fail there
+    // instead of handing an id-less series a token.
     private const int CertUncheckedInEvery = 8, CertNothingInEvery = 6;
 
     /// <summary>
@@ -636,6 +639,7 @@ public static class FixtureGenerator
             // cast passed over nothing.
             var unmatched = IsUnmatched(seed);
             var tmdbId = unmatched ? (int?)null : ClaimId(movieIds, 900_000 + Pick(seed, SaltId, 90_000));
+            var cert = unmatched ? (Cert: (string?)null, CertChecked: (bool?)null) : CertFor(seed, Certifications.Films);
             var minutes = RuntimeParser.FilmMinutes(row.Runtime);   // the key's cut-separator and the record's Rt: one parse
 
             movies.Add(new MovieRecord(
@@ -661,8 +665,8 @@ public static class FixtureGenerator
                 Col: collections[index],       // already null for an unmatched film: Collections leaves it out
                 Own: string.IsNullOrWhiteSpace(row.PurchaseInfo) ? null : row.PurchaseInfo,
                 Mc: unmatched ? 0d : IsUncertain(seed) ? UncertainScore(seed) : 0.95,
-                Cert: unmatched ? null : CertFor(seed, Certifications.Films).Cert,
-                CertChecked: unmatched ? null : CertFor(seed, Certifications.Films).CertChecked));
+                Cert: cert.Cert,
+                CertChecked: cert.CertChecked));
         }
 
         var showIds = new HashSet<int>();
@@ -675,6 +679,7 @@ public static class FixtureGenerator
             {
                 var showSeed = Seed(g.Name);
                 var firstYear = 1990 + Pick(showSeed, SaltFirstYear, 35);
+                var cert = CertFor(showSeed, Certifications.Series);
                 var seasons = BuildSeasons(g.Name, firstYear, SeriesRuntime(g.Rows),
                                            g.Rows.Select(r => EpisodeTitleParser.Parse(r.Title)));
 
@@ -689,8 +694,8 @@ public static class FixtureGenerator
                     OwnedEpisodes: seasons.Sum(s => s.Owned),
                     TotalEpisodes: seasons.Sum(s => s.Total),
                     Mc: 1.0,
-                    Cert: CertFor(showSeed, Certifications.Series).Cert,
-                    CertChecked: CertFor(showSeed, Certifications.Series).CertChecked);
+                    Cert: cert.Cert,
+                    CertChecked: cert.CertChecked);
             }).ToList();
 
         return (movies, shows);

@@ -865,5 +865,12 @@ public class FixtureGeneratorCatalogTests : IDisposable
             Assert.Contains(s.Cert!, Certifications.Series);
         });
         Assert.All(shows, s => Assert.NotEqual(false, s.CertChecked));
+
+        // THE PREMISE THAT KEEPS THE SERIES STATES HONEST. The series branch of the generator has no unmatched
+        // guard on its certification, so it is correct only while no generated show is unmatched (id 0): an
+        // id-less series carrying a token is a state the pipeline cannot write. This passes today because the
+        // generator never produces one, which is the point -- it turns that coincidence into a pinned premise.
+        Assert.NotEmpty(shows);
+        Assert.DoesNotContain(shows, s => s.I == 0);
     }
 }

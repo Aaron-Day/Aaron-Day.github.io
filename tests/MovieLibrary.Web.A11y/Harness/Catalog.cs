@@ -567,6 +567,7 @@ internal static class Catalog
         for (var n = 0; n < count; n++)
         {
             var (seasons, total, owned, _) = ShapeOf(n);
+            var cert = SeriesCertificationOf(n);
 
             shows[n] = new ShowSummary(
                 I: n == 0 ? 1 : n % 11 == 0 ? 0 : n + 1,   // unmatched where the id is 0, which the band reads
@@ -579,8 +580,8 @@ internal static class Catalog
                 OwnedEpisodes: owned,
                 TotalEpisodes: total,
                 Mc: n == 0 ? 0.95 : n % 5 == 0 ? 0.55 : 0.95,   // 0.55 is below the threshold: Uncertain
-                Cert: SeriesCertificationOf(n).Cert,
-                CertChecked: SeriesCertificationOf(n).Checked);
+                Cert: cert.Cert,
+                CertChecked: cert.Checked);
         }
 
         return shows;
@@ -664,6 +665,8 @@ internal static class Catalog
         var records = new MovieRecord[count];
 
         for (var n = 0; n < count; n++)
+        {
+            var cert = CertificationOf(n);
             records[n] = new MovieRecord(
                 I: n + 1,
                 K: $"{n + 1}-{90 + n % 70}",
@@ -682,11 +685,12 @@ internal static class Catalog
                 Col: null,
                 Own: null,
                 Mc: 0.95,
-                Cert: CertificationOf(n).Cert,
-                CertChecked: CertificationOf(n).Checked);
+                Cert: cert.Cert,
+                CertChecked: cert.Checked);
+        }
 
-        // THE UNMATCHED FILM, last in the library so it sits on the last page and no earlier scan's tiles
-        // gain a badge. See UnmatchedIndex.
+        // THE UNMATCHED FILM, last in RECORD order. The wall sorts by title and so shows it on page 5, which no
+        // standing scan visits; see UnmatchedIndex.
         if (count == Records) records[UnmatchedIndex] = UnmatchedFilm();
 
         // ONE RECORD IS FURNISHED, AND IT IS THE ONE THE FILM PAGE'S SCAN LANDS ON (see FirstKey). Left as
@@ -807,21 +811,39 @@ internal static class Catalog
     /// makes a <c>nowrap</c> caption fact unbounded is a long run that CAN wrap and is forbidden to.
     /// </summary>
     /// <remarks>
-    /// <b>IT IS ON ONE FILM, AND THAT FILM IS NOT ON ANY WALL'S FIRST PAGE.</b> The token makes a tile's
-    /// caption wider than a 320px column (<c>.tile-meta &gt; span</c> is <c>white-space: nowrap</c>), so
-    /// every standing wall scan would fail at 320px if it were on page 1. That is a measured defect and not
-    /// a fixture artefact; <see cref="LongTokenCatalogJson"/> and <see cref="LongTokenShowsJson"/> serve it to
-    /// the one test that reports it, and this film exercises the DETAIL page, which does reflow.
-    /// </remarks>
-    /// <remarks>
-    /// <b>THIS TOKEN IS A STRESS CASE AND EXCEEDS ANYTHING TMDB SENDS.</b> At 35 characters it is nearly four
-    /// times the longest US value TMDB is known to carry ("Not Rated", 9 characters), so the wall overflow it
-    /// produces is NOT a reachable defect; see <c>CertificationGateTests.ReportTheWallWithRealisticTokens</c>
-    /// for the measured threshold.
+    /// <para>
+    /// <b>A STRESS CASE, AND ITS WALL OVERFLOW IS NOT A LIVE DEFECT ON THE EVIDENCE WE HAVE.</b> At 35
+    /// characters it makes a tile's caption wider than a narrow column (<c>.tile-meta &gt; span</c> is
+    /// <c>white-space: nowrap</c>), and a wall carrying it scrolls horizontally at 320px. Measured on the films
+    /// wall with prefixes of this very token, the first length that scrolls is 17 characters at 320px wide and 24
+    /// characters at 375px wide (<c>CertificationGateTests.ReportWhereTheCaptionStartsToWidenTheWall</c>).
+    /// </para>
+    /// <para>
+    /// Whether a real token can reach those lengths is an ASSUMPTION and not a finding: the measurement takes
+    /// roughly 9 characters ("Not Rated") as the ceiling of what TMDB sends for a US certification, and that
+    /// ceiling was recalled, never checked against TMDB's data. Prefixes of this token up to 16 characters
+    /// do not scroll the wall at 320px, so a real token found later at 17 or more is what would make this a live
+    /// defect.
+    /// </para>
+    /// <para>
+    /// <b>IT IS ON ONE FILM, AND THAT FILM IS NOT ON ANY SCANNED WALL PAGE</b> (index 3 is outside the
+    /// "A Rather Longer" family that fills the first page, and the scans reach only pages 1, 2 and the last of the films wall, and page 1 of the series wall),
+    /// so no standing wall scan carries it. <see cref="LongTokenCatalogJson"/> and
+    /// <see cref="LongTokenShowsJson"/> serve a token to the report-only tests, and this film exercises the DETAIL
+    /// page, which does reflow.
+    /// </para>
     /// </remarks>
     public const string LongToken = "Not Rated For Theatrical Exhibition";
 
-    /// <summary>Where the unmatched film sits: the last record, on the last page.</summary>
+    /// <summary>Where the unmatched film sits in RECORD order: the last record.</summary>
+    /// <remarks>
+    /// <b>RECORD ORDER, WHICH THE WALL NEVER SHOWS.</b> The wall sorts by title, and "An Unlisted Fixture Film"
+    /// sorts straight after the 291-title "A Rather Longer" family, so it falls on wall page 5, not the last page.
+    /// The arrival scan and the Next-button scans visit pages 1, 2 and the last of the films wall
+    /// (<c>DomStateTests</c>), so none of them shows it, and no earlier wall scan gains a "Not matched" badge. The tile is reached by
+    /// <c>CertificationGateTests.TheUnmatchedFilmsTileIsCleanAndCarriesNoCertificationFact</c>, which searches for
+    /// it, and its detail page by the film-state theory.
+    /// </remarks>
     public const int UnmatchedIndex = Records - 1;
 
     private static MovieRecord UnmatchedFilm()

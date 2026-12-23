@@ -64,3 +64,43 @@ public sealed class EditorScanAttribute : FactAttribute
         set => parked = value;
     }
 }
+
+/// <summary>
+/// A <see cref="BrowserFactAttribute"/> for a MEASUREMENT: a test that prints numbers and asserts nothing about
+/// them, opening many browser sessions to do it. It skips unless <c>A11Y_MEASURE</c> is set to <c>1</c>, so a
+/// routine gate run does not pay for it.
+/// </summary>
+/// <remarks>
+/// Run them with <c>A11Y_MEASURE=1</c> beside the usual <c>A11Y_SITE_ROOT</c> and <c>A11Y_BROWSER_CHANNEL</c>. A
+/// skipped test claims nothing (rule T2), and these claim nothing by design.
+/// </remarks>
+public sealed class MeasurementFactAttribute : FactAttribute
+{
+    public const string Variable = "A11Y_MEASURE";
+
+    private string? parked;
+
+    public override string? Skip
+    {
+        get => parked ?? Gate.Unavailable
+            ?? (Environment.GetEnvironmentVariable(Variable) == "1"
+                ? null
+                : $"A measurement that opens many browser sessions and asserts nothing. Set {Variable}=1 to run it.");
+        set => parked = value;
+    }
+}
+
+/// <summary><see cref="MeasurementFactAttribute"/> for a theory.</summary>
+public sealed class MeasurementTheoryAttribute : TheoryAttribute
+{
+    private string? parked;
+
+    public override string? Skip
+    {
+        get => parked ?? Gate.Unavailable
+            ?? (Environment.GetEnvironmentVariable(MeasurementFactAttribute.Variable) == "1"
+                ? null
+                : $"A measurement that opens many browser sessions and asserts nothing. Set {MeasurementFactAttribute.Variable}=1 to run it.");
+        set => parked = value;
+    }
+}
