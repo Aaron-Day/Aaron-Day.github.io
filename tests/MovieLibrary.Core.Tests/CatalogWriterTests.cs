@@ -158,6 +158,27 @@ public class CatalogWriterTests : IDisposable
         Assert.Contains("\"certChecked\":true", tv);
     }
 
+    /// <remarks>
+    /// <b>A token in neither vocabulary is published exactly as TMDB sent it.</b> Every other fixture here is on-scale,
+    /// so a writer that upper-cased, mapped or dropped an unfamiliar token would pass them all.
+    /// </remarks>
+    [Fact]
+    public async Task AnOffScaleCertificationIsWrittenExactlyAsStored()
+    {
+        var film = Movie(350, "Odd") with { Cert = "M/PG", CertChecked = true };
+        var show = Show("Alias", "alias") with { Cert = "tv-ma", CertChecked = true };
+
+        await new CatalogWriter(_dir).WriteAsync([film], [show], Meta(), CancellationToken.None);
+
+        var movies = await File.ReadAllTextAsync(Path.Combine(_dir, "movies.json"));
+        var shows = await File.ReadAllTextAsync(Path.Combine(_dir, "shows.json"));
+        var tv = await File.ReadAllTextAsync(Path.Combine(_dir, "tv", "alias.json"));
+
+        Assert.True(movies.Contains("\"cert\":\"M/PG\"", StringComparison.Ordinal), "movies.json has no \"cert\":\"M/PG\" in it: " + movies);
+        Assert.True(shows.Contains("\"cert\":\"tv-ma\"", StringComparison.Ordinal), "shows.json has no \"cert\":\"tv-ma\" in it: " + shows);
+        Assert.True(tv.Contains("\"cert\":\"tv-ma\"", StringComparison.Ordinal), "tv/alias.json has no \"cert\":\"tv-ma\" in it: " + tv);
+    }
+
     [Fact]
     public async Task PerShowFileCarriesEveryEpisodeIncludingUnowned()
     {

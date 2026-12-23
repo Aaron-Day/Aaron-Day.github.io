@@ -105,6 +105,10 @@ public class CertificationTests
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":null},{"certification":"PG"}]}]}""", "PG")]
     // Padding around a real value is trimmed.
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":" R "}]}]}""", "R")]
+    // A token in neither vocabulary comes back EXACTLY as TMDB sent it: not upper-cased, not mapped, not dropped.
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":"NR"}]}]}""", "NR")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":"tv-ma"}]}]}""", "tv-ma")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":"M/PG"}]}]}""", "M/PG")]
     public void AFilmsUsCertificationIsTheFirstNonEmptyOneOnTheUsEntry(string body, string? expected)
     {
         using var doc = JsonDocument.Parse(body);
@@ -121,6 +125,10 @@ public class CertificationTests
     // JSON null is an absence, like a blank string.
     [InlineData("""{"results":[{"iso_3166_1":"US","rating":null}]}""", null)]
     [InlineData("""{"results":[{"iso_3166_1":"US","rating":" TV-MA "}]}""", "TV-MA")]
+    // A token in neither vocabulary comes back EXACTLY as TMDB sent it: not upper-cased, not mapped, not dropped.
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":"NR"}]}""", "NR")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":"tv-ma"}]}""", "tv-ma")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":"M/PG"}]}""", "M/PG")]
     [InlineData("""{"results":[{"iso_3166_1":"JP","rating":"G"}]}""", null)]
     [InlineData("""{"results":[]}""", null)]
     public void ASeriesUsRatingIsTheUsEntrysRating(string body, string? expected)
@@ -300,6 +308,7 @@ public class CertificationTests
     /// </remarks>
     [Theory]
     [InlineData("PG-13", true, "PG-13", true)]   // rated
+    [InlineData("tv-ma", true, "tv-ma", true)]    // rated with a token no scale holds: carried as it is
     [InlineData(null, true, null, true)]          // checked, TMDB carries none
     [InlineData(null, false, null, null)]         // never checked
     public void TheLookupStateReachesThePublishedRecord(
