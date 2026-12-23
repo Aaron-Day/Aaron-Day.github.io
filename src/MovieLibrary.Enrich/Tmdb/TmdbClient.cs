@@ -325,6 +325,8 @@ public sealed class TmdbClient(
     /// the rating is not wanted, and an appended block on those would be bytes bought and discarded. A body
     /// with no <c>content_ratings</c> property gives a null rating (never checked), not a lookup that found none.
     /// </remarks>
+    /// <exception cref="TmdbShapeException">The <c>content_ratings</c> block has the wrong shape: see
+    /// <see cref="UsRating"/>. <c>GetSeriesAsync</c> above carries no such line because it never appends the block.</exception>
     public async Task<(TmdbSeries? Series, CertificationLookup? Certification)> GetSeriesWithRatingAsync(
         int id, CancellationToken ct)
     {

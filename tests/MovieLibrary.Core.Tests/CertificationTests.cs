@@ -139,8 +139,12 @@ public class CertificationTests
     [Theory]
     [InlineData("""{"results":{"iso_3166_1":"US"}}""")]
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":"R"}]}""")]
-    // Present but not a string: a changed response, never "checked, nothing".
+    // Present but neither a string nor JSON null: a changed response, never "checked, nothing". All three
+    // non-string kinds the docs promise are covered, so a guard narrowed to one of them cannot survive.
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":7}]}]}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":true}]}]}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":[]}]}]}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":{}}]}]}""")]
     public void AWrongShapedReleaseDatesIsAResponseShapeFaultAndNotAnAbsence(string body)
     {
         using var doc = JsonDocument.Parse(body);
@@ -154,7 +158,11 @@ public class CertificationTests
     /// </remarks>
     [Theory]
     [InlineData("""{"results":{"iso_3166_1":"US"}}""")]
+    // Every non-string kind the docs promise, not just a number: a guard narrowed to Number must fail here.
     [InlineData("""{"results":[{"iso_3166_1":"US","rating":7}]}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":true}]}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":[]}]}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","rating":{}}]}""")]
     public void AWrongShapedContentRatingsIsAResponseShapeFaultAndNotAnAbsence(string body)
     {
         using var doc = JsonDocument.Parse(body);
