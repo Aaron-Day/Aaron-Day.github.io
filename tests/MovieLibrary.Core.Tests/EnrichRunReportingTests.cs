@@ -55,6 +55,26 @@ public class EnrichRunReportingTests
         Assert.Equal(2, h.GitHubOutput.Split("deployable=true").Length - 1);
     }
 
+    /// <summary>
+    /// A malformed content-rating block does not stop the run, and the count reaches the job summary: the one place the owner
+    /// reads it. This is the only test that drives <c>TmdbClient.CertificationsSkipped</c> through <c>EnrichRun</c> into the
+    /// report, so a run that threaded a literal 0 there would pass every other test.
+    /// </summary>
+    [Fact]
+    public async Task AMalformedContentRatingBlockDoesNotStopTheRunAndIsCountedInTheSummary()
+    {
+        using var h = Fargo();
+        h.Tmdb = RunLibrary.FargoOnly(details:
+            """{"id":275,"title":"Fargo","runtime":98,"genres":[{"id":80,"name":"Crime"}],"release_dates":{"results":5}}""");
+
+        var result = await h.RunAsync();
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.True(h.Wrote("movies.json"));
+        Assert.Contains("Content ratings skipped as unreadable: **1**", h.Summary);
+        Assert.Contains("deployable=true", h.GitHubOutput);
+    }
+
     [Fact]
     public async Task ASuccessfulRunWritesNothingToTheErrorStream()
     {
