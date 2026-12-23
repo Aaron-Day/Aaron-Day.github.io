@@ -37,6 +37,7 @@ public sealed class QueryState(NavigationManager nav)
     public const string ConfidenceKey = "conf";
     public const string GenreKey = "genre";
     public const string DecadeKey = "decade";
+    public const string CertKey = "cert";
     public const string SortKey = "sort";
     public const string PageKey = "page";
 
@@ -72,6 +73,16 @@ public sealed class QueryState(NavigationManager nav)
     internal const string UnknownYear = "unknown";
 
     /// <summary>
+    /// The spelling of the "No rating on TMDB" bucket in a <c>cert</c> parameter.
+    /// </summary>
+    /// <remarks>
+    /// A WORD and not a 1, for the reason <see cref="UnknownYear"/> is: these addresses are meant to be sent
+    /// to people. It rides the same key as the tokens because it is one more thing the facet can ask for.
+    /// No token in either vocabulary spells it, in any case.
+    /// </remarks>
+    internal const string NoRating = "none";
+
+    /// <summary>
     /// The bands the panel offers a radio for. <see cref="Confidence.Confident"/> is not one of them, so it is not
     /// readable from an address either: a filter the panel has no control for would narrow the list invisibly.
     /// </summary>
@@ -81,7 +92,8 @@ public sealed class QueryState(NavigationManager nav)
 
     /// <summary>The filter an address asks for. Total: no input throws, and an unreadable value means none.</summary>
     public static FilterState Read(
-        string? q, string? conf, string[]? genre, string[]? decade, string? sort, string? fav, string? list)
+        string? q, string? conf, string[]? genre, string[]? decade, string[]? cert,
+        string? sort, string? fav, string? list)
     {
         var decades = new List<int>();
         var unknown = false;
@@ -90,6 +102,15 @@ public sealed class QueryState(NavigationManager nav)
         {
             if (string.Equals(value, UnknownYear, StringComparison.OrdinalIgnoreCase)) unknown = true;
             else if (TryNumber(value, out var year)) decades.Add(year / 10 * 10);
+        }
+
+        var ratings = new List<string>();
+        var noRating = false;
+
+        foreach (var value in cert ?? [])
+        {
+            if (string.Equals(value, NoRating, StringComparison.OrdinalIgnoreCase)) noRating = true;
+            else if (!string.IsNullOrWhiteSpace(value)) ratings.Add(value.Trim());
         }
 
         var genres = new List<int>();
@@ -103,6 +124,8 @@ public sealed class QueryState(NavigationManager nav)
             Decades: [.. decades.Distinct().Order()],
             YearUnknown: unknown,
             Sort: ReadSort(sort),
+            Ratings: [.. ratings.Distinct(StringComparer.Ordinal)],
+            RatingNone: noRating,
             FavoritesOnly: string.Equals(fav, FavoritesOnly, StringComparison.OrdinalIgnoreCase),
 
             // The id is taken as it is written, with no validation here: this class cannot know which
@@ -123,7 +146,7 @@ public sealed class QueryState(NavigationManager nav)
     /// knows and a default is written as absent.
     /// </remarks>
     public static FilterState ReadMine(string? fav, string? list) =>
-        Read(null, null, null, null, null, fav, list);
+        Read(null, null, null, null, null, null, fav, list);
 
     private static Confidence? ReadBand(string? conf)
     {
@@ -189,6 +212,7 @@ public sealed class QueryState(NavigationManager nav)
             [GenreKey] = state.Genres.ToArray(),
             [DecadeKey] = state.Decades.Select(d => d.ToString(CultureInfo.InvariantCulture))
                                .Concat(state.YearUnknown ? [UnknownYear] : []).ToArray(),
+            [CertKey] = state.Ratings.Concat(state.RatingNone ? [NoRating] : []).ToArray(),
             [SortKey] = state.Sort == SortOrder.Title ? null : SortToken(state.Sort),
             [FavoriteKey] = state.FavoritesOnly ? FavoritesOnly : null,
             [ListKey] = state.ListId,

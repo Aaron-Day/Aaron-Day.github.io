@@ -266,6 +266,7 @@
     [SupplyParameterFromQuery(Name = QueryState.ConfidenceKey)] public string? Conf { get; set; }
 
     [SupplyParameterFromQuery(Name = QueryState.DecadeKey)] public string[]? Decade { get; set; }
+    [SupplyParameterFromQuery(Name = QueryState.CertKey)] public string[]? Cert { get; set; }
 
     [SupplyParameterFromQuery(Name = QueryState.SortKey)] public string? SortParam { get; set; }
 
@@ -301,6 +302,8 @@
     /// </remarks>
     private IReadOnlyList<int> decadeOptions = [];
     private bool anyYearUnknown;
+    private IReadOnlyList<string> ratingOptions = [];
+    private bool anyNoRating;
 
     private ITimer? filterTimer;
     private ITimer? announceTimer;
@@ -361,7 +364,9 @@
     /// </para>
     /// </remarks>
     private FilterState Effective => filter.Within(
-        [], decadeOptions, anyYearUnknown, Preferences.Lists.Select(l => l.Id));
+        [], decadeOptions, anyYearUnknown,
+        ratingOptions, anyNoRating,
+        Preferences.Lists.Select(l => l.Id));
 
     private void Refilter() => shown = CatalogFilter.ApplyToShows(shows.Value, Effective, Preferences);
 
@@ -371,6 +376,8 @@
     {
         decadeOptions = CatalogFilter.DecadesOfShows(shows.Value);
         anyYearUnknown = CatalogFilter.AnyShowYearUnknown(shows.Value);
+        ratingOptions = CatalogFilter.RatingOptionsForShows(shows.Value);
+        anyNoRating = CatalogFilter.AnyShowWithNoRating(shows.Value);
         Refilter();
     }
 
@@ -629,7 +636,7 @@
     {
         // NULL FOR THE GENRES, and it is the one key this wall refuses to read: see the parameter block
         // for why, and Effective for the second net under it.
-        var fromAddress = QueryState.Read(Q, Conf, null, Decade, SortParam, FavParam, ListParam);
+        var fromAddress = QueryState.Read(Q, Conf, null, Decade, Cert, SortParam, FavParam, ListParam);
         var addressPage = QueryState.ReadPage(PageParam);
         var addressSize = QueryState.ReadSize(SizeParam);
 

@@ -15,9 +15,9 @@ namespace MovieLibrary.Web.Tests;
 public class QueryStateTests : BunitContext
 {
     private static FilterState Read(string? q = null, string? conf = null, string[]? genre = null,
-                                    string[]? decade = null, string? sort = null, string? fav = null,
+                                    string[]? decade = null, string[]? cert = null, string? sort = null, string? fav = null,
                                     string? list = null) =>
-        QueryState.Read(q, conf, genre, decade, sort, fav, list);
+        QueryState.Read(q, conf, genre, decade, cert, sort, fav, list);
 
     // ================================================================ reading
 
@@ -262,6 +262,9 @@ public class QueryStateTests : BunitContext
             (FilterState.Default.WithDecade(1990, true), 1),
             (FilterState.Default with { YearUnknown = true }, 1),
             (FilterState.Default with { Sort = SortOrder.Runtime }, 7),
+            (FilterState.Default.WithRating("NC-17", true).WithRating("R", true), 1),
+            (FilterState.Default.WithRatingNone(true), 1),
+            (FilterState.Default.WithRating("TV-MA", true).WithRatingNone(true), 3),
             (everything, 2),
         }.Select(s => new object[] { s.State, s.Page });
     }
@@ -278,7 +281,7 @@ public class QueryStateTests : BunitContext
         string? One(string key) => Many(key)?.Single() ?? (written[key] as string);
 
         var back = Read(One(QueryState.QueryKey), One(QueryState.ConfidenceKey), Many(QueryState.GenreKey),
-                        Many(QueryState.DecadeKey), One(QueryState.SortKey));
+                        Many(QueryState.DecadeKey), Many(QueryState.CertKey), One(QueryState.SortKey));
         var backPage = QueryState.ReadPage(written[QueryState.PageKey]?.ToString());
 
         Assert.Equal(QueryState.Canonical(state, page), QueryState.Canonical(back, backPage));
@@ -510,4 +513,45 @@ public class QueryStateTests : BunitContext
         Assert.Equal(SortOrder.Rating, QueryState.ReadSort("RATING"));
         Assert.Equal(SortOrder.Title, QueryState.ReadSort("ratings"));
     }
+
+    // ================================================================ content ratings
+
+    [Fact]
+    public void TheAddressCarriesRatingsAndTheBucketUnderOneKey()
+    {
+        var state = FilterState.Default with { Ratings = ["PG-13"], RatingNone = true };
+
+        var parameters = QueryState.ParametersFor(state);
+
+        Assert.Equal(["PG-13", "none"], (string[])parameters[QueryState.CertKey]!);
+
+        var read = Read(cert: ["PG-13", "none"]);
+
+        Assert.Equal(["PG-13"], read.Ratings);
+        Assert.True(read.RatingNone);
+    }
+
+    [Fact]
+    public void SeveralRatingsAreAllReadInTheOrderWrittenAndTheBucketWordIsCaseInsensitive()
+    {
+        var read = Read(cert: ["R", "PG-13", "R", " ", "NONE"]);
+
+        Assert.Equal(["R", "PG-13"], read.Ratings);
+        Assert.True(read.RatingNone);
+    }
+
+    [Fact]
+    public void AStateWithRatingsRoundTripsThroughItsOwnAddress()
+    {
+        var state = FilterState.Default with { Ratings = ["G", "NC-17"], RatingNone = true };
+
+        var again = Read(cert: (string[])QueryState.ParametersFor(state)[QueryState.CertKey]!);
+
+        Assert.Equal(QueryState.Canonical(state, 1), QueryState.Canonical(again, 1));
+        Assert.Contains("cert=G,NC-17,none", QueryState.Canonical(state, 1));
+    }
+
+    [Fact]
+    public void NoRatingsWritesNothingToTheAddress() =>
+        Assert.DoesNotContain("cert", QueryState.Canonical(FilterState.Default, 1));
 }

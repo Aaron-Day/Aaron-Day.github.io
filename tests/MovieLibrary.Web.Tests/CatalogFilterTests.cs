@@ -22,10 +22,12 @@ public class CatalogFilterTests
     /// </param>
     private static MovieRecord Film(
         string title, int? year = 1990, int runtime = 100, int id = 1, double mc = -1,
-        int[]? genres = null, string[]? directors = null, string? key = null, string? srt = null) =>
+        int[]? genres = null, string[]? directors = null, string? key = null, string? srt = null,
+        string? cert = null, bool? checkedAlready = null) =>
         new(I: id, K: key ?? title, T: title, Y: year, Rt: runtime, P: null, B: null,
             G: genres ?? [], Ag: "Drama", Vote: 0, Dir: directors ?? [], Ov: null, Tag: null, Cast: [],
-            Col: null, Own: null, Mc: mc < 0 ? (id == 0 ? 0 : Confident) : mc, Srt: srt);
+            Col: null, Own: null, Mc: mc < 0 ? (id == 0 ? 0 : Confident) : mc, Srt: srt,
+            Cert: cert, CertChecked: checkedAlready);
 
     /// <summary>
     /// Nine films that differ on every axis a facet can see: three bands, three genre ids in several
@@ -408,7 +410,7 @@ public class CatalogFilterTests
         var asked = FilterState.Default.WithGenre(18, true).WithGenre(999, true)
             .WithDecade(1990, true).WithDecade(1800, true) with { YearUnknown = true };
 
-        var shown = asked.Within(genres: [18, 28], decades: [1990, 2000], yearUnknownExists: false, lists: []);
+        var shown = asked.Within(genres: [18, 28], decades: [1990, 2000], yearUnknownExists: false, ratings: [], noRatingExists: false, lists: []);
 
         Assert.Equal(new[] { 18 }, shown.Genres);
         Assert.Equal(new[] { 1990 }, shown.Decades);
@@ -420,7 +422,7 @@ public class CatalogFilterTests
     {
         var asked = FilterState.Default with { YearUnknown = true };
 
-        Assert.True(asked.Within([], [], yearUnknownExists: true, lists: []).YearUnknown);
+        Assert.True(asked.Within([], [], yearUnknownExists: true, ratings: [], noRatingExists: false, lists: []).YearUnknown);
     }
 
     // ================================================================ the state itself
@@ -611,9 +613,10 @@ public class CatalogFilterTests
 
     private static ShowSummary Show(
         string title, string slug, int? firstYear = 2001, double mc = 1, int id = 1,
-        int totalEpisodes = 1, string? srt = null) =>
+        int totalEpisodes = 1, string? srt = null, string? cert = null, bool? checkedAlready = null) =>
         new(I: id, T: title, Slug: slug, P: null, FirstYear: firstYear, Ag: "Drama",
-            SeasonCount: 1, OwnedEpisodes: 1, TotalEpisodes: totalEpisodes, Mc: mc, Srt: srt);
+            SeasonCount: 1, OwnedEpisodes: 1, TotalEpisodes: totalEpisodes, Mc: mc, Srt: srt,
+            Cert: cert, CertChecked: checkedAlready);
 
     /// <summary>
     /// Four series in the order the build wrote them, which is NOT title order, so a fixture already in
@@ -784,7 +787,7 @@ public class CatalogFilterTests
     {
         var asked = FilterState.Default with { ListId = "L9", FavoritesOnly = true };
 
-        var shown = asked.Within([], [], yearUnknownExists: false, lists: ["L1", "L2"]);
+        var shown = asked.Within([], [], yearUnknownExists: false, ratings: [], noRatingExists: false, lists: ["L1", "L2"]);
 
         Assert.Null(shown.ListId);
         Assert.True(shown.FavoritesOnly);   // the star is this browser's own and is never dropped
@@ -795,13 +798,13 @@ public class CatalogFilterTests
         Assert.Equal(
             "L2",
             (FilterState.Default with { ListId = "L2" })
-                .Within([], [], yearUnknownExists: false, lists: ["L1", "L2"]).ListId);
+                .Within([], [], yearUnknownExists: false, ratings: [], noRatingExists: false, lists: ["L1", "L2"]).ListId);
 
     /// <remarks>Ordinal, as the document's own map is: two ids differing only in case are two lists.</remarks>
     [Fact]
     public void WithinComparesListIdsExactly() =>
         Assert.Null((FilterState.Default with { ListId = "l1" })
-            .Within([], [], yearUnknownExists: false, lists: ["L1"]).ListId);
+            .Within([], [], yearUnknownExists: false, ratings: [], noRatingExists: false, lists: ["L1"]).ListId);
 
     [Fact]
     public void EitherOfTheOwnersOwnFacetsIsAFilterAndHisOrderIsNot()
@@ -809,5 +812,167 @@ public class CatalogFilterTests
         Assert.True((FilterState.Default with { FavoritesOnly = true }).IsFiltering);
         Assert.True((FilterState.Default with { ListId = "L1" }).IsFiltering);
         Assert.False((FilterState.Default with { Sort = SortOrder.Rating }).IsFiltering);
+    }
+
+    // ================================================================ content ratings
+
+    private static MovieRecord Rated(string? cert, string title = "x", bool? checkedAlready = null) =>
+        Film(title, cert: cert, checkedAlready: checkedAlready);
+
+    private static ShowSummary RatedShow(string? cert, string title = "x", bool? checkedAlready = null) =>
+        Show(title, title.ToLowerInvariant().Replace(' ', '-'), cert: cert, checkedAlready: checkedAlready);
+
+    /// <remarks>
+    /// Only values something on the wall holds are offered, and the order is the SCALE. NC-17 is in the
+    /// fixture because G, PG-13 and R are already alphabetical: a test built on those three alone passes
+    /// on an alphabetised list and proves nothing.
+    /// </remarks>
+    [Fact]
+    public void TheRatingOptionsAreTheOnesSomeFilmHoldsInScaleOrder()
+    {
+        IReadOnlyList<MovieRecord> films =
+            [Rated("R"), Rated("NC-17"), Rated("G"), Rated("R"), Rated("PG-13"), Rated(null, checkedAlready: true)];
+
+        Assert.Equal(["G", "PG-13", "R", "NC-17"], CatalogFilter.RatingOptions(films));
+    }
+
+    [Fact]
+    public void TheRatingOptionsForSeriesFollowTheSeriesScale()
+    {
+        IReadOnlyList<ShowSummary> shows = [RatedShow("TV-MA"), RatedShow("TV-14"), RatedShow("TV-Y7"), RatedShow("TV-Y")];
+
+        Assert.Equal(["TV-Y", "TV-Y7", "TV-14", "TV-MA"], CatalogFilter.RatingOptionsForShows(shows));
+    }
+
+    [Fact]
+    public void ATokenTmdbSpellsItsOwnWayIsOfferedAfterTheKnownScaleInTheOrderMet()
+    {
+        IReadOnlyList<MovieRecord> films = [Rated("Z/Odd"), Rated("R"), Rated("M/PG"), Rated("Z/Odd")];
+
+        Assert.Equal(["R", "Z/Odd", "M/PG"], CatalogFilter.RatingOptions(films));
+    }
+
+    [Fact]
+    public void OnlyACheckedFilmWithNoCertificationIsInTheAbsentBucket()
+    {
+        Assert.True(CatalogFilter.AnyWithNoRating([Rated(null, checkedAlready: true)]));
+        Assert.False(CatalogFilter.AnyWithNoRating([Rated(null, checkedAlready: null)]));
+        Assert.False(CatalogFilter.AnyWithNoRating([Rated("R")]));
+        Assert.True(CatalogFilter.AnyShowWithNoRating([RatedShow(null, checkedAlready: true)]));
+        Assert.False(CatalogFilter.AnyShowWithNoRating([RatedShow(null)]));
+        Assert.False(CatalogFilter.AnyShowWithNoRating([RatedShow("TV-MA")]));
+    }
+
+    [Fact]
+    public void TickingARatingShowsOnlyFilmsCarryingItAndHidesEveryUncheckedOne()
+    {
+        IReadOnlyList<MovieRecord> films =
+            [Rated("R", "Se7en"), Rated("G", "Bambi"), Rated(null, "Nobody Looked"), Rated(null, "Bare", true)];
+        var state = FilterState.Default with { Ratings = ["R"] };
+
+        Assert.Equal(["Se7en"], CatalogFilter.Apply(films, state, NoMarks).Select(f => f.T));
+    }
+
+    [Fact]
+    public void TickingTwoRatingsShowsFilmsCarryingEitherOfThem()
+    {
+        IReadOnlyList<MovieRecord> films = [Rated("R", "Se7en"), Rated("G", "Bambi"), Rated("PG", "Babe")];
+        var state = FilterState.Default.WithRating("R", true).WithRating("G", true);
+
+        Assert.Equal(["Bambi", "Se7en"], CatalogFilter.Apply(films, state, NoMarks).Select(f => f.T));
+    }
+
+    [Fact]
+    public void TickingTheAbsentBucketShowsOnlyCheckedFilmsWithNothingFound()
+    {
+        IReadOnlyList<MovieRecord> films =
+            [Rated("R", "Se7en"), Rated(null, "Checked", true), Rated(null, "Unchecked")];
+        var state = FilterState.Default with { RatingNone = true };
+
+        Assert.Equal(["Checked"], CatalogFilter.Apply(films, state, NoMarks).Select(f => f.T));
+    }
+
+    [Fact]
+    public void ARatingAndTheAbsentBucketTickedTogetherShowBoth()
+    {
+        IReadOnlyList<MovieRecord> films =
+            [Rated("R", "Se7en"), Rated("G", "Bambi"), Rated(null, "Checked", true), Rated(null, "Unchecked")];
+        var state = FilterState.Default with { Ratings = ["R"], RatingNone = true };
+
+        Assert.Equal(["Checked", "Se7en"], CatalogFilter.Apply(films, state, NoMarks).Select(f => f.T));
+    }
+
+    [Fact]
+    public void TheRatingFacetFiltersTheSeriesWallTheSameWay()
+    {
+        IReadOnlyList<ShowSummary> shows =
+            [RatedShow("TV-MA", "Dark"), RatedShow("TV-G", "Bluey"), RatedShow(null, "Bare", true), RatedShow(null, "Unseen")];
+
+        Assert.Equal(["Dark"], CatalogFilter.ApplyToShows(shows, FilterState.Default with { Ratings = ["TV-MA"] }, NoMarks).Select(s => s.T));
+        Assert.Equal(["Bare"], CatalogFilter.ApplyToShows(shows, FilterState.Default with { RatingNone = true }, NoMarks).Select(s => s.T));
+    }
+
+    [Fact]
+    public void ARatingTokenIsMatchedExactlyNotCaseFolded()
+    {
+        IReadOnlyList<MovieRecord> films = [Rated("R", "Se7en")];
+
+        Assert.Empty(CatalogFilter.Apply(films, FilterState.Default with { Ratings = ["r"] }, NoMarks));
+    }
+
+    [Fact]
+    public void TheRatingTogglersTickAndUntick()
+    {
+        var ticked = FilterState.Default.WithRating("R", true).WithRating("G", true).WithRating("R", true).WithRatingNone(true);
+
+        Assert.Equal(["R", "G"], ticked.Ratings);
+        Assert.True(ticked.RatingNone);
+        Assert.True(ticked.IsFiltering);
+
+        var cleared = ticked.WithRating("R", false).WithRating("G", false).WithRatingNone(false);
+
+        Assert.Empty(cleared.Ratings);
+        Assert.False(cleared.IsFiltering);
+        Assert.True(FilterState.Default.WithRating("R", true).IsFiltering);
+        Assert.True(FilterState.Default.WithRatingNone(true).IsFiltering);
+    }
+
+    /// <remarks>
+    /// A filter the visitor can neither see nor untick must not be silently narrowing the list. The second
+    /// half is the positive case: a rating this wall DOES hold survives, so the pruning is not a blanket drop.
+    /// </remarks>
+    [Fact]
+    public void AnAddressAskingForARatingNoFilmHoldsIsDropped()
+    {
+        var asked = FilterState.Default with { Ratings = ["NC-17", "R"], RatingNone = true };
+
+        var effective = asked.Within([], [], false, ["R"], noRatingExists: false, []);
+
+        Assert.Equal(["R"], effective.Ratings);
+        Assert.False(effective.RatingNone);
+    }
+
+    [Fact]
+    public void TheAbsentBucketSurvivesWhenSomeTitleIsInIt()
+    {
+        var asked = FilterState.Default with { RatingNone = true };
+
+        Assert.True(asked.Within([], [], false, [], noRatingExists: true, []).RatingNone);
+    }
+
+    /// <remarks>The vocabularies are disjoint, so each wall must drop the other's tokens -- both directions.</remarks>
+    [Fact]
+    public void AFilmTokenOnTheSeriesWallAndASeriesTokenOnTheFilmsWallAreBothDropped()
+    {
+        FilterState Ask(params string[] tokens) => FilterState.Default with { Ratings = tokens };
+
+        IReadOnlyList<string> films = CatalogFilter.RatingOptions([Rated("PG-13")]);
+        IReadOnlyList<string> series = CatalogFilter.RatingOptionsForShows([RatedShow("TV-MA")]);
+
+        var onFilms = Ask("TV-MA", "PG-13").Within([], [], false, films, false, []);
+        var onSeries = Ask("TV-MA", "PG-13").Within([], [], false, series, false, []);
+
+        Assert.Equal(["PG-13"], onFilms.Ratings);
+        Assert.Equal(["TV-MA"], onSeries.Ratings);
     }
 }

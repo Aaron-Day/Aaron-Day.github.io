@@ -58,8 +58,13 @@ public sealed record FilterState(
     bool YearUnknown,
     SortOrder Sort,
     bool FavoritesOnly = false,
-    string? ListId = null)
+    string? ListId = null,
+    IReadOnlyList<string>? Ratings = null,
+    bool RatingNone = false)
 {
+    /// <summary>The certification tokens ticked. Empty means the facet is not narrowing anything.</summary>
+    public IReadOnlyList<string> Ratings { get; init; } = Ratings ?? [];
+
     /// <summary>No filter at all, ordered by title: what the page shows with an empty address.</summary>
     public static FilterState Default { get; } = new("", null, [], [], false, SortOrder.Title);
 
@@ -70,13 +75,24 @@ public sealed record FilterState(
     /// </summary>
     public bool IsFiltering =>
         Query.Length > 0 || Band is not null || Genres.Count > 0 || Decades.Count > 0 || YearUnknown
-        || FavoritesOnly || ListId is not null;
+        || FavoritesOnly || ListId is not null || Ratings.Count > 0 || RatingNone;
 
     /// <summary>This state with one genre ticked or unticked.</summary>
     public FilterState WithGenre(int id, bool on) => this with { Genres = Toggle(Genres, id, on) };
 
     /// <summary>This state with one decade (the first year of it, 1990 for the 1990s) ticked or unticked.</summary>
     public FilterState WithDecade(int decade, bool on) => this with { Decades = Toggle(Decades, decade, on) };
+
+    /// <summary>This state with one certification ticked or unticked.</summary>
+    public FilterState WithRating(string token, bool on) => this with { Ratings = Toggle(Ratings, token, on) };
+
+    /// <summary>This state with "No rating on TMDB" ticked or unticked.</summary>
+    public FilterState WithRatingNone(bool on) => this with { RatingNone = on };
+
+    /// <remarks>Ordinal: a token is TMDB's own spelling, and folding case would merge two it keeps apart.</remarks>
+    private static string[] Toggle(IReadOnlyList<string> current, string value, bool on) =>
+        [.. (on ? current.Append(value) : current.Where(v => !string.Equals(v, value, StringComparison.Ordinal)))
+            .Distinct(StringComparer.Ordinal)];
 
     private static int[] Toggle(IReadOnlyList<int> current, int value, bool on) =>
         [.. (on ? current.Append(value) : current.Where(v => v != value)).Distinct().Order()];
@@ -88,8 +104,10 @@ public sealed record FilterState(
     /// nor untick must not be silently narrowing the list.
     /// </summary>
     public FilterState Within(
-        IEnumerable<int> genres, IEnumerable<int> decades, bool yearUnknownExists, IEnumerable<string> lists)
+        IEnumerable<int> genres, IEnumerable<int> decades, bool yearUnknownExists,
+        IEnumerable<string> ratings, bool noRatingExists, IEnumerable<string> lists)
     {
+        var knownRatings = ratings.ToHashSet(StringComparer.Ordinal);
         var knownGenres = genres.ToHashSet();
         var knownDecades = decades.ToHashSet();
         var knownLists = lists.ToHashSet(StringComparer.Ordinal);
@@ -99,6 +117,12 @@ public sealed record FilterState(
             Genres = [.. Genres.Where(knownGenres.Contains)],
             Decades = [.. Decades.Where(knownDecades.Contains)],
             YearUnknown = YearUnknown && yearUnknownExists,
+
+            // A rating this wall holds nothing in -- the film and series vocabularies are disjoint, so
+            // ?cert=TV-MA on the films wall names a real rating that wall can never match -- and the
+            // "no rating" bucket when no title was checked and found bare. Neither has a control.
+            Ratings = [.. Ratings.Where(knownRatings.Contains)],
+            RatingNone = RatingNone && noRatingExists,
 
             // A LIST THIS BROWSER DOES NOT HAVE, which is a shape the others are not: an address carrying
             // ?list= travels, and the id in it means nothing on another device or after the list is

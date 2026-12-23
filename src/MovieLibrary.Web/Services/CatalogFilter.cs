@@ -50,6 +50,9 @@ public static class CatalogFilter
         if (state.Decades.Count > 0 || state.YearUnknown)
             shown = shown.Where(m => m.Y is { } year ? state.Decades.Contains(DecadeOf(year)) : state.YearUnknown);
 
+        if (state.Ratings.Count > 0 || state.RatingNone)
+            shown = shown.Where(m => MatchesRating(m.Cert, m.CertChecked, state));
+
         return [.. Order(shown, state.Sort, marks)];
     }
 
@@ -99,6 +102,9 @@ public static class CatalogFilter
         if (state.Decades.Count > 0 || state.YearUnknown)
             shown = shown.Where(s =>
                 s.FirstYear is { } year ? state.Decades.Contains(DecadeOf(year)) : state.YearUnknown);
+
+        if (state.Ratings.Count > 0 || state.RatingNone)
+            shown = shown.Where(s => MatchesRating(s.Cert, s.CertChecked, state));
 
         return [.. Order(shown, state.Sort, marks)];
     }
@@ -245,6 +251,55 @@ public static class CatalogFilter
     /// <summary>Whether any series has no first year, and so whether "Year unknown" is worth offering.</summary>
     public static bool AnyShowYearUnknown(IReadOnlyList<ShowSummary> shows) =>
         shows.Any(s => s.FirstYear is null);
+
+    /// <summary>Whether one title answers the certification facet.</summary>
+    /// <remarks>
+    /// <para>
+    /// A title NEVER CHECKED answers neither a ticked token nor the absent bucket, so ticking anything in
+    /// this facet hides it. That is correct and is the one visible consequence of the backfill being
+    /// incomplete: the wall looks emptier than the total until the job has run.
+    /// </para>
+    /// <para>
+    /// <c>StringComparer.Ordinal</c>, because the token is TMDB's own spelling and folding case would
+    /// merge tokens it keeps apart.
+    /// </para>
+    /// </remarks>
+    private static bool MatchesRating(string? cert, bool? wasChecked, FilterState state) =>
+        cert is { Length: > 0 }
+            ? state.Ratings.Contains(cert, StringComparer.Ordinal)
+            : state.RatingNone && wasChecked is true;
+
+    /// <summary>The certifications some title on this wall holds, in scale order.</summary>
+    /// <remarks>
+    /// Scale order from <see cref="Certifications"/>, then anything TMDB returned that the scale does not
+    /// name, in the order it was met. A token the scale does not know is shown rather than dropped: the
+    /// page reports what the source says. Offering only what something holds follows the Genre rule --
+    /// a box that matches nothing is a control whose every use is a no-op.
+    /// </remarks>
+    private static IReadOnlyList<string> Scale(IEnumerable<string?> held, IReadOnlyList<string> scale)
+    {
+        var seen = held.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!)
+            .Distinct(StringComparer.Ordinal).ToList();
+
+        return [.. scale.Where(s => seen.Contains(s, StringComparer.Ordinal)),
+                .. seen.Where(s => !scale.Contains(s, StringComparer.Ordinal))];
+    }
+
+    /// <summary>The certifications some film holds, in scale order.</summary>
+    public static IReadOnlyList<string> RatingOptions(IReadOnlyList<MovieRecord> films) =>
+        Scale(films.Select(f => f.Cert), Certifications.Films);
+
+    /// <summary>The certifications some series holds, in scale order.</summary>
+    public static IReadOnlyList<string> RatingOptionsForShows(IReadOnlyList<ShowSummary> shows) =>
+        Scale(shows.Select(s => s.Cert), Certifications.Series);
+
+    /// <summary>Whether some film was checked and TMDB carried nothing. Never-checked does not count.</summary>
+    public static bool AnyWithNoRating(IReadOnlyList<MovieRecord> films) =>
+        films.Any(f => f.Cert is null or "" && f.CertChecked is true);
+
+    /// <summary>Whether some series was checked and TMDB carried nothing. Never-checked does not count.</summary>
+    public static bool AnyShowWithNoRating(IReadOnlyList<ShowSummary> shows) =>
+        shows.Any(s => s.Cert is null or "" && s.CertChecked is true);
 
     /// <summary>"1990s". The decade is a year, and the year is not a quantity, so it is never grouped (1,990s).</summary>
     public static string DecadeLabel(int decade) => decade.ToString(CultureInfo.InvariantCulture) + "s";

@@ -192,6 +192,7 @@
     [SupplyParameterFromQuery(Name = QueryState.GenreKey)] public string[]? Genre { get; set; }
 
     [SupplyParameterFromQuery(Name = QueryState.DecadeKey)] public string[]? Decade { get; set; }
+    [SupplyParameterFromQuery(Name = QueryState.CertKey)] public string[]? Cert { get; set; }
 
     [SupplyParameterFromQuery(Name = QueryState.SortKey)] public string? SortParam { get; set; }
 
@@ -298,6 +299,8 @@
     private IReadOnlyList<GenreOption> genreOptions = [];
     private IReadOnlyList<int> decadeOptions = [];
     private bool anyYearUnknown;
+    private IReadOnlyList<string> ratingOptions = [];
+    private bool anyNoRating;
 
     /// <summary>The films that pass the filter, in order. What the grid is given.</summary>
     private IReadOnlyList<MovieRecord> shown = [];
@@ -317,7 +320,9 @@
     /// silently narrowing the list.
     /// </summary>
     private FilterState Effective => filter.Within(
-        genreOptions.Select(g => g.Id), decadeOptions, anyYearUnknown, Preferences.Lists.Select(l => l.Id));
+        genreOptions.Select(g => g.Id), decadeOptions, anyYearUnknown,
+        ratingOptions, anyNoRating,
+        Preferences.Lists.Select(l => l.Id));
 
     private bool ShowFilters => films.State == CatalogState.Ready && films.Value.Count > 0;
 
@@ -433,6 +438,8 @@
         genreOptions = CatalogFilter.GenreOptions(meta);
         decadeOptions = CatalogFilter.DecadesOf(films.Value);
         anyYearUnknown = CatalogFilter.AnyYearUnknown(films.Value);
+        ratingOptions = CatalogFilter.RatingOptions(films.Value);
+        anyNoRating = CatalogFilter.AnyWithNoRating(films.Value);
         Refilter();
     }
 
@@ -741,7 +748,7 @@
     /// </remarks>
     private void AdoptAddress()
     {
-        var fromAddress = QueryState.Read(Q, Conf, Genre, Decade, SortParam, FavParam, ListParam);
+        var fromAddress = QueryState.Read(Q, Conf, Genre, Decade, Cert, SortParam, FavParam, ListParam);
         var addressPage = QueryState.ReadPage(PageParam);
         var addressSize = QueryState.ReadSize(SizeParam);
 
