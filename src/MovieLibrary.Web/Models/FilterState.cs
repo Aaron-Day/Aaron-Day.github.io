@@ -74,9 +74,22 @@ public sealed record FilterState(
     /// removes nothing, so "Clear all filters" leaves it alone and the opening announcement is not replaced by a
     /// count merely because the visitor chose a different order.
     /// </summary>
-    public bool IsFiltering =>
+    public bool IsFiltering => HasCatalogFacet || FavoritesOnly || ListId is not null;
+
+    /// <summary>
+    /// Whether any of the CATALOG's own facets is on: the search, the confidence band, genres, decades,
+    /// year unknown, and the certification group. The owner's two facets (favorites and a list) are not
+    /// among them.
+    /// </summary>
+    /// <remarks>
+    /// <b>The one place that lists them</b>, read by <see cref="IsFiltering"/> and by
+    /// <c>FilterText.NothingShown</c>, which used to keep its own hand-copied list and let it drift when
+    /// the certification group was added (a ticked rating over an empty wall then said "You have not marked
+    /// any favorites yet."). A new catalog facet is added here and nowhere else.
+    /// </remarks>
+    public bool HasCatalogFacet =>
         Query.Length > 0 || Band is not null || Genres.Count > 0 || Decades.Count > 0 || YearUnknown
-        || FavoritesOnly || ListId is not null || Ratings.Count > 0 || RatingNone;
+        || Ratings.Count > 0 || RatingNone;
 
     /// <summary>This state with one genre ticked or unticked.</summary>
     public FilterState WithGenre(int id, bool on) => this with { Genres = Toggle(Genres, id, on) };
@@ -87,7 +100,7 @@ public sealed record FilterState(
     /// <summary>This state with one certification ticked or unticked.</summary>
     public FilterState WithRating(string token, bool on) => this with { Ratings = Toggle(Ratings, token, on) };
 
-    /// <summary>This state with "No rating on TMDB" ticked or unticked.</summary>
+    /// <summary>This state with "No content rating on TMDB" ticked or unticked.</summary>
     public FilterState WithRatingNone(bool on) => this with { RatingNone = on };
 
     /// <remarks>Ordinal: a token is TMDB's own spelling, and folding case would merge two it keeps apart.</remarks>

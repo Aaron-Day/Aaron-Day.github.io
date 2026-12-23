@@ -74,7 +74,7 @@ public sealed class QueryState(NavigationManager nav)
     internal const string UnknownYear = "unknown";
 
     /// <summary>
-    /// The spelling of the "No rating on TMDB" bucket in a <c>cert</c> parameter.
+    /// The spelling of the "No content rating on TMDB" bucket in a <c>cert</c> parameter.
     /// </summary>
     /// <remarks>
     /// A WORD and not a 1, for the reason <see cref="UnknownYear"/> is: these addresses are meant to be sent

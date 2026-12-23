@@ -68,6 +68,27 @@ public class FilterTextTests
         Assert.Equal(FilterText.NoMatch, FilterText.NothingShown(state));
     }
 
+    /// <remarks>
+    /// <b>A ticked certification is a catalog facet.</b> Until the backfill has run every title is
+    /// never-checked, which matches no rating box, so ticking one empties the wall of a library that
+    /// holds favorites: "You have not marked any favorites yet." would be false there.
+    /// </remarks>
+    [Fact]
+    public void ATickedRatingOverFavoritesIsTheGeneralSentence() =>
+        Assert.Equal(
+            FilterText.NoMatch,
+            FilterText.NothingShown(FilterState.Default with { FavoritesOnly = true, Ratings = ["R"] }));
+
+    /// <remarks>
+    /// The same for the "No content rating on TMDB" bucket over a list: the list is not empty, so "This
+    /// list has nothing in it yet." would be false.
+    /// </remarks>
+    [Fact]
+    public void TheNoRatingBucketOverAListIsTheGeneralSentence() =>
+        Assert.Equal(
+            FilterText.NoMatch,
+            FilterText.NothingShown(FilterState.Default with { ListId = "L1", RatingNone = true }));
+
     /// <remarks>Year unknown is a decade box and is in the same group, so it is the same answer.</remarks>
     [Fact]
     public void YearUnknownIsACatalogFacetToo() =>

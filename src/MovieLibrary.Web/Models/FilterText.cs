@@ -42,10 +42,7 @@ internal static class FilterText
     {
         ArgumentNullException.ThrowIfNull(state);
 
-        var catalogFacetOn = state.Query.Length > 0 || state.Band is not null
-            || state.Genres.Count > 0 || state.Decades.Count > 0 || state.YearUnknown;
-
-        if (catalogFacetOn) return NoMatch;
+        if (state.HasCatalogFacet) return NoMatch;
 
         return (state.FavoritesOnly, state.ListId) switch
         {
