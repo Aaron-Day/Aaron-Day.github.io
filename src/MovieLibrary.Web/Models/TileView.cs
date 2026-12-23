@@ -26,8 +26,8 @@ public readonly record struct TileFact(string Class, string Text);
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Why this exists.</b> A series tile is the same tile: a poster, a title, a year, two terse facts, a
-/// confidence badge, one anchor around the body. The alternative was a second component with a second
+/// <b>Why this exists.</b> A series tile is the same tile: a poster, a title, a year, up to three terse
+/// facts, a confidence badge, one anchor around the body. The alternative was a second component with a second
 /// stylesheet, and <c>PosterTile.razor.css</c> is the named subject of eleven assertions across three test
 /// files -- the badge variants, the rem font-size, the forced-colors block -- so a copy of it would have
 /// been 192 measured lines that nothing held together. The two pages now look alike by construction rather
@@ -55,12 +55,13 @@ public sealed record TileView(
     /// published film has <c>rt &lt;= 0</c>, and <c>RuntimeParser</c> rejects what it cannot read.
     /// </para>
     /// <para>
-    /// <b>THE CERTIFICATION IS GUARDED THE SAME WAY, BUT FOR THE OPPOSITE REASON TO THE VOTE'S.</b> A title
-    /// nothing has looked at (<c>CertChecked</c> null) and one TMDB carries no certification for
-    /// (<c>CertChecked</c> true) both have a null <c>Cert</c>, and both render NO fact at all -- not a
-    /// placeholder and not an empty span. A token TMDB did supply is rendered exactly as fetched, with no
-    /// vocabulary lookup and no special case, because the page reports what the source says: an off-scale
-    /// token such as "NR" or one in neither list is shown, never dropped.
+    /// <b>THE CERTIFICATION IS GUARDED ON ABSENCE ONLY, NEVER ON VALUE.</b> The vote guard turns a present
+    /// sentinel (0d, meaning nobody looked it up) into absence; this one acts on genuine absence and never
+    /// touches a supplied value. A title nothing has looked at (<c>CertChecked</c> null) and one TMDB
+    /// carries no certification for (<c>CertChecked</c> true) both have a null <c>Cert</c>, and both render
+    /// NO fact at all -- not a placeholder and not an empty span. A token TMDB did supply is rendered
+    /// exactly as fetched, with no vocabulary lookup and no special case, because the page reports what the
+    /// source says: an off-scale token such as "NR" or one in neither list is shown, never dropped.
     /// </para>
     /// <para>
     /// <c>tile-rating</c> is TMDB's vote; <c>tile-cert</c> is the content certification. The names collide
@@ -92,12 +93,12 @@ public sealed record TileView(
     /// <summary>A series' tile, from the index row rather than its full record.</summary>
     /// <remarks>
     /// <para>
-    /// <b>THE SEASON AND EPISODE FACTS ARE GUARDED, and the season guard has a subject today.</b> 7 of the 122 series in the
-    /// live library have no NUMBERED season at all -- every episode the owner has sits in the build's
+    /// <b>THE SEASON AND EPISODE FACTS ARE GUARDED, and the season guard has a subject today.</b> 7 of the
+    /// 122 series in the live library have no NUMBERED season at all -- every episode the owner has sits in the build's
     /// unplaced bucket, which is season 0 and is not a season -- so <c>SeasonCount</c> is 0 on them while
     /// their episode counts are not. "0 seasons" would state as a fact that a series the owner holds 21
     /// episodes of has none. A fact nobody measured is ABSENT, so those tiles show a title, a year, an
-    /// episode count and a badge.
+    /// episode count, a certification where TMDB has one, and a badge.
     /// </para>
     /// <para>
     /// The EPISODE guard has no subject today -- every one of the 122 carries at least one -- and it stays

@@ -380,7 +380,7 @@ public class PosterTileTests : BunitContext
     {
         var cut = RenderTile(Film() with { Cert = "R", CertChecked = true });
 
-        Assert.Equal("Rated R", cut.Find(".tile-cert").TextContent.Trim());
+        Assert.Equal("Rated R", cut.Find(".tile-cert").TextContent);
         Assert.Empty(cut.FindAll("[aria-label], [aria-labelledby], [title]"));
     }
 
@@ -431,7 +431,7 @@ public class PosterTileTests : BunitContext
     {
         var cut = RenderTile(Film() with { Cert = token, CertChecked = true });
 
-        Assert.Equal("Rated " + token, cut.Find(".tile-cert").TextContent.Trim());
+        Assert.Equal("Rated " + token, cut.Find(".tile-cert").TextContent);
     }
 
     /// <remarks>
@@ -468,7 +468,7 @@ public class PosterTileTests : BunitContext
     {
         var cut = RenderShowTile(Show() with { Cert = "TV-MA", CertChecked = true });
 
-        Assert.Equal("Rated TV-MA", cut.Find(".tile-cert").TextContent.Trim());
+        Assert.Equal("Rated TV-MA", cut.Find(".tile-cert").TextContent);
         Assert.Equal(["tile-seasons", "tile-episodes", "tile-cert"], CaptionClasses(cut));
         Assert.NotNull(cut.Find("a.tile-body").QuerySelector(".tile-cert"));
     }
@@ -498,7 +498,7 @@ public class PosterTileTests : BunitContext
     {
         var cut = RenderShowTile(Show() with { Cert = token, CertChecked = true });
 
-        Assert.Equal("Rated " + token, cut.Find(".tile-cert").TextContent.Trim());
+        Assert.Equal("Rated " + token, cut.Find(".tile-cert").TextContent);
     }
 
     /// <remarks>
@@ -510,6 +510,6 @@ public class PosterTileTests : BunitContext
         var cut = RenderShowTile(Show(seasons: 0) with { Cert = "TV-MA", CertChecked = true });
 
         Assert.Equal(["tile-episodes", "tile-cert"], CaptionClasses(cut));
-        Assert.Equal("Rated TV-MA", cut.Find(".tile-cert").TextContent.Trim());
+        Assert.Equal("Rated TV-MA", cut.Find(".tile-cert").TextContent);
     }
 }

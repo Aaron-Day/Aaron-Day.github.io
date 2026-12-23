@@ -11,7 +11,7 @@
    else -- is the link. The confidence badge and ActionSlot are SIBLINGS of it, and each for its own
    reason: a <button> inside an <a> is invalid and unusable, so the favorite control that goes in
    ActionSlot could never be a descendant; and the badge's words would be swallowed into the link's
-   accessible name, so "Se7en 1995 1h 50m 8.4/10" would become "Se7en 1995 1h 50m 8.4/10 Needs review" on
+   accessible name, so "Se7en 1995 1h 50m 8.4/10 Rated R" would become "... Rated R Needs review" on
    every degraded tile. Part A built both slots in this position in advance so that this task moved no
    markup, and PosterTileTests reads the boundary from the other side.
 
@@ -22,7 +22,7 @@
 
 <div class="tile">
     @* ONE ANCHOR AROUND .tile-body AND NOTHING ELSE, exactly where the comment above reserved it. Its
-       accessible name is everything inside it, in DOM order: "Se7en 1995 1h 50m 8.4/10" -- the poster is
+       accessible name is everything inside it, in DOM order: "Se7en 1995 1h 50m 8.4/10 Rated R" -- the poster is
        alt="" and contributes nothing, which is why it can be decorative here. That name is read on each of
        60 tiles, and it is the reason the facts in the caption stay terse.
 
