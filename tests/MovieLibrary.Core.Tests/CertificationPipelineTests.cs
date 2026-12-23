@@ -317,6 +317,27 @@ public class CertificationPipelineTests
         Assert.Equal("R", (await Stored(h))!.Certification!.Value);
     }
 
+    /// <summary>
+    /// A block that arrived with no US entry is a definite fresh observation (the same endpoint and block the refresh path
+    /// reads), not a gap, so it replaces a stored "R". The two members are asserted TOGETHER: <c>Cert == null</c> alone
+    /// is also true of never-checked, which is the opposite state.
+    /// </summary>
+    [Fact]
+    public async Task AReSearchWhoseBlockHasNoUsEntryReplacesAStoredRatingWithCheckedNone()
+    {
+        var h = Searching(NoUs);
+        await h.Cache.WritePayloadAsync("movies/275.json",
+            new StoredMovie(TestPipeline.Now.AddDays(-1), Bare(), [], new CertificationLookup("R")), CancellationToken.None);
+
+        var r = Assert.Single((await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None)).Records);
+
+        Assert.Null(r.Cert);
+        Assert.True(r.CertChecked);      // checked, none: NOT never-checked
+        var lookup = (await Stored(h))!.Certification;
+        Assert.NotNull(lookup);
+        Assert.Null(lookup.Value);       // and the "R" did not leak through
+    }
+
     [Fact]
     public async Task AReSearchThatCarriesALookupReplacesTheStoredOneWithTheFetchedValue()
     {
