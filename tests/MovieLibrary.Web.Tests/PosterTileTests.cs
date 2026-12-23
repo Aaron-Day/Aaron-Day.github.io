@@ -449,6 +449,20 @@ public class PosterTileTests : BunitContext
             CaptionClasses(RenderTile(Film() with { Vote = 0d, Cert = "R", CertChecked = true })));
     }
 
+    /// <remarks>
+    /// The existing exact-children assertion renders an uncertified film, so it could not see a fact that
+    /// escaped the anchor. This is the same assertion over a CERTIFIED tile: the sibling slot stays the
+    /// body and the control and nothing else.
+    /// </remarks>
+    [Fact]
+    public void ACertifiedTileStillHasOnlyTheBodyAndTheControlAsChildren()
+    {
+        var cut = RenderStarredTile(Film() with { Cert = "R", CertChecked = true });
+
+        Assert.Equal(["tile-body", "tile-fav"], cut.FindAll(".tile > *").Select(e => e.ClassName));
+        Assert.NotNull(cut.Find("a.tile-body").QuerySelector(".tile-cert"));
+    }
+
     [Fact]
     public void ASeriesTileCarriesItsOwnVocabularyTheSameWay()
     {
