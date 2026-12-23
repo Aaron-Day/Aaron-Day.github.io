@@ -143,6 +143,37 @@ public class BackfillRatingsTests
         Assert.Equal(1, report.Remaining);
     }
 
+    /// <remarks>
+    /// Once the client reports its budget spent, the pass asks nothing more. The real client would refuse each further
+    /// call anyway, so this pins the pass's own stop rather than the client's: a stop that lived only in the client
+    /// would leave the pass reading and counting every remaining payload as if it were being asked.
+    /// </remarks>
+    [Theory]
+    [InlineData(3, 0)]   // the flag goes up in the film pass
+    [InlineData(1, 2)]   // the flag goes up on the last film, so the whole series pass must be refused
+    public async Task NothingIsAskedOnceTheBudgetFlagIsUp(int films, int series)
+    {
+        await using var world = await BackfillWorld.World(films: films, series: series);
+        var cache = new MovieLibrary.Enrich.Caching.CacheStore(world.CacheRoot);
+        await cache.LoadAsync(CancellationToken.None);
+        var spent = false;
+        var asked = 0;
+
+        Task<CertificationLookup?> Ask(int id, CancellationToken ct)
+        {
+            Assert.False(spent, $"asked about {id} after the budget flag was up");
+            asked++;
+            spent = true;
+            return Task.FromResult<CertificationLookup?>(new CertificationLookup("PG"));
+        }
+
+        var report = await BackfillRatings.RunAsync(cache, Ask, Ask, world.SeriesIds, () => spent, CancellationToken.None);
+
+        Assert.Equal(1, asked);
+        Assert.Equal(1, report.Checked);
+        Assert.Equal(films + series - 1, report.Remaining);
+    }
+
     // ---- what is skipped, and what is a series --------------------------------------------------------
 
     [Fact]
