@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using MovieLibrary.Core.Caching;
 
 namespace MovieLibrary.Core.Tmdb;
 
@@ -16,7 +17,14 @@ public sealed record TmdbCastMember(
 public sealed record TmdbCredits(IReadOnlyList<string> Directors, IReadOnlyList<TmdbCastMember> Cast);
 
 /// <summary>A film's details and its top-billed cast from one <c>append_to_response=credits</c> request.</summary>
-public sealed record TmdbMovieWithCast(TmdbMovie Movie, IReadOnlyList<TmdbCastMember> Cast);
+/// <remarks>
+/// The certification is a TRAILING OPTIONAL member so that every existing construction site keeps
+/// compiling, and it rides here rather than on <see cref="TmdbMovie"/> deliberately: that record is
+/// serialized into every cache payload, and TMDB's raw release_dates is a list per country of a list of
+/// entries. Parsed out in the client the way the cast already is.
+/// </remarks>
+public sealed record TmdbMovieWithCast(
+    TmdbMovie Movie, IReadOnlyList<TmdbCastMember> Cast, CertificationLookup? Certification = null);
 
 /// <summary>The series a film belongs to ("Halloween Collection"), as the details response names it.</summary>
 public sealed record TmdbCollection(

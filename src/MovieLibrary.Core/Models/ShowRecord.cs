@@ -21,10 +21,13 @@ public sealed record SeasonRecord(int N, int Owned, int Total, EpisodeRecord[] E
 
 /// <param name="Srt">Where this series sorts, when that is not where <c>T</c> would put it. Null means "sort by <c>T</c>".</param>
 /// <param name="Ex">The owner's extra fields from the record store, or null. See <see cref="MovieRecord"/>.</param>
+/// <param name="Cert">US certification token; see <see cref="MovieRecord"/>.</param>
+/// <param name="CertChecked">Null or true only; see <see cref="MovieRecord"/>.</param>
 public sealed record ShowRecord(
     int I, string T, string Slug, string? P, int? FirstYear, string Ag,
     SeasonRecord[] Seasons, int OwnedEpisodes, int TotalEpisodes, double Mc,
-    string? Srt = null, Dictionary<string, string>? Ex = null)
+    string? Srt = null, Dictionary<string, string>? Ex = null,
+    string? Cert = null, bool? CertChecked = null)
 {
     /// <summary>
     /// How many of this series' seasons are real, numbered seasons.
@@ -85,4 +88,4 @@ public sealed record ShowRecord(
 public sealed record ShowSummary(
     int I, string T, string Slug, string? P, int? FirstYear, string Ag,
     int SeasonCount, int OwnedEpisodes, int TotalEpisodes, double Mc,
-    string? Srt = null);
+    string? Srt = null, string? Cert = null, bool? CertChecked = null);

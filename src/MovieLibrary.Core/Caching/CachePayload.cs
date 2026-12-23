@@ -1,7 +1,38 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using MovieLibrary.Core.Tmdb;
 
 namespace MovieLibrary.Core.Caching;
+
+/// <summary>
+/// What a certification lookup found. The OBJECT's absence is the never-checked state.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>Three states, two of them absences, and they are not the same fact.</b> This object absent means
+/// nothing has looked yet -- true of every payload written before this feature, which is why its absence
+/// is the default rather than a gap needing a migration. Present with a null <see cref="Value"/> means
+/// the lookup ran and TMDB carries no certification for that country, which is common for foreign and
+/// obscure titles. Present with a value means rated.
+/// </para>
+/// <para>
+/// <b>An empty string is never the marker.</b> <c>RecordStore</c>'s own remark already rules that out:
+/// an empty string reads as a value rather than an absence. A lookup that found an empty
+/// <c>certification</c> stores a null <see cref="Value"/>, not "".
+/// </para>
+/// <para>
+/// <b>The never-checked state writes nothing.</b> <see cref="StoredMovie.Certification"/> is ignored when null
+/// even though <see cref="CachePayload.Options"/> writes nulls everywhere else: <c>enrich-cache/</c> is tracked and
+/// its bytes are the contract, so a bare <c>"certification": null</c> would churn every payload on disk for no
+/// information. The ignore is on the member, not the options, so a lookup's own null <see cref="Value"/> still
+/// writes, which is the whole difference between "checked, none" and "never checked".
+/// </para>
+/// <para>
+/// This distinction is what makes the backfill resumable. Without it a stopped run cannot tell a title it
+/// has already asked about from one it has not, so every attempt re-spends the whole ~1,596 requests.
+/// </para>
+/// </remarks>
+public sealed record CertificationLookup(string? Value);
 
 /// <summary>
 /// A film's TMDB details as stored in <c>movies/{id}.json</c>, stamped with when they were fetched so a
@@ -11,7 +42,8 @@ namespace MovieLibrary.Core.Caching;
 /// while an empty list means TMDB has none.
 /// </summary>
 public sealed record StoredMovie(
-    DateTimeOffset FetchedUtc, TmdbMovie? Movie, IReadOnlyList<TmdbCastMember>? Cast = null);
+    DateTimeOffset FetchedUtc, TmdbMovie? Movie, IReadOnlyList<TmdbCastMember>? Cast = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CertificationLookup? Certification = null);
 
 /// <summary>
 /// The payload contract: where a film's details live, how they are spelled on disk, and how much cast is kept.

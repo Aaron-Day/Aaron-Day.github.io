@@ -20,9 +20,19 @@ public sealed record CastMember(string N, string C, string? P);
 /// instead. Nothing in this project interprets the contents -- the contract is that a key added by hand
 /// survives every build in between with no code change.
 /// </param>
+/// <param name="Cert">The US certification token as TMDB spells it. Null when none is known.</param>
+/// <param name="CertChecked">
+/// Whether anything has looked, and it only speaks when <c>Cert</c> is null: true means TMDB carries no
+/// certification, null means nothing has looked. <b>It is <c>bool?</c> and its only legal values are null and
+/// true.</b> False is never written. <c>CatalogWriter</c> serializes with
+/// <c>JsonIgnoreCondition.WhenWritingNull</c>, so a plain <c>bool</c> would put <c>"certChecked":false</c> on
+/// all ~1,600 published records -- roughly 32KB downloaded by every visitor to say nothing at all. Records
+/// published before this feature carry neither member and so read as never checked, which is correct.
+/// </param>
 public sealed record MovieRecord(
     int I, string K, string T, int? Y, int Rt, string? P, string? B,
     int[] G, string Ag, double Vote, string[] Dir,
     string? Ov, string? Tag, CastMember[] Cast,
     string? Col, string? Own, double Mc,
-    string? Srt = null, Dictionary<string, string>? Ex = null);
+    string? Srt = null, Dictionary<string, string>? Ex = null,
+    string? Cert = null, bool? CertChecked = null);

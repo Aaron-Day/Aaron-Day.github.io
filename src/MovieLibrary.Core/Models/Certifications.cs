@@ -1,0 +1,34 @@
+namespace MovieLibrary.Core.Models;
+
+/// <summary>
+/// The two US certification scales, in scale order.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>DECLARED IN ORDER AND NEVER SORTED.</b> Genre sorts alphabetically and Decade descending because
+/// those sets have no inherent order. A certification scale does, and alphabetising gives
+/// "NC-17, PG, PG-13, R", which is meaningless. SC 1.3.1 Info and Relationships: the scale is a
+/// relationship between the options, and their sequence is the only place it can live.
+/// </para>
+/// <para>
+/// <b>US ONLY, and no fallback to another country.</b> The library is a US Apple TV export. A
+/// certification from another board is a different scale, and presenting it under the same name would be
+/// a different fact.
+/// </para>
+/// <para>
+/// A token TMDB returns that appears in neither list is stored as fetched and shown as fetched. It is
+/// not mapped, not dropped and not corrected: the page reports what the source says. These lists order
+/// the FACET's options; they are not a validation whitelist.
+/// </para>
+/// </remarks>
+public static class Certifications
+{
+    /// <summary>TMDB's ISO 3166-1 code for the country whose certification this app reads.</summary>
+    public const string Country = "US";
+
+    /// <summary>The MPAA scale, least to most restrictive.</summary>
+    public static IReadOnlyList<string> Films { get; } = ["G", "PG", "PG-13", "R", "NC-17"];
+
+    /// <summary>The TV Parental Guidelines scale, least to most restrictive.</summary>
+    public static IReadOnlyList<string> Series { get; } = ["TV-Y", "TV-Y7", "TV-G", "TV-PG", "TV-14", "TV-MA"];
+}

@@ -155,7 +155,7 @@ public class FixtureGeneratorGoldenTests
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
     }
 
-    // 357,555 characters of JSON (88 films: one unmatched and six uncertain; 55 series: numbered, extras that claim slots,
+    // 361,988 characters of JSON (88 films: one unmatched and six uncertain; 55 series: numbered, extras that claim slots,
     // bare-only, unlisted, disagreeing, padded, fully owned).
     // Derived, NEVER read off the generator -- read it off and this test asserts only that the generator agrees with itself.
     // Each golden has been reached by transforming a dump of the one before it:
@@ -176,15 +176,20 @@ public class FixtureGeneratorGoldenTests
     //     serialization, which writes nulls. Derived from a dump of the generator's output: stripping the 143 appended
     //     ",\"Srt\":null,\"Ex\":null" suffixes recovers a string that hashes to 3aaffeb4... (so the dump was proved to be the old output),
     //     and the unstripped dump hashes to this. +3,003 characters = 143 x 21.
-    //   7ed99862...68b7c, 357,555 characters, this one: Task 9 added ONE trailing member to EpisodeRecord, and every
+    //   7ed99862...68b7c, 357,555 characters: Task 9 added ONE trailing member to EpisodeRecord, and every
     //     episode of this input carries it as null. Derived the same way, from a dump of the generator's output:
     //     stripping the appended ",\"Ex\":null" wherever it directly follows an episode's "Ov" -- the only place in the
     //     document where those two sit together, because a film's Ov is followed by Tag and a series' Ex by Srt -- removes
     //     exactly 1,802 of them, which is the episode count read independently off the parsed dump, and recovers a string
     //     of 339,535 characters that hashes to a0a91973... (so the dump was proved to be the old output). The 143 "Ex":null
     //     left in it are the 88 films and 55 series, so nothing but episodes was touched. +18,020 characters = 1,802 x 10.
+    //   ce101882...fd645, 361,988 characters, this one: the content-rating work added TWO trailing members, Cert and CertChecked,
+    //     to MovieRecord and ShowRecord, and this hash is of the default-options serialization, which writes nulls. Derived from a
+    //     dump of the generator's output: stripping the appended ",\"Cert\":null,\"CertChecked\":null" removes exactly 143 of
+    //     them (88 films and 55 series, every one directly after an "Ex":null), and the 357,555 characters left hash to 7ed99862...
+    //     (so the dump was proved to be the old output). The unstripped dump hashes to this. +4,433 characters = 143 x 31.
     // The same in separate processes and under every culture below.
-    private const string Golden = "7ed998621a1f62ae13180e08bd5e565b8a7347bd11c795da139d715a9fa68b7c";
+    private const string Golden = "ce101882d1767e1e191f661c57a223ffd2e5b2a2bcfc552610ddf2ad8dcfd645";
 
     // A golden pins only what its input reaches. A hash that .NET randomises per process, used as a sort key in a branch
     // the input never takes, would pass everything: so this fails if the input stops reaching a branch.
