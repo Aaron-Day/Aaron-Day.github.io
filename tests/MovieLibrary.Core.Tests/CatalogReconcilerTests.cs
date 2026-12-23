@@ -104,6 +104,32 @@ public class CatalogReconcilerTests
         Assert.DoesNotContain("2049", result.Notes[1], StringComparison.Ordinal);
     }
 
+    /// <remarks>
+    /// A row rejected to unmatched must not keep the rating of the film it wrongly took. A leaked
+    /// <c>CertChecked = true</c> is the marker that tells the backfill never to revisit it. The surviving rows
+    /// keep theirs in the same breath, so a reconciler that cleared every record would fail here too.
+    /// </remarks>
+    [Fact]
+    public void ARejectedRowKeepsNoRatingAndTheRowsThatStayKeepTheirs()
+    {
+        var plain = Make(78, "Blade Runner", 117, "Blade Runner", own: "Bundle A");
+        var cut = Make(78, "Blade Runner (The Final Cut)", 117, "Blade Runner", own: "Bundle B");
+        var impostor = Make(78, "Blade Runner 2049", 117, "Blade Runner", own: "Bundle C");
+        MovieLibrary.Core.Models.MovieRecord Rated(MovieLibrary.Core.Models.MovieRecord r, string c) => r with { Cert = c, CertChecked = true };
+        plain = plain with { Record = Rated(plain.Record, "R") };
+        cut = cut with { Record = Rated(cut.Record, "R") };
+        impostor = impostor with { Record = Rated(impostor.Record, "PG-13") };
+
+        var result = CatalogReconciler.Reconcile([plain, cut, impostor]);
+
+        var rejected = Assert.Single(result.Films, f => f.Record.I == 0).Record;
+        Assert.Null(rejected.Cert);
+        Assert.Null(rejected.CertChecked);
+        var survivor = Assert.Single(result.Films, f => f.Record.I == 78).Record;
+        Assert.Equal("R", survivor.Cert);
+        Assert.True(survivor.CertChecked);
+    }
+
     [Fact]
     public void ThatGroupResolvesTheSameWayInEveryOrder()
     {

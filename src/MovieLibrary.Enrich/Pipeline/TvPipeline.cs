@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using MovieLibrary.Core.Caching;
 using MovieLibrary.Core.Identity;
 using MovieLibrary.Core.Models;
@@ -28,7 +29,8 @@ public sealed record TvPipelineResult(
 /// <c>Value</c> is null means TMDB was asked and carries none. The backfill relies on the two staying different.
 /// </remarks>
 public sealed record StoredSeries(
-    DateTimeOffset FetchedUtc, TmdbSeries? Series, CertificationLookup? Certification = null);
+    DateTimeOffset FetchedUtc, TmdbSeries? Series,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CertificationLookup? Certification = null);
 
 /// <summary>
 /// One season's episode list as stored in <c>tv/{id}/season-{n}.json</c>, with its own <c>fetchedUtc</c>. The

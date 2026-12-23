@@ -321,17 +321,13 @@ public sealed class TmdbClient(
         return await GetSeriesWithRatingAsync(RequiredInt(first, "id", path), ct);
     }
 
-    public async Task<TmdbSeries?> GetSeriesAsync(int id, CancellationToken ct)
-        => await GetAsAsync<TmdbSeries>($"3/tv/{id}", ct);
-
     /// <summary>A series and its US rating in ONE request, which is why the rating costs nothing.</summary>
     /// <remarks>
-    /// <c>GetSeriesAsync</c> is kept beside this and unchanged: <c>TvPipeline</c> calls it on paths where
-    /// the rating is not wanted, and an appended block on those would be bytes bought and discarded. A body
-    /// with no <c>content_ratings</c> property gives a null rating (never checked), not a lookup that found none.
+    /// The one call that fetches a series. A body with no <c>content_ratings</c> property gives a null rating
+    /// (never checked), not a lookup that found none.
     /// </remarks>
     /// <exception cref="TmdbShapeException">The <c>content_ratings</c> block has the wrong shape: see
-    /// <see cref="UsRating"/>. <c>GetSeriesAsync</c> above carries no such line because it never appends the block.</exception>
+    /// <see cref="UsRating"/>.</exception>
     public async Task<(TmdbSeries? Series, CertificationLookup? Certification)> GetSeriesWithRatingAsync(
         int id, CancellationToken ct)
     {

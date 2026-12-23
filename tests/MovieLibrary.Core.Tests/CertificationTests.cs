@@ -277,4 +277,27 @@ public class CertificationTests
         Assert.Equal(expectedCert, cert);
         Assert.Equal(expectedChecked, wasChecked);
     }
+
+    /// <remarks>
+    /// The series payload's bytes are the contract too: <c>enrich-cache/</c> is tracked, so a never-checked
+    /// series must write no <c>certification</c> member at all, while a lookup that found nothing must write
+    /// its <c>{"value":null}</c>, which is the whole difference between the two states on disk.
+    /// </remarks>
+    [Fact]
+    public void AStoredSeriesWritesItsLookupOnlyWhenOneRan()
+    {
+        var never = JsonSerializer.Serialize(
+            new MovieLibrary.Enrich.Pipeline.StoredSeries(DateTimeOffset.UnixEpoch, null), CachePayload.Options);
+        var none = JsonSerializer.Serialize(
+            new MovieLibrary.Enrich.Pipeline.StoredSeries(DateTimeOffset.UnixEpoch, null, new CertificationLookup(null)), CachePayload.Options);
+        var rated = JsonSerializer.Serialize(
+            new MovieLibrary.Enrich.Pipeline.StoredSeries(DateTimeOffset.UnixEpoch, null, new CertificationLookup("TV-MA")), CachePayload.Options);
+
+        Assert.DoesNotContain("certification", never, StringComparison.Ordinal);
+        using var noneDoc = JsonDocument.Parse(none);
+        var noneLookup = noneDoc.RootElement.GetProperty("certification");   // throws, naming the member, when it is absent
+        Assert.Equal(JsonValueKind.Null, noneLookup.GetProperty("value").ValueKind);
+        using var ratedDoc = JsonDocument.Parse(rated);
+        Assert.Equal("TV-MA", ratedDoc.RootElement.GetProperty("certification").GetProperty("value").GetString());
+    }
 }

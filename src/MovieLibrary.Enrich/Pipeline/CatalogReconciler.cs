@@ -208,6 +208,8 @@ internal static class CatalogReconciler
             Cast = [],
             Col = null,
             Mc = 0d,
+            Cert = null,        // another film's rating, and CertChecked = true would tell the backfill never to look again
+            CertChecked = null,
         },
         TmdbTitle = null,
         ReviewNote = null,
