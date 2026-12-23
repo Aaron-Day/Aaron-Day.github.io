@@ -171,6 +171,160 @@ public class CertificationPipelineTests
         Assert.Equal("R", (await Stored(h))!.Certification!.Value);
     }
 
+    // ---- films: a SEARCH's candidate fetches carry release_dates, and only the winner's block is read ----
+
+    private const string FargoCoens = """{"cast":[],"crew":[{"job":"Director","name":"Joel Coen"},{"job":"Director","name":"Ethan Coen"}]}""";
+
+    /// <summary>
+    /// A search that finds 275 (the Coens' Fargo, 98 minutes) and, when <paramref name="loserBlock"/> is given, a
+    /// same-named 1:40 film 999 by someone else, whose <c>release_dates</c> is that text. The loser is fetched, which
+    /// is what the test needs: an unfetched candidate proves nothing about whether its block is read.
+    /// </summary>
+    private static TestPipeline.Harness Searching(string? winnerBlock, string? loserBlock = null)
+    {
+        var routes = new Dictionary<string, string>
+        {
+            ["/3/search/movie"] = loserBlock is null
+                ? """{"results":[{"id":275,"title":"Fargo","release_date":"1996-03-08","popularity":30}]}"""
+                : """{"results":[{"id":275,"title":"Fargo","release_date":"1996-03-08","popularity":30},{"id":999,"title":"Fargo","release_date":"1996-01-01","popularity":10}]}""",
+            ["/3/movie/275"] = Body(winnerBlock),
+            ["/3/movie/275/credits"] = FargoCoens,
+        };
+        if (loserBlock is not null)
+        {
+            routes["/3/movie/999"] =
+                """{"id":999,"title":"Fargo","runtime":120,"release_date":"1996-01-01","release_dates":""" + loserBlock + "}";
+            routes["/3/movie/999/credits"] = """{"cast":[],"crew":[{"job":"Director","name":"Someone Else"}]}""";
+        }
+        return TestPipeline.Create(0, req => routes.TryGetValue(req.RequestUri!.AbsolutePath, out var b)
+            ? TestPipeline.Json(b) : TestPipeline.NotFound());
+    }
+
+    private static bool Fetched(TestPipeline.Harness h, string path)
+        => h.Handler.Requests.Any(r => r.RequestUri!.AbsolutePath == path);
+
+    [Fact]
+    public async Task AFilmMatchedBySearchCarriesItsCertificationIntoTheStoredPayloadAndTheRecord()
+    {
+        var h = Searching(UsPg13);
+
+        var r = Assert.Single((await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None)).Records);
+
+        Assert.Equal(275, r.I);
+        Assert.Equal("PG-13", r.Cert);
+        Assert.True(r.CertChecked);
+        Assert.Equal("PG-13", (await Stored(h))!.Certification!.Value);
+    }
+
+    [Fact]
+    public async Task ACandidateFetchAppendsReleaseDatesAndSpendsNoExtraRequest()
+    {
+        var h = Searching(UsPg13);
+
+        await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None);
+
+        var details = h.Handler.Requests.Where(r => r.RequestUri!.AbsolutePath == "/3/movie/275").ToList();
+        Assert.Equal("?append_to_response=release_dates", Assert.Single(details).RequestUri!.Query);
+        Assert.Equal(3, h.Handler.Requests.Count); // search, details, credits: the block rode along free
+    }
+
+    [Fact]
+    public async Task ASearchThatFindsAFilmTmdbCarriesNoCertificationForIsCheckedWithNone_NotNeverChecked()
+    {
+        var h = Searching(NoUs);
+
+        var r = Assert.Single((await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None)).Records);
+
+        Assert.Equal(275, r.I);
+        Assert.Null(r.Cert);
+        Assert.True(r.CertChecked);
+        var lookup = (await Stored(h))!.Certification;
+        Assert.NotNull(lookup);          // a lookup that ran: not the absent one the backfill would pay for again
+        Assert.Null(lookup.Value);
+    }
+
+    [Fact]
+    public async Task ASearchWhoseBodyHasNoReleaseDatesBlockAtAllIsStillNeverChecked()
+    {
+        var h = Searching(null);
+
+        var r = Assert.Single((await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None)).Records);
+
+        Assert.Equal(275, r.I);
+        Assert.Null(r.Cert);
+        Assert.Null(r.CertChecked);
+        Assert.Null((await Stored(h))!.Certification);
+    }
+
+    /// <summary>
+    /// THE CRUX. A film that is not in the library has a block TMDB mangled; it loses the match; the run must not
+    /// care. Only the winner's block is read, so only the winner's can stop a run. The cases are the kinds the parser
+    /// refuses with a shape fault, plus a block that is not even an object.
+    /// </summary>
+    [Theory]
+    [InlineData("""{"results":5}""")]
+    [InlineData("""{"results":{}}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":"R"}]}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":7}]}]}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":{}}]}]}""")]
+    [InlineData("5")]
+    [InlineData("null")]
+    public async Task AMalformedBlockOnACandidateThatLosesDoesNotHaltTheRunAndTheWinnersRatingComesThrough(string loserBlock)
+    {
+        var h = Searching(UsPg13, loserBlock);
+
+        var r = Assert.Single((await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None)).Records);
+
+        Assert.True(Fetched(h, "/3/movie/999"), "the loser was never fetched, so this proves nothing about it");
+        Assert.Equal(275, r.I);
+        Assert.Equal("PG-13", r.Cert);
+        Assert.True(r.CertChecked);
+        Assert.Equal("PG-13", (await Stored(h))!.Certification!.Value);
+    }
+
+    /// <summary>The other side of the same boundary: the winner's own malformed block is still a fault.</summary>
+    [Theory]
+    [InlineData("""{"results":5}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":"R"}]}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":7}]}]}""")]
+    [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":true}]}]}""")]
+    public async Task AMalformedBlockOnTheWinnerStillHaltsTheRun(string winnerBlock)
+    {
+        var h = Searching(winnerBlock, UsPg13.Replace("PG-13", "R"));
+
+        var ex = await Assert.ThrowsAsync<MovieLibrary.Enrich.Tmdb.TmdbShapeException>(
+            () => h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None));
+
+        Assert.Contains("3/movie/275", ex.Message, StringComparison.Ordinal); // the winner's, not the loser's
+    }
+
+    [Fact]
+    public async Task AReSearchOfAFilmTheBackfillRecordedDoesNotEraseItsLookupWhenTheSearchCarriesNoBlock()
+    {
+        var h = Searching(null);
+        await h.Cache.WritePayloadAsync("movies/275.json",
+            new StoredMovie(TestPipeline.Now.AddDays(-1), Bare(), [], new CertificationLookup("R")), CancellationToken.None);
+
+        var r = Assert.Single((await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None)).Records);
+
+        Assert.Equal("R", r.Cert);
+        Assert.True(r.CertChecked);
+        Assert.Equal("R", (await Stored(h))!.Certification!.Value);
+    }
+
+    [Fact]
+    public async Task AReSearchThatCarriesALookupReplacesTheStoredOneWithTheFetchedValue()
+    {
+        var h = Searching(UsPg13);
+        await h.Cache.WritePayloadAsync("movies/275.json",
+            new StoredMovie(TestPipeline.Now.AddDays(-1), Bare(), [], new CertificationLookup("R")), CancellationToken.None);
+
+        var r = Assert.Single((await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None)).Records);
+
+        Assert.Equal("PG-13", r.Cert);
+        Assert.Equal("PG-13", (await Stored(h))!.Certification!.Value);
+    }
+
     // ---- series ----
 
     private const string Rated = """{"results":[{"iso_3166_1":"US","rating":"TV-MA"}]}""";

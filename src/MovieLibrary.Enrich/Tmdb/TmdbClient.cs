@@ -78,15 +78,37 @@ public sealed class TmdbClient(
                 RequiredInt(el, "id", path),
                 OptionalString(el, "title", path) ?? "",
                 parsedYear,
-                null,  // search results carry no runtime; filled by GetMovieAsync
+                null,  // search results carry no runtime; filled by GetMovieWithReleasesAsync
                 [],    // nor credits
                 OptionalDouble(el, "popularity", path)));
         }
         return results;
     }
 
-    public async Task<TmdbMovie?> GetMovieAsync(int id, CancellationToken ct)
-        => await GetAsAsync<TmdbMovie>($"3/movie/{id}", ct);
+    /// <summary>
+    /// One candidate's details, with its <c>release_dates</c> block carried UNPARSED beside them. The block rides on the
+    /// request the pass already makes, so it costs nothing; it is not read here because most candidates lose the match,
+    /// and a malformed block on a film that is not even in the library must not stop the run.
+    /// </summary>
+    /// <remarks>
+    /// The block is a <see cref="JsonElement.Clone"/>, which owns its own buffer and so outlives the response document.
+    /// Absent is carried as null (never checked), exactly as <see cref="GetMovieWithCreditsAsync"/> treats it. The
+    /// caller parses the WINNER's with <see cref="TmdbMovieWithReleases.Certification"/> and nobody else's.
+    /// </remarks>
+    /// <exception cref="TmdbShapeException">A typed member of the details body has the wrong shape. The
+    /// <c>release_dates</c> block is NOT checked here.</exception>
+    public async Task<TmdbMovieWithReleases?> GetMovieWithReleasesAsync(int id, CancellationToken ct)
+    {
+        var path = $"3/movie/{id}?append_to_response=release_dates";
+        using var doc = await GetAsync(path, ct);
+        if (doc is null) return null;
+
+        var movie = Shaped<TmdbMovie>(doc.RootElement, path);
+        if (movie is null) return null;
+
+        JsonElement? releases = doc.RootElement.TryGetProperty("release_dates", out var block) ? block.Clone() : null;
+        return new TmdbMovieWithReleases(id, movie, releases);
+    }
 
     public async Task<IReadOnlyList<string>> GetDirectorsAsync(int movieId, CancellationToken ct)
         => (await GetCreditsAsync(movieId, 0, ct))?.Directors ?? [];

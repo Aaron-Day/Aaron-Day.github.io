@@ -48,8 +48,9 @@ public sealed record MoviePipelineResult(
 /// take details, genres, cast and the US certification from one <c>append_to_response=credits,release_dates</c>
 /// request. The certification is stored in the payload as a <see cref="CertificationLookup"/> and published as the
 /// record's <c>Cert</c> and <c>CertChecked</c>; a payload no request has looked at yet publishes neither, and a
-/// lookup that found nothing publishes <c>CertChecked</c> alone. A details fetch that carries no lookup (the
-/// search's) keeps whatever the stored payload already recorded.</para>
+/// lookup that found nothing publishes <c>CertChecked</c> alone. A search's candidate fetches append the
+/// <c>release_dates</c> block too, at no extra request, and only the chosen film's block is parsed; a fetch that carries
+/// no block keeps whatever the stored payload already recorded.</para>
 /// <para><b>Budget.</b> A budget trip mid-row makes that row's lookup incomplete: an exhausted client's empty or
 /// partial answer is indistinguishable from "TMDB has no such film". The scored result is still used for this
 /// run, but it is never cached, so the next run redoes the row instead of suppressing the film for 30 days.</para>
@@ -154,7 +155,8 @@ public sealed class MoviePipeline(
     private sealed record Enrichment(
         IReadOnlyList<MovieCandidate> Candidates,
         IReadOnlyDictionary<int, TmdbMovie> Details,
-        IReadOnlyDictionary<int, IReadOnlyList<TmdbCastMember>> Cast);
+        IReadOnlyDictionary<int, IReadOnlyList<TmdbCastMember>> Cast,
+        IReadOnlyDictionary<int, TmdbMovieWithReleases> Releases);
 
     private async Task<Enrichment> EnrichCandidatesAsync(
         IReadOnlyList<MovieCandidate> candidates, NormalizedTitle title, int sheetRuntime, CancellationToken ct)
@@ -165,6 +167,7 @@ public sealed class MoviePipeline(
         // candidates, and director is a confirmation.
         var details = new Dictionary<int, TmdbMovie>();
         var cast = new Dictionary<int, IReadOnlyList<TmdbCastMember>>();
+        var releases = new Dictionary<int, TmdbMovieWithReleases>();
         var enriched = new List<MovieCandidate>();
 
         foreach (var c in Rank(candidates, title))
@@ -181,12 +184,17 @@ public sealed class MoviePipeline(
                 && enriched.Any(e => MatchScorer.RuntimeAgrees(e.RuntimeMinutes, sheetRuntime)))
                 break;
 
-            var movie = await tmdb.GetMovieAsync(c.TmdbId, ct);
-            if (movie is not null) details[c.TmdbId] = movie;
+            var got = await tmdb.GetMovieWithReleasesAsync(c.TmdbId, ct);
+            var movie = got?.Movie;
+            if (got is not null)
+            {
+                details[c.TmdbId] = got.Movie;
+                releases[c.TmdbId] = got; // unparsed: only the winner's block is read
+            }
             enriched.Add(c with { RuntimeMinutes = movie?.Runtime });
         }
 
-        if (enriched.Count == 0) return new Enrichment(candidates, details, cast);
+        if (enriched.Count == 0) return new Enrichment(candidates, details, cast, releases);
 
         var wantsCredits = enriched
             .Select(c => MatchScorer.RuntimeAgrees(c.RuntimeMinutes, sheetRuntime))
@@ -221,7 +229,7 @@ public sealed class MoviePipeline(
             if (credits is not null) cast[enriched[i].TmdbId] = credits.Cast;
         }
 
-        return new Enrichment(enriched, details, cast);
+        return new Enrichment(enriched, details, cast, releases);
     }
 
     /// <summary>
@@ -253,7 +261,8 @@ public sealed class MoviePipeline(
     /// is fetched once when a request can be spared. <c>[]</c> means TMDB has none, and is not asked for again.
     /// </remarks>
     private async Task<StoredMovie?> LoadDetailsAsync(
-        int id, TmdbMovie? fresh, IReadOnlyList<TmdbCastMember>? freshCast, DateTimeOffset now, CancellationToken ct)
+        int id, TmdbMovie? fresh, IReadOnlyList<TmdbCastMember>? freshCast, CertificationLookup? freshCert,
+        DateTimeOffset now, CancellationToken ct)
     {
         var path = CachePayload.PathFor(id);
         StoredMovie current;
@@ -265,10 +274,10 @@ public sealed class MoviePipeline(
 
         if (fresh is not null)
         {
-            // The search's details carry no release_dates, so this payload has no lookup of its own. What the
-            // stored copy already knew is kept: overwriting it with "nothing has looked yet" would hand a
-            // title the backfill had finished back to it, and it would be paid for a second time.
-            current = new StoredMovie(now, fresh, freshCast, stored?.Certification);
+            // A lookup the search fetched wins. When it carried none (a body with no release_dates block), what the
+            // stored copy already knew is kept: overwriting it with "nothing has looked yet" would hand a title the
+            // backfill had finished back to it, and it would be paid for a second time.
+            current = new StoredMovie(now, fresh, freshCast, freshCert ?? stored?.Certification);
         }
         else
         {
@@ -319,6 +328,7 @@ public sealed class MoviePipeline(
         var confidence = 0d;
         TmdbMovie? fresh = null;   // the chosen film's details, when this run's search already fetched them
         IReadOnlyList<TmdbCastMember>? freshCast = null; // and its cast, when the credits gate fetched them
+        CertificationLookup? freshCert = null; // and its certification, parsed from ITS block alone
         string? reviewNote = null; // why a human should look at this row, when one should
         var fromOverride = false;  // the owner forced this id, which no later rule may withdraw
 
@@ -374,6 +384,9 @@ public sealed class MoviePipeline(
             {
                 enrichment.Details.TryGetValue(matched, out fresh);
                 enrichment.Cast.TryGetValue(matched, out freshCast);
+
+                // Parsed here, for the winner only. A loser's malformed block was never read, so it cannot stop the run.
+                if (enrichment.Releases.TryGetValue(matched, out var winner)) freshCert = winner.Certification();
             }
 
             // BudgetExhausted flips inside the call that hits the ceiling, so it can only be read
@@ -396,7 +409,7 @@ public sealed class MoviePipeline(
         var published = over?.Runtime ?? sheetRuntime;
 
         var (record, tmdbTitle) = await BuildRecordAsync(
-            row, title, published, key, position, tmdbId, confidence, fresh, freshCast, genreNames, now, ct);
+            row, title, published, key, position, tmdbId, confidence, fresh, freshCast, freshCert, genreNames, now, ct);
 
         // Kept beside the record, not on it: the cross-row rules need the sheet row, the identity key and the
         // title TMDB gave the film, and the published record carries none of them.
@@ -445,10 +458,10 @@ public sealed class MoviePipeline(
     /// </returns>
     private async Task<(MovieRecord Record, string? TmdbTitle)> BuildRecordAsync(
         SheetRow row, NormalizedTitle title, int runtime, string identityKey, int position,
-        int? tmdbId, double confidence, TmdbMovie? fresh, IReadOnlyList<TmdbCastMember>? freshCast,
+        int? tmdbId, double confidence, TmdbMovie? fresh, IReadOnlyList<TmdbCastMember>? freshCast, CertificationLookup? freshCert,
         SortedDictionary<int, string> genreNames, DateTimeOffset now, CancellationToken ct)
     {
-        var stored = tmdbId is { } id ? await LoadDetailsAsync(id, fresh, freshCast, now, ct) : null;
+        var stored = tmdbId is { } id ? await LoadDetailsAsync(id, fresh, freshCast, freshCert, now, ct) : null;
         var details = stored?.Movie;
         var genres = details?.Genres ?? [];
         foreach (var genre in genres) genreNames.TryAdd(genre.Id, genre.Name);

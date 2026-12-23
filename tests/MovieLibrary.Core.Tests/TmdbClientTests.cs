@@ -260,7 +260,7 @@ public class TmdbClientTests
         var (client, handler) = Build(token, _ => Json(EverythingBody));
 
         await client.SearchMoviesAsync("Alien", 1979, CancellationToken.None);
-        await client.GetMovieAsync(348, CancellationToken.None);
+        await client.GetMovieWithReleasesAsync(348, CancellationToken.None);
         await client.GetDirectorsAsync(348, CancellationToken.None);
         await client.SearchSeriesAsync("Alien", CancellationToken.None);
         await client.GetSeasonAsync(1399, 1, CancellationToken.None);
@@ -279,11 +279,11 @@ public class TmdbClientTests
     {
         var (client, handler) = Build("0123456789abcdef0123456789abcdef", _ => Json(EverythingBody));
 
-        await client.GetMovieAsync(348, CancellationToken.None);
+        await client.GetMovieWithReleasesAsync(348, CancellationToken.None);
 
         var req = handler.Requests.Single();
         Assert.Equal("/3/movie/348", req.RequestUri!.AbsolutePath);
-        Assert.Equal("?api_key=0123456789abcdef0123456789abcdef", req.RequestUri!.Query);
+        Assert.Equal("?append_to_response=release_dates&api_key=0123456789abcdef0123456789abcdef", req.RequestUri!.Query);
     }
 
     [Fact]
@@ -406,7 +406,7 @@ public class TmdbClientTests
         var (client, handler) = Build("eyJ.a.b", _ => Json(body));
 
         var ex = await AssertThrowsFast.Async<TmdbShapeException>(() => details
-            ? client.GetMovieAsync(348, CancellationToken.None)
+            ? client.GetMovieWithReleasesAsync(348, CancellationToken.None)
             : client.SearchMoviesAsync("X", null, CancellationToken.None));
 
         // Something a reader of the log can act on without a stack trace: who sent it, and which endpoint.

@@ -52,9 +52,9 @@ public class TmdbClientCreditsTests
     {
         var (client, _) = Build(_ => Json(Details));
 
-        var movie = await client.GetMovieAsync(348, CancellationToken.None);
+        var movie = await client.GetMovieWithReleasesAsync(348, CancellationToken.None);
 
-        Assert.Equal([(878, "Science Fiction"), (27, "Horror")], movie!.Genres!.Select(g => (g.Id, g.Name)));
+        Assert.Equal([(878, "Science Fiction"), (27, "Horror")], movie!.Movie.Genres!.Select(g => (g.Id, g.Name)));
     }
 
     [Fact]
