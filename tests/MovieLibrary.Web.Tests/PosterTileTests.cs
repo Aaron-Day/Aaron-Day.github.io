@@ -359,4 +359,143 @@ public class PosterTileTests : BunitContext
         Assert.Empty(root.QuerySelectorAll("[id]"));
         Assert.NotNull(root.QuerySelector("button.tile-fav"));   // T1: the subject is really there
     }
+
+    /// <summary>A series' summary row, every field filled so a test can vary the one it is about.</summary>
+    private static ShowSummary Show(int seasons = 3, int owned = 21, int total = 24) =>
+        new(1396, "Breaking Bad", "breaking-bad", "/bb.jpg", 2008, "TV-14", seasons, owned, total, 0.95);
+
+    private IRenderedComponent<PosterTile> RenderShowTile(ShowSummary show) =>
+        Render<PosterTile>(p => p.Add(x => x.Tile, TileView.ForShow(show)));
+
+    private static string[] CaptionClasses(IRenderedComponent<PosterTile> cut) =>
+        [.. cut.FindAll(".tile-meta > span").Select(e => e.ClassName ?? "")];
+
+    /// <remarks>
+    /// The word "Rated" is TEXT and never an attribute. A bare "R" in a row of unlabelled caption facts
+    /// leaves its meaning to position alone -- SC 1.3.1 -- and the tile is forbidden a title or an
+    /// aria-label to carry it in. The same ruling FilmText already records for "/10".
+    /// </remarks>
+    [Fact]
+    public void ARatedFilmShowsItsCertificationAsTextInTheCaption()
+    {
+        var cut = RenderTile(Film() with { Cert = "R", CertChecked = true });
+
+        Assert.Equal("Rated R", cut.Find(".tile-cert").TextContent.Trim());
+        Assert.Empty(cut.FindAll("[aria-label], [aria-labelledby], [title]"));
+    }
+
+    /// <remarks>
+    /// Null with CertChecked true is "TMDB carries none"; null with CertChecked null is "nothing has
+    /// looked yet". Both, and an empty or blank token, render NO fact at all: no span, no placeholder.
+    /// The assertion reads <c>.tile-meta</c> and not the whole markup, so a fixture title containing
+    /// "Rated" could not fail it falsely.
+    /// </remarks>
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(null, null)]
+    [InlineData("", true)]
+    [InlineData(" ", true)]
+    public void AFilmWithNoCertificationShowsNoRatingFactAtAll(string? cert, bool? wasChecked)
+    {
+        var cut = RenderTile(Film() with { Cert = cert, CertChecked = wasChecked });
+
+        Assert.Empty(cut.FindAll(".tile-cert"));
+        Assert.DoesNotContain("Rated", cut.Find(".tile-meta").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// The fact goes INSIDE the anchor, with the runtime and the score. Outside it would be a fact the
+    /// title's own link does not carry, invisible to a reader working the wall through a links list.
+    /// </remarks>
+    [Fact]
+    public void TheCertificationIsInsideTheLinkAndNotASiblingBadge()
+    {
+        var cut = RenderTile(Film() with { Cert = "PG-13", CertChecked = true });
+        var body = cut.Find("a.tile-body");
+
+        Assert.NotNull(body.QuerySelector(".tile-cert"));
+        Assert.Empty(cut.FindAll(".tile > .tile-cert"));
+        Assert.Contains("Rated PG-13", body.TextContent, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// One construction for every token: "Rated " and the token as fetched. "NR" is a value TMDB sent and
+    /// "ZZ" is in neither vocabulary; both are shown, because the page reports what the source says.
+    /// </remarks>
+    [Theory]
+    [InlineData("R")]
+    [InlineData("PG-13")]
+    [InlineData("NR")]
+    [InlineData("ZZ")]
+    public void EveryTokenIsShownAsFetchedWithNoVocabularyLookup(string token)
+    {
+        var cut = RenderTile(Film() with { Cert = token, CertChecked = true });
+
+        Assert.Equal("Rated " + token, cut.Find(".tile-cert").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// The SEQUENCE, not mere presence: after the vote, so the "/10" closes the score and "Rated" opens a
+    /// new fact. A voted film with no certification and a certified film with no vote (an unmatched one)
+    /// each keep the facts they have, in order.
+    /// </remarks>
+    [Fact]
+    public void TheCaptionReadsRuntimeThenVoteThenCertification()
+    {
+        Assert.Equal(["tile-runtime", "tile-rating", "tile-cert"],
+            CaptionClasses(RenderTile(Film() with { Cert = "R", CertChecked = true })));
+        Assert.Equal(["tile-runtime", "tile-rating"], CaptionClasses(RenderTile(Film())));
+        Assert.Equal(["tile-runtime", "tile-cert"],
+            CaptionClasses(RenderTile(Film() with { Vote = 0d, Cert = "R", CertChecked = true })));
+    }
+
+    [Fact]
+    public void ASeriesTileCarriesItsOwnVocabularyTheSameWay()
+    {
+        var cut = RenderShowTile(Show() with { Cert = "TV-MA", CertChecked = true });
+
+        Assert.Equal("Rated TV-MA", cut.Find(".tile-cert").TextContent.Trim());
+        Assert.Equal(["tile-seasons", "tile-episodes", "tile-cert"], CaptionClasses(cut));
+        Assert.NotNull(cut.Find("a.tile-body").QuerySelector(".tile-cert"));
+    }
+
+    /// <remarks>
+    /// The series factory has its OWN guard, so it needs its own coverage: dropping it fails nothing the
+    /// film tests can see.
+    /// </remarks>
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(null, null)]
+    [InlineData("", true)]
+    [InlineData(" ", true)]
+    public void ASeriesWithNoCertificationShowsNoRatingFactAtAll(string? cert, bool? wasChecked)
+    {
+        var cut = RenderShowTile(Show() with { Cert = cert, CertChecked = wasChecked });
+
+        Assert.Empty(cut.FindAll(".tile-cert"));
+        Assert.DoesNotContain("Rated", cut.Find(".tile-meta").TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("NR")]
+    [InlineData("R")]   // a film token on a series stays as fetched; no vocabulary is checked per wall
+    [InlineData("ZZ")]
+    public void ASeriesShowsAnyTokenAsFetched(string token)
+    {
+        var cut = RenderShowTile(Show() with { Cert = token, CertChecked = true });
+
+        Assert.Equal("Rated " + token, cut.Find(".tile-cert").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// The seven series with no numbered season: an episode count and a certification, no seasons fact.
+    /// </remarks>
+    [Fact]
+    public void ASeriesWithNoNumberedSeasonShowsEpisodesAndCertificationOnly()
+    {
+        var cut = RenderShowTile(Show(seasons: 0) with { Cert = "TV-MA", CertChecked = true });
+
+        Assert.Equal(["tile-episodes", "tile-cert"], CaptionClasses(cut));
+        Assert.Equal("Rated TV-MA", cut.Find(".tile-cert").TextContent.Trim());
+    }
 }

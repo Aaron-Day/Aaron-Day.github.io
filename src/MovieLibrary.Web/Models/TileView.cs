@@ -55,9 +55,21 @@ public sealed record TileView(
     /// published film has <c>rt &lt;= 0</c>, and <c>RuntimeParser</c> rejects what it cannot read.
     /// </para>
     /// <para>
-    /// Both facts stay TERSE because both are inside the anchor and so inside its accessible name --
-    /// "Se7en 1995 1h 50m 8.4/10, link", read on each of 60 tiles. Nothing is added here without weighing
-    /// that again.
+    /// <b>THE CERTIFICATION IS GUARDED THE SAME WAY, BUT FOR THE OPPOSITE REASON TO THE VOTE'S.</b> A title
+    /// nothing has looked at (<c>CertChecked</c> null) and one TMDB carries no certification for
+    /// (<c>CertChecked</c> true) both have a null <c>Cert</c>, and both render NO fact at all -- not a
+    /// placeholder and not an empty span. A token TMDB did supply is rendered exactly as fetched, with no
+    /// vocabulary lookup and no special case, because the page reports what the source says: an off-scale
+    /// token such as "NR" or one in neither list is shown, never dropped.
+    /// </para>
+    /// <para>
+    /// <c>tile-rating</c> is TMDB's vote; <c>tile-cert</c> is the content certification. The names collide
+    /// in the code and nowhere in the DOM text, which reads "8.4/10" and "Rated R".
+    /// </para>
+    /// <para>
+    /// All three facts stay TERSE because they are inside the anchor and so inside its accessible name --
+    /// "Se7en 1995 1h 50m 8.4/10 Rated R, link", read on each of 60 tiles. The third fact was weighed
+    /// against that cost by the owner on 2026-12-22 and accepted; a fourth would need weighing again.
     /// </para>
     /// <para>
     /// <c>href</c> IS RELATIVE, as <c>NotFound.razor</c>'s is, so it resolves against
@@ -68,9 +80,11 @@ public sealed record TileView(
     {
         ArgumentNullException.ThrowIfNull(film);
 
-        var facts = new List<TileFact>(2) { new("tile-runtime", FilmText.Runtime(film.Rt)) };
+        var facts = new List<TileFact>(3) { new("tile-runtime", FilmText.Runtime(film.Rt)) };
 
         if (film.Vote > 0d) facts.Add(new("tile-rating", FilmText.Rating(film.Vote)));
+
+        if (!string.IsNullOrWhiteSpace(film.Cert)) facts.Add(new("tile-cert", FilmText.Certification(film.Cert)));
 
         return new("movies/" + film.K, film.P, film.T, film.Y, [.. facts], ConfidenceBand.Of(film));
     }
@@ -78,7 +92,7 @@ public sealed record TileView(
     /// <summary>A series' tile, from the index row rather than its full record.</summary>
     /// <remarks>
     /// <para>
-    /// <b>BOTH FACTS ARE GUARDED, and the season guard has a subject today.</b> 7 of the 122 series in the
+    /// <b>THE SEASON AND EPISODE FACTS ARE GUARDED, and the season guard has a subject today.</b> 7 of the 122 series in the
     /// live library have no NUMBERED season at all -- every episode the owner has sits in the build's
     /// unplaced bucket, which is season 0 and is not a season -- so <c>SeasonCount</c> is 0 on them while
     /// their episode counts are not. "0 seasons" would state as a fact that a series the owner holds 21
@@ -105,12 +119,16 @@ public sealed record TileView(
     {
         ArgumentNullException.ThrowIfNull(show);
 
-        var facts = new List<TileFact>(2);
+        var facts = new List<TileFact>(3);
 
         if (show.SeasonCount > 0) facts.Add(new("tile-seasons", ShowText.Seasons(show.SeasonCount)));
 
         if (show.TotalEpisodes > 0)
             facts.Add(new("tile-episodes", ShowText.Episodes(show.OwnedEpisodes, show.TotalEpisodes)));
+
+        // Its own guard, as the film's is: a certification is a property of the show, not of the owned
+        // episodes beside it, and an absent one is no fact rather than a token.
+        if (!string.IsNullOrWhiteSpace(show.Cert)) facts.Add(new("tile-cert", FilmText.Certification(show.Cert)));
 
         return new("tv/" + show.Slug, show.P, show.T, show.FirstYear, [.. facts], ConfidenceBand.Of(show));
     }

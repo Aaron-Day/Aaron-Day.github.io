@@ -52,4 +52,16 @@ internal static class FilmText
     /// effect of moving a method.
     /// </para>
     public static string Rating(double vote) => vote.ToString("0.0") + "/10";
+
+    /// <summary>A certification as the caption shows it: "Rated PG-13".</summary>
+    /// <remarks>
+    /// <b>"Rated" IS PART OF THE TEXT AND NEVER AN ATTRIBUTE</b>, for the reason <see cref="Rating"/>
+    /// already records for "/10": a bare "R" in a row of unlabelled caption facts leaves its meaning to
+    /// position alone, which is SC 1.3.1 Info and Relationships, and the tile is forbidden a title or an
+    /// aria-label to carry it in. The token itself is not expanded -- SC 3.1.4 Abbreviations is Level AAA
+    /// and this project is held to AA, the same answer the runtime's unit letters get. Every token is
+    /// joined the same way, verbatim, with no casing and no vocabulary lookup: the page reports what TMDB
+    /// said.
+    /// </remarks>
+    public static string Certification(string token) => "Rated " + token;
 }
