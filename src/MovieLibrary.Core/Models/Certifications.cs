@@ -33,6 +33,32 @@ public static class Certifications
 
     /// <summary>The TV Parental Guidelines scale, least to most restrictive.</summary>
     public static IReadOnlyList<string> Series { get; } = ["TV-Y", "TV-Y7", "TV-G", "TV-PG", "TV-14", "TV-MA"];
+
+    /// <summary>
+    /// Where a token sits in the scale: its index in <see cref="Films"/>, then in <see cref="Series"/>
+    /// after it, and <see cref="int.MaxValue"/> for a token neither names. The two vocabularies share no
+    /// token, so one number orders both.
+    /// </summary>
+    public static int Rank(string token)
+    {
+        for (var i = 0; i < Films.Count; i++)
+            if (string.Equals(Films[i], token, StringComparison.Ordinal)) return i;
+
+        for (var i = 0; i < Series.Count; i++)
+            if (string.Equals(Series[i], token, StringComparison.Ordinal)) return Films.Count + i;
+
+        return int.MaxValue;
+    }
+
+    /// <summary>
+    /// The tokens distinct and in ONE canonical order: scale order, then anything unknown, ordinally.
+    /// </summary>
+    /// <remarks>
+    /// The ordinal tie-break matters only among unknown tokens (known ranks are distinct), and it is what
+    /// makes two selections of the same set one address whatever order they were ticked or written in.
+    /// </remarks>
+    public static string[] Canonical(IEnumerable<string> tokens) =>
+        [.. tokens.Distinct(StringComparer.Ordinal).OrderBy(Rank).ThenBy(t => t, StringComparer.Ordinal)];
 }
 
 /// <summary>Turns a stored lookup into the pair a published record carries.</summary>

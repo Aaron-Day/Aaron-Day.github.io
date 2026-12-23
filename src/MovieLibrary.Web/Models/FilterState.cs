@@ -1,3 +1,4 @@
+using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Matching;
 
 namespace MovieLibrary.Web.Models;
@@ -91,8 +92,8 @@ public sealed record FilterState(
 
     /// <remarks>Ordinal: a token is TMDB's own spelling, and folding case would merge two it keeps apart.</remarks>
     private static string[] Toggle(IReadOnlyList<string> current, string value, bool on) =>
-        [.. (on ? current.Append(value) : current.Where(v => !string.Equals(v, value, StringComparison.Ordinal)))
-            .Distinct(StringComparer.Ordinal)];
+        Certifications.Canonical(
+            on ? current.Append(value) : current.Where(v => !string.Equals(v, value, StringComparison.Ordinal)));
 
     private static int[] Toggle(IReadOnlyList<int> current, int value, bool on) =>
         [.. (on ? current.Append(value) : current.Where(v => v != value)).Distinct().Order()];

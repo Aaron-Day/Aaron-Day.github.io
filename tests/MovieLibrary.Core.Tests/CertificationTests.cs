@@ -335,4 +335,21 @@ public class CertificationTests
         using var ratedDoc = JsonDocument.Parse(rated);
         Assert.Equal("TV-MA", ratedDoc.RootElement.GetProperty("certification").GetProperty("value").GetString());
     }
+
+    /// <remarks>
+    /// NC-17 ranks AFTER R although it sorts before it alphabetically, which is the whole reason the rank
+    /// exists; an unknown token ranks last, and the tie-break among unknowns is ordinal.
+    /// </remarks>
+    [Fact]
+    public void RankFollowsTheScaleAndPutsUnknownTokensLast()
+    {
+        Assert.True(Certifications.Rank("R") < Certifications.Rank("NC-17"));
+        Assert.True(Certifications.Rank("NC-17") < Certifications.Rank("TV-Y"));
+        Assert.True(Certifications.Rank("TV-14") < Certifications.Rank("TV-MA"));
+        Assert.Equal(int.MaxValue, Certifications.Rank("M/PG"));
+        Assert.Equal(int.MaxValue, Certifications.Rank("r"));
+
+        Assert.Equal(["G", "R", "NC-17", "M/PG", "Z/Odd"], Certifications.Canonical(["Z/Odd", "NC-17", "M/PG", "R", "G", "R"]));
+        Assert.Equal(["G", "R", "NC-17", "M/PG", "Z/Odd"], Certifications.Canonical(["M/PG", "G", "Z/Odd", "R", "NC-17"]));
+    }
 }

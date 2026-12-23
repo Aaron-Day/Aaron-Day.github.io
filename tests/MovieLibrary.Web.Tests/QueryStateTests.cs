@@ -532,11 +532,11 @@ public class QueryStateTests : BunitContext
     }
 
     [Fact]
-    public void SeveralRatingsAreAllReadInTheOrderWrittenAndTheBucketWordIsCaseInsensitive()
+    public void SeveralRatingsAreAllReadDistinctInScaleOrderAndTheBucketWordIsCaseInsensitive()
     {
         var read = Read(cert: ["R", "PG-13", "R", " ", "NONE"]);
 
-        Assert.Equal(["R", "PG-13"], read.Ratings);
+        Assert.Equal(["PG-13", "R"], read.Ratings);
         Assert.True(read.RatingNone);
     }
 
@@ -554,4 +554,52 @@ public class QueryStateTests : BunitContext
     [Fact]
     public void NoRatingsWritesNothingToTheAddress() =>
         Assert.DoesNotContain("cert", QueryState.Canonical(FilterState.Default, 1));
+
+    // ---- one selection, one address
+
+    /// <remarks>NC-17 is in the set: G, PG-13 and R are alphabetical AND scale order, which proves nothing.</remarks>
+    [Fact]
+    public void TheSameRatingsInAnyOrderAreOneAddress()
+    {
+        var one = Read(cert: ["R", "NC-17", "G"]);
+        var other = Read(cert: ["G", "NC-17", "R"]);
+
+        Assert.Equal(["G", "R", "NC-17"], one.Ratings);
+        Assert.Equal(QueryState.Canonical(one, 1), QueryState.Canonical(other, 1));
+    }
+
+    [Fact]
+    public void UnknownRatingsComeLastAndTwoOrdersOfThemAreOneAddress()
+    {
+        var one = Read(cert: ["Z/Odd", "R", "M/PG"]);
+        var other = Read(cert: ["M/PG", "Z/Odd", "R"]);
+
+        Assert.Equal(["R", "M/PG", "Z/Odd"], one.Ratings);
+        Assert.Equal(QueryState.Canonical(one, 1), QueryState.Canonical(other, 1));
+    }
+
+    /// <remarks>
+    /// THE ECHO. The page records Canonical(state) when it writes the address and compares it with
+    /// Canonical(Read(address)) when the router hands it back; a difference reads as a followed link and
+    /// replaces the visitor's working copy mid-interaction. A selection ticked out of scale order must
+    /// therefore already be canonical in the state, not only after a read.
+    /// </remarks>
+    [Fact]
+    public void ARatingTickedOutOfScaleOrderIsItsOwnEchoOnTheWayBack()
+    {
+        var held = FilterState.Default.WithRating("NC-17", true).WithRating("G", true).WithRating("R", true);
+
+        var echoed = Read(cert: (string[])QueryState.ParametersFor(held)[QueryState.CertKey]!);
+
+        Assert.Equal(["G", "R", "NC-17"], held.Ratings);
+        Assert.Equal(QueryState.Canonical(held, 1), QueryState.Canonical(echoed, 1));
+        Assert.Equal(held.Ratings, echoed.Ratings);
+    }
+
+    /// <remarks>A state built directly, not through the togglers, is still written in scale order.</remarks>
+    [Fact]
+    public void AStateBuiltOutOfOrderIsWrittenInScaleOrder() =>
+        Assert.Equal(
+            ["G", "R", "NC-17"],
+            (string[])QueryState.ParametersFor(FilterState.Default with { Ratings = ["NC-17", "G", "R"] })[QueryState.CertKey]!);
 }

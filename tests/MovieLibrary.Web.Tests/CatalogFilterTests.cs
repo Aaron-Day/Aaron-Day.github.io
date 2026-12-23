@@ -925,7 +925,7 @@ public class CatalogFilterTests
     {
         var ticked = FilterState.Default.WithRating("R", true).WithRating("G", true).WithRating("R", true).WithRatingNone(true);
 
-        Assert.Equal(["R", "G"], ticked.Ratings);
+        Assert.Equal(["G", "R"], ticked.Ratings);   // scale order, whatever order they were ticked in
         Assert.True(ticked.RatingNone);
         Assert.True(ticked.IsFiltering);
 
@@ -974,5 +974,20 @@ public class CatalogFilterTests
 
         Assert.Equal(["PG-13"], onFilms.Ratings);
         Assert.Equal(["TV-MA"], onSeries.Ratings);
+    }
+
+    /// <remarks>
+    /// The three predicates agree on what a value is. A whitespace-only Cert is not one: it is bare when
+    /// checked, so it is in the absent bucket, and never offered as a rating. The pipeline is not expected
+    /// to write it (blank is sent to "checked, none" at the boundary); the point is that they cannot disagree.
+    /// </remarks>
+    [Fact]
+    public void AWhitespaceCertificationIsBareInEveryPredicate()
+    {
+        IReadOnlyList<MovieRecord> films = [Rated("  ", "Blank", true), Rated("R", "Se7en")];
+
+        Assert.True(CatalogFilter.AnyWithNoRating(films));
+        Assert.Equal(["R"], CatalogFilter.RatingOptions(films));
+        Assert.Equal(["Blank"], CatalogFilter.Apply(films, FilterState.Default with { RatingNone = true }, NoMarks).Select(f => f.T));
     }
 }

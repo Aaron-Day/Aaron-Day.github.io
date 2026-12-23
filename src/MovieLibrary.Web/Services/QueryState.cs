@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using MovieLibrary.Core.Matching;
+using MovieLibrary.Core.Models;
 using MovieLibrary.Web.Models;
 
 namespace MovieLibrary.Web.Services;
@@ -124,7 +125,7 @@ public sealed class QueryState(NavigationManager nav)
             Decades: [.. decades.Distinct().Order()],
             YearUnknown: unknown,
             Sort: ReadSort(sort),
-            Ratings: [.. ratings.Distinct(StringComparer.Ordinal)],
+            Ratings: Certifications.Canonical(ratings),
             RatingNone: noRating,
             FavoritesOnly: string.Equals(fav, FavoritesOnly, StringComparison.OrdinalIgnoreCase),
 
@@ -212,7 +213,7 @@ public sealed class QueryState(NavigationManager nav)
             [GenreKey] = state.Genres.ToArray(),
             [DecadeKey] = state.Decades.Select(d => d.ToString(CultureInfo.InvariantCulture))
                                .Concat(state.YearUnknown ? [UnknownYear] : []).ToArray(),
-            [CertKey] = state.Ratings.Concat(state.RatingNone ? [NoRating] : []).ToArray(),
+            [CertKey] = Certifications.Canonical(state.Ratings).Concat(state.RatingNone ? [NoRating] : []).ToArray(),
             [SortKey] = state.Sort == SortOrder.Title ? null : SortToken(state.Sort),
             [FavoriteKey] = state.FavoritesOnly ? FavoritesOnly : null,
             [ListKey] = state.ListId,

@@ -265,7 +265,7 @@ public static class CatalogFilter
     /// </para>
     /// </remarks>
     private static bool MatchesRating(string? cert, bool? wasChecked, FilterState state) =>
-        cert is { Length: > 0 }
+        !string.IsNullOrWhiteSpace(cert)
             ? state.Ratings.Contains(cert, StringComparer.Ordinal)
             : state.RatingNone && wasChecked is true;
 
@@ -295,11 +295,11 @@ public static class CatalogFilter
 
     /// <summary>Whether some film was checked and TMDB carried nothing. Never-checked does not count.</summary>
     public static bool AnyWithNoRating(IReadOnlyList<MovieRecord> films) =>
-        films.Any(f => f.Cert is null or "" && f.CertChecked is true);
+        films.Any(f => string.IsNullOrWhiteSpace(f.Cert) && f.CertChecked is true);
 
     /// <summary>Whether some series was checked and TMDB carried nothing. Never-checked does not count.</summary>
     public static bool AnyShowWithNoRating(IReadOnlyList<ShowSummary> shows) =>
-        shows.Any(s => s.Cert is null or "" && s.CertChecked is true);
+        shows.Any(s => string.IsNullOrWhiteSpace(s.Cert) && s.CertChecked is true);
 
     /// <summary>"1990s". The decade is a year, and the year is not a quantity, so it is never grouped (1,990s).</summary>
     public static string DecadeLabel(int decade) => decade.ToString(CultureInfo.InvariantCulture) + "s";
