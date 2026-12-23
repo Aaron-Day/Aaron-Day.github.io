@@ -828,4 +828,42 @@ public class FixtureGeneratorCatalogTests : IDisposable
             Assert.Equal(1.0, s.Mc);
         });
     }
+
+    // ---- certification -------------------------------------------------------------------
+
+    /// <summary>
+    /// A fixture set missing a certification state makes every assertion about that state vacuous: a detail
+    /// page "with no content-rating row" is trivially true of a catalog in which no film is without one. This
+    /// is what keeps those assertions honest, so it names all four states and the two scales.
+    /// </summary>
+    [Fact]
+    public void TheFixturesCarryEveryCertificationStateTheDetailPageMustRender()
+    {
+        var films = Films();
+
+        Assert.Contains(films, f => f.Cert is { Length: > 0 });                              // a fetched token
+        Assert.Contains(films, f => f.Cert is null && f.CertChecked is true && f.I > 0);    // checked, nothing
+        Assert.Contains(films, f => f.Cert is null && f.CertChecked is null && f.I > 0);    // never looked up
+        Assert.Contains(films, f => f.I == 0);                                              // unmatched
+
+        // The unmatched film is (null, null) as the pipeline publishes it, and no matched film carries a
+        // token beside a null CertChecked, which CertificationFields.From can never write.
+        Assert.All(films.Where(f => f.I == 0), f => { Assert.Null(f.Cert); Assert.Null(f.CertChecked); });
+        Assert.All(films.Where(f => f.Cert is not null), f => Assert.True(f.CertChecked));
+        Assert.All(films, f => Assert.NotEqual(false, f.CertChecked));                     // never false
+
+        Assert.All(films.Where(f => f.Cert is not null), f => Assert.Contains(f.Cert!, Certifications.Films));
+
+        var shows = FixtureGenerator.Build(Library(), FixtureGeneratorRealismTests.SeriesRows()).Item2;
+
+        Assert.Contains(shows, s => s.Cert is { Length: > 0 });
+        Assert.Contains(shows, s => s.Cert is null && s.CertChecked is true);
+        Assert.Contains(shows, s => s.Cert is null && s.CertChecked is null);
+        Assert.All(shows.Where(s => s.Cert is not null), s =>
+        {
+            Assert.True(s.CertChecked);
+            Assert.Contains(s.Cert!, Certifications.Series);
+        });
+        Assert.All(shows, s => Assert.NotEqual(false, s.CertChecked));
+    }
 }

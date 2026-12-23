@@ -136,7 +136,7 @@ public static class FixtureGenerator
                       SaltOverview = 20, SaltId = 21, SaltFirstYear = 22, SaltSeasonComplete = 23, SaltMixedSeries = 24,
                       SaltMatchShape = 25, SaltMatchRate = 26, SaltRowMatch = 27, SaltClaimOrder = 28, SaltSlotRank = 29,
                       SaltClaimSeasonSize = 30, SaltUnlisted = 31, SaltUnmatched = 32,
-                      SaltUncertain = 33, SaltUncertainScore = 34;
+                      SaltUncertain = 33, SaltUncertainScore = 34, SaltCert = 35, SaltCertNothing = 36, SaltCertToken = 37;
 
     // Obviously synthetic, from a few words to a sentence that must wrap, because the tagline is a laid-out field.
     private static readonly string[] Taglines =
@@ -216,6 +216,23 @@ public static class FixtureGenerator
     /// collection of one, which <c>FixtureGeneratorRealismTests</c> rightly forbids.
     /// </remarks>
     private static bool IsUnmatched(int seed) => Pick(seed, SaltUnmatched, UnmatchedInEvery) == 0;
+
+    // A certification fixture needs every matched state to exist, so the detail page's three renderings and the
+    // facet are each met: a fetched token, a lookup that found nothing, and a title nothing has looked up.
+    // An UNMATCHED title is (null, null) at the call site, because the pipeline never looks up an id it lacks.
+    private const int CertUncheckedInEvery = 8, CertNothingInEvery = 6;
+
+    /// <summary>
+    /// The pair a matched title carries. ONE draw and not two independent ones: a token beside a null
+    /// <c>CertChecked</c> is a state the pipeline cannot write (<see cref="CertificationFields.From"/>), and two
+    /// independent picks would publish it.
+    /// </summary>
+    private static (string? Cert, bool? CertChecked) CertFor(int seed, IReadOnlyList<string> scale)
+    {
+        if (Pick(seed, SaltCert, CertUncheckedInEvery) == 0) return (null, null);
+        if (Pick(seed, SaltCertNothing, CertNothingInEvery) == 0) return (null, true);
+        return (scale[Pick(seed, SaltCertToken, scale.Count)], true);
+    }
 
     /// <summary>A matched film the pipeline accepted on thin evidence: a REAL id with a score below the threshold.</summary>
     /// <remarks>
@@ -643,7 +660,9 @@ public static class FixtureGenerator
                 Cast: unmatched ? [] : BuildCast(seed),
                 Col: collections[index],       // already null for an unmatched film: Collections leaves it out
                 Own: string.IsNullOrWhiteSpace(row.PurchaseInfo) ? null : row.PurchaseInfo,
-                Mc: unmatched ? 0d : IsUncertain(seed) ? UncertainScore(seed) : 0.95));
+                Mc: unmatched ? 0d : IsUncertain(seed) ? UncertainScore(seed) : 0.95,
+                Cert: unmatched ? null : CertFor(seed, Certifications.Films).Cert,
+                CertChecked: unmatched ? null : CertFor(seed, Certifications.Films).CertChecked));
         }
 
         var showIds = new HashSet<int>();
@@ -669,7 +688,9 @@ public static class FixtureGenerator
                     Seasons: seasons,
                     OwnedEpisodes: seasons.Sum(s => s.Owned),
                     TotalEpisodes: seasons.Sum(s => s.Total),
-                    Mc: 1.0);
+                    Mc: 1.0,
+                    Cert: CertFor(showSeed, Certifications.Series).Cert,
+                    CertChecked: CertFor(showSeed, Certifications.Series).CertChecked);
             }).ToList();
 
         return (movies, shows);

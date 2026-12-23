@@ -188,8 +188,15 @@ public class FixtureGeneratorGoldenTests
     //     dump of the generator's output: stripping the appended ",\"Cert\":null,\"CertChecked\":null" removes exactly 143 of
     //     them (88 films and 55 series, every one directly after an "Ex":null), and the 357,555 characters left hash to 7ed99862...
     //     (so the dump was proved to be the old output). The unstripped dump hashes to this. +4,433 characters = 143 x 31.
+    //   e73dbd56...e17f4, 362,106 characters, this one: the fixtures now carry certifications, so 103 of the 143 records have a
+    //     token and 123 have "CertChecked":true (the other 20 are never checked and stay null/null). Derived from a dump of the
+    //     generator's output: resetting every "Cert":...,"CertChecked":... pair to null/null (143 of them) recovers 361,988
+    //     characters that hash to ce101882... (so the rest of the dump was proved to be the old output, and nothing but those pairs
+    //     differs). Each pair was then checked against a separate Python model of Seed, Pick and the three new salts (35, 36, 37):
+    //     all 143 agree -- the 88 films as 65 token / 11 checked-nothing / 12 never-checked (one of those the unmatched "Empty
+    //     Kingdom 65"), the 55 series as 38 / 9 / 8. +118 characters.
     // The same in separate processes and under every culture below.
-    private const string Golden = "ce101882d1767e1e191f661c57a223ffd2e5b2a2bcfc552610ddf2ad8dcfd645";
+    private const string Golden = "e73dbd5603492eb494bc5247b1e3a605a38b69748d042ea0c3c148cb2e8e17f4";
 
     // A golden pins only what its input reaches. A hash that .NET randomises per process, used as a sort key in a branch
     // the input never takes, would pass everything: so this fails if the input stops reaching a branch.

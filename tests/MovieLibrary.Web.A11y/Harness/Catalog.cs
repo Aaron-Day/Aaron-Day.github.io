@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using MovieLibrary.Core.Identity;
 using MovieLibrary.Core.Models;
+using MovieLibrary.Core.Text;
 using MovieLibrary.Web.Services;
 
 namespace MovieLibrary.Web.A11y.Harness;
@@ -258,6 +260,8 @@ internal static class Catalog
             TotalEpisodes: total,
             Mc: summary.Mc,
             Srt: null,
+            Cert: summary.Cert,
+            CertChecked: summary.CertChecked,
 
             // The owner's own columns, so the "Additional information" list is rendered and scanned. Only
             // on the furnished one: the other two exist to be thin. The EPISODE's own are a different
@@ -539,6 +543,23 @@ internal static class Catalog
         }
     }
 
+    /// <summary>
+    /// A series' certification, by the same four states as <see cref="CertificationOf"/>. Index 0 is the
+    /// furnished series the arrival scan lands on and carries a token; 1 (matched, no episode list) was
+    /// never looked up; 5 (below the accept threshold) was checked and TMDB carries nothing; an unmatched
+    /// series (id 0) is (null, null) as the pipeline writes it.
+    /// </summary>
+    public static (string? Cert, bool? Checked) SeriesCertificationOf(int n) => n switch
+    {
+        0 => ("TV-MA", true),
+        1 => (null, null),
+        5 => (null, true),
+        _ when n % 11 == 0 => (null, null),
+        _ when n % 9 == 4 => (null, true),
+        _ when n % 8 == 3 => (null, null),
+        _ => (Certifications.Series[n % Certifications.Series.Count], true),
+    };
+
     private static ShowSummary[] BuildShows(int count)
     {
         var shows = new ShowSummary[count];
@@ -557,7 +578,9 @@ internal static class Catalog
                 SeasonCount: seasons,
                 OwnedEpisodes: owned,
                 TotalEpisodes: total,
-                Mc: n == 0 ? 0.95 : n % 5 == 0 ? 0.55 : 0.95);   // 0.55 is below the threshold: Uncertain
+                Mc: n == 0 ? 0.95 : n % 5 == 0 ? 0.55 : 0.95,   // 0.55 is below the threshold: Uncertain
+                Cert: SeriesCertificationOf(n).Cert,
+                CertChecked: SeriesCertificationOf(n).Checked);
         }
 
         return shows;
@@ -658,7 +681,13 @@ internal static class Catalog
                 Cast: [],
                 Col: null,
                 Own: null,
-                Mc: 0.95);
+                Mc: 0.95,
+                Cert: CertificationOf(n).Cert,
+                CertChecked: CertificationOf(n).Checked);
+
+        // THE UNMATCHED FILM, last in the library so it sits on the last page and no earlier scan's tiles
+        // gain a badge. See UnmatchedIndex.
+        if (count == Records) records[UnmatchedIndex] = UnmatchedFilm();
 
         // ONE RECORD IS FURNISHED, AND IT IS THE ONE THE FILM PAGE'S SCAN LANDS ON (see FirstKey). Left as
         // the loop builds them, every record omits every optional part of the film page: no backdrop, no
@@ -729,6 +758,104 @@ internal static class Catalog
         "Fixture {0} — Part Two",
         "The Very Long Synthetic Fixture Title {0} Which Exists To Make A Tile Three Lines Tall At 320 Pixels",
     ];
+
+    /// <summary>
+    /// THE FOUR CERTIFICATION STATES, each at a fixed index so a page can be addressed by state and the
+    /// fixture can be proven to hold all four (<c>CatalogTests</c>). Without one of them every assertion
+    /// about it is made over nothing: a tile caption "with no rating fact" is vacuously true of a catalog in
+    /// which no tile has one.
+    /// </summary>
+    /// <remarks>
+    /// <list type="bullet">
+    /// <item>0 - a fetched token, "R". It is also the furnished film the arrival scan lands on.</item>
+    /// <item>1 - checked, and TMDB carries nothing: no token, <c>CertChecked</c> true.</item>
+    /// <item>2 - matched and never looked up: no token, <c>CertChecked</c> null, so the detail page's
+    /// "Not checked yet" row.</item>
+    /// <item>3 - a long off-scale token, because the design stores and shows whatever TMDB sends.</item>
+    /// <item><see cref="UnmatchedIndex"/> - no TMDB id at all, so (null, null) and no row.</item>
+    /// </list>
+    /// Everything else cycles the five MPAA tokens with a checked-nothing and a never-checked film in each
+    /// cycle, so the first page of tiles carries every caption shape.
+    /// </remarks>
+    public static (string? Cert, bool? Checked) CertificationOf(int n) => n switch
+    {
+        0 => ("R", true),
+        1 => (null, true),
+        2 => (null, null),
+        3 => (LongToken, true),
+        _ => Cycled(n / 5),
+    };
+
+    /// <summary>
+    /// The cycle for every record past the four named ones, drawn over <c>n / 5</c> and NOT over <c>n</c>.
+    /// The wall sorts by title and the title shape cycles with <c>n % 5</c> (<c>Shapes</c>), so the first page
+    /// of tiles is whichever shape sorts first -- "A Rather Longer Fixture Title..." -- and is ALL of one
+    /// residue class. A cycle over <c>n</c> itself would give that whole class one token and the first page a
+    /// wall of identical captions: it did, the first time this was written, and "PG" was the only token any
+    /// first-page scan saw.
+    /// </summary>
+    private static (string? Cert, bool? Checked) Cycled(int m) => m switch
+    {
+        _ when m % 9 == 5 => (null, true),
+        _ when m % 8 == 6 => (null, null),
+        _ => (Certifications.Films[m % Certifications.Films.Count], true),
+    };
+
+    /// <summary>
+    /// A token the vocabulary does not list and that has spaces in it, at a length no scale token comes
+    /// near. Spaces rather than one unbroken run, because a real off-scale token is words; the case that
+    /// makes a <c>nowrap</c> caption fact unbounded is a long run that CAN wrap and is forbidden to.
+    /// </summary>
+    /// <remarks>
+    /// <b>IT IS ON ONE FILM, AND THAT FILM IS NOT ON ANY WALL'S FIRST PAGE.</b> The token makes a tile's
+    /// caption wider than a 320px column (<c>.tile-meta &gt; span</c> is <c>white-space: nowrap</c>), so
+    /// every standing wall scan would fail at 320px if it were on page 1. That is a measured defect and not
+    /// a fixture artefact; <see cref="LongTokenCatalogJson"/> and <see cref="LongTokenShowsJson"/> serve it to
+    /// the one test that reports it, and this film exercises the DETAIL page, which does reflow.
+    /// </remarks>
+    public const string LongToken = "Not Rated For Theatrical Exhibition";
+
+    /// <summary>Where the unmatched film sits: the last record, on the last page.</summary>
+    public const int UnmatchedIndex = Records - 1;
+
+    private static MovieRecord UnmatchedFilm()
+    {
+        var title = "An Unlisted Fixture Film";
+        const int minutes = 90;
+
+        return new MovieRecord(
+            I: 0,
+            K: RecordKey.ForFilm(null, minutes, IdentityKey.ForFilm(TitleNormalizer.Normalize(title), minutes, "")),
+            T: title,
+            Y: null,
+            Rt: minutes,
+            P: null,
+            B: null,
+            G: [],
+            Ag: "Drama",
+            Vote: 0d,
+            Dir: ["A Director"],
+            Ov: null,
+            Tag: null,
+            Cast: [],
+            Col: null,
+            Own: null,
+            Mc: 0d,
+            Cert: null,
+            CertChecked: null);
+    }
+
+    /// <summary>The films catalog with EVERY record carrying <see cref="LongToken"/>, so page 1 holds sixty of them.</summary>
+    public static string LongTokenCatalogJson() =>
+        Json([.. Build(Records).Select(r => r.I == 0 ? r : r with { Cert = LongToken, CertChecked = true })]);
+
+    /// <summary>The series index with every matched series carrying <see cref="LongToken"/>.</summary>
+    public static string LongTokenShowsJson() =>
+        JsonSerializer.Serialize(
+            BuildShows(Series).Select(r => r.I == 0 ? r : r with { Cert = LongToken, CertChecked = true }), Published);
+
+    /// <summary>The key of the film at an index, read from the catalog so it cannot drift from it.</summary>
+    public static string KeyAt(int n) => Build(n == UnmatchedIndex ? Records : n + 1)[n].K;
 
     private static string TitleFor(int n) =>
         string.Format(System.Globalization.CultureInfo.InvariantCulture, Shapes[n % Shapes.Length], n + 1);

@@ -72,7 +72,8 @@ public class CatalogTests
 
         var abbreviations = new Dictionary<string, string> { ["Science Fiction"] = "Sci-Fi" };
 
-        foreach (var (first, apple) in Records.Select(r => (First: r.G[0], r.Ag)).Distinct())
+        // Records WITH a genre: the one unmatched film carries none, as the pipeline publishes it.
+        foreach (var (first, apple) in Records.Where(r => r.G.Length > 0).Select(r => (First: r.G[0], r.Ag)).Distinct())
         {
             var named = Meta.Genres[first.ToString(System.Globalization.CultureInfo.InvariantCulture)];
             var label = abbreviations.GetValueOrDefault(named, named);
@@ -505,6 +506,84 @@ public class CatalogTests
         finally
         {
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// The gate's catalog holds EVERY certification state, at the indexes the certification scans address. Rule
+    /// T1: a scan "of a film with no content-rating row" is a scan of nothing in a catalog that has no such film,
+    /// and the same is true of a rated tile and of a caption with no rating fact.
+    /// </summary>
+    [Fact]
+    public void TheCatalogCarriesEveryCertificationStateAtTheIndexTheScansAddress()
+    {
+        Assert.Equal(("R", true), (Records[0].Cert, Records[0].CertChecked));
+        Assert.Equal((null, true), (Records[1].Cert, Records[1].CertChecked));
+        Assert.Equal((null, null), (Records[2].Cert, Records[2].CertChecked));
+        Assert.Equal(Catalog.LongToken, Records[3].Cert);
+
+        Assert.All(new[] { 0, 1, 2, 3 }, n => Assert.True(Records[n].I > 0, $"film {n} must be matched"));
+
+        var unmatched = Records[Catalog.UnmatchedIndex];
+        Assert.Equal(0, unmatched.I);
+        Assert.Null(unmatched.Cert);
+        Assert.Null(unmatched.CertChecked);
+
+        // The page the scans land on for each state is the page of THAT record: a key that resolved to
+        // another film would scan the wrong state and still read as having scanned this one.
+        foreach (var n in new[] { 0, 1, 2, 3, Catalog.UnmatchedIndex })
+            Assert.Equal(Records[n].K, Catalog.KeyAt(n));
+
+        // Never false, and a token never beside a never-checked flag: neither is a state the pipeline writes.
+        Assert.All(Records, r => Assert.NotEqual(false, r.CertChecked));
+        Assert.All(Records.Where(r => r.Cert is not null), r => Assert.True(r.CertChecked));
+
+        // THE FIRST PAGE IS ONE TITLE SHAPE. The wall sorts by title, so page 1 is whichever shape sorts first
+        // -- "A Rather Longer Fixture Title..." -- and that family (291 records, over five times a page) must
+        // itself carry every matched state, or the wall scans see a first page of identical captions.
+        var family = Records.Where(r => r.T.StartsWith("A Rather Longer", StringComparison.Ordinal)).ToList();
+        Assert.True(family.Count > Catalog.PageSize, $"{family.Count} record(s) in the family page 1 is drawn from");
+        Assert.True(family.Select(r => r.Cert).Where(c => c is not null).Distinct().Count() >= 5,
+                    "the first page's family needs at least five distinct tokens");
+
+        // The long token is on ONE film, outside that family, so no standing wall scan carries it. See the
+        // remarks on Catalog.LongToken, and CertificationGateTests for the report that does.
+        Assert.Equal(Catalog.LongToken, Records[3].Cert);
+        Assert.Single(Records, r => r.Cert == Catalog.LongToken);
+        Assert.DoesNotContain(family, r => r.Cert == Catalog.LongToken);
+        Assert.Contains(family, r => r.Cert is null && r.CertChecked is true);
+        Assert.Contains(family, r => r.Cert is null && r.CertChecked is null);
+        Assert.DoesNotContain(Records.Take(Catalog.PageSize), r => r.I == 0);
+
+        // The unmatched film is on the LAST page so no earlier scan gains a badge.
+        Assert.Equal(1, Records.Count(r => r.I == 0));
+        Assert.True(Catalog.UnmatchedIndex >= Records.Length - Catalog.OnTheLastPage);
+    }
+
+    [Fact]
+    public void TheSeriesCarryEveryStateThePublishedSeriesPagesAndTheWallRender()
+    {
+        var rows = JsonSerializer.Deserialize<ShowSummary[]>(Catalog.ShowsJson(), Read)!;
+
+        // The three published series are three of the states: a token, never looked up, checked-nothing.
+        Assert.Equal(("TV-MA", true), (Show(0).Cert, Show(0).CertChecked));
+        Assert.Equal((null, null), (Show(1).Cert, Show(1).CertChecked));
+        Assert.True(Show(1).I > 0, "series 1 must be matched, or never-checked is the unmatched state");
+        Assert.Equal((null, true), (Show(5).Cert, Show(5).CertChecked));
+
+        // The wall's rows hold the same, plus the unmatched series.
+        Assert.Contains(rows, r => r.Cert is { Length: > 0 });
+        Assert.Contains(rows, r => r.Cert is null && r.CertChecked is true);
+        Assert.Contains(rows, r => r.Cert is null && r.CertChecked is null && r.I > 0);
+        Assert.Contains(rows, r => r.I == 0 && r.Cert is null && r.CertChecked is null);
+        Assert.DoesNotContain(rows, r => r.Cert == Catalog.LongToken);
+        Assert.All(rows, r => Assert.NotEqual(false, r.CertChecked));
+
+        // And each published record agrees with its own row, as every other member does.
+        foreach (var n in Catalog.PublishedShows)
+        {
+            Assert.Equal(rows[n].Cert, Show(n).Cert);
+            Assert.Equal(rows[n].CertChecked, Show(n).CertChecked);
         }
     }
 }
