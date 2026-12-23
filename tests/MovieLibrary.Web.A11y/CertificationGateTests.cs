@@ -232,6 +232,67 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
                          + (widths[0] > widths[1] ? "SCROLLS HORIZONTALLY" : "reflows cleanly"));
     }
 
+    /// <summary>
+    /// REPORT-ONLY. The wall with realistic tokens on every tile, and a sweep of lengths to find where the
+    /// caption starts to widen the grid. The 35-character stress token above exceeds anything TMDB sends.
+    /// </summary>
+    [BrowserTheory]
+    [InlineData("PG")]   // the baseline: a token on the scale, for comparison
+    [InlineData("Not Rated")]
+    [InlineData("TV-Y7-FV")]
+    [InlineData("Not Rated Yet")]
+    [InlineData("Not Rated For")]
+    public async Task ReportTheWallWithRealisticTokens(string token)
+    {
+        foreach (var (address, width, height, scale) in new[]
+        {
+            ("/", 320, 256, false), ("/", 375, 812, false), ("/", 320, 812, true), ("/", 375, 812, true),
+            ("/tv", 320, 256, false), ("/tv", 375, 812, false), ("/tv", 320, 812, true), ("/tv", 375, 812, true),
+        })
+        {
+            await using var session = await gate.OpenAsync(width, height);
+            await session.ServeCatalogAsync(Harness.Catalog.LongTokenCatalogJson(token));
+            await session.Page.Context.RouteAsync(PageSession.ShowsPattern, route => route.FulfillAsync(new RouteFulfillOptions
+            {
+                Status = 200,
+                ContentType = "application/json; charset=utf-8",
+                Body = Harness.Catalog.LongTokenShowsJson(token),
+            }));
+            await session.GotoAsync(address);
+            await session.SettledAsync();
+            if (scale) await session.Page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = DoubledText });
+
+            var widths = await session.Page.EvaluateAsync<int[]>(Scripts.DocumentWidths);
+            output.WriteLine($"REPORT token \"{token}\" ({token.Length}) {address} {width}x{height}{(scale ? " 200%" : "")}: "
+                             + $"scrollWidth {widths[0]}, clientWidth {widths[1]} -> {(widths[0] > widths[1] ? "SCROLLS" : "clean")}");
+        }
+    }
+
+    [BrowserFact]
+    public async Task ReportWhereTheCaptionStartsToWidenTheWall()
+    {
+        const string Source = Harness.Catalog.LongToken;
+        foreach (var (width, height) in new[] { (320, 256), (375, 812) })
+        {
+            var first = -1;
+            for (var length = 5; length <= Source.Length; length++)
+            {
+                var token = Source[..length].TrimEnd();
+                await using var session = await gate.OpenAsync(width, height);
+                await session.ServeCatalogAsync(Harness.Catalog.LongTokenCatalogJson(token));
+                await session.GotoAsync("/");
+                await session.SettledAsync();
+                var widths = await session.Page.EvaluateAsync<int[]>(Scripts.DocumentWidths);
+                if (widths[0] > widths[1] && first < 0)
+                {
+                    first = token.Length;
+                    output.WriteLine($"REPORT THRESHOLD at {width}x{height}: first overflow with \"{token}\" ({token.Length} chars), scrollWidth {widths[0]} vs {widths[1]}");
+                }
+            }
+            if (first < 0) output.WriteLine($"REPORT THRESHOLD at {width}x{height}: no overflow up to {Source.Length} chars");
+        }
+    }
+
     [BrowserFact]
     public async Task ReportTheLongTokenWallAtTwoHundredPercentTextAndReflowWidthWhichNoCriterionRequires()
     {

@@ -813,6 +813,12 @@ internal static class Catalog
     /// a fixture artefact; <see cref="LongTokenCatalogJson"/> and <see cref="LongTokenShowsJson"/> serve it to
     /// the one test that reports it, and this film exercises the DETAIL page, which does reflow.
     /// </remarks>
+    /// <remarks>
+    /// <b>THIS TOKEN IS A STRESS CASE AND EXCEEDS ANYTHING TMDB SENDS.</b> At 35 characters it is nearly four
+    /// times the longest US value TMDB is known to carry ("Not Rated", 9 characters), so the wall overflow it
+    /// produces is NOT a reachable defect; see <c>CertificationGateTests.ReportTheWallWithRealisticTokens</c>
+    /// for the measured threshold.
+    /// </remarks>
     public const string LongToken = "Not Rated For Theatrical Exhibition";
 
     /// <summary>Where the unmatched film sits: the last record, on the last page.</summary>
@@ -846,13 +852,13 @@ internal static class Catalog
     }
 
     /// <summary>The films catalog with EVERY record carrying <see cref="LongToken"/>, so page 1 holds sixty of them.</summary>
-    public static string LongTokenCatalogJson() =>
-        Json([.. Build(Records).Select(r => r.I == 0 ? r : r with { Cert = LongToken, CertChecked = true })]);
+    public static string LongTokenCatalogJson(string token = LongToken) =>
+        Json([.. Build(Records).Select(r => r.I == 0 ? r : r with { Cert = token, CertChecked = true })]);
 
     /// <summary>The series index with every matched series carrying <see cref="LongToken"/>.</summary>
-    public static string LongTokenShowsJson() =>
+    public static string LongTokenShowsJson(string token = LongToken) =>
         JsonSerializer.Serialize(
-            BuildShows(Series).Select(r => r.I == 0 ? r : r with { Cert = LongToken, CertChecked = true }), Published);
+            BuildShows(Series).Select(r => r.I == 0 ? r : r with { Cert = token, CertChecked = true }), Published);
 
     /// <summary>The key of the film at an index, read from the catalog so it cannot drift from it.</summary>
     public static string KeyAt(int n) => Build(n == UnmatchedIndex ? Records : n + 1)[n].K;
