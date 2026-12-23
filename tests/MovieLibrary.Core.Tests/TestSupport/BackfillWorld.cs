@@ -119,7 +119,7 @@ internal sealed class BackfillWorld : IAsyncDisposable
         if (_bound is null)
             return await BackfillRatings.RunAsync(
                 cache, (id, t) => Ask(RequestedIds, id, t), (id, t) => Ask(RequestedSeriesIds, id, t),
-                SeriesIds, () => _tripped, ct);
+                SeriesIds, BackfillRatings.FilmIdsOnDisk(_root), () => _tripped, ct);
 
         var handler = new StubHandler(req =>
         {
@@ -136,10 +136,21 @@ internal sealed class BackfillWorld : IAsyncDisposable
 
         return await BackfillRatings.RunAsync(
             cache, BackfillRatings.FilmLookup(tmdb), BackfillRatings.SeriesLookup(tmdb), SeriesIds,
-            () => tmdb.BudgetExhausted, ct);
+            BackfillRatings.FilmIdsOnDisk(_root), () => tmdb.BudgetExhausted, ct);
     }
 
     public string? LastQuery { get; private set; }
+
+    /// <summary>
+    /// A film payload on disk that NO index entry names, as the editor leaves one when the owner accepts a film's
+    /// details: fresh, no certification, and the editor never writes index.json.
+    /// </summary>
+    public async Task<int> AddEditorWrittenFilmAsync(int id)
+    {
+        var fresh = FilmPayload(id) with { FetchedUtc = RunHarness.T0 };
+        await new CacheStore(_root).WritePayloadAsync(CachePayload.PathFor(id), fresh, CancellationToken.None);
+        return id;
+    }
 
     private Task<CertificationLookup?> Ask(List<int> log, int id, CancellationToken ct)
     {

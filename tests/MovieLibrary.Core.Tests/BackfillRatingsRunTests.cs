@@ -51,6 +51,20 @@ public class BackfillRatingsRunTests
         Assert.Contains("5 title(s) checked", h.Out.ToString());
     }
 
+    /// <remarks>The wiring of the same rule: the mode hands the pass the films on disk, not only those the index names.</remarks>
+    [Fact]
+    public async Task TheModeReachesAFilmPayloadNoIndexEntryNames()
+    {
+        await using var world = await BackfillWorld.World(films: 1);
+        var editorId = await world.AddEditorWrittenFilmAsync(7777);
+        using var h = Harness(world, budget: 0);
+
+        await h.RunAsync();
+
+        Assert.Equal("PG-13", (await world.FilmAsync(editorId))!.Certification!.Value);
+        Assert.Contains("2 title(s) checked", h.Out.ToString());
+    }
+
     [Fact]
     public async Task OnlyTheTwoMinimalRequestsAreMade()
     {

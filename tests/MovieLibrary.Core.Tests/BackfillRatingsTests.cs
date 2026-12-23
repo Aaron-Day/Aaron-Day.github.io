@@ -167,7 +167,7 @@ public class BackfillRatingsTests
             return Task.FromResult<CertificationLookup?>(new CertificationLookup("PG"));
         }
 
-        var report = await BackfillRatings.RunAsync(cache, Ask, Ask, world.SeriesIds, () => spent, CancellationToken.None);
+        var report = await BackfillRatings.RunAsync(cache, Ask, Ask, world.SeriesIds, BackfillRatings.FilmIdsOnDisk(world.CacheRoot), () => spent, CancellationToken.None);
 
         Assert.Equal(1, asked);
         Assert.Equal(1, report.Checked);
@@ -403,6 +403,58 @@ public class BackfillRatingsTests
         await Assert.ThrowsAsync<TmdbShapeException>(() => world.RunAsync());
 
         Assert.Null((await world.FilmAsync(BackfillWorld.FirstFilmId))!.Certification);
+    }
+
+    // ---- a film the index does not know ------------------------------------------------------------
+
+    /// <remarks>
+    /// <b>The editor writes a film's payload and never index.json</b>, so a film whose details the owner accepted
+    /// there has a fresh payload with no certification and no index entry. A pass that walked only the index would
+    /// not see it, would report nothing remaining, and the ordinary run takes a fresh payload verbatim, so the
+    /// rating would stay "not checked yet" for up to 150 days.
+    /// </remarks>
+    [Fact]
+    public async Task AFilmPayloadNoIndexEntryNamesIsStillAskedAbout()
+    {
+        await using var world = await BackfillWorld.World(films: 1);
+        var editorId = await world.AddEditorWrittenFilmAsync(7777);
+
+        var report = await world.RunAsync();
+
+        Assert.Equal(2, report.Checked);
+        Assert.Equal(0, report.Remaining);
+        Assert.Contains(editorId, world.RequestedIds);
+        Assert.Equal("PG-13", (await world.FilmAsync(editorId))!.Certification!.Value);
+        Assert.Equal(1, await world.IndexEntryCountOnDiskAsync());      // and the index is still not written
+    }
+
+    /// <remarks>It is counted when the budget stops the pass, so Remaining cannot reach 0 over a title nobody asked about.</remarks>
+    [Fact]
+    public async Task AnUnindexedFilmIsRemainingWhenTheBudgetStopsThePass()
+    {
+        await using var world = await BackfillWorld.World(films: 1, budget: 1);
+        await world.AddEditorWrittenFilmAsync(7777);
+
+        var report = await world.RunAsync();
+
+        Assert.Equal(1, report.Checked);
+        Assert.Equal(1, report.Remaining);
+    }
+
+    [Fact]
+    public void FilmIdsAreTheNumberedJsonFilesUnderMovies()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ml-movieids-" + Guid.NewGuid());
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "movies"));
+            foreach (var file in new[] { "12.json", "3.json", "abc.json", "4.txt", "5.json.tmp" })
+                File.WriteAllText(Path.Combine(root, "movies", file), "{}");
+
+            Assert.Equal([3, 12], BackfillRatings.FilmIdsOnDisk(root));
+            Assert.Empty(BackfillRatings.FilmIdsOnDisk(Path.Combine(root, "nowhere")));
+        }
+        finally { Directory.Delete(root, true); }
     }
 
     // ---- finding the series ------------------------------------------------------------------------

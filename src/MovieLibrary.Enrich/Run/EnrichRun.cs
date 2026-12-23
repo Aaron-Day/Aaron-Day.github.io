@@ -257,7 +257,8 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
 
         var report = await BackfillRatings.RunAsync(
             cache, BackfillRatings.FilmLookup(tmdb), BackfillRatings.SeriesLookup(tmdb),
-            BackfillRatings.SeriesIdsOnDisk(options.CacheRoot), () => tmdb.BudgetExhausted, ct);
+            BackfillRatings.SeriesIdsOnDisk(options.CacheRoot), BackfillRatings.FilmIdsOnDisk(options.CacheRoot),
+            () => tmdb.BudgetExhausted, ct);
 
         Say($"Backfill: {report.Checked} title(s) checked, {report.Remaining} still to check, " +
             $"{report.Skipped} entr{(report.Skipped == 1 ? "y" : "ies")} skipped (no TMDB id or no payload). " +

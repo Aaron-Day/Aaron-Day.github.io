@@ -49,6 +49,7 @@ public static class BackfillRatings
         Func<int, CancellationToken, Task<CertificationLookup?>> lookUpFilm,
         Func<int, CancellationToken, Task<CertificationLookup?>> lookUpSeries,
         IReadOnlyCollection<int> seriesIds,
+        IReadOnlyCollection<int> filmIdsOnDisk,
         Func<bool> budgetExhausted,
         CancellationToken ct)
     {
@@ -56,14 +57,15 @@ public static class BackfillRatings
         ArgumentNullException.ThrowIfNull(lookUpFilm);
         ArgumentNullException.ThrowIfNull(lookUpSeries);
         ArgumentNullException.ThrowIfNull(seriesIds);
+        ArgumentNullException.ThrowIfNull(filmIdsOnDisk);
         ArgumentNullException.ThrowIfNull(budgetExhausted);
 
         var before = cache.Entries.Count;
         var tally = new Tally();
         var series = new HashSet<int>(seriesIds);
 
-        // FILMS come through the index, which is the only place a film's id is written down. An id is asked
-        // about once however many entries name it: an alias entry shares its source's id.
+        // FILMS come through the index first, which is where an entry's id and its Skipped count are written down.
+        // An id is asked about once however many entries name it: an alias entry shares its source's id.
         var asked = new HashSet<int>();
         foreach (var entry in cache.Entries)
         {
@@ -80,6 +82,30 @@ public static class BackfillRatings
                 if (!series.Contains(id)) tally.Skipped++;
                 continue;
             }
+
+            if (payload.Certification is not null) continue;
+            if (budgetExhausted()) { tally.Remaining++; continue; }
+
+            var found = await lookUpFilm(id, ct);
+            if (found is null) { tally.Remaining++; continue; }
+
+            await cache.WritePayloadAsync(path, payload with { Certification = found }, ct);
+            tally.Done++;
+        }
+
+        // ...and then the film payloads on disk that no index entry names. The editor writes one when the owner
+        // accepts a film's details and it never writes index.json, so such a payload is fresh, carries no
+        // certification, and is invisible to the walk above; the ordinary run takes a fresh payload verbatim and
+        // would not ask for the rating for up to 150 days either.
+        foreach (var id in filmIdsOnDisk.Distinct())
+        {
+            ct.ThrowIfCancellationRequested();
+
+            if (!asked.Add(id)) continue;
+
+            var path = CachePayload.PathFor(id);
+            var payload = await cache.ReadPayloadAsync<StoredMovie>(path, ct);
+            if (payload is null) { tally.Skipped++; continue; }
 
             if (payload.Certification is not null) continue;
             if (budgetExhausted()) { tally.Remaining++; continue; }
@@ -138,6 +164,23 @@ public static class BackfillRatings
                                      System.Globalization.CultureInfo.InvariantCulture, out _)
                         && File.Exists(Path.Combine(x.Dir, "series.json")))
             .Select(x => int.Parse(x.Name, System.Globalization.CultureInfo.InvariantCulture))
+            .Order()];
+    }
+
+    /// <summary>
+    /// The ids of every film payload on disk under <paramref name="cacheRoot"/>: the files <c>movies/{id}.json</c>.
+    /// Sorted, so a resumed pass walks in the order the last one did.
+    /// </summary>
+    internal static IReadOnlyList<int> FilmIdsOnDisk(string cacheRoot)
+    {
+        var movies = Path.Combine(cacheRoot, "movies");
+        if (!Directory.Exists(movies)) return [];
+
+        return [.. Directory.EnumerateFiles(movies, "*.json")
+            .Select(f => Path.GetFileNameWithoutExtension(f))
+            .Where(n => int.TryParse(n, System.Globalization.NumberStyles.None,
+                                     System.Globalization.CultureInfo.InvariantCulture, out _))
+            .Select(n => int.Parse(n, System.Globalization.CultureInfo.InvariantCulture))
             .Order()];
     }
 
