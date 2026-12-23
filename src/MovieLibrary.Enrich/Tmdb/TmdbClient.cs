@@ -184,11 +184,13 @@ public sealed class TmdbClient(
     /// a different state from never having looked, and the caller stores that difference.
     /// </para>
     /// </remarks>
-    /// <exception cref="TmdbShapeException">The <c>results</c> or the US entry's <c>release_dates</c> is present but not an array, or a
+    /// <exception cref="TmdbShapeException">The block itself is not an object (a number, string, array, boolean or JSON <c>null</c>), or the <c>results</c> or the US entry's <c>release_dates</c> is present but not an array, or a
     /// <c>certification</c> on the US entry is present but is neither a string nor JSON <c>null</c> (a number, object, array
     /// or boolean). An ABSENT member and a JSON <c>null</c> are both an absence, like a blank string, not a fault.</exception>
     internal static CertificationLookup UsCertification(JsonElement releaseDates, int id)
     {
+        if (releaseDates.ValueKind != JsonValueKind.Object)
+            throw new TmdbShapeException($"3/movie/{id} release_dates is {releaseDates.ValueKind}, not an object.");
         if (!releaseDates.TryGetProperty("results", out var results)) return new CertificationLookup(null);
         if (results.ValueKind != JsonValueKind.Array)
             throw new TmdbShapeException($"3/movie/{id} release_dates.results is {results.ValueKind}, not an array.");
@@ -230,11 +232,13 @@ public sealed class TmdbClient(
     /// same two rules hold: whitespace is not a rating, and finding nothing returns a result rather than
     /// null.
     /// </remarks>
-    /// <exception cref="TmdbShapeException">The <c>results</c> is present but not an array, or the US entry's <c>rating</c> is present
+    /// <exception cref="TmdbShapeException">The block itself is not an object (a number, string, array, boolean or JSON <c>null</c>), or the <c>results</c> is present but not an array, or the US entry's <c>rating</c> is present
     /// but is neither a string nor JSON <c>null</c> (a number, object, array or boolean). An ABSENT <c>rating</c> and a JSON
     /// <c>null</c> are both an absence, like a blank string, not a fault.</exception>
     internal static CertificationLookup UsRating(JsonElement contentRatings, int id)
     {
+        if (contentRatings.ValueKind != JsonValueKind.Object)
+            throw new TmdbShapeException($"3/tv/{id} content_ratings is {contentRatings.ValueKind}, not an object.");
         if (!contentRatings.TryGetProperty("results", out var results)) return new CertificationLookup(null);
         if (results.ValueKind != JsonValueKind.Array)
             throw new TmdbShapeException($"3/tv/{id} content_ratings.results is {results.ValueKind}, not an array.");

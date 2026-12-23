@@ -288,6 +288,11 @@ public class CertificationPipelineTests
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":"R"}]}""")]
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":7}]}]}""")]
     [InlineData("""{"results":[{"iso_3166_1":"US","release_dates":[{"certification":true}]}]}""")]
+    [InlineData("5")]
+    [InlineData("\"R\"")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("true")]
     public async Task AMalformedBlockOnTheWinnerStillHaltsTheRun(string winnerBlock)
     {
         var h = Searching(winnerBlock, UsPg13.Replace("PG-13", "R"));

@@ -153,6 +153,41 @@ public class CertificationTests
     }
 
     /// <remarks>
+    /// The BLOCK's own kind, which is the container and not the settled certification-member rule. Anything but an
+    /// object is a changed response, JSON null included (as for <c>credits</c> and <c>results</c>). The type is asserted
+    /// exactly: <see cref="InvalidOperationException"/> also throws on these, and "it threw" would pass either way.
+    /// </remarks>
+    [Theory]
+    [InlineData("5")]
+    [InlineData("\"R\"")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("true")]
+    public void AReleaseDatesBlockThatIsNotAnObjectIsAResponseShapeFault(string block)
+    {
+        using var doc = JsonDocument.Parse(block);
+
+        var ex = Assert.Throws<TmdbShapeException>(() => TmdbClient.UsCertification(doc.RootElement, 550));
+
+        Assert.Contains("3/movie/550 release_dates is", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("5")]
+    [InlineData("\"R\"")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("true")]
+    public void AContentRatingsBlockThatIsNotAnObjectIsAResponseShapeFault(string block)
+    {
+        using var doc = JsonDocument.Parse(block);
+
+        var ex = Assert.Throws<TmdbShapeException>(() => TmdbClient.UsRating(doc.RootElement, 1399));
+
+        Assert.Contains("3/tv/1399 content_ratings is", ex.Message, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
     /// The series parser's own shape faults. Nothing else drives <c>UsRating</c>'s throws, and a changed
     /// <c>content_ratings</c> shape swallowed into an absence would mark every series checked-with-nothing.
     /// </remarks>
