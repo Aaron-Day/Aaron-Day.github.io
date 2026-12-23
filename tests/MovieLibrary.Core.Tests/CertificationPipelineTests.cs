@@ -312,4 +312,19 @@ public class CertificationPipelineTests
         Assert.Equal("TV-MA", show.Cert);
         Assert.True(show.CertChecked);
     }
+
+    [Fact]
+    public async Task AnAgedForcedSeriesTmdbCannotBeAskedAboutStillPublishesItsStoredRating()
+    {
+        var cold = Tv(Rated);
+        await cold.Pipeline.RunAsync([Alias], TestStore.ForcingSeries(("Alias", 456)), CancellationToken.None);
+
+        var down = TestPipeline.CreateTv(0, _ => TestPipeline.NotFound(), () => TestPipeline.Now.AddDays(200), cold);
+        var show = Assert.Single((await down.Pipeline
+            .RunAsync([Alias], TestStore.ForcingSeries(("Alias", 456)), CancellationToken.None)).Shows);
+
+        Assert.NotEmpty(down.Handler.Requests);                    // it did try, and TMDB had nothing
+        Assert.Equal("TV-MA", show.Cert);
+        Assert.True(show.CertChecked);
+    }
 }
