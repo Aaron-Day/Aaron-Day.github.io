@@ -361,6 +361,8 @@ public sealed class TmdbClient(
         if (doc is null) return (null, null);
 
         var series = Shaped<TmdbSeries>(doc.RootElement, $"3/tv/{id}?append_to_response=content_ratings");
+        if (series is null) return (null, null);
+
         var rating = doc.RootElement.TryGetProperty("content_ratings", out var ratings)
             ? UsRating(ratings, id)
             : null;

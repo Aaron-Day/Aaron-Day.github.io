@@ -441,6 +441,28 @@ public class BackfillRatingsTests
         Assert.Equal(1, report.Remaining);
     }
 
+    /// <remarks>
+    /// One payload cut short by a killed write must not halt the pass at that title for good. Both pipelines read a
+    /// truncated payload as absent; the backfill did not, so the exception left every run stuck at the same id.
+    /// The healthy film after it is still answered, and the broken one is counted as skipped.
+    /// </remarks>
+    [Theory]
+    [InlineData(true)]     // a film the index names
+    [InlineData(false)]    // a series
+    public async Task ATruncatedPayloadIsSkippedAndTheRestOfThePassStillRuns(bool film)
+    {
+        await using var world = await BackfillWorld.World(films: 2, series: 2);
+        var broken = film ? Path.Combine(world.CacheRoot, "movies", $"{BackfillWorld.FirstFilmId}.json")
+                          : Path.Combine(world.CacheRoot, "tv", $"{BackfillWorld.FirstSeriesId}", "series.json");
+        File.WriteAllText(broken, "{\"fetchedUtc\":\"2026-11-03T0");
+
+        var report = await world.RunAsync();
+
+        Assert.Equal(3, report.Checked);
+        Assert.Equal(1, report.Skipped);
+        Assert.Equal(0, report.Remaining);
+    }
+
     [Fact]
     public void FilmIdsAreTheNumberedJsonFilesUnderMovies()
     {

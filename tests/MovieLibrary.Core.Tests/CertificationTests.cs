@@ -290,6 +290,21 @@ public class CertificationTests
         Assert.Equal("TV-MA", rating!.Value);
     }
 
+    /// <remarks>
+    /// A body that is the literal JSON <c>null</c> deserializes to no series. It must answer "no series", as the film
+    /// calls do, and not throw <see cref="InvalidOperationException"/> from a property read on a null element.
+    /// </remarks>
+    [Fact]
+    public async Task ASeriesBodyThatIsLiteralNullIsNoSeriesAndNotAFault()
+    {
+        var (client, _) = ClientAnswering("null");
+
+        var (series, rating) = await client.GetSeriesWithRatingAsync(1399, CancellationToken.None);
+
+        Assert.Null(series);
+        Assert.Null(rating);
+    }
+
     [Fact]
     public async Task ASeriesBodyWithNoContentRatingsBlockIsNeverChecked()
     {

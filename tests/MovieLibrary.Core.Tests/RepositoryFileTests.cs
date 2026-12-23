@@ -143,7 +143,10 @@ public class RepositoryFileTests
 
         Assert.Contains("BACKFILL_RATINGS=false", text);
         Assert.Contains("--backfill-ratings", text);
-        Assert.Contains("MAX_REQUESTS_PER_RUN=0", text);
+
+        // The budget advice in the BACKFILL paragraph: "MAX_REQUESTS_PER_RUN=0" alone is already satisfied by the
+        // force-refresh paragraph the test above asserts, so the phrase is the one only this paragraph holds.
+        Assert.Contains("MAX_REQUESTS_PER_RUN=0 or --max-requests 0", text);
         Assert.Contains("RESUMABLE", text);
     }
 

@@ -7,7 +7,7 @@ namespace MovieLibrary.Enrich.Run;
 
 /// <summary>What one backfill pass did.</summary>
 /// <param name="Checked">Titles asked about in this pass whose answer was recorded, "checked, none" included.</param>
-/// <param name="Skipped">Index entries that can never be checked: no TMDB id, or an id with no payload on disk.</param>
+/// <param name="Skipped">Index entries that can never be checked: no TMDB id, or an id with no readable payload on disk.</param>
 /// <param name="Remaining">Titles still never checked when the pass ended: the budget stopped it, or TMDB gave no answer.</param>
 public sealed record BackfillReport(
     int Checked, int Skipped, int Remaining, int IndexEntriesBefore, int IndexEntriesAfter);
@@ -75,7 +75,7 @@ public static class BackfillRatings
             if (!asked.Add(id)) continue;
 
             var path = CachePayload.PathFor(id);
-            var payload = await cache.ReadPayloadAsync<StoredMovie>(path, ct);
+            var payload = await ReadAsync<StoredMovie>(cache, path, ct);
             if (payload is null)
             {
                 // A series entry names tv/{id}/series.json, handled below; it is not a film with a lost payload.
@@ -104,7 +104,7 @@ public static class BackfillRatings
             if (!asked.Add(id)) continue;
 
             var path = CachePayload.PathFor(id);
-            var payload = await cache.ReadPayloadAsync<StoredMovie>(path, ct);
+            var payload = await ReadAsync<StoredMovie>(cache, path, ct);
             if (payload is null) { tally.Skipped++; continue; }
 
             if (payload.Certification is not null) continue;
@@ -123,7 +123,7 @@ public static class BackfillRatings
             ct.ThrowIfCancellationRequested();
 
             var path = SeriesPath(id);
-            var payload = await cache.ReadPayloadAsync<StoredSeries>(path, ct);
+            var payload = await ReadAsync<StoredSeries>(cache, path, ct);
             if (payload is null) { tally.Skipped++; continue; }
 
             if (payload.Certification is not null) continue;
@@ -137,6 +137,18 @@ public static class BackfillRatings
         }
 
         return new BackfillReport(tally.Done, tally.Skipped, tally.Remaining, before, cache.Entries.Count);
+    }
+
+    /// <summary>
+    /// A payload, or null when it is missing or unreadable. Both pipelines treat a payload cut short by a killed
+    /// write as absent (<c>catch (JsonException)</c>); without the same here one truncated file would throw out of the
+    /// pass and halt every later run at the same title. A payload that cannot be read is counted as skipped, and the
+    /// ordinary run, which refetches and overwrites it, is what repairs it.
+    /// </summary>
+    private static async Task<T?> ReadAsync<T>(CacheStore cache, string path, CancellationToken ct) where T : class
+    {
+        try { return await cache.ReadPayloadAsync<T>(path, ct); }
+        catch (System.Text.Json.JsonException) { return null; }
     }
 
     private sealed class Tally

@@ -155,7 +155,7 @@ public class FixtureGeneratorGoldenTests
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
     }
 
-    // 361,988 characters of JSON (88 films: one unmatched and six uncertain; 55 series: numbered, extras that claim slots,
+    // 362,106 characters of JSON (88 films: one unmatched and six uncertain; 55 series: numbered, extras that claim slots,
     // bare-only, unlisted, disagreeing, padded, fully owned).
     // Derived, NEVER read off the generator -- read it off and this test asserts only that the generator agrees with itself.
     // Each golden has been reached by transforming a dump of the one before it:
