@@ -81,6 +81,31 @@ public class BackfillRatingsRunTests
     }
 
     /// <remarks>
+    /// The pass writes each payload from DISK and keeps only the certification, so a film body whose <c>genres</c> is the
+    /// wrong shape (the very body that halts an ordinary run: ADetailsBodyWhoseGenresChangedShapeStopsTheRunLoudly_NotSilently)
+    /// must not stop it. The request count is pinned beside it: the lean read is the same one request per film.
+    /// </remarks>
+    [Fact]
+    public async Task AFilmBodyWithMalformedGenresDoesNotStopThePassAndStillFillsTheCertification()
+    {
+        await using var world = await BackfillWorld.World(films: 2);
+        using var h = Harness(world, budget: 0);
+        h.Tmdb = req =>
+        {
+            var id = int.Parse(req.RequestUri!.AbsolutePath.Split('/')[3]);
+            return TestPipeline.Json($$"""{"id":{{id}},"title":"F","genres":"Crime","release_dates":{{UsPg13}}}""");
+        };
+
+        var result = await h.RunAsync();
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Equal(2, await world.FilmPayloadsWithACertificationAsync());
+        Assert.Equal(
+            ["/3/movie/1000?append_to_response=release_dates", "/3/movie/1001?append_to_response=release_dates"],
+            h.TmdbHandler.Requests.Select(r => r.RequestUri!.PathAndQuery).Order().ToList());
+    }
+
+    /// <remarks>
     /// The two most important tests of the task, at the layer the owner actually runs. A budget-stopped pass leaves the
     /// committed index as it was: its entry count, and its bytes.
     /// </remarks>

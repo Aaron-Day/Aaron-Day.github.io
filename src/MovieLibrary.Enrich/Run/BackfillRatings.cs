@@ -205,12 +205,12 @@ public static class BackfillRatings
     /// lookup: CHECKED, terminal (its value is null when TMDB carries none). A null from the client (404, or the
     /// budget tripped) and a film that came back with no block at all are both NEVER CHECKED: the answer was not
     /// obtained, so none is recorded and a later pass asks again. A malformed block is the same: never checked, counted in
-    /// <see cref="TmdbClient.CertificationsSkipped"/>, and the pass carries on. A fault in the film's OTHER members
-    /// (<c>genres</c>) still throws <see cref="TmdbShapeException"/> and stops the pass, because the details are
-    /// deserialized in full even though this mode discards them.
+    /// <see cref="TmdbClient.CertificationsSkipped"/>, and the pass carries on. The film's OTHER members (<c>genres</c>)
+    /// are not read at all, because this mode writes the payload it already has on disk and discards the details; a fault
+    /// in them cannot stop a pass. The ordinary enrich run does read them, and still halts on that fault.
     /// </remarks>
     internal static Func<int, CancellationToken, Task<CertificationLookup?>> FilmLookup(TmdbClient tmdb)
-        => async (id, ct) => (await tmdb.GetMovieWithReleasesAsync(id, ct)) is { } film ? tmdb.CertificationOf(film) : null;
+        => async (id, ct) => (await tmdb.GetReleaseDatesAsync(id, ct)) is { } block ? tmdb.CertificationOf(id, block) : null;
 
     /// <summary>The series question: <c>GetSeriesWithRatingAsync</c> is already the single minimal request.</summary>
     internal static Func<int, CancellationToken, Task<CertificationLookup?>> SeriesLookup(TmdbClient tmdb)

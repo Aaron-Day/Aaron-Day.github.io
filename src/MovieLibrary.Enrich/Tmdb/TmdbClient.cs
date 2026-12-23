@@ -121,6 +121,26 @@ public sealed class TmdbClient(
         return new TmdbMovieWithReleases(id, movie, releases);
     }
 
+    /// <summary>
+    /// The same request as <see cref="GetMovieWithReleasesAsync"/> (same path, so the same single request against the
+    /// budget), returning ONLY the <c>release_dates</c> block. The film record is never parsed.
+    /// </summary>
+    /// <remarks>
+    /// For the one caller that discards the details: the ratings backfill writes its payload from disk, so a fault in a
+    /// member it never reads (<c>genres</c>) must not stop a pass that costs the owner about 1,600 requests. The ordinary
+    /// run keeps <see cref="GetMovieWithReleasesAsync"/> and still halts on that fault. The block is a
+    /// <see cref="JsonElement.Clone"/>, which owns its own buffer and so outlives the response document. Null covers a
+    /// 404, a tripped budget and a body with no block: all never checked.
+    /// </remarks>
+    public async Task<JsonElement?> GetReleaseDatesAsync(int id, CancellationToken ct)
+    {
+        var path = $"3/movie/{id}?append_to_response=release_dates";
+        using var doc = await GetAsync(path, ct);
+        if (doc is null) return null;
+
+        return doc.RootElement.TryGetProperty("release_dates", out var block) ? block.Clone() : null;
+    }
+
     public async Task<IReadOnlyList<string>> GetDirectorsAsync(int movieId, CancellationToken ct)
         => (await GetCreditsAsync(movieId, 0, ct))?.Directors ?? [];
 
@@ -189,6 +209,13 @@ public sealed class TmdbClient(
     /// </summary>
     internal CertificationLookup? CertificationOf(TmdbMovieWithReleases movie)
         => ReadCertification(() => movie.Certification());
+
+    /// <summary>
+    /// The same read for a bare <c>release_dates</c> block, with the same fault handling: a malformed block is a null
+    /// lookup (never checked) and a count.
+    /// </summary>
+    internal CertificationLookup? CertificationOf(int id, JsonElement releaseDates)
+        => ReadCertification(() => UsCertification(releaseDates, id));
 
     /// <summary>
     /// Runs one certification parse and turns its shape fault into a null lookup and a count. The catch is around the
