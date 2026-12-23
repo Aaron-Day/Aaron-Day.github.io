@@ -798,4 +798,27 @@ public class TvFilterTests : BunitContext
         open.Cut.WaitForAssertion(() => Assert.Equal(TitleOrder, Titles(open.Cut)));
         Assert.False(((AngleSharp.Html.Dom.IHtmlInputElement)Star(open.Cut)).IsChecked);
     }
+
+    // ================================================================ content ratings in the address
+
+    private const string RatedShows =
+        """
+        [{"i":1,"t":"Dark","slug":"dark","firstYear":2017,"ag":"x","seasonCount":1,"ownedEpisodes":1,"totalEpisodes":1,"mc":1.0,"cert":"TV-MA"},
+         {"i":2,"t":"Bluey","slug":"bluey","firstYear":2018,"ag":"x","seasonCount":1,"ownedEpisodes":1,"totalEpisodes":1,"mc":1.0,"cert":"TV-Y"},
+         {"i":3,"t":"Bare","slug":"bare","firstYear":2019,"ag":"x","seasonCount":1,"ownedEpisodes":1,"totalEpisodes":1,"mc":1.0,"certChecked":true},
+         {"i":4,"t":"Unseen","slug":"unseen","firstYear":2020,"ag":"x","seasonCount":1,"ownedEpisodes":1,"totalEpisodes":1,"mc":1.0}]
+        """;
+
+    /// <remarks>
+    /// PG-13 is a films rating and this wall holds none: dropped rather than emptying the wall, with the
+    /// TV-MA row beside it showing the positive case still narrows. One render per case.
+    /// </remarks>
+    [Theory]
+    [InlineData("/tv?cert=TV-MA", "Dark")]
+    [InlineData("/tv?cert=none", "Bare")]
+    [InlineData("/tv", "Bare,Bluey,Dark,Unseen")]
+    [InlineData("/tv?cert=PG-13", "Bare,Bluey,Dark,Unseen")]
+    [InlineData("/tv?cert=PG-13&cert=TV-MA", "Dark")]
+    public void ACertParameterIsReadOnArrivalAndNarrowsTheSeriesWall(string address, string expected) =>
+        Assert.Equal(expected.Split(','), Titles(Render(address, shows: RatedShows).Cut));
 }

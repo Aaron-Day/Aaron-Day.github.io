@@ -27,7 +27,7 @@ public class MoviesFilterTests : BunitContext
     public MoviesFilterTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
     private sealed record Film(string T, int? Y = 1990, int[]? G = null, int I = 1, double Mc = 1,
-                               string[]? Dir = null, int Rt = 100);
+                               string[]? Dir = null, int Rt = 100, string? Cert = null, bool? CertChecked = null);
 
     /// <summary>
     /// Eight films, alphabetical by construction so that a title-ordered grid reads Alpha to Hotel. They differ
@@ -53,7 +53,7 @@ public class MoviesFilterTests : BunitContext
         films.Select((f, n) => new
         {
             i = f.I, k = $"k{n}", t = f.T, y = f.Y, rt = f.Rt, g = f.G ?? [], ag = "Drama", vote = 0,
-            dir = f.Dir ?? [], cast = Array.Empty<object>(), mc = f.Mc,
+            dir = f.Dir ?? [], cast = Array.Empty<object>(), mc = f.Mc, cert = f.Cert, certChecked = f.CertChecked,
         }));
 
     /// <summary>Films 001 to N, zero-padded so that title order is numeric order.</summary>
@@ -1702,4 +1702,30 @@ public class MoviesFilterTests : BunitContext
 
         open.Cut.WaitForAssertion(() => Assert.Equal("2 titles match.", Status(open)));
     }
+
+    // ================================================================ content ratings in the address
+
+    private static readonly Film[] Rated =
+    [
+        new("Alpha", Cert: "R"),
+        new("Bravo", Cert: "G"),
+        new("Charlie", CertChecked: true),
+        new("Delta"),
+    ];
+
+    /// <remarks>
+    /// The panel has no rating control yet, so the grid is the only place the parameter can be seen. The
+    /// unchecked Delta is hidden by every rating the address asks for, and shown by none. The last two rows
+    /// are rows for a rating no film holds (TV-MA is a series rating): dropped, so the wall is not emptied,
+    /// and the positive case beside it (R) still narrows. One render per case: a context renders once.
+    /// </remarks>
+    [Theory]
+    [InlineData("/movies?cert=R", "Alpha")]
+    [InlineData("/movies?cert=R&cert=G", "Alpha,Bravo")]
+    [InlineData("/movies?cert=none", "Charlie")]
+    [InlineData("/movies", "Alpha,Bravo,Charlie,Delta")]
+    [InlineData("/movies?cert=TV-MA", "Alpha,Bravo,Charlie,Delta")]
+    [InlineData("/movies?cert=TV-MA&cert=R", "Alpha")]
+    public void ACertParameterIsReadOnArrivalAndNarrowsTheWall(string address, string expected) =>
+        Assert.Equal(expected.Split(','), Titles(Render(Rated, address).Cut));
 }
