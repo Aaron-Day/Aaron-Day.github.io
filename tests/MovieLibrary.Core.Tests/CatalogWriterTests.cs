@@ -131,8 +131,9 @@ public class CatalogWriterTests : IDisposable
     /// The POSITIVE case: a certification that exists is written, under its camelCase names. Without this,
     /// a member wrongly ignored outright would pass the absence test above. Checked-and-none is covered
     /// too: it writes <c>certChecked</c> alone, and that lone member is the whole record of "TMDB has none".
-    /// <b>shows.json is NOT asserted here yet:</b> <c>CatalogWriter</c> builds each <see cref="ShowSummary"/>
-    /// without copying the pair, which is the job of the task that populates the records.
+    /// shows.json is asserted too: <c>CatalogWriter</c> copies the pair from the record onto its
+    /// <see cref="ShowSummary"/>, and without this a summary whose members were dropped would pass every test
+    /// while the series wall read as never-checked for every series.
     /// </remarks>
     [Fact]
     public async Task ACertificationThatExistsIsWrittenUnderItsCamelCaseNames()
@@ -145,7 +146,11 @@ public class CatalogWriterTests : IDisposable
 
         var movies = await File.ReadAllTextAsync(Path.Combine(_dir, "movies.json"));
         var tv = await File.ReadAllTextAsync(Path.Combine(_dir, "tv", "alias.json"));
+        var shows = await File.ReadAllTextAsync(Path.Combine(_dir, "shows.json"));
 
+        // Assert.True with a message, because Assert.Contains would print the whole file and never say which one.
+        Assert.True(shows.Contains("\"cert\":\"TV-14\"", StringComparison.Ordinal), "shows.json has no \"cert\":\"TV-14\" in it: " + shows);
+        Assert.True(shows.Contains("\"certChecked\":true", StringComparison.Ordinal), "shows.json has no \"certChecked\":true in it: " + shows);
         Assert.Contains("\"cert\":\"R\"", movies);
         Assert.Single(Regex.Matches(movies, "\"cert\":"));              // the checked-none film writes no token
         Assert.Equal(2, Regex.Matches(movies, "\"certChecked\":true").Count);

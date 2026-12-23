@@ -1,3 +1,5 @@
+using MovieLibrary.Core.Caching;
+
 namespace MovieLibrary.Core.Models;
 
 /// <summary>
@@ -31,4 +33,20 @@ public static class Certifications
 
     /// <summary>The TV Parental Guidelines scale, least to most restrictive.</summary>
     public static IReadOnlyList<string> Series { get; } = ["TV-Y", "TV-Y7", "TV-G", "TV-PG", "TV-14", "TV-MA"];
+}
+
+/// <summary>Turns a stored lookup into the pair a published record carries.</summary>
+/// <remarks>
+/// One function rather than the same two lines in the film pipeline and the series pipeline: the mapping
+/// of three states onto two fields is the part that is easy to get subtly wrong, and a second copy is a
+/// second place for it to drift.
+/// </remarks>
+public static class CertificationFields
+{
+    /// <returns>
+    /// <c>Cert</c> and <c>CertChecked</c>. A null lookup gives (null, null) -- never checked. A lookup
+    /// that found nothing gives (null, true). A lookup with a value gives (value, true).
+    /// </returns>
+    public static (string? Cert, bool? CertChecked) From(CertificationLookup? lookup) =>
+        lookup is null ? (null, null) : (lookup.Value, true);
 }

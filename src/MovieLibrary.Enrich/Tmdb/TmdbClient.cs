@@ -295,25 +295,30 @@ public sealed class TmdbClient(
         return CachePayload.TopBilled(credits, limit);
     }
 
-    public Task<TmdbSeries?> SearchSeriesAsync(string name, CancellationToken ct)
+    public Task<(TmdbSeries? Series, CertificationLookup? Certification)> SearchSeriesAsync(string name, CancellationToken ct)
         => SearchSeriesAsync(name, null, ct);
 
     /// <param name="firstAirYear">
     /// When given, TMDB is asked for series whose first air date falls in that year, which is what tells
     /// "The Biggest Loser" (2004) from "The Biggest Loser" (2020). Mirrors the year on <see cref="SearchMoviesAsync"/>.
     /// </param>
-    public async Task<TmdbSeries?> SearchSeriesAsync(string name, int? firstAirYear, CancellationToken ct)
+    /// <returns>
+    /// The first hit's details and its US rating, from the ONE details request that already followed the search
+    /// (<see cref="GetSeriesWithRatingAsync"/>). No hit, or a refused request, is <c>(null, null)</c>.
+    /// </returns>
+    public async Task<(TmdbSeries? Series, CertificationLookup? Certification)> SearchSeriesAsync(
+        string name, int? firstAirYear, CancellationToken ct)
     {
         var path = $"3/search/tv?query={Uri.EscapeDataString(name)}" +
                    (firstAirYear is { } y ? $"&first_air_date_year={y}" : string.Empty);
 
         using var doc = await GetAsync(path, ct);
-        if (doc is null) return null;
+        if (doc is null) return (null, null);
 
         var first = SearchResults(doc.RootElement, path).FirstOrDefault();
-        if (first.ValueKind == JsonValueKind.Undefined) return null;
+        if (first.ValueKind == JsonValueKind.Undefined) return (null, null);
 
-        return await GetSeriesAsync(RequiredInt(first, "id", path), ct);
+        return await GetSeriesWithRatingAsync(RequiredInt(first, "id", path), ct);
     }
 
     public async Task<TmdbSeries?> GetSeriesAsync(int id, CancellationToken ct)

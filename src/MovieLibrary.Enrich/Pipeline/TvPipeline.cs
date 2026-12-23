@@ -23,7 +23,12 @@ public sealed record TvPipelineResult(
 /// payload ages out on its own clock. The index entry cannot stand in for it: it can be refreshed (or lost)
 /// while the payload beside it is not.
 /// </summary>
-public sealed record StoredSeries(DateTimeOffset FetchedUtc, TmdbSeries? Series);
+/// <remarks>
+/// <c>Certification</c> is the US rating lookup: ABSENT means no request has looked yet, and a lookup whose
+/// <c>Value</c> is null means TMDB was asked and carries none. The backfill relies on the two staying different.
+/// </remarks>
+public sealed record StoredSeries(
+    DateTimeOffset FetchedUtc, TmdbSeries? Series, CertificationLookup? Certification = null);
 
 /// <summary>
 /// One season's episode list as stored in <c>tv/{id}/season-{n}.json</c>, with its own <c>fetchedUtc</c>. The
@@ -197,6 +202,8 @@ public sealed class TvPipeline(
 
             review.AddRange(lines);
 
+            var (cert, certChecked) = CertificationFields.From(series.Certification);
+
             shows.Add(Apply(over, new ShowRecord(
                 I: series.Id ?? 0,
                 T: name,
@@ -207,7 +214,9 @@ public sealed class TvPipeline(
                 Seasons: placement.Seasons,
                 OwnedEpisodes: placement.Seasons.Sum(s => s.Owned),
                 TotalEpisodes: placement.Seasons.Sum(s => s.Total),
-                Mc: series.Confidence)));
+                Mc: series.Confidence,
+                Cert: cert,
+                CertChecked: certChecked)));
 
             // After the record, so the count means series FINISHED. The reporter decides which of these to print.
             progress?.Report(new PassProgress { Done = ++done, Total = allSeries.Count });
@@ -241,7 +250,9 @@ public sealed class TvPipeline(
         }
     }
 
-    private sealed record SeriesLookup(int? Id, TmdbSeries? Details, double Confidence, IReadOnlyList<string> Notes);
+    private sealed record SeriesLookup(
+        int? Id, TmdbSeries? Details, double Confidence, IReadOnlyList<string> Notes,
+        CertificationLookup? Certification = null);
 
     /// <summary>
     /// TMDB's search gives its first result, which is only a guess. The same folded name as the Sheet's is a
@@ -316,6 +327,7 @@ public sealed class TvPipeline(
         if (hit is { TmdbId: null }) return new SeriesLookup(null, null, 0d, ["series not found"]);
 
         TmdbSeries? stale = null;
+        CertificationLookup? staleCertification = null;
         if (hit is { TmdbId: { } cachedId })
         {
             var stored = await ReadAsync<StoredSeries>($"tv/{cachedId}/series.json", ct);
@@ -324,22 +336,29 @@ public sealed class TvPipeline(
                 if (!RefreshPolicy.NeedsRefresh(stored.FetchedUtc, now))
                 {
                     var (confidence, notes) = Judge(title, kept);
-                    return new SeriesLookup(cachedId, kept, confidence, notes);
+                    return new SeriesLookup(cachedId, kept, confidence, notes, stored.Certification);
                 }
 
                 stale = kept; // aged out: refetch, and fall back to this if TMDB cannot be asked or has lost it
+                staleCertification = stored.Certification;
             }
         }
 
         if (!tmdb.BudgetExhausted)
         {
-            var found = await tmdb.SearchSeriesAsync(title.Cleaned, title.YearHint, ct);
+            var (found, foundCertification) = await tmdb.SearchSeriesAsync(title.Cleaned, title.YearHint, ct);
             if (found is not null)
             {
                 var (confidence, notes) = Judge(title, found);
                 cache.Put(new CacheEntry(key, found.Id, confidence, now, Negative: false, keyed.Value, 0, NoDirectors));
-                await cache.WritePayloadAsync($"tv/{found.Id}/series.json", new StoredSeries(now, found), ct);
-                return new SeriesLookup(found.Id, found, confidence, notes);
+
+                // A body with no content_ratings block is a null lookup (never checked) and must not wipe what the
+                // payload being replaced had recorded. That payload is read by the id the search FOUND: the index
+                // entry that led here may have aged out with it, or pointed at another id altogether.
+                var certification = foundCertification
+                    ?? (await ReadAsync<StoredSeries>($"tv/{found.Id}/series.json", ct))?.Certification;
+                await cache.WritePayloadAsync($"tv/{found.Id}/series.json", new StoredSeries(now, found, certification), ct);
+                return new SeriesLookup(found.Id, found, confidence, notes, certification);
             }
 
             // BudgetExhausted flips inside the call that hits the ceiling, so it can only be read AFTER the
@@ -368,7 +387,7 @@ public sealed class TvPipeline(
         if (stale is null) return new SeriesLookup(knownId, null, hit.Confidence, reasons);
 
         var (staleConfidence, staleNotes) = Judge(title, stale);
-        return new SeriesLookup(knownId, stale, staleConfidence, [.. reasons, .. staleNotes]);
+        return new SeriesLookup(knownId, stale, staleConfidence, [.. reasons, .. staleNotes], staleCertification);
     }
 
     /// <summary>
@@ -382,17 +401,18 @@ public sealed class TvPipeline(
         var stored = await ReadAsync<StoredSeries>(path, ct);
 
         if (stored?.Series is { } current && !RefreshPolicy.NeedsRefresh(stored.FetchedUtc, now))
-            return new SeriesLookup(id, current, 1d, []);
+            return new SeriesLookup(id, current, 1d, [], stored.Certification);
 
-        if (!tmdb.BudgetExhausted && await tmdb.GetSeriesAsync(id, ct) is { } fetched)
+        if (!tmdb.BudgetExhausted && await tmdb.GetSeriesWithRatingAsync(id, ct) is { Series: { } fetched } got)
         {
-            await cache.WritePayloadAsync(path, new StoredSeries(now, fetched), ct);
-            return new SeriesLookup(id, fetched, 1d, []);
+            var certification = got.Certification ?? stored?.Certification;
+            await cache.WritePayloadAsync(path, new StoredSeries(now, fetched, certification), ct);
+            return new SeriesLookup(id, fetched, 1d, [], certification);
         }
 
         // No fresh details. An aged copy still beats none. With nothing at all, the id stands alone: a spent
         // budget will be retried, and an id TMDB does not know is a typo worth telling the user about.
-        if (stored?.Series is { } aged) return new SeriesLookup(id, aged, 1d, []);
+        if (stored?.Series is { } aged) return new SeriesLookup(id, aged, 1d, [], stored.Certification);
 
         return new SeriesLookup(id, null, 1d, [tmdb.BudgetExhausted
             ? "series details unavailable, request budget spent"

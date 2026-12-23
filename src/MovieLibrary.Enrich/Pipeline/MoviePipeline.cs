@@ -45,7 +45,11 @@ public sealed record MoviePipelineResult(
 /// popular nor named exactly as the sheet names it, and costs up to about 21. The matched film's details
 /// and its credits (genres, top-billed cast) are reused for its record, not refetched: the cast comes out of the same
 /// credits response that gave the directors. A payload past its refresh window, and a film the store forces an id for,
-/// take details, genres and cast from one <c>append_to_response=credits,release_dates</c> request.</para>
+/// take details, genres, cast and the US certification from one <c>append_to_response=credits,release_dates</c>
+/// request. The certification is stored in the payload as a <see cref="CertificationLookup"/> and published as the
+/// record's <c>Cert</c> and <c>CertChecked</c>; a payload no request has looked at yet publishes neither, and a
+/// lookup that found nothing publishes <c>CertChecked</c> alone. A details fetch that carries no lookup (the
+/// search's) keeps whatever the stored payload already recorded.</para>
 /// <para><b>Budget.</b> A budget trip mid-row makes that row's lookup incomplete: an exhausted client's empty or
 /// partial answer is indistinguishable from "TMDB has no such film". The scored result is still used for this
 /// run, but it is never cached, so the next run redoes the row instead of suppressing the film for 30 days.</para>
@@ -255,16 +259,19 @@ public sealed class MoviePipeline(
         StoredMovie current;
         var changed = true;
 
+        StoredMovie? stored;
+        try { stored = await cache.ReadPayloadAsync<StoredMovie>(path, ct); }
+        catch (JsonException) { stored = null; } // a write cut short: refetch and overwrite it rather than fail every later run
+
         if (fresh is not null)
         {
-            current = new StoredMovie(now, fresh, freshCast);
+            // The search's details carry no release_dates, so this payload has no lookup of its own. What the
+            // stored copy already knew is kept: overwriting it with "nothing has looked yet" would hand a
+            // title the backfill had finished back to it, and it would be paid for a second time.
+            current = new StoredMovie(now, fresh, freshCast, stored?.Certification);
         }
         else
         {
-            StoredMovie? stored;
-            try { stored = await cache.ReadPayloadAsync<StoredMovie>(path, ct); }
-            catch (JsonException) { stored = null; } // a write cut short: refetch and overwrite it rather than fail every later run
-
             if (stored?.Movie is not null && !RefreshPolicy.NeedsRefresh(stored.FetchedUtc, now))
             {
                 current = stored;
@@ -272,7 +279,9 @@ public sealed class MoviePipeline(
             }
             else if (!tmdb.BudgetExhausted && await tmdb.GetMovieWithCreditsAsync(id, CachePayload.CastLimit, ct) is { } fetched)
             {
-                current = new StoredMovie(now, fetched.Movie, fetched.Cast);
+                // A body with no release_dates block gives a null lookup (never checked), which must not wipe
+                // what the copy being replaced had already recorded.
+                current = new StoredMovie(now, fetched.Movie, fetched.Cast, fetched.Certification ?? stored?.Certification);
             }
             else
             {
@@ -448,6 +457,8 @@ public sealed class MoviePipeline(
         int? year = details?.ReleaseDate is { Length: >= 4 } d && int.TryParse(d[..4], out var y)
             ? y : title.YearHint;
 
+        var (cert, certChecked) = CertificationFields.From(stored?.Certification);
+
         var record = new MovieRecord(
             I: tmdbId ?? 0,
             K: RecordKey.ForFilm(tmdbId, runtime, identityKey, position),
@@ -468,7 +479,9 @@ public sealed class MoviePipeline(
             // An unmatched film is always 0, even when its best candidate scored a little: the
             // scorer reports that sub-threshold score, but no match was made.
             Mc: tmdbId is null ? 0d : Math.Round(confidence, 4),
-            Srt: DerivedSortTitle(row.Title));
+            Srt: DerivedSortTitle(row.Title),
+            Cert: cert,
+            CertChecked: certChecked);
 
         return (record, details?.Title);
     }

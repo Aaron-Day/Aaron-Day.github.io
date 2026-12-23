@@ -257,4 +257,24 @@ public class CertificationTests
         Assert.NotNull(series);
         Assert.Null(rating);
     }
+
+    /// <remarks>
+    /// The three states must survive the trip from payload to published record, and the pair is what the
+    /// detail page reads to tell "TMDB has none" from "nobody looked". A single nullable string cannot
+    /// carry it, which is the whole reason for the flag.
+    /// </remarks>
+    [Theory]
+    [InlineData("PG-13", true, "PG-13", true)]   // rated
+    [InlineData(null, true, null, true)]          // checked, TMDB carries none
+    [InlineData(null, false, null, null)]         // never checked
+    public void TheLookupStateReachesThePublishedRecord(
+        string? stored, bool lookupRan, string? expectedCert, bool? expectedChecked)
+    {
+        var lookup = lookupRan ? new CertificationLookup(stored) : null;
+
+        var (cert, wasChecked) = CertificationFields.From(lookup);
+
+        Assert.Equal(expectedCert, cert);
+        Assert.Equal(expectedChecked, wasChecked);
+    }
 }

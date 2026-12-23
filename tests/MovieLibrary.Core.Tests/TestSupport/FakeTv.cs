@@ -31,6 +31,12 @@ internal sealed record FakeShow(int Id, string Name, FakeSeason[] Seasons)
     /// <summary>The <c>first_air_date_year</c> a search must carry to find this show. Null: the search must carry none.</summary>
     public int? SearchYear { get; init; }
 
+    /// <summary>
+    /// The raw <c>content_ratings</c> object the details call returns. Null: the body carries no such property at
+    /// all, which is how TMDB answers when the block was not asked for or is omitted (never checked).
+    /// </summary>
+    public string? ContentRatingsJson { get; init; }
+
     public int SeasonCount => ReportedSeasons ?? (Seasons.Length == 0 ? 0 : Seasons.Max(s => s.Number));
 }
 
@@ -76,16 +82,20 @@ internal sealed class FakeTv
         }
 
         if (Details.Match(path) is { Success: true } d && ShowFor(d.Groups[1].Value) is { } found)
-            return TestPipeline.Json(JsonSerializer.Serialize(new
+        {
+            var body = new Dictionary<string, object?>
             {
-                id = found.Id,
-                name = found.Name,
-                overview = $"About {found.Name}.",
-                poster_path = found.PosterPath,
-                first_air_date = found.FirstAirDate,
-                in_production = false,
-                number_of_seasons = found.SeasonCount
-            }));
+                ["id"] = found.Id,
+                ["name"] = found.Name,
+                ["overview"] = $"About {found.Name}.",
+                ["poster_path"] = found.PosterPath,
+                ["first_air_date"] = found.FirstAirDate,
+                ["in_production"] = false,
+                ["number_of_seasons"] = found.SeasonCount,
+            };
+            if (found.ContentRatingsJson is { } ratings) body["content_ratings"] = JsonDocument.Parse(ratings).RootElement;
+            return TestPipeline.Json(JsonSerializer.Serialize(body));
+        }
 
         if (Season.Match(path) is { Success: true } s
             && ShowFor(s.Groups[1].Value) is { } owner
