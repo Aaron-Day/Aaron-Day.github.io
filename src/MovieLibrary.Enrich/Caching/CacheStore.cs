@@ -172,7 +172,11 @@ public sealed class CacheStore(string rootPath)
         finally
         {
             // Only reached with the temp file still there when the write failed or was cancelled.
-            try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { /* debris, not a fault */ }
+            // Both arms: removing debris must never replace the real exception. A cleanup that throws would
+            // surface INSTEAD of the cancellation or serialize fault that brought us here, hiding the cause.
+            try { if (File.Exists(temp)) File.Delete(temp); }
+            catch (IOException) { /* debris, not a fault */ }
+            catch (UnauthorizedAccessException) { /* debris, not a fault */ }
         }
     }
 }
