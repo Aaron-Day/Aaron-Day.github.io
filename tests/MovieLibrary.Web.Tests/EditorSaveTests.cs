@@ -891,6 +891,81 @@ public sealed class EditorSaveTests
         Assert.DoesNotContain(".bak", Outcome(cut), StringComparison.Ordinal);
     }
 
+    // ============================================================ the franchise, through the real save
+
+    /// <summary>A franchise already in the file, which is the only way one gets there: TMDB supplies none.</summary>
+    private static FilmEntry Franchised() => new()
+    {
+        IdentityKey = RecordLink.IdentityKeyOf(Fight),
+        Sheet = new SheetEcho("Fight Club", "2:19:00", "David Fincher"),
+        Note = "The franchise was typed by hand.",
+        Records = [new RecordOverride(TmdbId: 550, Runtime: 139, Franchise: "Halloweentown")],
+    };
+
+    /// <summary>
+    /// THE REPORTED DEFECT, END TO END AND THROUGH THE REAL PAGE. Every other franchise test calls
+    /// <c>draft.Build(139, null)</c> directly; this one takes a store that ALREADY holds a franchise,
+    /// corrects a DIFFERENT field, presses Save and reads the written bytes back. What lies between the
+    /// draft and the file -- the page's SavedIn, the record splice, the byte comparison and the writer --
+    /// is touched by no unit test of <c>Build</c>.
+    /// </summary>
+    /// <remarks>
+    /// Today the splice replaces the record wholesale, so the franchise rides through on whatever
+    /// <c>Build</c> put in it. A field-by-field copy would reintroduce the exact defect this commit closed,
+    /// and until this row existed nothing between the two would have noticed.
+    /// </remarks>
+    [Fact]
+    public async Task CorrectingSomeOtherFieldLeavesAFranchiseTheFileAlreadyHeld()
+    {
+        await using var page = new Page(StoreOf(Franchised()));
+        page.Writes.SetResult(true);
+        var cut = page.Open();
+
+        // Pre-filled from the file, so this really is a save OVER a franchise and not an empty box that
+        // happens to write one.
+        Assert.Equal("Halloweentown", cut.Find($"[id='row-{FightKey}-franchise']").GetAttribute("value"));
+
+        // A DIFFERENT FIELD, which is the whole of the report: the save that stripped the franchise was a
+        // save that never touched it.
+        Tick(cut, "year");
+        Fill(cut, "year", "1999");
+        Press(cut);
+
+        var written = Assert.Single(page.Written);
+        var record = Assert.Single(Assert.Single(Parse(written).Films).Records);
+        Assert.Equal(1999, record.Year);
+        Assert.Equal("Halloweentown", record.Franchise);
+
+        // AND IN THE BYTES, not only in what the reader reconstructs from them: this file is committed and
+        // read in a diff, and the round trip itself is pinned at Core level.
+        Assert.Contains("\"franchise\": \"Halloweentown\"", written, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The removal arm, end to end. A franchise is the whole of this correction, so the entry has to be
+    /// WRITTEN and not removed: while <c>Build</c> omitted the member such a draft built to all-nulls,
+    /// compared equal to an empty record, and the page deleted the entry -- note, echo and all -- and
+    /// reported a successful save.
+    /// </summary>
+    [Fact]
+    public async Task AFranchiseOnItsOwnIsWrittenRatherThanTakenForAnEmptyEntry()
+    {
+        await using var page = new Page();
+        page.Writes.SetResult(true);
+        var cut = page.Open();
+
+        Fill(cut, "franchise", "Halloweentown");
+        Press(cut);
+
+        var written = Assert.Single(page.Written);
+
+        // THE FILM IS THERE AT ALL, which is the half that was deleted; then the franchise it was deleted
+        // for. An empty Films list is what this save used to produce while calling itself a success.
+        var film = Assert.Single(Parse(written).Films);
+        Assert.Equal("Halloweentown", Assert.Single(film.Records).Franchise);
+        Assert.Contains("\"franchise\": \"Halloweentown\"", written, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// A47 and the announcer's own API note: delivered text never expires, and the region is a scoped singleton
     /// behind a layout that survives navigation, so whoever puts a statement up takes it down when it stops

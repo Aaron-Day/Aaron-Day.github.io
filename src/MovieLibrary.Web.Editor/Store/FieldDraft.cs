@@ -1075,9 +1075,14 @@ public sealed class RecordDraft
 
     /// <summary>
     /// The record this draft would write. EVERY MEMBER OF <see cref="RecordOverride"/> IS NAMED BELOW, and
-    /// one left out is null on every build: that is how the franchise was stripped from every film saved
-    /// through this form, and how a franchise-only entry came to compare equal to an empty record and be
-    /// deleted whole by <see cref="OverridesNothing"/>. Adding a member to that record means adding it here.
+    /// one left out takes its default on every build -- null for the eleven nullable members, and
+    /// <c>false</c> for <see cref="RecordOverride.Hidden"/>, which is a non-nullable <c>bool</c> and carries
+    /// a paragraph of its own on that record saying why. That is how the franchise was stripped from every
+    /// film saved through this form, and how a franchise-only entry came to compare equal to an empty
+    /// record and be deleted whole by <see cref="OverridesNothing"/>. Adding a member to that record means
+    /// adding it here, and FieldDraftTests' AMemberAddedToRecordOverrideCannotBeLeftOutOfBuildUnnoticed is
+    /// what goes red until someone does: it reads that record's primary constructor, so the omission is
+    /// caught by a test rather than left to this sentence to prevent.
     /// <paramref name="publishedMinutes"/> is the record's own
     /// <c>MovieRecord.Rt</c> and is used whenever the runtime field overrides nothing, so a runtime is always
     /// present: see the remarks on this type for why that is not a convenience.

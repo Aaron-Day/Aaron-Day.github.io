@@ -137,8 +137,9 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
 
    auto-fit AND NOT A MEDIA QUERY, deliberately. This component renders inside a worklist row inside a page
    whose width this sheet cannot know -- a media query asks the VIEWPORT, which is the wrong question twice
-   over: the panel is narrower than the window, and a group holds two fields or three. auto-fit asks the
-   container, so each group fits as many columns as ITS width allows and collapses to one when it cannot.
+   over: the panel is narrower than the window, and a group holds two fields, three or four -- Facts is the
+   four, holding the year, the runtime, the directors and the franchise. auto-fit asks the container, so each
+   group fits as many columns as ITS width allows and collapses to one when it cannot.
 
    minmax(min(16rem, 100%), 1fr) AND NEVER minmax(16rem, 1fr). A bare 16rem floor is a track that refuses to
    shrink below 256px, so at 320px the row overflows the viewport and SC 1.4.10 Reflow fails -- ReflowTests
@@ -155,8 +156,8 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
    min-width: 0 on the container AND the minmax floor on the tracks: a grid item's automatic minimum size is
    its content, and the directors field's intrinsic width is a long name that does not wrap.
 
-   MEASURED, against the real app.css and this sheet, with the Facts group (three fields) and the Titles
-   group (two) inside a worklist panel:
+   MEASURED, against the real app.css and this sheet, with the Facts group AS IT THEN WAS (three fields) and
+   the Titles group (two) inside a worklist panel:
      1114x705  3 columns and 2; the two groups together 447px tall against 988px stacked, 55% saved
      1280x800  the same, 3 and 2
      768x1024  2 columns and 2; at 200% text, 1 and 1
@@ -169,7 +170,17 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
    viewport, plain and at 200% text. The viewport reading is not the whole check, though, and this is what
    that table missed: a panel is inset, so an element can overflow its own BOX by 34px and still not reach
    x=320. Every child of the decision group was measured against the group's own right edge as well -- see
-   the .record-options block below, which is where that reading found something. */
+   the .record-options block below, which is where that reading found something.
+
+   EVERY READING IN THIS BLOCK WAS TAKEN AT TEN FIELDS, the 1,300px column above included, before the
+   franchise made Facts four fields rather than three and the form eleven rather than ten. None of it has
+   been re-measured since, and this sheet's convention is to SAY SO rather than let a reading stand for a
+   layout it was not taken on. Nothing in the readings turns on the count, which is why the fourth field was
+   added without one: the track floor is min(16rem, 100%), so this grid collapses to a single column at 320px
+   for ANY number of tracks, and RecordFormTests'
+   TheTilingAsksTheContainerAndItsTrackFloorCannotOverflowANarrowOne pins that idiom without counting fields
+   at all. What a fourth field in a group changes at a given width is the number of ROWS that group takes --
+   never a track's width, and never where its right edge lands. */
 .record-fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));

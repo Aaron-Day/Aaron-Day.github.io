@@ -855,8 +855,11 @@ public sealed class RecordFormTests
             Id("directors-override"), Id("directors"),
 
             // The franchise, last in the Facts group and with NO box before it: it is the one plain field
-            // and the absence of an override box is the whole of it. "collection" below is the witness that
-            // this is not TMDB's grouping under another name.
+            // and the absence of an override box is the whole of it. "collection" below proves less than it
+            // looks: it says only that no input is CALLED that, and a field derived from
+            // belongs_to_collection but named "franchise" would satisfy it. What makes this the owner's
+            // grouping rather than TMDB's is the store's own member and a pipeline that never writes one,
+            // and a list of input ids can see neither.
             Id("franchise"),
             Id("apple-genre-override"), Id("apple-genre"),
             Id("purchase-info-override"), Id("purchase-info"),
@@ -1147,7 +1150,14 @@ public sealed class RecordFormTests
     /// <remarks>
     /// <b>This is the test that fails when someone tidies the asymmetry away.</b> The franchise is not a
     /// <c>FieldDraft</c>, so it cannot acquire a <c>GovernedSentence</c> without first being made one; what
-    /// it CAN acquire is a box and a paragraph in this markup, and those are what is named here by id.
+    /// it CAN acquire is a box and a paragraph in this markup.
+    /// <para><b>The box is forbidden by id; the paragraph is forbidden outright, because a sentence needs
+    /// no id to be read.</b> A tidy-up adding an unreferenced <c>record-field-format</c> paragraph saying
+    /// "TMDB has no franchise." carries no id, so it satisfies every id-shaped assertion here and every
+    /// count elsewhere -- and the claim about the schema this field exists to keep off the screen would
+    /// then be on it, for every sighted reader of every film. So the container is asserted to hold no
+    /// paragraph AT ALL: today it is exactly a label and an input, and anything added beside them fails
+    /// whatever it is called and whatever points at it.</para>
     /// </remarks>
     [Fact]
     public async Task TheFranchiseIsAPlainLabelledInputWithNoOverrideBoxAndNoGovernedSentence()
@@ -1169,6 +1179,11 @@ public sealed class RecordFormTests
         Assert.Empty(cut.FindAll($"[id='{Id("franchise-state")}']"));
         Assert.False(input.HasAttribute("aria-describedby"));
         Assert.Null(input.Closest("div.record-field")!.QuerySelector("input[type=checkbox]"));
+
+        // AND NO SENTENCE OF ANY KIND BESIDE IT, read off the markup rather than off the id convention:
+        // the three ids above are what a triple WOULD be called, and a paragraph answers to no name. The
+        // container is a label and an input, so an empty paragraph list is the whole of it.
+        Assert.Empty(input.Closest("div.record-field")!.QuerySelectorAll("p"));
 
         // And it is not one of the nine, which is what keeps the checkbox count in
         // EveryFieldEitherHasAnOverrideBoxOrTheSentenceThatReplacedIt a reading of the fields and not a
@@ -1281,6 +1296,34 @@ public sealed class RecordFormTests
         var cut = h.Render(Draft(), editable: false, store: store);
 
         var lines = cut.FindAll("p.record-told").Where(p => p.TextContent.Contains(RecordForm.HiddenLabel, StringComparison.Ordinal));
+        Assert.Equal(told ? 1 : 0, lines.Count());
+    }
+
+    /// <summary>
+    /// The franchise's own half of that guard, and it is the half with a VALUE behind it rather than a flag.
+    /// NotRead and Refused leave the draft empty by construction, so <c>Draft.Franchise</c> is empty for a
+    /// reason that has nothing to do with the file: outside the guard the panel would tell the owner his
+    /// film's franchise is "None." on the authority of a file nobody read, while a hand-written one sits
+    /// in it unread.
+    /// </summary>
+    /// <remarks>
+    /// A TWIN OF THE THEORY ABOVE AND NOT A SECOND AXIS ON IT, because the two lines can leave the guard
+    /// one at a time. That theory filters on <see cref="RecordForm.HiddenLabel"/>, so it stays green while
+    /// the franchise line is moved out and rendered in all three states -- which is the mutation this one
+    /// exists to fail.
+    /// </remarks>
+    [Theory]
+    [InlineData(StoreReading.Read, true)]
+    [InlineData(StoreReading.Refused, false)]
+    [InlineData(StoreReading.NotRead, false)]
+    public async Task TheReadOnlyFranchiseLineIsOnlyToldWhereAStoreWasRead(StoreReading store, bool told)
+    {
+        await using var h = new Harness();
+        var cut = h.Render(Draft(), editable: false, store: store);
+
+        var lines = cut.FindAll("p.record-told")
+            .Where(p => p.TextContent.Contains(RecordForm.FranchiseLabel, StringComparison.Ordinal));
+
         Assert.Equal(told ? 1 : 0, lines.Count());
     }
 }

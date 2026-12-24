@@ -138,11 +138,57 @@ public sealed class FieldDraftTests
         Assert.Null(draft.Build(139, null).Franchise);
         Assert.True(draft.OverridesNothing);
 
+        // AND IT IS STILL A CHANGE, which is the other half of the rule and the half that trims nothing.
+        // Snapshot() appends the franchise UNTRIMMED on purpose -- a box holding only spaces is the owner's
+        // live caret -- so a grant that re-reads the store may not rebuild this draft out from under him.
+        // Trim it there and this draft reads as untouched while his spaces are on the screen.
+        Assert.True(draft.Touched);
+
         // And a real value is written trimmed, as the file will hold it: the sentence a reader is shown and
         // the bytes the file gets must not be two different strings.
         draft.Franchise = "  Halloweentown  ";
         Assert.Equal("Halloweentown", draft.Build(139, null).Franchise);
         Assert.False(draft.OverridesNothing);
+    }
+
+    /// <summary>
+    /// <c>RecordDraft.Build</c> names every member of <see cref="RecordOverride"/> by hand, and a member
+    /// left out of that list is not a compile error: it takes its default on every build, on every save,
+    /// with nothing anywhere going red. THIS IS THE GUARD THAT METHOD'S SUMMARY COULD ONLY ASK FOR IN
+    /// WORDS -- and asking in words is what failed, because an earlier task added <c>Franchise</c> to that
+    /// record and <c>Build</c> was never visited. Three of its twelve members arrived after it was first
+    /// written -- PublishedKey, Hidden and Franchise -- and Franchise arrived on this branch, so a
+    /// thirteenth is a live prospect and not a hypothetical.
+    /// </summary>
+    /// <remarks>
+    /// Over the PRIMARY CONSTRUCTOR and not over the properties: the constructor is what <c>Build</c> calls,
+    /// its parameter list is what has to be matched, and a positional record hands its parameters back in
+    /// declaration order, so this pins the order the file reads in as well. The message carries the
+    /// instruction because a bare collection diff would say only that two lists of names differ -- the whole
+    /// point of this test is that the next member's author is sent to <c>Build</c>, rather than left to work
+    /// out for himself why a test about a list of names has gone red.
+    /// </remarks>
+    [Fact]
+    public void AMemberAddedToRecordOverrideCannotBeLeftOutOfBuildUnnoticed()
+    {
+        string[] named =
+        [
+            "TmdbId", "Candidates", "Runtime", "Titles", "Year", "Directors", "AppleGenre",
+            "PurchaseInfo", "PublishedKey", "Franchise", "Extra", "Hidden",
+        ];
+
+        var members = typeof(RecordOverride).GetConstructors().Single()
+            .GetParameters().Select(p => p.Name!).ToArray();
+
+        Assert.True(
+            members.SequenceEqual(named, StringComparer.Ordinal),
+            "RecordOverride's primary constructor now reads [" + string.Join(", ", members)
+            + "] and this test names [" + string.Join(", ", named)
+            + "]. ADD THE NEW MEMBER TO RecordDraft.Build IN FieldDraft.cs FIRST. Build names every member "
+            + "of that record by hand and nothing else relates the two, so one left out takes its default "
+            + "on every build with no error anywhere -- that is how the franchise came to be stripped from "
+            + "every film saved through the editor, and how a franchise-only entry came to be deleted "
+            + "whole. Then add the member's name to the list here, in the record's own order.");
     }
 
     [Fact]

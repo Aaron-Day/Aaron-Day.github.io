@@ -4,9 +4,10 @@
    NO form ELEMENT, no EditForm, no validation summary. A bare form with no submit handler turns Enter in any
    text field into a native GET submit, which reloads the whole WebAssembly app and loses every unsaved edit.
    A validation summary is an error summary at the top of the form, which this project's rules forbid outright
-   for a ten-field form inside a list row: it forces a second journey back down. Every button therefore carries
-   an explicit type of button, because the HTML default is submit, and every error is reached only through the
-   input's own aria-describedby. FacetPanel.razor is the house precedent.
+   for an eleven-field form inside a list row -- nine override fields, the franchise and the hide box -- because
+   it forces a second journey back down. Every button therefore carries an explicit type of button, because the
+   HTML default is submit, and every error is reached only through the input's own aria-describedby.
+   FacetPanel.razor is the house precedent.
 
    THE OVERRIDE TRIPLE is the hardest thing on this page: a checkbox, the input, and a sentence saying which
    state the field is in. With CSS off the three states are still told apart, because the sentence says which
@@ -49,13 +50,23 @@
             <p class="record-told"><span class="record-told-name">@field.Label</span> @field.Describe()</p>
         }
 
-        @* NOT IN Draft.Fields, so the loop above would drop it silently from this view. Prose, never a
-           disabled or aria-disabled box: readonly does nothing to a checkbox, so there is nothing to make
-           inert and a fake control would be worse than none.
-           ONLY WHERE A STORE WAS READ. NotRead and Refused both leave the draft empty by construction, so
-           Hidden is false for a reason that has nothing to do with the file, and "No, this record stays in
-           the published catalog" would be a claim about a file nobody read. Those two states are what the
-           page's own load-state container says, above the list, which this file does not repeat. *@
+        @* NEITHER OF THESE IS A FieldDraft, so the loop above would drop BOTH of them silently from this
+           view. Both are prose, and neither is a disabled or an aria-disabled control: where nothing is
+           editable this panel renders no inputs AT ALL, which is what the header's NOTHING IS MADE INERT
+           paragraph settles, and a fake affordance would be worse than none.
+           THAT PARAGRAPH'S readonly CLAUSE IS ABOUT THE HIDE BOX ALONE. readonly has no effect on a
+           checkbox, which is why a read-only version of this form cannot be built and why the panel drops
+           to prose instead. It is NOT the reason the franchise is prose: readonly works perfectly well on
+           a text input, and this line is prose because the view it sits in renders no controls.
+           ONLY WHERE A STORE WAS READ, BOTH LINES. NotRead and Refused each leave the draft empty by
+           construction, so Hidden is false and the franchise is empty for reasons that have nothing to do
+           with the file: "No. This record stays in the published catalog." and "None." would each be a
+           claim about a file nobody read, and a franchise the owner wrote into that file by hand may be
+           sitting in it unread. Those two states are what the page's own load-state container says, above
+           the list, which this file does not repeat.
+           RecordFormTests' TheReadOnlyHideLineIsOnlyToldWhereAStoreWasRead and
+           TheReadOnlyFranchiseLineIsOnlyToldWhereAStoreWasRead are what fail when either line leaves this
+           guard -- one test each, because one line can be moved out while the other stays. *@
         @if (Store == StoreReading.Read)
         {
             <p class="record-told"><span class="record-told-name">@FranchiseLabel</span> @FranchiseTold(Draft.Franchise)</p>
@@ -73,9 +84,10 @@
                    this wrapper is why: the grid cannot go on the fieldset itself, whose box the platform
                    builds around the legend, and it must not reach the decision group above, which is a group of its
                    own and wants the whole width. Every sentence a field carries stays exactly where it was
-                   and stays visible -- what changes is that ten fields' worth of them no longer run in one
-                   column 1,300px long, with the Save control and whichever field he opened the row for
-                   below the fold. app.css owns no rule for this; the sheet beside this file does. *@
+                   and stays visible -- what changes is that eleven fields' worth of them no longer run in one
+                   very long column, with the Save control and whichever field he opened the row for below
+                   the fold. app.css owns no rule for this; the sheet beside this file does, and the
+                   measurement that settled it is recorded there and not repeated here. *@
                 @if (group.Chooser)
                 {
                     @* THE MATCH IS ONE DECISION, SO IT IS ONE RADIO GROUP, and it renders ALWAYS -- that is
@@ -778,7 +790,7 @@
 
     /// <summary>
     /// Moves focus to the first field that is wrong, in render order, whose error is then read as its
-    /// description. No summary at the top: for a ten-field form inside a list row that forces a second
+    /// description. No summary at the top: for an eleven-field form inside a list row that forces a second
     /// journey back down.
     /// </summary>
     public async Task<bool> FocusFirstProblemAsync()
