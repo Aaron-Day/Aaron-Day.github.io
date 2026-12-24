@@ -155,7 +155,7 @@ public class FixtureGeneratorGoldenTests
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
     }
 
-    // 362,106 characters of JSON (88 films: one unmatched and six uncertain; 55 series: numbered, extras that claim slots,
+    // 363,074 characters of JSON (88 films: one unmatched and six uncertain; 55 series: numbered, extras that claim slots,
     // bare-only, unlisted, disagreeing, padded, fully owned).
     // Derived, NEVER read off the generator -- read it off and this test asserts only that the generator agrees with itself.
     // Each golden has been reached by transforming a dump of the one before it:
@@ -188,15 +188,23 @@ public class FixtureGeneratorGoldenTests
     //     dump of the generator's output: stripping the appended ",\"Cert\":null,\"CertChecked\":null" removes exactly 143 of
     //     them (88 films and 55 series, every one directly after an "Ex":null), and the 357,555 characters left hash to 7ed99862...
     //     (so the dump was proved to be the old output). The unstripped dump hashes to this. +4,433 characters = 143 x 31.
-    //   e73dbd56...e17f4, 362,106 characters, this one: the fixtures now carry certifications, so 103 of the 143 records have a
+    //   e73dbd56...e17f4, 362,106 characters: the fixtures now carry certifications, so 103 of the 143 records have a
     //     token and 123 have "CertChecked":true (the other 20 are never checked and stay null/null). Derived from a dump of the
     //     generator's output: resetting every "Cert":...,"CertChecked":... pair to null/null (143 of them) recovers 361,988
     //     characters that hash to ce101882... (so the rest of the dump was proved to be the old output, and nothing but those pairs
     //     differs). Each pair was then checked against a separate Python model of Seed, Pick and the three new salts (35, 36, 37):
     //     all 143 agree -- the 88 films as 65 token / 11 checked-nothing / 12 never-checked (one of those the unmatched "Empty
     //     Kingdom 65"), the 55 series as 38 / 9 / 8. +118 characters.
+    //   3c817f77...67683, 363,074 characters, this one: MovieRecord gained Rel, the published release date, as a trailing
+    //     nullable member, and this hash is of the default-options serialization, which writes nulls -- so every one of
+    //     the 88 FILMS appended ",\"Rel\":null" and nothing else moved. The 55 series are untouched: ShowRecord has no
+    //     such member, and no episode gained one either. The value is null on all 88 because the generator supplies no
+    //     release date; a fixture catalogue therefore draws no Released row, which is a realism gap recorded here and
+    //     not a defect in this hash. Derived by transforming a dump, as every golden above is: the dump was taken, its
+    //     88 ",\"Rel\":null" substrings REMOVED, and the 362,106 characters left hash to e73dbd56... byte for byte -- so
+    //     the dump is provably the old output plus exactly those 88 appends, 11 characters each, +968.
     // The same in separate processes and under every culture below.
-    private const string Golden = "e73dbd5603492eb494bc5247b1e3a605a38b69748d042ea0c3c148cb2e8e17f4";
+    private const string Golden = "3c817f7736d1423df4c054277ef25422e4513f797838197da21f3099d2b67683";
 
     // A golden pins only what its input reaches. A hash that .NET randomises per process, used as a sort key in a branch
     // the input never takes, would pass everything: so this fails if the input stops reaching a branch.

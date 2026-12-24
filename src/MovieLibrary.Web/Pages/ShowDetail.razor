@@ -271,12 +271,70 @@
                                together, and nothing prevents one: TMDB returns an empty name for an episode
                                that has not aired and the pipeline writes the name straight through. The helper has the owner's decision of
                                2026-12-22 and the reason the bucket's fallback carries no number. Nothing in
-                               the live catalogue changes; no episode in it is blank today. *@
+                               the live catalogue changes; no episode in it is blank today.
+
+                               THE AIR DATE AND THE RUNTIME SIT OUTSIDE THE LINK, as plain text beside it, and
+                               that is the owner's decision of 2026-12-22. It keeps every link's name the
+                               episode's own name, and the cost he accepted is that a links-only pass -- a
+                               screen reader's link rotor -- loses both facts. IT IS DELIBERATELY THE OPPOSITE
+                               OF THE POSTER TILE, which puts its facts INSIDE the link, and the two must not
+                               be "aligned": a tile is one link carrying a whole caption, and a row is a link
+                               among siblings. 15,201 of the catalogue's 18,213 episodes carry an air date and
+                               15,057 a runtime, so about 3,000 rows render neither and both are guarded.
+
+                               EACH FACT IS ITS OWN SPAN AND A DIRECT CHILD OF THE li. Not inside
+                               span.episode-title beside the link: that cell holds nothing but the link, which
+                               is what keeps axe's link-in-text-block rule without a subject here -- measured,
+                               on the only scan in the project that puts a row in front of axe
+                               (DomStateTests.TheSeriesPageWithItsSeasonsOpenIsClean). Putting them in that
+                               cell, or stopping .episode-list li being a grid, would not fail the rule (every
+                               link is underlined globally, app.css) but would make a measured statement false.
+
+                               ORDER: number, link, air date, runtime, "Missing" LAST. "Missing" stays last
+                               because it is the qualifier on the rest, which the paragraph above settles. The
+                               air date comes before the runtime because that is the episode page byline's own
+                               order, so a reader who learns the row has learned the page it links to.
+
+                               FORBIDDEN, ALL THREE, AND EACH FOR ITS OWN REASON: aria-describedby from the
+                               link to these spans (it re-injects both facts into the link's announcement,
+                               which is exactly what the owner's decision excludes, and a linear reader then
+                               hears each fact twice); the facts in the link's aria-label (same defeat, and SC
+                               2.5.3 Label in Name genuinely applies -- the link is a component with a visible
+                               text label); and a title attribute on anything in the row, already banned on the
+                               tile (FilmText).
+
+                               NO PROGRAMMATIC ASSOCIATION IS NEEDED, so none is added. The li IS the grouping
+                               and the hand-declared role="list" keeps the list semantics Safari strips, so the
+                               list-item boundary alone satisfies SC 1.3.1 Info and Relationships.
+
+                               THE VALUES ARE BARE -- "2015-04-27" and "43m" with no term beside them -- AND
+                               THE ASYMMETRY WITH "Rated" AND "/10" IS DELIBERATE. In ISO form a date is
+                               materially LESS self-identifying than "27 April 2015" was: it can read as a
+                               reference number. It is still not an SC 1.3.1 failure, because a sighted reader
+                               and a screen-reader reader meet the same unlabelled string and nothing is lost
+                               in the programmatic layer, and a visually-hidden term would add a spoken word to
+                               about 15,000 rows against the brevity the owner chose. FilmText.Rating and
+                               FilmText.Certification keep their words for a different reason -- a bare "8.4"
+                               or a bare "R" in a row of caption facts has no term anywhere -- so this is no
+                               licence to drop those.
+
+                               THE RUNTIME IS GUARDED ON > 0 AND NOT ON NULL ALONE. EpisodeRecord.Rt is int?
+                               and TMDB really does answer 0 for an episode that has not aired; a null check
+                               alone renders "0m", which states a false fact instead of reporting an absent
+                               one. The episode page's byline guards it in exactly these words. *@
                             <li @key="episode.E">
                                 <span class="episode-number">@episode.E</span>
                                 <span class="episode-title">
                                     <a href="@Address(season, episode)">@ShowText.EpisodeName(season.N, episode.E, episode.T)</a>
                                 </span>
+                                @if (ShowText.AirDate(episode.Air) is { } aired)
+                                {
+                                    <span class="episode-air">@aired</span>
+                                }
+                                @if (episode.Rt is { } runtime && runtime > 0)
+                                {
+                                    <span class="episode-runtime">@FilmText.Runtime(runtime)</span>
+                                }
                                 @if (Trusted && !episode.O)
                                 {
                                     <span class="episode-missing">Missing</span>

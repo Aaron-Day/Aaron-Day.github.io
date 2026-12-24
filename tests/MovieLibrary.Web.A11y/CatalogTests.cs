@@ -178,8 +178,14 @@ public class CatalogTests
         Assert.False(string.IsNullOrWhiteSpace(subject.Ov), "no overview, so the Overview section is absent");
         Assert.False(string.IsNullOrWhiteSpace(subject.Col), "no collection row in the Details list");
         Assert.False(string.IsNullOrWhiteSpace(subject.Own), "no purchase row in the Details list");
+        Assert.False(string.IsNullOrWhiteSpace(subject.Rel), "no release date, so the Released row is absent");
         Assert.NotEmpty(subject.Dir);
         Assert.NotEmpty(subject.G);
+
+        // AND THE ROW CANNOT CONTRADICT THE BYLINE ABOVE IT. The pipeline takes Y from the first four
+        // characters of the release date, so a fixture whose two disagreed would put a shape on screen that
+        // no build produces -- and would do it in the one state every film page scan is taken from.
+        Assert.Equal(subject.Y?.ToString(System.Globalization.CultureInfo.InvariantCulture), subject.Rel?[..4]);
 
         // The cast list, and the three branches a browser can tell apart: a portrait, the placeholder that
         // stands in for a missing one, and a name with no character to put after it.

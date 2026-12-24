@@ -284,12 +284,19 @@
        always has a row. In the deployed build no row is unconditional, and an unmatched film with no
        director and no purchase line in the sheet has none: without the guard that is a Details heading
        over an empty list. The condition names every row the deployed build can draw, so a row added below
-       is added here too. *@
+       is added here too. The owner's Directors column makes "no director in the sheet" an ordinary case
+       and not a hypothetical, so a film whose only remaining fact is its release date is reachable: with
+       Released added below and NOT added here, the deployed build would drop the fact with the heading, no
+       test failing and the page looking healthy.
+
+       EACH CLAUSE HERE IS THE ROW'S OWN CONDITION, SPELLED THE SAME WAY. Released is the clearest case --
+       f.Rel is { Length: > 0 } in both places, character for character -- because two conditions that
+       merely AGREE are two things to keep agreeing. *@
     var genres = GenreNames(f);
     var contentRating = FilmText.ContentRating(f.Cert, f.CertChecked, f.I);
 
     if (LocalOnly.Shown || f.Dir is { Length: > 0 } || genres.Length > 0 || contentRating is not null
-        || f.Own is { Length: > 0 })
+        || f.Own is { Length: > 0 } || f.Rel is { Length: > 0 })
     {
         <div class="page-section">
             <h2>Details</h2>
@@ -321,6 +328,41 @@
                     <div>
                         <dt>Content rating</dt>
                         <dd>@contentRating</dd>
+                    </div>
+                }
+
+                @* RELEASED, AND IT IS A PLAIN PRESENCE TEST BECAUSE THE PIPELINE ALREADY DID THE THINKING.
+                   MovieRecord.Rel is null unless the catalogue holds a release date for the subject of THIS
+                   page, which is what makes this row the same shape as every other guarded one.
+
+                   A FILM WHOSE YEAR IS OVERRIDDEN CARRIES NO Rel AND SO GETS NO ROW. The owner decided that
+                   on 2026-12-22: his override says TMDB matched the wrong edition, so TMDB's release date
+                   belongs to a different artefact. MoviePipeline withholds it, because the published record
+                   keeps no note of where Y came from and this page therefore CANNOT tell an overridden year
+                   from a derived one. RECONSTRUCTING THE RULE HERE IS FORBIDDEN -- comparing f.Y against the
+                   first four characters of this string is a DIFFERENT rule wearing the same clothes, and it
+                   would also suppress the row for any film whose year legitimately came from the sheet's
+                   year hint. Nothing here, and nothing in the markup, says that a date was withheld.
+
+                   THE YEAR IS NOW ON THE PAGE TWICE, in the byline above and in this date, and the owner
+                   accepted that. They cannot disagree: Y is written from the same read of release_date as
+                   Rel and IS its first four characters (MovieRecord.Rel).
+
+                   THE DATE IS BARE AND IT IS "2015-04-27", not "27 April 2015", which is the owner's
+                   2026-12-22 decision for every surface -- ShowText.AirDate carries the argument and the
+                   cost he accepted. NO <time datetime> WRAPPER, for the reason stated there. "Released" is
+                   the dt, so the dd needs no words of its own; that is NOT licence to strip "Rated" or
+                   "/10" from FilmText, whose tokens sit in a row of unlabelled caption facts with no term
+                   beside them.
+
+                   AFTER Content rating AND BEFORE the library's own fields, which is the slot the series
+                   page gives "First aired" (ShowDetail.razor). A reader who has learned one page has learned
+                   the other: SC 3.2.4 Consistent Identification. *@
+                @if (f.Rel is { Length: > 0 } released)
+                {
+                    <div>
+                        <dt>Released</dt>
+                        <dd>@released</dd>
                     </div>
                 }
 

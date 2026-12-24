@@ -67,10 +67,50 @@ public class MoviePipelineStoreTests
         Assert.Equal(97, film.Rt);
         Assert.Equal("275-97", film.K);              // the key follows the OVERRIDDEN runtime
         Assert.Equal(1997, film.Y);                  // not the stub's 1978
+        Assert.Null(film.Rel);                       // an overridden year withdraws TMDB's release date
         Assert.Equal(["Joel Coen"], film.Dir);
         Assert.Equal("Crime", film.Ag);
         Assert.Equal("4K Blu-ray", film.Own);
         Assert.Equal("2019-03-14", Assert.Contains("Purchase Date", film.Ex!));
+    }
+
+    /// <remarks>
+    /// <b>THE OWNER'S DECISION OF 2026-12-22, AND IT IS ENFORCED HERE BECAUSE NOTHING DOWNSTREAM CAN.</b> An
+    /// override of the YEAR says TMDB matched the wrong edition -- the live case is "How the Grinch Stole
+    /// Christmas!", TMDB id 13377, whose record is 1966 and 25 minutes against the Ultimate Edition's 2018
+    /// and 75 -- so TMDB's release date is the date of a different artefact and the catalogue holds none for
+    /// the film the page is about. The published record keeps NO note of where <c>Y</c> came from, so the
+    /// web app cannot tell an overridden year from a derived one; withholding the field is what turns the
+    /// film page's Released row into a plain presence test. Nothing marks that a date was withheld.
+    /// <para>
+    /// <b>THE FIRST ROW IS WHAT STOPS THIS PASSING ON A PIPELINE THAT NEVER PUBLISHES A DATE AT ALL</b>, and
+    /// it carries an override of its own so that both rows take the same path through <c>Apply</c> rather
+    /// than one of them taking the early return. Only the YEAR withdraws the date: a row overridden in any
+    /// other field keeps it.
+    /// </para>
+    /// <para>
+    /// <b>IT DOES NOT GENERALISE TO EPISODES</b>, and the asymmetry is deliberate. A per-episode correction
+    /// OVERWRITES the air date itself (<c>TvPipelineOverwriteTests</c>), so a corrected episode's published
+    /// <c>air</c> IS the owner's own value and there is no mismatch to suppress; suppressing those would
+    /// hide his corrections instead of protecting them.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData(null, "1978-10-25")]
+    [InlineData(1997, null)]
+    public async Task OnlyAnOverriddenYearWithdrawsThePublishedReleaseDate(int? year, string? expected)
+    {
+        var row = Row();
+        var pipeline = TestPipeline.ThatFailsIfSearched(275);
+
+        var result = await pipeline.RunAsync([row], Bound((row,
+            [new RecordOverride(TmdbId: 275, Year: year, PurchaseInfo: "4K Blu-ray")])), default);
+
+        var film = Assert.Single(result.Records);
+
+        Assert.Equal("4K Blu-ray", film.Own);        // the override was applied, so Apply really ran
+        Assert.Equal(expected, film.Rel);
+        Assert.Equal(year ?? 1978, film.Y);
     }
 
     // Genres, collection and cast need a payload that carries them; the shared stub has none, so an assertion on

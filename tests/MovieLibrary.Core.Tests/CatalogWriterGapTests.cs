@@ -21,7 +21,7 @@ public class CatalogWriterGapTests : IDisposable
         new(id, $"{id}-117", title, 1979, 117, "/p.jpg", "/b.jpg", [878, 27], "Sci-Fi & Fantasy", 8.1, ["Ridley Scott"],
             "In space, no one can hear you scream.", "A tagline",
             [new CastMember("Sigourney Weaver", "Ripley", "/c.jpg")],
-            "Alien Collection", "Alien 4-Film Collection", 0.95);
+            "Alien Collection", "Alien 4-Film Collection", 0.95, Rel: "1979-05-25");
 
     /// <summary>A film no TMDB candidate matched: sheet data only, I = 0 and Mc = 0.</summary>
     private static MovieRecord Unmatched(string title) =>
@@ -73,7 +73,8 @@ public class CatalogWriterGapTests : IDisposable
         using var doc = await ReadAsync("movies.json");
         var film = doc.RootElement[0];
         Assert.Equal(
-            new[] { "i", "k", "t", "y", "rt", "p", "b", "g", "ag", "vote", "dir", "ov", "tag", "cast", "col", "own", "mc" },
+            new[] { "i", "k", "t", "y", "rt", "p", "b", "g", "ag", "vote", "dir", "ov", "tag", "cast", "col", "own",
+                    "mc", "rel" },
             Names(film));
         Assert.Equal(new[] { "n", "c", "p" }, Names(film.GetProperty("cast")[0]));
     }

@@ -84,11 +84,25 @@
 /* A ROW holds exactly one tab stop, its title link. The seasons are collapsed disclosures, so only an
    OPENED season's rows are reachable: the figure that matters is one season's rows and not the page's 559.
    The number column is minmax(0, auto) and never a fixed width, so a three-figure episode number widens
-   the column instead of overflowing it; the title takes the rest and wraps. "Missing" is the last column
-   and claims only the width of its own words. */
+   the column instead of overflowing it; the title takes the rest and wraps. Everything after the title --
+   the air date, the runtime and "Missing" -- claims only the width of its own words.
+
+   grid-auto-flow: column, AND TWO EXPLICIT TRACKS RATHER THAN FIVE. A row has three children, four or
+   five: the air date and the runtime are each guarded, and about 3,000 of the catalogue's 18,213 episodes
+   carry neither. Five FIXED tracks would place "Missing" in the third of them on such a row and leave two
+   empty tracks behind it -- zero width, but a column-gap on each side of them, so 1.5rem of dead space
+   between the mark and the row's end, and 1.5rem stolen from the title. Flowing into columns gives each
+   row exactly as many tracks as it has children.
+
+   IT ALSO MAKES THE DEFECT THAT CAUSED THIS RULE TO BE REWRITTEN UNREPEATABLE. Under a fixed track list,
+   auto-placement puts a fourth child on an IMPLICIT SECOND ROW, under the number and the title: spoken
+   order still follows DOM order so it is no SC 1.3.2 failure, but it is a visual break that no test in
+   this project would have caught. Flowing into columns, a new child gets a new column. */
 .episode-list li {
   display: grid; gap: 0 .75rem; align-items: baseline;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  grid-auto-columns: minmax(0, auto);
   line-height: 1.5;
 }
 
@@ -96,6 +110,17 @@
 .episode-number { color: var(--dim); font-variant-numeric: tabular-nums; }
 
 .episode-title { color: var(--txt); overflow-wrap: anywhere; }
+
+/* THE AIR DATE AND THE RUNTIME, which read as the mark does and for the mark's reasons: --dim is 5.43:1 on
+   --panel2, past SC 1.4.3's 4.5:1, and nothing here is carried by colour -- remove every colour from this
+   page and the row still says "2015-04-27" and "43m".
+
+   NO white-space: nowrap ON EITHER, DELIBERATELY. .episode-missing has it, and the breakpoint comment
+   below names that nowrap plus the unbreakable episode number as the floor a row can be squeezed to. The
+   runtime is three or four characters, and an ISO date is ten with break opportunities after each hyphen,
+   so neither raises that floor; adding nowrap would, and SC 1.4.10 Reflow (320px) and SC 1.4.4 Resize Text
+   (200%) are both live on this page. */
+.episode-air, .episode-runtime { color: var(--dim); font-size: .9rem; }
 
 /* MISSING IS WORDS, AND THE WORDS ARE THE WHOLE MARK. --dim is 5.43:1 on --panel2, past SC 1.4.3's 4.5:1.
    --panel2 and not --bg: a .season paints it, so it is the ground this mark and the row number sit on
@@ -119,6 +144,11 @@
    season's rows get the full width -- the floor being .episode-missing's white-space: nowrap plus an
    unbreakable episode number, which only bites if two columns are held at large text. In px the query
    would keep matching and the rows would be squeezed instead.
+
+   A ROW NOW HOLDS UP TO FIVE CELLS AND THE FLOOR IS STILL THOSE TWO. The air date and the runtime were
+   added to the row on 2026-12-22 and neither is nowrap: "43m" is short and "2015-04-27" breaks after a
+   hyphen, so the longest unbreakable run either contributes is five characters, under "Missing". What they
+   do add is two more column-gaps, which is why they claim no width of their own beyond their words.
 
    minmax(0, 1fr) ON THE CONTENT TRACK, NEVER A BARE 1fr. A grid item's automatic minimum size is its
    min-content width, and .episode-list li is itself a grid; without the wrap it would refuse to shrink

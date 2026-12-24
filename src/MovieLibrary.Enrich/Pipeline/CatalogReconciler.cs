@@ -210,6 +210,10 @@ internal static class CatalogReconciler
             Mc = 0d,
             Cert = null,        // another film's rating, and CertChecked = true would tell the backfill never to look again
             CertChecked = null,
+            // Another film's RELEASE DATE, and the Y above has just fallen back to the sheet's hint -- so leaving it
+            // would put a date on the film page that does not even agree with the year beside it. MovieRecord.Rel's
+            // contract is that Y is its first four characters, and this is one of the two places that keeps it.
+            Rel = null,
         },
         TmdbTitle = null,
         ReviewNote = null,

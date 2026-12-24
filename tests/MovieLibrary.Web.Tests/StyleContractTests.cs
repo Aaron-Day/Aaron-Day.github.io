@@ -2286,4 +2286,43 @@ public class StyleContractTests
             Assert.False(css.Contains("bootstrap", StringComparison.OrdinalIgnoreCase), $"{path} mentions bootstrap in a declaration.");
         }
     }
+
+    /// <remarks>
+    /// <b>THE EPISODE ROW'S THREE CONSTRAINTS, AND NONE OF THEM FAILS A MARKUP TEST.</b> A row gained an air
+    /// date and a runtime on 2026-12-22, which took its children from three to five, and every one of these
+    /// is invisible to bUnit: the DOM is identical whichever way the grid is declared.
+    /// <list type="bullet">
+    /// <item><b>It flows into COLUMNS.</b> Under a fixed track list, auto-placement puts a fourth child on an
+    /// implicit second ROW, under the number and the title. Spoken order still follows DOM order so it is no
+    /// SC 1.3.2 failure -- which is exactly why nothing else catches it. Flowing into columns also means a
+    /// row with neither fact gets no empty tracks and no dead column-gaps behind its "Missing" mark.</item>
+    /// <item><b>The gap between rows stays .25rem.</b> Two row links are a 24px line box plus the gap apart,
+    /// so 28px centre to centre against the 24px two non-intersecting 24px circles need for SC 2.5.8 Target
+    /// Size (Minimum). The file computes that figure and says "at gap: 0 that is exactly 24px, back on the
+    /// boundary": there are 4px of margin and spending them fails the criterion.</item>
+    /// <item><b>Neither new cell is nowrap.</b> <c>.episode-missing</c> is, and the fold comment names that
+    /// nowrap plus the unbreakable episode number as THE FLOOR a row can be squeezed to. SC 1.4.10 Reflow
+    /// (320px) and SC 1.4.4 Resize Text (200%) are both live on this page, and a nowrap date is a wider
+    /// floor than "Missing".</item>
+    /// </list>
+    /// </remarks>
+    [Fact]
+    public void TheEpisodeRowFlowsIntoColumnsAndNeitherNewCellWidensTheReflowFloor()
+    {
+        var css = WithoutComments(WebRoot.Read("Pages", "ShowDetail.razor.css"));
+
+        var row = Regex.Match(css, @"\.episode-list li\s*\{(?<body>[^}]*)\}");
+        Assert.True(row.Success, "ShowDetail.razor.css no longer declares a .episode-list li rule at all.");
+        Assert.Matches(@"grid-auto-flow\s*:\s*column\s*;", row.Groups["body"].Value);
+
+        var list = Regex.Match(css, @"\.episode-list\s*\{(?<body>[^}]*)\}");
+        Assert.True(list.Success, "ShowDetail.razor.css no longer declares a .episode-list rule at all.");
+        Assert.Matches(@"gap\s*:\s*\.25rem\s*;", list.Groups["body"].Value);
+
+        var facts = Regex.Match(css, @"\.episode-air,\s*\.episode-runtime\s*\{(?<body>[^}]*)\}");
+        Assert.True(facts.Success,
+            "ShowDetail.razor.css no longer declares .episode-air and .episode-runtime together, so this "
+            + "test would read no rule at all and pass on nothing.");
+        Assert.DoesNotContain("white-space", facts.Groups["body"].Value, StringComparison.Ordinal);
+    }
 }

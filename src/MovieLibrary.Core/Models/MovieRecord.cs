@@ -20,6 +20,27 @@ public sealed record CastMember(string N, string C, string? P);
 /// instead. Nothing in this project interprets the contents -- the contract is that a key added by hand
 /// survives every build in between with no code change.
 /// </param>
+/// <param name="Rel">
+/// The film's TMDB release date, verbatim and already <c>yyyy-MM-dd</c>. <b>Null when the catalogue holds no
+/// release date for the SUBJECT OF THE PAGE</b>, which is three different situations and deliberately one field:
+/// no cached TMDB record, a <c>release_date</c> whose first four characters are not a year, and a film whose
+/// YEAR IS OVERRIDDEN in the record store.
+/// <para>
+/// <b>It is written from the same read of <c>release_date</c> that <c>Y</c> is</b> (<c>MoviePipeline</c>,
+/// <c>BuildRecordAsync</c>), so <c>Y</c> IS this string's first four characters and the byline's year and the
+/// detail page's Released row cannot drift. Sourced anywhere else, that guarantee stops holding silently.
+/// </para>
+/// <para>
+/// <b>AN OVERRIDDEN YEAR PUBLISHES NO DATE -- the owner's decision of 2026-12-22, and it is enforced HERE and
+/// not in the markup.</b> The override says TMDB matched the wrong edition, so TMDB's release date is the date
+/// of a different artefact and the catalogue holds none for this page's subject; an absent row's claim,
+/// "nothing to report about when this was released", is then true. <b>Nothing in this record says where
+/// <c>Y</c> came from</b>, so a page cannot tell an overridden year from a derived one and the rule cannot be
+/// reconstructed downstream. Comparing <c>Y</c> against this string's first four characters would be a
+/// DIFFERENT rule: it would also suppress the row wherever <c>Y</c> legitimately came from the sheet's year
+/// hint. Nothing marks that a date was withheld.
+/// </para>
+/// </param>
 /// <param name="Cert">The US certification token as TMDB spells it. Null when none is known.</param>
 /// <param name="CertChecked">
 /// Whether anything has looked, and it only speaks when <c>Cert</c> is null: true means TMDB carries no
@@ -35,4 +56,4 @@ public sealed record MovieRecord(
     string? Ov, string? Tag, CastMember[] Cast,
     string? Col, string? Own, double Mc,
     string? Srt = null, Dictionary<string, string>? Ex = null,
-    string? Cert = null, bool? CertChecked = null);
+    string? Cert = null, bool? CertChecked = null, string? Rel = null);

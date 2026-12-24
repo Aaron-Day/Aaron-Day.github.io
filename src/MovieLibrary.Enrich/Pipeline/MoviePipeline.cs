@@ -430,6 +430,11 @@ public sealed class MoviePipeline(
     /// <para><b>Identity, key, runtime and every TMDB-derived field are absent here.</b> <c>I</c>, <c>K</c>,
     /// <c>Rt</c> and <c>Mc</c> are set by the caller; the poster, backdrop, genres, vote, overview, tagline,
     /// cast and collection have no override by design, because a wrong one of those means a wrong MATCH.</para>
+    /// <para><b><c>Rel</c> IS THE ONE TMDB-DERIVED FIELD THIS METHOD TOUCHES, and the store cannot set it --
+    /// only clear it.</b> No entry in the store carries a release date; an overridden YEAR withdraws TMDB's,
+    /// for the reason stated on the assignment below and argued in full on <see cref="MovieRecord.Rel"/>.
+    /// A row the store says nothing about still comes out byte-for-byte unchanged, because the early return
+    /// above never reaches this.</para>
     /// </remarks>
     private static MovieRecord Apply(RecordOverride? over, MovieRecord record)
     {
@@ -444,6 +449,17 @@ public sealed class MoviePipeline(
             // Omitted when it would only repeat the display title: a consumer sorts on Srt ?? T.
             Srt = sort == display.Trim() ? null : sort,
             Y = over.Year ?? record.Y,
+            // AN OVERRIDDEN YEAR PUBLISHES NO RELEASE DATE. Owner decision, 2026-12-22: the override states
+            // that TMDB matched the wrong edition, so TMDB's release date is the date of a DIFFERENT artefact
+            // and the catalogue holds none for the film this record is about. It is withheld here rather than
+            // downstream because the published record keeps no note of where Y came from -- see
+            // MovieRecord.Rel, which carries the whole argument and why reconstructing this in the markup
+            // would be a different rule. Nothing marks that a date was withheld.
+            //
+            // THIS DOES NOT GENERALISE TO EPISODES. An episode correction OVERWRITES the air date itself
+            // (TvPipeline.Overwritten), so a corrected episode's published Air is the owner's own value and
+            // there is no mismatch to suppress.
+            Rel = over.Year is null ? record.Rel : null,
             Dir = over.Directors is { } directors
                 ? directors.Split('&', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 : record.Dir,
@@ -470,8 +486,27 @@ public sealed class MoviePipeline(
         foreach (var genre in genres) genreNames.TryAdd(genre.Id, genre.Name);
         var collection = details?.BelongsToCollection?.Name?.Trim();
 
-        int? year = details?.ReleaseDate is { Length: >= 4 } d && int.TryParse(d[..4], out var y)
-            ? y : title.YearHint;
+        // THE YEAR AND THE PUBLISHED RELEASE DATE COME OUT OF ONE READ, which is the whole reason this is a
+        // statement and not two expressions. The byline's year IS the first four characters of the date the
+        // detail page's Released row prints, so for every cached film the two surfaces are literally the same
+        // string and cannot drift; sourced separately they would agree until the day they did not.
+        //
+        // A DATE WHOSE FIRST FOUR CHARACTERS ARE NOT A YEAR PUBLISHES NO DATE EITHER. The year then falls back
+        // to the sheet's hint, and publishing the string beside a year it did not produce is exactly the drift
+        // above. So the one condition answers both, and MovieRecord.Rel's "Y is this string's first four
+        // characters" holds for every record that carries one.
+        int? year;
+        string? released = null;
+
+        if (details?.ReleaseDate is { Length: >= 4 } d && int.TryParse(d[..4], out var y))
+        {
+            year = y;
+            released = d;
+        }
+        else
+        {
+            year = title.YearHint;
+        }
 
         var (cert, certChecked) = CertificationFields.From(stored?.Certification);
 
@@ -497,7 +532,8 @@ public sealed class MoviePipeline(
             Mc: tmdbId is null ? 0d : Math.Round(confidence, 4),
             Srt: DerivedSortTitle(row.Title),
             Cert: cert,
-            CertChecked: certChecked);
+            CertChecked: certChecked,
+            Rel: released);
 
         return (record, details?.Title);
     }

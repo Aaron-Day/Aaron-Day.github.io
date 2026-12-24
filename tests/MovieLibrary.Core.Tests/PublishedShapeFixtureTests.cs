@@ -26,12 +26,17 @@ public class PublishedShapeFixtureTests : IDisposable
     internal static IReadOnlyList<MovieRecord> ThreeBands() =>
     [
         // Confident: a real match, well above the accept threshold, with every optional field populated.
+        // Its release date's first four characters ARE its year, which is what the pipeline guarantees and
+        // what a sample of the real shape has to look like.
         new(807, "807-110", "Se7en", 1995, 110, "/se7en.jpg", "/se7en-bd.jpg", [80, 9648], "Thriller", 8.4,
             ["David Fincher"], "Two detectives hunt a serial killer.", "Seven deadly sins.",
-            [new CastMember("Morgan Freeman", "Somerset", "/mf.jpg")], "Fincher", "Blu-ray", 0.95),
+            [new CastMember("Morgan Freeman", "Somerset", "/mf.jpg")], "Fincher", "Blu-ray", 0.95,
+            Rel: "1995-09-22"),
 
         // Needs review: the right id with a low score, and the nullable fields left null so the writer's
         // WhenWritingNull drops them and the browser has to cope with their absence rather than with nulls.
+        // Its missing release date is one of those: it is the shape of a film whose year was OVERRIDDEN, or
+        // one with no cached record, and the film page must draw no Released row for it.
         // It also carries a sort title, because "The Peeled Edition" is exactly the case Srt exists for.
         new(601, "601-88", "The Peeled Edition", 1982, 88, null, null, [18], "Drama", 6.2,
             [], null, null, [], null, null, 0.55, Srt: "Peeled Edition"),

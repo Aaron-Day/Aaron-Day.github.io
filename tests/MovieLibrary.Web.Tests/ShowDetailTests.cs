@@ -263,6 +263,12 @@ public class ShowDetailTests : BunitContext
     /// with no text (SC 1.1.1) and not an attribute a sighted reader cannot see. The assertion is on the
     /// row's whole text in order, because where the mark sits is the part a reader scanning numbers and
     /// titles depends on.
+    /// <para>
+    /// The Pilot's air date and runtime are in that string because the fixture gives it both and the row
+    /// prints both since 2026-12-22. They sit BEFORE the mark, which is what keeps "Missing" the qualifier
+    /// on the row rather than a fact among facts; the per-cell assertion is
+    /// <see cref="TheRowsFactsAreTheirOwnCellsBetweenTheLinkAndTheMissingMark"/>.
+    /// </para>
     /// </remarks>
     [Fact]
     public void AnEpisodeTheOwnerDoesNotHaveIsMarkedMissingAtTheEndOfItsRow()
@@ -271,13 +277,130 @@ public class ShowDetailTests : BunitContext
         var season1 = Seasons(cut)[0];
 
         Assert.Equal(
-            ["1 Pilot", "2 The Second", "3 The Missing One Missing", "4 The Fourth"],
+            ["1 Pilot 2015-04-27 52m", "2 The Second", "3 The Missing One Missing", "4 The Fourth"],
             Rows(season1));
 
         // One, from the one unowned episode in the fixture: a page that marked every row, or none, passes
         // the row assertion above on a different fixture and fails here.
         Assert.Single(cut.FindAll(".episode-missing"));
         Assert.Equal("Missing", cut.Find(".episode-missing").TextContent);
+    }
+
+    /// <summary>
+    /// The shared fixture with an air date and a runtime scripted onto the one row that is MISSING, so a
+    /// single row carries all five cells. No fixture row does: the Pilot has both facts and is owned, and
+    /// "The Missing One" is unowned and has neither.
+    /// </summary>
+    /// <remarks>
+    /// Scripted here rather than added to the shared fixture, which six suites read: giving the unowned row
+    /// an air date there would put the facts on the one row whose assertions are about the MARK.
+    /// </remarks>
+    private IRenderedComponent<MovieLibrary.Web.App> RenderWithAFullMissingRow()
+    {
+        var (_, stub) = this.AddAnnouncerAndCatalog(
+            AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+
+        var json = AnnouncerTestExtensions.SeriesFiles
+            .First(f => f.Slug == AnnouncerTestExtensions.ShowSlug).Json;
+        var scripted = json.Replace(
+            """{"e":3,"t":"The Missing One","o":false}""",
+            """{"e":3,"t":"The Missing One","o":false,"air":"2015-05-11","rt":48}""",
+            StringComparison.Ordinal);
+
+        // A replacement that matched nothing would leave the row bare and every assertion below would be
+        // about the absence case instead -- green for the wrong reason, and invisible.
+        Assert.NotEqual(json, scripted);
+
+        stub.Serves(StubCatalog.Series(AnnouncerTestExtensions.ShowSlug), StubCatalog.Json(scripted));
+
+        return this.RenderAppAt("/tv/" + AnnouncerTestExtensions.ShowSlug);
+    }
+
+    /// <remarks>
+    /// <b>THE ORDER AND THE CELL EACH FACT LANDS IN, WHICH NOTHING ELSE HERE CAN FAIL ON.</b> Every other
+    /// assertion in this class selects by one specific class, so two spans swapped, or either of them put
+    /// INSIDE <c>span.episode-title</c> beside the link, changes nothing anywhere else. Both would be
+    /// defects: the order is the episode page byline's own (<c>EpisodeDetailTests</c>), so a reader who
+    /// learns the row has learned the page it links to, and the title cell holding nothing but the link is
+    /// what keeps axe's <c>link-in-text-block</c> rule without a subject -- measured, in
+    /// <c>DomStateTests.TheSeriesPageWithItsSeasonsOpenIsClean</c>.
+    /// <para>
+    /// The direct-child query is the load-bearing half. <c>li > span</c> would still match the number, the
+    /// title and the mark if the two facts were nested in the title cell, and the row's TEXT would read
+    /// correctly either way.
+    /// </para>
+    /// <para>
+    /// <b>"Missing" IS LAST, after both facts.</b> It is the qualifier on the row, which this page settles
+    /// in its own words; a fact printed after it would read as something the mark applies to.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheRowsFactsAreTheirOwnCellsBetweenTheLinkAndTheMissingMark()
+    {
+        var row = Seasons(RenderWithAFullMissingRow())[0].QuerySelectorAll("li")[2];
+
+        Assert.Equal(
+            ["episode-number", "episode-title", "episode-air", "episode-runtime", "episode-missing"],
+            row.Children.Where(c => c.TagName == "SPAN").Select(c => c.GetAttribute("class")));
+
+        Assert.Equal(["3", "The Missing One", "2015-05-11", "48m", "Missing"],
+                     row.Children.Select(c => c.TextContent.Trim()));
+
+        // The facts are NOT in the link, which is the owner's decision, and the link's name is the
+        // episode's name alone.
+        Assert.Equal("The Missing One", row.QuerySelector("span.episode-title > a")!.TextContent.Trim());
+        Assert.Empty(row.QuerySelectorAll("span.episode-title .episode-air, span.episode-title .episode-runtime"));
+        Assert.Empty(row.QuerySelectorAll("a .episode-air, a .episode-runtime, time"));
+    }
+
+    /// <remarks>
+    /// <b>NEITHER FACT IS PADDED, which is about 3,000 of the catalogue's 18,213 rows.</b> "The Second"
+    /// carries no air date and no runtime, so its row holds the number and the title and nothing else --
+    /// not "Unknown", not an empty span, and not a cell with a gap beside it. The fixture's own remark
+    /// used to say the page printed none of an episode's optional fields; two of them are printed now, and
+    /// this is the row that says the other state still renders nothing.
+    /// </remarks>
+    [Fact]
+    public void AnEpisodeTheFileHoldsNoAirDateOrRuntimeForPrintsNeither()
+    {
+        var row = Seasons(Render())[0].QuerySelectorAll("li")[1];
+
+        Assert.Equal(["episode-number", "episode-title"],
+                     row.Children.Where(c => c.TagName == "SPAN").Select(c => c.GetAttribute("class")));
+        Assert.Equal("2 The Second", string.Join(" ", row.QuerySelectorAll("span").Select(s => s.TextContent.Trim())));
+    }
+
+    /// <remarks>
+    /// <b>A ZERO RUNTIME IS AN ABSENT ONE AND "0m" WOULD BE A FALSE FACT.</b> <c>EpisodeRecord.Rt</c> is
+    /// <c>int?</c> AND can be zero -- TMDB really does answer 0 for an episode that has not aired -- so a
+    /// guard written on null alone renders "0m", which states that the episode runs for no time rather
+    /// than that nothing is known about how long it runs. It is the error class the film page's Vote guard
+    /// prevents ("0.0/10" on a film nobody looked up), and the episode page's byline guards it in the same
+    /// words. The air date is scripted away with it so that a row left with neither still renders neither.
+    /// </remarks>
+    [Fact]
+    public void AnEpisodeWhoseRuntimeIsZeroPrintsNoRuntimeRatherThanZeroMinutes()
+    {
+        var (_, stub) = this.AddAnnouncerAndCatalog(
+            AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+
+        var json = AnnouncerTestExtensions.SeriesFiles
+            .First(f => f.Slug == AnnouncerTestExtensions.ShowSlug).Json;
+        var scripted = json.Replace(
+            "\"air\":\"2015-04-27\",\"rt\":52", "\"air\":\"\",\"rt\":0", StringComparison.Ordinal);
+
+        Assert.NotEqual(json, scripted);
+
+        stub.Serves(StubCatalog.Series(AnnouncerTestExtensions.ShowSlug), StubCatalog.Json(scripted));
+
+        var row = Seasons(this.RenderAppAt("/tv/" + AnnouncerTestExtensions.ShowSlug))[0]
+            .QuerySelectorAll("li")[0];
+
+        Assert.Equal(["episode-number", "episode-title"],
+                     row.Children.Where(c => c.TagName == "SPAN").Select(c => c.GetAttribute("class")));
+        Assert.DoesNotContain("0m", row.TextContent, StringComparison.Ordinal);
     }
 
     /// <remarks>
@@ -517,7 +640,14 @@ public class ShowDetailTests : BunitContext
         foreach (var season in Seasons(cut))
         {
             Assert.Empty(season.QuerySelectorAll("li button, li input, li select, li [tabindex]"));
-            Assert.Empty(season.QuerySelectorAll("li [aria-label], li [aria-labelledby], li [role]"));
+
+            // aria-describedby AND title ARE IN THIS LIST FOR THE FACTS' SAKE. The owner put the air date
+            // and the runtime OUTSIDE the link so the link's name stays the episode's name; a describedby
+            // from the link to those spans, or the facts in an aria-label, puts them straight back into its
+            // announcement and makes a linear reader hear each twice -- and an aria-label carrying visible
+            // words is SC 2.5.3 Label in Name as well. A title attribute is already banned on the tile.
+            Assert.Empty(season.QuerySelectorAll(
+                "li [aria-label], li [aria-labelledby], li [aria-describedby], li [title], li [role]"));
 
             foreach (var li in season.QuerySelectorAll("li"))
             {
@@ -860,7 +990,8 @@ public class ShowDetailTests : BunitContext
 
         // AND THE SEASONS THAT DO LIST EPISODES ARE UNTOUCHED, which is the half a sentence rendered
         // unconditionally would break.
-        Assert.Equal(["1 Pilot", "2 The Second", "3 The Missing One Missing", "4 The Fourth"], Rows(seasons[0]));
+        Assert.Equal(["1 Pilot 2015-04-27 52m", "2 The Second", "3 The Missing One Missing", "4 The Fourth"],
+                     Rows(seasons[0]));
         Assert.Empty(seasons[0].QuerySelectorAll("p.no-episodes"));
     }
 

@@ -449,6 +449,130 @@ public class FilmDetailTests : BunitContext
         return this.RenderAppAt(AnnouncerTestExtensions.FilmAddress);
     }
 
+    /// <summary>
+    /// The unlisted film's page with the given members appended to its record, in whichever build the test
+    /// is about. It is the record with NOTHING else the deployed build draws: no director, no genre ids, no
+    /// certification and no id to check one against, and no purchase line.
+    /// </summary>
+    private IRenderedComponent<MovieLibrary.Web.App> RenderUnlistedWith(string members, bool localOnly)
+    {
+        var (_, stub) = this.AddAnnouncerAndCatalog(AnnouncerTestExtensions.Responder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Meta, AnnouncerTestExtensions.MetaResponder(CatalogOutcome.Ready));
+        this.AddLocalOnlyFields(localOnly);
+
+        var json = AnnouncerTestExtensions.FilmsJson;
+        var scripted = members.Length == 0 ? json : json.Replace(
+            "\"t\":\"An Unlisted Film\",\"rt\":101,",
+            "\"t\":\"An Unlisted Film\",\"rt\":101," + members + ",",
+            StringComparison.Ordinal);
+
+        // A replacement that matched nothing would leave the record bare and the assertions below would be
+        // about the absence case instead -- green for the wrong reason, and invisible.
+        if (members.Length > 0) Assert.NotEqual(json, scripted);
+
+        stub.Serves(StubCatalog.Movies, StubCatalog.Json(scripted));
+
+        return this.RenderAppAt("/movies/u-d2f1c6e2");
+    }
+
+    /// <remarks>
+    /// <b>THE DATE IS THE CATALOGUE'S OWN STRING AND IT IS "1995-09-22", not "22 September 1995".</b> The
+    /// owner chose <c>yyyy-MM-dd</c> for every surface on 2026-12-22, and this row and the episode byline
+    /// print the same shape -- <c>ShowText.AirDate</c> carries the argument. The dt says "Released", so the
+    /// dd is the bare value: the house pattern for this dl, which "Content rating" settles in the same words.
+    /// <para>
+    /// <b>AFTER Content rating AND BEFORE the library's own category</b>, which is the slot the series page
+    /// gives "First aired" (SC 3.2.4 Consistent Identification), and it keeps the TMDB-derived descriptors
+    /// together with Match last as the qualifier on all of them. The whole list is asserted in order rather
+    /// than the one row, because a row inserted in the wrong place fails no assertion about itself.
+    /// </para>
+    /// <para>
+    /// The year is now on the page twice -- the byline above carries 1995 -- and the owner accepted that.
+    /// They cannot disagree: the pipeline writes <c>Y</c> from the first four characters of this very
+    /// string, which <c>MoviePipelineTests</c> pins on the other side.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheReleasedRowCarriesTheStoredDateAndSitsAfterContentRating()
+    {
+        var cut = RenderSe7enWith("\"rel\":\"1995-09-22\"");
+
+        Assert.Equal(
+            [("Director", "David Fincher"),
+             ("Genres", "Thriller"),
+             ("Content rating", "Not checked yet"),
+             ("Released", "1995-09-22"),
+             ("Category in the library", "Thriller"),
+             ("Collection", "The Se7en Collection"),
+             ("Bought as part of", "New Line 3-Film Collection"),
+             ("Match", "Matched, 95%")],
+            Facts(cut, 0));
+
+        // The byline's year and the row cannot disagree, and this is the page saying so with both on screen.
+        Assert.Contains("1995", Text(cut));
+        Assert.Equal("1995", Facts(cut, 0).Single(f => f.Term == "Released").Value[..4]);
+    }
+
+    /// <remarks>
+    /// <b>NO ROW AT ALL, AND THAT COVERS THE OVERRIDDEN YEAR TOO.</b> A record with no <c>rel</c> gets no
+    /// Released row and nothing saying a date was withheld -- not "Unknown", not an empty dd. Three
+    /// different situations arrive here as one absent field, and the page cannot tell them apart BY DESIGN:
+    /// a film with no cached TMDB record, one whose release date has no year in its first four characters,
+    /// and one whose YEAR IS OVERRIDDEN in the record store. The last is the owner's decision of
+    /// 2026-12-22 and is enforced in <c>MoviePipeline</c>, because the published record keeps no note of
+    /// where <c>Y</c> came from; <c>MoviePipelineStoreTests</c> is where that half is pinned. Reconstructing
+    /// it here by comparing <c>f.Y</c> against the date's first four characters would be a DIFFERENT rule
+    /// and would also suppress the row for a year that legitimately came from the sheet's hint.
+    /// </remarks>
+    [Fact]
+    public void AFilmTheCatalogueHoldsNoReleaseDateForGetsNoReleasedRowAndNoPlaceholder()
+    {
+        var (cut, _) = RenderFilm();
+
+        Assert.DoesNotContain("Released", Facts(cut, 0).Select(f => f.Term));
+        Assert.DoesNotContain("Released", Text(cut), StringComparison.Ordinal);
+        Assert.DoesNotContain("", cut.FindAll("dl.facts dd").Select(d => d.TextContent.Trim()));
+    }
+
+    /// <remarks>
+    /// <b>THE NO-SHIP CASE, AND IT FAILS NOTHING ELSE IN THIS SUITE.</b> The Details section is guarded as
+    /// well as its rows, because in the deployed build no row is unconditional: Category, Collection and
+    /// Match are not drawn at all (<c>LocalOnlyFields</c>), and the owner's Directors column makes "no
+    /// director in the sheet" an ordinary case rather than a hypothetical. A film left holding nothing but
+    /// its release date therefore renders the section ONLY if the release date is in the guard as well as
+    /// in the row. Without it the deployed build drops the heading and the fact together, with nothing on
+    /// screen looking wrong and no other test going red.
+    /// <para>
+    /// The guard takes the ROW'S OWN EXPRESSION, character for character, so the two cannot drift into
+    /// disagreeing -- which would give the other failure: <c>&lt;h2&gt;Details&lt;/h2&gt;</c> over an empty
+    /// <c>dl</c>, a structure contract the page does not keep.
+    /// </para>
+    /// <para>
+    /// The false arm is what stops the true one passing on a page that draws the section unconditionally.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData("\"rel\":\"1988-06-10\"", true)]
+    [InlineData("", false)]
+    public void TheDeployedBuildDrawsTheDetailsSectionWhenTheReleaseDateIsTheOnlyFactLeft(
+        string members, bool drawn)
+    {
+        var cut = RenderUnlistedWith(members, localOnly: false);
+
+        Assert.Equal(drawn ? 1 : 0, cut.FindAll("dl.facts").Count);
+        Assert.Equal(drawn ? 1 : 0, cut.FindAll(".page-section h2").Count(h => h.TextContent.Trim() == "Details"));
+
+        if (!drawn) return;
+
+        // EXACTLY one row, and it is the release date: a heading over an empty list is the other half of
+        // the same defect, and a count alone cannot tell the two apart.
+        Assert.Equal([("Released", "1988-06-10")], Facts(cut, 0));
+    }
+
+    /// <summary>Everything the page says, flattened, for an assertion about a word being absent.</summary>
+    private static string Text(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("main").TextContent;
+
     private static List<string> ContentRatingTerms(IRenderedComponent<MovieLibrary.Web.App> cut) =>
         [.. cut.FindAll("dl.facts dt").Select(t => t.TextContent.Trim()).Where(t => t == "Content rating")];
 

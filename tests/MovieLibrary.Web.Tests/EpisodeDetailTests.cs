@@ -159,11 +159,14 @@ public class EpisodeDetailTests : BunitContext
     /// spelling would read differently from every other runtime in the library.
     /// </para>
     /// <para>
-    /// THE AIR DATE IS NOT THE ISO STRING. "2015-04-27" is read out as digits and dashes, and it would be
-    /// this app's first full date. That it is culture-INDEPENDENT is not argued here but MEASURED, by
-    /// <see cref="TheAirDateReadsTheSameWhateverCultureTheBrowserIsIn"/>: this test alone cannot say so,
-    /// because CI runs invariant and this machine runs en-US, and a page that formatted the date on
-    /// CurrentCulture would read "27 April 2015" under both.
+    /// THE AIR DATE IS THE ISO STRING, AND THAT IS A CHANGE TO WHAT SHIPPED. This read "27 April 2015"
+    /// until 2026-12-22, when the owner asked for <c>yyyy-MM-dd</c> on every surface -- told explicitly that
+    /// it overrides the decision recorded in the code and that a screen reader reads "2015-04-27" as runs of
+    /// digits and dashes, and he chose it anyway. <c>ShowText.AirDate</c> carries the argument and the cost.
+    /// The literal is asserted here and the value now comes straight from the record, so what this pins is
+    /// that the page prints the stored characters and nothing reformats them;
+    /// <see cref="TheAirDateReadsTheSameWhateverCultureTheBrowserIsIn"/> is what says a reformat cannot
+    /// creep back in under a culture this machine never runs.
     /// </para>
     /// <para>
     /// "In your library" IS THE LAST PART, as visible text. The literals are asserted rather than the
@@ -177,17 +180,26 @@ public class EpisodeDetailTests : BunitContext
         var cut = At(Pilot);
 
         Assert.Equal("Pilot", Heading(cut));
-        Assert.Equal(["Season 1, episode 1", "27 April 2015", "52m", "In your library"], Byline(cut));
+        Assert.Equal(["Season 1, episode 1", "2015-04-27", "52m", "In your library"], Byline(cut));
         Assert.Equal("An agent comes home.", cut.Find(".episode-overview").TextContent.Trim());
     }
 
     /// <remarks>
-    /// <b>fr-FR, because it is the culture that MOVES this string.</b> Under invariant and under en-US a
-    /// date formatted on CurrentCulture reads "27 April 2015" exactly as the invariant one does, so the
-    /// test above stays green under both and says nothing about the format -- which is the gap this closes.
-    /// French gives "27 avril 2015" for the same pattern, so a page that dropped
-    /// <c>CultureInfo.InvariantCulture</c> from either the parse or the ToString fails here and nowhere
-    /// else. The project has already lost a deploy to a culture-dependent format, and
+    /// <b>TWO CULTURES, AND EACH IS HERE FOR A DIFFERENT REGRESSION.</b> The page now prints the record's
+    /// own characters, which no culture can move -- so what this pins is that nothing reintroduces a parse
+    /// and a reformat, and it has to be able to FAIL if one came back.
+    /// <list type="bullet">
+    /// <item><b>fr-FR moves the MONTH NAME.</b> It is the culture that caught the spelled form: French gives
+    /// "27 avril 2015" where invariant and en-US both give "27 April 2015", so a date reformatted on
+    /// CurrentCulture in the old pattern fails here and under neither of the cultures this project's two
+    /// machines run.</item>
+    /// <item><b>th-TH moves the YEAR.</b> Its default calendar is the Thai Buddhist one, so
+    /// <c>ToString("yyyy-MM-dd", CurrentCulture)</c> renders 2015 as 2558 -- which is the ONLY way a
+    /// reformat in the NEW pattern can show itself at all. Without this case a reintroduced
+    /// parse-and-format would be invisible: "yyyy-MM-dd" has literal dashes, not the culture's date
+    /// separator, so French and German print it exactly as invariant does.</item>
+    /// </list>
+    /// The project has already lost a deploy to a culture-dependent format, and
     /// <c>FilmDetailTests.TheMatchScoreReadsTheSameWhateverCultureTheBrowserIsIn</c> is the house pattern
     /// this follows.
     /// <para>
@@ -195,14 +207,16 @@ public class EpisodeDetailTests : BunitContext
     /// runtime are formatted numbers on the same line and would be the next thing to drift.
     /// </para>
     /// </remarks>
-    [Fact]
-    public void TheAirDateReadsTheSameWhateverCultureTheBrowserIsIn()
+    [Theory]
+    [InlineData("fr-FR")]
+    [InlineData("th-TH")]
+    public void TheAirDateReadsTheSameWhateverCultureTheBrowserIsIn(string name)
     {
-        using var culture = new CultureScope("fr-FR");
+        using var culture = new CultureScope(name);
 
         var cut = At(Pilot);
 
-        Assert.Equal(["Season 1, episode 1", "27 April 2015", "52m", "In your library"], Byline(cut));
+        Assert.Equal(["Season 1, episode 1", "2015-04-27", "52m", "In your library"], Byline(cut));
     }
 
     /// <remarks>

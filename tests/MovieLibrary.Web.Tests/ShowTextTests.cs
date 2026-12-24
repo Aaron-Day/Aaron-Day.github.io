@@ -179,4 +179,59 @@ public class ShowTextTests
 
         Assert.Equal("Episode 1001", ShowText.EpisodeName(1, 1001, ""));
     }
+
+    /// <remarks>
+    /// <b>THE STORED CHARACTERS COME BACK, WHICH IS THE OWNER'S 2026-12-22 FORMAT DECISION IN ONE LINE.</b>
+    /// This rendered "27 April 2015" until then. The last two rows are the ones that would otherwise have
+    /// been dropped: <c>RecordStoreReader</c> validates no date format anywhere and an episode correction
+    /// OVERWRITES <c>air</c> itself, so a hand-typed value is reachable and is the one most certain to be
+    /// the owner's -- which is why a value this cannot parse is printed rather than withheld, and why there
+    /// is no parse left to fail.
+    /// <para>
+    /// WHITESPACE IS BLANK AND THE VALUE IS TRIMMED, which this file's blank-title rule settles in the same
+    /// words: a date of one space passes a length test and renders an empty span, and in a series row an
+    /// empty grid cell with a gap beside it.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData("2015-04-27", "2015-04-27")]
+    [InlineData(" 2015-04-27 ", "2015-04-27")]
+    [InlineData("1999", "1999")]
+    [InlineData("circa 1988", "circa 1988")]
+    public void AnAirDateIsPrintedAsTheRecordStoresIt(string air, string expected)
+    {
+        Assert.Equal(expected, ShowText.AirDate(air));
+    }
+
+    /// <remarks>
+    /// The absent case, which is about 3,000 of the catalogue's 18,213 episodes: the row and the byline both
+    /// render nothing rather than a placeholder, and null is how this says so.
+    /// </remarks>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("	")]
+    public void AnEpisodeWithNoAirDateGetsNullAndNotAnEmptyString(string? air)
+    {
+        Assert.Null(ShowText.AirDate(air));
+    }
+
+    /// <remarks>
+    /// <b>th-TH is the case that can actually fail</b>, and it is here for the reason
+    /// <c>EpisodeDetailTests.TheAirDateReadsTheSameWhateverCultureTheBrowserIsIn</c> spells out: "yyyy-MM-dd"
+    /// has LITERAL dashes rather than the culture's date separator, so a reintroduced parse-and-format reads
+    /// identically under French and German and differs only where the CALENDAR does. Thai's default calendar
+    /// is the Buddhist one, which renders 2015 as 2558.
+    /// </remarks>
+    [Theory]
+    [InlineData("th-TH")]
+    [InlineData("fr-FR")]
+    [InlineData("")]
+    public void AnAirDateIsTheSameStringInEveryCulture(string culture)
+    {
+        using var _ = new CultureScope(culture);
+
+        Assert.Equal("2015-04-27", ShowText.AirDate("2015-04-27"));
+    }
 }

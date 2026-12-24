@@ -21,6 +21,11 @@ public class MoviePipelineTests
         Assert.Equal("Some Obscure Film", record.T);
         Assert.Equal(95, record.Rt);
         Assert.Equal(0d, record.Mc);
+
+        // No match means no details were ever loaded, so there is no release date to publish and the film
+        // page draws no Released row. The 11 films in the live catalogue with no cached record are the same
+        // shape from the other side: matched, but nothing on disk to read a date out of.
+        Assert.Null(record.Rel);
         Assert.Contains("Some Obscure Film", result.ReviewQueue.Single());
     }
 

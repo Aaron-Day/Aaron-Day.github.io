@@ -307,9 +307,11 @@ internal static class AnnouncerTestExtensions
     /// <item><b>Season 1 is incomplete and season 2 is whole</b>, so the "Missing" mark has a row to sit on
     /// and a row to be absent from.</item>
     /// <item><b>One episode carries every optional field and the rest carry none</b>, which is the shape a
-    /// row has to survive: the page prints the number and the title and nothing else, so an episode with an
-    /// air date, a runtime, a still, an overview and columns of the owner's own may not render any of
-    /// them.</item>
+    /// row has to survive. <b>Two of those fields reach the series page since 2026-12-22</b>: the row prints
+    /// the air date and the runtime beside the link, so the Pilot's row reads "1 Pilot 2015-04-27 52m" while
+    /// the three rows that carry neither still print the number and the title and nothing else. The still,
+    /// the overview and the episode's own columns belong to the EPISODE page and must render nowhere
+    /// here.</item>
     /// <item><b>TWO ROWS IN THE BUCKET SHARE ONE ADDRESS</b>, and they do it the way the live catalog does
     /// it: "Another Stray Row" and "Another Stray Row!" differ in NAME and are one slug, because
     /// <c>EpisodeCode.RowSlug</c> folds punctuation. A pair with the same literal name would be a shape no

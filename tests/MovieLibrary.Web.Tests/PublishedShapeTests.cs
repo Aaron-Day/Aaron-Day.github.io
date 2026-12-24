@@ -69,6 +69,11 @@ public class PublishedShapeTests
         Assert.Equal("Seven deadly sins.", confident.Tag);
         Assert.Equal("Blu-ray", confident.Own);
         Assert.Equal(0.95, confident.Mc);
+
+        // The release date the Released row prints, read back through the browser's own deserializer. The
+        // film page prints it verbatim, so a naming mismatch on this one field would present as the row
+        // silently vanishing from every page rather than as anything going red.
+        Assert.Equal("1995-09-22", confident.Rel);
         Assert.Equal("Morgan Freeman", Assert.Single(confident.Cast).N);
     }
 
@@ -92,6 +97,7 @@ public class PublishedShapeTests
         Assert.Null(sparse.Tag);
         Assert.Null(sparse.Col);
         Assert.Null(sparse.Own);
+        Assert.Null(sparse.Rel);
         Assert.NotNull(sparse.Dir);
         Assert.Empty(sparse.Dir);
         Assert.NotNull(sparse.Cast);

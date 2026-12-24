@@ -1,6 +1,5 @@
 ﻿@page "/tv/{Slug}/{Code}"
 @page "/tv/{Slug}/unknown/{Row}"
-@using System.Globalization
 @implements IDisposable
 @inject CatalogService Catalog
 @inject Announcer Announcer
@@ -69,7 +68,7 @@
             {
                 <span>@SlotOf(byline.Season.N, byline.Episode.E)</span>
             }
-            @if (AirDate(byline.Episode.Air) is { } aired)
+            @if (ShowText.AirDate(byline.Episode.Air) is { } aired)
             {
                 <span>@aired</span>
             }
@@ -694,37 +693,6 @@
     /// the only page that renders it; the moment a second one does, that is where it goes.
     /// </remarks>
     private static string SlotOf(int season, int episode) => $"Season {season}, episode {episode}";
-
-    /// <summary>
-    /// The air date as words: "27 April 2015". Null where the record has none, and the RAW string where it
-    /// holds something this cannot read.
-    /// </summary>
-    /// <remarks>
-    /// <b>CULTURE-INDEPENDENT AT BOTH ENDS, AND THAT IS NOT TIDINESS.</b> CI runs under the invariant
-    /// culture and this project has already lost a deploy to a culture-dependent format; a date parsed with
-    /// the current culture would also read "2015-04-27" as something else wherever the separator differs.
-    /// <para>
-    /// IT IS NOT THE ISO STRING, which is what this page would otherwise be the first in the app to render:
-    /// a screen reader reads "2015-04-27" as digits and dashes.
-    /// </para>
-    /// <para>
-    /// NO <c>&lt;time datetime&gt;</c> WRAPPER. No screen reader announces it, so it would be markup that
-    /// reads as an accessibility measure and is not one.
-    /// </para>
-    /// <para>
-    /// A parse failure renders the raw string rather than dropping the row: the record says something about
-    /// when this aired, and showing it unformatted is better than claiming it is not there.
-    /// </para>
-    /// </remarks>
-    private static string? AirDate(string? air)
-    {
-        if (air is not { Length: > 0 }) return null;
-
-        return DateOnly.TryParseExact(
-            air, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
-                ? day.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)
-                : air;
-    }
 
     /// <remarks>
     /// <b>EVERY arrival comes through here and not through <c>OnInitializedAsync</c>.</b> The router reuses

@@ -85,6 +85,58 @@ public class MoviePipelineGapTests
         Assert.Empty(result.ReviewQueue);
     }
 
+    /// <remarks>
+    /// <b>THE RELEASED ROW AND THE BYLINE'S YEAR ARE ONE STRING, WHICH IS WHY THE SECOND ASSERTION IS NOT
+    /// A LITERAL.</b> The film page prints the year under the title and the date in its Details list, and
+    /// they cannot drift because the pipeline reads <c>release_date</c> ONCE: <c>Y</c> is its first four
+    /// characters and <c>Rel</c> is the whole of it. Pinning "1996" and "1996-03-08" as two literals would
+    /// pass over a build that sourced them separately and happened to agree -- which is the state this
+    /// construction exists to make impossible, so the relation is what is asserted.
+    /// </remarks>
+    [Fact]
+    public async Task ThePublishedReleaseDateIsTheVeryStringTheYearWasReadFrom()
+    {
+        var h = TestPipeline.Create(0, Routes(FargoRoutes));
+
+        var result = await h.Pipeline.RunAsync([Fargo], BoundStore.Empty, CancellationToken.None);
+
+        var r = Assert.Single(result.Records);
+        Assert.Equal("1996-03-08", r.Rel);
+        Assert.Equal(r.Y, int.Parse(r.Rel![..4], CultureInfo.InvariantCulture));
+    }
+
+    /// <remarks>
+    /// <b>A DATE WHOSE FIRST FOUR CHARACTERS ARE NOT A YEAR PUBLISHES NO DATE EITHER, and that is the
+    /// condition that keeps the markup honest.</b> The year falls back to the sheet's own hint, so
+    /// publishing TMDB's string beside it would put a date on the page that did not produce the year above
+    /// it -- the exact drift the single read prevents. It also matters downstream: the film page's Released
+    /// row is a plain presence test, and it is sound only because <c>Rel</c> is never a string whose first
+    /// four characters disagree with <c>Y</c>.
+    /// <para>
+    /// The SEARCH result keeps a real date so the match still scores and the details are still fetched; it
+    /// is the DETAILS payload that is malformed, which is what <c>BuildRecordAsync</c> reads.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task AReleaseDateWithNoYearInItPublishesNoDateAndTheYearFallsBackToTheSheetsHint()
+    {
+        var routes = new Dictionary<string, string>(FargoRoutes)
+        {
+            ["/3/movie/275"] = """
+                {"id":275,"title":"Fargo","runtime":98,"release_date":"not-a-date","vote_average":7.5}
+                """,
+        };
+        var h = TestPipeline.Create(0, Routes(routes));
+        var sheet = new SheetRow("Fargo (1994)", "1:38:00", "Joel Coen & Ethan Coen", "", "Crime", "");
+
+        var result = await h.Pipeline.RunAsync([sheet], BoundStore.Empty, CancellationToken.None);
+
+        var r = Assert.Single(result.Records);
+        Assert.Equal(275, r.I);            // it still MATCHED: this is not the unmatched path
+        Assert.Null(r.Rel);
+        Assert.Equal(1994, r.Y);           // the sheet's hint, not TMDB's unreadable string
+    }
+
     // The claim the in-browser record editor rests on. It recomputes a film's identity key from the PUBLISHED
     // record, which only works because a matched film still publishes the sheet's own title, runtime and
     // directors, never TMDB's. Every field TMDB supplies here differs visibly from the sheet's.

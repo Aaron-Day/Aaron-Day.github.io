@@ -156,4 +156,52 @@ internal static class ShowText
     /// it has no number in it and <see cref="Unplaced"/> for what the bucket itself is called.
     /// </summary>
     internal const string UnplacedEpisode = "Unplaced episode";
+
+    /// <summary>
+    /// An episode's air date as the pages print it: "2015-04-27". Null where the record holds none.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>HERE AND NOT ON THE EPISODE PAGE, because two pages render it now.</b> It was
+    /// <c>EpisodeDetail.AirDate</c> while that page was the only one, which is this class's own summary in
+    /// the particular and the rule <c>EpisodeDetail.SlotOf</c> and <c>ShowDetail.EmptySeasonInList</c> each
+    /// still state for themselves: the moment a second page renders it, this is where it goes. The series
+    /// page's episode rows are that second page. Copied rather than moved it would be the defect
+    /// <c>ExtraFields</c> was extracted to fix -- two pages each holding their own copy of one rule, one of
+    /// which silently did nothing.
+    /// </para>
+    /// <para>
+    /// <b>IT IS THE ISO STRING, AND THAT IS THE OWNER'S DECISION OF 2026-12-22 OVERTURNING WHAT SHIPPED.</b>
+    /// This rendered "27 April 2015" until then. He asked for <c>yyyy-MM-dd</c> on every surface, was told
+    /// explicitly that it changes the episode page's shipped behaviour and contradicts the decision recorded
+    /// here, and chose it anyway. <b>The cost he accepted is real and is not a conformance failure:</b> a
+    /// screen reader reads "2015-04-27" as runs of digits and dashes rather than as a date. No success
+    /// criterion forbids it -- a sighted reader meets the same string -- so what the choice buys is one date
+    /// format across the app, and the film page's Released row prints the same shape for the same reason.
+    /// </para>
+    /// <para>
+    /// <b>NO PARSE, because the stored string IS the output.</b> The old one read <c>yyyy-MM-dd</c> with
+    /// <see cref="CultureInfo.InvariantCulture"/> only to format it again, and a value that failed it fell
+    /// through as the raw string. With the ISO form as the answer, both arms return the stored characters, so
+    /// a parse would be a condition whose result is discarded -- and <b>the alternative, dropping a value that
+    /// fails the parse, would hide the owner's own corrections</b>: an episode correction overwrites
+    /// <c>air</c> itself (<c>TvPipeline</c>) and <c>RecordStoreReader</c> checks no date format anywhere, so
+    /// a hand-typed air date is reachable and is the one thing most certain to be his. Returning the
+    /// characters also makes the output culture-proof by construction, which the parse had to be careful
+    /// about: CI runs invariant, this project has already lost a deploy to a culture-dependent format, and a
+    /// date reformatted under a non-Gregorian calendar would print a different year entirely.
+    /// </para>
+    /// <para>
+    /// <b>NO <c>&lt;time datetime&gt;</c> WRAPPER</b>, and that ruling is untouched by the format change: no
+    /// screen reader announces the attribute, so it would be markup that reads as an accessibility measure
+    /// and is not one. The callers add no <c>&lt;time&gt;</c> element.
+    /// </para>
+    /// <para>
+    /// WHITESPACE COUNTS AS BLANK AND THE TRIMMED VALUE IS WHAT COMES BACK, which is this file's rule for a
+    /// blank episode title and holds for the same reason: an air date of one space passes a length test and
+    /// would render an empty span -- in a series row, an empty grid cell and a gap beside it.
+    /// </para>
+    /// </remarks>
+    public static string? AirDate(string? air)
+        => air?.Trim() is { Length: > 0 } aired ? aired : null;
 }

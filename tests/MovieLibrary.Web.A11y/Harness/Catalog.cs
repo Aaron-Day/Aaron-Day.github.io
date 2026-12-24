@@ -706,6 +706,16 @@ internal static class Catalog
         // process answers itself -- BrowserGate routes image.tmdb.org on every context it opens.
         records[0] = records[0] with
         {
+            // THE YEAR IS SET HERE AND THE RELEASE DATE WITH IT, FROM ONE DECADE. The loop gives every 23rd
+            // record no year, which catches n == 0, and a film page with no year has no Released row either:
+            // Rel is null wherever Y is, because the pipeline derives Y from the first four characters of
+            // release_date. So the subject of every film page scan would have carried no Released row at
+            // all -- the applicability hole rule T1 is about. The two agree character for character, as
+            // MovieRecord.Rel requires; a fixture where they disagreed would be a shape no build produces.
+            // Records that keep a year and no date stay faithful too: that is the 11 films in the live
+            // catalogue whose details were never cached.
+            Y = 1972,
+            Rel = "1972-03-14",
             B = "/one-synthetic-backdrop.jpg",
             Tag = "A fixture tagline, which is the one line of prose above the overview.",
             Ov = "A fixture overview. It is several sentences long because the real ones are, and because a "
