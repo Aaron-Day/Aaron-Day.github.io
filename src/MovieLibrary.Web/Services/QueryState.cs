@@ -146,7 +146,9 @@ public sealed class QueryState(NavigationManager nav)
     /// The owner's own two facets alone, for a wall that offers only those.
     /// </summary>
     /// <remarks>
-    /// <b>The series wall, and the nulls are the point.</b> A state read this way carries no query, no
+    /// <b>The nulls are the point.</b> The reading itself is wall-neutral -- it takes whichever default the
+    /// asking wall carries -- and the series wall is the only one that reads this way today, because it is the
+    /// only wall offering just these two facets. A state read this way carries no query, no
     /// band, no genre, no decade and the asking wall's default order, so an address that arrives at /tv
     /// carrying <c>?genre=18&amp;sort=year</c> -- a link copied from the films wall, or a hand-typed guess
     /// -- asks for filters that wall has no control for and gets none of them. The same parameters are then
