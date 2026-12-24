@@ -467,8 +467,9 @@ public sealed class ExtraRow(int id)
 }
 
 /// <summary>
-/// One record being corrected: the nine typed fields, the owner's extra rows, and the one place that turns all
-/// of it back into a <see cref="RecordOverride"/>.
+/// One record being corrected: the nine typed fields, the two members that are NOT fields
+/// (<see cref="Hidden"/> and <see cref="Franchise"/>), the owner's extra rows, and the one place that turns
+/// all of it back into a <see cref="RecordOverride"/>.
 /// </summary>
 /// <remarks>
 /// <para><b>It is held by the page and not by the form</b> (M11). Worklist closes the open row on every debounced
@@ -582,6 +583,11 @@ public sealed class RecordDraft
         // wait for the control.
         Hidden = saved?.Hidden ?? false;
 
+        // NOT a FieldDraft EITHER, and for a reason of its own: see the property's remarks. Pre-filled from
+        // the file for the same reason the flag above is -- the owner types this member by hand today, and a
+        // draft that did not carry it would rebuild the record without it.
+        Franchise = saved?.Franchise ?? string.Empty;
+
         uncorrectedMinutes = uncorrected;
         loaded = Snapshot();
     }
@@ -617,7 +623,11 @@ public sealed class RecordDraft
             // The flag is part of the draft, so it is part of what Touched compares: a save whose only
             // change is this one HAS changed something, and a page reading Touched would otherwise offer
             // nothing to save.
-            .Append(Hidden ? "H1" : "H0"));
+            .Append(Hidden ? "H1" : "H0")
+            // UNTRIMMED, and part of this comparison for the flag's reason: a save whose only change is the
+            // franchise HAS changed something, and a grant that re-reads the store may not rebuild a draft
+            // he has typed a franchise into -- a box holding only spaces included, which is still his caret.
+            .Append("F" + Franchise));
 
     /// <summary>
     /// The runtime this record has with NO correction in it: the row's own minutes, taken from the entry's
@@ -657,6 +667,30 @@ public sealed class RecordDraft
     /// there is nothing to parse and so nothing to refuse.
     /// </summary>
     public bool Hidden { get; set; }
+
+    /// <summary>
+    /// The franchise the owner typed for this film, exactly as it stands in the box. Settable, because a
+    /// plain input writes to it directly: there is nothing to parse and so nothing to refuse.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>A PLAIN STRING AND NOT A <see cref="FieldDraft"/>, BECAUSE IT OVERRIDES NOTHING.</b> Every
+    /// other value on this form replaces one the pipeline supplies, which is what the checkbox, the input
+    /// and the state sentence are all for. TMDB has no franchise field -- it has
+    /// <c>belongs_to_collection</c>, which the owner considered and declined as the source, because a
+    /// collection is TMDB's grouping and this is his. So there is no value on the other side of an override:
+    /// an unset sentence would have no resolved value to name, and a checkbox would offer a choice between a
+    /// value and nothing that an empty box already expresses. Set means set and absent means absent.</para>
+    /// <para><b>Do not "tidy" it into the triple.</b> It is the first plain field in a form where everything
+    /// else is a triple, and that asymmetry is the accurate one; giving it a checkbox and a sentence would
+    /// put a control and a claim on this screen with nothing behind either.</para>
+    /// <para>Untrimmed, like <see cref="FieldDraft.Typed"/> and for the same reason -- the caret belongs to
+    /// the owner. <see cref="Build"/> is where it is trimmed, and a box holding nothing but spaces is
+    /// written as absent rather than as <c>""</c>, which is what the reader and the pipeline both do
+    /// with one.</para>
+    /// <para>Films only. A series has no such field and the store reader refuses one on a series record;
+    /// this form corrects films.</para>
+    /// </remarks>
+    public string Franchise { get; set; } = string.Empty;
 
     public FieldDraft TmdbId { get; }
     public FieldDraft Candidates { get; }
@@ -1040,7 +1074,11 @@ public sealed class RecordDraft
     // ============================================================ what gets written
 
     /// <summary>
-    /// The record this draft would write. <paramref name="publishedMinutes"/> is the record's own
+    /// The record this draft would write. EVERY MEMBER OF <see cref="RecordOverride"/> IS NAMED BELOW, and
+    /// one left out is null on every build: that is how the franchise was stripped from every film saved
+    /// through this form, and how a franchise-only entry came to compare equal to an empty record and be
+    /// deleted whole by <see cref="OverridesNothing"/>. Adding a member to that record means adding it here.
+    /// <paramref name="publishedMinutes"/> is the record's own
     /// <c>MovieRecord.Rt</c> and is used whenever the runtime field overrides nothing, so a runtime is always
     /// present: see the remarks on this type for why that is not a convenience.
     /// </summary>
@@ -1064,6 +1102,12 @@ public sealed class RecordDraft
         AppleGenre: AppleGenre.AsText,
         PurchaseInfo: PurchaseInfo.AsText,
         PublishedKey: publishedKey,
+
+        // TRIMMED HERE, AND ABSENT WHERE IT TRIMS TO NOTHING, which is what the reader and the pipeline both
+        // make of a blank one: RecordStoreReader.SaysNothing sets a trimmed-empty franchise aside before it
+        // compares with the empty record, and MoviePipeline publishes null for one. A box of spaces saved as
+        // "" would be a value by this form's reckoning and nothing by theirs.
+        Franchise: Franchise.Trim() is { Length: > 0 } named ? named : null,
         Extra: ExtraRow.Map(Extras),
         Hidden: Hidden);
 

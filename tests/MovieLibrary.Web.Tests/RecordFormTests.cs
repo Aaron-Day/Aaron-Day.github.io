@@ -204,12 +204,23 @@ public sealed class RecordFormTests
         var cut = h.Render(draft);
 
         var inputs = ValueInputs(cut);
-        Assert.Equal(9, inputs.Count);
+        Assert.Equal(10, inputs.Count);
 
-        // 9 draft fields plus the lookup panel's token and query boxes, which is what the raw count moved to.
-        Assert.Equal(11, cut.FindAll("input").Count(i => i.GetAttribute("type") == "text"));
+        // Ten value boxes plus the lookup panel's token and query boxes, which is what the raw count moved
+        // to. It was nine and eleven before the franchise, which is the tenth and is not a draft field.
+        Assert.Equal(12, cut.FindAll("input").Count(i => i.GetAttribute("type") == "text"));
 
-        foreach (var input in inputs)
+        // THE FRANCHISE IS EXEMPT, AND THAT IS WHAT IT IS FOR: it overrides nothing, so there is no state
+        // for a sentence to name and nothing to describe it with. Taken out BY ID rather than by the absence
+        // of the attribute this rule is about, which would excuse any field that quietly lost its
+        // description. Its own plainness is asserted, positively, in
+        // TheFranchiseIsAPlainLabelledInputWithNoOverrideBoxAndNoGovernedSentence; what is checked here is
+        // that the exemption covers exactly one input and that the other nine ARE the draft's nine fields.
+        Assert.Single(inputs, i => i.Id == Id("franchise"));
+        var described = inputs.Where(i => i.Id != Id("franchise")).ToList();
+        Assert.Equal(draft.Fields.Count, described.Count);
+
+        foreach (var input in described)
         {
             var ids = (input.GetAttribute("aria-describedby") ?? "")
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -842,6 +853,11 @@ public sealed class RecordFormTests
             Id("display-title-override"), Id("display-title"), Id("sort-title-override"), Id("sort-title"),
             Id("year-override"), Id("year"), Id("runtime-override"), Id("runtime"),
             Id("directors-override"), Id("directors"),
+
+            // The franchise, last in the Facts group and with NO box before it: it is the one plain field
+            // and the absence of an override box is the whole of it. "collection" below is the witness that
+            // this is not TMDB's grouping under another name.
+            Id("franchise"),
             Id("apple-genre-override"), Id("apple-genre"),
             Id("purchase-info-override"), Id("purchase-info"),
             Id("extra-1-name"), Id("extra-1-value"),
@@ -951,7 +967,9 @@ public sealed class RecordFormTests
         var cut = h.Render(draft);
 
         var fields = cut.FindAll("div.record-field");
-        Assert.Equal(11, fields.Count);                     // nine values, plus the extras row's name and value
+
+        // Nine override fields, the franchise, plus the extras row's name and value.
+        Assert.Equal(12, fields.Count);
         Assert.All(fields, field =>
             Assert.Contains("record-fields", field.ParentElement!.ClassName ?? ""));
 
@@ -979,9 +997,14 @@ public sealed class RecordFormTests
         Assert.Null(cut.Find("button.record-remove").Closest("div.record-fields"));
         Assert.Null(cut.Find("button.record-add").Closest("div.record-fields"));
 
-        // AND THE SENTENCES ARE STILL THERE. The point of tiling rather than hiding: every field keeps its
-        // state sentence, its format instruction and the described-by link to both.
-        Assert.Equal(fields.Count - 2, cut.FindAll("p.record-field-state").Count);
+        // AND THE SENTENCES ARE STILL THERE. The point of tiling rather than hiding: every OVERRIDE field
+        // keeps its state sentence, its format instruction and the described-by link to both. Three of the
+        // twelve boxes have never had one: the extras row's two, and the franchise, which overrides nothing
+        // and so has no state to name. Counted both ways on purpose -- relative to the boxes, so a field
+        // that lost its sentence fails, and against the draft's own nine, so a tenth triple cannot be added
+        // with no sentence and still satisfy the subtraction.
+        Assert.Equal(fields.Count - 3, cut.FindAll("p.record-field-state").Count);
+        Assert.Equal(draft.Fields.Count, cut.FindAll("p.record-field-state").Count);
         Assert.NotEmpty(cut.FindAll("p.record-field-format"));
     }
 
@@ -1109,6 +1132,123 @@ public sealed class RecordFormTests
         var cut = h.Render(Draft(new RecordOverride(Hidden: true)));
 
         Assert.True(HideBox(cut).HasAttribute("checked"));
+    }
+
+    // ------------------------------------------------------------------ the one plain field
+
+    /// <summary>
+    /// THE FORM'S ONE PLAIN FIELD, asserted as plain. Every other correction here is a triple: a checkbox,
+    /// the input, and a sentence naming which value governs. The triple's whole premise is that there is a
+    /// value to override, and TMDB supplies no franchise -- it has belongs_to_collection, which the owner
+    /// considered and declined as the source. So a checkbox would offer a choice between a value and nothing
+    /// that the empty box already expresses, and a governed sentence would have nothing true to say about
+    /// THIS film.
+    /// </summary>
+    /// <remarks>
+    /// <b>This is the test that fails when someone tidies the asymmetry away.</b> The franchise is not a
+    /// <c>FieldDraft</c>, so it cannot acquire a <c>GovernedSentence</c> without first being made one; what
+    /// it CAN acquire is a box and a paragraph in this markup, and those are what is named here by id.
+    /// </remarks>
+    [Fact]
+    public async Task TheFranchiseIsAPlainLabelledInputWithNoOverrideBoxAndNoGovernedSentence()
+    {
+        await using var h = new Harness();
+        var cut = h.Render(Draft());
+
+        var input = cut.Find($"[id='{Id("franchise")}']");
+        Assert.Equal("text", input.GetAttribute("type"));
+
+        // A label element of its own pointing at it, and the words are the field's name.
+        var label = Assert.Single(cut.FindAll("label[for]"), l => l.GetAttribute("for") == Id("franchise"));
+        Assert.Equal(RecordForm.FranchiseLabel, label.TextContent.Trim());
+
+        // NONE OF THE TRIPLE: no checkbox, no governed sentence, no state sentence -- and so nothing to
+        // describe it with. An empty described-by is an attribute pointing at nothing, so there is none.
+        Assert.Empty(cut.FindAll($"[id='{Id("franchise-override")}']"));
+        Assert.Empty(cut.FindAll($"[id='{Id("franchise-governed")}']"));
+        Assert.Empty(cut.FindAll($"[id='{Id("franchise-state")}']"));
+        Assert.False(input.HasAttribute("aria-describedby"));
+        Assert.Null(input.Closest("div.record-field")!.QuerySelector("input[type=checkbox]"));
+
+        // And it is not one of the nine, which is what keeps the checkbox count in
+        // EveryFieldEitherHasAnOverrideBoxOrTheSentenceThatReplacedIt a reading of the fields and not a
+        // reading of the inputs: seven override boxes and the hide box, unchanged by this field's arrival.
+        Assert.Equal(8, cut.FindAll("input[type=checkbox]").Count);
+    }
+
+    [Fact]
+    public async Task TheFranchiseSitsWithTheFactsAboutTheFilmAndNotWithWhatItIsCalled()
+    {
+        await using var h = new Harness();
+        var cut = h.Render(Draft());
+
+        // A fact about the film, beside the year, the runtime and the directors. NOT "Titles", which is
+        // about what a film is CALLED: a franchise is not a name this one goes by.
+        var group = cut.Find($"[id='{Id("franchise")}']").Closest("fieldset")!;
+        Assert.Equal("Facts", group.QuerySelector("legend")!.TextContent.Trim());
+        Assert.Contains(Id("year"), group.QuerySelectorAll("input").Select(i => i.Id));
+
+        // Inside the tiling container with the rest of them, so it is a column and not a full-width row.
+        Assert.Contains(
+            "record-fields",
+            cut.Find($"[id='{Id("franchise")}']").Closest("div.record-field")!.ParentElement!.ClassName ?? "");
+    }
+
+    [Fact]
+    public async Task TypingAFranchiseReachesTheDraftAndTheRecordASaveWouldWrite()
+    {
+        await using var h = new Harness();
+        var draft = Draft();
+        var cut = h.Render(draft);
+
+        cut.Find($"[id='{Id("franchise")}']").Input("Halloweentown");
+
+        Assert.Equal("Halloweentown", draft.Franchise);
+        Assert.Equal("Halloweentown", draft.Build(139, null).Franchise);
+
+        // AND THE ENTRY SURVIVES IT. The franchise is the whole of this correction, and a draft the page
+        // judges to correct nothing is one it DELETES the entry for -- not the field, the entry.
+        Assert.False(draft.OverridesNothing);
+
+        // A box holding nothing but spaces is not a correction, which is what the reader and the pipeline
+        // both make of one.
+        cut.Find($"[id='{Id("franchise")}']").Input("   ");
+        Assert.Null(draft.Build(139, null).Franchise);
+        Assert.True(draft.OverridesNothing);
+    }
+
+    [Fact]
+    public async Task ASavedFranchiseOpensInTheBoxRatherThanAskingForItAgain()
+    {
+        await using var h = new Harness();
+        var draft = Draft(new RecordOverride(Franchise: "Halloweentown"));
+        var cut = h.Render(draft);
+
+        Assert.Equal("Halloweentown", cut.Find($"[id='{Id("franchise")}']").GetAttribute("value"));
+
+        // Nothing has been typed, so a page offering Save only on a change still sees none -- and a save of
+        // some other field carries this value through rather than stripping it.
+        Assert.False(draft.Touched);
+        Assert.Equal("Halloweentown", draft.Build(139, null).Franchise);
+    }
+
+    [Theory]
+    [InlineData(null, "None.")]
+    [InlineData("   ", "None.")]
+    [InlineData("Halloweentown", "\"Halloweentown\".")]
+    public async Task WhereNothingIsEditableTheFranchiseIsProseAndThereIsNoBox(string? saved, string told)
+    {
+        await using var h = new Harness();
+        var cut = h.Render(Draft(new RecordOverride(Franchise: saved)), editable: false);
+
+        // It is not a FieldDraft, so the read-only view's loop over Draft.Fields would drop it in silence --
+        // the same hole the hide flag's own line was added to close.
+        var line = Assert.Single(
+            cut.FindAll("p.record-told"),
+            p => p.TextContent.Contains(RecordForm.FranchiseLabel, StringComparison.Ordinal));
+
+        Assert.Contains(told, line.TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("input"));
     }
 
     [Theory]

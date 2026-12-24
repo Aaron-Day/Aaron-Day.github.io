@@ -1,4 +1,5 @@
-@* THE FORM INSIDE THE OPEN ROW: nine typed fields, the owner's own extra rows, and the save.
+@* THE FORM INSIDE THE OPEN ROW: nine override fields, one plain field, the owner's own extra rows, and the
+   save. The plain one is the franchise, and the comment beside it says why it is the only one.
 
    NO form ELEMENT, no EditForm, no validation summary. A bare form with no submit handler turns Enter in any
    text field into a native GET submit, which reloads the whole WebAssembly app and loses every unsaved edit.
@@ -57,6 +58,7 @@
            page's own load-state container says, above the list, which this file does not repeat. *@
         @if (Store == StoreReading.Read)
         {
+            <p class="record-told"><span class="record-told-name">@FranchiseLabel</span> @FranchiseTold(Draft.Franchise)</p>
             <p class="record-told"><span class="record-told-name">@HiddenLabel</span> @(Draft.Hidden ? HiddenToldYes : HiddenToldNo)</p>
         }
     }
@@ -249,6 +251,36 @@
                         }
                     </div>
                 }
+
+                @if (group.Plain)
+                {
+                    @* THE FORM'S ONE PLAIN FIELD, AND IT IS PLAIN BECAUSE THERE IS NOTHING TO OVERRIDE.
+                       Every other field above is the triple: a checkbox, the input, and a sentence naming
+                       which value governs. That shape exists because the pipeline supplies a value and the
+                       owner's replaces it. TMDB supplies NO franchise -- it has belongs_to_collection,
+                       which the owner considered and DECLINED as the source, because a collection is TMDB's
+                       grouping and this is his. So there is nothing on the other side of an override: the
+                       checkbox would offer a choice between a value and nothing that the empty box already
+                       expresses, and the sentence would have nothing true to say about THIS film, only
+                       about the schema. Set means set, empty means empty, and a box holding nothing but
+                       spaces is written as absent -- the store reader and the pipeline both read a blank
+                       one that way, and this form has to agree with them.
+
+                       DO NOT TIDY THE ASYMMETRY AWAY. Being the only plain field in a form of triples is
+                       the accurate shape and not an oversight, and a checkbox and a sentence put back here
+                       would be a control and a claim with nothing behind either. RecordFormTests'
+                       TheFranchiseIsAPlainLabelledInputWithNoOverrideBoxAndNoGovernedSentence is what fails
+                       when one comes back.
+
+                       NO described-by, because there is no state sentence to point at and no error this
+                       field can be in: an empty list is an attribute pointing at nothing. It is text, like
+                       the franchise itself, so no inputmode -- the integer fields' rule is untouched. *@
+                    <div class="record-field">
+                        <label for="@IdFor("franchise")">@FranchiseLabel</label>
+                        <input id="@IdFor("franchise")" type="text" value="@Draft.Franchise"
+                               @oninput="TypeFranchise" />
+                    </div>
+                }
                 </div>
 
             </fieldset>
@@ -378,6 +410,26 @@
         + $"carries the {Worklist.HiddenBadge} badge. Nothing is lost: scores, favourites and list memberships "
         + "are kept, and the record comes back when hidden is cleared.";
 
+    /// <summary>
+    /// The franchise input's visible caption, which is its accessible name. One label and nothing else: this
+    /// field has no checkbox whose words it would have to be told apart from.
+    /// </summary>
+    /// <remarks>
+    /// A CONSTANT BECAUSE THE TESTS NAME IT, and because the read-only view's line below has to carry the
+    /// same words as the control it stands in for.
+    /// </remarks>
+    internal const string FranchiseLabel = "Franchise";
+
+    /// <summary>The franchise in words, for the read-only view, which has no control to read a value off.</summary>
+    /// <remarks>
+    /// "None." and not "Not overridden", which is the sentence every OTHER field gets here: there is nothing
+    /// to override, so a blank box means the owner has given this film no franchise and not that something
+    /// else decided one. A franchise of nothing but spaces reads as none, which is what the store reader and
+    /// the pipeline both make of one.
+    /// </remarks>
+    internal static string FranchiseTold(string franchise) =>
+        franchise.Trim() is { Length: > 0 } named ? $"\"{named}\"." : "None.";
+
     /// <summary>The hide state in words, for the read-only view, which has no control to read a state off.</summary>
     internal const string HiddenToldYes = "Yes. The next build leaves this record out of the published catalog.";
 
@@ -497,7 +549,13 @@
     /// <summary>The folder button was pressed. The page asks the browser, because the grant is the page's.</summary>
     [Parameter] public EventCallback ChooseFolder { get; set; }
 
-    private sealed record Group(string Legend, (string Slug, FieldDraft Field)[] Fields, bool Chooser = false);
+    /// <param name="Plain">
+    /// Whether this group also renders the franchise, which is not a <see cref="FieldDraft"/> and so cannot
+    /// travel in <paramref name="Fields"/>. A flag for the same reason <paramref name="Chooser"/> is one: the
+    /// group is a list of triples and this is not a triple.
+    /// </param>
+    private sealed record Group(
+        string Legend, (string Slug, FieldDraft Field)[] Fields, bool Chooser = false, bool Plain = false);
 
     /// <summary>
     /// The five named groups, in render order. The count is deliberately not fixed: each extras row is a
@@ -507,7 +565,11 @@
     [
         new("Match", [("tmdb-id", Draft.TmdbId), ("candidates", Draft.Candidates)], Chooser: true),
         new("Titles", [("display-title", Draft.DisplayTitle), ("sort-title", Draft.SortTitle)]),
-        new("Facts", [("year", Draft.Year), ("runtime", Draft.Runtime), ("directors", Draft.Directors)]),
+        // THE FRANCHISE IS A FACT ABOUT THE FILM, beside the year, the runtime and the directors, and
+        // deliberately not in "Titles", which is about what a film is CALLED: a franchise is not a name this
+        // film goes by. See the field's own remarks for why it travels as a flag and not as a field.
+        new("Facts", [("year", Draft.Year), ("runtime", Draft.Runtime), ("directors", Draft.Directors)],
+            Plain: true),
         new("Source", [("apple-genre", Draft.AppleGenre), ("purchase-info", Draft.PurchaseInfo)]),
     ];
 
@@ -622,6 +684,12 @@
     private static void Toggle(FieldDraft field, ChangeEventArgs e) => field.Tick(e.Value is true);
 
     private static void Type(FieldDraft field, ChangeEventArgs e) => field.Typed = e.Value as string ?? "";
+
+    /// <summary>
+    /// The franchise box's only handler, and a plain assignment. There is no override box to tick first, no
+    /// shape to parse and so no error it can be in: <c>RecordDraft.Build</c> is where it is trimmed.
+    /// </summary>
+    private void TypeFranchise(ChangeEventArgs e) => Draft.Franchise = e.Value as string ?? "";
 
     private static void Name(ExtraRow row, ChangeEventArgs e) => row.Name = e.Value as string ?? "";
 

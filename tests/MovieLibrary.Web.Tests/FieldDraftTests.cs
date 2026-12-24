@@ -87,6 +87,65 @@ public sealed class FieldDraftTests
     }
 
     [Fact]
+    public void AFranchiseTheOwnerTypedIsCarriedIntoTheRecordTheDraftBuilds()
+    {
+        // THE DATA LOSS THIS CLOSES. Build names every member it writes, so a member left out of that list
+        // is null on every build -- and the editor is the only way a franchise is ever set, because TMDB
+        // supplies none. Saving any other field on a film that had one therefore stripped it, whether he
+        // typed it here or by hand into record-store.json, and nothing went red.
+        var draft = RecordDraft.For(Film(), new RecordOverride(TmdbId: 550, Franchise: "Halloweentown"));
+
+        Assert.Equal("Halloweentown", draft.Franchise);
+        Assert.Equal("Halloweentown", draft.Build(139, null).Franchise);
+
+        // Read back out of the file and never typed, so a page offering Save only on a change still sees none.
+        Assert.False(draft.Touched);
+
+        // And what the record carries is the box's value now, not the one the draft opened with.
+        draft.Franchise = "Hallowe'en";
+        Assert.True(draft.Touched);
+        Assert.Equal("Hallowe'en", draft.Build(139, null).Franchise);
+    }
+
+    [Fact]
+    public void AnEntryWhoseOnlyContentIsAFranchiseIsAnEntryWorthKeeping()
+    {
+        // WORSE THAN LOSING THE FIELD, and the same root cause. OverridesNothing compares the built record
+        // with an empty one, so while Build omitted the franchise a franchise-only draft built to all-nulls,
+        // compared equal to empty, and RecordEditor removed the WHOLE entry -- note, echo and all -- and
+        // reported a successful save.
+        var draft = RecordDraft.For(Film());
+        draft.Franchise = "Halloweentown";
+
+        Assert.True(draft.Touched);
+        Assert.False(draft.OverridesNothing);
+        Assert.Equal("Halloweentown", draft.Build(139, null).Franchise);
+
+        // Both directions, because clearing it again is the half that has to lose the entry.
+        draft.Franchise = string.Empty;
+        Assert.True(draft.OverridesNothing);
+    }
+
+    [Fact]
+    public void AFranchiseBoxHoldingNothingButSpacesIsAbsentAndNotAnEmptyString()
+    {
+        // The reader counts a trimmed-empty franchise as absent before it compares with the empty record
+        // (RecordStoreReader.SaysNothing) and MoviePipeline publishes null for one, so this path has to
+        // agree: a box of spaces is not a correction, and an entry holding only that is still worth deleting.
+        var draft = RecordDraft.For(Film());
+        draft.Franchise = "   ";
+
+        Assert.Null(draft.Build(139, null).Franchise);
+        Assert.True(draft.OverridesNothing);
+
+        // And a real value is written trimmed, as the file will hold it: the sentence a reader is shown and
+        // the bytes the file gets must not be two different strings.
+        draft.Franchise = "  Halloweentown  ";
+        Assert.Equal("Halloweentown", draft.Build(139, null).Franchise);
+        Assert.False(draft.OverridesNothing);
+    }
+
+    [Fact]
     public void AnOverriddenEmptyFieldIsAnOverrideToEmptyAndNotAnOmission()
     {
         var draft = RecordDraft.For(Film());
