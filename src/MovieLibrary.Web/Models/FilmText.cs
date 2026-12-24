@@ -61,19 +61,36 @@ internal static class FilmText
     /// wall of sixty tiles -- SC 1.4.1 Use of Color, Level A, below the AA bar this project is held to. The
     /// word is the cue that survives a reader who cannot distinguish the hues, a monochrome display, and
     /// <c>forced-colors: active</c>, where both tokens flatten to the same system colour and the gold is
-    /// gone outright. <b>No AUTOMATED GATE in this repository can catch its absence</b> -- no linter, no
-    /// browser scan, no stylesheet contract -- so the protection is bUnit assertions and nothing else.
-    /// There are several of them, and in more than one file: <c>PosterTileTests</c> holds the literal on
-    /// the hand-built tile, and <c>FavoritesOnTheWallsTests</c> holds it again on each rendered wall, so
-    /// pruning any one of them as redundant still leaves the word held.
+    /// gone outright. <b>No axe RULE can catch its absence</b> -- and no linter and no stylesheet contract
+    /// either -- so the protection is assertions on the rendered words and nothing else. There are several
+    /// of them, and in more than one file: <c>PosterTileTests</c> holds the literal on the hand-built tile,
+    /// <c>FavoritesOnTheWallsTests</c> holds it again on each rendered wall, and since 2026-12-24 the
+    /// browser gate holds it too -- not through a rule but through the subject check the next paragraph
+    /// names, which reads the caption's exact words before it says anything about their colour. So pruning
+    /// any one of them as redundant still leaves the word held.
     /// <c>PosterTileTests.HisOwnScoreSaysWhoseScoreItIsAndNotMerelyWhatItIs</c> is the one that writes the
     /// reason down and is where a reader should be sent. The gate's silence is stated
     /// precisely, because the loose version ("axe has no 1.4.1 rule") is wrong and this repository's own
     /// tests already know it: axe-core 4.14.0 carries exactly ONE rule tagged <c>wcag141</c>,
     /// <c>link-in-text-block</c>, and it asks only whether a link inside a block of text is distinguished by
     /// more than its colour -- nothing in it can see two caption numbers told apart by colour alone. The
-    /// rule that does run over this text is <c>color-contrast</c>, which measures the gold at 11.92:1 and
-    /// goes green.
+    /// rule that DOES run over this text is <c>color-contrast</c>, and it passes the gold: 11.92:1 on
+    /// <c>--bg</c>, as app.css's token header records.
+    /// <para>
+    /// <b>THAT LAST SENTENCE IS A GATE READING NOW, AND IT SAYS SO BECAUSE IT USED TO BE A CALCULATION WEARING
+    /// A BROWSER'S CLOTHES.</b> Until 2026-12-24 no scanned page had ever held a <c>.tile-own-rating</c>
+    /// element at all: his score is browser-local, so it reaches a page only from saved state, the A11y
+    /// harness seeded a saved document in exactly one place, and that document carried lists and loaded a film
+    /// page rather than a wall -- every other scan starts with empty storage. <c>color-contrast</c> therefore
+    /// had no subject of this kind, and this paragraph cited a browser that had never looked. It has now:
+    /// <c>UseOfColorTests.AWallScanRendersTheOwnersOwnScoreAndColorContrastMeasuresTheGold</c> seeds a score
+    /// on every third film, asserts a visible <c>.tile-own-rating</c> on the films wall, and asserts that
+    /// <c>color-contrast</c> was evaluated against THAT ELEMENT rather than merely having some subject
+    /// somewhere on the page. The 11.92:1 is still app.css's own arithmetic and not a number axe prints; what
+    /// the gate adds is that axe computed the ratio against the real rendered background and neither violated
+    /// nor returned undecided -- and an undecided result is a failure here, so a gold it could not resolve
+    /// would redden that row.
+    /// </para>
     /// <para>
     /// "/10" is here for the reason <see cref="Rating"/> already records for TMDB's, and "Your" rather than
     /// "My" because <c>PreferenceStore</c> is browser-local: the score a reader sees on the public deploy is

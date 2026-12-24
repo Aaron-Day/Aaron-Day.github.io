@@ -34,9 +34,12 @@ public readonly record struct TileFact(string Class, string Text);
 /// rather than joining it; a series has no vote to replace, so a rated one reaches four, which the owner
 /// weighed and accepted on 2026-12-23. The franchise line under the title is for films
 /// only: a series record has no franchise, so <c>ForShow</c> passes null there on purpose. The alternative
-/// was a second component with a second stylesheet, and <c>PosterTile.razor.css</c> is the named subject of
-/// eleven assertions across three test files -- the badge variants, the rem font-size, the forced-colors
-/// block -- so a copy of it would have been 192 measured lines that nothing held together. The two pages now
+/// was a second component with a second stylesheet, and <c>PosterTile.razor.css</c> is read as a SUBJECT by
+/// name -- by <c>StyleContractTests</c> and <c>DegradedRecordTests</c>, for the badge variants, the rem
+/// font-size, the forced-colors block and the gold on the owner's own score -- so a copy of it would have
+/// been a second sheet of measured arguments that nothing held together. (This sentence used to put a number
+/// on those assertions and on the sheet's length. Neither figure matched any reading of the tree, and the
+/// argument does not need one, so the arithmetic is gone rather than re-measured.) The two pages now
 /// look alike by construction rather than by inspection, which is what SC 3.2.3 Consistent Navigation and
 /// SC 3.2.4 Consistent Identification ask for and what a reader who has learned one wall gets for free on
 /// the other.

@@ -84,9 +84,21 @@
     /// The published key: <c>K</c> for a film, the slug for a series. Never the TMDB id.
     /// </summary>
     /// <remarks>
-    /// <c>I</c> is 0 on every unmatched record, so an id-keyed document would file all thirty of them
-    /// under one entry and star them together. See <c>RecordKey</c> for why the key is not permanent and
-    /// why <see cref="TmdbId"/> is saved beside it.
+    /// <c>I</c> is 0 on every unmatched record, so an id-keyed document would file EVERY unmatched film under
+    /// one entry and star them together.
+    /// <para>
+    /// <b>THAT HAZARD HAS NO SUBJECT TODAY, and it is said that way here because the count this paragraph
+    /// carried was not merely stale -- it was inverted.</b> It read "all thirty of them"; MEASURED on
+    /// 2026-12-24 against <c>src/MovieLibrary.Web/wwwroot/data/movies.json</c>, the catalogue holds 1,475
+    /// films and NONE of them is unmatched: not one record carries <c>I</c> 0. Nothing asserts that number
+    /// and it moves with the sheet. The key stays the key anyway: an unmatched record returns the moment a
+    /// title fails to match, nothing in the pipeline promises it will not, and two films sharing one
+    /// favourites entry is not something anyone would notice until it had already happened. That is the same
+    /// argument <c>TileView.ForFilm</c> makes for the guard that keeps "0.0/10" off a tile.
+    /// </para>
+    /// <para>
+    /// See <c>RecordKey</c> for why the key is not permanent and why <see cref="TmdbId"/> is saved beside it.
+    /// </para>
     /// </remarks>
     [Parameter, EditorRequired] public required string Key { get; set; }
 

@@ -108,8 +108,18 @@ public class FavoriteButtonTests : BunitContext
     }
 
     /// <remarks>
-    /// A record with no year -- thirty of the published films have none -- is named by its title alone
-    /// rather than by "Favorite, An Unlisted Film, 0" or a stray trailing comma.
+    /// A record with no year is named by its title alone rather than by "Favorite, An Unlisted Film, 0" or a
+    /// stray trailing comma.
+    /// <para>
+    /// <b>NO PUBLISHED FILM IS THIS SHAPE TODAY, and the count that stood in this sentence was inverted
+    /// rather than merely stale.</b> It read "thirty of the published films have none"; MEASURED on
+    /// 2026-12-24 against <c>src/MovieLibrary.Web/wwwroot/data/movies.json</c>, the catalogue holds 1,475
+    /// films and EVERY one of them carries a year. Nothing in this file asserts that number and it moves with
+    /// the sheet. The row stays anyway: <c>MovieRecord.Y</c> is <c>int?</c> because the pipeline publishes no
+    /// year wherever TMDB's release date does not open with one, so the shape arrives with the first such
+    /// film -- and what this control would then be called is the whole of this row's subject. The same
+    /// catalogue and the same argument as <c>PosterTileTests.Unmatched</c>'s own remarks.
+    /// </para>
     /// </remarks>
     [Fact]
     public void ATitleWithNoYearIsNamedByItsTitleAlone()

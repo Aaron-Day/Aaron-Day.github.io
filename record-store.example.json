@@ -18,14 +18,16 @@
 // reason. An UNKNOWN property is still an error: a mistyped name is a correction that would
 // otherwise be dropped in silence. Every name is camelCase.
 {
-  // Required. A missing version reads as 0, which the reader refuses. Versions 1 to 5 are still
-  // read -- version 1 is this shape with "publishedKey", "hidden", "episodes" and "gaveNothing"
-  // omitted everywhere, version 2 with "hidden", "episodes" and "gaveNothing" omitted, version 3 with
-  // "episodes" and "gaveNothing" omitted, version 4 with "gaveNothing" omitted, version 5 with
-  // "franchise" omitted, and an omitted
-  // "hidden" is simply "not hidden", an omitted "episodes" is [] and an omitted "gaveNothing" is
-  // absent -- and are upgraded to 6 on load, so a file saved by the editor comes back as 6 whatever
-  // it went in as.
+  // Required. A missing version reads as 0, which the reader refuses. Versions 1 to 5 are still read,
+  // and THE LIST BELOW IS CUMULATIVE: each older version omits everything the newer ones omit as well,
+  // so no version 4 file carries a "franchise". Version 1 is this shape with "publishedKey", "hidden",
+  // "episodes", "gaveNothing" and "franchise" omitted everywhere; version 2 with "hidden", "episodes",
+  // "gaveNothing" and "franchise" omitted; version 3 with "episodes", "gaveNothing" and "franchise"
+  // omitted; version 4 with "gaveNothing" and "franchise" omitted; version 5 with "franchise" omitted.
+  // An omitted "hidden" is simply "not hidden", an omitted "episodes" is [], an omitted "gaveNothing"
+  // is absent, and an omitted "franchise" is a film that belongs to none. Each of those is the member's
+  // own default, which is why every one of these versions is upgraded to 6 on load with nothing to
+  // migrate, so a file saved by the editor comes back as 6 whatever it went in as.
   "version": 6,
 
   // One entry per SHEET ROW on the Movies tab, addressed by that row's identity key. Two entries

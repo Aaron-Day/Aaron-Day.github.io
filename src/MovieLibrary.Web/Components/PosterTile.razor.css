@@ -22,10 +22,21 @@
    text-decoration: none IS THE NAMED EXCEPTION app.css's blanket ban anticipated, and
    StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColor names .tile-body by hand. The ban
    exists for SC 1.4.1 Use of Color: --accent2 against --txt is 2.18:1, so an anchor inside running prose
-   distinguished only by its color fails technique F73. This anchor is not inside running prose and is not
-   distinguished by color at all -- it is a 123px-wide card with artwork in it, its own box is the cue, and
-   its text is --txt and --dim exactly as the surrounding page's is. Sixty underlined titles in a grid would
+   distinguished only by its color fails technique F73.
+
+   WHAT TAKES THIS ANCHOR OUT OF F73 IS ITS SHAPE, NOT ITS PALETTE. F73 is about a link a reader has to pick
+   out of the text around it. This one is a 123px-wide card with artwork in it, standing in a grid of cards
+   with no sentence around it to be picked out of, so the criterion's technique has no subject here at all:
+   the BOX is the cue, and no colour is being asked to do that job. Sixty underlined titles in a grid would
    read as sixty broken links. The hover rule below adds the underline back where a pointer can ask for it.
+
+   THIS PARAGRAPH USED TO REST THAT ARGUMENT ON THE PALETTE -- "not distinguished by color at all ... its
+   text is --txt and --dim exactly as the surrounding page's is" -- AND THAT CLAUSE STOPPED BEING TRUE on
+   2026-12-23, when .tile-own-rating landed at the foot of this file: the owner's own score is a caption fact
+   INSIDE this anchor and it is var(--accent). The conclusion never depended on that clause and so did not
+   change; the stated reason did, and this is the paragraph a reviewer reads to decide whether the exception
+   is still earned, so it says what is actually true instead. What remains true of the palette is narrower
+   and is the next declaration's business: the anchor itself does not take app.css's --accent2.
 
    color: inherit for the same reason: app.css paints every anchor --accent2, which would turn the whole
    wall blue and take .tile-title's 16.16:1 on --bg down to --accent2's 7.04:1. Still past SC 1.4.3, but it

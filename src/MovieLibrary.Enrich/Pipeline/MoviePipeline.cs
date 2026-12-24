@@ -546,13 +546,29 @@ public sealed class MoviePipeline(
 
     /// <summary>
     /// The sort title when it differs from the display title, and null when it would only repeat it -- which is
-    /// just over half, so the payload grows only for the titles that need it. A consumer sorts on
+    /// the great majority, so the payload grows only for the titles that need it. A consumer sorts on
     /// <c>Srt ?? T</c>.
     /// </summary>
     /// <remarks>
+    /// <b>THE QUANTITY ABOVE IS WHAT THIS METHOD RETURNS, AND IT IS NOT THE PUBLISHED <c>srt</c>.</b>
+    /// MEASURED on 2026-12-24 by running <see cref="SortTitle.From"/> over every display title in
+    /// <c>src/MovieLibrary.Web/wwwroot/data/movies.json</c>: of 1,475 films, 247 (16.7%) get a sort title that
+    /// differs from their title, so this method returns NULL for the other 1,228 -- 83.3%, which is what "the
+    /// great majority" says. Nothing asserts either number and both move with the sheet.
+    /// <para>
+    /// <b>"Just over half" is a DIFFERENT quantity, one method away, and saying it here inverted this
+    /// paragraph once</b> -- commit <c>71301cc</c>, corrected on 2026-12-24. That figure belongs to the
+    /// PUBLISHED field: 750 of the same 1,475 films publish no <c>srt</c> at all (50.8%), and it is so much
+    /// larger because the record store's <c>titles.sort</c> overrides what this derived, so hundreds of films
+    /// publish a sort title this method never produced. <c>CatalogFilter.SortTitleOf</c> and
+    /// <c>CatalogFilterTests</c>' fixture parameter doc both state the published figure, and both are right
+    /// where they stand. Do not reconcile the three: two of them are about the payload and this one is not.
+    /// </para>
+    /// <para>
     /// The comparison is against the TRIMMED display title, not the raw cell. <c>SortTitle.From</c> trims, so
     /// comparing against the raw value would write an <c>srt</c> for every row whose title carries a stray
     /// leading or trailing space -- potentially hundreds of records gaining a field that says nothing.
+    /// </para>
     /// </remarks>
     private static string? DerivedSortTitle(string displayTitle)
     {

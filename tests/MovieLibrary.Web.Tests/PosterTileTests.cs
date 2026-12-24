@@ -628,25 +628,42 @@ public class PosterTileTests : BunitContext
     /// A film the owner has scored shows HIS number, and the text says whose number it is.
     /// </summary>
     /// <remarks>
-    /// <b>THE WORD "Your" IS CONFORMANCE RATHER THAN COPY, AND NO AUTOMATED GATE IN THIS REPOSITORY CAN
-    /// CATCH ITS ABSENCE. Assertions like this one are the whole of the protection.</b> His score is painted
+    /// <b>THE WORD "Your" IS CONFORMANCE RATHER THAN COPY, AND NO AXE RULE CAN CATCH ITS ABSENCE.
+    /// Assertions like this one are the whole of the protection.</b> His score is painted
     /// <c>var(--accent)</c> while TMDB's keeps the caption's inherited <c>--dim</c>, so across a wall of
     /// sixty tiles the COLOUR would otherwise be the only visual means telling two different quantities
     /// apart -- SC 1.4.1 Use of Color, Level A, below the AA bar this project is held to. Under
     /// <c>forced-colors: active</c> both tokens flatten to the same system colour, so there the gold is gone
     /// outright and the word is the only cue left. This test is where that reason is written down, and NOT
-    /// the only assertion holding the literal: several more below do, and <c>FavoritesOnTheWallsTests</c>
-    /// holds it again on each rendered wall, so deleting the word reddens both files. Nothing outside the
-    /// tests notices at all, which is the point of the paragraph below.
+    /// the only assertion holding the literal: several more below do, <c>FavoritesOnTheWallsTests</c> holds
+    /// it again on each rendered wall, and since 2026-12-24 the browser gate holds it as well -- not through
+    /// a rule but through the subject check named in the next paragraph, which reads the caption's exact
+    /// words before it says anything about their colour. So deleting the word reddens three files, and
+    /// pruning any one of them as redundant still leaves it held.
     /// <para>
     /// <b>WHY THE BROWSER GATE GOES GREEN EITHER WAY, stated precisely.</b> It is NOT that axe has no rule
     /// for SC 1.4.1 -- it has exactly one, <c>link-in-text-block</c> (tag <c>wcag141</c>, axe-core 4.14.0,
     /// the version <c>AxeBundleTests</c> pins), and this repository already leans on it where
     /// <c>StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColor</c> carves <c>.tile-body</c>
     /// out. That rule asks whether a link inside a block of text is distinguished by more than its colour,
-    /// and nothing in it can see two caption NUMBERS told apart by colour alone. The rule that does run over
-    /// this text is <c>color-contrast</c>, which measures the gold at 11.92:1 on <c>--bg</c> and passes it.
-    /// So the gate is green with the word and green without it, and neither state is a gate failure.
+    /// and nothing in it can see two caption NUMBERS told apart by colour alone. The rule that DOES run over
+    /// this text is <c>color-contrast</c>, and it passes the gold at 11.92:1 on <c>--bg</c>. So the gate is
+    /// green with the word and green without it, and neither state is a gate failure.
+    /// </para>
+    /// <para>
+    /// <b>THAT WAS A CALCULATION DESCRIBED AS A READING UNTIL 2026-12-24, which is the same shape as the
+    /// "30 of 1,488" count this branch has already spent two commits correcting.</b> No scanned page had ever
+    /// contained a <c>.tile-own-rating</c> element: his score is browser-local, so it reaches a page only
+    /// from saved state, and the A11y harness seeded a document in exactly one place -- lists only, no score,
+    /// on a film page rather than a wall -- while every other scan starts with empty storage. 11.92:1 was and
+    /// is correct arithmetic, recomputed and recorded in app.css's token header, but <c>color-contrast</c>
+    /// had no subject of this kind to read it off.
+    /// <c>UseOfColorTests.AWallScanRendersTheOwnersOwnScoreAndColorContrastMeasuresTheGold</c> now seeds a
+    /// score on every third film, asserts a visible <c>.tile-own-rating</c> on the films wall, and asserts
+    /// that <c>color-contrast</c> was evaluated against that very element -- not merely that the rule had
+    /// some subject, which on a page of text the first heading already satisfies. The franchise had such a
+    /// subject check from the start (<c>ReflowTests</c>); the one new element with a colour of its own did
+    /// not, and that was the asymmetry.
     /// </para>
     /// <para>
     /// "Your" and not "My": <c>PreferenceStore</c> is browser-local, so the score a reader sees on the

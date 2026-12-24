@@ -382,12 +382,20 @@ public class StyleContractTests
             + "component and page sheets in the web project and five in the editor. Fewer means the glob stopped finding them.");
 
         // THE ONE NAMED EXCEPTION, which is the escape the ban's own note promised. A poster tile IS an
-        // anchor and must NOT be underlined: sixty underlined titles in a grid read as sixty broken links,
-        // and the tile is not distinguished by color in the first place -- it is a card with artwork in it,
-        // its own box is the cue, and PosterTile.razor.css keeps its text at --txt and --dim rather than
-        // taking app.css's --accent2. So F73 has no subject there. The exception is to the SELECTOR and not
-        // to the file: another rule in the tile's sheet resetting text-decoration still fails, because the
-        // exception is matched against the declaration's own selector.
+        // anchor and must NOT be underlined: sixty underlined titles in a grid read as sixty broken links.
+        // WHAT PUTS IT OUTSIDE F73 IS ITS SHAPE: it is a card with artwork in it, standing in a grid of
+        // cards with no sentence around it to be picked out of, so the technique -- which is about a link a
+        // reader has to find inside a block of text -- has no subject there. Its own box is the cue and no
+        // colour is doing that job. This used to argue from the palette as well, "PosterTile.razor.css keeps
+        // its text at --txt and --dim"; that half stopped being true on 2026-12-23, when .tile-own-rating
+        // put the owner's own score inside the anchor in var(--accent) -- see
+        // TheOwnersOwnScoreIsPaintedWithTheExistingAccentAndNothingElse below, which pins that very
+        // declaration. The other half still holds and is the narrower claim: that sheet's color: inherit
+        // keeps the ANCHOR off app.css's --accent2. The conclusion is unchanged, and so is the assertion
+        // under this comment, which is about text-decoration and not about colour at all.
+        // The exception is to the SELECTOR and not to the file: another rule in the tile's sheet resetting
+        // text-decoration still fails, because the exception is matched against the declaration's own
+        // selector.
         //
         // It is also why the positive half above stays app.css-only: one rule for every anchor in the app,
         // in the file this project owns, and one named opt-out for the one anchor that is a card.
