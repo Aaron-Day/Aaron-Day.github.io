@@ -24,10 +24,11 @@ public enum SortOrder
 
     /// <summary>A to Z. The series wall's default, and offered on both walls.</summary>
     /// <remarks>
-    /// On both walls a title files under its sort title where it has one, else its title. On the films wall,
-    /// films that file under the same words are then ordered by release date, earliest first, and then by
-    /// record key; the franchise plays no part. On the series wall there is no date step: the slug settles a
-    /// tie.
+    /// A title files under its sort title where it has one, else its title. The walls differ over a sort
+    /// title that is blank: the films wall skips it and files the film under its title, and the series wall
+    /// files the series under the blank itself. On the films wall, films that file under the same words are
+    /// then ordered by release date, earliest first, and then by record key; the franchise plays no part. On
+    /// the series wall there is no date step: the slug settles a tie.
     /// </remarks>
     Title,
 

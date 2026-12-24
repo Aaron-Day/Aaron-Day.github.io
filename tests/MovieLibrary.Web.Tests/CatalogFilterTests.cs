@@ -17,8 +17,9 @@ public class CatalogFilterTests
     private static readonly double Uncertain = MatchScorer.AcceptThreshold - 0.20;
 
     /// <param name="srt">
-    /// The record's sort title, and null -- as it is for every film in <see cref="Library"/> -- for the great
-    /// majority whose display title is already where they file. See <see cref="Articled"/>.
+    /// The record's sort title, and null -- as it is for every film in <see cref="Library"/> -- where the
+    /// display title is already where the film files, which is about half of the real catalog. See
+    /// <see cref="Articled"/>.
     /// </param>
     private static MovieRecord Film(
         string title, int? year = 1990, int runtime = 100, int id = 1, double mc = -1,
@@ -575,15 +576,20 @@ public class CatalogFilterTests
     private static string[] TitlesIn(SortOrder sort, params MovieRecord[] films) =>
         CatalogFilter.Apply(films, FilterState.Default with { Sort = sort }, NoMarks).Select(m => m.T).ToArray();
 
-    /// <remarks>The titles and the keys both run against the dates, so only the date can give this list.</remarks>
+    /// <remarks>
+    /// Inside the franchise the titles and the keys both run against the dates, so only the date can order
+    /// that pair. The other franchise is dated between them and files first, so the franchise has to outrank
+    /// the date.
+    /// </remarks>
     [Fact]
     public void FilmsSharingAFranchiseAreOrderedByReleaseDateOldestFirst() =>
         Assert.Equal(
-            ["GoldenEye", "Die Another Day"],
+            ["Alien Resurrection", "GoldenEye", "Die Another Day"],
             TitlesIn(
                 SortOrder.Franchise,
                 Film("Die Another Day", key: "a", franchise: "James Bond", released: "2002-11-20"),
-                Film("GoldenEye", key: "b", franchise: "James Bond", released: "1995-11-16")));
+                Film("GoldenEye", key: "b", franchise: "James Bond", released: "1995-11-16"),
+                Film("Alien Resurrection", key: "c", franchise: "Alien", released: "1997-11-12")));
 
     /// <remarks>
     /// "Skyfall" files under J, between "Heat" and "Jaws". In title order it would be last, and its typed
@@ -647,7 +653,9 @@ public class CatalogFilterTests
 
     /// <remarks>
     /// Pins the SPLIT the owner chose: the date settles a tie in the franchise and title orders and in no
-    /// other. The pair is real, one year and one sort title, with keys that run against the dates.
+    /// other. The pair is real, one year and one sort title, with keys that run against the dates. Their
+    /// real TMDB votes differ, 6.9 and 5.836; both are set to 6 here so that the rating order has a tie to
+    /// break.
     /// </remarks>
     [Theory]
     [InlineData(SortOrder.Year)]
@@ -720,14 +728,14 @@ public class CatalogFilterTests
 
     /// <remarks>
     /// Nothing scored by him and no vote on any film: every film is unmeasured, so the whole list falls
-    /// through to the title tiebreak.
+    /// through to the title tiebreak. The added film files under its sort title, between "beta" and "Delta",
+    /// where its display title would put it near the end.
     /// </remarks>
     [Fact]
     public void TheRatingOrderOverALibraryNobodyHasRatedIsTitleOrder() =>
         Assert.Equal(
-            Titles(FilterState.Default),
-            CatalogFilter.Apply(Library, FilterState.Default with { Sort = SortOrder.Rating }, NoMarks)
-                .Select(m => m.T));
+            ["Alpha", "beta", "The Cask", "Delta", "Epsilon", "Eta", "Gamma", "Iota", "Theta", "Zeta"],
+            TitlesIn(SortOrder.Rating, [.. Library, Film("The Cask", id: 18, srt: "Cask")]));
 
     /// <remarks>
     /// Every film in <see cref="Library"/> carries <c>Vote: 0</c>, so only an order that reads his document
@@ -792,6 +800,18 @@ public class CatalogFilterTests
         Assert.Equal(
             new[] { "A Bare Series", "A Doubtful Series", "An Unlisted Series", "The Bureau" },
             await SeriesTitlesAsync(FilterState.Default));
+
+    /// <remarks>
+    /// The series wall does not skip a blank sort title as the films wall does: the series files under the
+    /// blank, which puts it first where its title would put it last.
+    /// </remarks>
+    [Fact]
+    public void ASeriesWithAWhitespaceSortTitleFilesUnderTheBlankAndNotTheTitle() =>
+        Assert.Equal(
+            ["Zulu", "Alpha"],
+            CatalogFilter.ApplyToShows(
+                    [Show("Alpha", "alpha"), Show("Zulu", "zulu", srt: "  ")], FilterState.Default, NoMarks)
+                .Select(s => s.T));
 
     /// <remarks>
     /// And THE ORDER SURVIVES THE FACET: the two that pass come back sorted, not in the order the

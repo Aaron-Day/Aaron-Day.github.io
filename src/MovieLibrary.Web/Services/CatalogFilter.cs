@@ -223,7 +223,7 @@ public static class CatalogFilter
     /// <remarks>
     /// <c>MovieRecord.Srt</c> is null unless the title sorts somewhere its display title would not -- the
     /// pipeline strips one leading English article, and <c>titles.sort</c> in the record store overrides what
-    /// it derived. Sorting on <c>Srt</c> alone would file the great majority of the catalog under null.
+    /// it derived. Sorting on <c>Srt</c> alone would file about half of the catalog's films under null.
     /// <para>
     /// WHAT THIS CHANGES ON SCREEN, decided by the owner: a leading article stops counting.
     /// <i>The Empire Strikes Back</i> carries <c>Srt</c> "Empire Strikes Back" and files under E, not T. The
@@ -235,7 +235,10 @@ public static class CatalogFilter
 
     /// <summary>
     /// Where a series files: its sort title when it has one, its display title when it does not. Unlike a
-    /// film's, a blank sort title is not skipped here.
+    /// film's, a blank sort title is not skipped here. The films wall skips one because of the owner's words
+    /// for that wall, "use the first non-whitespace/non-empty/non-null field". This wall keeps the plain
+    /// fallback, and no blank reaches either wall today: the pipeline drops a blank sort override, and the
+    /// published catalog holds no blank sort title.
     /// </summary>
     private static string SortTitleOf(ShowSummary show) => show.Srt ?? show.T;
 
@@ -258,6 +261,11 @@ public static class CatalogFilter
     /// date, because the override says TMDB matched a different edition, so it is placed by the corrected
     /// year. The <c>-00-00</c> puts it ahead of that year's dated films: arbitrary, but the same every time.
     /// Invariant formatting, because CI runs the invariant culture and this app runs en-US.
+    /// <para>
+    /// The ordinal comparison, and the <c>-00-00</c> with it, depend on every published <c>Rel</c> being
+    /// <c>yyyy-MM-dd</c> with zero padding: "2013-6-7" would sort after "2013-12-31". Nothing here checks
+    /// that, and the pipeline checks only that the first four characters are a year.
+    /// </para>
     /// </remarks>
     private static string ReleasedKeyOf(MovieRecord film) =>
         film.Rel?.Trim() is { Length: > 0 } released ? released
