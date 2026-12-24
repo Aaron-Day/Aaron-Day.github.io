@@ -5,18 +5,24 @@ using Microsoft.FluentUI.AspNetCore.Components;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// What <see cref="FluentField"/> does to a caller's <c>aria-describedby</c>, pinned because the record
-/// form hand-builds a four-id list in a strict order -- the state sentence first, the error last and only
-/// while it exists -- and <c>RecordFormTests</c> pins <c>ids[0]</c> to the state id. If a Fluent upgrade
-/// ever started setting the attribute itself that list would collapse in silence, and nothing else in this
-/// suite looks at it from the library's side.
+/// What <see cref="FluentField"/> does to a caller's <c>aria-describedby</c>, read from the library's side
+/// because nothing else in this suite does.
+/// <para>
+/// THE RECORD FORM NO LONGER DEPENDS ON THIS ANSWER, and that is worth saying plainly. The form used to
+/// hand-build a four-id list in a strict order, and this test existed so that a Fluent upgrade could not
+/// collapse it in silence. Its nine boxes are <c>FluentTextInput</c> now and carry no
+/// <c>aria-describedby</c> at all -- the real input is behind a shadow boundary that a page-level id
+/// reference cannot cross, and the owner accepted that loss; RecordForm.razor carries the reason. What is
+/// left here is still worth keeping: what happens to a caller's list if one is ever passed again, and the
+/// measurement that says Fluent's own hint cannot be referenced at all.
+/// </para>
 /// <para>
 /// MEASURED IN 5.1.0, in bUnit and again in real Edge on <c>/editor</c> with both of Fluent's sheets live:
 /// the CALLER'S attribute wins, untouched, and the hint is left unreferenced. Fluent emits no
-/// <c>aria-describedby</c> at render and its <c>lib.module.js</c> adds none at runtime. So Phase 2 may wrap
-/// these inputs in a <c>FluentField</c> -- but the hint it renders as <c>&lt;fluent-text slot="message"&gt;</c>
-/// is given no id at all, so a hint passed as <c>Message</c> is invisible to a screen reader unless the
-/// caller gives it an id and appends that id to the list itself.
+/// <c>aria-describedby</c> at render and its <c>lib.module.js</c> adds none at runtime. The hint
+/// it renders as <c>&lt;fluent-text slot="message"&gt;</c> is given no id at all, so a hint passed as
+/// <c>Message</c> could never be named by a caller's list -- one of the reasons the record form renders
+/// its own paragraphs instead of passing <c>Message</c>.
 /// </para>
 /// </summary>
 public sealed class FluentFieldContractTests

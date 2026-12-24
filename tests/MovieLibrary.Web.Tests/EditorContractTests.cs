@@ -143,7 +143,7 @@ public sealed class EditorContractTests
             else if (open != Open.No)
             {
                 cut.Find("button.worklist-row").Click();
-                if (open == Open.RowWithAnExtraField) cut.Find("button.record-add").Click();
+                if (open == Open.RowWithAnExtraField) cut.Find("fluent-button.record-add").Click();
             }
 
             return new Scope(where, MarkupRules.Parse(cut.Markup));
@@ -188,7 +188,7 @@ public sealed class EditorContractTests
         (Render("the editor ready, folder granted, one row open", open: Open.Row),
             Says("Saving to: " + GrantedFolder, ".record-grant")),
         (Render(ExtraFieldScope, open: Open.RowWithAnExtraField),
-            Has("button.record-remove")),
+            Has("fluent-button.record-remove")),
         // THE EPISODE SECTION, OPEN, ON A CHOSEN SERIES. Every scope above renders the screen CLOSED -- they
         // press only the worklist row -- so the only heading any rule here could see was the always-rendered
         // h2, and the screen's h3, its two h4s, its group role, its labelled-by reference, its described-by
@@ -461,7 +461,13 @@ public sealed class EditorContractTests
         // only answers "is the rule still looking at the references it was written for".
         // RE-MEASURED at 123 on 2026-12-21: 109 at seven scopes, where this floor still said 94, and the
         // eighth scope adds the episode section's own label, description and group-name references.
-        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 123,
+        // RE-MEASURED at 87 on 2026-12-24, and the drop is a real loss rather than a rule gone blind: the
+        // nine fields' aria-describedby came off when the boxes became Fluent (see AriaAttributeFloor), and
+        // thirty-six of the references this rule could fail on went with them -- twenty-seven describedby
+        // across three open-row scopes, and the nine `for` attributes that moved from the form's own labels
+        // into the fluent-field the component renders, where this walk still sees them but as the
+        // component's rather than lost. Read off the run and not derived.
+        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 87,
             "The labels, descriptions and aria-controls in the worklist and the open forms are the "
             + "references. Fewer means a label or description was removed, so whatever it provided is no "
             + "longer checked to resolve; losing the search block alone takes two per ready scope.");
@@ -521,8 +527,17 @@ public sealed class EditorContractTests
     /// six behind on its own; the eighth scope adds the episode section's described-by references and its
     /// panel's labelled-by.
     /// </para>
+    /// <para>
+    /// 30, RE-MEASURED ON 2026-12-24, AND THE DROP IS THE POINT OF THE RULE RATHER THAN A FAILURE OF IT.
+    /// The record form's nine fields each carried an <c>aria-describedby</c>; they are
+    /// <c>FluentTextInput</c> now, whose real input is in a shadow root that no page-level id reference can
+    /// cross, so the attribute came off all nine with the owner's agreement -- RecordForm.razor carries the
+    /// reason. Three open-row scopes times nine is the twenty-seven this lost. The floor is lowered rather
+    /// than the loss hidden, and it is lowered to what the tree really holds: the number is from the run,
+    /// not from the arithmetic, which happens to agree.
+    /// </para>
     /// </remarks>
-    private const int AriaAttributeFloor = 57;
+    private const int AriaAttributeFloor = 30;
 
     /// <remarks>
     /// THE EDITOR IS WHERE THIS DEFECT ACTUALLY HAPPENED, which is why the rule exists and why the floor is

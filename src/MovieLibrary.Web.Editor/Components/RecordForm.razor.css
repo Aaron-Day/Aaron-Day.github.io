@@ -1,4 +1,5 @@
-/* The record form. Native controls throughout, laid out with the project's tokens and nothing new: the panel
+/* The record form. FLUENT CONTROLS THROUGHOUT -- every text box, every checkbox and every button -- with
+   this project's tokens pinned onto them and nothing new: the panel
    around it is --panel, the controls sit on --panel2, and no text sits on a tint, an image or anything
    see-through, so the contrast scan never has to guess what is behind it. --txt is 15.03:1 on --panel and
    --dim 5.89:1; the controls' only boundary is --line-strong, 3.34:1 on --panel2 and 3.62:1 on --panel, past
@@ -44,10 +45,17 @@ legend { float: none; width: auto; margin: 0 0 .5rem; padding: 0;
 /* ONE COLUMN, always: the checkbox, the caption, the input and its sentences stack. */
 .record-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; margin: 0 0 1rem; }
 
-/* The LABEL is the target and carries the token; the box inside it is 1.5rem, past the 24x24 floor. */
+/* The LABEL is the target and carries the token; the box inside it is 1.5rem. What that is in px, and which
+   floor it does and does not reach, is recorded against the fluent-checkbox rule at the foot of this file --
+   one copy, beside the rule that sets it. This label measured the full --touch box at root 14px and 16px,
+   and 48 tall (in px) at 32px. */
 .record-toggle, .record-options label { display: inline-flex; align-items: center; gap: .5rem;
   min-width: var(--touch); min-height: var(--touch); padding-right: .5rem; line-height: 1.5; cursor: pointer; }
 
+/* RADIOS ONLY NOW, and the checkbox half of this selector is kept rather than dropped: the match decision is
+   the one native control left in this form, its options are radios, and a native checkbox would come back the
+   day another group does. The Fluent checkboxes are sized at the foot of this file, where a document rule can
+   actually reach them. */
 input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; height: 1.5rem; margin: 0;
   accent-color: var(--accent); }
 
@@ -73,13 +81,11 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
 
 .record-options > p { min-width: 0; overflow-wrap: anywhere; }
 
-/* At least 16px COMPUTED, whatever the reader's root size: iOS Safari zooms the page when a field under 16px
-   takes focus, and that zoom breaks reflow. max() rather than 1rem alone, because 1rem is 14px for a reader
-   who has set a smaller default. The border is the control's only boundary, so it is --line-strong. */
-input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-width: 0;
-  min-height: var(--touch); padding: 0 .75rem; border-radius: 6px;
-  font-size: max(16px, 1rem); line-height: 1.5;
-  color: var(--txt); background: var(--panel2); border: 2px solid var(--line-strong); }
+/* NO RULE FOR input[type="text"] ANY MORE, and its absence is the measurement rather than a tidy-up: this
+   form renders no native text box at all now. Everything it used to set -- the 16px computed floor against
+   iOS Safari's focus zoom, the --touch height, the --panel2 fill and the --line-strong boundary -- is set
+   on the Fluent control instead, in the block at the foot of this file, with the reading that proves each
+   one landed. The lookup panel's two boxes are native and are its own sheet's business. */
 
 /* A27's third part. --dim, measured, on the opaque surface this form sits on -- never a fade. */
 .record-field-state, .record-field-format { margin: 0; max-width: 68ch; color: var(--dim); line-height: 1.5; }
@@ -109,19 +115,12 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
    There is deliberately NO rule for the unavailable state: the boundary stays --line-strong in every state,
    because an aria-disabled control that is still focusable is outside the inactive-component exemption and
    --line would be its only edge at 1.37:1. This project has shipped that defect once already.
-   The look itself (transparent background, 2px --line-strong border, the --touch box) is the one base
-   `button` rule in wwwroot/css/app.css; this block keeps only what is its own. */
-.record-save, .record-folder, .record-add, .record-remove {
-  align-self: flex-start; font: inherit; line-height: 1.5; border-radius: 6px; cursor: pointer;
-
-  /* FOUND BY MEASURING, and older than the decision group: at 320px with 200% text the save control reads
-     "Download corrections file", and a flex item will not shrink below the minimum its content needs -- the
-     text inside is an anonymous flex item whose automatic minimum is its min-content width. The button came
-     out 223px inside a 190px column and its right edge crossed the panel's by 33px. It never reached the
-     viewport, which is why scrollWidth-against-clientWidth readings had not caught it. `anywhere` and not
-     `break-word`, because only `anywhere` lowers the min-content width itself; min-width is untouched, so
-     the --touch floor the base button rule sets still stands. */
-  overflow-wrap: anywhere; }
+   The look itself (transparent background, 2px --line-strong border, the --touch box) WAS the one base
+   `button` rule in wwwroot/css/app.css, and that rule no longer reaches any of these four: they are
+   fluent-button elements now, and `button { ... }` matches none of them. Everything it used to give has to
+   be given again, and it is -- in the fluent-button rule at the foot of this file, together with the four
+   declarations that used to be here. There is no rule for these four CLASS names any more, because one
+   element selector covers all four and a class list that styles nothing is a trap for the next reader. */
 
 /* The one container every save outcome is reported through, success and failure alike. It takes focus, so it
    keeps the global focus ring: a programmatic move is the case where the ring is the only thing telling a
@@ -129,23 +128,24 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
 .record-state { margin: 0; max-width: 68ch; color: var(--txt); line-height: 1.5; }
 
 /* Hover only where a pointer can hover: on a touch screen the hover state sticks after the tap. */
-/* The Fluent pair joins the SAME selector list rather than taking a rule of its own, and the reason is a
-   floor rather than taste: WorklistTests strips `@media (hover: hover)` blocks with a pattern that allows
-   exactly one rule inside, so a second rule here leaves a :hover it then reports as unguarded.
-   They are named at all because the Fluent overrides below pin those borders from the document, and a
-   document rule outranks the :host(:hover) rule in a shadow sheet -- so without them the correction would
-   take the hover feedback away with it. Like those overrides, the two Fluent selectors match nothing on
-   this form today; they stay in step with the block below rather than being removed and re-derived. */
+/* ONE SELECTOR AND ONE RULE, and the single rule is a floor rather than taste: WorklistTests strips
+   `@media (hover: hover)` blocks with a pattern that allows exactly one rule inside, so a second rule here
+   leaves a :hover it then reports as unguarded.
+   The text box is here because the override below pins its border from the document, and a document rule
+   outranks the :host(:hover) rule in a shadow sheet -- so without this the correction would take the hover
+   feedback away with it. ::part is the only way in. The button is NOT here and must not be: app.css's base
+   hover rule names fluent-button beside button, and a copy would be a second place to keep true. The four
+   class names and input[type="text"] have left this list with the controls they matched. */
 @media (hover: hover) {
-  .record-save:hover, .record-folder:hover, .record-add:hover, .record-remove:hover, input[type="text"]:hover, fluent-button:hover, fluent-text-input:hover::part(root) { border-color: var(--accent); }
+  .record-form ::deep fluent-text-input:hover::part(root) { border-color: var(--accent); }
 }
 
 /* NO MOTION OF ITS OWN: this sheet declares no transition and no animation, and that is still true.
-   WHETHER A REDUCED-MOTION BLOCK IS NEEDED DEPENDS ON WHAT THE MARKUP RENDERS, and the answer today is
-   no: the form renders no Fluent control at all, so there is no shadow-root transition for a duration
-   token to reach. The block at the end of this file is kept all the same, and the comment on it says
-   which measured motion it is held in reserve for. Read that comment before adding a Fluent control
-   here -- it is the measurement, not an assumption. */
+   WHETHER A REDUCED-MOTION BLOCK IS NEEDED DEPENDS ON WHAT THE MARKUP RENDERS, AND THE ANSWER IS NOW YES.
+   The form renders Fluent text inputs and Fluent buttons, so two of the three transitions measured against
+   the block at the end of this file are on this page, inside shadow roots no selector here can reach. The
+   block is what shortens them, through the inherited duration tokens, and it is no longer held in reserve.
+   Read its comment before changing it -- it is the measurement, not an assumption. */
 
 /* THE FIELDS TILE ACROSS THE WIDTH. Ten fields in one column, each carrying a checkbox, a label, a box and
    two or three sentences, was about 1,300px of form inside a list row -- measured at ten fields, before the
@@ -238,16 +238,35 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
    <link>, so it is invisible to any walk of document.styleSheets and it wins every tie against app.css.
    Every figure below was read off the rendered component, not off the package.
 
-   THESE RULES STILL MATCH NOTHING, and after the markup task that is a decision rather than a wait. The
-   form renders no Fluent element: FluentTextInput is unusable here (the caller's described-by list strands
-   on the host while the real input sits in a shadow root, it never matches :focus-visible, and axe reports
-   a label violation on it that would fail the gate), FluentCheckbox is 16x16 and scales with nothing, and
-   FluentField -- the one control that could have wrapped a native input -- lost its only job when the
-   design dropped the shared label column: it points its generated label's `for` at its own wrapper div,
-   gives that div a random id and a runtime aria-labelledby on role generic, and adds a second focus
-   outline over this project's own. The rules are KEPT, not deleted: every figure below is a measurement
-   of 5.1.0 on this page's surfaces, and the next task that reaches for one of these controls needs them
-   the moment it does. Nothing here is load bearing today.
+   EVERY RULE BELOW IS NOW LOAD BEARING, AND THREE OF THEM SPENT A WHOLE PHASE MATCHING NOTHING FOR A
+   REASON NOBODY HAD FOUND. The note that stood here said they matched nothing because the form rendered no
+   Fluent element. It renders ten text inputs, eight checkboxes and up to four buttons now, and the rules
+   STILL matched nothing until the `::deep` below was added. THIS SHEET IS SCOPED: the build rewrites every
+   selector in it to carry this component's own attribute, and that attribute is put on elements written in
+   RecordForm.razor -- never on the markup a child COMPONENT renders. Measured on the real page:
+   div.record-form carries b-wr7miv866r and fluent-text-input, fluent-checkbox and fluent-button carry no
+   b-* attribute at all, so `fluent-checkbox { ... }` compiles to `fluent-checkbox[b-wr7miv866r]` and hits
+   nothing. `.record-form ::deep fluent-checkbox` compiles to `.record-form[b-wr7miv866r] fluent-checkbox`,
+   which hits. Read off getComputedStyle before and after, not reasoned about. SIZES IN px, THE UNIT IS IN
+   THIS HEADING, for the reason the reflow table above gives -- a reading ending in those two digits written
+   against the unit fails WorklistTests:
+     fluent-checkbox        16x16          ->  21/24/48 at root 14/16/32px, on --panel2 instead of #292929
+     fluent-text-input root min-height 0   ->  the --touch box, 44 at all three roots, --panel2 edges
+     fluent-button          32, painted    ->  the --touch box, 44 at all three roots, transparent
+   WHAT THE ONE RULE THAT ALWAYS WORKED TELLS YOU: .record-form's two type tokens are set on OUR OWN div, so
+   they never needed ::deep, and a custom property inherits straight through a shadow boundary -- which is
+   why the input's text tracked the root size all along while its box did not. A token reset reaches a
+   Fluent control from anywhere; a property does not.
+
+   AND THE THREE THINGS THE EARLIER PASS RECORDED AS BLOCKERS THAT ARE NOT. FluentTextInput's described-by
+   really is lost, and that is the one real cost -- see RecordForm.razor. But its LABEL is not: Label=
+   renders a real label element into the fluent-field the component wraps itself in, and the inner input
+   carries a matching aria-label (read off the shadow root: aria-label="TMDB id"), so axe's `label` rule has
+   a name to find and the open-record scan reports 0 violations with `label` applicable. FluentField is not
+   in play either, because nothing here wraps a native input in one: FluentTextInput supplies its own, and
+   the generated label's `for` points at the fluent-text-input host -- a form-associated custom element, so
+   labelable -- and not at a wrapper div. The wrapper-div reading was taken with FieldStartTemplate present,
+   which is what inserts one.
 
    THE v4 TOKEN NAMES ARE GONE IN 5.1.0. There is no --neutral-foreground-rest, --neutral-foreground-hint,
    --neutral-stroke-rest, --neutral-stroke-input-rest, --status-danger or --disabled-opacity anywhere in the
@@ -269,10 +288,17 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
    The form still never sets the disabled attribute, and Fluent's disabled look is still not adopted --
    its button is #5c5c5c on #141414, 2.76:1.
 
-   AND WHAT FALLS SHORT: every Fluent size is an absolute pixel figure that does not move. Measured at root
-   14px, 16px and 200% (32px), the readings were identical at all three -- text input 32px tall, button
-   32px, checkbox 16x16, inner input font 14px. That is SC 1.4.4 Resize Text as well as the --touch
-   floor, and it is why the type tokens are reset below and not only the heights. */
+   WHAT FELL SHORT, AND WHY IT IS NOT A LIVE FAILURE. Every Fluent size of its own is an absolute pixel
+   figure that does not move: measured at root 14px, 16px and 200% (32px) with these overrides inert, the
+   readings were identical at all three -- text input 32px tall, button 32px, checkbox 16x16, inner input
+   font 14px. THE OVERRIDES BELOW ARE THE REASON SC 1.4.4 RESIZE TEXT IS MET, and the paragraph that stood
+   here said the opposite, which would have had a reader holding this against the sheet conclude the sheet
+   was stale. With them live, measured the same way: the inner input's font reads 16px at root 14px, 16px at
+   16px and 32px at 32px, and the checkbox reads 21, 24 and 48. DELETE EITHER TYPE TOKEN AND 1.4.4 RE-OPENS
+   with nothing on screen to say so, which is what WorklistTests'
+   TheStylesheetKeepsItsFluentSizeOverrides exists to stop. The one reading that stays fixed on purpose is
+   the --touch height: that is a floor, not a scale, and a control taller than its text is not a 1.4.4
+   subject. */
 .record-form {
     /* Fluent reads these for every control's text. --fontSizeBase300 is 14px and --fontSizeBase200 12px,
        both absolute, so Fluent's text ignored a 200% setting outright until these tracked the root. */
@@ -280,40 +306,89 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
     --fontSizeBase200: max(16px, 1rem);
 }
 
-/* 32px tall at every root size, against --touch. The box Fluent paints is
+/* 32px tall at every root size before this rule, against --touch; the full --touch box at root 14px, 16px
+   and 32px after it. The box Fluent paints is
    --colorNeutralBackground1 #292929, 1.15:1 against --panel2 and a surface nothing here is measured on.
    The top, left and right borders are --colorNeutralStroke1 #666666: 2.90:1 on --panel2, short by 0.10 of
-   the 3:1 a control's only boundary needs. --line-strong measured 3.34:1 there on the real control after
-   this rule. */
-fluent-text-input::part(root) {
+   the 3:1 a control's only boundary needs; its bottom border is a different colour again,
+   --colorNeutralForeground3 #adadad, so the box had two edges in two colours. --line-strong measured
+   3.34:1 there on the real control after this rule, on all four sides. */
+.record-form ::deep fluent-text-input::part(root) {
     min-height: var(--touch); background-color: var(--panel2); border-color: var(--line-strong);
 }
 
-/* The real input is inside a shadow root, so neither the input[type="text"] rule above nor app.css's ring
-   reaches it: a document selector stops at the shadow boundary and ::part is the only way in. 14px
-   measured at root 14px, 16px and 32px alike; 16px after. */
-fluent-text-input::part(control) { font-size: max(16px, 1rem); color: var(--txt); }
+/* The real input is inside a shadow root, so no document selector reaches it and ::part is the only way in.
+   Its font read 14px at root 14px, 16px and 32px alike; 16px, 16px and 32px after. The declaration is
+   deliberately kept even though the token reset on .record-form reaches the same text: the token is what
+   Fluent's own shadow rule consults, and a Fluent release that stops consulting it would take 1.4.4 with
+   it silently. Two independent statements of one floor, which is the shape this project uses for a floor
+   that fails silently. */
+.record-form ::deep fluent-text-input::part(control) { font-size: max(16px, 1rem); color: var(--txt); }
 
-/* 16x16 at every root size -- 28px short of --touch on both axes, and 8px short even of AA's 24x24.
-   1.5rem is what the native boxes above are, and the LABEL is still what carries --touch. */
-fluent-checkbox { width: 1.5rem; height: 1.5rem; background-color: var(--panel2); }
+/* THE FOCUS RING DOES NOT REACH THIS CONTROL, AND THERE IS DELIBERATELY NO RULE HERE THAT FIXES IT.
+   Measured with the page really holding focus, after a real key press and not a scripted move: the
+   fluent-text-input host matches :focus but NOT :focus-visible, because it delegates focus and the match
+   lands on the input inside its shadow root. app.css's one global ring is a bare `:focus-visible`, so it
+   never fires for the host, and it cannot reach the inner input either -- a document rule stops at the
+   shadow boundary. Read off the focused control: host outline-style none, inner input outline 0px.
+   WHAT THE READER ACTUALLY SEES is Fluent's own indicator, a 2px #479ef5 underline drawn by .root::after
+   inside the shadow root. SC 2.4.7 Focus Visible (Level AA) asks for a visible indicator by any means, and
+   #479ef5 is 5.93:1 on --panel2 (recorded above, against the checked checkbox), so the criterion is met.
+   What is lost is the house ring: this is the only place in the app where a focused control is outlined in
+   Fluent's blue instead of --accent, and the note at the top of this block says Fluent's accent displaces
+   nothing here. THE FIX IS ONE DECLARATION -- `fluent-text-input:focus { outline: 3px solid var(--accent);
+   outline-offset: 2px; }`, verified by injecting it, and :focus is sound for a text box because a browser
+   treats one as focus-visible however it was reached. IT IS NOT WRITTEN, because app.css:291 states the
+   structure that keeps one ring in this app: scoped component sheets set outline-offset and NEVER outline,
+   and the app has exactly two outline suppressions, both named there. Adding a third place that declares
+   `outline` is a change to that structure, in the sheet the sixteen public surfaces are about to copy, so
+   it belongs to whoever owns the ring and not to this task. The checkbox and the button are unaffected:
+   both match :focus-visible on the host and draw the --accent ring, measured. */
 
-/* 32px tall and 96px wide at every root size. The painted background is the other half of it: #292929
-   flattens to Canvas under forced colors and the control loses its only edge, which is the whole reason
-   app.css's base button rule is a border over a transparent background. Border 2.90:1 before, 3.34:1
-   measured after. */
-fluent-button {
-    min-height: var(--touch); min-width: var(--touch);
-    background-color: transparent; color: var(--txt); border-color: var(--line-strong);
+/* AN ACCEPTED FAILURE, RECORDED RATHER THAN HIDDEN.
+   WHAT IS BROKEN: at a 14px root this box measures 21x21 -- read off the rendered element, with the
+   painted indicator inside it at 19.4x19.4 -- so it does not reach 24x24.
+   WHICH CRITERION AND WHICH LEVEL: SC 2.5.8 Target Size (Minimum) is Level AA and asks 24x24. This
+   project's --touch is forty-four, which is SC 2.5.5 Target Size (Enhanced) at Level AAA and a house goal.
+   WHY IT IS NOT MET BY THE BOX: Fluent's own checkbox is 16x16 and moves with nothing, so 1.5rem is
+   already a correction, and 1.5rem is 21px for a reader whose root is 14px. Nothing in Fluent offers a
+   larger box: Size is an enum of three and its largest is still absolute.
+   WHAT MEETS IT INSTEAD: the wrapping LABEL, measured at 465.1x44.0 at root 14px and 879.2x48.0 at 32px.
+   The label is the target -- clicking its words toggles the box -- so the target is the full --touch box
+   even where the box inside it is 21.
+   WHO DECIDED AND WHEN: the owner, reaffirmed on 2026-12-24, asked for the full switch to Fluent
+   "including the checkboxes and things that break AA recommendations".
+   THAT THIS IS NOT A NEW BREAK: the native box this replaced was 1.5rem too, 21px at the same root, and
+   the same acceptance is already recorded against the radios above.
+   THE FLOOR: nothing may take this below 1.5rem. At 16px it is 24x24 exactly, so a smaller figure fails
+   the criterion at the DEFAULT root size and not only at a reduced one.
+   AND IT SCALES, which Fluent's own box does not: 21 / 24 / 48 at root 14 / 16 / 32px. */
+.record-form ::deep fluent-checkbox { width: 1.5rem; height: 1.5rem; background-color: var(--panel2); }
+
+/* ONLY WHAT IS THIS FORM'S OWN. The look -- the --touch box, the transparent fill, the 2px --line-strong
+   boundary -- is app.css's one base rule, which names fluent-button beside button for exactly this reason;
+   a copy here would be the sixth copy StyleContractTests exists to refuse. Measured on /editor before that
+   selector was widened and after: 32px tall, #292929, a 1px edge, then the --touch box, transparent, 2px
+   at 3.34:1 on --panel2.
+   The four below are the ones that used to sit on the four class names further up: align-self so the
+   control is not stretched the width of the panel (measured at 943px before it came back), and
+   overflow-wrap because at 320px with 200% text the save control reads "Download corrections file", whose
+   min-content width came out 223px inside a 190px column and crossed the panel's edge by 33px. `anywhere`
+   and not `break-word`, because only `anywhere` lowers the min-content width itself; min-width is
+   untouched, so the --touch floor the base rule sets still stands. */
+.record-form ::deep fluent-button {
+    align-self: flex-start; font: inherit; line-height: 1.5; border-radius: 6px; cursor: pointer;
+    overflow-wrap: anywhere;
 }
 
-/* HELD IN RESERVE, AND IT GUARDS NOTHING TODAY. The "no motion" claim above is true of this sheet and is
-   also true of what the sheet now styles: the form renders no Fluent control, so none of the motion
-   measured below is on the page and this block has nothing to shorten. It is kept rather than deleted
-   because the measurements are the expensive part and the next task that adds one of these controls needs
-   the block already correct -- Fluent declares its transitions inside shadow roots, where no selector in
-   this sheet reaches, and its durations are inherited tokens, which is the only way in.
-   Measured, before and after, on the real controls, on a probe page and not on this form:
+/* NO LONGER IN RESERVE: THIS IS WHAT NOW GUARDS TWO REAL TRANSITIONS. The "no motion" claim above is about
+   this sheet's own declarations and stays true -- it declares none. What changed is what the sheet styles:
+   the form renders Fluent text inputs and Fluent buttons, so the first two readings below are on the page.
+   Fluent declares those transitions inside shadow roots, where no selector in this sheet reaches, and its
+   durations are inherited tokens -- which is why a token block is the only way in and a `transition: none`
+   written here would do nothing at all.
+   Measured, before and after, on the real controls, on a probe page and not on this form -- the first two
+   are now on THIS form as well:
      FluentTextInput, focus IN: transform over var(--durationNormal). 0.2s plain, 0.01ms under this block.
        Fluent carries no reduced-motion guard of its own for it.
      FluentButton: background, border and colour over var(--durationFaster). 0.1s plain, 0.01ms here --

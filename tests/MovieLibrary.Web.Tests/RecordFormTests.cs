@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.FluentUI.AspNetCore.Components;
 using MovieLibrary.Core.Store;
 using MovieLibrary.Web.Editor;
 using MovieLibrary.Web.Editor.Components;
@@ -35,6 +36,11 @@ public sealed class RecordFormTests
         public Harness()
         {
             Context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            // The form renders Fluent controls, and FluentTextInput, FluentCheckbox and FluentButton all
+            // resolve LibraryConfiguration from DI. Without this the first render throws before a single
+            // assertion runs. EditorPage.Register does the same for the whole-page harnesses.
+            Context.Services.AddFluentUIComponents();
             Context.Services.AddSingleton<IStatusRegion>(new EditorShellTests.SilentRegion());
             Context.Services.AddScoped<MovieLibrary.Web.Editor.Tmdb.TokenHolder>();
             Context.Services.AddScoped<MovieLibrary.Web.Editor.Tmdb.EditorTmdbClient>();
@@ -61,14 +67,41 @@ public sealed class RecordFormTests
 
     private static RecordDraft Draft(RecordOverride? saved = null) => RecordDraft.For(Movie, saved);
 
-    /// <summary>Every input that holds a value, as against the override checkboxes and the chooser's radios.</summary>
+    /// <summary>Every box that holds a value, as against the override checkboxes and the chooser's radios.</summary>
     /// <remarks>
+    /// <para>
     /// The lookup panel's two text boxes (the token and the query) are NOT draft fields: they carry no state
     /// sentence and write nothing to the draft, so they are excluded here and counted on their own where a
     /// test needs the raw total. Text inputs went from 9 to 11 when the panel arrived, on purpose.
+    /// </para>
+    /// <para>
+    /// THE SELECTOR IS THE CUSTOM ELEMENT AND NOT <c>input[type=text]</c>, because the form's own boxes are
+    /// <c>FluentTextInput</c> now and the real <c>&lt;input&gt;</c> is inside a shadow root bUnit never
+    /// renders. The lookup panel's two are still native, which is why excluding them by id still works and
+    /// why a bare <c>input</c> count in this file now means "the panel's, and the radios".
+    /// </para>
     /// </remarks>
     private static IReadOnlyList<IElement> ValueInputs(IRenderedComponent<RecordForm> cut) =>
-        cut.FindAll("input").Where(i => i.GetAttribute("type") == "text" && !(i.Id ?? "").Contains("-lookup-")).ToList();
+        cut.FindAll("fluent-text-input").Where(i => !(i.Id ?? "").Contains("-lookup-")).ToList();
+
+    /// <summary>Types into a Fluent text box, the way the browser does.</summary>
+    /// <remarks>
+    /// <c>Immediate="true"</c> makes <c>FluentTextInput</c> raise its own <c>textimmediate</c> event on every
+    /// keystroke; it binds no <c>oninput</c> at all, so bUnit's <c>Input()</c> throws "no handler" rather than
+    /// failing an assertion. Measured off the rendered element: the only value-carrying handlers on a
+    /// fluent-text-input are <c>ontextimmediate</c> and <c>onchange</c>.
+    /// </remarks>
+    private static void Type(IElement box, string text) =>
+        box.TriggerEvent("ontextimmediate", new ChangeEventArgs { Value = text });
+
+    /// <summary>Leaves a Fluent control, the way the browser does.</summary>
+    /// <remarks>
+    /// The form listens on <c>OnFocusOut</c>, which is <c>focusout</c> and not <c>blur</c> -- deliberately, so
+    /// that leaving the shadow input counts. bUnit's <c>Blur()</c> dispatches <c>onblur</c>, which nothing here
+    /// binds.
+    /// </remarks>
+    private static void Leave(IElement box) =>
+        box.TriggerEvent("onfocusout", new Microsoft.AspNetCore.Components.Web.FocusEventArgs());
 
     [Fact]
     public async Task EveryInputHasARealLabelThatResolves()
@@ -124,11 +157,14 @@ public sealed class RecordFormTests
     /// described by that sentence.
     /// </summary>
     /// <remarks>
-    /// <para><b>The ASSOCIATION is the assertion, not the string.</b> n5's lesson on this very page was that
-    /// every test asserted a sentence's text and none asked whether it was true of anything -- so this one
-    /// checks that the candidates input's own aria-describedby names the paragraph, that the paragraph is the
-    /// constant, and that the TMDB id input is NOT described by it. A paragraph on the page that no input
-    /// points at is a sentence nobody is told.</para>
+    /// <para><b>The ASSOCIATION WAS the assertion, and it is gone.</b> n5's lesson on this very page was that
+    /// every test asserted a sentence's text and none asked whether it was true of anything, so this test used
+    /// to check that the candidates input's own <c>aria-describedby</c> named the paragraph. The input is a
+    /// <c>FluentTextInput</c> now and carries no <c>aria-describedby</c> at all -- the owner was asked and
+    /// accepted that, see RecordForm.razor -- so what is left to assert is WHERE the paragraph renders and
+    /// that it survives the choice. The replacement for the association leg is the assertion below that no
+    /// Fluent box in the form carries the attribute: a half-kept chain, where one field still pointed at a
+    /// paragraph and eight did not, is the state this suite must never report as healthy.</para>
     /// <para><b>And that it survives the choice</b>, which is the whole reason it is not in the state
     /// sentence: the state sentence stops saying it at exactly the moment the owner is about to save.</para>
     /// <para><b>Where it RENDERS moved with 3.2</b> -- into the decision group, beside the option it is
@@ -145,15 +181,10 @@ public sealed class RecordFormTests
         var decides = Assert.Single(cut.FindAll($"[id='{Id("candidates-decides")}']"));
         Assert.Equal(FieldDraft.DecidesNoMatch, decides.TextContent.Trim(), StringComparer.Ordinal);
 
-        // The input is described BY it. This is the half a text-only assertion cannot see.
-        var described = cut.Find($"[id='{Id("candidates")}']").GetAttribute("aria-describedby") ?? "";
-        Assert.Contains(Id("candidates-decides"), described.Split(' '), StringComparer.Ordinal);
-
-        // Not on the field that behaves as expected: a mirror paragraph there is noise on nine fields.
-        Assert.DoesNotContain(
-            Id("candidates-decides"),
-            (cut.Find($"[id='{Id("tmdb-id")}']").GetAttribute("aria-describedby") ?? "").Split(' '),
-            StringComparer.Ordinal);
+        // NOT described by it, and not by anything: the attribute came off every Fluent box in this form
+        // together. All of them or none -- a chain that still held on one field would read as healthy here
+        // while eight fields said nothing.
+        Assert.All(ValueInputs(cut), box => Assert.False(box.HasAttribute("aria-describedby")));
 
         // It renders INSIDE the decision group, beside the option it is about, and not in the candidates
         // field's own container -- the choice is made in the group, so the consequence belongs there.
@@ -191,13 +222,34 @@ public sealed class RecordFormTests
 
         Assert.Equal(FieldDraft.DecidesNoMatch,
                      cut.Find($"[id='{Id("candidates-decides")}']").TextContent.Trim(), StringComparer.Ordinal);
-        Assert.Contains(Id("candidates-decides"),
-                        (cut.Find($"[id='{Id("candidates")}']").GetAttribute("aria-describedby") ?? "").Split(' '),
-                        StringComparer.Ordinal);
+        Assert.NotNull(cut.Find($"[id='{Id("candidates-decides")}']").Closest("fieldset.record-chooser"));
     }
 
+    /// <summary>
+    /// Every field still RENDERS its state sentence, with its own id and its own text -- and nothing points
+    /// at it any more.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// THIS TEST USED TO BE THE DESCRIBED-BY CHAIN, and the chain is gone. <c>FluentTextInput</c> puts the
+    /// real <c>&lt;input&gt;</c> in a shadow root and binds no <c>aria-*</c> on to it, so an
+    /// <c>aria-describedby</c> written here would sit on a host with no role, naming ids the input it stands
+    /// for cannot see. The owner was asked with the cost spelled out -- nine fields' state sentence, format
+    /// hint and save error stop being announced on focus -- and accepted it. RecordForm.razor carries the
+    /// reason beside the markup.
+    /// </para>
+    /// <para>
+    /// WHAT IS LEFT IS WORTH MORE THAN NOTHING, which is why this was repurposed rather than deleted. The
+    /// sentences are still on the page, still in reading order beside their field, and a reader who browses
+    /// rather than tabs still meets them. The failure this guards is the one that would be invisible: a
+    /// field whose paragraph quietly stops rendering, or renders empty, now that no attribute references it
+    /// and no id-resolution test can notice it is gone. The second leg -- that NO box carries the attribute
+    /// -- is the other half: a chain half-restored on one field would be worse than none, because it would
+    /// read as healthy.
+    /// </para>
+    /// </remarks>
     [Fact]
-    public async Task EveryFieldCarriesItsStateSentenceThroughDescribedBy()
+    public async Task EveryFieldStillRendersItsStateSentenceThoughNothingPointsAtIt()
     {
         await using var h = new Harness();
         var draft = Draft();
@@ -206,9 +258,12 @@ public sealed class RecordFormTests
         var inputs = ValueInputs(cut);
         Assert.Equal(10, inputs.Count);
 
-        // Ten value boxes plus the lookup panel's token and query boxes, which is what the raw count moved
-        // to. It was nine and eleven before the franchise, which is the tenth and is not a draft field.
-        Assert.Equal(12, cut.FindAll("input").Count(i => i.GetAttribute("type") == "text"));
+        // Ten Fluent boxes in the form, and the lookup panel's two, which are the only native text inputs
+        // left on this page. It was nine and eleven before the franchise, which is the tenth and is not a
+        // draft field. Counted apart rather than together, because they are now different elements and a
+        // single total would hide one kind turning into the other.
+        Assert.Equal(2, cut.FindAll("input").Count(i => i.GetAttribute("type") == "text"));
+        Assert.Equal(12, cut.FindAll("fluent-text-input").Count + 2);
 
         // THE FRANCHISE IS EXEMPT, AND THAT IS WHAT IT IS FOR: it overrides nothing, so there is no state
         // for a sentence to name and nothing to describe it with. Taken out BY ID rather than by the absence
@@ -222,18 +277,21 @@ public sealed class RecordFormTests
 
         foreach (var input in described)
         {
-            var ids = (input.GetAttribute("aria-describedby") ?? "")
-                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            // The sentence is still rendered, still carries the id the markup builds from the field's own
+            // slug, and still holds text. Asserted off the INPUT's id rather than off a list of slugs, so a
+            // field that is renamed takes its paragraph with it or fails here.
+            var state = Assert.Single(cut.FindAll($"[id='{input.Id}-state']"));
+            Assert.False(string.IsNullOrWhiteSpace(state.TextContent));
+            Assert.Equal("p", state.LocalName);
+            Assert.Contains("record-field-state", state.ClassList);
 
-            Assert.NotEmpty(ids);
-            Assert.Equal(input.Id + "-state", ids[0]);
+            // And it is this field's own paragraph, in the same container: the sentence a browsing reader
+            // meets after the box is the one about that box.
+            Assert.Same(input.Closest("div.record-field"), state.Closest("div.record-field"));
 
-            // A40: every id in the list resolves in the SAME render, and the element it names has text.
-            foreach (var id in ids)
-            {
-                var target = Assert.Single(cut.FindAll($"[id='{id}']"));
-                Assert.False(string.IsNullOrWhiteSpace(target.TextContent));
-            }
+            // THE ATTRIBUTE IS GONE, ON EVERY BOX. Not "gone on this one": the loss was accepted whole, and
+            // a single box that still carried a list would point at paragraphs its shadow input cannot see.
+            Assert.False(input.HasAttribute("aria-describedby"));
         }
 
         // The described text is this field's own, and not some other field's. It is now the relation and
@@ -250,11 +308,11 @@ public sealed class RecordFormTests
         // whether the box is ticked or not, so "shows" would be a claim about the file that is not true.
         Assert.DoesNotContain("show", runtime.TextContent, StringComparison.OrdinalIgnoreCase);
 
-        // The error id is in the list ONLY while that error exists: an always-rendered empty paragraph is a
-        // resolve target with no text, which is a described-by that says nothing.
+        // The error paragraph is rendered ONLY while that error exists, which was true before any of this and
+        // is the one leg of the old chain that did not depend on the attribute: an always-rendered empty
+        // paragraph is a blank line under a field that has nothing wrong with it.
         Assert.Empty(cut.FindAll($"[id='{Id("tmdb-id-error")}']"));
-        Assert.DoesNotContain("-error", cut.Find($"[id='{Id("tmdb-id")}']").GetAttribute("aria-describedby")!,
-            StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("[aria-describedby*='-error']"));
     }
 
     /// <summary>The nine draft fields, in render order, as the markup slugs them.</summary>
@@ -264,31 +322,42 @@ public sealed class RecordFormTests
         "directors", "apple-genre", "purchase-info",
     ];
 
-    private static string[] DescribedBy(IRenderedComponent<RecordForm> cut, string slug) =>
-        (cut.Find($"[id='{Id(slug)}']").GetAttribute("aria-describedby") ?? "")
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    /// <summary>
+    /// The ids of the paragraphs that describe one field, in the order a reader meets them on the page.
+    /// </summary>
+    /// <remarks>
+    /// This replaced a read of the field's <c>aria-describedby</c>. The attribute is gone -- see
+    /// <see cref="EveryFieldStillRendersItsStateSentenceThoughNothingPointsAtIt"/> -- so the order that is
+    /// left to defend is the DOCUMENT order, which is what a reader browsing the page meets and the only
+    /// order anything still has. The candidates field's "decides" paragraph is not here on purpose: it
+    /// renders beside the option it is about, in the chooser, which its own test asserts.
+    /// </remarks>
+    private static string[] Paragraphs(IRenderedComponent<RecordForm> cut, string slug) =>
+        cut.Find($"[id='{Id(slug)}']").Closest("div.record-field")!
+            .QuerySelectorAll("p[id]").Select(p => p.Id!).ToArray();
 
     /// <summary>The text a reader SEES: this paragraph's own text nodes, with the clipped span left out.</summary>
     private static string Shown(IElement state) =>
         string.Concat(state.ChildNodes.Where(n => n.NodeType == NodeType.Text).Select(n => n.TextContent)).Trim();
 
     /// <summary>
-    /// THE ORDER OF THE DESCRIBED-BY LIST, AND THAT ITS FIRST ID ALWAYS NAMES TEXT. This is the one
-    /// assertion the redesign rests on. The state paragraph no longer holds a sentence -- it holds a clipped
-    /// relation and a bare value -- so if that element ever rendered empty, <c>ids[0]</c> would name an
-    /// element with no text and a reader arriving at the field would get its name, its value and nothing at
-    /// all about what the site holds: a description that resolves to nothing, which is the SC 1.3.1 failure
-    /// the whole four-id list exists to avoid.
+    /// THE ORDER THE PARAGRAPHS RENDER IN, AND THAT THE STATE ELEMENT ALWAYS HOLDS TEXT. This is the one
+    /// assertion the redesign rests on. The state paragraph does not hold a sentence -- it holds a clipped
+    /// relation and a bare value -- so if that element ever rendered empty, a reader arriving at the field
+    /// would get its name, its value and nothing at all about what the site holds.
     /// </summary>
     /// <remarks>
     /// <para><b>Three states per field, never only the one a fresh draft opens in.</b> Unset, override
     /// ticked, and ticked with the box emptied -- the third is the state that would catch a paragraph
     /// rewired to read <c>Typed</c>. <see cref="FieldDraft.ShortValue"/> is what makes all three safe,
     /// because it reads <c>Resolved</c> and <c>Blank</c> and the box cannot touch either.</para>
-    /// <para><b>The last id is pinned on the longest list there is</b> -- the shortlist's five -- as a whole
-    /// sequence rather than as "the error is somewhere in it", because a reorder anywhere inside is the
-    /// silent failure: every id still resolves, every id still has text, and only the reading order is
-    /// wrong.</para>
+    /// <para><b>The order is pinned on the longest run there is</b> -- the shortlist's four paragraphs -- as
+    /// a whole sequence rather than as "the error is somewhere in it", because a reorder anywhere inside is
+    /// the silent failure: every paragraph still renders, every one still has text, and only the reading
+    /// order is wrong. THIS USED TO BE THE <c>aria-describedby</c> LIST and is now document order, for the
+    /// reason <see cref="Paragraphs"/> gives: with the attribute gone, where the paragraph sits on the page
+    /// is the whole of what tells a reader which field it belongs to, so the order carries more now than it
+    /// did, not less.</para>
     /// <para>Literals throughout, never <c>field.Relation</c> or <c>field.ShortValue</c> read back: a test
     /// that reads the members the markup renders from asserts only that the page agrees with itself.</para>
     /// </remarks>
@@ -335,28 +404,27 @@ public sealed class RecordFormTests
         // ---------------------------------------- the error is LAST, and the whole order is the contract
         var second = h.Render(Draft());
         second.Find($"[id='{Id("match-shortlist")}']").Change(true);
-        second.Find($"[id='{Id("candidates")}']").Input("not a list of ids");
-        second.Find($"[id='{Id("candidates")}']").Blur();
+        Type(second.Find($"[id='{Id("candidates")}']"), "not a list of ids");
+        Leave(second.Find($"[id='{Id("candidates")}']"));
 
         Assert.Equal(
             [
-                Id("candidates-state"), Id("candidates-governed"),
-                Id("candidates-decides"), Id("candidates-format"), Id("candidates-error"),
+                Id("candidates-governed"), Id("candidates-state"),
+                Id("candidates-format"), Id("candidates-error"),
             ],
-            DescribedBy(second, "candidates"));
+            Paragraphs(second, "candidates"));
 
         // And the error leaves the list the moment it is answered, from the same end.
-        second.Find($"[id='{Id("candidates")}']").Input("807, 808");
-        second.Find($"[id='{Id("candidates")}']").Blur();
+        Type(second.Find($"[id='{Id("candidates")}']"), "807, 808");
+        Leave(second.Find($"[id='{Id("candidates")}']"));
 
         Assert.Equal(
             [
-                Id("candidates-state"), Id("candidates-governed"),
-                Id("candidates-decides"), Id("candidates-format"),
+                Id("candidates-governed"), Id("candidates-state"), Id("candidates-format"),
             ],
-            DescribedBy(second, "candidates"));
+            Paragraphs(second, "candidates"));
 
-        // ---------------------------------------- ids[0] names text, in every state the box can reach
+        // ---------------------------------------- the state paragraph holds text, in every state the box reaches
         var third = h.Render(Draft());
 
         foreach (var slug in FieldSlugs)
@@ -369,23 +437,36 @@ public sealed class RecordFormTests
             boxes[0].Change(true);
             StateIsFirstAndHoldsText(third, slug, "override ticked");
 
-            third.Find($"[id='{Id(slug)}']").Input("");
+            Type(third.Find($"[id='{Id(slug)}']"), "");
             StateIsFirstAndHoldsText(third, slug, "ticked and emptied");
         }
     }
 
+    /// <summary>
+    /// The state paragraph is the first thing after the field's box, and it holds text.
+    /// </summary>
+    /// <remarks>
+    /// "First" used to mean <c>ids[0]</c> of the described-by list. With the attribute gone it means first
+    /// ON THE PAGE after the control, which is the position a reader actually meets, and it is read off the
+    /// box's own ancestor rather than off a list of ids -- a paragraph that moved out of its field's
+    /// container would pass an id lookup and fail here.
+    /// </remarks>
     private static void StateIsFirstAndHoldsText(
         IRenderedComponent<RecordForm> cut, string slug, string state)
     {
-        var ids = DescribedBy(cut, slug);
-        Assert.NotEmpty(ids);
-        Assert.Equal(Id(slug + "-state"), ids[0], StringComparer.Ordinal);
+        // The box sits in the fluent-field the component wraps itself in; the state paragraph is that
+        // wrapper's next sibling.
+        var box = cut.Find($"[id='{Id(slug)}']");
+        var after = box.Closest("fluent-field")!.NextElementSibling;
 
-        var first = Assert.Single(cut.FindAll($"[id='{ids[0]}']"));
+        Assert.NotNull(after);
+        Assert.Equal(Id(slug + "-state"), after.Id, StringComparer.Ordinal);
+
+        var first = Assert.Single(cut.FindAll($"[id='{Id(slug + "-state")}']"));
         Assert.False(
             string.IsNullOrWhiteSpace(first.TextContent),
-            $"{slug} ({state}): the element ids[0] names holds no text, so the description resolves to "
-            + "nothing.");
+            $"{slug} ({state}): the state paragraph holds no text, so the field says nothing about what the "
+            + "site holds.");
 
         // And the SEEN half is there too: a paragraph whose only text is inside the clipped span is a blank
         // cell on screen, which is the ambiguity FieldDraft.Blank exists to prevent.
@@ -403,7 +484,13 @@ public sealed class RecordFormTests
         foreach (var slug in new[] { "tmdb-id", "year", "runtime" })
         {
             var input = cut.Find($"[id='{Id(slug)}']");
-            Assert.Equal("text", input.GetAttribute("type"));
+
+            // A TEXT BOX AND NOT A SPINNER, asserted by WHICH COMPONENT renders rather than by a type
+            // attribute. The old assertion read type="text" off a native input; a fluent-text-input carries
+            // no type in the render at all -- the custom element sets its own at connect time -- so reading
+            // it back would compare null with null for a number field too. FluentNumberField is the control
+            // this must never become, and it renders a different element, so the element name is the test.
+            Assert.Equal("fluent-text-input", input.LocalName, StringComparer.Ordinal);
             Assert.Equal("numeric", input.GetAttribute("inputmode"));
         }
 
@@ -411,10 +498,11 @@ public sealed class RecordFormTests
         Assert.False(cut.Find($"[id='{Id("candidates")}']").HasAttribute("inputmode"));
 
         // m9: every one of these turns on native constraint validation, whose bubble is a second error channel
-        // with no aria-describedby link -- it breaks A40's association and cannot be measured for contrast.
-        Assert.Empty(cut.FindAll("input[type=number]"));
+        // nothing references -- a second way of saying what is wrong, which cannot be measured for contrast.
+        // Both element kinds are named: the form's own boxes are Fluent and the lookup panel's are native.
+        Assert.Empty(cut.FindAll("input[type=number], fluent-number-field"));
         foreach (var banned in new[] { "pattern", "min", "max", "step", "maxlength", "required" })
-            Assert.Empty(cut.FindAll($"input[{banned}]"));
+            Assert.Empty(cut.FindAll($"input[{banned}], fluent-text-input[{banned}]"));
     }
 
     [Fact]
@@ -425,8 +513,8 @@ public sealed class RecordFormTests
         var cut = h.Render(draft);
 
         cut.Find($"[id='{Id("year-override")}']").Change(true);
-        cut.Find($"[id='{Id("year")}']").Input("1500");
-        cut.Find($"[id='{Id("year")}']").Blur();
+        Type(cut.Find($"[id='{Id("year")}']"), "1500");
+        Leave(cut.Find($"[id='{Id("year")}']"));
 
         var input = cut.Find($"[id='{Id("year")}']");
 
@@ -434,12 +522,20 @@ public sealed class RecordFormTests
         // false, and ARIA reads both as undefined.
         Assert.Equal("true", input.GetAttribute("aria-invalid"));
 
-        var message = cut.Find($"[id='{Id("year-error")}']").TextContent.Trim();
+        var error = cut.Find($"[id='{Id("year-error")}']");
+        var message = error.TextContent.Trim();
         Assert.Equal("Enter a release year between 1870 and 2200.", message);
-        Assert.Contains(Id("year-error"), input.GetAttribute("aria-describedby")!, StringComparison.Ordinal);
 
-        // Neither alone: aria-invalid says something is wrong without saying what, and a message nothing
-        // references is a message a reader never reaches.
+        // IT USED TO BE REFERENCED, AND NOW IT IS ONLY PLACED. aria-describedby came off every Fluent box
+        // with the owner's agreement, so what is left to assert is that the message renders in this field's
+        // own container, directly under the box a reader has just left -- the position is the whole of the
+        // association now. A message in some other field's container would pass an id lookup and fail here.
+        Assert.False(input.HasAttribute("aria-describedby"));
+        Assert.Same(input.Closest("div.record-field"), error.Closest("div.record-field"));
+        Assert.Equal(Id("year-error"), Paragraphs(cut, "year").Last(), StringComparer.Ordinal);
+
+        // Neither alone: aria-invalid says something is wrong without saying what, and the message says what
+        // without saying that the save was refused.
         Assert.NotEqual("Invalid", message);
     }
 
@@ -455,7 +551,7 @@ public sealed class RecordFormTests
         Assert.Empty(cut.FindAll("input[readonly]"));
 
         // A55 and M14's unavailable Save is aria-disabled and stays focusable, which is the whole point.
-        Assert.Equal("true", cut.Find("button.record-save").GetAttribute("aria-disabled"));
+        Assert.Equal("true", cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
     }
 
     [Fact]
@@ -468,8 +564,8 @@ public sealed class RecordFormTests
         // M6: readonly has no effect on a checkbox, so a read-only form cannot be built, and a disabled one
         // is forbidden. There is nothing to make inert, so there is nothing rendered.
         Assert.Empty(cut.FindAll("input"));
-        Assert.Empty(cut.FindAll("button.record-save"));
-        Assert.Empty(cut.FindAll("button.record-folder"));
+        Assert.Empty(cut.FindAll("fluent-button.record-save"));
+        Assert.Empty(cut.FindAll("fluent-button.record-folder"));
         Assert.Empty(cut.FindAll("[disabled]"));
         Assert.Empty(TabStops.Stops(cut.Find("div.record-form")));
 
@@ -530,10 +626,10 @@ public sealed class RecordFormTests
 
         // SC 2.5.3: the name CONTAINS the visible text verbatim, and the position comes first so the name is
         // stable while he types the key and unique when two rows hold the same text.
-        var remove = rows[2].QuerySelector("button.record-remove")!;
+        var remove = rows[2].QuerySelector("fluent-button.record-remove")!;
         Assert.Equal("Remove", remove.TextContent.Trim());
         Assert.Equal("Remove field 3, \"collection\"", remove.GetAttribute("aria-label"));
-        Assert.Equal("Remove field 2", rows[1].QuerySelector("button.record-remove")!.GetAttribute("aria-label"));
+        Assert.Equal("Remove field 2", rows[1].QuerySelector("fluent-button.record-remove")!.GetAttribute("aria-label"));
         Assert.Empty(MarkupRules.AnAriaLabelContainsTheVisibleTextItReplaces(cut.Find("div.record-form")));
 
         // No two controls in the form answer to the same words.
@@ -566,15 +662,15 @@ public sealed class RecordFormTests
 
         // Keyed on the TYPED KEY, every keystroke would be a new key and a new input: the capture would be
         // re-applied and the attribute would carry a fresh id instead of being empty.
-        cut.Find($"[id='{Id("extra-2-name")}']").Input("col");
+        Type(cut.Find($"[id='{Id("extra-2-name")}']"), "col");
         Assert.Equal(string.Empty, Reference(2));
-        cut.Find($"[id='{Id("extra-2-name")}']").Input("coll");
+        Type(cut.Find($"[id='{Id("extra-2-name")}']"), "coll");
         Assert.Equal(string.Empty, Reference(2));
 
         // Keyed on the LOOP INDEX, removing an earlier row shifts every key below it, so the row he was in
         // would be patched into the element ABOVE and his own element destroyed. Focus after the remove goes
         // to the surviving row's name input, and which element that is answers the question.
-        cut.FindAll("button.record-remove")[0].Click();
+        cut.FindAll("fluent-button.record-remove")[0].Click();
         Assert.Single(cut.FindAll("fieldset.record-extra"));
         var moved = ((ElementReference)Focuses(h)[^1].Arguments[0]!).Id;
         Assert.Equal(second, moved);
@@ -588,7 +684,7 @@ public sealed class RecordFormTests
         var cut = h.Render(Draft());
         var before = Focuses(h);
 
-        cut.Find("button.record-add").Click();
+        cut.Find("fluent-button.record-add").Click();
 
         // A30: the action is invisible without it -- the row appears below the control he pressed and nothing
         // tells him so. Its own label is then read as focus arrives, which is the statement.
@@ -609,16 +705,16 @@ public sealed class RecordFormTests
 
         // Captured on the render that created them: a reference capture is applied once per element instance.
         var second = cut.Find($"[id='{Id("extra-2-name")}']").GetAttribute("blazor:elementreference")!;
-        var add = cut.Find("button.record-add").GetAttribute("blazor:elementreference")!;
+        var add = cut.Find("fluent-button.record-add").GetAttribute("blazor:elementreference")!;
 
         // The pressed control is destroyed by the action it performs, so focus goes to the next row's name.
         var before = Focuses(h).Count;
-        cut.FindAll("button.record-remove")[0].Click();
+        cut.FindAll("fluent-button.record-remove")[0].Click();
         Assert.Equal(before + 1, Focuses(h).Count);
         Assert.Equal(second, ((ElementReference)Focuses(h)[^1].Arguments[0]!).Id);
 
         // The last row leaves nothing below it, so focus goes to the Add button rather than to the body.
-        cut.Find("button.record-remove").Click();
+        cut.Find("fluent-button.record-remove").Click();
         Assert.Empty(cut.FindAll("fieldset.record-extra"));
         Assert.Equal(add, ((ElementReference)Focuses(h)[^1].Arguments[0]!).Id);
     }
@@ -652,7 +748,7 @@ public sealed class RecordFormTests
         // The two boxes that caused this are gone, and every other field still has its own.
         Assert.Empty(fresh.FindAll($"[id='{Id("tmdb-id-override")}']"));
         Assert.Empty(fresh.FindAll($"[id='{Id("candidates-override")}']"));
-        Assert.Equal(8, fresh.FindAll("input[type=checkbox]").Count);   // seven override boxes and the hide box
+        Assert.Equal(8, fresh.FindAll("fluent-checkbox").Count);   // seven override boxes and the hide box
 
         var draft = Draft(new RecordOverride(Candidates: [807, 808], Runtime: 139));
         var cut = h.Render(draft);
@@ -790,7 +886,7 @@ public sealed class RecordFormTests
         var cut = h.Render(draft);
 
         cut.Find($"[id='{Id("match-shortlist")}']").Change(true);
-        cut.Find($"[id='{Id("candidates")}']").Input("807, 808");
+        Type(cut.Find($"[id='{Id("candidates")}']"), "807, 808");
 
         cut.Find($"[id='{Id("match-alone")}']").Change(true);
         Assert.Equal("", cut.Find($"[id='{Id("candidates")}']").GetAttribute("value"));
@@ -801,7 +897,7 @@ public sealed class RecordFormTests
 
         // The id side, and over the option that would otherwise have replaced it with a prefill.
         cut.Find($"[id='{Id("match-own-id")}']").Change(true);
-        cut.Find($"[id='{Id("tmdb-id")}']").Input("550");
+        Type(cut.Find($"[id='{Id("tmdb-id")}']"), "550");
         cut.Find($"[id='{Id("match-alone")}']").Change(true);
         cut.Find($"[id='{Id("match-own-id")}']").Change(true);
         Assert.Equal("550", cut.Find($"[id='{Id("tmdb-id")}']").GetAttribute("value"));
@@ -812,7 +908,7 @@ public sealed class RecordFormTests
         var second = h.Render(offered);
 
         second.Find($"[id='{Id("match-own-id")}']").Change(true);
-        second.Find($"[id='{Id("tmdb-id")}']").Input("550");
+        Type(second.Find($"[id='{Id("tmdb-id")}']"), "550");
         second.Find($"[id='{Id("match-use-807")}']").Change(true);
         Assert.Equal("807", second.Find($"[id='{Id("tmdb-id")}']").GetAttribute("value"));
 
@@ -842,7 +938,7 @@ public sealed class RecordFormTests
         var governed = draft.Fields.Where(f => f.GoverningChoice.Length > 0).ToList();
         Assert.Equal(2, governed.Count);
 
-        var boxes = cut.FindAll("input[type=checkbox]");
+        var boxes = cut.FindAll("fluent-checkbox");
         Assert.Equal(draft.Fields.Count - governed.Count + 1, boxes.Count);   // +1: the hide box, which is not a field
 
         foreach (var (slug, field) in new[]
@@ -853,14 +949,17 @@ public sealed class RecordFormTests
                      ("apple-genre", draft.AppleGenre), ("purchase-info", draft.PurchaseInfo),
                  })
         {
-            var described = (cut.Find($"[id='{Id(slug)}']").GetAttribute("aria-describedby") ?? "")
-                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            // THE PARAGRAPHS THIS FIELD RENDERS, in the order a reader meets them. This read the field's
+            // aria-describedby until the boxes became Fluent and the attribute came off all nine together;
+            // the partition it checks is unchanged, and so is the failure it catches -- a field with both a
+            // box and the sentence, or with neither.
+            var paragraphs = Paragraphs(cut, slug);
 
             if (field.GoverningChoice.Length == 0)
             {
                 Assert.Single(cut.FindAll($"[id='{Id(slug + "-override")}']"));
                 Assert.Empty(cut.FindAll($"[id='{Id(slug + "-governed")}']"));
-                Assert.DoesNotContain(Id(slug + "-governed"), described, StringComparer.Ordinal);
+                Assert.DoesNotContain(Id(slug + "-governed"), paragraphs, StringComparer.Ordinal);
                 continue;
             }
 
@@ -868,7 +967,7 @@ public sealed class RecordFormTests
 
             var sentence = Assert.Single(cut.FindAll($"[id='{Id(slug + "-governed")}']"));
             Assert.Equal(field.GovernedSentence, sentence.TextContent.Trim(), StringComparer.Ordinal);
-            Assert.Contains(Id(slug + "-governed"), described, StringComparer.Ordinal);
+            Assert.Contains(Id(slug + "-governed"), paragraphs, StringComparer.Ordinal);
 
             // It names the choice, from the same constant the radio renders from, and the group it is in.
             Assert.Contains(field.GoverningChoice, field.GovernedSentence, StringComparison.Ordinal);
@@ -879,8 +978,12 @@ public sealed class RecordFormTests
                     .Closest("label")!.TextContent.Trim(),
                 StringComparer.Ordinal);
 
-            // The state sentence is still ids[0] (A27, M5) and this one does not displace it.
-            Assert.Equal(Id(slug + "-state"), described[0], StringComparer.Ordinal);
+            // The governed sentence renders BEFORE the box and the state sentence after it (A27, M5): the
+            // reader is told what governs the field before being offered it, and what the site holds after.
+            Assert.Equal(
+                [Id(slug + "-governed"), Id(slug + "-state")],
+                paragraphs.Where(id => id.EndsWith("-governed", StringComparison.Ordinal)
+                                    || id.EndsWith("-state", StringComparison.Ordinal)).ToArray());
         }
     }
 
@@ -925,15 +1028,15 @@ public sealed class RecordFormTests
         var cut = h.Render(draft);
 
         cut.Find($"[id='{Id("display-title-override")}']").Change(true);
-        cut.Find($"[id='{Id("display-title")}']").Input("Se7en");
-        cut.Find($"[id='{Id("display-title")}']").Blur();
+        Type(cut.Find($"[id='{Id("display-title")}']"), "Se7en");
+        Leave(cut.Find($"[id='{Id("display-title")}']"));
         cut.Find($"[id='{Id("match-use-807")}']").Change(true);
-        cut.Find($"[id='{Id("extra-1-name")}']").Input("collection");
-        cut.Find($"[id='{Id("extra-1-name")}']").Blur();
+        Type(cut.Find($"[id='{Id("extra-1-name")}']"), "collection");
+        Leave(cut.Find($"[id='{Id("extra-1-name")}']"));
 
         // SC 3.2.1 and SC 3.2.2: nothing saves, nothing reorders, nothing moves focus. Only Save saves.
         Assert.Equal(0, h.Saves);
-        cut.Find("button.record-save").Click();
+        cut.Find("fluent-button.record-save").Click();
         Assert.Equal(1, h.Saves);
     }
 
@@ -955,16 +1058,16 @@ public sealed class RecordFormTests
         Assert.Equal("1995", cut.Find($"[id='{Id("year")}']").GetAttribute("value"));
         Assert.Null(draft.ProblemFor(draft.Year));
 
-        cut.Find($"[id='{Id("year")}']").Input("");
+        Type(cut.Find($"[id='{Id("year")}']"), "");
         Assert.Equal("Overridden, but no value is entered yet.", draft.ProblemFor(draft.Year));
         Assert.False(cut.Find($"[id='{Id("year")}']").HasAttribute("aria-invalid"));
         Assert.Empty(cut.FindAll($"[id='{Id("year-error")}']"));
 
         // Nor per keystroke: aria-invalid flipping on every character re-announces the field as he types.
-        cut.Find($"[id='{Id("year")}']").Input("1");
+        Type(cut.Find($"[id='{Id("year")}']"), "1");
         Assert.False(cut.Find($"[id='{Id("year")}']").HasAttribute("aria-invalid"));
 
-        cut.Find($"[id='{Id("year")}']").Blur();
+        Leave(cut.Find($"[id='{Id("year")}']"));
         Assert.Equal("true", cut.Find($"[id='{Id("year")}']").GetAttribute("aria-invalid"));
 
         // The other half: Save marks every field that is wrong, including ones he never visited.
@@ -972,7 +1075,7 @@ public sealed class RecordFormTests
         fresh.TmdbId.Overridden = true;
         var second = h.Render(fresh);
         Assert.False(second.Find($"[id='{Id("tmdb-id")}']").HasAttribute("aria-invalid"));
-        second.Find("button.record-save").Click();
+        second.Find("fluent-button.record-save").Click();
         Assert.Equal("true", second.Find($"[id='{Id("tmdb-id")}']").GetAttribute("aria-invalid"));
     }
 
@@ -1011,13 +1114,20 @@ public sealed class RecordFormTests
             Id("purchase-info-override"), Id("purchase-info"),
             Id("extra-1-name"), Id("extra-1-value"),
 
-            // The hide box: last, and with no id of its own. The reason is the WRAPPING LABEL -- the label
-            // encloses the input, so no `for` and therefore no id is needed to name it. Its described-by
-            // points FROM the box AT the consequence paragraph, which is the paragraph's id, not the box's.
-            "",
+            // The hide box: last. It had no id of its own while it was native, because the WRAPPING LABEL
+            // encloses it and no `for` is needed to name it; it has one now only because FluentCheckbox
+            // invents a random one otherwise, and a stable name is worth more in the DOM than a generated
+            // one. The association is still the wrap: nothing points at this id.
+            Id("hide"),
         ];
 
-        Assert.Equal(expected, cut.FindAll("input").Select(i => i.Id).ToArray());
+        // EVERY CONTROL KIND, in one document-ordered sweep. It used to be `input` alone, which was the
+        // whole form; the form's boxes and tick boxes are Fluent custom elements now and the radios and the
+        // lookup panel's two are still native, so a selector naming one kind would quietly stop covering
+        // most of the form.
+        Assert.Equal(
+            expected,
+            cut.FindAll("input, fluent-text-input, fluent-checkbox").Select(i => i.Id).ToArray());
 
         // D8: if one of those is wrong then the MATCH is wrong, and the fix is the TMDB id. Two ways to
         // express one correction is two ways for them to disagree. The Apple genre is the SHEET's and is
@@ -1081,11 +1191,31 @@ public sealed class RecordFormTests
         Assert.Matches(@"fieldset\s*\{[^}]*min-width:\s*0", css);
         Assert.Matches(@"input\[type=""radio""\]", css);
         Assert.Matches(@"font-size:\s*max\(16px, 1rem\)", css);
-        // The text input's own box. These two used to be satisfied by the button block as well; the buttons'
-        // look now lives in app.css's base rule (StyleContractTests pins it), so they are scoped to the rule
-        // they describe rather than left to pass on any block in the file.
-        Assert.Matches(@"input\[type=""text""\]\s*\{[^}]*border:\s*2px solid var\(--line-strong\)", css);
-        Assert.Matches(@"input\[type=""text""\]\s*\{[^}]*min-height:\s*var\(--touch\)", css);
+        // The text box's own look, and the button's. BOTH MOVED TO THE FLUENT RULES AND BOTH ARE ASSERTED
+        // THROUGH ::deep, which is the part that would otherwise fail in silence: this sheet is scoped, the
+        // Fluent elements carry no scope attribute, and a rule written without ::deep compiles to a selector
+        // that matches nothing while reading perfectly. The button's two were satisfied by app.css's base
+        // `button` rule until these stopped being buttons; that rule cannot match a custom element, so the
+        // look is given again here and pinned here.
+        Assert.Matches(@"::deep fluent-text-input::part\(root\)\s*\{[^}]*min-height:\s*var\(--touch\)", css);
+        Assert.Matches(@"::deep fluent-text-input::part\(root\)\s*\{[^}]*border-color:\s*var\(--line-strong\)", css);
+        // The BUTTON's look is not here and must not be: app.css's base rule names fluent-button beside
+        // button, which is what keeps one declaration of it (StyleContractTests refuses a second). What is
+        // this form's own is the two measured corrections, and they are pinned here because nothing else
+        // would notice them going.
+        Assert.DoesNotMatch(@"::deep fluent-button\s*\{[^}]*border:\s*2px", css);
+        Assert.Matches(@"::deep fluent-button\s*\{[^}]*align-self:\s*flex-start", css);
+        Assert.Matches(@"::deep fluent-button\s*\{[^}]*overflow-wrap:\s*anywhere", css);
+
+        // AND NO FLUENT RULE WITHOUT IT. One missing ::deep is one control silently left at Fluent's own
+        // size, which is what the whole block exists to correct.
+        foreach (System.Text.RegularExpressions.Match rule in
+                 System.Text.RegularExpressions.Regex.Matches(css, @"^\s*([^{}@\n][^{}]*)\{", System.Text.RegularExpressions.RegexOptions.Multiline))
+        {
+            var selector = rule.Groups[1].Value;
+            if (!selector.Contains("fluent-", StringComparison.Ordinal)) continue;
+            Assert.Contains("::deep", selector, StringComparison.Ordinal);
+        }
 
         // m8: one column from the start, and nothing may size a track from its content.
         Assert.Matches(@"min-width:\s*0", css);
@@ -1143,8 +1273,8 @@ public sealed class RecordFormTests
 
         // Its radios are not the chooser's: the chooser's five stay five (no results are shown here yet).
         Assert.Empty(chooser.QuerySelectorAll("fieldset"));
-        Assert.Null(cut.Find("button.record-remove").Closest("div.record-fields"));
-        Assert.Null(cut.Find("button.record-add").Closest("div.record-fields"));
+        Assert.Null(cut.Find("fluent-button.record-remove").Closest("div.record-fields"));
+        Assert.Null(cut.Find("fluent-button.record-add").Closest("div.record-fields"));
 
         // AND THE SENTENCES ARE STILL THERE. The point of tiling rather than hiding: every OVERRIDE field
         // keeps its state sentence, its format instruction and the described-by link to both. Three of the
@@ -1197,10 +1327,10 @@ public sealed class RecordFormTests
     // ---- Hidden records (Task 8, step 1) ----
 
     private static IElement HideBox(IRenderedComponent<RecordForm> cut) =>
-        cut.Find(".record-hide input[type=checkbox]");
+        cut.Find(".record-hide fluent-checkbox");
 
     [Fact]
-    public async Task TheHideBoxIsOneNativeCheckboxInItsOwnBlockAfterEveryGroupAndBeforeSave()
+    public async Task TheHideBoxIsOneCheckboxInItsOwnBlockAfterEveryGroupAndBeforeSave()
     {
         await using var h = new Harness();
         var cut = h.Render(Draft());
@@ -1210,6 +1340,12 @@ public sealed class RecordFormTests
 
         Assert.Equal(RecordForm.HiddenLabel, label.TextContent.Trim());
         Assert.StartsWith("Leave", label.TextContent.Trim(), StringComparison.Ordinal);
+        // NO role, aria-checked OR aria-label WRITTEN HERE, and that is still the assertion after the move to
+        // Fluent rather than a leftover: fluent-checkbox sets its role and its checked state on
+        // ElementInternals, where the accessibility tree reads them and an attribute probe does not. An
+        // aria-checked written on top would be a second source of truth for the same state. The wrapping
+        // label still carries no `for`, because it does not need one -- the element it wraps is
+        // form-associated, so it is labelable and the wrap alone is the association.
         Assert.False(box.HasAttribute("role"));
         Assert.False(box.HasAttribute("aria-checked"));
         Assert.False(box.HasAttribute("aria-label"));
@@ -1242,7 +1378,7 @@ public sealed class RecordFormTests
         Assert.Contains("scores, favourites and list memberships are kept", sentence.TextContent, StringComparison.Ordinal);
 
         // Save's description list does not carry this sentence: it is read from the box, not on every Save focus.
-        var save = cut.Find("button.record-save").GetAttribute("aria-describedby")!;
+        var save = cut.Find("fluent-button.record-save").GetAttribute("aria-describedby")!;
         Assert.DoesNotContain(id, save.Split(' '), StringComparer.Ordinal);
 
         // Rendered whether or not the box is ticked: a second render with the box ticked still carries it.
@@ -1264,6 +1400,11 @@ public sealed class RecordFormTests
         // only change is BOUND -- there is no @oninput or @onclick on the box -- so the two events this test
         // leaves out reach no handler, and the draft after a real click matches what it asserts here. If an
         // input or click handler is ever added, this test stops covering the control and has to send them.
+        // RE-MEASURED ON THE FLUENT CONTROL, in Edge on /editor, because a custom element wrapped in a label
+        // could plausibly toggle twice -- fluent-field forwards a click on itself to the control, and the
+        // wrapping label forwards one too. It does not: a click on the box moved the draft one way, and a
+        // click on the label's WORDS moved it back, one toggle each. The bound handlers on the rendered
+        // element are onchange and onfocusout, so this dispatch is still the whole of what a click reaches.
         Assert.False(draft.Hidden);
         HideBox(cut).Change(true);
         Assert.True(draft.Hidden);
@@ -1312,7 +1453,7 @@ public sealed class RecordFormTests
         var cut = h.Render(Draft());
 
         var input = cut.Find($"[id='{Id("franchise")}']");
-        Assert.Equal("text", input.GetAttribute("type"));
+        Assert.Equal("fluent-text-input", input.LocalName, StringComparer.Ordinal);
 
         // A label element of its own pointing at it, and the words are the field's name.
         var label = Assert.Single(cut.FindAll("label[for]"), l => l.GetAttribute("for") == Id("franchise"));
@@ -1324,17 +1465,19 @@ public sealed class RecordFormTests
         Assert.Empty(cut.FindAll($"[id='{Id("franchise-governed")}']"));
         Assert.Empty(cut.FindAll($"[id='{Id("franchise-state")}']"));
         Assert.False(input.HasAttribute("aria-describedby"));
-        Assert.Null(input.Closest("div.record-field")!.QuerySelector("input[type=checkbox]"));
+        Assert.Null(input.Closest("div.record-field")!.QuerySelector("fluent-checkbox"));
 
         // AND NO SENTENCE OF ANY KIND BESIDE IT, read off the markup rather than off the id convention:
         // the three ids above are what a triple WOULD be called, and a paragraph answers to no name. The
-        // container is a label and an input, so an empty paragraph list is the whole of it.
+        // container is a label and a box, so an empty paragraph list is the whole of it. Still exactly that
+        // after the move to Fluent: the label is inside the fluent-field the component wraps itself in, and
+        // the component renders no paragraph of its own -- its Message slot is unused here.
         Assert.Empty(input.Closest("div.record-field")!.QuerySelectorAll("p"));
 
         // And it is not one of the nine, which is what keeps the checkbox count in
         // EveryFieldEitherHasAnOverrideBoxOrTheSentenceThatReplacedIt a reading of the fields and not a
         // reading of the inputs: seven override boxes and the hide box, unchanged by this field's arrival.
-        Assert.Equal(8, cut.FindAll("input[type=checkbox]").Count);
+        Assert.Equal(8, cut.FindAll("fluent-checkbox").Count);
     }
 
     [Fact]
@@ -1347,7 +1490,7 @@ public sealed class RecordFormTests
         // about what a film is CALLED: a franchise is not a name this one goes by.
         var group = cut.Find($"[id='{Id("franchise")}']").Closest("fieldset")!;
         Assert.Equal("Facts", group.QuerySelector("legend")!.TextContent.Trim());
-        Assert.Contains(Id("year"), group.QuerySelectorAll("input").Select(i => i.Id));
+        Assert.Contains(Id("year"), group.QuerySelectorAll("fluent-text-input").Select(i => i.Id));
 
         // Inside the tiling container with the rest of them, so it is a column and not a full-width row.
         Assert.Contains(
@@ -1362,7 +1505,7 @@ public sealed class RecordFormTests
         var draft = Draft();
         var cut = h.Render(draft);
 
-        cut.Find($"[id='{Id("franchise")}']").Input("Halloweentown");
+        Type(cut.Find($"[id='{Id("franchise")}']"), "Halloweentown");
 
         Assert.Equal("Halloweentown", draft.Franchise);
         Assert.Equal("Halloweentown", draft.Build(139, null).Franchise);
@@ -1373,7 +1516,7 @@ public sealed class RecordFormTests
 
         // A box holding nothing but spaces is not a correction, which is what the reader and the pipeline
         // both make of one.
-        cut.Find($"[id='{Id("franchise")}']").Input("   ");
+        Type(cut.Find($"[id='{Id("franchise")}']"), "   ");
         Assert.Null(draft.Build(139, null).Franchise);
         Assert.True(draft.OverridesNothing);
     }

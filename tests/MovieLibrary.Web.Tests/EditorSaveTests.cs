@@ -155,10 +155,18 @@ public sealed class EditorSaveTests
     private static void Decide(IRenderedComponent<RecordEditor> cut, string option, string key = FightKey) =>
         cut.Find($"[id='row-{key}-match-{option}']").Change(true);
 
+    /// <summary>Types into one of the form's boxes, the way the browser does.</summary>
+    /// <remarks>
+    /// <c>textimmediate</c> and not <c>input</c>: the form's boxes are <c>FluentTextInput</c> with
+    /// <c>Immediate="true"</c>, which raises its own event per keystroke and binds no <c>oninput</c> at all,
+    /// so bUnit's <c>Input()</c> throws rather than failing an assertion. RecordFormTests.Type says the same
+    /// at the component's own level.
+    /// </remarks>
     private static void Fill(IRenderedComponent<RecordEditor> cut, string slug, string text, string key = FightKey) =>
-        cut.Find($"[id='row-{key}-{slug}']").Input(text);
+        cut.Find($"[id='row-{key}-{slug}']")
+            .TriggerEvent("ontextimmediate", new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = text });
 
-    private static void Press(IRenderedComponent<RecordEditor> cut) => cut.Find("button.record-save").Click();
+    private static void Press(IRenderedComponent<RecordEditor> cut) => cut.Find("fluent-button.record-save").Click();
 
     private static RecordStore Parse(string text) => RecordStoreReader.Read(text, RecordStoreReader.DefaultFileName);
 
@@ -336,14 +344,21 @@ public sealed class EditorSaveTests
         Assert.Equal(year, ((ElementReference)moved.Arguments[0]!).Id);
 
         // A43 has no summary at the top, so the only error on the page is the one in the field's own
-        // container, reached through that input's own description. Asserted structurally: a class name nothing
-        // renders cannot fail, so it proved nothing about the requirement it was standing in for.
+        // container. Asserted structurally: a class name nothing renders cannot fail, so it proved nothing
+        // about the requirement it was standing in for.
+        //
+        // IT WAS ALSO REACHED THROUGH THE INPUT'S OWN DESCRIPTION AND IS NOT ANY MORE. The box is a
+        // FluentTextInput, whose real input sits behind a shadow boundary that a page-level id reference
+        // cannot cross, so aria-describedby came off it with the owner's agreement; what is left is where
+        // the message RENDERS, and this now asserts that strictly -- the error is the field's own container,
+        // and the box's container is that same container, so a message that moved anywhere else fails here.
         var errorId = $"row-{FightKey}-year-error";
         var field = cut.Find($"[id='row-{FightKey}-year']");
         var error = Assert.Single(cut.FindAll("p.record-field-error"));
         Assert.Equal(errorId, error.Id);
-        Assert.Contains(errorId, field.GetAttribute("aria-describedby")!, StringComparison.Ordinal);
-        Assert.Same(field.ParentElement, error.ParentElement);
+        Assert.False(field.HasAttribute("aria-describedby"));
+        Assert.Same(field.Closest("div.record-field"), error.Closest("div.record-field"));
+        Assert.Equal("true", field.GetAttribute("aria-invalid"));
     }
 
     [Fact]
@@ -353,7 +368,7 @@ public sealed class EditorSaveTests
         var cut = page.Open();
 
         // BEFORE the click: a promise made after the action has already been broken.
-        var save = cut.Find("button.record-save");
+        var save = cut.Find("fluent-button.record-save");
         Assert.Equal(RecordForm.DownloadName, save.TextContent.Trim());
         Assert.Contains($"row-{FightKey}-grant", save.GetAttribute("aria-describedby"), StringComparison.Ordinal);
         Assert.Equal(RecordForm.DownloadMechanismSentence, cut.Find($"[id='row-{FightKey}-grant']").TextContent);
@@ -361,7 +376,7 @@ public sealed class EditorSaveTests
 
         Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
-        cut.Find("button.record-save").Click();
+        cut.Find("fluent-button.record-save").Click();
 
         Assert.Equal(1, page.Downloads);
         Assert.Empty(page.Written);
@@ -388,7 +403,7 @@ public sealed class EditorSaveTests
 
         Decide(cut, "own-id");
         Fill(cut, "tmdb-id", "807");
-        cut.Find("button.record-save").Click();
+        cut.Find("fluent-button.record-save").Click();
 
         Assert.Contains("was not downloaded", Outcome(cut), StringComparison.Ordinal);
         Assert.Contains("could not be loaded", Outcome(cut), StringComparison.Ordinal);
@@ -409,7 +424,7 @@ public sealed class EditorSaveTests
 
         Assert.Contains(RecordEditor.SyntheticSentence, cut.Find("div.catalog-state").TextContent, StringComparison.Ordinal);
         Assert.Empty(cut.FindAll(".record-form input"));
-        Assert.Empty(cut.FindAll("button.record-save"));
+        Assert.Empty(cut.FindAll("fluent-button.record-save"));
 
         var form = cut.FindComponent<RecordForm>();
         await cut.InvokeAsync(() => form.Instance.Save.InvokeAsync());
@@ -488,7 +503,7 @@ public sealed class EditorSaveTests
         Fill(cut, "tmdb-id", "550", key: SevenKey);
         Tick(cut, "runtime", key: SevenKey);
         Fill(cut, "runtime", "139", key: SevenKey);
-        cut.Find("button.record-save").Click();
+        cut.Find("fluent-button.record-save").Click();
 
         Assert.Empty(page.Written);
         Assert.Contains(expected.Message, cut.Find("p.record-state").TextContent, StringComparison.Ordinal);
@@ -510,12 +525,12 @@ public sealed class EditorSaveTests
         Fill(cut, "tmdb-id", "807");
         var before = page.Focuses.Count;
 
-        var first = cut.Find("button.record-save").ClickAsync(new MouseEventArgs());
+        var first = cut.Find("fluent-button.record-save").ClickAsync(new MouseEventArgs());
 
-        Assert.Equal("true", cut.Find("button.record-save").GetAttribute("aria-disabled"));
-        Assert.Null(cut.Find("button.record-save").GetAttribute("disabled"));
+        Assert.Equal("true", cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
+        Assert.Null(cut.Find("fluent-button.record-save").GetAttribute("disabled"));
 
-        var second = cut.Find("button.record-save").ClickAsync(new MouseEventArgs());
+        var second = cut.Find("fluent-button.record-save").ClickAsync(new MouseEventArgs());
 
         // Deliberately NOT awaited: a handler that ignored the click has already returned, while one that
         // started a second save would be sitting on the unresolved write -- so the broken version fails here
@@ -762,17 +777,17 @@ public sealed class EditorSaveTests
         page.Module.Setup<string?>("grant").SetResult("MovieLibrary");
         var cut = page.Open();
 
-        var button = cut.Find("button.record-folder").GetAttribute("blazor:elementreference");
-        Assert.Equal("true", cut.Find("button.record-save").GetAttribute("aria-disabled"));
+        var button = cut.Find("fluent-button.record-folder").GetAttribute("blazor:elementreference");
+        Assert.Equal("true", cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
         Assert.Equal(RecordForm.NoFolderSentence, cut.Find($"[id='row-{FightKey}-grant']").TextContent);
 
-        cut.Find("button.record-folder").Click();
+        cut.Find("fluent-button.record-folder").Click();
 
-        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+        Assert.Null(cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
         Assert.Equal("Saving to: MovieLibrary", cut.Find($"[id='row-{FightKey}-grant']").TextContent);
         Assert.Contains(
             $"row-{FightKey}-grant",
-            cut.Find("button.record-folder").GetAttribute("aria-describedby")!,
+            cut.Find("fluent-button.record-folder").GetAttribute("aria-describedby")!,
             StringComparison.Ordinal);
         Assert.Equal(button, ((ElementReference)page.Focuses[^1].Arguments[0]!).Id);
     }
@@ -788,14 +803,14 @@ public sealed class EditorSaveTests
         page.Module.Setup<string?>("grant").SetResult((string?)null);
         var cut = page.Open();
 
-        var button = cut.Find("button.record-folder").GetAttribute("blazor:elementreference");
+        var button = cut.Find("fluent-button.record-folder").GetAttribute("blazor:elementreference");
 
-        cut.Find("button.record-folder").Click();
+        cut.Find("fluent-button.record-folder").Click();
 
         Assert.Equal(RecordEditor.NoFolderChosenSentence, Outcome(cut));
-        Assert.Equal("true", cut.Find("button.record-save").GetAttribute("aria-disabled"));
+        Assert.Equal("true", cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
         Assert.Equal(RecordForm.NoFolderSentence, cut.Find($"[id='row-{FightKey}-grant']").TextContent);
-        Assert.NotEmpty(cut.FindAll("button.record-folder"));
+        Assert.NotEmpty(cut.FindAll("fluent-button.record-folder"));
         Assert.Equal(button, ((ElementReference)page.Focuses[^1].Arguments[0]!).Id);
     }
 
@@ -1044,11 +1059,11 @@ public sealed class EditorSaveTests
         var state = cut.Find("p.record-state").GetAttribute("blazor:elementreference");
         var before = page.Focuses.Count;
 
-        cut.Find("button.record-folder").Click();
+        cut.Find("fluent-button.record-folder").Click();
 
         Assert.Contains("the picker is gone", Outcome(cut), StringComparison.Ordinal);
         Assert.Equal(state, ((ElementReference)Assert.Single(page.Focuses.Skip(before)).Arguments[0]!).Id);
-        Assert.Equal("true", cut.Find("button.record-save").GetAttribute("aria-disabled"));
+        Assert.Equal("true", cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
     }
 
     /// <summary>
@@ -1458,7 +1473,7 @@ public sealed class EditorSaveTests
     // ============================================================ the remembered folder
 
     private static string FolderName(IRenderedComponent<RecordEditor> cut) =>
-        cut.Find("button.record-folder").TextContent.Trim();
+        cut.Find("fluent-button.record-folder").TextContent.Trim();
 
     private static string Grant(IRenderedComponent<RecordEditor> cut, string key = FightKey) =>
         cut.Find($"[id='row-{key}-grant']").TextContent;
@@ -1482,12 +1497,12 @@ public sealed class EditorSaveTests
 
         Assert.Equal(RecordForm.RenewFolderName("MovieLibrary"), FolderName(cut));
         Assert.Equal(RecordForm.RenewableFolderSentence("MovieLibrary"), Grant(cut));
-        Assert.Equal("true", cut.Find("button.record-save").GetAttribute("aria-disabled"));
+        Assert.Equal("true", cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
 
         // And the page's own sentence sends him to that control by the name it is actually wearing.
         Assert.Equal(RecordEditor.NoStoreReadRenewable("MovieLibrary"), cut.Find("div.catalog-state p").TextContent);
 
-        cut.Find("button.record-folder").Click();
+        cut.Find("fluent-button.record-folder").Click();
 
         // The renewal was asked for and the picker was NOT opened: one browser prompt over a folder he has
         // already chosen, and no file dialog to walk.
@@ -1495,7 +1510,7 @@ public sealed class EditorSaveTests
         Assert.DoesNotContain(page.Module.Invocations, i => i.Identifier == "grant");
 
         Assert.Equal("Saving to: MovieLibrary", Grant(cut));
-        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+        Assert.Null(cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
 
         // The offer is spent, so the control is the picker's again -- which is the name the refusal message
         // for a lapsed permission points at.
@@ -1519,12 +1534,12 @@ public sealed class EditorSaveTests
         page.Module.Setup<string?>("reconfirm").SetResult(null);
         var cut = page.Open();
 
-        cut.Find("button.record-folder").Click();
+        cut.Find("fluent-button.record-folder").Click();
 
         Assert.Equal(RecordEditor.RenewalRefusedSentence, Outcome(cut));
         Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
         Assert.Equal(RecordForm.NoFolderSentence, Grant(cut));
-        Assert.Equal("true", cut.Find("button.record-save").GetAttribute("aria-disabled"));
+        Assert.Equal("true", cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
     }
 
     /// <summary>
@@ -1574,7 +1589,7 @@ public sealed class EditorSaveTests
         Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-alone']").GetAttribute("checked"));
         Assert.Null(cut.Find($"[id='row-{FightKey}-match-own-id']").GetAttribute("checked"));
 
-        cut.Find("button.record-folder").Click();
+        cut.Find("fluent-button.record-folder").Click();
 
         // One press, and the saved id is in the box with the id decision checked.
         cut.WaitForAssertion(() =>
@@ -1582,7 +1597,7 @@ public sealed class EditorSaveTests
 
         Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-own-id']").GetAttribute("checked"));
         Assert.Equal("Saving to: MovieLibrary", Grant(cut));
-        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+        Assert.Null(cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
 
         // The store was read, so the page's sentence is the library's own again rather than a warning.
         Assert.DoesNotContain(
@@ -1615,7 +1630,7 @@ public sealed class EditorSaveTests
         Tick(cut, "display-title");
         Fill(cut, "display-title", "Fight Club (1999)");
 
-        cut.Find("button.record-folder").Click();
+        cut.Find("fluent-button.record-folder").Click();
 
         // His own words, kept.
         Assert.Equal("Fight Club (1999)", cut.Find($"[id='row-{FightKey}-display-title']").GetAttribute("value"));
@@ -1625,7 +1640,7 @@ public sealed class EditorSaveTests
 
         // The folder is granted all the same, so the save he was heading for is available.
         Assert.Equal("Saving to: MovieLibrary", Grant(cut));
-        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+        Assert.Null(cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
     }
 
     /// <summary>
@@ -1649,14 +1664,14 @@ public sealed class EditorSaveTests
             store: null, folder: null, runtime: new Lapsed(StoreOf(corrected), keepsUp: false));
 
         var cut = page.Open();
-        cut.Find("button.record-folder").Click();
+        cut.Find("fluent-button.record-folder").Click();
 
         cut.WaitForAssertion(() =>
             Assert.Equal("807", cut.Find($"[id='row-{FightKey}-tmdb-id']").GetAttribute("value")));
 
         Assert.Equal("Saving to: MovieLibrary", Grant(cut));
         Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
-        Assert.Null(cut.Find("button.record-save").GetAttribute("aria-disabled"));
+        Assert.Null(cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
     }
 
     /// <summary>
@@ -1718,7 +1733,7 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        cut.Find(".record-hide input[type=checkbox]").Change(true);
+        cut.Find(".record-hide fluent-checkbox").Change(true);
         Press(cut);
 
         var badges = Page.Toggle(cut, FightKey).QuerySelectorAll(".worklist-badge").Select(b => b.TextContent).ToList();
@@ -1748,7 +1763,7 @@ public sealed class EditorSaveTests
 
         Decide(cut, "shortlist");
         Fill(cut, "candidates", "807, 808");
-        cut.Find(".record-hide input[type=checkbox]").Change(true);
+        cut.Find(".record-hide fluent-checkbox").Change(true);
         Press(cut);
 
         var said = Outcome(cut);
@@ -1775,7 +1790,7 @@ public sealed class EditorSaveTests
 
         Assert.Contains(Worklist.HiddenBadge, Page.Toggle(cut, FightKey).QuerySelectorAll(".worklist-badge").Select(b => b.TextContent));
 
-        cut.Find(".record-hide input[type=checkbox]").Change(false);
+        cut.Find(".record-hide fluent-checkbox").Change(false);
         Press(cut);
 
         Assert.DoesNotContain(Worklist.HiddenBadge, Page.Toggle(cut, FightKey).QuerySelectorAll(".worklist-badge").Select(b => b.TextContent));
@@ -2012,12 +2027,12 @@ public sealed class EditorSaveTests
         await using var page = new Page(lookup: true);
         var cut = page.Open();
 
-        var before = cut.Find("button.record-save").GetAttribute("aria-describedby");
+        var before = cut.Find("fluent-button.record-save").GetAttribute("aria-describedby");
         Assert.DoesNotContain("details", before, StringComparison.Ordinal);
 
         ChooseFightClub(cut);
 
-        var after = cut.Find("button.record-save").GetAttribute("aria-describedby")!.Split(' ');
+        var after = cut.Find("fluent-button.record-save").GetAttribute("aria-describedby")!.Split(' ');
         Assert.Contains($"row-{FightKey}-details", after);
         Assert.All(after, id => Assert.NotEmpty(cut.FindAll($"[id='{id}']")));
         Assert.Equal(before, string.Join(' ', after.Where(id => !id.EndsWith("-details", StringComparison.Ordinal))));

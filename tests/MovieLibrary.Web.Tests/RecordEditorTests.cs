@@ -147,7 +147,7 @@ public sealed class RecordEditorTests
         // IT NAMES THE FORM'S OWN BUTTON, verbatim, and the name is read off that button rather than retyped:
         // the string lives in two files and this is what notices them drifting apart.
         cut.Find("button.worklist-row").Click();
-        var granter = cut.Find("button.record-folder");
+        var granter = cut.Find("fluent-button.record-folder");
         Assert.Contains(granter.TextContent.Trim(), sentence, StringComparison.Ordinal);
 
         // The retry still renders -- the API is there, so a grant can still happen -- but it is no longer the

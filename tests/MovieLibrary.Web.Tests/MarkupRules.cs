@@ -107,6 +107,16 @@ internal static class MarkupRules
         {
             "a" or "area" => e.HasAttribute("href"),
             "button" or "select" or "textarea" or "summary" or "iframe" => true,
+
+            // FLUENT'S THREE, which this walk sees as unknown elements otherwise. They are form-associated
+            // custom elements and they put themselves in the tab order from their own code, so nothing in
+            // the markup says so: there is no tabindex to read and no native tag to recognise. Measured in
+            // Edge on /editor, where Tab reaches each of them in document order. Named one by one rather
+            // than by a "fluent-" prefix, because Fluent also renders wrappers that are NOT stops --
+            // fluent-field is the one this form renders, and treating it as a stop would report the
+            // control inside it as a nested widget.
+            "fluent-button" or "fluent-checkbox" or "fluent-text-input" => true,
+
             "input" => !string.Equals(e.GetAttribute("type"), "hidden", StringComparison.OrdinalIgnoreCase),
             "audio" or "video" => e.HasAttribute("controls"),
             _ => e.GetAttribute("contenteditable") is { } editable
@@ -162,6 +172,18 @@ internal static class MarkupRules
             "textarea" => "textbox",
             "select" => "combobox",
             "input" => InputRole(e),
+
+            // FLUENT'S THREE. Read out of the 5.1.0 bundle and confirmed in Edge: fluent-button and
+            // fluent-checkbox each assign their role on ElementInternals, where it reaches the
+            // accessibility tree without appearing as an attribute, so a walk of the markup cannot see it
+            // and has to be told. fluent-text-input assigns NO role at all -- its shadow root holds the
+            // real <input>, which is the textbox -- and it is mapped here all the same, because what this
+            // helper is for is finding the things a user operates and that therefore need a name. Treating
+            // it as nameless scenery would take nine controls out of every name rule in this file.
+            "fluent-button" => "button",
+            "fluent-checkbox" => "checkbox",
+            "fluent-text-input" => "textbox",
+
             _ => null,
         };
 
@@ -279,6 +301,15 @@ internal static class MarkupRules
 
             case "select":
             case "textarea":
+
+            // FLUENT'S TWO LABELLED CONTROLS, named exactly the way the native controls they replaced were.
+            // fluent-text-input renders its caption as a real <label for> inside the fluent-field it wraps
+            // itself in, and fluent-checkbox is named by the <label> this form wraps it in -- both are
+            // form-associated custom elements, so both associations are the HTML ones and not an
+            // approximation. fluent-button is absent on purpose: its name is its own text, which the
+            // default branch below already reads.
+            case "fluent-text-input":
+            case "fluent-checkbox":
                 return LabelTextFor(e, root);
 
             default:
@@ -501,8 +532,17 @@ internal static class MarkupRules
         return owned == inner;
     }
 
+    /// <remarks>
+    /// FLUENT'S THREE ARE LABELABLE, and that is the HTML spec rather than a convenience: a form-associated
+    /// custom element is a labelable element, so a &lt;label&gt; that wraps one is a real association with
+    /// no <c>for</c> needed. All three declare <c>formAssociated</c> -- read off the 5.1.0 bundle -- and the
+    /// record form's override boxes depend on it: they keep the wrapping label they had as native inputs and
+    /// nothing else names them. fluent-field is deliberately NOT here: it is a presentational wrapper, and
+    /// counting it would make it the label's control and leave the real one unnamed.
+    /// </remarks>
     private static bool IsLabelable(IElement e) =>
         e.LocalName is "button" or "meter" or "output" or "progress" or "select" or "textarea"
+            or "fluent-button" or "fluent-checkbox" or "fluent-text-input"
         || (e.LocalName == "input"
             && !string.Equals(e.GetAttribute("type"), "hidden", StringComparison.OrdinalIgnoreCase));
 

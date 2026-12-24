@@ -514,6 +514,62 @@ public sealed class WorklistTests
         Assert.Equal([".worklist-runtime"], holders);
     }
 
+    /// <summary>
+    /// The three declarations that make Fluent's controls obey this project's floors are still in the
+    /// editor's stylesheets, and every rule that reaches a Fluent element reaches it through
+    /// <c>::deep</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// WITHOUT THIS TEST, DELETING ANY OF THEM LEAVES THE WHOLE SUITE GREEN while the controls silently
+    /// return to Fluent's own sizes: 16x16 for the tick box and 14px text at every root size, which is SC
+    /// 1.4.4 Resize Text. Nothing else can notice. The target-size report asserts no size at all; the
+    /// stylesheet floor beside this one checks that <c>min-height: var(--touch)</c> appears SOMEWHERE
+    /// across the editor's sheets, which the panel's own rules already satisfy; and the browser gate's
+    /// target-size check is set at 24x24, which a 16px box fails only on one axis of one control that the
+    /// gate does not open. Measured in Edge on /editor, at root 14px / 16px / 32px: with these
+    /// declarations the tick box reads 21 / 24 / 48 and the text 16 / 16 / 32; without them, 16 / 16 / 16
+    /// and 14 / 14 / 14.
+    /// </para>
+    /// <para>
+    /// THE ::deep LEG IS THE ONE THAT ACTUALLY BIT. These sheets are scoped: the build rewrites every
+    /// selector to carry the component's attribute, and that attribute is never put on markup a child
+    /// component renders. Measured on the real page -- div.record-form carries b-wr7miv866r and every
+    /// fluent-* element carries no b-* attribute at all -- so <c>fluent-checkbox { }</c> compiles to
+    /// <c>fluent-checkbox[b-wr7miv866r]</c> and matches nothing, reading perfectly while doing nothing.
+    /// Three of these rules sat in the tree in exactly that state.
+    /// </para>
+    /// <para>
+    /// Each leg was proved by deleting the declaration it names and watching this fail -- recorded in the
+    /// task report, because a guard nobody has seen fail is a guard nobody has tested.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheStylesheetKeepsItsFluentSizeOverrides()
+    {
+        var rules = Rules(Css()).ToList();
+
+        var checkbox = Assert.Single(rules, r => r.Selector.Contains("fluent-checkbox", StringComparison.Ordinal));
+        Assert.Matches(@"width\s*:\s*1\.5rem", checkbox.Body);
+        Assert.Matches(@"height\s*:\s*1\.5rem", checkbox.Body);
+
+        // The token reset is on the form's own div, which is why it needs no ::deep: a custom property
+        // inherits straight through a shadow boundary, and that is the only thing that does. There are two
+        // bare `.record-form` rules -- the layout one and this -- so the one carrying the tokens is named
+        // by what it carries.
+        var form = Assert.Single(
+            rules, r => r.Selector == ".record-form" && r.Body.Contains("--fontSizeBase", StringComparison.Ordinal));
+        Assert.Matches(@"--fontSizeBase300\s*:\s*max\(16px, 1rem\)", form.Body);
+        Assert.Matches(@"--fontSizeBase200\s*:\s*max\(16px, 1rem\)", form.Body);
+
+        var control = Assert.Single(rules, r => r.Selector.Contains("::part(control)", StringComparison.Ordinal));
+        Assert.Matches(@"font-size\s*:\s*max\(16px, 1rem\)", control.Body);
+
+        // AND EVERY FLUENT RULE GOES THROUGH ::deep. One that does not is a rule that matches nothing.
+        foreach (var rule in rules.Where(r => r.Selector.Contains("fluent-", StringComparison.Ordinal)))
+            Assert.Contains("::deep", rule.Selector, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheStylesheetKeepsTheTargetSizeAndViewportAndMotionFloors()
     {

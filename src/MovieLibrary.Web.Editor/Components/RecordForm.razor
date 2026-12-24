@@ -215,6 +215,18 @@
                         @* A wrapping label needs no for attribute, and the checkbox's words are not the
                            input's: two controls sharing one accessible name is not navigable.
 
+                           THE WRAPPING LABEL SURVIVED THE MOVE TO FLUENT, AND IT IS WHY THIS BOX KEEPS
+                           EVERYTHING THE TEXT INPUT BELOW LOST. fluent-checkbox sets
+                           elementInternals.role = "checkbox" on the HOST and declares formAssociated, so
+                           the host IS the control: it is labelable, label.control resolves to it, and the
+                           name is a real label association rather than an aria-label -- which SC 2.5.3
+                           needs here, because Problem quotes OverrideLabel verbatim. Its shadow root is
+                           two indicator slots over no inner input and carries no delegatesFocus, so
+                           nothing about this control sits behind a shadow boundary. Read off the 5.1.0
+                           bundle, not assumed. Fluent's own docs agree: "Don't use the Field's label with
+                           Checkbox. Use the Checkbox's label instead." -- so no Label parameter here, and
+                           no FluentField around it.
+
                            NOT RENDERED FOR THE TWO MATCH FIELDS, which is the whole of 3.2: their two boxes
                            said "Override TMDB id" and "Override candidate ids", sat one above the other,
                            shared their first word and meant opposite things -- an id is a decision, a
@@ -226,8 +238,8 @@
                         @if (field.GoverningChoice.Length == 0)
                         {
                             <label class="record-toggle">
-                                <input type="checkbox" id="@IdFor(slug, "override")"
-                                       checked="@field.Overridden" @onchange="e => Toggle(field, e)" />
+                                <FluentCheckbox id="@IdFor(slug, "override")" Value="@field.Overridden"
+                                                ValueChanged="@(on => Toggle(field, on))" />
                                 @field.OverrideLabel
                             </label>
                         }
@@ -245,19 +257,69 @@
                             </p>
                         }
 
-                        <label for="@IdFor(slug)">@field.Label</label>
-                        @* Integer fields are text with a numeric input mode and never type=number: spinner
+                        @* THE CAPTION IS FLUENT'S OWN Label PARAMETER and not a label-for of ours, because
+                           that is Fluent's documented way to name an input and because two labels is a
+                           defect rather than a belt: a label-for of ours beside Fluent's own is axe's
+                           form-field-multiple-labels, which this project's gate asserts. Measured on 5.1.0:
+                           Label emits a real label element, slot="label" and for="{id}", into the
+                           fluent-field the component wraps ITSELF in, and fluent-field's setLabelProperties
+                           then writes a matching aria-labelledby onto the host. It is not the
+                           aria-label-through-JS an earlier pass recorded; that is the separate AriaLabel
+                           parameter, which is not used here.
+
+                           AND CHILD CONTENT IS NOT AN OPTION, which is the thing to read before "fixing"
+                           this. The element's shadow template is a label with for="control" wrapping a
+                           default slot, over the real input with id="control", so slotted text WOULD name
+                           that input. FluentTextInput declares no ChildContent parameter: a caption written
+                           between the tags COMPILES, because an unmatched parameter lands in
+                           AdditionalAttributes, and renders NOTHING AT ALL -- the caption disappears and
+                           the field is left unnamed, with no error anywhere. Rendered and read off the DOM,
+                           not reasoned about. StartTemplate and EndTemplate reach slot="start" and
+                           slot="end" and never the default slot; FieldStartTemplate and FieldEndTemplate
+                           wrap the input in a div that fluent-field then takes for the control itself.
+
+                           Integer fields are text with a numeric input mode and never type=number: spinner
                            arrows are well under the target-size floor and adjacent, the scroll wheel changes
                            the value silently, and the role is announced as "spin button" for what is a plain
                            id. Nothing carries pattern, min, max, step, maxlength or required either -- each
                            turns on native constraint validation, whose bubble is a second error channel with
-                           no aria-describedby link. The validation is in C#. *@
-                        <input id="@IdFor(slug)" type="text" value="@field.Typed"
-                               inputmode="@(field.Shape == FieldShape.Integer ? "numeric" : null)"
-                               aria-invalid="@(Draft.ShowProblem(field) ? "true" : null)"
-                               aria-describedby="@DescribedBy(slug, field)"
-                               @oninput="e => Type(field, e)" @onblur="() => Leave(field)"
-                               @ref="Slot(IdFor(slug)).Element" />
+                           no aria-describedby link. The validation is in C#. Fluent offers a parameter for
+                           every one of those and this takes none of them.
+
+                           Immediate is what oninput was. Without it Fluent raises ValueChanged on change,
+                           which is blur, and the state paragraph, the error and the save judgment would
+                           each lag a whole field behind the box they describe. *@
+                        <FluentTextInput id="@IdFor(slug)" Label="@field.Label" Immediate="true"
+                                         Value="@field.Typed"
+                                         ValueChanged="@(typed => Type(field, typed))"
+                                         InputMode="@(field.Shape == FieldShape.Integer ? TextInputMode.Numeric : null)"
+                                         aria-invalid="@(Draft.ShowProblem(field) ? "true" : null)"
+                                         OnFocusOut="@(_ => Leave(field))"
+                                         @ref="Slot(IdFor(slug)).Box" />
+
+                        @* WHAT CAME OFF THIS INPUT: aria-describedby, and nothing else. Every paragraph it
+                           used to name is still rendered below, still carries its IdFor id, and is still
+                           read by a sighted reader and reachable in browse mode. WHAT IS LOST IS THE
+                           PROGRAMMATIC ASSOCIATION WHILE THE FIELD HAS FOCUS -- the state sentence, the
+                           governing sentence, the format hint and the error are no longer spoken on
+                           arrival. That is the owner's decision, taken with that cost spelled out, and it
+                           is not an oversight to tidy up. Do not write "the sentences are gone": they are
+                           on the screen.
+
+                           WHY THE ATTRIBUTE CANNOT STAY. fluent-text-input gives its host NO role -- read
+                           off the 5.1.0 bundle, where every other control in this form's family sets
+                           elementInternals.role and this one does not -- and its real input is in a shadow
+                           root behind delegatesFocus. A description written on the host is therefore on a
+                           generic wrapper of the thing that takes focus, and aria-describedby appears
+                           nowhere in the component's own code, so nothing forwards it. An attribute that
+                           cannot do its job is worse than none: it reads as a working chain to everyone
+                           after us.
+
+                           AND NEVER copyToShadow, which is the "fix" the next reader will reach for. It is
+                           a plain setAttribute onto a shadow-tree element, so it writes THIS page's ids
+                           into a tree they do not resolve in -- turning a quiet loss into axe's
+                           aria-valid-attr-value, which carries wcag2a and is in the set this project's
+                           browser gate asserts. A red gate instead of a silent one. *@
 
                         @* A27's third part, SPLIT INTO WHAT IS SHOWN AND WHAT IS SPOKEN, which is the whole
                            of this redesign. The sentence used to do four jobs at once -- the value, the
@@ -345,11 +407,13 @@
 
                        NO described-by, because there is no state paragraph to point at and no error this
                        field can be in: an empty list is an attribute pointing at nothing. It is text, like
-                       the franchise itself, so no inputmode -- the integer fields' rule is untouched. *@
+                       the franchise itself, so no inputmode -- the integer fields' rule is untouched.
+                       WHICH IS ALSO WHY THIS FIELD PAID NOTHING FOR THE MOVE TO FLUENT: the nine above gave
+                       up a description that cannot cross a shadow boundary, and this one never had one. *@
                     <div class="record-field">
-                        <label for="@IdFor("franchise")">@FranchiseLabel</label>
-                        <input id="@IdFor("franchise")" type="text" value="@Draft.Franchise"
-                               @oninput="TypeFranchise" />
+                        <FluentTextInput id="@IdFor("franchise")" Label="@FranchiseLabel" Immediate="true"
+                                         Value="@Draft.Franchise"
+                                         ValueChanged="@(typed => TypeFranchise(typed))" />
                     </div>
                 }
                 </div>
@@ -377,12 +441,16 @@
 
                     <div class="record-fields">
                     <div class="record-field">
-                        <label for="@nameId">Field @position name</label>
-                        <input id="@nameId" type="text" value="@row.Name" autocomplete="off"
-                               aria-invalid="@(Draft.ShowProblem(row) ? "true" : null)"
-                               aria-describedby="@(Draft.ShowProblem(row) ? errorId : null)"
-                               @oninput="e => Name(row, e)" @onblur="() => Leave(row)"
-                               @ref="Slot(ExtraSlot(row)).Element" />
+                        @* THE ERROR PARAGRAPH IS STILL HERE AND IS STILL THIS ROW'S OWN, and the input no
+                           longer names it, for the reason written against the nine fields above: a
+                           description on a fluent-text-input host never reaches the input in its shadow
+                           root. The id stays, because the paragraph is still the thing a reader reads. *@
+                        <FluentTextInput id="@nameId" Label="@($"Field {position} name")" Immediate="true"
+                                         Value="@row.Name" AutoComplete="off"
+                                         ValueChanged="@(typed => Name(row, typed))"
+                                         aria-invalid="@(Draft.ShowProblem(row) ? "true" : null)"
+                                         OnFocusOut="@(_ => Leave(row))"
+                                         @ref="Slot(ExtraSlot(row)).Box" />
 
                         @if (Draft.ShowProblem(row))
                         {
@@ -391,20 +459,26 @@
                     </div>
 
                     <div class="record-field">
-                        <label for="@valueId">Field @position value</label>
-                        <input id="@valueId" type="text" value="@row.Value" autocomplete="off"
-                               @oninput="e => Value(row, e)" />
+                        <FluentTextInput id="@valueId" Label="@($"Field {position} value")" Immediate="true"
+                                         Value="@row.Value" AutoComplete="off"
+                                         ValueChanged="@(typed => Value(row, typed))" />
                     </div>
                     </div>
 
                     @* The position comes first, so the name is stable while he types the key and still unique
-                       when two rows hold the same text, and the name CONTAINS the visible word verbatim. *@
-                    <button type="button" class="record-remove" aria-label="@RemoveName(position, row)"
-                            @onclick="() => Remove(row)">Remove</button>
+                       when two rows hold the same text, and the name CONTAINS the visible word verbatim.
+                       THE aria-label STILL REACHES THE CONTROL: fluent-button sets elementInternals.role =
+                       "button" on the host, so every ARIA attribute splatted here is on the button itself
+                       and not on a wrapper around one. Type is stated for the same reason the native one
+                       stated it -- Fluent's default is "button" today, and a default is not a guarantee. *@
+                    <FluentButton Type="ButtonType.Button" Class="record-remove"
+                                  aria-label="@RemoveName(position, row)"
+                                  OnClick="@(_ => Remove(row))">Remove</FluentButton>
                 </fieldset>
             }
 
-            <button type="button" class="record-add" @ref="addButton" @onclick="Add">Add a field</button>
+            <FluentButton Type="ButtonType.Button" Class="record-add" @ref="addButton"
+                          OnClick="@(_ => Add())">Add a field</FluentButton>
         </fieldset>
 
         @* LAST, AND OUTSIDE EVERY GROUP: the match decision comes first because choosing clears or fills the
@@ -414,9 +488,18 @@
            permanent sentence the box names itself as described by; that sentence is deliberately not in
            SaveDescribedBy, which would read it on every Save focus even where nothing is hidden. *@
         <div class="record-hide">
+            @* THIS BOX KEEPS ITS aria-describedby AND THE NINE ABOVE DO NOT, and the difference is measured
+               rather than inconsistent: fluent-checkbox puts role="checkbox" on the host, so an attribute
+               written here lands ON the control and the consequence is still read when it takes focus.
+               fluent-text-input puts its real input in a shadow root and gives the host no role at all. *@
+            @* AND IT NOW CARRIES AN ID, which the native box it replaced did not need. FluentCheckbox wraps
+               itself in a fluent-field, and a fluent-field with no id on its control invents one: measured
+               as id="f555c5ee" in bUnit, a fresh value every render. An id of this form's own naming is
+               better than a random one in the published DOM, and it costs nothing -- the wrapping label is
+               still the association, so there is still no `for` anywhere. *@
             <label class="record-toggle">
-                <input type="checkbox" checked="@Draft.Hidden" aria-describedby="@IdFor("hidden", "consequence")"
-                       @onchange="e => Draft.Hidden = e.Value is true" />
+                <FluentCheckbox id="@IdFor("hide")" Value="@Draft.Hidden" ValueChanged="@(on => Draft.Hidden = on)"
+                                aria-describedby="@IdFor("hidden", "consequence")" />
                 @HiddenLabel
             </label>
             <p id="@IdFor("hidden", "consequence")" class="record-field-format">@HiddenConsequence</p>
@@ -434,8 +517,9 @@
                 @* A54: focus comes back here whichever way the prompt ended, and the granted state is this
                    button's own description -- so the arrival speaks "Saving to: MovieLibrary" or "No folder
                    chosen yet", with no live region and nothing announced twice. *@
-                <button type="button" class="record-folder" aria-describedby="@IdFor("grant")"
-                        @onclick="ChooseFolder" @ref="folderButton">@FolderButtonName</button>
+                <FluentButton Type="ButtonType.Button" Class="record-folder" aria-describedby="@IdFor("grant")"
+                              OnClick="@(_ => ChooseFolder.InvokeAsync())"
+                              @ref="folderButton">@FolderButtonName</FluentButton>
             }
 
             <p id="@IdFor("grant")" class="record-grant">@GrantSentence</p>
@@ -449,9 +533,16 @@
                blurs it and drops focus to the body. The click still arrives and is ignored in code, with no
                report and no focus move, because the control has already said it is unavailable and its
                description already says why. It keeps its boundary in that state: with a transparent
-               background the border is the control's only edge. *@
-            <button type="button" class="record-save" aria-disabled="@(Available ? null : "true")"
-                    aria-describedby="@SaveDescribedBy" @onclick="SaveClick">@SaveName</button>
+               background the border is the control's only edge.
+               AND NEVER FluentButton's OWN Disabled OR DisabledFocusable, which is the Fluent-shaped way to
+               write this and is refused here on a measurement: both adopt Fluent's disabled look, which the
+               sheet beside this file records at 2.76:1 (#5c5c5c on #141414). DisabledFocusable is otherwise
+               exactly this behaviour -- focusable, aria-disabled, activation suppressed -- so the attribute
+               below is the same semantics without the contrast failure. *@
+            <FluentButton Type="ButtonType.Button" Class="record-save"
+                          aria-disabled="@(Available ? null : "true")"
+                          aria-describedby="@SaveDescribedBy"
+                          OnClick="@(_ => SaveClick())">@SaveName</FluentButton>
         </div>
     }
 
@@ -644,15 +735,47 @@
         new("Source", [("apple-genre", Draft.AppleGenre), ("purchase-info", Draft.PurchaseInfo)]),
     ];
 
-    private sealed class RefSlot { public ElementReference Element; }
+    /// <summary>
+    /// One Fluent text input, held as the COMPONENT rather than as an element reference.
+    /// </summary>
+    /// <remarks>
+    /// <c>@@ref</c> on a component captures the component, so the field it binds to cannot be an
+    /// <see cref="ElementReference"/> any more. Fluent records the reference it captured for the host in
+    /// its own <c>Element</c> property, which <see cref="MoveTo"/> reads at the moment of the move.
+    /// </remarks>
+    private sealed class RefSlot { public FluentTextInput? Box; }
 
     private readonly Dictionary<string, RefSlot> slots = new(StringComparer.Ordinal);
 
     private ElementReference outcome;
-    private ElementReference addButton;
-    private ElementReference folderButton;
     private string? pendingFocus;
     private bool focusAdd;
+
+    /// <summary>
+    /// The two Fluent buttons focus is moved to, held as COMPONENTS and not as element references.
+    /// </summary>
+    /// <remarks>
+    /// <c>@@ref</c> on a component captures the component, so an <see cref="ElementReference"/> field cannot
+    /// be bound to one. Fluent's own <c>Element</c> property is where each component records the reference
+    /// it captured for its host, so it is read at the moment of the move rather than passed in -- passing it
+    /// as a parameter would set the property and then be overwritten by the capture. A null here, or a
+    /// default reference inside one, is the unrendered case <see cref="EditorFocus"/> already answers with
+    /// false rather than an escape.
+    /// </remarks>
+    private FluentButton? addButton;
+
+    /// <inheritdoc cref="addButton"/>
+    private FluentButton? folderButton;
+
+    /// <summary>
+    /// One focus move onto a Fluent control, read off whichever component captured it.
+    /// </summary>
+    /// <remarks>
+    /// Takes the reference and not the component so that the text inputs and the buttons share it: the two
+    /// have no common base that carries <c>Element</c>. A null, which is a component that has not rendered,
+    /// becomes the default reference -- the case <see cref="EditorFocus"/> already turns into false.
+    /// </remarks>
+    private static Task<bool> MoveTo(ElementReference? element) => EditorFocus.Outright(element ?? default);
 
     /// <summary>
     /// EVERY ID IS ROW-SCOPED, matching the worklist's own row-{k}-fields. One row is open at a time today,
@@ -664,44 +787,19 @@
     private string IdFor(string slug, string part) => $"row-{Row.Movie.K}-{slug}-{part}";
 
     /// <summary>
-    /// Built conditionally, because every id in the list has to resolve in the same render: the state
-    /// paragraph always, the format instruction where the field takes one, the error only while it exists.
-    /// </summary>
-    /// <remarks>
-    /// <b>THE ORDER IS THE CONTRACT AND NOT A STYLE.</b> <c>ids[0]</c> is the state paragraph in every
-    /// render, and the error is last and present only while it exists --
-    /// <c>RecordFormTests.EveryFieldCarriesItsStateSentenceThroughDescribedBy</c> and
-    /// <c>TheDescribedByListKeepsItsOrderAndTheStateElementAlwaysHoldsText</c> are what fail when either
-    /// moves. The state paragraph is unconditional for exactly this reason: <c>ShortValue</c> is never
-    /// empty, so <c>ids[0]</c> cannot come to name an element with no text, and this method never has to
-    /// learn to drop its first id.
-    /// </remarks>
-    private string DescribedBy(string slug, FieldDraft field)
-    {
-        var ids = IdFor(slug, "state");
-
-        // WHICH CHOICE SAVES THIS FIELD AT ALL, for the two fields whose override box the decision group
-        // replaced. Second in the list, because the state paragraph says what the site holds for the field
-        // and this says what governs whether his own value is saved at all, and ids[0] stays the state
-        // paragraph (A27, M5).
-        if (field.GoverningChoice.Length > 0) ids += " " + IdFor(slug, "governed");
-
-        // Both of the candidates field's permanent paragraphs, in reading order: what the choice decides, then
-        // the format. The first of the two renders inside the decision group, which is where the choice is
-        // made; this list names it by id, and an id is a reference rather than a position. The error goes
-        // after these, on the line below -- the permanent descriptions first and the visitor last.
-        if (field.Shape == FieldShape.Candidates)
-            ids += " " + IdFor(slug, "decides") + " " + IdFor(slug, "format");
-        if (Draft.ShowProblem(field)) ids += " " + IdFor(slug, "error");
-
-        return ids;
-    }
-
-    /// <summary>
     /// The grant and the backup, and the details sentence only while details are held for the id that would be
     /// saved. A save with no chosen result reads exactly what it always has, and the id is appended only in
     /// the render that also renders its paragraph, so every id in the list resolves.
     /// </summary>
+    /// <remarks>
+    /// <b>THIS IS THE ONE DESCRIBED-BY LIST THE FORM STILL BUILDS, and that is a measurement and not an
+    /// inconsistency.</b> There used to be a second, <c>DescribedBy(slug, field)</c>, for the nine fields'
+    /// state, governing, format and error paragraphs. <c>fluent-button</c> sets
+    /// its <c>elementInternals</c> role set to button on its host, so an attribute written on it is on the control;
+    /// <c>fluent-text-input</c> sets no role at all and keeps the real input behind a shadow boundary, so
+    /// the same attribute there reaches nothing. The nine inputs' descriptions are therefore visible text
+    /// only -- see the comment beside them, which says exactly what was lost and what the "fix" costs.
+    /// </remarks>
     private string SaveDescribedBy =>
         $"{IdFor("grant")} {IdFor("backup")}" + (Draft.DetailsToCache is null ? "" : " " + IdFor("details"));
 
@@ -762,19 +860,24 @@
 
     // The fill on the way in is the field's own (FieldDraft.Tick), so the page's tests and the form's see one
     // behavior: ticking a box puts the value the site shows in it, ready to be typed over.
-    private static void Toggle(FieldDraft field, ChangeEventArgs e) => field.Tick(e.Value is true);
+    // A bool AND NOT A ChangeEventArgs, because FluentCheckbox is an InputBase<bool>: it has already parsed
+    // the state, so `e.Value is true` would be re-reading a boxed value this no longer receives.
+    private static void Toggle(FieldDraft field, bool on) => field.Tick(on);
 
-    private static void Type(FieldDraft field, ChangeEventArgs e) => field.Typed = e.Value as string ?? "";
+    // A string AND NOT A ChangeEventArgs: FluentTextInput is an InputBase<string>, so the value arrives
+    // parsed. Null still becomes empty -- an input cleared to nothing must read as a typed empty value and
+    // never as a null the parser would later refuse.
+    private static void Type(FieldDraft field, string? typed) => field.Typed = typed ?? "";
 
     /// <summary>
     /// The franchise box's only handler, and a plain assignment. There is no override box to tick first, no
     /// shape to parse and so no error it can be in: <c>RecordDraft.Build</c> is where it is trimmed.
     /// </summary>
-    private void TypeFranchise(ChangeEventArgs e) => Draft.Franchise = e.Value as string ?? "";
+    private void TypeFranchise(string? typed) => Draft.Franchise = typed ?? "";
 
-    private static void Name(ExtraRow row, ChangeEventArgs e) => row.Name = e.Value as string ?? "";
+    private static void Name(ExtraRow row, string? typed) => row.Name = typed ?? "";
 
-    private static void Value(ExtraRow row, ChangeEventArgs e) => row.Value = e.Value as string ?? "";
+    private static void Value(ExtraRow row, string? typed) => row.Value = typed ?? "";
 
     // Errors appear when a field is LEFT, and on Save, and never per keystroke: an invalid flag flipping on
     // every character re-announces the field as he types, and a freshly ticked override would announce an
@@ -828,14 +931,14 @@
         if (focusAdd)
         {
             focusAdd = false;
-            _ = await EditorFocus.Outright(addButton);
+            _ = await MoveTo(addButton?.Element);
             return;
         }
 
         if (pendingFocus is { } id)
         {
             pendingFocus = null;
-            _ = await EditorFocus.Outright(Slot(id).Element);
+            _ = await MoveTo(Slot(id).Box?.Element);
         }
     }
 
@@ -855,7 +958,7 @@
     /// A54. Back to the control that opened the directory prompt, whichever way it ended. The outcome is not
     /// announced from here: this button's description IS the granted state, so the arrival states it.
     /// </summary>
-    public Task<bool> FocusFolderAsync() => EditorFocus.Outright(folderButton);
+    public Task<bool> FocusFolderAsync() => MoveTo(folderButton?.Element);
 
     /// <summary>
     /// Moves focus to the first field that is wrong, in render order, whose error is then read as its
@@ -866,11 +969,11 @@
     {
         foreach (var (slug, field) in Groups.SelectMany(g => g.Fields))
             if (Draft.ProblemFor(field) is not null)
-                return await EditorFocus.Outright(Slot(IdFor(slug)).Element);
+                return await MoveTo(Slot(IdFor(slug)).Box?.Element);
 
         foreach (var row in Draft.Extras)
             if (Draft.ProblemFor(row) is not null)
-                return await EditorFocus.Outright(Slot(ExtraSlot(row)).Element);
+                return await MoveTo(Slot(ExtraSlot(row)).Box?.Element);
 
         return false;
     }

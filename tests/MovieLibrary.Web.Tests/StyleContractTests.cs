@@ -1447,8 +1447,10 @@ public class StyleContractTests
                 .Select(d => new { sheet.Path, d.Context, d.Selector }))
             .ToList();
 
-        // The look, and its hover, are the bare button rule's now; .try-again and .clear-filters inherit both.
-        Assert.Contains(hovers, h => h.Selector == "button:hover");
+        // The look, and its hover, are the base button rule's now; .try-again and .clear-filters inherit
+        // both, and so does every fluent-button -- which is why the selector names it too. Zero-match guard
+        // as much as a contract: a rename that lost the base hover would otherwise leave this vacuous.
+        Assert.Contains(hovers, h => h.Selector == "button:hover, fluent-button:hover");
         Assert.Contains(hovers, h => h.Path == "Components/FacetPanel.razor.css");
 
         Assert.All(hovers, h => Assert.True(
@@ -1478,8 +1480,11 @@ public class StyleContractTests
         // the look, so the look is the one bare-button rule that sets a minimum width. Filtering to it would
         // let a third bare rule through unseen, so the rest are pinned too: the only bare button rule that is
         // not the look is that border-radius.
+        // THE LOOK'S SELECTOR IS `button, fluent-button` SINCE THE EDITOR'S CONTROLS BECAME FLUENT, and the
+        // reboot's is still the bare `button`. Both exact strings are accepted here and nothing else is, so
+        // a descendant rule ending in `button {` still cannot stand in for either.
         var bareButtons = Regex.Matches(css, @"([^{}]+)\{([^{}]*)\}")
-            .Where(m => Regex.Replace(m.Groups[1].Value, @"\s+", " ").Trim() == "button")
+            .Where(m => Regex.Replace(m.Groups[1].Value, @"\s+", " ").Trim() is "button" or "button, fluent-button")
             .Select(m => m.Groups[2].Value)
             .ToList();
         var baseButton = Assert.Single(bareButtons.Where(body => Regex.IsMatch(body, @"min-width\s*:")).ToList());
@@ -2216,9 +2221,14 @@ public class StyleContractTests
             .Order(StringComparer.Ordinal)
             .ToList();
 
+        // THE SELECTOR IS PART OF THE ASSERTION, and it names two elements now. A fluent-button is not a
+        // button, so `button` alone stopped reaching the editor's four controls the moment they became
+        // Fluent -- measured as 32px tall with a painted background. Widening this rule was the fix; a copy
+        // in the component's own sheet would have been the sixth copy this test exists to refuse. Pinned
+        // with the selector spelled out so that dropping fluent-button here fails rather than passing.
         Assert.True(
-            carriers is ["wwwroot/css/app.css: button"],
-            "The button look (transparent background, var(--txt) color, 2px solid var(--line-strong) border) belongs to the one base `button` rule in wwwroot/css/app.css, but rule blocks carrying all three were: "
+            carriers is ["wwwroot/css/app.css: button, fluent-button"],
+            "The button look (transparent background, var(--txt) color, 2px solid var(--line-strong) border) belongs to the one base `button, fluent-button` rule in wwwroot/css/app.css, but rule blocks carrying all three were: "
             + (carriers.Count == 0 ? "none" : string.Join("; ", carriers)) + ".");
     }
 
@@ -2378,7 +2388,9 @@ public class StyleContractTests
             $"app.css declares the reboot rule for '{group}' more than once.");
 
         var hiddenRulesEnd = css.IndexOf(".visually-hidden-focusable:not(:focus):not(:focus-within):not(caption){position:absolute!important;}", StringComparison.Ordinal);
-        var buttonLook = css.IndexOf("}button{display:inline-flex", StringComparison.Ordinal);
+        // The selector names fluent-button beside button since the editor's controls became Fluent; a
+        // custom element is not matched by `button`, and one base rule is still one place.
+        var buttonLook = css.IndexOf("}button,fluent-button{display:inline-flex", StringComparison.Ordinal);
         var linkRule = css.IndexOf("}a{color:var(--accent2);text-decoration:underline;}", StringComparison.Ordinal);
 
         // Zero-match guards: a landmark that is not found must fail here and not make "before" vacuously true.
