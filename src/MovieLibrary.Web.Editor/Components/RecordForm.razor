@@ -188,13 +188,27 @@
 
                             @* WHAT THE SHORTLIST COSTS, SAID BEFORE THE PRESS (SC 3.3.2), immediately after
                                the option it is about -- inside this list and not after it, so that it stays
-                               under that option if another is ever added below. Not on that radio's
-                               described-by: it is ninety words, and a reader arrowing through the options
-                               would hear all of them every time the check passed over this one, in a group
-                               where the key that would cut the speech off is the key that changes the
-                               selection. It keeps its id and stays in the candidates input's described-by
-                               list, which is where a reader in forms mode meets it -- after the choice and
-                               before the save. An id is a reference and not a position. *@
+                               under that option if another is ever added below.
+
+                               NOT ON THAT RADIO'S DESCRIBED-BY, which was always deliberate: it is ninety
+                               words, and a reader arrowing through the options would hear all of them every
+                               time the selection passed over this one, in a group where the key that would
+                               cut the speech off is the key that changes the selection.
+
+                               AND SINCE THE FLUENT CONVERSION, NOT ON ANYTHING ELSE'S EITHER. This
+                               paragraph used to stay in the candidates input's described-by list, which is
+                               where a reader in forms mode met it -- after the choice and before the save.
+                               That box is a FluentTextInput now and carries no aria-describedby at all, by
+                               the owner's decision and for the reason written beside the inputs, so this is
+                               visible text and nothing more.
+                               SC 3.3.2 IS STILL MET, and not by a technicality: it asks for instructions to
+                               be PROVIDED where content requires input, not for them to be programmatically
+                               associated. Association is 1.3.1 and 4.1.2, and neither is claimed for this
+                               paragraph -- it was not claimed for the radio before this change either.
+                               DO NOT "RESTORE" THE REFERENCE. RecordFormTests asserts its absence on
+                               purpose. On the candidates box it would go back onto a host that cannot carry
+                               it -- fluent-text-input gives its host no role and keeps the real input
+                               behind a shadow boundary -- and on the radio it is the ninety words above. *@
                             <p id="@IdFor("candidates", "decides")" class="record-field-format">
                                 @FieldDraft.DecidesNoMatch
                             </p>
