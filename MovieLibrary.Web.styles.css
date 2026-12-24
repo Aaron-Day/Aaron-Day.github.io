@@ -722,10 +722,21 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    text-decoration: none IS THE NAMED EXCEPTION app.css's blanket ban anticipated, and
    StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColor names .tile-body by hand. The ban
    exists for SC 1.4.1 Use of Color: --accent2 against --txt is 2.18:1, so an anchor inside running prose
-   distinguished only by its color fails technique F73. This anchor is not inside running prose and is not
-   distinguished by color at all -- it is a 123px-wide card with artwork in it, its own box is the cue, and
-   its text is --txt and --dim exactly as the surrounding page's is. Sixty underlined titles in a grid would
+   distinguished only by its color fails technique F73.
+
+   WHAT TAKES THIS ANCHOR OUT OF F73 IS ITS SHAPE, NOT ITS PALETTE. F73 is about a link a reader has to pick
+   out of the text around it. This one is a 123px-wide card with artwork in it, standing in a grid of cards
+   with no sentence around it to be picked out of, so the criterion's technique has no subject here at all:
+   the BOX is the cue, and no colour is being asked to do that job. Sixty underlined titles in a grid would
    read as sixty broken links. The hover rule below adds the underline back where a pointer can ask for it.
+
+   THIS PARAGRAPH USED TO REST THAT ARGUMENT ON THE PALETTE -- "not distinguished by color at all ... its
+   text is --txt and --dim exactly as the surrounding page's is" -- AND THAT CLAUSE STOPPED BEING TRUE on
+   2026-12-23, when .tile-own-rating landed at the foot of this file: the owner's own score is a caption fact
+   INSIDE this anchor and it is var(--accent). The conclusion never depended on that clause and so did not
+   change; the stated reason did, and this is the paragraph a reviewer reads to decide whether the exception
+   is still earned, so it says what is actually true instead. What remains true of the palette is narrower
+   and is the next declaration's business: the anchor itself does not take app.css's --accent2.
 
    color: inherit for the same reason: app.css paints every anchor --accent2, which would turn the whole
    wall blue and take .tile-title's 16.16:1 on --bg down to --accent2's 7.04:1. Still past SC 1.4.3, but it
@@ -799,6 +810,10 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 }
 .tile-year[b-edk0x0dgrl] { color: var(--dim); font-size: .85rem; }
 
+/* THE FRANCHISE, in the year's quiet treatment: the same pair, so the 6.33:1 above covers it. It wraps as the
+   title does -- no nowrap, no clamp, no clipping. */
+.tile-franchise[b-edk0x0dgrl] { color: var(--dim); font-size: .85rem; }
+
 /* RUNTIME AND RATING. .85rem matches .tile-year rather than going smaller: app.css's rule is "Do not go
    below 0.8125rem", and this is secondary metadata of exactly the same weight as the year beside it, so a
    density pass that shrinks one must shrink both or neither. --dim is 6.33:1 on --bg, past SC 1.4.3's
@@ -823,6 +838,41 @@ select[b-9jfn63vvns] { align-self: flex-start; }
   color: var(--dim); font-size: .85rem; line-height: 1.5;
 }
 .tile-meta > span[b-edk0x0dgrl] { white-space: nowrap; }
+
+/* THE OWNER'S OWN SCORE, AND THE FIRST CAPTION FACT WITH A RULE OF ITS OWN. Every other fact is dressed by
+   .tile-meta > span alone; this one is gold because he asked for his rating to be the number on the tile and
+   to be gold.
+
+   IT BEATS THE INHERITED --dim WITHOUT A SPECIFICITY CONTEST. .tile-meta sets color on the PARENT, and an
+   inherited value always loses to a declaration on the element itself -- so this wins by being here at all.
+   THAT HOLDS ONLY WHILE .tile-meta > span DECLARES white-space AND NOTHING ELSE: add a color to that
+   selector and it becomes a real contest, which the span rule wins. Counted on the SCOPED selectors this
+   file compiles to, as the badge block below counts them, .tile-meta > span[b-e4hbk2agnu] is (0,2,1)
+   against .tile-own-rating[b-e4hbk2agnu]'s (0,2,0). The gold would then be gone from every RATED tile in
+   the app, his score indistinguishable from TMDB's, with no markup changed -- which is why the SPAN rule
+   is now pinned WHOLE by StyleContractTests.TheOwnersOwnScoreIsPaintedWithTheExistingAccentAndNothingElse:
+   add a color there and it goes red. Moving .tile-meta's color down to the span is an ordinary tidy-up,
+   so this is not a hypothetical edit.
+
+   MEASURED AGAINST --bg AND NEVER --panel2, which is the correction this file opens with: the tile declares
+   no background of its own. --accent #f5c518 on --bg #0b0d12 is 11.92:1, as app.css's token header records.
+   The caption is .85rem -- 13.6px, not large text -- so the bar is SC 1.4.3 Contrast (Minimum), Level AA, at
+   4.5:1, and it clears it many times over. SC 1.4.11 Non-text Contrast does NOT apply: this is text. The
+   badge's 10.22:1 figure further down is measured against the badge's own background and is not this number.
+
+   THE EXISTING TOKEN AND NEVER A SECOND GOLD. app.css calls --accent "the rating yellow" in those words and
+   states that a new color token is against its own doctrine; RatingChoice.razor.css fills his scored stars
+   with the same token, so a second gold would show the same number in two golds one page apart (SC 3.2.4).
+   The focus ring is --accent too, and nothing about it changes: the ring is outside the border box and this
+   text is inside it, so there is no overlap of the kind RatingChoice.razor.css ruled on for a gold ring laid
+   over a gold star. A focused rated tile does show gold twice, which is the status quo on the detail page
+   and is accepted.
+
+   NO forced-colors RULE TRIES TO KEEP IT, deliberately. Letting it flatten to CanvasText is correct, because
+   the WORD "Your" carries the meaning there -- the same ruling the badge block below makes for its two
+   variants. StyleContractTests reads every stylesheet for a second declaration under this class, in a media
+   block or not, so an attempt to preserve the gold fails there. */
+.tile-own-rating[b-edk0x0dgrl] { color: var(--accent); }
 
 /* THE CONFIDENCE BADGE. A border plus text, and never a background tint on its own: under Windows High
    Contrast a tint flattens to Canvas and takes the cue with it, while a border is re-colored to CanvasText
@@ -1434,6 +1484,14 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
   color: var(--dim); line-height: 1.5;
 }
 .film-byline > span[b-mzt8387tcu] { white-space: nowrap; }
+
+/* THE FRANCHISE, above the byline and in the tile's quiet pair. flex-basis: 100% and max-width: none are
+   what keep it on a line of its own: both paragraphs are items of the wrapping flex row, and under app.css's
+   `.film-state p` basis and 68ch cap the byline sits BESIDE the name wherever there is room for both. */
+.film-franchise[b-mzt8387tcu] {
+  flex-basis: 100%; max-width: none;
+  color: var(--dim); font-size: .85rem;
+}
 
 /* THE BACKDROP. height: auto is load-bearing for the reason PosterTile.razor.css sets out at length: the
    markup's height="720" is a presentational hint that pins the used height, and aspect-ratio only resolves
