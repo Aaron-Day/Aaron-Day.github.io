@@ -559,8 +559,17 @@ public class FilmDetailTests : BunitContext
     {
         var cut = RenderUnlistedWith(members, localOnly: false);
 
-        Assert.Equal(drawn ? 1 : 0, cut.FindAll("dl.facts").Count);
-        Assert.Equal(drawn ? 1 : 0, cut.FindAll(".page-section h2").Count(h => h.TextContent.Trim() == "Details"));
+        var lists = cut.FindAll("dl.facts").Count;
+        var headings = cut.FindAll(".page-section h2").Count(h => h.TextContent.Trim() == "Details");
+
+        Assert.True(lists == (drawn ? 1 : 0) && headings == lists,
+            $"{headings} Details heading(s) over {lists} facts list(s). " + (drawn
+                ? "A film whose ONLY remaining fact in the deployed build is its release date must still "
+                + "render the section: the release date belongs in the section guard at the top of the list "
+                + "as well as in the row, and without it the heading and the fact are dropped together with "
+                + "nothing looking wrong."
+                : "A film with no fact the deployed build draws must render no section at all, which is "
+                + "what stops the other row of this theory passing on a page that always draws one."));
 
         if (!drawn) return;
 
