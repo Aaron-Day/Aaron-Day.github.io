@@ -168,6 +168,7 @@ public class LocalOnlyFieldsTests : BunitContext
         Assert.Null(Band(shown: false));
 
         object? Band(bool shown) =>
-            QueryState.Read(new LocalOnlyFields(shown), null, conf, null, null, null, null, null, null).Band;
+            QueryState.Read(
+                new LocalOnlyFields(shown), null, conf, null, null, null, null, null, null, SortOrder.Title).Band;
     }
 }

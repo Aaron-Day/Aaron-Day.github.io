@@ -16,8 +16,10 @@ public class QueryStateTests : BunitContext
 {
     private static FilterState Read(string? q = null, string? conf = null, string[]? genre = null,
                                     string[]? decade = null, string[]? cert = null, string? sort = null, string? fav = null,
-                                    string? list = null) =>
-        QueryState.Read(new LocalOnlyFields(Shown: true), q, conf, genre, decade, cert, sort, fav, list);
+                                    string? list = null, SortOrder fallback = SortOrder.Title) =>
+        QueryState.Read(new LocalOnlyFields(Shown: true), q, conf, genre, decade, cert, sort, fav, list, fallback);
+
+    private static readonly FilterState Films = FilterState.Unfiltered(SortOrder.Franchise);
 
     // ================================================================ reading
 
@@ -104,11 +106,51 @@ public class QueryStateTests : BunitContext
     [InlineData("YEAR", SortOrder.Year)]
     [InlineData("runtime", SortOrder.Runtime)]
     [InlineData("title", SortOrder.Title)]
-    [InlineData("random", SortOrder.Title)]
-    [InlineData(null, SortOrder.Title)]
-    public void ASortIsReadByNameAndTitleIsTheFallback(string? sort, SortOrder expected)
+    [InlineData("franchise", SortOrder.Franchise)]
+    public void ASortIsReadByNameWhateverTheWallsDefaultIs(string sort, SortOrder expected)
     {
-        Assert.Equal(expected, Read(sort: sort).Sort);
+        Assert.Equal(expected, Read(sort: sort, fallback: SortOrder.Franchise).Sort);
+        Assert.Equal(expected, Read(sort: sort, fallback: SortOrder.Title).Sort);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("random")]
+    public void AnAbsentOrUnknownSortTokenFallsBackToTheWallsOwnDefault(string? sort)
+    {
+        Assert.Equal(SortOrder.Franchise, Read(sort: sort, fallback: SortOrder.Franchise).Sort);
+        Assert.Equal(SortOrder.Title, Read(sort: sort, fallback: SortOrder.Title).Sort);
+    }
+
+    [Theory]
+    [InlineData(SortOrder.Franchise)]
+    [InlineData(SortOrder.Title)]
+    public void TheWallsOwnDefaultIsTheOneValueTheAddressLeavesOut(SortOrder wall)
+    {
+        var unfiltered = FilterState.Unfiltered(wall);
+
+        foreach (var sort in Enum.GetValues<SortOrder>())
+        {
+            var address = QueryState.Canonical(unfiltered with { Sort = sort }, 1);
+
+            Assert.Equal(sort == wall ? string.Empty : "sort=" + QueryState.SortToken(sort), address);
+        }
+    }
+
+    /// <remarks>
+    /// The regression: a chosen Title that the writer omits is read back as the films wall's default, and the
+    /// select snaps away from what the reader picked.
+    /// </remarks>
+    [Fact]
+    public void TitleSpellsItselfInTheFilmsAddressSoTheChoiceSurvivesARoundTrip()
+    {
+        var (query, nav) = Writer("/movies");
+
+        query.WriteFilters(Films with { Sort = SortOrder.Title });
+
+        Assert.Equal("movies?sort=title", Relative(nav));
+        Assert.Equal(SortOrder.Title, Read(sort: "title", fallback: SortOrder.Franchise).Sort);
     }
 
     // ================================================================ the parameters a state writes
@@ -504,14 +546,14 @@ public class QueryStateTests : BunitContext
         Assert.Equal(QueryState.Canonical(asked, 1), QueryState.Canonical(read, 1));
     }
 
-    /// <remarks>His own order is a sort like the other three, so it is spelled by the enum's own name.</remarks>
+    /// <remarks>His own order is a sort like the others, so it is spelled by the enum's own name.</remarks>
     [Fact]
     public void HisOwnOrderIsASortTokenLikeTheOthers()
     {
         Assert.Equal("rating", QueryState.SortToken(SortOrder.Rating));
-        Assert.Equal(SortOrder.Rating, QueryState.ReadSort("rating"));
-        Assert.Equal(SortOrder.Rating, QueryState.ReadSort("RATING"));
-        Assert.Equal(SortOrder.Title, QueryState.ReadSort("ratings"));
+        Assert.Equal(SortOrder.Rating, QueryState.ReadSort("rating", SortOrder.Title));
+        Assert.Equal(SortOrder.Rating, QueryState.ReadSort("RATING", SortOrder.Title));
+        Assert.Equal(SortOrder.Franchise, QueryState.ReadSort("ratings", SortOrder.Franchise));
     }
 
     // ================================================================ content ratings

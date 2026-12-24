@@ -289,8 +289,11 @@
 
     private FacetPanel? panel;
 
+    /// <summary>This wall with nothing chosen: the one place the series wall states its default order.</summary>
+    private static readonly FilterState Unfiltered = FilterState.Unfiltered(SortOrder.Title);
+
     /// <summary>The filter in force, as the address asked for it.</summary>
-    private FilterState filter = FilterState.Default;
+    private FilterState filter = Unfiltered;
 
     /// <summary>What the search box shows. Ahead of <see cref="filter"/> by up to the filter debounce.</summary>
     private string typedQuery = string.Empty;
@@ -640,7 +643,8 @@
     {
         // NULL FOR THE GENRES, and it is the one key this wall refuses to read: see the parameter block
         // for why, and Effective for the second net under it.
-        var fromAddress = QueryState.Read(LocalOnly, Q, Conf, null, Decade, Cert, SortParam, FavParam, ListParam);
+        var fromAddress = QueryState.Read(LocalOnly, Q, Conf, null, Decade, Cert, SortParam, FavParam, ListParam,
+            Unfiltered.DefaultSort);
         var addressPage = QueryState.ReadPage(PageParam);
         var addressSize = QueryState.ReadSize(SizeParam);
 
@@ -735,7 +739,7 @@
     private async Task ClearAll()
     {
         typedQuery = string.Empty;
-        Apply(FilterState.Default with { Sort = filter.Sort });
+        Apply(Unfiltered with { Sort = filter.Sort });
 
         if (panel is not null) await panel.FocusFirstAsync();
     }
@@ -747,7 +751,7 @@
     /// <see cref="Apply"/> is what finally reads it.
     /// </remarks>
     private static string Selection(FilterState state) =>
-        QueryState.Canonical(state with { Sort = SortOrder.Title }, 1);
+        QueryState.Canonical(state with { Sort = state.DefaultSort }, 1);
 
     /// <summary>
     /// A tile's star could not be saved. Says so once, in both channels, and never takes it back. The

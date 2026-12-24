@@ -355,7 +355,7 @@
     private Task SetRatingNone(bool on) => StateChanged.InvokeAsync(State.WithRatingNone(on));
 
     private Task OnSort(ChangeEventArgs e) =>
-        StateChanged.InvokeAsync(State with { Sort = QueryState.ReadSort(e.Value as string) });
+        StateChanged.InvokeAsync(State with { Sort = QueryState.ReadSort(e.Value as string, State.DefaultSort) });
 
     /// <summary>Puts focus on the first control in the panel, which is the search box.</summary>
     /// <remarks>

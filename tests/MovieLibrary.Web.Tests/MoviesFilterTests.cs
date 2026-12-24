@@ -198,7 +198,43 @@ public class MoviesFilterTests : BunitContext
         Assert.Equal("All titles", radio.ParentElement!.TextContent.Trim());
         Assert.Empty(open.Cut.FindAll("fieldset input[type=checkbox][checked]"));
         Assert.Equal(string.Empty, open.Cut.Find("#q").GetAttribute("value"));
+        Assert.Equal("franchise", open.Cut.Find("#sort").GetAttribute("value"));
+    }
+
+    /// <remarks>
+    /// The whole loop through the page: written, reported back by the router, adopted. An address that left
+    /// Title out would be read as the films wall's default and the select would snap back.
+    /// </remarks>
+    [Fact]
+    public void ChoosingTitleOnTheFilmsWallStaysChosenAfterTheAddressComesBack()
+    {
+        var open = Render(Eight);
+
+        open.Cut.Find("#sort").Change("title");
+        Settle(open);
+
+        Assert.Equal("movies?sort=title", open.Nav.ToBaseRelativePath(open.Nav.Uri));
         Assert.Equal("title", open.Cut.Find("#sort").GetAttribute("value"));
+
+        open.Cut.Find("#sort").Change("franchise");
+        Settle(open);
+
+        Assert.Equal("movies", open.Nav.ToBaseRelativePath(open.Nav.Uri));
+        Assert.Equal("franchise", open.Cut.Find("#sort").GetAttribute("value"));
+    }
+
+    [Theory]
+    [InlineData("", "franchise", "movies")]
+    [InlineData("&sort=title", "title", "movies?sort=title")]
+    public void ClearAllFiltersKeepsTheFilmsWallsOwnDefault(string sort, string selected, string address)
+    {
+        var open = Render(Eight, "/movies?q=zzz" + sort);
+
+        open.Cut.Find(".no-match button").Click();
+        Settle(open);
+
+        Assert.Equal(address, open.Nav.ToBaseRelativePath(open.Nav.Uri));
+        Assert.Equal(selected, open.Cut.Find("#sort").GetAttribute("value"));
     }
 
     [Theory]

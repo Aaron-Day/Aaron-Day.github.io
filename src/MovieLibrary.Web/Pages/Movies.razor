@@ -283,8 +283,11 @@
     // ---- the filter. The ADDRESS is the state; these are the page's working copy of it, adopted eagerly so a
     // choice shows at once and reconciled against what the router hands back (see AdoptAddress).
 
+    /// <summary>This wall with nothing chosen: the one place the films wall states its default order.</summary>
+    private static readonly FilterState Unfiltered = FilterState.Unfiltered(SortOrder.Franchise);
+
     /// <summary>The filter the list is showing, as the address says it. Raw: Effective is what can be displayed.</summary>
-    private FilterState filter = FilterState.Default;
+    private FilterState filter = Unfiltered;
 
     /// <summary>What the search box shows. Ahead of <see cref="filter"/> by up to the filter debounce.</summary>
     private string typedQuery = string.Empty;
@@ -751,7 +754,8 @@
     /// </remarks>
     private void AdoptAddress()
     {
-        var fromAddress = QueryState.Read(LocalOnly, Q, Conf, Genre, Decade, Cert, SortParam, FavParam, ListParam);
+        var fromAddress = QueryState.Read(LocalOnly, Q, Conf, Genre, Decade, Cert, SortParam, FavParam, ListParam,
+            Unfiltered.DefaultSort);
         var addressPage = QueryState.ReadPage(PageParam);
         var addressSize = QueryState.ReadSize(SizeParam);
 
@@ -833,7 +837,7 @@
     private async Task ClearAll()
     {
         typedQuery = string.Empty;
-        Apply(FilterState.Default with { Sort = filter.Sort });
+        Apply(Unfiltered with { Sort = filter.Sort });
 
         // The button that was pressed is removed by the very change it made, and focus on a removed element
         // falls to the body: the next Tab would restart above the skip link. The search box is where the visitor
@@ -873,7 +877,7 @@
 
     /// <summary>The filter without its ordering: two states with the same selection show the same films.</summary>
     private static string Selection(FilterState state) =>
-        QueryState.Canonical(state with { Sort = SortOrder.Title }, 1);
+        QueryState.Canonical(state with { Sort = state.DefaultSort }, 1);
 
     /// <remarks>
     /// R7: clear what this page set, and raise nothing new. Both calls are cancellations -- they take effect

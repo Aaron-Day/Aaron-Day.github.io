@@ -28,8 +28,8 @@ namespace MovieLibrary.Web.Services;
 /// </para>
 /// <para>
 /// <b>Defaults are dropped, not written.</b> An empty search writes no <c>q</c>, the first page no <c>page</c>,
-/// title order no <c>sort</c>: the address of an unfiltered page is just <c>/movies</c>, and a visitor who clears
-/// everything is back on it.
+/// the wall's own default order (<see cref="FilterState.DefaultSort"/>) no <c>sort</c>: the address of an
+/// unfiltered page is just <c>/movies</c>, and a visitor who clears everything is back on it.
 /// </para>
 /// </remarks>
 public sealed class QueryState(NavigationManager nav)
@@ -95,9 +95,10 @@ public sealed class QueryState(NavigationManager nav)
     // ================================================================ reading
 
     /// <summary>The filter an address asks for. Total: no input throws, and an unreadable value means none.</summary>
+    /// <param name="defaultSort">The asking wall's default order. See <see cref="FilterState.DefaultSort"/>.</param>
     public static FilterState Read(
         LocalOnlyFields localOnly, string? q, string? conf, string[]? genre, string[]? decade, string[]? cert,
-        string? sort, string? fav, string? list)
+        string? sort, string? fav, string? list, SortOrder defaultSort)
     {
         var decades = new List<int>();
         var unknown = false;
@@ -127,7 +128,7 @@ public sealed class QueryState(NavigationManager nav)
             Genres: [.. genres.Distinct().Order()],
             Decades: [.. decades.Distinct().Order()],
             YearUnknown: unknown,
-            Sort: ReadSort(sort),
+            Sort: ReadSort(sort, defaultSort),
             Ratings: Certifications.Canonical(ratings),
             RatingNone: noRating,
             FavoritesOnly: string.Equals(fav, FavoritesOnly, StringComparison.OrdinalIgnoreCase),
@@ -135,7 +136,10 @@ public sealed class QueryState(NavigationManager nav)
             // The id is taken as it is written, with no validation here: this class cannot know which
             // lists a browser holds, and FilterState.Within is where an id nothing names is dropped. Blank
             // is nothing rather than a list called "".
-            ListId: string.IsNullOrWhiteSpace(list) ? null : list.Trim());
+            ListId: string.IsNullOrWhiteSpace(list) ? null : list.Trim())
+        {
+            DefaultSort = defaultSort,
+        };
     }
 
     /// <summary>
@@ -143,7 +147,7 @@ public sealed class QueryState(NavigationManager nav)
     /// </summary>
     /// <remarks>
     /// <b>The series wall, and the nulls are the point.</b> A state read this way carries no query, no
-    /// band, no genre, no decade and the default sort, so an address that arrives at /tv carrying
+    /// band, no genre, no decade and title order, so an address that arrives at /tv carrying
     /// <c>?genre=18&amp;sort=year</c> -- a link copied from the films wall, or a hand-typed guess -- asks
     /// for filters that wall has no control for and gets none of them. The same parameters are then
     /// REMOVED from the address by the next write, because <see cref="ParametersFor"/> spells every key it
@@ -151,7 +155,7 @@ public sealed class QueryState(NavigationManager nav)
     /// </remarks>
     public static FilterState ReadMine(string? fav, string? list) =>
         // This wall-neutral reading asks for no band, so which build it is makes no difference to it.
-        Read(new LocalOnlyFields(Shown: false), null, null, null, null, null, null, fav, list);
+        Read(new LocalOnlyFields(Shown: false), null, null, null, null, null, null, fav, list, SortOrder.Title);
 
     private static Confidence? ReadBand(LocalOnlyFields localOnly, string? conf)
     {
@@ -179,12 +183,13 @@ public sealed class QueryState(NavigationManager nav)
     public static int ReadSize(string? size) =>
         TryNumber(size, out var number) && Paging.IsOffered(number) ? number : Paging.DefaultSize;
 
-    public static SortOrder ReadSort(string? sort)
+    /// <summary>The order a token names, or <paramref name="defaultSort"/> where it names none.</summary>
+    public static SortOrder ReadSort(string? sort, SortOrder defaultSort)
     {
         foreach (var order in Enum.GetValues<SortOrder>())
             if (string.Equals(SortToken(order), sort, StringComparison.OrdinalIgnoreCase)) return order;
 
-        return SortOrder.Title;
+        return defaultSort;
     }
 
     /// <summary>The spelling of a sort in the address and in the select's option values: the enum name, lower case.</summary>
@@ -220,7 +225,7 @@ public sealed class QueryState(NavigationManager nav)
             [DecadeKey] = state.Decades.Select(d => d.ToString(CultureInfo.InvariantCulture))
                                .Concat(state.YearUnknown ? [UnknownYear] : []).ToArray(),
             [CertKey] = Certifications.Canonical(state.Ratings).Concat(state.RatingNone ? [NoRating] : []).ToArray(),
-            [SortKey] = state.Sort == SortOrder.Title ? null : SortToken(state.Sort),
+            [SortKey] = state.Sort == state.DefaultSort ? null : SortToken(state.Sort),
             [FavoriteKey] = state.FavoritesOnly ? FavoritesOnly : null,
             [ListKey] = state.ListId,
             [PageKey] = page > 1 ? page : null,

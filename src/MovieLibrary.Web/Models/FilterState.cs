@@ -6,7 +6,13 @@ namespace MovieLibrary.Web.Models;
 /// <summary>How the films page orders what the filters leave. Every value has its own direction.</summary>
 public enum SortOrder
 {
-    /// <summary>A to Z. The default, and the one value the URL does not spell out.</summary>
+    /// <summary>The films wall's default: the order that is to group a franchise's titles together.</summary>
+    /// <remarks>
+    /// No comparer reads this member yet, so a wall set to it is ordered as <see cref="Title"/> is.
+    /// </remarks>
+    Franchise,
+
+    /// <summary>A to Z. The series wall's default.</summary>
     Title,
 
     /// <summary>Newest first. A film with no year sorts after every film that has one.</summary>
@@ -66,8 +72,22 @@ public sealed record FilterState(
     /// <summary>The certification tokens ticked. Empty means the facet is not narrowing anything.</summary>
     public IReadOnlyList<string> Ratings { get; init; } = Ratings ?? [];
 
-    /// <summary>No filter at all, ordered by title: what the page shows with an empty address.</summary>
-    public static FilterState Default { get; } = new("", null, [], [], false, SortOrder.Title);
+    /// <summary>
+    /// The order this state's wall shows when nothing has been chosen: the one value of <see cref="Sort"/>
+    /// the address leaves out, and what an absent or unreadable <c>sort</c> is read as.
+    /// </summary>
+    /// <remarks>
+    /// Carried by the state so that the reader and the writer of an address cannot be told two different
+    /// defaults. A wall states it once, in <see cref="Unfiltered"/>, and every <c>with</c> keeps it.
+    /// </remarks>
+    public SortOrder DefaultSort { get; init; } = SortOrder.Title;
+
+    /// <summary>No filter at all, in a wall's own default order: what it shows with an empty address.</summary>
+    public static FilterState Unfiltered(SortOrder defaultSort) =>
+        new("", null, [], [], false, defaultSort) { DefaultSort = defaultSort };
+
+    /// <summary>No filter at all, on a wall whose default order is by title.</summary>
+    public static FilterState Default { get; } = Unfiltered(SortOrder.Title);
 
     /// <summary>
     /// Whether anything is narrowing the list. Sort is deliberately not counted: it reorders what is shown and
