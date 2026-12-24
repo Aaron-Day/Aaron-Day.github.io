@@ -546,7 +546,7 @@ public sealed class MoviePipeline(
 
     /// <summary>
     /// The sort title when it differs from the display title, and null when it would only repeat it -- which is
-    /// the great majority, so the payload grows only for the titles that need it. A consumer sorts on
+    /// just over half, so the payload grows only for the titles that need it. A consumer sorts on
     /// <c>Srt ?? T</c>.
     /// </summary>
     /// <remarks>
