@@ -728,6 +728,21 @@ public class StyleContractTests
 
     // One implementation, in WebRoot, because EpisodeScreenTests needs it too and reached for the Razor
     // stripper instead. The local name is kept so the call sites below read as they did.
+    /// <remarks>
+    /// The film page's franchise line and its byline are both items of a wrapping flex row, so app.css's
+    /// paragraph basis and measure put them SIDE BY SIDE on a wide screen. bUnit has no layout to show it.
+    /// </remarks>
+    [Fact]
+    public void TheFilmPagesFranchiseTakesALineOfItsOwnAboveTheByline()
+    {
+        var css = WithoutComments(WebRoot.Read("Pages", "FilmDetail.razor.css"));
+        var rule = Regex.Match(css, @"\.film-franchise\s*\{(?<body>[^}]*)\}");
+
+        Assert.True(rule.Success, "FilmDetail.razor.css has no .film-franchise rule.");
+        Assert.Matches(@"flex-basis\s*:\s*100%\s*;", rule.Groups["body"].Value);
+        Assert.Matches(@"max-width\s*:\s*none\s*;", rule.Groups["body"].Value);
+    }
+
     private static string WithoutComments(string css) => WebRoot.WithoutCssComments(css);
 
     private static IReadOnlyList<MotionDeclaration> MotionDeclarations(string css) =>

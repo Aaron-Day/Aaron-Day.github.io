@@ -22,6 +22,14 @@
 }
 .film-byline > span { white-space: nowrap; }
 
+/* THE FRANCHISE, above the byline and in the tile's quiet pair. flex-basis: 100% and max-width: none are
+   what keep it on a line of its own: both paragraphs are items of the wrapping flex row, and under app.css's
+   `.film-state p` basis and 68ch cap the byline sits BESIDE the name wherever there is room for both. */
+.film-franchise {
+  flex-basis: 100%; max-width: none;
+  color: var(--dim); font-size: .85rem;
+}
+
 /* THE BACKDROP. height: auto is load-bearing for the reason PosterTile.razor.css sets out at length: the
    markup's height="720" is a presentational hint that pins the used height, and aspect-ratio only resolves
    a dimension that is auto, so without this the artwork is stretched rather than scaled. The attributes

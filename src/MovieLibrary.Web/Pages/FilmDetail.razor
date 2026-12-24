@@ -43,6 +43,14 @@
 <div class="film-state" tabindex="-1" @ref="stateContainer">
     @if (film is { } byline)
     {
+        @* THE FRANCHISE, directly under the title in the tile's quiet treatment. Its own paragraph and not a
+           span in the byline: that row is unlabelled numeric facts, where a proper noun reads as one more
+           measurement. Not a heading, for the reason the tagline is not one. *@
+        @if (!string.IsNullOrWhiteSpace(byline.Fr))
+        {
+            <p class="film-franchise">@byline.Fr</p>
+        }
+
         @* The same two strings the tile renders, from the same helper, and the gap between them is a flex
            gap with NO separator character in the DOM -- a middot is read inconsistently and ::before
            content is exposed to the accessibility tree all the same. The rating is guarded exactly as the
@@ -296,7 +304,8 @@
     var contentRating = FilmText.ContentRating(f.Cert, f.CertChecked, f.I);
 
     if (LocalOnly.Shown || f.Dir is { Length: > 0 } || genres.Length > 0 || contentRating is not null
-        || f.Own is { Length: > 0 } || f.Rel is { Length: > 0 })
+        || f.Own is { Length: > 0 } || f.Rel is { Length: > 0 }
+        || (f.SrtOwn is true && f.Srt is { Length: > 0 }))
     {
         <div class="page-section">
             <h2>Details</h2>
@@ -392,6 +401,17 @@
                     <div>
                         <dt>Bought as part of</dt>
                         <dd>@purchase</dd>
+                    </div>
+                }
+
+                @* SrtOwn SAYS THE OWNER TYPED IT, and Srt alone cannot: a derived sort title publishes Srt too.
+                   Comparing Srt with T here is a different rule and would report the derived ones. Last of
+                   the rows the deployed build draws, and above Match. *@
+                @if (f.SrtOwn is true && f.Srt is { Length: > 0 } sortTitle)
+                {
+                    <div>
+                        <dt>Sorts as</dt>
+                        <dd>@sortTitle</dd>
                     </div>
                 }
 

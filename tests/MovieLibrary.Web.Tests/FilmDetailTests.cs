@@ -824,6 +824,111 @@ public class FilmDetailTests : BunitContext
                               cut.Find("main").TextContent, StringComparison.Ordinal);
     }
 
+    // ============================================================ the franchise, and the typed sort title
+
+    /// <remarks>
+    /// Its own paragraph, first in the state container and so directly under the h1, and NOT a fourth span
+    /// in the byline: that row is unlabelled numeric facts separated only by a gap, where a proper noun
+    /// reads as one more measurement. The byline is asserted whole beside it for that reason.
+    /// </remarks>
+    [Fact]
+    public void AFranchiseIsItsOwnLineUnderTheTitleAndNotOneOfTheBylinesFacts()
+    {
+        var cut = RenderSe7enWith("\"fr\":\"Seven Sins\"");
+
+        var line = cut.Find(".film-state > :first-child");
+        Assert.Equal("P", line.TagName);
+        Assert.Equal("film-franchise", line.ClassName);
+        Assert.Equal("Seven Sins", line.TextContent.Trim());
+        Assert.Equal("film-byline", line.NextElementSibling!.ClassName);
+        Assert.Equal(
+            new[] { "1995", "1h 50m", "8.4/10" },
+            cut.FindAll(".film-byline > span").Select(s => s.TextContent.Trim()));
+    }
+
+    /// <remarks>
+    /// The empty arm is the film with no franchise at all. The blank one is a store value of spaces, which
+    /// would otherwise draw an empty paragraph that takes a row of its own.
+    /// </remarks>
+    [Theory]
+    [InlineData("\"fr\":null")]
+    [InlineData("\"fr\":\"  \"")]
+    public void AFilmWithNoFranchiseOrABlankOneDrawsNoLineForIt(string members)
+    {
+        var cut = RenderSe7enWith(members);
+
+        Assert.Empty(cut.FindAll(".film-franchise"));
+        Assert.Equal("film-byline", cut.Find(".film-state > :first-child").ClassName);
+    }
+
+    /// <remarks>
+    /// The whole list in order, because a row in the wrong place fails no assertion about itself. The dd is
+    /// the bare string, and in this local build Match stays last as the qualifier on everything above it.
+    /// </remarks>
+    [Fact]
+    public void ATypedSortTitleIsARowAfterThePurchaseAndBeforeMatch()
+    {
+        var cut = RenderSe7enWith("\"srt\":\"Se7en 1\",\"srtOwn\":true");
+
+        Assert.Equal(
+            [("Director", "David Fincher"),
+             ("Genres", "Thriller"),
+             ("Content rating", "Not checked yet"),
+             ("Category in the library", "Thriller"),
+             ("Collection", "The Se7en Collection"),
+             ("Bought as part of", "New Line 3-Film Collection"),
+             ("Sorts as", "Se7en 1"),
+             ("Match", "Matched, 95%")],
+            Facts(cut, 0));
+    }
+
+    /// <remarks>
+    /// The sort title here differs from the title, which is what a derived one looks like: the pipeline
+    /// stripped an article and nobody typed anything. Both builds, because the row and the section guard
+    /// each carry the condition: the local build always draws the section, so it reads the row's copy, and
+    /// the deployed build has nothing else to draw for this film, so it reads the guard's copy too.
+    /// </remarks>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ADerivedSortTitleIsNotReported(bool localOnly)
+    {
+        var cut = RenderUnlistedWith("\"srt\":\"Unlisted Film\"", localOnly);
+
+        if (localOnly)
+        {
+            Assert.Equal([("Category in the library", "Documentary"), ("Match", "Not matched")], Facts(cut, 0));
+        }
+        else
+        {
+            Assert.Empty(cut.FindAll("dl.facts"));
+            Assert.DoesNotContain(
+                "Details", cut.FindAll(".page-section h2").Select(h => h.TextContent.Trim()));
+        }
+    }
+
+    /// <remarks>
+    /// The section is guarded as well as the row, so a film whose only fact is a typed sort title loses the
+    /// heading and the row together if the guard does not name it.
+    /// </remarks>
+    [Fact]
+    public void TheDeployedBuildDrawsTheDetailsSectionWhenATypedSortTitleIsTheOnlyFact()
+    {
+        var cut = RenderUnlistedWith("\"srt\":\"Unlisted 2\",\"srtOwn\":true", localOnly: false);
+
+        Assert.Equal("Details", Assert.Single(cut.FindAll(".page-section h2")).TextContent.Trim());
+        Assert.Equal([("Sorts as", "Unlisted 2")], Facts(cut, 0));
+    }
+
+    [Fact]
+    public void InTheDeployedBuildTheSortTitleIsTheLastRow()
+    {
+        var cut = RenderUnlistedWith(
+            "\"own\":\"A 2-Film Set\",\"srt\":\"Unlisted 2\",\"srtOwn\":true", localOnly: false);
+
+        Assert.Equal([("Bought as part of", "A 2-Film Set"), ("Sorts as", "Unlisted 2")], Facts(cut, 0));
+    }
+
     // ============================================================ the failure, and the retry
 
     /// <remarks>
