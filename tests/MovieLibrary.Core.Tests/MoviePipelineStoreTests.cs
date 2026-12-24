@@ -198,6 +198,22 @@ public class MoviePipelineStoreTests
         Assert.Null(film.SrtOwn);                    // NOT false: false would ship on every other film
     }
 
+    /// <remarks>
+    /// <b>PROVENANCE IS RECORDED WHERE THE CHOICE IS MADE, AND CANNOT BE RECOVERED FROM THE STRINGS.</b> He
+    /// types here exactly what stripping the article would have produced, so a typed sort title and a derived
+    /// one are the same text and no comparison can tell them apart. This is what stops the production line
+    /// being "simplified" into <c>sort != SortTitle.From(display)</c>, which would drop his flag.
+    /// </remarks>
+    [Fact]
+    public async Task ProvenanceIsCapturedAtTheChoiceAndNeverRederivedByComparingStrings()
+    {
+        var film = await Overridden(
+            "The Fargo Story", new RecordOverride(TmdbId: 275, Titles: new TitleSet(Sort: "Fargo Story")));
+
+        Assert.Equal(SortTitle.From("The Fargo Story"), film.Srt);   // the premise: the two really coincide
+        Assert.True(film.SrtOwn);
+    }
+
     [Fact]
     public async Task ASortTitleThatRepeatsTheDisplayTitleIsPublishedAsNeitherAValueNorHisOwn()
     {
