@@ -18,7 +18,21 @@
     <script type="importmap"></script>
 </head>
 
-<body>
+<!-- no-fuib-style SUPPRESSES A GLOBAL CSS RESET, AND WITHOUT IT THIS APP IS BROKEN IN A DEBUG BUILD.
+     The editor project, referenced in Debug alone, brings a component library whose JS initializer adopts
+     css/default-fuib.css into document.adoptedStyleSheets. Adopted sheets cascade AFTER every linked author
+     sheet, so its `body { height: 100dvh; overflow: hidden }` beats app.css's `min-height: 100dvh` outright.
+     Measured on /movies at commit 44a8360 before this attribute existed: 3594px of the wall unreachable,
+     body background #292929 instead of var(--bg), computed font-size 14px instead of 16px. On /editor, 199px.
+     Removing that one sheet in the browser restored all three; restoring it broke them again.
+     It is an ATTRIBUTE, not a class: the initializer tests hasAttribute("no-fuib-style") on body or html, so
+     a class of the same name does nothing whatever -- and the symptom of that mistake is simply that nothing
+     changes, which is the hardest kind to spot.
+     It is here and not in the editor because the reset is global and the initializer runs before Blazor
+     starts: no component can opt out on its own, and the clipping hit every route, not just /editor.
+     Harmless in a published build, which carries none of that library -- a test pins that. The reset also
+     sets box-sizing and heading margins; this app has its own measured design system and wants neither. -->
+<body no-fuib-style>
     <div id="app">
         <!-- A main landmark and a level-one heading for the one state in which NONE of the app exists: the
              boot shell, and the boot-failure shell the watchdog below turns it into. Without them a reader

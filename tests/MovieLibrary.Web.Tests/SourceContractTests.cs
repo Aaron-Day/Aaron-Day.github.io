@@ -329,6 +329,59 @@ public class SourceContractTests
             + "only in a build that has the editor in it.");
     }
 
+    /// <summary>
+    /// <c>index.html</c>'s body carries the <c>no-fuib-style</c> attribute, which turns off a global CSS
+    /// reset that the editor's component library injects. Without it a Debug build is broken on every route.
+    /// </summary>
+    /// <remarks>
+    /// <b>Why it exists, with the measurement.</b> On 2026-12-24, before the attribute was added, /movies in
+    /// a Debug build had <b>3594px of the wall unreachable</b>, body background <c>#292929</c> instead of
+    /// <c>var(--bg)</c>, and a computed font-size of 14px instead of 16px; /editor lost 199px the same way.
+    /// Removing that one sheet in the browser restored all three and restoring it broke them again, so the
+    /// causation is measured in both directions and not inferred.
+    /// <para>
+    /// <b>Nothing else catches this, which is the reason for the rule.</b> The whole suite was green while
+    /// the app was broken: 1773 Core, 2358 Web and 203 gate tests all passed. The browser gate cannot see it
+    /// because it scans a <b>Release</b> publish, and Release carries no editor and therefore no reset. The
+    /// bUnit tests cannot see it because they render components, not the host page. A reader who deletes the
+    /// attribute to tidy the page will therefore be told by every test that nothing is wrong.
+    /// </para>
+    /// <para>
+    /// <b>It is an attribute, not a class.</b> The initializer tests
+    /// <c>hasAttribute("no-fuib-style")</c> on body or html; a class of the same name does nothing at all,
+    /// and the only symptom of getting that wrong is that nothing changes. This rule asserts the attribute
+    /// form specifically, so the class mistake fails here rather than in a browser weeks later.
+    /// </para>
+    /// <para>
+    /// The attribute is inert in a published build, which carries none of that library -- which is also why
+    /// it is safe to keep in a static file that ships. The reset it suppresses also sets
+    /// <c>box-sizing</c> and heading margins; this app has its own measured design system and wants neither.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheHostPageTurnsOffTheInjectedResetThatWouldClipEveryPage()
+    {
+        var page = WebRoot.Read("wwwroot", "index.html");
+
+        // T1: the page was really read, and its body tag was really found. Without this, a file that failed
+        // to load, or a body tag that was renamed, would pass the assertion below by matching nothing.
+        var body = System.Text.RegularExpressions.Regex.Match(page, "<body\\b[^>]*>");
+        Assert.True(body.Success, "wwwroot/index.html has no <body> tag, so this rule read something that is "
+            + "not the host page, or the page no longer has the element the attribute belongs on.");
+
+        Assert.True(body.Value.Contains("no-fuib-style", StringComparison.Ordinal),
+            "wwwroot/index.html's body tag is " + body.Value + ". It must carry the no-fuib-style attribute. "
+            + "Without it the editor's component library adopts a global CSS reset whose "
+            + "`body { height: 100dvh; overflow: hidden }` beats app.css, and a Debug build loses 3594px of "
+            + "/movies, renders #292929 instead of var(--bg), and drops to a 14px font. No other test in this "
+            + "repository catches that: the gate scans a Release publish, which has no editor in it.");
+
+        Assert.False(body.Value.Contains("class=\"no-fuib-style\"", StringComparison.Ordinal),
+            "wwwroot/index.html's body carries no-fuib-style as a CLASS. The initializer calls "
+            + "hasAttribute(\"no-fuib-style\"), so a class does nothing whatever and the page stays broken "
+            + "with no visible sign that the opt-out was attempted.");
+    }
+
     [Fact]
     public void TheCoreProjectCarriesNoReferencesOfItsOwn()
     {
