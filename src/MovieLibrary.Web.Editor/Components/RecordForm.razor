@@ -9,17 +9,32 @@
    HTML default is submit, and every error is reached only through the input's own aria-describedby.
    FacetPanel.razor is the house precedent.
 
-   THE OVERRIDE TRIPLE is the hardest thing on this page: a checkbox, the input, and a sentence saying which
-   state the field is in. With CSS off the three states are still told apart, because the sentence says which
-   one it is in words. Never a placeholder showing the pipeline's value (a placeholder is not a value, has no
+   THE OVERRIDE TRIPLE is the hardest thing on this page: a checkbox, the input, and a paragraph naming the
+   value the site holds. WHICH STATE THE FIELD IS IN IS THE BOX'S OWN CHECKED STATE and is no longer said in
+   that paragraph -- it used to be, and the sentence that used to stand here said so. With CSS off the three
+   states are still told apart, by the box and the input between them rather than by the paragraph: a clear
+   box is not overridden, a ticked box with text in it is overridden to that text, and a ticked box with an
+   empty one is "Overridden to empty.", which is a value and not an omission. That substitution is sound
+   ONLY while the box stays in the same tile as the input, with its words, before it -- see the state
+   paragraph's own comment below, and do not move the box out without putting the state back in words.
+   Never a placeholder showing the pipeline's value (a placeholder is not a value, has no
    contrast guarantee, and vanishes on the first keystroke), and never a fade: opacity turns the
    contrast scan INCOMPLETE, which is a build break here.
-   THE UNSET SENTENCE NAMES THE RESOLVED VALUE, because the directors, the Apple genre and the purchase
+   THAT PARAGRAPH NAMES THE RESOLVED VALUE IN EVERY STATE, and not only in the unset one as it did before,
+   because the directors, the Apple genre and the purchase
    information appear nowhere else on this screen -- the row's own toggle reads the band, the title, the year
-   and the runtime and nothing more.
+   and the runtime and nothing more. Showing it while the box is ticked is the other half of the owner's own
+   question, which was how to see both values at once: the box holds his, the paragraph holds the site's.
 
-   THE RUNTIME IS WRITTEN WHETHER THE BOX IS TICKED OR NOT, and its unchecked sentence says so rather than
-   claiming the pipeline decides. RecordLink.PublishedKeyOf falls back to the sheet echo's runtime and
+   THE RUNTIME IS WRITTEN WHETHER THE BOX IS TICKED OR NOT, and nothing beside it claims the pipeline
+   decides: its relation is "Saved as" and never "The site shows", which is the one prefix in the nine that
+   had to be taken from its own sentence rather than from the other eight.
+   WHAT THE EDITABLE VIEW NO LONGER CARRIES, said rather than left to be discovered: the rest of that
+   sentence -- "so this record can still be found after the next build" -- FOLLOWS the value, and Relation
+   is a prefix, so the split above cannot carry it. It is still in FieldDraft.Unset, so it is still the whole
+   of the read-only view below, and the reason itself is in this paragraph. Nothing on the editable screen
+   says it; a suffix member on FieldDraft is what it would take.
+   RecordLink.PublishedKeyOf falls back to the sheet echo's runtime and
    RuntimeParser.FilmMinutes throws on a bare minute count, so a record saved without one becomes unplaceable:
    the correction would be in the file and bound to nothing. The same fact is why the form's "overrides
    nothing" judgment ignores the runtime.
@@ -99,13 +114,20 @@
                        pressing things at all.
 
                        NOT A ROW OF BUTTONS. Choosing may not move focus (A32), so with buttons focus would
-                       stay where it was while both fields' values and both state sentences changed with
+                       stay where it was while both fields' values and both override boxes changed with
                        nothing to announce them -- and no live region exists in this file to fix that with
                        (A48). A radio's checked state IS the announcement. It announces the SETTING he
                        changed, though, and never the consequences, which is why the one option whose
                        consequence is said nowhere else carries a description and why the two fields render
-                       after this group: the next tab stop is the id field, whose described-by list opens
-                       with the state sentence this press just rewrote.
+                       after this group: the next tab stop is the id field, and he arrives at it after the
+                       press rather than before it.
+                       WHAT A PRESS NO LONGER REWRITES is the state paragraph. It used to: the paragraph was
+                       Describe(), which reads Overridden and Typed, and Decide writes both. It is now the
+                       relation and ShortValue, which come from Resolved and Blank and are fixed at
+                       construction -- so the two paragraphs read the same before and after any choice, and
+                       what the press really changes is the two boxes, the two values in them and whichever
+                       error that makes appear. The conclusion above is unaffected: those are still changes
+                       with nothing to announce them, which is what rules the buttons out.
 
                        ONE GROUP, ONE NAME, FLAT. The per-candidate shortcuts are the id decision with the
                        value filled in, so they share this group's name and sit beside it. A nested fieldset
@@ -237,7 +259,43 @@
                                @oninput="e => Type(field, e)" @onblur="() => Leave(field)"
                                @ref="Slot(IdFor(slug)).Element" />
 
-                        <p id="@IdFor(slug, "state")" class="record-field-state">@field.Describe()</p>
+                        @* A27's third part, SPLIT INTO WHAT IS SHOWN AND WHAT IS SPOKEN, which is the whole
+                           of this redesign. The sentence used to do four jobs at once -- the value, the
+                           state, the relation and the negative -- and in a tiled track of 32 to 42
+                           characters it wrapped to two and three lines on every field, which is what "messy
+                           and spread out" actually was. Measured on this record at 320px with 200% text:
+                           nine paragraphs, fifty-three lines between them.
+                           SO THE VALUE IS SHOWN AND THE RELATION IS SPOKEN. The visible text is the bare
+                           value and nothing else, which is one line in a narrow track; the relation goes in
+                           front of it in a clipped span, so a reader still hears "The site sorts this under
+                           ..." and ids[0] still resolves to text that says what it means. The relation is
+                           PER FIELD and never a column heading: three of the nine relate differently, and
+                           the runtime's is "Saved as" because that runtime is written whether the box is
+                           ticked or not and a heading claiming the site shows it would be a lie about the
+                           file.
+                           THE OTHER TWO JOBS DID NOT VANISH. The state is the checkbox's own checked state,
+                           which is only true because the box is still in this tile, with its words, before
+                           the input; the negative is FieldDraft.Blank, a real word ("None.", "No match.",
+                           "None kept.") and never an empty cell, because five of the nine resolve to
+                           nothing in the ordinary case and for three of those this is the only copy of
+                           "shows no directors" on the screen.
+                           UNCONDITIONAL, and that is deliberate. ShortValue is never empty, so this element
+                           holds non-whitespace text in EVERY render and ids[0] can never name an empty
+                           target; and it is conditioned on nothing at all rather than on the typed text,
+                           which is the property placeholders are refused for -- a description that vanishes
+                           on the first keystroke.
+                           THE SPACE IS CONCATENATED IN C# AND NOT WRITTEN IN THE MARKUP, and that is a
+                           measurement rather than a preference: written as `@@field.Relation </span>` the
+                           Razor compiler TRIMS it, and the emitted text was "The site uses TMDB id550" --
+                           read off the rendered DOM, not reasoned about. Without the space a screen reader
+                           says "The site shows1999". It goes INSIDE the clipped span and never between the
+                           span and the value, where it would be a real space indenting every value on
+                           screen by one character.
+                           .visually-hidden is app.css's, clip-based and !important, deliberately unscoped
+                           so it reaches this library; StyleContractTests pins the technique. *@
+                        <p id="@IdFor(slug, "state")" class="record-field-state">
+                            <span class="visually-hidden">@(field.Relation + " ")</span>@field.ShortValue
+                        </p>
 
                         @if (field.Shape == FieldShape.Candidates)
                         {
@@ -249,14 +307,15 @@
                             <p id="@IdFor(slug, "format")" class="record-field-format">@FieldDraft.ListShape</p>
                         }
 
-                        @* A40 asks for the error immediately after its input, and A27's state sentence sits
-                           between the two. That is unavoidable and deliberate: the state sentence is this
+                        @* A40 asks for the error immediately after its input, and A27's state paragraph sits
+                           between the two. That is unavoidable and deliberate: the state paragraph is this
                            field's permanent description and the error is a visitor, so putting the error
                            first would move the one element that is always there. What A40 is for is met --
                            the error is inside this field's own container and is reached from the input's own
-                           described-by list, and a reader hears which state the field is in before what is
-                           wrong with the value. In the list only while it exists, because an always-rendered
-                           empty paragraph is a resolve target with no text. *@
+                           described-by list, and a reader hears what the site holds for this field before
+                           what is wrong with the value he has put in its place. In the list only while it
+                           exists, because an always-rendered empty paragraph is a resolve target with no
+                           text. *@
                         @if (Draft.ShowProblem(field))
                         {
                             <p id="@IdFor(slug, "error")" class="record-field-error">@Draft.ProblemFor(field)</p>
@@ -284,7 +343,7 @@
                        TheFranchiseIsAPlainLabelledInputWithNoOverrideBoxAndNoGovernedSentence is what fails
                        when one comes back.
 
-                       NO described-by, because there is no state sentence to point at and no error this
+                       NO described-by, because there is no state paragraph to point at and no error this
                        field can be in: an empty list is an attribute pointing at nothing. It is text, like
                        the franchise itself, so no inputmode -- the integer fields' rule is untouched. *@
                     <div class="record-field">
@@ -606,21 +665,31 @@
 
     /// <summary>
     /// Built conditionally, because every id in the list has to resolve in the same render: the state
-    /// sentence always, the format instruction where the field takes one, the error only while it exists.
+    /// paragraph always, the format instruction where the field takes one, the error only while it exists.
     /// </summary>
+    /// <remarks>
+    /// <b>THE ORDER IS THE CONTRACT AND NOT A STYLE.</b> <c>ids[0]</c> is the state paragraph in every
+    /// render, and the error is last and present only while it exists --
+    /// <c>RecordFormTests.EveryFieldCarriesItsStateSentenceThroughDescribedBy</c> and
+    /// <c>TheDescribedByListKeepsItsOrderAndTheStateElementAlwaysHoldsText</c> are what fail when either
+    /// moves. The state paragraph is unconditional for exactly this reason: <c>ShortValue</c> is never
+    /// empty, so <c>ids[0]</c> cannot come to name an element with no text, and this method never has to
+    /// learn to drop its first id.
+    /// </remarks>
     private string DescribedBy(string slug, FieldDraft field)
     {
         var ids = IdFor(slug, "state");
 
         // WHICH CHOICE SAVES THIS FIELD AT ALL, for the two fields whose override box the decision group
-        // replaced. Second in the list, because the state sentence says which state the field is IN and this
-        // says what governs it, and ids[0] stays the state sentence (A27, M5).
+        // replaced. Second in the list, because the state paragraph says what the site holds for the field
+        // and this says what governs whether his own value is saved at all, and ids[0] stays the state
+        // paragraph (A27, M5).
         if (field.GoverningChoice.Length > 0) ids += " " + IdFor(slug, "governed");
 
         // Both of the candidates field's permanent paragraphs, in reading order: what the choice decides, then
         // the format. The first of the two renders inside the decision group, which is where the choice is
-        // made; this list names it by id, and an id is a reference rather than a position. The error is
-        // appended after these by the caller.
+        // made; this list names it by id, and an id is a reference rather than a position. The error goes
+        // after these, on the line below -- the permanent descriptions first and the visitor last.
         if (field.Shape == FieldShape.Candidates)
             ids += " " + IdFor(slug, "decides") + " " + IdFor(slug, "format");
         if (Draft.ShowProblem(field)) ids += " " + IdFor(slug, "error");

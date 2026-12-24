@@ -11,16 +11,22 @@
    with their reasons rather than referenced, because a scoped sheet cannot reference another.
 
    AN UNSET FIELD IS NEVER SHOWN BY FADING IT. opacity turns the contrast scan INCOMPLETE, which is
-   configured as a hard failure in this project. The state is carried by the SENTENCE under the field, in
-   --dim, which is a measured token on an opaque measured surface.
+   configured as a hard failure in this project. WHICH STATE A FIELD IS IN is the override box's own checked
+   state -- it used to be the sentence under the field, and that sentence now carries the value the site
+   holds instead. Both halves are real text: the box is a real checkbox with real words, and the paragraph is
+   --dim, a measured token on an opaque measured surface. Nothing anywhere here is a fade.
 
    AN ERROR IS CARRIED BY ITS PROSE AND NOT BY A COLOR. The message is --txt at weight 600: a tint would be
    information conveyed by color, and no token is measured for an error color on --panel, so there is
    nothing here to measure wrongly.
 
-   REFLOW: one column from the start. No label-and-input track that could size itself from its content, and
-   min-width is zero on everything that could otherwise be sized by what is inside it, so at 1280px with the
-   text at 200% nothing scrolls sideways and nothing overflows.
+   REFLOW: EACH FIELD IS ONE COLUMN AND THE FIELDS TILE. The sentence that stood here said "one column from
+   the start", which was written before the auto-fit grid at the foot of this file and had stopped being
+   true of the sheet: the fields tile two to four to a row. What has not changed is why it reflows -- there
+   is no label-and-input track that could size itself from its content, every track's floor is capped at the
+   container's own width, and min-width is zero on everything that could otherwise be sized by what is inside
+   it, so nothing scrolls sideways and no element passes its own container. Re-measured at four viewports,
+   plain and at 200% text; the table is at the foot of this file, with the grid it belongs to.
 
    SIZES COME FROM THE TOKEN. Every standalone control gets --touch on both axes, read from the token and
    never written as a pixel figure, and a checkbox or radio LABEL carries it too, because the label is the
@@ -126,23 +132,26 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
 /* The Fluent pair joins the SAME selector list rather than taking a rule of its own, and the reason is a
    floor rather than taste: WorklistTests strips `@media (hover: hover)` blocks with a pattern that allows
    exactly one rule inside, so a second rule here leaves a :hover it then reports as unguarded.
-   They have to be named at all because the Fluent overrides below pin those borders from the document,
-   and a document rule outranks the :host(:hover) rule in a shadow sheet -- so without them the correction
-   would have taken the hover feedback away with it. */
+   They are named at all because the Fluent overrides below pin those borders from the document, and a
+   document rule outranks the :host(:hover) rule in a shadow sheet -- so without them the correction would
+   take the hover feedback away with it. Like those overrides, the two Fluent selectors match nothing on
+   this form today; they stay in step with the block below rather than being removed and re-derived. */
 @media (hover: hover) {
   .record-save:hover, .record-folder:hover, .record-add:hover, .record-remove:hover, input[type="text"]:hover, fluent-button:hover, fluent-text-input:hover::part(root) { border-color: var(--accent); }
 }
 
 /* NO MOTION OF ITS OWN: this sheet declares no transition and no animation, and that is still true.
-   What is no longer true is the sentence that used to follow it -- that no reduced-motion block is
-   needed. There is one now, at the end of this file. It exists for motion that is NOT declared here:
-   Fluent's controls carry their own inside shadow roots, where no selector in this sheet reaches, and
-   the only way in is their duration tokens, which inherit. */
+   WHETHER A REDUCED-MOTION BLOCK IS NEEDED DEPENDS ON WHAT THE MARKUP RENDERS, and the answer today is
+   no: the form renders no Fluent control at all, so there is no shadow-root transition for a duration
+   token to reach. The block at the end of this file is kept all the same, and the comment on it says
+   which measured motion it is held in reserve for. Read that comment before adding a Fluent control
+   here -- it is the measurement, not an assumption. */
 
 /* THE FIELDS TILE ACROSS THE WIDTH. Ten fields in one column, each carrying a checkbox, a label, a box and
-   two or three sentences, is about 1,300px of form inside a list row: the Save control was below the fold on
+   two or three sentences, was about 1,300px of form inside a list row -- measured at ten fields, before the
+   franchise: the Save control was below the fold on
    every record and so was whichever field he opened the row for, while the shell is capped at 90rem and most
-   of that width went unused. Two or three fields to a row is a third to a half of the height, and every
+   of that width went unused. Two to four fields to a row is a third to a half of the height, and every
    sentence stays exactly where it was and stays visible.
 
    auto-fit AND NOT A MEDIA QUERY, deliberately. This component renders inside a worklist row inside a page
@@ -166,30 +175,54 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
    min-width: 0 on the container AND the minmax floor on the tracks: a grid item's automatic minimum size is
    its content, and the directors field's intrinsic width is a long name that does not wrap.
 
-   MEASURED, against the real app.css and this sheet, with the Facts group AS IT THEN WAS (three fields) and
-   the Titles group (two) inside a worklist panel:
-     1114x705  3 columns and 2; the two groups together 447px tall against 988px stacked, 55% saved
-     1280x800  the same, 3 and 2
-     768x1024  2 columns and 2; at 200% text, 1 and 1
-     320x640   1 column, and 1 at 200% text
-   scrollWidth equalled clientWidth at every width, and no element's right edge passed the viewport at 320
-   either way -- which is the pair of readings SC 1.4.10 Reflow and SC 1.4.4 Resize Text turn on.
+   RE-MEASURED AT ELEVEN FIELDS, in real Edge on a real /editor, with one record open ("10 Things I Hate
+   About You": nine draft fields, all nine resolving to a value). The previous table was taken at ten, before
+   the franchise made Facts four fields, and said so; this replaces it. FIELDS PER VISUAL ROW, read off the
+   children's own top edges and not off grid-template-columns, which lists collapsed auto-fit tracks too:
 
-   RE-MEASURED at 320x640 with the Match group's decision block, which was added after the table above and
-   sits outside this grid: scrollWidth 320 against clientWidth 320, one column, zero elements past the
-   viewport, plain and at 200% text. The viewport reading is not the whole check, though, and this is what
-   that table missed: a panel is inset, so an element can overflow its own BOX by 34px and still not reach
-   x=320. Every child of the decision group was measured against the group's own right edge as well -- see
-   the .record-options block below, which is where that reading found something.
+     viewport   root    Facts (4 fields)   the other three (2 each)   panel width
+     1280x800   16px    4 on one row       2                          1199px
+     1114x705   16px    3                  2                          1034px
+      768x1024  16px    2                  2                           687px
+      768x1024  32px    1                  1                           623px
+      320x640   16px    1                  1                           288px
+      320x640   32px    1                  1                           256px
 
-   EVERY READING IN THIS BLOCK WAS TAKEN AT TEN FIELDS, the 1,300px column above included, before the
-   franchise made Facts four fields rather than three and the form eleven rather than ten. None of it has
-   been re-measured since, and this sheet's convention is to SAY SO rather than let a reading stand for a
-   layout it was not taken on. Nothing in the readings turns on the count, which is why the fourth field was
-   added without one: the track floor is min(16rem, 100%), so this grid collapses to a single column at 320px
-   for ANY number of tracks, and RecordFormTests'
-   TheTilingAsksTheContainerAndItsTrackFloorCannotOverflowANarrowOne pins that idiom without counting fields
-   at all. What a fourth field in a group changes at a given width is the number of ROWS that group takes --
+   So it is TWO TO FOUR fields to a row and no longer two or three: the fourth arrives at a panel of about
+   1200px, which the 90rem shell reaches on a 1280px window.
+
+   EVERY ELEMENT'S RIGHT EDGE AGAINST ITS OWN CONTAINER'S PADDING BOX, every element in the open panel and
+   not only the grid's -- the reading the two earlier viewport-only passes missed a 34px overflow with, twice.
+   At all eight combinations above, plain and at 200% text: ZERO elements over their container, and
+   document.scrollWidth equal to clientWidth (1265/1265, 1099/1099, 753/753, 320/320). Those are the readings
+   SC 1.4.10 Reflow and SC 1.4.4 Resize Text turn on, and the same probe was run before the state paragraphs
+   were split and found zero as well -- so the split neither introduced nor fixed an overflow.
+
+   WHAT THE SPLIT DID DO, measured on the same record and the same probe, before and after, as the nine state
+   paragraphs' total rendered height. THE UNIT IS IN THIS HEADING AND NOT IN THE CELLS, and that is a build
+   constraint rather than a style: WorklistTests reads every editor sheet RAW, comments included, and fails
+   on the target-size figure written as a literal -- forty-four and the unit, with nothing between them.
+   The reading two thousand five hundred and forty-four ENDS IN THAT PAIR OF DIGITS, so writing the unit
+   against it fails the build, and the test's message points at a comment rather than at a rule. (Naming the
+   substring here would fail it too; that cost a run.) Heights in px, line counts after "over":
+     1280x800 16px    288 over 12 lines  ->  216 over 9    (every paragraph one line)
+     1280x800 32px    864 over 18        ->  432 over 9
+     1114x705 16px    240 over 10        ->  216 over 9
+     1114x705 32px    528 over 11        ->  432 over 9
+      768x1024 16px   336 over 14        ->  216 over 9
+      768x1024 32px   768 over 16        ->  432 over 9
+      320x640 16px    480 over 20        ->  216 over 9
+      320x640 32px   2544 over 53        ->  624 over 13
+   One line per paragraph everywhere except 320px at 200% text, where the two title values are 26 characters
+   in a 256px container at a 32px root and take three lines each; that is the value itself and not the
+   sentence around it. The form as a whole went 2230->2182, 4445->4157, 2294->2270, 5589->5493, 2490->2394,
+   6693->6357, 4197->3933 and 18645->16725. Columns are unchanged at every width: this change moved no
+   layout.
+
+   THE TRACK FLOOR IS WHAT KEEPS ALL OF THAT HONEST AT 320px, for ANY number of fields: min(16rem, 100%)
+   caps the floor at the container's own width, and RecordFormTests'
+   TheTilingAsksTheContainerAndItsTrackFloorCannotOverflowANarrowOne pins the idiom without counting fields
+   at all. What another field in a group changes at a given width is the number of ROWS that group takes --
    never a track's width, and never where its right edge lands. */
 .record-fields {
     display: grid;
@@ -205,8 +238,16 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
    <link>, so it is invisible to any walk of document.styleSheets and it wins every tie against app.css.
    Every figure below was read off the rendered component, not off the package.
 
-   THESE RULES MATCH NOTHING YET. This component renders no Fluent element today; they are written now so
-   the markup Phase 2 builds is built against corrected defaults rather than corrected afterwards.
+   THESE RULES STILL MATCH NOTHING, and after the markup task that is a decision rather than a wait. The
+   form renders no Fluent element: FluentTextInput is unusable here (the caller's described-by list strands
+   on the host while the real input sits in a shadow root, it never matches :focus-visible, and axe reports
+   a label violation on it that would fail the gate), FluentCheckbox is 16x16 and scales with nothing, and
+   FluentField -- the one control that could have wrapped a native input -- lost its only job when the
+   design dropped the shared label column: it points its generated label's `for` at its own wrapper div,
+   gives that div a random id and a runtime aria-labelledby on role generic, and adds a second focus
+   outline over this project's own. The rules are KEPT, not deleted: every figure below is a measurement
+   of 5.1.0 on this page's surfaces, and the next task that reaches for one of these controls needs them
+   the moment it does. Nothing here is load bearing today.
 
    THE v4 TOKEN NAMES ARE GONE IN 5.1.0. There is no --neutral-foreground-rest, --neutral-foreground-hint,
    --neutral-stroke-rest, --neutral-stroke-input-rest, --status-danger or --disabled-opacity anywhere in the
@@ -266,10 +307,13 @@ fluent-button {
     background-color: transparent; color: var(--txt); border-color: var(--line-strong);
 }
 
-/* THE "NO MOTION" CLAIM ABOVE REMAINS TRUE OF THIS SHEET AND IS NO LONGER TRUE OF WHAT IT WILL CONTAIN.
-   Nothing here declares a transition or an animation; Fluent's shadow sheets do, and a selector cannot
-   reach into a shadow root to switch one off. Its durations are tokens, which inherit, and that is the
-   way in. Measured, before and after, on the real controls:
+/* HELD IN RESERVE, AND IT GUARDS NOTHING TODAY. The "no motion" claim above is true of this sheet and is
+   also true of what the sheet now styles: the form renders no Fluent control, so none of the motion
+   measured below is on the page and this block has nothing to shorten. It is kept rather than deleted
+   because the measurements are the expensive part and the next task that adds one of these controls needs
+   the block already correct -- Fluent declares its transitions inside shadow roots, where no selector in
+   this sheet reaches, and its durations are inherited tokens, which is the only way in.
+   Measured, before and after, on the real controls, on a probe page and not on this form:
      FluentTextInput, focus IN: transform over var(--durationNormal). 0.2s plain, 0.01ms under this block.
        Fluent carries no reduced-motion guard of its own for it.
      FluentButton: background, border and colour over var(--durationFaster). 0.1s plain, 0.01ms here --

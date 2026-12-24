@@ -236,16 +236,162 @@ public sealed class RecordFormTests
             }
         }
 
-        // The described text is this field's state and not some other field's.
-        Assert.Equal(draft.TmdbId.Describe(), cut.Find($"[id='{Id("tmdb-id-state")}']").TextContent.Trim());
-        Assert.Equal(draft.Runtime.Describe(), cut.Find($"[id='{Id("runtime-state")}']").TextContent.Trim());
-        Assert.Contains("139 minutes", cut.Find($"[id='{Id("runtime-state")}']").TextContent, StringComparison.Ordinal);
+        // The described text is this field's own, and not some other field's. It is now the relation and
+        // the bare value rather than the whole sentence: literals, never Describe() or Relation read back,
+        // because reading the members the markup renders from asserts only that the page is consistent
+        // with itself.
+        var tmdb = cut.Find($"[id='{Id("tmdb-id-state")}']");
+        Assert.Equal("The site uses TMDB id 550", tmdb.TextContent.Trim(), StringComparer.Ordinal);
+
+        var runtime = cut.Find($"[id='{Id("runtime-state")}']");
+        Assert.Equal("Saved as 139 minutes", runtime.TextContent.Trim(), StringComparer.Ordinal);
+
+        // THE RUNTIME IS NEVER DESCRIBED AS WHAT THE SITE SHOWS, in the editable view either: it is written
+        // whether the box is ticked or not, so "shows" would be a claim about the file that is not true.
+        Assert.DoesNotContain("show", runtime.TextContent, StringComparison.OrdinalIgnoreCase);
 
         // The error id is in the list ONLY while that error exists: an always-rendered empty paragraph is a
         // resolve target with no text, which is a described-by that says nothing.
         Assert.Empty(cut.FindAll($"[id='{Id("tmdb-id-error")}']"));
         Assert.DoesNotContain("-error", cut.Find($"[id='{Id("tmdb-id")}']").GetAttribute("aria-describedby")!,
             StringComparison.Ordinal);
+    }
+
+    /// <summary>The nine draft fields, in render order, as the markup slugs them.</summary>
+    private static readonly string[] FieldSlugs =
+    [
+        "tmdb-id", "candidates", "display-title", "sort-title", "year", "runtime",
+        "directors", "apple-genre", "purchase-info",
+    ];
+
+    private static string[] DescribedBy(IRenderedComponent<RecordForm> cut, string slug) =>
+        (cut.Find($"[id='{Id(slug)}']").GetAttribute("aria-describedby") ?? "")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>The text a reader SEES: this paragraph's own text nodes, with the clipped span left out.</summary>
+    private static string Shown(IElement state) =>
+        string.Concat(state.ChildNodes.Where(n => n.NodeType == NodeType.Text).Select(n => n.TextContent)).Trim();
+
+    /// <summary>
+    /// THE ORDER OF THE DESCRIBED-BY LIST, AND THAT ITS FIRST ID ALWAYS NAMES TEXT. This is the one
+    /// assertion the redesign rests on. The state paragraph no longer holds a sentence -- it holds a clipped
+    /// relation and a bare value -- so if that element ever rendered empty, <c>ids[0]</c> would name an
+    /// element with no text and a reader arriving at the field would get its name, its value and nothing at
+    /// all about what the site holds: a description that resolves to nothing, which is the SC 1.3.1 failure
+    /// the whole four-id list exists to avoid.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Three states per field, never only the one a fresh draft opens in.</b> Unset, override
+    /// ticked, and ticked with the box emptied -- the third is the state that would catch a paragraph
+    /// rewired to read <c>Typed</c>. <see cref="FieldDraft.ShortValue"/> is what makes all three safe,
+    /// because it reads <c>Resolved</c> and <c>Blank</c> and the box cannot touch either.</para>
+    /// <para><b>The last id is pinned on the longest list there is</b> -- the shortlist's five -- as a whole
+    /// sequence rather than as "the error is somewhere in it", because a reorder anywhere inside is the
+    /// silent failure: every id still resolves, every id still has text, and only the reading order is
+    /// wrong.</para>
+    /// <para>Literals throughout, never <c>field.Relation</c> or <c>field.ShortValue</c> read back: a test
+    /// that reads the members the markup renders from asserts only that the page agrees with itself.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheDescribedByListKeepsItsOrderAndTheStateElementAlwaysHoldsText()
+    {
+        await using var h = new Harness();
+
+        // ---------------------------------------- the relation is SPOKEN and the value is SHOWN
+        var cut = h.Render(Draft());
+
+        (string Slug, string Spoken, string Shown)[] expected =
+        [
+            ("tmdb-id", "The site uses TMDB id ", "550"),
+            ("candidates", "Kept for this record ", "None kept."),
+            ("display-title", "The site shows ", "Fight Club"),
+            ("sort-title", "The site sorts this under ", "Fight Club"),
+            ("year", "The site shows ", "1995"),
+            ("runtime", "Saved as ", "139 minutes"),
+            ("directors", "The site shows ", "David Fincher"),
+            ("apple-genre", "The site shows ", "None."),
+            ("purchase-info", "The site shows ", "None."),
+        ];
+
+        Assert.Equal(FieldSlugs, expected.Select(e => e.Slug).ToArray());
+
+        foreach (var (slug, spoken, shown) in expected)
+        {
+            var state = Assert.Single(cut.FindAll($"[id='{Id(slug + "-state")}']"));
+            var clipped = Assert.Single(state.QuerySelectorAll("span.visually-hidden"));
+
+            // The relation, with the trailing space the Razor compiler drops when it is written as markup
+            // rather than concatenated -- without it a reader hears "The site shows1995".
+            Assert.Equal(spoken, clipped.TextContent, StringComparer.Ordinal);
+            Assert.EndsWith(" ", clipped.TextContent, StringComparison.Ordinal);
+
+            // The bare value, on its own, on screen. NEVER the sentence around it: that is the density.
+            Assert.Equal(shown, Shown(state), StringComparer.Ordinal);
+            Assert.DoesNotContain("Not overridden", Shown(state), StringComparison.Ordinal);
+            Assert.DoesNotContain("Overridden", Shown(state), StringComparison.Ordinal);
+            Assert.DoesNotContain("\"", Shown(state), StringComparison.Ordinal);
+        }
+
+        // ---------------------------------------- the error is LAST, and the whole order is the contract
+        var second = h.Render(Draft());
+        second.Find($"[id='{Id("match-shortlist")}']").Change(true);
+        second.Find($"[id='{Id("candidates")}']").Input("not a list of ids");
+        second.Find($"[id='{Id("candidates")}']").Blur();
+
+        Assert.Equal(
+            [
+                Id("candidates-state"), Id("candidates-governed"),
+                Id("candidates-decides"), Id("candidates-format"), Id("candidates-error"),
+            ],
+            DescribedBy(second, "candidates"));
+
+        // And the error leaves the list the moment it is answered, from the same end.
+        second.Find($"[id='{Id("candidates")}']").Input("807, 808");
+        second.Find($"[id='{Id("candidates")}']").Blur();
+
+        Assert.Equal(
+            [
+                Id("candidates-state"), Id("candidates-governed"),
+                Id("candidates-decides"), Id("candidates-format"),
+            ],
+            DescribedBy(second, "candidates"));
+
+        // ---------------------------------------- ids[0] names text, in every state the box can reach
+        var third = h.Render(Draft());
+
+        foreach (var slug in FieldSlugs)
+        {
+            StateIsFirstAndHoldsText(third, slug, "as opened");
+
+            var boxes = third.FindAll($"[id='{Id(slug + "-override")}']");
+            if (boxes.Count == 0) continue;   // the two Match fields: the decision group replaced the box
+
+            boxes[0].Change(true);
+            StateIsFirstAndHoldsText(third, slug, "override ticked");
+
+            third.Find($"[id='{Id(slug)}']").Input("");
+            StateIsFirstAndHoldsText(third, slug, "ticked and emptied");
+        }
+    }
+
+    private static void StateIsFirstAndHoldsText(
+        IRenderedComponent<RecordForm> cut, string slug, string state)
+    {
+        var ids = DescribedBy(cut, slug);
+        Assert.NotEmpty(ids);
+        Assert.Equal(Id(slug + "-state"), ids[0], StringComparer.Ordinal);
+
+        var first = Assert.Single(cut.FindAll($"[id='{ids[0]}']"));
+        Assert.False(
+            string.IsNullOrWhiteSpace(first.TextContent),
+            $"{slug} ({state}): the element ids[0] names holds no text, so the description resolves to "
+            + "nothing.");
+
+        // And the SEEN half is there too: a paragraph whose only text is inside the clipped span is a blank
+        // cell on screen, which is the ambiguity FieldDraft.Blank exists to prevent.
+        Assert.False(
+            string.IsNullOrWhiteSpace(Shown(first)),
+            $"{slug} ({state}): the state paragraph shows nothing, so the cell is blank on screen.");
     }
 
     [Fact]
