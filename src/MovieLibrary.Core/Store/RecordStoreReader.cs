@@ -178,9 +178,12 @@ public static class RecordStoreReader
         // RecordOverride.Franchise, and nothing else, so an older
         // file is a current one with those members omitted everywhere -- which each member's own contract
         // already allows (a missing "episodes" array is [], an absent "gaveNothing" is absent). Rejecting it would mean hand-migrating a file whose content needs no change.
-        // The range is still CLOSED at the top: a file from a NEWER build may use members this one would have to
-        // drop, and UnmappedMemberHandling.Disallow has already refused it by then with a worse message, so the
-        // version is checked first to say what actually happened.
+        // The range is still CLOSED at the top, but this check is not the first thing a newer file meets. The
+        // deserialization above runs with UnmappedMemberHandling.Disallow, so a file carrying any member this
+        // build does not know is refused there, with the message that describes the shape of the file, and never
+        // reaches this line. A higher version number gets this far only on a file whose every member this build
+        // knows, and that file is refused on the number alone. The cost is real: this build turns away a file it
+        // could otherwise have read.
         if (store.Version < RecordStore.OldestReadableVersion || store.Version > RecordStore.CurrentVersion)
             throw new RecordStoreException(
                 $"'{whatItIs}' declares version {store.Version.ToString(CultureInfo.InvariantCulture)}, and this " +
@@ -279,7 +282,7 @@ public static class RecordStoreReader
             // owner's commonest use of "episodes" is a series that matched fine and has one episode in the wrong
             // slot, which needs no record override at all: demanding one would make him invent a dummy.
             // RequireUsableRecord still runs on a record that says something, so its other rules apply.
-            if (entry.Episodes.Count == 0 || entry.Record != new RecordOverride())
+            if (entry.Episodes.Count == 0 || !SaysNothing(entry.Record))
                 RequireUsableRecord(entry.Record, where, "series");
 
             var filmOnly = new (string Name, object? Value)[]
@@ -455,9 +458,17 @@ public static class RecordStoreReader
         }
     }
 
+    /// <summary>
+    /// Whether the record corrects nothing. A trimmed-empty franchise counts as absent, so it is set aside before
+    /// the comparison with the empty record.
+    /// </summary>
+    private static bool SaysNothing(RecordOverride record)
+        => (string.IsNullOrWhiteSpace(record.Franchise) ? record with { Franchise = null } : record)
+            == new RecordOverride();
+
     private static void RequireUsableRecord(RecordOverride record, string where, string kind = "film")
     {
-        if (record == new RecordOverride())
+        if (SaysNothing(record))
             throw new RecordStoreException(
                 $"{where} overrides nothing" + (kind == "series" ? " and carries no episode corrections" : "") +
                 ". An entry which corrects nothing should be deleted; " +

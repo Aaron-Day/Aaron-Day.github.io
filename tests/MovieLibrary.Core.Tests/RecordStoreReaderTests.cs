@@ -624,4 +624,42 @@ public class RecordStoreReaderTests
             "{ \"version\": 6, \"films\": [], \"series\": [ { \"identityKey\": \"" + Key
             + "\", \"record\": { \"tmdbId\": 11, \"franchise\": \"Alien\" } } ] }").Message,
             StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void AFilmRecordHoldingOnlyABlankFranchiseOverridesNothing(string blank)
+        => Assert.Contains("overrides nothing",
+            Rejected(Film("[ { \"franchise\": \"" + blank + "\" } ]")).Message, StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void ASeriesRecordHoldingOnlyABlankFranchiseOverridesNothing(string blank)
+        => Assert.Contains("overrides nothing",
+            Rejected(Series("{ \"franchise\": \"" + blank + "\" }")).Message, StringComparison.Ordinal);
+
+    /// <summary>A blank franchise is an absent one, so it is not the film-only member a series is refused for.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void ABlankFranchiseBesideARealCorrectionIsNotRefusedOnASeries(string blank)
+    {
+        var store = RecordStoreReader.Read(
+            Series("{ \"tmdbId\": 1399, \"franchise\": \"" + blank + "\" }"), "t.json");
+
+        Assert.Equal(1399, Assert.Single(store.Series).Record.TmdbId);
+    }
+
+    /// <summary>The episode correction is what such an entry overrides, exactly as with <c>"record": {}</c>.</summary>
+    [Fact]
+    public void ABlankFranchiseOnASeriesEntryWithEpisodeCorrectionsIsAccepted()
+    {
+        var store = RecordStoreReader.Read(
+            "{ \"version\": 6, \"films\": [], \"series\": [ { \"identityKey\": \"" + Key
+            + "\", \"record\": { \"franchise\": \"\" }, "
+            + "\"episodes\": [ { \"season\": 1, \"episode\": 2, \"owned\": true } ] } ] }", "t.json");
+
+        Assert.Single(Assert.Single(store.Series).Episodes);
+    }
 }

@@ -51,18 +51,18 @@ public sealed record CastMember(string N, string C, string? P);
 /// published before this feature carry neither member and so read as never checked, which is correct.
 /// </param>
 /// <param name="Fr">
-/// The franchise the owner typed for this film, from <c>RecordOverride.Franchise</c>. <b>Null when he typed
-/// none</b>, which today is every film. TMDB supplies no part of it: <c>Col</c> is TMDB's collection, a
-/// different member with a different author.
+/// Carries the franchise the owner typed for this film, <c>RecordOverride.Franchise</c>. <b>Null means there is
+/// none to carry.</b> TMDB is to supply no part of it: <c>Col</c> is TMDB's collection, a different member with a
+/// different author.
 /// </param>
 /// <param name="SrtOwn">
-/// Whether the owner TYPED <c>Srt</c>, as against the pipeline deriving it by stripping a leading article.
-/// <b>It is <c>bool?</c> and its only legal values are null and true.</b> False is never written, for the
+/// Says whether the owner TYPED <c>Srt</c>, as against its being derived by stripping a leading article.
+/// <b>It is <c>bool?</c> and its only legal values are null and true.</b> False must never be written, for the
 /// payload reason <c>CertChecked</c> gives: of 1,475 films 566 have a typed sort title, and
 /// <c>"srtOwn":false</c> on the other 909 would be some 14KB downloaded to say nothing.
-/// <para>The film page reports a typed sort title and stays silent about a derived one, because a derived one
+/// <para>A film page is to report a typed sort title and stay silent about a derived one, because a derived one
 /// can be inferred from the wall and a typed one ("Conan 1982") cannot.</para>
-/// <para><b>A page does a presence test on this and must never reconstruct the distinction by comparing
+/// <para><b>A page must do a presence test on this and never reconstruct the distinction by comparing
 /// <c>Srt</c> against <c>T</c>.</b> 725 films publish a sort title and 159 of those are derived, so "Srt
 /// differs from T" is a different rule.</para>
 /// </param>

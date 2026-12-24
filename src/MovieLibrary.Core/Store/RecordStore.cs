@@ -48,14 +48,14 @@ public sealed record SheetEcho(string Title = "", string Runtime = "", string Di
 /// finally agree. Dropping either one re-opens the hole.</para>
 /// </param>
 /// <param name="Franchise">
-/// The franchise this film belongs to, for the wall's default order and the line under its title.
+/// The franchise this film belongs to, meant for the wall's default order and the line under its title.
 /// <para><b>OWNER-AUTHORED, AND THAT IS WHY IT IS NOT AN OVERRIDE.</b> It replaces no value anything else
 /// supplied. TMDB has no franchise field -- it has <c>belongs_to_collection</c>, which was considered and
 /// declined as the source, because a collection is TMDB's grouping and this is the owner's. So there is
-/// nothing to override: set means set, absent means absent, and the editor renders this as a plain field
-/// rather than as a checkbox-input-sentence triple, whose sentence names the value being overridden and
+/// nothing to override: set means set and absent means absent. An editor should therefore offer it as a plain
+/// field and not as a checkbox-input-sentence triple, whose sentence names the value being overridden and
 /// would have nothing true to say.</para>
-/// <para>Trimmed-empty counts as absent wherever it is read, because it is typed by hand.</para>
+/// <para>It is typed by hand, so whatever reads it must count a trimmed-empty value as absent.</para>
 /// <para>Films only. A series publishes no franchise, so the reader refuses one on a series record.</para>
 /// </param>
 /// <param name="Hidden">
@@ -203,9 +203,10 @@ public sealed record SeriesEntry
 
     /// <summary>
     /// Only <c>TmdbId</c>, <c>Candidates</c>, <c>Titles</c>, <c>Extra</c> and <c>Hidden</c> are meaningful.
-    /// Runtime, year, directors, purchase info, the franchise and the Apple genre are per-episode, absent for a series or
-    /// read from the series' own Sheet rows, and <c>ShowRecord</c> has no field an entry could set, so the
-    /// reader rejects them rather than accepting a value it would silently drop. <c>Hidden</c> needs no
+    /// The other members are film-only. <c>ShowRecord</c> has no field an entry could set with them, so the reader
+    /// rejects them rather than accepting a value it would silently drop: runtime and year are per-episode, a
+    /// series has no directors or purchase info of its own, it publishes no franchise (a blank one counts as
+    /// absent), and its Apple genre is read from the series' own Sheet rows. <c>Hidden</c> needs no
     /// exemption to be accepted: the reader names the film-only members it refuses and says nothing about
     /// the rest. An entry whose only content is <see cref="Episodes"/> writes <c>"record": {}</c>, which the
     /// reader accepts because the episode corrections are what the entry overrides.
@@ -234,11 +235,14 @@ public sealed record RecordStore
 {
     /// <summary>What a save writes. A store read at an older version is upgraded to this on load.</summary>
     /// <remarks>
-    /// <b>Version 6 added <see cref="RecordOverride.Franchise"/>, and the bump is a one-way door.</b> Every
-    /// version 1 to 5 file still reads and is upgraded on read, but a file once saved as 6 is refused by any
-    /// older build. It is right all the same: the version is what tells an older build that this file holds
-    /// something it does not know, so that it refuses the file by name instead of ever writing it back without
-    /// the franchise and losing the owner's typing with no error.
+    /// <b>Version 6 added <see cref="RecordOverride.Franchise"/>.</b> Every version 1 to 5 file still reads and is
+    /// upgraded on read. The bump is not what keeps an older build from losing a franchise. The reader refuses
+    /// unknown members (<c>UnmappedMemberHandling.Disallow</c>) while it deserializes, before it has a version to
+    /// check, so an older build stops at any file with a <c>"franchise"</c> line, bump or no bump, with the message
+    /// that describes the shape of the file. It never loads that file, so it cannot write it back without the line.
+    /// What the bump changes is narrower: a file saved as 6 with no <c>"franchise"</c> line holds nothing the
+    /// version 5 build does not know, and that build now refuses it all the same, with the message about the version
+    /// range. That is the cost: an older build turns away a file it could otherwise have read.
     /// </remarks>
     public const int CurrentVersion = 6;
 
