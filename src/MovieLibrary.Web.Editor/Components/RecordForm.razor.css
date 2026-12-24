@@ -122,6 +122,36 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    declarations that used to be here. There is no rule for these four CLASS names any more, because one
    element selector covers all four and a class list that styles nothing is a trap for the next reader. */
 
+/* THE DISCLOSURE AT THE FOOT OF THE FORM, holding the behind-the-scenes half of four control descriptions.
+   NO ::deep ANYWHERE IN THIS BLOCK, and that is the measurement rather than an omission: the build puts this
+   component's b-* attribute on elements written in RecordForm.razor and never on markup a child component
+   renders, so a <details> and a <summary> written there DO carry it and these selectors resolve -- while
+   `fluent-checkbox { }` two blocks up would compile to `fluent-checkbox[b-wr7miv866r]` and match nothing.
+   AND NO `outline` HERE. A native <summary> is an ordinary document element: it matches :focus-visible and
+   takes app.css's one global ring for free. This sheet declares `outline` exactly once, for the text box that
+   delegates focus into a shadow root, and RecordFormTests pins that it stays one rule -- a second would be
+   the next named exception in the app at app.css:291.
+   The block padding is what makes the summary --touch tall: 1.5 unitless line-height at 1rem is 1.5rem of
+   text and the padding makes up the rest, in em so a reader's larger text only makes the row taller (SC
+   1.4.12 cannot clip it). Copied in shape from .editor-help on this same page, which is the house pattern for
+   a disclosure. NO MOTION: the browser opens and closes a details instantly. */
+.record-help { margin: .5rem 0 0; min-width: 0; }
+
+.record-help > summary {
+  padding-block: max(.25rem, calc((var(--touch) - 1.5rem) / 2));
+  font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
+}
+
+/* app.css's base section makes the tap highlight transparent, so a pressed summary needs its own :active. */
+.record-help > summary:active { background-color: var(--line); }
+
+/* The terms are the controls' own names, bold so a reader scanning for the control he is standing on finds
+   it; the prose under each is at the body's colour and never --dim, because this is the rest of a control's
+   description and not a caption. The measure is capped in ch so it scales with the text itself. */
+.record-help dl { margin: .5rem 0 0; }
+.record-help dt { margin: .75rem 0 0; font-weight: 600; color: var(--txt); line-height: 1.5; }
+.record-help dd { margin: .25rem 0 0; max-width: 68ch; color: var(--txt); line-height: 1.5; }
+
 /* The one container every save outcome is reported through, success and failure alike. It takes focus, so it
    keeps the global focus ring: a programmatic move is the case where the ring is the only thing telling a
    sighted keyboard user where focus went, and this project permits exactly one ring suppression elsewhere. */

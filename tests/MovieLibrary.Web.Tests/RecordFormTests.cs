@@ -46,16 +46,22 @@ public sealed class RecordFormTests
             Context.Services.AddScoped<MovieLibrary.Web.Editor.Tmdb.EditorTmdbClient>();
         }
 
+        /// <param name="renewable">
+        /// The remembered folder while a renewal is on offer. Null in every state but the lapsed-permission
+        /// one, which is the only state that renders <see cref="RecordForm.RenewableFolderSentence"/> -- and
+        /// so the only state in which that sentence's moved half belongs in the disclosure at all.
+        /// </param>
         public IRenderedComponent<RecordForm> Render(
             RecordDraft draft, bool editable = true, bool api = true, string? folder = "MovieLibrary",
             StoreReading store = StoreReading.Read, bool saving = false, string outcome = "",
-            FilmEntry? entry = null) =>
+            FilmEntry? entry = null, string? renewable = null) =>
             Context.Render<RecordForm>(p => p
                 .Add(f => f.Row, new WorklistRow(Movie, new string('a', 40), MovieLibrary.Core.Matching.Confidence.Uncertain, "x", entry))
                 .Add(f => f.Draft, draft)
                 .Add(f => f.Editable, editable)
                 .Add(f => f.ApiSupported, api)
                 .Add(f => f.FolderName, folder)
+                .Add(f => f.RenewableFolder, renewable)
                 .Add(f => f.Store, store)
                 .Add(f => f.Saving, saving)
                 .Add(f => f.Outcome, outcome)
@@ -148,7 +154,12 @@ public sealed class RecordFormTests
             Assert.False(string.IsNullOrWhiteSpace(legend.TextContent));
         });
 
-        // A legend is not a heading, which is what keeps the heading-order skip guard alive until Task 6.
+        // A legend is not a heading, and this form still renders none -- which is what keeps the page's
+        // heading-order skip guard reading an outline this component cannot disturb. The disclosure at the
+        // foot of the form was the one thing that might have changed that answer, and it did not: its moved
+        // halves are a <dl>, so they attribute every half to its control and add nothing to the rotor. Four
+        // headings per opened row was the alternative, at a level that would have had to be invented against
+        // the PAGE outline.
         Assert.Empty(cut.FindAll("h1, h2, h3, h4, h5, h6"));
     }
 
@@ -1390,7 +1401,19 @@ public sealed class RecordFormTests
         Assert.Equal(RecordForm.HiddenConsequence, sentence.TextContent.Trim());
         Assert.Contains("next build leaves this record out of the published catalog", sentence.TextContent, StringComparison.Ordinal);
         Assert.Contains($"{Worklist.HiddenBadge} badge", sentence.TextContent, StringComparison.Ordinal);
-        Assert.Contains("scores, favourites and list memberships are kept", sentence.TextContent, StringComparison.Ordinal);
+
+        // THE REASSURANCE STAYS, THE ENUMERATION MOVED. This used to pin "scores, favourites and list
+        // memberships are kept" on this sentence; that clause is reference material and is now
+        // RecordForm.HiddenConsequenceDetail, in the disclosure at the foot of the form and in nothing's
+        // described-by. What a reader standing on the box still needs is the promise itself, which is pinned
+        // here, and the badge clause above it -- the one thing he can SEE and would not otherwise understand.
+        // The assertion is amended rather than dropped: the two halves are pinned, in the two places they are.
+        Assert.Contains("comes back when hidden is cleared", sentence.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("list memberships", sentence.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(
+            RecordForm.HiddenConsequenceDetail,
+            Disclosure(cut).QuerySelector($"[id='{Id("hidden-consequence-detail")}']")!.TextContent.Trim(),
+            StringComparer.Ordinal);
 
         // Save's description list does not carry this sentence: it is read from the box, not on every Save focus.
         var save = cut.Find("fluent-button.record-save").GetAttribute("aria-describedby")!;
@@ -1629,5 +1652,269 @@ public sealed class RecordFormTests
             .Where(p => p.TextContent.Contains(RecordForm.FranchiseLabel, StringComparison.Ordinal));
 
         Assert.Equal(told ? 1 : 0, lines.Count());
+    }
+
+    // ------------------------------------------------------------------ the disclosure at the foot of the form
+    //
+    // FOUR LONG DESCRIPTIONS ON THE CONTROLS LOST THEIR BEHIND-THE-SCENES HALF TO ONE DISCLOSURE. The tests
+    // below are the invariants that make the split sound, and the first two come from a measurement rather
+    // than from reasoning -- `.superpowers/sdd/phase3-ruling-report.md` sections A and C hold it.
+    //
+    // A NATIVE <details>, which is why these tests can read `open` and the <dl> straight off the markup: a
+    // <details> written in RecordForm.razor is an element written in RecordForm.razor, so it carries the
+    // component's own b-* scope attribute, needs no ::deep in the sheet, and its <summary> is an ordinary
+    // document element that matches :focus-visible and takes app.css's one global ring for free. A
+    // FluentAccordion would be a child component: every selector for it would need ::deep, and if its shadow
+    // toggle delegates focus the sheet would need a SECOND `outline` declaration -- which
+    // TheScopedStylesheetCarriesTheRulesItCannotInherit refuses and app.css:291 would have to name.
+
+    private static IElement Disclosure(IRenderedComponent<RecordForm> cut) =>
+        Assert.Single(cut.FindAll("details.record-help"));
+
+    /// <summary>Every id an aria-describedby in this render names, whatever element carries the attribute.</summary>
+    private static HashSet<string> DescribedIds(IRenderedComponent<RecordForm> cut) =>
+        cut.FindAll("[aria-describedby]")
+            .SelectMany(e => e.GetAttribute("aria-describedby")!.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// THE MOVED HALVES ARE REFERENCED BY NOTHING. This is the invariant the split rests on, and the obvious
+    /// alternative -- asserting the half is hidden -- is the one that passes while the bug is live.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Hidden does not mean omitted.</b> Measured in real Edge with axe-core 4.14.0 for the phase 3
+    /// ruling: the accname directly-referenced exception means a node named by <c>aria-describedby</c>
+    /// contributes its FULL text whatever its visibility -- the probe returned <c>""</c> for a collapsed node
+    /// under a plain computation and the whole paragraph under labelled-by context. So a half put back into a
+    /// described-by list "because it is collapsed anyway" is read out in full on arrival, and the only thing
+    /// that says otherwise is the ABSENCE of its id from every list.</para>
+    /// <para><b>Both legs are here because each one misses the other's mutation.</b> The id leg fails when a
+    /// reference comes back. The TEXT leg fails when the prose is copied back into a paragraph that is
+    /// already referenced, which leaves every id exactly where it was and every id-shaped assertion green.</para>
+    /// <para><b>And it is asserted in all three states</b>, because two of the four halves render in one
+    /// state each: a leg that only ever ran against the ordinary state would never see the folder button's
+    /// half or the download route's.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheMovedHalvesAreInNothingsDescribedByAndInNoDescribedSentence()
+    {
+        await using var h = new Harness();
+
+        foreach (var cut in new[]
+                 {
+                     h.Render(Draft()),
+                     h.Render(Draft(), api: false, folder: null),
+                     h.Render(Draft(), folder: null, renewable: "MovieLibrary"),
+                 })
+        {
+            var described = DescribedIds(cut);
+            Assert.NotEmpty(described);
+
+            var disclosure = Disclosure(cut);
+
+            // NON-VACUITY FIRST. Every moved half carries an id of this form's own naming, so the loops below
+            // have subjects. With no ids they would pass over an empty set, which is the shape that reports a
+            // live defect as healthy -- the precedent for an unreferenced id on a paragraph is already in this
+            // form at row-{k}-candidates-decides.
+            var inside = disclosure.QuerySelectorAll("[id]").ToList();
+            Assert.NotEmpty(inside);
+            Assert.Equal(disclosure.QuerySelectorAll("dd").Length, inside.Count);
+
+            foreach (var moved in inside)
+                Assert.DoesNotContain(moved.Id!, described, StringComparer.Ordinal);
+
+            foreach (var id in described)
+            {
+                var target = cut.Find($"[id='{id}']");
+                foreach (var moved in inside)
+                    Assert.DoesNotContain(moved.TextContent.Trim(), target.TextContent, StringComparison.Ordinal);
+            }
+        }
+    }
+
+    /// <summary>
+    /// CLOSED when the row opens, and <c>open</c> is the only honest way to ask it.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Do NOT assert display, offsetHeight or getClientRects here or in the browser.</b> Measured in
+    /// Edge for the phase 3 ruling: a <c>&lt;p&gt;</c> inside a CLOSED <c>&lt;details&gt;</c> reads
+    /// <c>display: block</c>, <c>content-visibility: visible</c>, <c>offsetHeight 18</c> and one client rect.
+    /// Only <c>checkVisibility()</c> returns false. Three of the four obvious assertions pass on a collapsed
+    /// disclosure and on an open one alike, so a test written on <c>display</c> would pass against a
+    /// disclosure that was never collapsed at all.</para>
+    /// <para><b>And no ARIA of its own</b>, which is the whole reason the element is native. The browser
+    /// supplies the expanded state, the keyboard operation and the announcement; an <c>aria-expanded</c>
+    /// written here would be a second source of truth for a state this component does not own, and an
+    /// <c>aria-controls</c> or a key handler would break the form header's "NO KEY HANDLER" rule as written.
+    /// RecordEditor.razor:61 is the same decision on the same page, with the reasoning stated in full.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheDisclosureOpensClosedAndCarriesNoAriaOfItsOwn()
+    {
+        await using var h = new Harness();
+        var disclosure = Disclosure(h.Render(Draft()));
+
+        Assert.False(disclosure.HasAttribute("open"));
+
+        var summary = Assert.Single(disclosure.QuerySelectorAll("summary"));
+        Assert.Same(disclosure.FirstElementChild, summary);
+        Assert.False(string.IsNullOrWhiteSpace(summary.TextContent));
+
+        foreach (var aria in new[] { "role", "aria-expanded", "aria-controls", "aria-label", "aria-labelledby" })
+        {
+            Assert.False(disclosure.HasAttribute(aria), "The disclosure carries " + aria + ".");
+            Assert.False(summary.HasAttribute(aria), "Its summary carries " + aria + ".");
+        }
+
+        // It renders INSIDE the open row and immediately before the outcome container, so that reading order
+        // after a save does not run past a collapsed panel to reach what the save said.
+        Assert.Equal("record-state", disclosure.NextElementSibling!.ClassName, StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// EVERY MOVED HALF IS ATTRIBUTED to the control it came off, which is the condition the ruling put on
+    /// allowing one disclosure instead of four.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>A description list and not four headings.</b> Four headings per opened row would add four
+    /// entries to the page's heading rotor every time he opens a row -- and the level would have to be chosen
+    /// against the PAGE outline, not the form's, which renders no heading at all. A <c>&lt;dl&gt;</c>
+    /// attributes every half, invents no heading level inside a list row, and adds nothing to the rotor.</para>
+    /// <para><b>Each term is the control's EXISTING label constant and never a literal.</b> Two copies of one
+    /// control's name is the defect the badge word in <see cref="RecordForm.HiddenConsequence"/> is
+    /// interpolated to avoid: a restated label here could disagree with what the control renders, and nothing
+    /// would say so. So the terms are compared against the very constants the form names its controls with.</para>
+    /// </remarks>
+    [Fact]
+    public async Task EveryMovedHalfIsAttributedToTheControlItCameOff()
+    {
+        await using var h = new Harness();
+        var disclosure = Disclosure(h.Render(Draft()));
+
+        var dl = Assert.Single(disclosure.QuerySelectorAll("dl"));
+        Assert.Equal(dl.QuerySelectorAll("dt").Length, dl.QuerySelectorAll("dd").Length);
+        Assert.All(dl.QuerySelectorAll("dt"), dt => Assert.NotEqual("", dt.TextContent.Trim()));
+        Assert.All(dl.QuerySelectorAll("dd"), dd => Assert.NotEqual("", dd.TextContent.Trim()));
+
+        // NO HEADING, in a form that renders none: the heading-order guard above this one reads the whole
+        // component, and a disclosure built from headings is the mutation it would have to catch.
+        Assert.Empty(disclosure.QuerySelectorAll("h1, h2, h3, h4, h5, h6"));
+
+        // THE TERMS ARE THE LIVE LABELS. Both of these controls render in every editable row, which is what
+        // makes the disclosure itself unconditional -- see the state theory below for the other two.
+        var terms = dl.QuerySelectorAll("dt").Select(dt => dt.TextContent.Trim()).ToList();
+        Assert.Contains(FieldDraft.LeaveMatchAlone, terms, StringComparer.Ordinal);
+        Assert.Contains(RecordForm.HiddenLabel, terms, StringComparer.Ordinal);
+
+        // And the half under each term is the half that came out of that control's sentence, by constant: the
+        // pairing is what the <dl> is FOR, so a <dd> moved under the wrong <dt> has to fail something.
+        Assert.Equal(
+            FieldDraft.AloneCostDetail,
+            dl.QuerySelector($"dt:nth-of-type(1) + dd")!.TextContent.Trim(), StringComparer.Ordinal);
+        Assert.Equal(FieldDraft.LeaveMatchAlone, dl.QuerySelector("dt:nth-of-type(1)")!.TextContent.Trim(), StringComparer.Ordinal);
+        Assert.Equal(
+            RecordForm.HiddenConsequenceDetail,
+            dl.QuerySelector($"dt:nth-of-type(2) + dd")!.TextContent.Trim(), StringComparer.Ordinal);
+        Assert.Equal(RecordForm.HiddenLabel, dl.QuerySelector("dt:nth-of-type(2)")!.TextContent.Trim(), StringComparer.Ordinal);
+
+        // THE SUMMARY IS A LITERAL AND NEVER COMPUTED. Which halves are inside varies by state, so a summary
+        // built from them would change its words under a reader who had learnt them.
+        Assert.Equal(
+            RecordForm.BehindTheScenesSummary,
+            disclosure.QuerySelector("summary")!.TextContent.Trim(), StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// WHICH HALVES ARE IN IT IS THE STATE'S ANSWER, and where no half applies there is no disclosure at all.
+    /// </summary>
+    /// <remarks>
+    /// <para>Two of the four halves belong to one state each: the folder button's renders only where the API
+    /// is supported, no folder is granted and one is remembered, and Save's download half only on the
+    /// download route. The two are mutually exclusive, so the list is never four rows long.</para>
+    /// <para><b>A disclosure that opens onto nothing is a defect this project has ruled on before</b>, on the
+    /// public series page. Where nothing can be corrected this form renders no controls at all -- that is the
+    /// NOTHING IS MADE INERT paragraph in its header -- so none of the four halves has a control to be about,
+    /// and the element must not render. That is the last row of this theory and it is the one a naive
+    /// "render it always" fails.</para>
+    /// </remarks>
+    [Theory]
+    // the ordinary working state: a folder granted, the repository route
+    [InlineData(true, true, "MovieLibrary", null, 2)]
+    // the download route: no folder API at all
+    [InlineData(true, false, null, null, 3)]
+    // the lapsed permission: remembered, not granted
+    [InlineData(true, true, null, "MovieLibrary", 3)]
+    // no folder granted and none remembered: the picker's state, and neither half applies
+    [InlineData(true, true, null, null, 2)]
+    // nothing can be corrected, so there is no control for any half to be about
+    [InlineData(false, true, "MovieLibrary", null, 0)]
+    public async Task TheDisclosureHoldsTheHalvesTheStateHasAndDoesNotRenderWithNone(
+        bool editable, bool api, string? folder, string? renewable, int halves)
+    {
+        await using var h = new Harness();
+        var cut = h.Render(Draft(), editable: editable, api: api, folder: folder, renewable: renewable);
+
+        if (halves == 0)
+        {
+            Assert.Empty(cut.FindAll("details.record-help"));
+            return;
+        }
+
+        var disclosure = Disclosure(cut);
+        var terms = disclosure.QuerySelectorAll("dt").Select(dt => dt.TextContent.Trim()).ToList();
+
+        Assert.Equal(halves, terms.Count);
+        Assert.Equal(halves, disclosure.QuerySelectorAll("dd").Length);
+
+        // The two that are always there, then the one this state adds, named by the label the control is
+        // actually WEARING in that state -- the folder button's name differs by mechanism, and Save's does.
+        Assert.Contains(FieldDraft.LeaveMatchAlone, terms, StringComparer.Ordinal);
+        Assert.Contains(RecordForm.HiddenLabel, terms, StringComparer.Ordinal);
+
+        if (renewable is { } remembered)
+        {
+            Assert.Contains(RecordForm.RenewFolderName(remembered), terms, StringComparer.Ordinal);
+            Assert.Equal(
+                RecordForm.RenewableFolderDetail,
+                disclosure.QuerySelector($"[id='{Id("grant-detail")}']")!.TextContent.Trim(), StringComparer.Ordinal);
+
+            // AND THE VISIBLE HALF IS STILL THE VISIBLE HALF: the clause he asked for twice over -- that the
+            // corrections already in the store are read as soon as the permission is given -- did NOT move.
+            var grant = cut.Find($"[id='{Id("grant")}']").TextContent;
+            Assert.Equal(RecordForm.RenewableFolderSentence(remembered), grant.Trim(), StringComparer.Ordinal);
+            Assert.Contains("read as soon as it is given", grant, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.DoesNotContain(RecordForm.RenewFolderName("MovieLibrary"), terms, StringComparer.Ordinal);
+            Assert.Empty(cut.FindAll($"[id='{Id("grant-detail")}']"));
+        }
+
+        if (!api)
+        {
+            Assert.Contains(RecordForm.DownloadName, terms, StringComparer.Ordinal);
+            Assert.Equal(
+                RecordForm.DownloadNoBackupDetail,
+                disclosure.QuerySelector($"[id='{Id("backup-detail")}']")!.TextContent.Trim(), StringComparer.Ordinal);
+
+            // The mitigation stays on screen, which is the half a reader standing on Save is owed: there is no
+            // backup, BUT the file is read back through the next build's own reader. Only the mechanism moved.
+            var backup = cut.Find($"[id='{Id("backup")}']").TextContent;
+            Assert.Equal(RecordForm.DownloadNoBackupSentence, backup.Trim(), StringComparer.Ordinal);
+            Assert.Contains("read back through the same reader", backup, StringComparison.Ordinal);
+            Assert.DoesNotContain(".bak", backup, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.DoesNotContain(RecordForm.DownloadName, terms, StringComparer.Ordinal);
+            Assert.Empty(cut.FindAll($"[id='{Id("backup-detail")}']"));
+        }
+
+        // THE OPTION'S OWN VISIBLE HALF, in every state: what the option takes away, which is the clause said
+        // nowhere else on the screen. The clause that restates the option's NAME is the one in the disclosure.
+        var cost = cut.Find($"[id='{Id("match-alone-cost")}']").TextContent;
+        Assert.Equal(FieldDraft.AloneCost, cost.Trim(), StringComparer.Ordinal);
+        Assert.Contains("comes back if you return to the option that saves it", cost, StringComparison.Ordinal);
+        Assert.DoesNotContain("however it would have", cost, StringComparison.Ordinal);
     }
 }

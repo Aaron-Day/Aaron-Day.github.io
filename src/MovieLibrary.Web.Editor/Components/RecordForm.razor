@@ -558,6 +558,73 @@
                           aria-describedby="@SaveDescribedBy"
                           OnClick="@(_ => SaveClick())">@SaveName</FluentButton>
         </div>
+
+        @* THE BEHIND-THE-SCENES HALF OF FOUR CONTROL DESCRIPTIONS, in one disclosure at the foot of the form.
+           Four long sentences on the CONTROLS -- the hide box, the folder button, Save on the download route
+           and the "Leave it to the build" option -- each kept the half a reader standing on the control needs
+           and gave up the half that explains the mechanism. The halves that STAYED are in those controls'
+           described-by lists exactly as before; these are in nothing's.
+
+           ONE DISCLOSURE AND NOT FOUR. Four summaries scattered through the form are four new focusable
+           controls interleaved with eleven fields, a radio group, the extras rows and two buttons -- tab stops
+           put straight back into the track this phase decongested, in a form whose documented problem was that
+           the Save control and whichever field he opened the row for were below the fold. And one of the four
+           could not be local at all: the option's paragraph lives inside .record-options, where a <details>
+           would put a Tab stop BETWEEN RADIO OPTIONS. Arrow keys move the selection there and Tab leaves the
+           group, so a focusable control among the options is a second navigation model inside one widget and a
+           reader arrowing the group would skip past content only Tab can reach.
+
+           NATIVE, AND IT CARRIES THE SCOPE ATTRIBUTE. The build puts the b-* attribute on elements written in
+           THIS file and never on markup a child component renders, so these two elements take the scoped
+           sheet's rules with no ::deep at all -- the opposite of every fluent-* selector beside them -- and
+           app.css:163 already gives `summary` its marker and its pointer. A native <summary> is an ordinary
+           document element, so it matches :focus-visible and takes app.css's one global ring for free; a
+           fluent-accordion-item's toggle is a button in a shadow root, and if it delegates focus the way
+           fluent-text-input does, this sheet would need a SECOND `outline` declaration and app.css:291 a
+           second named exception -- in the sheet sixteen public surfaces are about to copy from.
+
+           CLOSED, AND NO ARIA OF ITS OWN. Nothing on the page changes when it opens, so it is not a control
+           for a state; the browser supplies the expanded state, the keyboard operation and the announcement.
+           RecordEditor.razor:61 is the same decision on this same page and states it in full. No aria-expanded
+           (a second source of truth), no aria-controls and no key handler, which keeps this file's NO KEY
+           HANDLER rule true as written.
+
+           A <dl> AND NOT HEADINGS. Each moved half needs its control named or it is a wall of unattributed
+           prose. Four headings would add four rotor entries to every row he opens, at a level that would have
+           to be chosen against the PAGE outline -- this form renders no heading at all. Every <dt>
+           interpolates the control's EXISTING label constant and never restates it: two copies of one
+           control's name is the defect the badge word in HiddenConsequence is interpolated to avoid.
+
+           BEFORE .record-state, the stable container every save outcome is reported through by moving focus to
+           it, so reading order after a save does not run past a collapsed panel to reach what the save said.
+           And INSIDE this branch, which is what keeps it off the screen where nothing can be corrected: that
+           view renders no controls at all, so none of the four halves has a control to be about, and a
+           disclosure that opens onto nothing is a defect this project has already ruled on once, on the
+           public series page. *@
+        <details class="record-help">
+            <summary>@BehindTheScenesSummary</summary>
+            <dl>
+                <dt>@FieldDraft.LeaveMatchAlone</dt>
+                <dd id="@IdFor("match", "alone-cost-detail")">@FieldDraft.AloneCostDetail</dd>
+
+                <dt>@HiddenLabel</dt>
+                <dd id="@IdFor("hidden", "consequence-detail")">@HiddenConsequenceDetail</dd>
+
+                @if (PermissionLapsed)
+                {
+                    <dt>@FolderButtonName</dt>
+                    <dd id="@IdFor("grant", "detail")">@RenewableFolderDetail</dd>
+                }
+
+                @* The download route, which is the one state BackupSentence reads DownloadNoBackupSentence in
+                   -- the same first branch, written the same way, so the two cannot drift apart. *@
+                @if (!ApiSupported)
+                {
+                    <dt>@SaveName</dt>
+                    <dd id="@IdFor("backup", "detail")">@DownloadNoBackupDetail</dd>
+                }
+            </dl>
+        </details>
     }
 
     @* ONE STABLE CONTAINER, never swapped for a different node: replacing it would destroy the node a screen
@@ -581,10 +648,27 @@
     /// so a test can name it in <c>InlineData</c>; the badge word is interpolated from its own const, so a
     /// lower-case copy here cannot disagree with what the row renders.
     /// </summary>
+    /// <remarks>
+    /// <b>WHY THE BADGE CLAUSE IS IN THIS HALF AND NOT IN <see cref="HiddenConsequenceDetail"/>.</b> It is not
+    /// behind-the-scenes explanation; it is the answer to the one thing the owner will observe and not
+    /// understand, which is that he hid a record and it is still sitting in his list wearing a badge. An
+    /// instruction that does not account for what the reader can see in front of him is the instruction he
+    /// comes back and asks about. 44 words to 31, with that clause folded into the first sentence.
+    /// </remarks>
     internal const string HiddenConsequence =
-        "The next build leaves this record out of the published catalog. Until then it keeps its row and "
-        + $"carries the {Worklist.HiddenBadge} badge. Nothing is lost: scores, favourites and list memberships "
-        + "are kept, and the record comes back when hidden is cleared.";
+        "The next build leaves this record out of the published catalog; until then it keeps its row and "
+        + $"carries the {Worklist.HiddenBadge} badge. Nothing is lost: it comes back when hidden is cleared.";
+
+    /// <summary>
+    /// The enumeration of what hiding keeps, moved to the disclosure at the foot of the form.
+    /// </summary>
+    /// <remarks>
+    /// Genuine reference material: the sentence above already promises that nothing is lost, and this is the
+    /// list a reader consults once and then never again. It is in NO described-by list, which is the whole of
+    /// what makes the move sound -- see the disclosure's own comment in the markup for the measurement, and
+    /// <c>RecordFormTests.TheMovedHalvesAreInNothingsDescribedByAndInNoDescribedSentence</c> for the pin.
+    /// </remarks>
+    internal const string HiddenConsequenceDetail = "Scores, favourites and list memberships are kept.";
 
     /// <summary>
     /// The franchise input's visible caption, which is its accessible name. One label and nothing else: this
@@ -652,13 +736,34 @@
     /// A53 for the remembered-but-lapsed state: what the press will do, and why it is being asked at all.
     /// </summary>
     /// <remarks>
-    /// The last clause is the one he asked for twice over: the grant and the READ were two presses, and a
-    /// draft built before the read shows none of the corrections the file holds.
+    /// <para>The last clause is the one he asked for twice over: the grant and the READ were two presses, and a
+    /// draft built before the read shows none of the corrections the file holds. It is NOT in
+    /// <see cref="RenewableFolderDetail"/> for exactly that reason: moving it would hide the thing he twice
+    /// asked to be told.</para>
+    /// <para><b>"The button above asks for that" keeps its antecedent.</b> Truncated to "The button above
+    /// asks." it has none, and this paragraph is the description of the folder button AND of Save --
+    /// <c>IdFor("grant")</c> is in <see cref="SaveDescribedBy"/> too -- so the wording has to read on both.</para>
     /// </remarks>
     internal static string RenewableFolderSentence(string folder) =>
-        $"{folder} is remembered in this browser, but a browser keeps the folder and not the permission, so it "
-        + "has to be allowed again once per visit. The button above asks for that, and the corrections already "
-        + "in the record store are read as soon as it is given.";
+        $"{folder} is remembered in this browser, but the permission is not: it has to be allowed again once "
+        + "per visit. The button above asks for that, and the corrections already in the record store are read "
+        + "as soon as it is given.";
+
+    /// <summary>
+    /// The mechanism behind the renewal, moved to the disclosure at the foot of the form.
+    /// </summary>
+    /// <remarks>
+    /// <b>SELF-CONTAINED ON PURPOSE.</b> The moved halves end up at the foot of the form, separated from the
+    /// sentences they came out of by the whole of it, so a fragment that borrows its complement from the
+    /// visible half -- "A browser keeps the folder and not the permission, which is why." -- is broken by the
+    /// architecture itself. This one says what it is why OF. It also buys little on its own: this paragraph
+    /// renders in one transient state, and in the ordinary working state <see cref="GrantSentence"/> is
+    /// "Saving to: MovieLibrary". It is split because the mechanism clause is reference material, not because
+    /// the sentence is long.
+    /// </remarks>
+    internal const string RenewableFolderDetail =
+        "A browser keeps the folder and not the permission, which is why the permission is asked for again on "
+        + "every visit.";
 
     /// <summary>A58, in the one state where the file can keep the promise: the previous version, never the original.</summary>
     internal const string BackupPromise =
@@ -677,10 +782,45 @@
     /// The download route makes no backup claim at all. What stands in its place is the checked half: the
     /// store is read back through the reader the next build uses before anything leaves the page.
     /// </summary>
+    /// <remarks>
+    /// <b>THE READ-BACK STAYS VISIBLE, and that is not a preference.</b> This sentence has a deliberate shape:
+    /// there is no backup, BUT here is the guarantee you get instead. Halved the other way a reader standing on
+    /// Save is told only the bad news, with the mitigation behind a summary that gives him no reason to think
+    /// it holds reassurance -- an argument against pressing the control and none of the answer to it. It would
+    /// also be unequal treatment of one control: on the folder route <see cref="BackupPromise"/> stays visible
+    /// in full, and the read-back is this route's equivalent promise. 43 words to 32.
+    /// </remarks>
     internal const string DownloadNoBackupSentence =
-        "Nothing is written to the repository folder on this route, so there is no previous version to keep. "
-        + "What stands in its place is the check before the save: the file is read back through the same "
-        + "reader the next build will use.";
+        "No previous version to keep on this route. What stands in its place is the check before the save: the "
+        + "file is read back through the same reader the next build will use.";
+
+    /// <summary>
+    /// Why this route keeps no previous version, moved to the disclosure at the foot of the form.
+    /// </summary>
+    /// <remarks>
+    /// The mechanism and only the mechanism, and it names the file so it reads on its own at the foot of the
+    /// form. <c>TheBackupPromiseIsOnlyMadeWhenAStoreWasRead</c> asserts that the VISIBLE sentence on this
+    /// route says nothing about a .bak, which stays true: the file name is here and here only.
+    /// </remarks>
+    internal const string DownloadNoBackupDetail =
+        "This route writes nothing to the repository folder, so there is no file to copy to "
+        + "record-store.json.bak.";
+
+    /// <summary>
+    /// The disclosure's own summary: what a reader is deciding whether to open, in one literal string.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>LITERAL AND NEVER COMPUTED.</b> Which halves are inside varies by state, so a summary built
+    /// from them would change its words under a reader who had learnt them -- and would name the download
+    /// route to a reader who is on it and nothing at all to one who is not. What does not vary is what the
+    /// whole panel is FOR.</para>
+    /// <para><b>In the house voice</b>, which <c>RecordEditor.HelpSummary</c> sets: "Why there is no film or
+    /// series control" is a question the reader actually has, not a category label. This is the same shape,
+    /// and close to the owner's own words for what he asked to be moved out of the way. NOT named
+    /// <c>HelpSummary</c>, deliberately: two members of that name holding two different visible strings on
+    /// one screen is the drift this file interpolates the badge word to avoid.</para>
+    /// </remarks>
+    internal const string BehindTheScenesSummary = "What these controls do behind the scenes";
 
     internal const string SaveToFolderName = "Save to folder";
 
@@ -830,6 +970,20 @@
         : FolderName is { } folder ? $"Saving to: {folder}"
         : RenewableFolder is { } remembered ? RenewableFolderSentence(remembered)
         : NoFolderSentence;
+
+    /// <summary>
+    /// Whether the folder is remembered and only its permission has lapsed, which is the one state
+    /// <see cref="RenewableFolderSentence"/> is on screen in -- and so the one state its moved half belongs in.
+    /// </summary>
+    /// <remarks>
+    /// THE SAME CONDITION <see cref="GrantSentence"/> REACHES BY ELIMINATION, written out because the
+    /// disclosure cannot ask a ternary chain which branch it took. The chain tests <c>!ApiSupported</c> and
+    /// then a granted folder before it reaches the remembered one, so these are its three facts in the order
+    /// it establishes them. If the two ever disagree, the disclosure names a paragraph that is not on screen
+    /// or misses one that is: <c>TheDisclosureHoldsTheHalvesTheStateHasAndDoesNotRenderWithNone</c> fails on
+    /// the first, and <c>AFolderThisBrowserRemembersIsRenewedRatherThanPickedAgain</c> pins the state itself.
+    /// </remarks>
+    private bool PermissionLapsed => ApiSupported && FolderName is null && RenewableFolder is not null;
 
     private string FolderButtonName =>
         FolderName is null && RenewableFolder is { } folder ? RenewFolderName(folder) : ChooseFolderName;

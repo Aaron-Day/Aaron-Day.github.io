@@ -157,15 +157,34 @@ public sealed class FieldDraft
     /// option whose effect is stated nowhere else on the screen, and the only one that takes text away.
     /// </summary>
     /// <remarks>
-    /// <see cref="KeepShortlist"/> gets no description of its own on purpose: the paragraph directly beneath
-    /// it is visible in reading order and is read in full one tab stop later, as the candidates input's own
-    /// description. Ninety words on a radio would be re-read on every arrival in a group where the key that
-    /// would cut the speech off is also the key that changes the selection.
+    /// <para><see cref="KeepShortlist"/> gets no description of its own on purpose: the paragraph directly
+    /// beneath it is visible in reading order, met once there by any reader and skippable by any reader.
+    /// Ninety words on a radio would be re-read on every arrival in a group where the key that would cut the
+    /// speech off is also the key that changes the selection. It is on NO described-by at all since the Fluent
+    /// conversion -- the candidates box is a <c>FluentTextInput</c> and carries none -- which
+    /// <c>RecordFormTests</c> asserts on purpose, so SC 3.3.2 is met for that radio by the visible paragraph
+    /// alone and halving it would remove half of the only channel the criterion is met through.</para>
+    /// <para><b>"comes back if you return TO THE OPTION THAT SAVES IT" keeps its antecedent.</b> This is a
+    /// promise about recovering typed data, and truncated to "comes back if you return" it does not say return
+    /// WHERE: to the option, to the row, or to the form.</para>
     /// </remarks>
     internal const string AloneCost =
-        "The next build matches this record however it would have, and searches for a match if it needs to. "
-        + "Anything you have typed into the two boxes below is set aside, and comes back if you return to "
-        + "the option that saves it.";
+        "Anything typed into the two boxes below is set aside, and comes back if you return to the option "
+        + "that saves it.";
+
+    /// <summary>
+    /// What the build does with an unaltered match, moved to the disclosure at the foot of the form.
+    /// </summary>
+    /// <remarks>
+    /// <b>THIS IS THE ONE SPLIT WHERE THE EFFECT RATHER THAN THE COST MOVES, and the reason is specific.</b>
+    /// The moved clause restates the radio's own accessible name: the label is "Leave it to the build", and
+    /// "the next build matches this record however it would have" says that again. Nothing is lost from the
+    /// description, because the NAME still carries it and a name is announced before any description. What
+    /// stays is the clause stated nowhere else on the screen, which is the clause this description exists for.
+    /// 42 words to 22.
+    /// </remarks>
+    internal const string AloneCostDetail =
+        "The next build matches this record however it would have, and searches for a match if it needs to.";
 
     /// <summary>
     /// What the site shows for this field with no correction in it, as text, ready to be typed over. Empty
