@@ -697,8 +697,9 @@ internal static class Catalog
         // title shapes the name is long enough to wrap in a narrow column.
         for (var n = 1; n < count; n += 3) records[n] = records[n] with { Fr = records[n].T + " Saga" };
 
-        // THE UNMATCHED FILM, last in RECORD order. The wall sorts by title and so shows it on page 5, which no
-        // standing scan visits; see UnmatchedIndex.
+        // THE UNMATCHED FILM, last in RECORD order. The wall's default is the franchise order now, but every
+        // franchise above begins with its own film's title, so the wall still shows these fixtures in title
+        // order -- which puts this one on page 5, where no standing scan visits; see UnmatchedIndex.
         if (count == Records) records[UnmatchedIndex] = UnmatchedFilm();
 
         // ONE RECORD IS FURNISHED, AND IT IS THE ONE THE FILM PAGE'S SCAN LANDS ON (see FirstKey). Left as
@@ -810,7 +811,8 @@ internal static class Catalog
 
     /// <summary>
     /// The cycle for every record past the four named ones, drawn over <c>n / 5</c> and NOT over <c>n</c>.
-    /// The wall sorts by title and the title shape cycles with <c>n % 5</c> (<c>Shapes</c>), so the first page
+    /// The wall shows these fixtures in title order -- its default is the franchise order, but every franchise
+    /// here begins with its own film's title -- and the shape cycles with <c>n % 5</c> (<c>Shapes</c>), so the first page
     /// of tiles is whichever shape sorts first -- "A Rather Longer Fixture Title..." -- and is ALL of one
     /// residue class. A cycle over <c>n</c> itself would give that whole class one token and the first page a
     /// wall of identical captions: it did, the first time this was written, and "PG" was the only token any
@@ -855,7 +857,8 @@ internal static class Catalog
 
     /// <summary>Where the unmatched film sits in RECORD order: the last record.</summary>
     /// <remarks>
-    /// <b>RECORD ORDER, WHICH THE WALL NEVER SHOWS.</b> The wall sorts by title, and "An Unlisted Fixture Film"
+    /// <b>RECORD ORDER, WHICH THE WALL NEVER SHOWS.</b> The wall shows these fixtures in title order -- its
+    /// default is the franchise order, but every franchise here begins with its own film's title -- and "An Unlisted Fixture Film"
     /// sorts straight after the 291-title "A Rather Longer" family, so it falls on wall page 5, not the last page.
     /// The arrival scan and the Next-button scans visit pages 1, 2 and the last of the films wall
     /// (<c>DomStateTests</c>), so none of them shows it. (No build the gate scans draws a badge: LocalOnlyFields.) The tile is reached by
