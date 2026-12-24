@@ -28,8 +28,11 @@ public readonly record struct TileFact(string Class, string Text);
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Why this exists.</b> A series tile is the same tile: a poster, a title, a year, up to three terse
-/// facts, a confidence badge, one anchor around the body. The franchise line under the title is for films
+/// <b>Why this exists.</b> A series tile is the same tile: a poster, a title, a year, a row of terse
+/// facts, a confidence badge, one anchor around the body. A FILM tile carries at most three of those
+/// facts -- a runtime, ONE rating and a certification -- because the owner's own score REPLACES TMDB's
+/// rather than joining it; a series has no vote to replace, so a rated one reaches four, which the owner
+/// weighed and accepted on 2026-12-23. The franchise line under the title is for films
 /// only: a series record has no franchise, so <c>ForShow</c> passes null there on purpose. The alternative
 /// was a second component with a second stylesheet, and <c>PosterTile.razor.css</c> is the named subject of
 /// eleven assertions across three test files -- the badge variants, the rem font-size, the forced-colors
@@ -130,9 +133,9 @@ public sealed record TileView(
         // THREE AND NOT FOUR: his score REPLACES TMDB's below, so a film tile can never carry both.
         var facts = new List<TileFact>(3) { new("tile-runtime", FilmText.Runtime(film.Rt)) };
 
-        // TWO GUARDS ON THE SAME SLOT, WITH OPPOSITE RULES, ONE CHARACTER APART -- and the wrong one is the
-        // one sitting right beneath. HIS score is guarded on PRESENCE, because 0 is a score he gave: the
-        // scale is TitlePreference.MinRating 0 to MaxRating 10, chosen as TMDB's own units so the two
+        // TWO GUARDS ON THE SAME SLOT, WITH OPPOSITE RULES, ONE CHARACTER APART -- and the wrong one FOR HIS
+        // SCORE is the one sitting right beneath. HIS score is guarded on PRESENCE, because 0 is a score he
+        // gave: the scale is TitlePreference.MinRating 0 to MaxRating 10, chosen as TMDB's own units so the two
         // numbers compare, which leaves no value free to mean "unrated". `own > 0` would drop a film he
         // rated nothing with no test failing, which is why PosterTileTests renders a stored zero. TMDB's is
         // guarded on VALUE, correctly, because 0d there is a sentinel meaning nobody looked the film up.

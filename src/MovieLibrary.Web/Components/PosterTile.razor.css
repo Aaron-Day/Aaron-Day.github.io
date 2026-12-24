@@ -135,7 +135,13 @@
    IT BEATS THE INHERITED --dim WITHOUT A SPECIFICITY CONTEST. .tile-meta sets color on the PARENT, and an
    inherited value always loses to a declaration on the element itself -- so this wins by being here at all.
    THAT HOLDS ONLY WHILE .tile-meta > span DECLARES white-space AND NOTHING ELSE: add a color to that
-   selector and it is (0,2,0) against this rule's (0,1,0) and the gold goes silently.
+   selector and it becomes a real contest, which the span rule wins. Counted on the SCOPED selectors this
+   file compiles to, as the badge block below counts them, .tile-meta > span[b-e4hbk2agnu] is (0,2,1)
+   against .tile-own-rating[b-e4hbk2agnu]'s (0,2,0). The gold would then be gone from every RATED tile in
+   the app, his score indistinguishable from TMDB's, with no markup changed -- which is why the SPAN rule
+   is now pinned WHOLE by StyleContractTests.TheOwnersOwnScoreIsPaintedWithTheExistingAccentAndNothingElse:
+   add a color there and it goes red. Moving .tile-meta's color down to the span is an ordinary tidy-up,
+   so this is not a hypothetical edit.
 
    MEASURED AGAINST --bg AND NEVER --panel2, which is the correction this file opens with: the tile declares
    no background of its own. --accent #f5c518 on --bg #0b0d12 is 11.92:1, as app.css's token header records.

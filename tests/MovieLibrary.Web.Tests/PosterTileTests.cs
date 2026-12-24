@@ -45,11 +45,14 @@ public class PosterTileTests : BunitContext
             null, "Blu-ray", 0.95);
 
     /// <summary>
-    /// What a real unmatched row looks like: TMDB id 0, no poster, no year, and Vote 0d. THIRTY of the
-    /// 1,488 published records are this shape -- counted from the published movies.json, where every record
-    /// with no rating is also one with no id -- and they are the records the owner wants to be able to SEE,
-    /// so a tile that rendered them as an empty box, or that invented a score for them, would defeat the
-    /// point of the page.
+    /// What a real unmatched row looks like: TMDB id 0, no poster, no year, and Vote 0d. NO published
+    /// record is this shape today: MEASURED on 2026-12-24 against
+    /// <c>src/MovieLibrary.Web/wwwroot/data/movies.json</c>, the catalogue holds 1,475 films, none with a
+    /// TMDB id of 0 and none with a vote at or below zero. Nothing in this file asserts those numbers and
+    /// they move with the sheet. The fixture stays anyway, for the reason <c>TileView.ForFilm</c>'s own
+    /// remarks give: an unmatched record returns the moment a title fails to match, nothing in the pipeline
+    /// promises it will not, and a tile that rendered one as an empty box, or that invented a score for it,
+    /// would defeat the point of the page.
     /// </summary>
     private static MovieRecord Unmatched() =>
         new(0, "u-d2f1c6e2", "An Unlisted Film", null, 101, null, null, [], "Documentary", 0d, [],
@@ -117,10 +120,11 @@ public class PosterTileTests : BunitContext
         Assert.Empty(cut.FindAll(".tile-year"));               // no year, so no empty year element
 
         // THE RATING, which is the absence most likely to be lost. Vote is 0d on every unmatched record,
-        // so an unguarded tile prints "0.0/10" and states that a film nobody looked up scored zero -- about
-        // the 30 records of 1,488 that this page exists to surface. The runtime is asserted present in the
-        // same breath, because the guard must not take both: Rt is read from the sheet and no published
-        // film has one at or below zero.
+        // so an unguarded tile prints "0.0/10" and states that a film nobody looked up scored zero. No
+        // published record is that shape today -- Unmatched() above carries the measurement and its date,
+        // and nothing asserts it -- so the guard is defensive, exactly as TileView.ForFilm's own remarks
+        // argue. The runtime is asserted present in the same breath, because the guard must not take both:
+        // Rt is read from the sheet and no published film has one at or below zero.
         Assert.Empty(cut.FindAll(".tile-rating"));
         Assert.Equal("1h 41m", cut.Find(".tile-runtime").TextContent);
     }
@@ -326,8 +330,9 @@ public class PosterTileTests : BunitContext
     /// A degraded record has fewer parts, and the name must still be the film: no year, no rating, and the
     /// badge OUTSIDE the anchor, which is what
     /// <c>DegradedRecordTests.TheBadgeIsASiblingOfTheTextBlockAndNeverInsideIt</c> pins from the other
-    /// side. "An Unlisted Film, 1h 41m" and never "An Unlisted Film, 1h 41m, Not matched" -- thirty of the
-    /// published records are this shape and they are the ones the owner most wants to open.
+    /// side. "An Unlisted Film, 1h 41m" and never "An Unlisted Film, 1h 41m, Not matched". No published
+    /// record is this shape today -- <c>Unmatched()</c> carries the measurement and its date, and nothing
+    /// asserts it -- and the first one to arrive must still be named by what the record actually has.
     /// </remarks>
     [Fact]
     public void AnUnmatchedFilmsLinkIsNamedByWhatTheRecordActuallyHas()
@@ -604,7 +609,9 @@ public class PosterTileTests : BunitContext
     }
 
     /// <remarks>
-    /// The seven series with no numbered season: an episode count and a certification, no seasons fact.
+    /// A series with no numbered season: an episode count and a certification, no seasons fact. MEASURED on
+    /// 2026-12-24 against <c>src/MovieLibrary.Web/wwwroot/data/shows.json</c>, 5 of the 122 series are that
+    /// shape. Nothing here asserts either number and both move with the sheet.
     /// </remarks>
     [Fact]
     public void ASeriesWithNoNumberedSeasonShowsEpisodesAndCertificationOnly()
@@ -621,14 +628,16 @@ public class PosterTileTests : BunitContext
     /// A film the owner has scored shows HIS number, and the text says whose number it is.
     /// </summary>
     /// <remarks>
-    /// <b>THE WORD "Your" IS CONFORMANCE RATHER THAN COPY, AND NO GATE IN THIS REPOSITORY CAN CATCH ITS
-    /// ABSENCE. This assertion is the whole of the protection.</b> His score is painted
+    /// <b>THE WORD "Your" IS CONFORMANCE RATHER THAN COPY, AND NO AUTOMATED GATE IN THIS REPOSITORY CAN
+    /// CATCH ITS ABSENCE. Assertions like this one are the whole of the protection.</b> His score is painted
     /// <c>var(--accent)</c> while TMDB's keeps the caption's inherited <c>--dim</c>, so across a wall of
     /// sixty tiles the COLOUR would otherwise be the only visual means telling two different quantities
     /// apart -- SC 1.4.1 Use of Color, Level A, below the AA bar this project is held to. Under
     /// <c>forced-colors: active</c> both tokens flatten to the same system colour, so there the gold is gone
-    /// outright and the word is the only cue left. Delete the word and this file is the only place that
-    /// reddens.
+    /// outright and the word is the only cue left. This test is where that reason is written down, and NOT
+    /// the only assertion holding the literal: several more below do, and <c>FavoritesOnTheWallsTests</c>
+    /// holds it again on each rendered wall, so deleting the word reddens both files. Nothing outside the
+    /// tests notices at all, which is the point of the paragraph below.
     /// <para>
     /// <b>WHY THE BROWSER GATE GOES GREEN EITHER WAY, stated precisely.</b> It is NOT that axe has no rule
     /// for SC 1.4.1 -- it has exactly one, <c>link-in-text-block</c> (tag <c>wcag141</c>, axe-core 4.14.0,

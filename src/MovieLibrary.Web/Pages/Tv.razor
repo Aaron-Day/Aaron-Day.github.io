@@ -142,8 +142,11 @@
 
                    HIS OWN SCORE IS PASSED IN BESIDE IT, for the reason the films wall's own note gives in
                    full: it is not published, so the tile cannot learn it, and the tile takes no store.
-                   TitleKind.Series and the SLUG -- the films wall's TitleKind.Film and published key would
-                   both compile here and read an entry that is never there. *@
+                   TitleKind.Series and the SLUG. The films wall's TitleKind.Film is the slip that would
+                   compile here and read an entry that is never there: RatingOf takes a bare enum and a bare
+                   string, so nothing ties either argument to this wall. The films wall's published KEY is
+                   NOT that slip -- ShowSummary carries no such member at all, so writing it here is a
+                   compile error and not a silent one. *@
                 <PosterTile Tile="TileView.ForShow(show, Preferences.RatingOf(TitleKind.Series, show.Slug))">
                     <ActionSlot>
                         <FavoriteButton Kind="TitleKind.Series" Key="@show.Slug" TmdbId="show.I"

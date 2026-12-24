@@ -61,8 +61,13 @@ internal static class FilmText
     /// wall of sixty tiles -- SC 1.4.1 Use of Color, Level A, below the AA bar this project is held to. The
     /// word is the cue that survives a reader who cannot distinguish the hues, a monochrome display, and
     /// <c>forced-colors: active</c>, where both tokens flatten to the same system colour and the gold is
-    /// gone outright. <b>No gate in this repository can catch its absence</b>, so the protection is
-    /// <c>PosterTileTests.HisOwnScoreSaysWhoseScoreItIsAndNotMerelyWhatItIs</c> and nothing else. Stated
+    /// gone outright. <b>No AUTOMATED GATE in this repository can catch its absence</b> -- no linter, no
+    /// browser scan, no stylesheet contract -- so the protection is bUnit assertions and nothing else.
+    /// There are several of them, and in more than one file: <c>PosterTileTests</c> holds the literal on
+    /// the hand-built tile, and <c>FavoritesOnTheWallsTests</c> holds it again on each rendered wall, so
+    /// pruning any one of them as redundant still leaves the word held.
+    /// <c>PosterTileTests.HisOwnScoreSaysWhoseScoreItIsAndNotMerelyWhatItIs</c> is the one that writes the
+    /// reason down and is where a reader should be sent. The gate's silence is stated
     /// precisely, because the loose version ("axe has no 1.4.1 rule") is wrong and this repository's own
     /// tests already know it: axe-core 4.14.0 carries exactly ONE rule tagged <c>wcag141</c>,
     /// <c>link-in-text-block</c>, and it asks only whether a link inside a block of text is distinguished by

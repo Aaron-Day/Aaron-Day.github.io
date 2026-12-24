@@ -1288,6 +1288,22 @@ public class StyleContractTests
     /// CanvasText is correct, because the WORD carries the meaning there -- the same ruling the badge block
     /// in this stylesheet already makes for its two variants.
     /// </para>
+    /// <para>
+    /// <b>THE SIBLING RULE IS PINNED WHOLE TOO, BECAUSE ONE DECLARATION ADDED TO IT KILLS THE GOLD WITHOUT
+    /// TOUCHING ANYTHING ELSE THIS TEST READS.</b> <c>.tile-own-rating</c> beats the caption's
+    /// <c>--dim</c> only because that colour is INHERITED from <c>.tile-meta</c>, and a declaration on the
+    /// element itself beats an inherited value whatever its specificity. Move the colour down to
+    /// <c>.tile-meta &gt; span</c> -- an ordinary tidy-up, since <c>.tile-meta</c> already declares one on
+    /// the parent -- and it becomes a real contest, which the scoped
+    /// <c>.tile-meta &gt; span[b-e4hbk2agnu]</c> wins at (0,2,1) against
+    /// <c>.tile-own-rating[b-e4hbk2agnu]</c>'s (0,2,0). His score would then render dim on every RATED tile
+    /// in the app, indistinguishable from TMDB's number, with no markup changed and nothing red. The
+    /// assertions above cannot see that edit: they read only selectors naming <c>.tile-own-rating</c>. Nor
+    /// can the franchise guard above, which matches <c>.tile</c> or <c>.tile-body</c> followed by a bare
+    /// <c>span</c> -- "-meta" fails it -- and which bans <c>white-space</c>, the one property that
+    /// legitimately belongs here. So the rule is matched WHOLE, the way the year's and the franchise's are
+    /// above: a <c>color</c>, an <c>opacity</c> or a reserved height added to it fails here.
+    /// </para>
     /// </remarks>
     [Fact]
     public void TheOwnersOwnScoreIsPaintedWithTheExistingAccentAndNothingElse()
@@ -1295,6 +1311,7 @@ public class StyleContractTests
         var css = WithoutComments(TileCss);
 
         Assert.Matches(@"\.tile-own-rating\s*\{\s*color\s*:\s*var\(--accent\)\s*;\s*\}", css);
+        Assert.Matches(@"\.tile-meta\s*>\s*span\s*\{\s*white-space\s*:\s*nowrap\s*;\s*\}", css);
 
         Assert.Equal(
             ["Components/PosterTile.razor.css | color: var(--accent)"],
