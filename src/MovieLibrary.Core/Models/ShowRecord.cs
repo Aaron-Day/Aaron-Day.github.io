@@ -55,7 +55,7 @@ public sealed record ShowRecord(
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Why the index exists.</b> The 122 series in the live library carry 18,208 episodes between them, which
+/// <b>Why the index exists.</b> The 122 series in the live library carry 18,213 episodes between them, which
 /// is about 5 MB of <c>tv/{slug}.json</c> and 267 KB for the largest single show. A page that listed the
 /// series would have had to download all of it to print 122 titles, so the build writes this projection
 /// beside the full records and a show's own file is fetched only when a reader opens that show.
