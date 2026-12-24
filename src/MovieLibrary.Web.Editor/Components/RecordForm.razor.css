@@ -123,11 +123,21 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
 .record-state { margin: 0; max-width: 68ch; color: var(--txt); line-height: 1.5; }
 
 /* Hover only where a pointer can hover: on a touch screen the hover state sticks after the tap. */
+/* The Fluent pair joins the SAME selector list rather than taking a rule of its own, and the reason is a
+   floor rather than taste: WorklistTests strips `@media (hover: hover)` blocks with a pattern that allows
+   exactly one rule inside, so a second rule here leaves a :hover it then reports as unguarded.
+   They have to be named at all because the Fluent overrides below pin those borders from the document,
+   and a document rule outranks the :host(:hover) rule in a shadow sheet -- so without them the correction
+   would have taken the hover feedback away with it. */
 @media (hover: hover) {
-  .record-save:hover, .record-folder:hover, .record-add:hover, .record-remove:hover, input[type="text"]:hover { border-color: var(--accent); }
+  .record-save:hover, .record-folder:hover, .record-add:hover, .record-remove:hover, input[type="text"]:hover, fluent-button:hover, fluent-text-input:hover::part(root) { border-color: var(--accent); }
 }
 
-/* NO MOTION: no transition and no animation, so no reduced-motion block is needed. */
+/* NO MOTION OF ITS OWN: this sheet declares no transition and no animation, and that is still true.
+   What is no longer true is the sentence that used to follow it -- that no reduced-motion block is
+   needed. There is one now, at the end of this file. It exists for motion that is NOT declared here:
+   Fluent's controls carry their own inside shadow roots, where no selector in this sheet reaches, and
+   the only way in is their duration tokens, which inherit. */
 
 /* THE FIELDS TILE ACROSS THE WIDTH. Ten fields in one column, each carrying a checkbox, a label, a box and
    two or three sentences, is about 1,300px of form inside a list row: the Save control was below the fold on
@@ -185,4 +195,94 @@ input[type="text"] { box-sizing: border-box; width: 100%; max-width: 32rem; min-
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
     gap: 0 1.5rem; align-items: start; min-width: 0;
+}
+
+/* ==================================================================== FLUENT UI, MEASURED AND CORRECTED
+
+   Task 2 measured what Fluent UI Blazor 5.1.0 actually renders on THIS page's surfaces -- real Edge, real
+   /editor, with both of Fluent's sheets live. There are two: the <link> bundle this page adds (803 rules)
+   and default-fuib.css, which Fluent's initializer puts into document.adoptedStyleSheets rather than a
+   <link>, so it is invisible to any walk of document.styleSheets and it wins every tie against app.css.
+   Every figure below was read off the rendered component, not off the package.
+
+   THESE RULES MATCH NOTHING YET. This component renders no Fluent element today; they are written now so
+   the markup Phase 2 builds is built against corrected defaults rather than corrected afterwards.
+
+   THE v4 TOKEN NAMES ARE GONE IN 5.1.0. There is no --neutral-foreground-rest, --neutral-foreground-hint,
+   --neutral-stroke-rest, --neutral-stroke-input-rest, --status-danger or --disabled-opacity anywhere in the
+   package. Fluent 2's names replace them. None of Fluent's 509 custom properties shares a name with any of
+   this project's 16, so --accent is still #f5c518 and every ratio recorded against it in this tree stands.
+   Fluent's own accent is a separate token, --colorBrandBackground #115ea3, and displaces nothing.
+
+   WHAT ALREADY CLEARS A FLOOR AND IS THEREFORE NOT TOUCHED HERE:
+     --colorNeutralForeground1 #ffffff        18.08:1 on --panel, 16.66:1 on --panel2; hover and pressed
+                                              resolve to the same #ffffff, so all three states clear 4.5:1
+     --colorNeutralForeground3 #adadad         8.06:1 on --panel, 7.43:1 on --panel2 -- the hint's colour,
+                                              and the text input's BOTTOM border
+     --colorStatusDangerForeground1 #dc626d    5.18:1 / 4.77:1. Measured only: an error here stays --txt at
+                                              weight 600, because an error carried by colour is refused
+     checked checkbox fill #479ef5             5.93:1 on --panel2, and its glyph #242424 5.53:1 on that fill
+     --colorNeutralStroke1Hover #757575        3.62:1 on --panel2; Pressed #6b6b6b 3.13:1
+   NO FLUENT DEFAULT FADES ANYTHING. Disabled is a colour swap (--colorNeutralForegroundDisabled), never a
+   fade: no control, disabled ones included, computed below 1, so the contrast scan does not go INCOMPLETE.
+   The form still never sets the disabled attribute, and Fluent's disabled look is still not adopted --
+   its button is #5c5c5c on #141414, 2.76:1.
+
+   AND WHAT FALLS SHORT: every Fluent size is an absolute pixel figure that does not move. Measured at root
+   14px, 16px and 200% (32px), the readings were identical at all three -- text input 32px tall, button
+   32px, checkbox 16x16, inner input font 14px. That is SC 1.4.4 Resize Text as well as the --touch
+   floor, and it is why the type tokens are reset below and not only the heights. */
+.record-form {
+    /* Fluent reads these for every control's text. --fontSizeBase300 is 14px and --fontSizeBase200 12px,
+       both absolute, so Fluent's text ignored a 200% setting outright until these tracked the root. */
+    --fontSizeBase300: max(16px, 1rem);
+    --fontSizeBase200: max(16px, 1rem);
+}
+
+/* 32px tall at every root size, against --touch. The box Fluent paints is
+   --colorNeutralBackground1 #292929, 1.15:1 against --panel2 and a surface nothing here is measured on.
+   The top, left and right borders are --colorNeutralStroke1 #666666: 2.90:1 on --panel2, short by 0.10 of
+   the 3:1 a control's only boundary needs. --line-strong measured 3.34:1 there on the real control after
+   this rule. */
+fluent-text-input::part(root) {
+    min-height: var(--touch); background-color: var(--panel2); border-color: var(--line-strong);
+}
+
+/* The real input is inside a shadow root, so neither the input[type="text"] rule above nor app.css's ring
+   reaches it: a document selector stops at the shadow boundary and ::part is the only way in. 14px
+   measured at root 14px, 16px and 32px alike; 16px after. */
+fluent-text-input::part(control) { font-size: max(16px, 1rem); color: var(--txt); }
+
+/* 16x16 at every root size -- 28px short of --touch on both axes, and 8px short even of AA's 24x24.
+   1.5rem is what the native boxes above are, and the LABEL is still what carries --touch. */
+fluent-checkbox { width: 1.5rem; height: 1.5rem; background-color: var(--panel2); }
+
+/* 32px tall and 96px wide at every root size. The painted background is the other half of it: #292929
+   flattens to Canvas under forced colors and the control loses its only edge, which is the whole reason
+   app.css's base button rule is a border over a transparent background. Border 2.90:1 before, 3.34:1
+   measured after. */
+fluent-button {
+    min-height: var(--touch); min-width: var(--touch);
+    background-color: transparent; color: var(--txt); border-color: var(--line-strong);
+}
+
+/* THE "NO MOTION" CLAIM ABOVE REMAINS TRUE OF THIS SHEET AND IS NO LONGER TRUE OF WHAT IT WILL CONTAIN.
+   Nothing here declares a transition or an animation; Fluent's shadow sheets do, and a selector cannot
+   reach into a shadow root to switch one off. Its durations are tokens, which inherit, and that is the
+   way in. Measured, before and after, on the real controls:
+     FluentTextInput, focus IN: transform over var(--durationNormal). 0.2s plain, 0.01ms under this block.
+       Fluent carries no reduced-motion guard of its own for it.
+     FluentButton: background, border and colour over var(--durationFaster). 0.1s plain, 0.01ms here --
+       and Fluent DOES guard this one itself, so the block only agrees with it.
+     FluentCheckbox: none at all. Its transition-duration computes 0s. (A v4 note said the checkbox had one
+       by default. In 5.1.0 it does not.)
+   AND THE ONE THIS CANNOT REACH, said rather than left to be discovered: the underline's focus OUT is a
+   50ms transition written into .root::after as a literal, not as a token, so no inherited value touches
+   it and no selector crosses the shadow boundary to it. 50ms is a twentieth of a second; it is recorded
+   because it is still there, not because it is adequate.
+   FluentSpinner's four infinite 1.5s animations are unguarded by Fluent too, but they are the provider's
+   and not this component's, and the dormant one on /editor runs nothing: its dialog is display:none and
+   document.getAnimations() returns zero. */
+@media (prefers-reduced-motion: reduce) {
+  .record-form { --durationFaster: 0.01ms; --durationNormal: 0.01ms; --durationSlow: 0.01ms; }
 }
