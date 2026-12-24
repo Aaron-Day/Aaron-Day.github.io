@@ -1204,6 +1204,12 @@ public class StyleContractTests
     /// The franchise takes the year's quiet treatment, which is what "secondary font" means in an app with one
     /// font family. The WHOLE rule is matched, so an opacity, a nowrap or a reserved height added to it fails
     /// here as well as a changed color or size.
+    /// <para>
+    /// A second rule can undo the first, so every stylesheet is read for two more shapes: any declaration
+    /// under a selector naming <c>.tile-franchise</c>, inside a media block or not, and a bare <c>span</c>
+    /// selected straight after <c>.tile</c> or <c>.tile-body</c>, as a child or a descendant, setting what the
+    /// franchise's treatment depends on. Other selectors that could reach the element are not looked for.
+    /// </para>
     /// </remarks>
     [Fact]
     public void TheTileFranchiseWearsTheYearsQuietTreatmentAndNothingElse()
@@ -1212,6 +1218,21 @@ public class StyleContractTests
 
         foreach (var name in new[] { "tile-year", "tile-franchise" })
             Assert.Matches(@"\." + name + @"\s*\{\s*color\s*:\s*var\(--dim\)\s*;\s*font-size\s*:\s*\.85rem\s*;\s*\}", css);
+
+        var all = Stylesheets()
+            .SelectMany(sheet => Declarations(WithoutComments(sheet.Text)).Select(d => (sheet.Path, Rule: d)))
+            .ToList();
+
+        Assert.Equal(
+            ["Components/PosterTile.razor.css | color: var(--dim)",
+             "Components/PosterTile.razor.css | font-size: .85rem"],
+            all.Where(d => Regex.IsMatch(d.Rule.Selector, @"\.tile-franchise(?![\w-])"))
+               .Select(d => d.Path + " | " + d.Rule.Declaration));
+
+        Assert.DoesNotContain(all, d =>
+            Regex.IsMatch(d.Rule.Selector, @"\.tile(-body)?(:[\w-]+)*\s*[>\s]\s*span(?![\w.#:\[-])")
+            && Regex.IsMatch(d.Rule.Declaration,
+                @"^(color|font|font-size|opacity|white-space|overflow|text-overflow|height|min-height|max-height)\s*:"));
     }
 
     /// <remarks>

@@ -199,10 +199,14 @@ public class PosterTileTests : BunitContext
     /// would land all 1,456 tiles on the not-found page. Nothing in the tile is interactive in Part A,
     /// which is also why nothing in the grid is a tab stop.
     /// </remarks>
-    [Fact]
-    public void TheTileRendersExactlyOneLinkAndNothingElseInteractive()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheTileRendersExactlyOneLinkAndNothingElseInteractive(bool franchised)
     {
-        var root = MarkupRules.Parse(RenderTile(Film()).Markup);
+        var root = MarkupRules.Parse(RenderTile(PlainOrFranchised(franchised)).Markup);
+
+        AssertFranchiseRendered(root, franchised);
 
         // ONE anchor, and it is the whole of the tile's interactivity. The ban was on every anchor while
         // there was no /movies/{key} route to point one at; narrowed rather than deleted, as its own note
@@ -241,7 +245,8 @@ public class PosterTileTests : BunitContext
     {
         var anchor = RenderTile(Film()).Find("a.tile-body");
 
-        // Document order, which is what QuerySelectorAll returns and what the name algorithm walks.
+        // Document order: TextInside walks the anchor's descendant text nodes in that order, and the name
+        // algorithm walks the same one.
         Assert.Equal(new[] { "Se7en", "1995", "1h 50m", "8.4/10" }, TextInside(anchor));
     }
 
@@ -253,9 +258,19 @@ public class PosterTileTests : BunitContext
     private static string[] TextInside(IElement element) =>
         [.. element.Descendants<IText>().Select(t => t.Text.Trim()).Where(t => t.Length > 0)];
 
-    /// <summary>A film the owner has filed under a franchise, long enough to need more than one line.</summary>
+    /// <summary>A film the owner has filed under a franchise whose name is different from its title.</summary>
     private static MovieRecord Franchised() =>
         Film(title: "The Fellowship of the Ring", year: 2001) with { Fr = "The Lord of the Rings" };
+
+    /// <remarks>
+    /// The franchise is a branch of the markup, so a rule about what the tile must NOT carry has to be read
+    /// with that branch rendered as well as without it.
+    /// </remarks>
+    private static MovieRecord PlainOrFranchised(bool franchised) =>
+        franchised ? Film() with { Fr = "The Lord of the Rings" } : Film();
+
+    private static void AssertFranchiseRendered(IElement root, bool franchised) =>
+        Assert.Equal(franchised ? 1 : 0, root.QuerySelectorAll(".tile-franchise").Length);
 
     [Fact]
     public void AFranchiseIsNamedByTheLinkStraightAfterTheTitle()
@@ -371,10 +386,14 @@ public class PosterTileTests : BunitContext
     /// No label on the tile, deliberately: the visible title IS the name, and an aria-label would let the
     /// two diverge. There is also nothing here for a label to name -- the tile is not a widget in Part A.
     /// </remarks>
-    [Fact]
-    public void TheTileCarriesNoAuthorLabelAndNoTitleAttribute()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheTileCarriesNoAuthorLabelAndNoTitleAttribute(bool franchised)
     {
-        var root = MarkupRules.Parse(RenderTile(Film()).Markup);
+        var root = MarkupRules.Parse(RenderTile(PlainOrFranchised(franchised)).Markup);
+
+        AssertFranchiseRendered(root, franchised);
 
         Assert.Empty(root.QuerySelectorAll("[aria-label], [aria-labelledby], [title]"));
     }
@@ -385,10 +404,14 @@ public class PosterTileTests : BunitContext
     /// an author label is exactly the half-measure this would have missed. The control's name is real text
     /// in a visually-hidden span instead.
     /// </remarks>
-    [Fact]
-    public void TheTileWithItsControlCarriesNoAuthorLabelAndNoTitleAttributeEither()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheTileWithItsControlCarriesNoAuthorLabelAndNoTitleAttributeEither(bool franchised)
     {
-        var root = MarkupRules.Parse(RenderStarredTile(Film()).Markup);
+        var root = MarkupRules.Parse(RenderStarredTile(PlainOrFranchised(franchised)).Markup);
+
+        AssertFranchiseRendered(root, franchised);
 
         Assert.Empty(root.QuerySelectorAll("[aria-label], [aria-labelledby], [title]"));
         Assert.NotNull(root.QuerySelector("button.tile-fav"));   // T1: the subject is really there
@@ -399,10 +422,14 @@ public class PosterTileTests : BunitContext
     /// EveryIdReferenceResolvesToAnIdInTheSameRender is skipped precisely because the app has no failable
     /// reference, and 1,456 tiles each carrying one would be a poor way to end that.
     /// </remarks>
-    [Fact]
-    public void TheTileCreatesNoIdReferenceAndNoIdAtAll()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheTileCreatesNoIdReferenceAndNoIdAtAll(bool franchised)
     {
-        var root = MarkupRules.Parse(RenderTile(Film()).Markup);
+        var root = MarkupRules.Parse(RenderTile(PlainOrFranchised(franchised)).Markup);
+
+        AssertFranchiseRendered(root, franchised);
 
         Assert.Empty(MarkupRules.IdReferences(root));
         Assert.Empty(root.QuerySelectorAll("[id]"));
@@ -415,10 +442,14 @@ public class PosterTileTests : BunitContext
     /// <c>EveryIdReferenceResolvesToAnIdInTheSameRender</c> would stop being skipped for want of a subject
     /// and start being a real risk.
     /// </remarks>
-    [Fact]
-    public void TheTileWithItsControlCreatesNoIdReferenceAndNoIdAtAll()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheTileWithItsControlCreatesNoIdReferenceAndNoIdAtAll(bool franchised)
     {
-        var root = MarkupRules.Parse(RenderStarredTile(Film()).Markup);
+        var root = MarkupRules.Parse(RenderStarredTile(PlainOrFranchised(franchised)).Markup);
+
+        AssertFranchiseRendered(root, franchised);
 
         Assert.Empty(MarkupRules.IdReferences(root));
         Assert.Empty(root.QuerySelectorAll("[id]"));

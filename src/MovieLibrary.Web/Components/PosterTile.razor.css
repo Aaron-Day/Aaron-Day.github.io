@@ -100,8 +100,7 @@
 .tile-year { color: var(--dim); font-size: .85rem; }
 
 /* THE FRANCHISE, in the year's quiet treatment: the same pair, so the 6.33:1 above covers it. It wraps as the
-   title does -- no nowrap, no clamp, no clipping -- and reserves no height, so a tile without one is not left
-   with a blank line. */
+   title does -- no nowrap, no clamp, no clipping. */
 .tile-franchise { color: var(--dim); font-size: .85rem; }
 
 /* RUNTIME AND RATING. .85rem matches .tile-year rather than going smaller: app.css's rule is "Do not go

@@ -690,6 +690,13 @@ internal static class Catalog
                 CertChecked: cert.Checked);
         }
 
+        // A FRANCHISE ON EVERY THIRD RECORD, so that the tile's franchise line is on screen for the gate to
+        // measure. ReflowTests fails if the page it reads has none. The name is the title with a word after
+        // it, which is deliberate: the films wall files a film under its franchise where it has one, and a
+        // name that begins with the title leaves every film where its title would have put it. On the long
+        // title shapes the name is long enough to wrap in a narrow column.
+        for (var n = 1; n < count; n += 3) records[n] = records[n] with { Fr = records[n].T + " Saga" };
+
         // THE UNMATCHED FILM, last in RECORD order. The wall sorts by title and so shows it on page 5, which no
         // standing scan visits; see UnmatchedIndex.
         if (count == Records) records[UnmatchedIndex] = UnmatchedFilm();

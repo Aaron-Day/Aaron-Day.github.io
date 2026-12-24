@@ -27,12 +27,14 @@ public readonly record struct TileFact(string Class, string Text);
 /// <remarks>
 /// <para>
 /// <b>Why this exists.</b> A series tile is the same tile: a poster, a title, a year, up to three terse
-/// facts, a franchise where the record has one, a confidence badge, one anchor around the body. The
-/// alternative was a second component with a second stylesheet, and <c>PosterTile.razor.css</c> is the named subject of eleven assertions across three test
-/// files -- the badge variants, the rem font-size, the forced-colors block -- so a copy of it would have
-/// been 192 measured lines that nothing held together. The two pages now look alike by construction rather
-/// than by inspection, which is what SC 3.2.3 Consistent Navigation and SC 3.2.4 Consistent Identification
-/// ask for and what a reader who has learned one wall gets for free on the other.
+/// facts, a confidence badge, one anchor around the body. The franchise line under the title is for films
+/// only: a series record has no franchise, so <c>ForShow</c> passes null there on purpose. The alternative
+/// was a second component with a second stylesheet, and <c>PosterTile.razor.css</c> is the named subject of
+/// eleven assertions across three test files -- the badge variants, the rem font-size, the forced-colors
+/// block -- so a copy of it would have been 192 measured lines that nothing held together. The two pages now
+/// look alike by construction rather than by inspection, which is what SC 3.2.3 Consistent Navigation and
+/// SC 3.2.4 Consistent Identification ask for and what a reader who has learned one wall gets for free on
+/// the other.
 /// </para>
 /// <para>
 /// <b>The mapping is where the subject-specific judgement lives</b>, and that is the point of the split:

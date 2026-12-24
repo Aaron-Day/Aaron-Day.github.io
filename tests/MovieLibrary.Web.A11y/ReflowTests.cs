@@ -44,6 +44,16 @@ public class ReflowTests(BrowserGate gate, ITestOutputHelper output)
         await session.GotoAsync("/");
         await session.GridAsync();
 
+        // A pass over a page with no franchise line on it says nothing about that line, so the subject is
+        // checked first. Visible ones only: an element with no box cannot overflow anything.
+        var franchises = await session.Page.Locator(".tile-franchise:visible").CountAsync();
+        output.WriteLine($"{width}x{height}: {franchises} franchise line(s) on the page");
+
+        Assert.True(franchises > 0,
+            $"No .tile-franchise is on screen at {width}x{height}, so this reflow check would not have measured "
+            + "the franchise line at all. Catalog.Build sets the franchises; check that some still file on "
+            + "the first page of the films wall.");
+
         var widths = await session.Page.EvaluateAsync<int[]>(Scripts.DocumentWidths);
         var overflowing = await session.Page.EvaluateAsync<string[]>(Scripts.Overflowing);
 
