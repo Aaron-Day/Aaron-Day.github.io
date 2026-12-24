@@ -2261,8 +2261,18 @@ public sealed class EditorSaveTests
             "This film's TMDB details are held. Saving also writes them to enrich-cache/movies/550.json, so the next build does not spend a request on them.",
             RecordForm.DetailsHeldSentence(550, apiSupported: true));
         Assert.Equal(
-            "This film's TMDB details are held, but this browser cannot write to a folder, so saving will not write them and the next build will ask TMDB for them.",
+            "This film's TMDB details are held, but saving will not write them, so the next build will ask TMDB for them again.",
             RecordForm.DetailsHeldSentence(550, apiSupported: false));
+
+        // AND THE DOWNLOAD ARM DOES NOT REPEAT WHAT ITS OWN DESCRIBED-BY LIST ALREADY SAYS, which is why it
+        // lost a clause rather than gaining a disclosure entry. On this route SaveDescribedBy is grant,
+        // backup and details together, and GrantSentence is DownloadMechanismSentence, which already states
+        // that the browser cannot write to a folder; this arm used to state it a second time, so a reader of
+        // Save's description heard it twice. Pinning the text above alone would not stop that: the clause
+        // could come back inside a reworded sentence and the expectation would simply be updated to match.
+        // The pair below is the invariant -- one sentence owns the folder fact, and it is not this one.
+        Assert.Contains("cannot write to a folder", RecordForm.DownloadMechanismSentence, StringComparison.Ordinal);
+        Assert.DoesNotContain("folder", RecordForm.DetailsHeldSentence(550, apiSupported: false), StringComparison.Ordinal);
     }
 
     [Fact]

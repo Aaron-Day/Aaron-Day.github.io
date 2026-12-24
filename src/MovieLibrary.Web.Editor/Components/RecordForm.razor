@@ -961,8 +961,14 @@
     internal static string DetailsHeldSentence(int tmdbId, bool apiSupported) => apiSupported
         ? $"This film's TMDB details are held. Saving also writes them to {MovieLibrary.Core.Caching.CachePayload.RepoRelativePathFor(tmdbId)}, so the "
           + "next build does not spend a request on them."
-        : "This film's TMDB details are held, but this browser cannot write to a folder, so saving will not "
-          + "write them and the next build will ask TMDB for them.";
+        // THE CLAUSE THAT USED TO BE HERE IS DELETED, NOT DISCLOSED, and the reason is a duplication rather
+        // than length. "this browser cannot write to a folder" is already on screen in this very state and
+        // already in THIS SAME described-by list: GrantSentence is DownloadMechanismSentence here, rendered
+        // as IdFor("grant"), and SaveDescribedBy holds grant, backup and details together -- so Save's
+        // description said it twice. Saying it once is shorter than the disclosure split would have made it
+        // and loses no consequence.
+        : "This film's TMDB details are held, but saving will not write them, so the next build will ask "
+          + "TMDB for them again.";
 
     /// <summary>A53 and A56: what will happen, in visible text, and part of the Save control's description.</summary>
     private string GrantSentence => !ApiSupported

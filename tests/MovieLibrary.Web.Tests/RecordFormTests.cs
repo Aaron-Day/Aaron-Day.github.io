@@ -1170,11 +1170,19 @@ public sealed class RecordFormTests
 
     // ------------------------------------------------------------------ the stylesheet, read from the file
     //
-    // m1. Until Task 6 widens WebRoot.Files the new stylesheet is bound by no project contract at all, and the
-    // scoped sheet inherits nothing from Worklist.razor.css, so the rules that file carries against the base
-    // section's legend float have to be here as well -- and asserted here, or the first reader with a larger
-    // font meets a legend floated full-width at a size that ignores it. WorklistTests' own floors already read every
-    // *.razor.css in this project, so the target-size, viewport, motion and hover floors are covered there.
+    // m1. WHAT READS THIS SHEET AND WHAT DOES NOT. WebRoot.Files enumerates under the WEB project, so the
+    // whole-project style contracts built on it -- StyleContractTests among them -- do not see this file at
+    // all; WebRoot.EditorFiles is the separate walk, and WorklistTests uses it for the target-size, viewport,
+    // motion and hover floors and for the Fluent size overrides. So this sheet is not unbound, but what binds
+    // it is a different and shorter list, and anything not on that list has to be asserted here.
+    // The legend rules are the case in point: the scoped sheet inherits nothing from Worklist.razor.css, so
+    // the rules that file carries against the base section's legend float have to be repeated here, and
+    // asserted here, or the first reader with a larger font meets a legend floated full-width at a size that
+    // ignores it.
+    // (This note used to begin "Until Task 6 widens WebRoot.Files", which named a task from an earlier plan.
+    // Task 6 in the current plan is the field-details disclosure and does nothing of the kind, so the number
+    // is removed rather than renumbered: the widening is not scheduled, and a reader should not go looking
+    // for a task that would do it.)
 
     /// <summary>
     /// The component's CODE, with its prose removed. The prose has to be allowed to name what it forbids --
