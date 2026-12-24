@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.FluentUI.AspNetCore.Components;
 using MovieLibrary.Web.Editor.Store;
 using MovieLibrary.Web.Editor.Tmdb;
 
@@ -26,5 +27,15 @@ public static class EditorServices
             .AddScoped<IStatusRegion, TStatus>()
             .AddScoped<EditorCatalog>()
             .AddScoped<TokenHolder>()
-            .AddScoped<EditorTmdbClient>();
+            .AddScoped<EditorTmdbClient>()
+            // FLUENT'S REGISTRATION BELONGS ON THIS CHAIN AND NOWHERE ELSE. DO NOT MOVE IT TO THE WEB APP'S
+            // Program.cs beside the other AddScoped lines, however much it looks like it wants to live
+            // there. The web app calls this method from inside a `#if DEBUG` block, so registering it here
+            // means Program.cs does not change at all and a Release build registers no Fluent service: the
+            // configuration guard is already paid for by the one call and there is nothing left to get
+            // wrong. In Program.cs the line would need a `#if DEBUG` of its own, which is a second guard
+            // someone can delete without deleting the feature. The web project does not reference the Fluent
+            // package either, so the move would mean adding the package there, and that is exactly what
+            // SourceContractTests.FluentReachesTheEditorAloneAndNeverThePublishedPage forbids.
+            .AddFluentUIComponents();
 }

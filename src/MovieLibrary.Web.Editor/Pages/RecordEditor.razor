@@ -12,6 +12,26 @@
 
 <PageTitle>@Heading - Film and TV library</PageTitle>
 
+@* FLUENT'S STYLESHEET, LINKED FROM THIS PAGE AND NEVER FROM src/MovieLibrary.Web/wwwroot/index.html. That
+   file is static, carries no configuration condition and no #if, and ships to every visitor of the published
+   site; the bundle it would point at does not, because the whole package arrives with the editor's
+   Debug-only ProjectReference. A missing stylesheet 404s silently and the page simply renders unstyled, so
+   there would be nothing to see go wrong. Here the link comes and goes with the editor itself.
+   This resolves because the web app's Program.cs registers HeadOutlet at "head::after".
+   SourceContractTests.FluentReachesTheEditorAloneAndNeverThePublishedPage is the rule that fails if the link
+   is ever moved into index.html -- nothing else in the suite would catch a Fluent link there. *@
+<HeadContent>
+    <link href="_content/Microsoft.FluentUI.AspNetCore.Components/Microsoft.FluentUI.AspNetCore.Components.bundle.scp.css" rel="stylesheet" />
+</HeadContent>
+
+@* Fluent's provider components, rendered once for the page. Its controls expect to find them: a tooltip or a
+   dialog raised with no provider on the page has nowhere to render itself.
+   OUTSIDE every state branch, like the state container below and for the same reason -- a provider that came
+   and went with the state would take whatever it was showing with it. It resolves LibraryConfiguration from
+   DI, which is what AddFluentUIComponents in EditorServices registers, so the registration and this element
+   are one change and neither works without the other. *@
+<FluentProviders />
+
 <h1 tabindex="-1">@Heading</h1>
 
 @* ONE stable container, as Movies.razor has it, and never swapped for a different node between states:

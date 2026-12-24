@@ -8,3 +8,12 @@
 @using MovieLibrary.Web.Editor.Components
 @using MovieLibrary.Web.Editor.Store
 @using MovieLibrary.Web.Editor.Services
+
+@* Fluent UI, in THIS project's imports and not the web app's: the web app references this project in Debug
+   alone, so the package, its assembly and its stylesheet bundle travel with that one reference and are in no
+   published payload. SourceContractTests.FluentReachesTheEditorAloneAndNeverThePublishedPage pins both ways
+   round that.
+   The install docs also offer an Icons alias for Microsoft.FluentUI.AspNetCore.Components.Icons. It is
+   deliberately NOT here: nothing in this phase draws an icon, the icons package is large, and an alias for a
+   package that is not referenced would not compile anyway. Add both together, in the phase that needs one. *@
+@using Microsoft.FluentUI.AspNetCore.Components

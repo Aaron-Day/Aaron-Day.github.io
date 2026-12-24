@@ -1,6 +1,7 @@
 using Bunit;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.FluentUI.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MovieLibrary.Core.Store;
 using MovieLibrary.Web.Editor;
@@ -74,6 +75,16 @@ internal static class EditorPage
         context.Services.AddScoped<EditorCatalog>();
         context.Services.AddScoped<TokenHolder>();
         context.Services.AddScoped<EditorTmdbClient>();
+
+        // Fluent's own services, because the page renders <FluentProviders /> outside every state branch and
+        // that component takes LibraryConfiguration through its constructor. Without this line ninety-eight
+        // editor tests fail at Render with "Unable to resolve service for type ... LibraryConfiguration",
+        // which is the DI stack trace this helper exists to stop happening class by class.
+        // It is the product's own call -- the same one EditorServices.AddRecordEditor appends to its chain --
+        // and not a test double, so what the providers resolve here is what they resolve in the app.
+        // EditorShellTests needs no line of its own: it registers through AddRecordEditor, which now carries
+        // this call.
+        context.Services.AddFluentUIComponents();
     }
 
     /// <summary>Renders the page, and says where a missing registration belongs if that is why it threw.</summary>

@@ -254,6 +254,81 @@ public class SourceContractTests
         Assert.Equal("'$(Configuration)' == 'Debug'", (string?)group.Attribute("Condition"));
     }
 
+    /// <summary>
+    /// Fluent UI reaches the EDITOR alone and never the published page. The rule above is what keeps Fluent's
+    /// assembly and its stylesheet bundle out of a published payload: the Fluent PACKAGE is named in
+    /// MovieLibrary.Web.Editor's csproj and in no other, so the whole of it travels with that one
+    /// Debug-only <c>ProjectReference</c>. Two ways round it are left, and this is the rule for both -- a
+    /// <c>PackageReference</c> to Fluent in the web project itself, and a link to Fluent's bundle in
+    /// <c>wwwroot/index.html</c>.
+    /// </summary>
+    /// <remarks>
+    /// <b>Why it exists, with the measurement.</b> On 2026-12-24 a <c>dotnet publish -c Release</c> of
+    /// MovieLibrary.Web carried no Fluent assembly and no editor assembly, and nothing under the deployed
+    /// <c>wwwroot</c> named Fluent at all, nor was there an <c>_content</c> folder. The payload's file count
+    /// is deliberately NOT quoted here: most of it is catalogue data and it moves whenever the library does,
+    /// so a reader comparing counts would be reading a number this rule is not about. That is the state being
+    /// pinned, and it
+    /// holds today only because of where the reference sits and where the stylesheet link sits. The editor's
+    /// own page carries that link in a <c>HeadContent</c> block, which exists only where the editor does.
+    /// <para>
+    /// <b>The csproj half is not covered by the rule above</b>, which walks <c>ProjectReference</c> elements
+    /// only: a <c>PackageReference</c> to Fluent in the web project would leave it green, and would be
+    /// unconditioned, so Fluent's assembly would be downloaded by every visitor to the published site whether
+    /// or not anything rendered a Fluent component.
+    /// </para>
+    /// <para>
+    /// <b>index.html is the half nothing else would catch.</b> It is static and it is NOT
+    /// configuration-conditioned -- there is no Debug arm for a link to fall out of and no <c>#if</c> to
+    /// write there -- so a <c>link</c> element added to it ships, and in a published payload its href
+    /// resolves to nothing, because the asset left with the reference. A 404 on a stylesheet is silent.
+    /// </para>
+    /// <para>
+    /// <b>The csproj is read as XML and index.html as text, deliberately.</b> For the csproj it is the reason
+    /// <c>TheEditorProjectIsReferencedOnceAndOnlyInsideADebugConditionedItemGroup</c> gives: that file's
+    /// comments discuss its references by name, and the remark you are reading is itself the shape of prose a
+    /// substring scan would fail on. index.html carries no such prose and should not -- a comment there
+    /// explaining Fluent would mean someone had been considering the link, which is the thing to catch.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void FluentReachesTheEditorAloneAndNeverThePublishedPage()
+    {
+        var project = System.Xml.Linq.XDocument.Parse(WebRoot.Read("MovieLibrary.Web.csproj"));
+        var packages = project.Descendants("PackageReference").ToList();
+
+        // T1: the walk has to be seeing the web project's package references at all. There are two, the
+        // WebAssembly runtime and its DevServer, so a walk that found none would pass over a Fluent one.
+        Assert.True(packages.Count >= 2,
+            "This rule found " + packages.Count + " PackageReference element(s) in MovieLibrary.Web.csproj. "
+            + "There are two, the WebAssembly runtime and the DevServer. Fewer means the file was not read "
+            + "the way this thinks it was, and a rule that finds no package reference would pass over the "
+            + "one it exists to catch.");
+
+        var fluent = packages
+            .Select(p => (string?)p.Attribute("Include") ?? "")
+            .Where(include => include.Contains("FluentUI", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.True(fluent.Count == 0,
+            "MovieLibrary.Web.csproj takes the Fluent package directly: " + string.Join(", ", fluent)
+            + ". It must not. Fluent belongs to MovieLibrary.Web.Editor, which this project references in "
+            + "Debug alone; taken here it is in no conditioned ItemGroup, so its assembly and its stylesheet "
+            + "bundle are downloaded by every visitor to the published site.");
+
+        var page = WebRoot.Read("wwwroot", "index.html");
+
+        // T1: the page was really read. An empty string would pass the assertion below.
+        Assert.Contains("<!DOCTYPE html>", page, StringComparison.Ordinal);
+
+        Assert.True(!page.Contains("FluentUI", StringComparison.Ordinal),
+            "wwwroot/index.html names FluentUI. It must not. index.html is static and carries no "
+            + "configuration condition, so a stylesheet link here ships to the published site, where the "
+            + "asset does not exist: the editor's Debug-only ProjectReference is what brings it. The 404 is "
+            + "silent. The editor's own page links the bundle from a HeadContent block instead, which exists "
+            + "only in a build that has the editor in it.");
+    }
+
     [Fact]
     public void TheCoreProjectCarriesNoReferencesOfItsOwn()
     {
