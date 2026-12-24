@@ -50,10 +50,16 @@
        shows.json carries no genre id, so that wall hands this panel no genres, and the group below is
        already drawn only where there is something to put in it.
 
-       THE TWO LABELS ARE PARAMETERS, NOT A "THIS IS THE SERIES WALL" FLAG. The walls search and measure
-       different things -- there is no director in shows.json and no runtime on a series -- so the words
-       differ while the control does not. Passing the words in keeps the promise this file makes further
-       down: it renders what it is handed and does not know there are two walls. *@
+       THE THREE LABELS THAT CAN DIFFER ARE PARAMETERS, NOT A "THIS IS THE SERIES WALL" FLAG: the search
+       box's, the runtime option's and the rating option's. SC 3.2.4 Consistent Identification asks that the
+       same function be identified the same way on both walls, so there is one control for each job on
+       either wall and these three are the only words a wall supplies. The search and runtime words differ
+       because the walls search and measure different things -- there is no director in shows.json and no
+       runtime on a series. The rating words differ by ruling and not by data. The one option a wall may
+       lack, the franchise order, is not a label: State says whether the wall offers it
+       (FilterState.OffersFranchiseOrder), and the address reader asks the same member. Passing all of this
+       in keeps the promise this file makes further down: it renders what it is handed and does not know
+       there are two walls. *@
     <div class="facet-search">
         <label for="q">@SearchLabel</label>
         <input id="q" type="search" enterkeyhint="search" value="@TypedQuery" @oninput="OnQueryInput" @ref="search" />
@@ -215,10 +221,10 @@
     <div class="facet-sort">
         <label for="sort">Sort by</label>
         <select id="sort" value="@QueryState.SortToken(State.Sort)" @onchange="OnSort">
-            @* FIRST, ABOVE TITLE, and only where OffersFranchiseSort says so. The words are not the bare
+            @* FIRST, ABOVE TITLE, and only where the wall offers it. The words are not the bare
                noun "Franchise": this select sits below the filter groups, where that would read as a
                filter for films that are in one. *@
-            @if (OffersFranchiseSort)
+            @if (State.OffersFranchiseOrder)
             {
                 <option value="@QueryState.SortToken(SortOrder.Franchise)">Franchise, then release date</option>
             }
@@ -304,12 +310,6 @@
     [Parameter] public string RatingSortLabel { get; set; } = "Rating, highest first";
 
     /// <summary>
-    /// Whether to offer <see cref="SortOrder.Franchise"/>. The default is the films wall's; the series wall
-    /// passes false.
-    /// </summary>
-    [Parameter] public bool OffersFranchiseSort { get; set; } = true;
-
-    /// <summary>
     /// The owner's lists, for the picker. Empty offers no picker at all.
     /// </summary>
     /// <remarks>
@@ -373,7 +373,7 @@
     private Task SetRatingNone(bool on) => StateChanged.InvokeAsync(State.WithRatingNone(on));
 
     private Task OnSort(ChangeEventArgs e) =>
-        StateChanged.InvokeAsync(State with { Sort = QueryState.ReadSort(e.Value as string, State.DefaultSort) });
+        StateChanged.InvokeAsync(State with { Sort = QueryState.ReadSort(e.Value as string, State) });
 
     /// <summary>Puts focus on the first control in the panel, which is the search box.</summary>
     /// <remarks>

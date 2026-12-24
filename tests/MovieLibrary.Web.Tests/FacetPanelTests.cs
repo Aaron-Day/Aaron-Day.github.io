@@ -44,10 +44,10 @@ public class FacetPanelTests : BunitContext
         IReadOnlyList<int>? decades = null, bool unknownYear = true,
         IReadOnlyList<TitleList>? lists = null, string? searchLabel = null,
         string? runtimeSortLabel = null, IReadOnlyList<string>? ratings = null,
-        bool hasNoRating = false, string? ratingSortLabel = null, bool? offersFranchiseSort = null) =>
+        bool hasNoRating = false, string? ratingSortLabel = null) =>
         Render<FacetPanel>(p =>
         {
-            p.Add(x => x.State, state ?? FilterState.Default)
+            p.Add(x => x.State, state ?? Films)
              .Add(x => x.TypedQuery, typedQuery)
              .Add(x => x.Genres, genres ?? Genres)
              .Add(x => x.Decades, decades ?? [2000, 1990, 1980])
@@ -61,8 +61,15 @@ public class FacetPanelTests : BunitContext
             if (searchLabel is not null) p.Add(x => x.SearchLabel, searchLabel);
             if (runtimeSortLabel is not null) p.Add(x => x.RuntimeSortLabel, runtimeSortLabel);
             if (ratingSortLabel is not null) p.Add(x => x.RatingSortLabel, ratingSortLabel);
-            if (offersFranchiseSort is { } offers) p.Add(x => x.OffersFranchiseSort, offers);
         });
+
+    /// <summary>The films wall with nothing chosen, as Movies.razor states it.</summary>
+    private static readonly FilterState Films =
+        FilterState.Unfiltered(SortOrder.Franchise, offersFranchiseOrder: true);
+
+    /// <summary>The series wall with nothing chosen, as Tv.razor states it.</summary>
+    private static readonly FilterState Series =
+        FilterState.Unfiltered(SortOrder.Title, offersFranchiseOrder: false);
 
     /// <summary>
     /// The panel AS THE SERIES WALL HANDS IT OVER: no genres, no franchise order, and the words that wall
@@ -74,9 +81,9 @@ public class FacetPanelTests : BunitContext
     /// </remarks>
     private IRenderedComponent<FacetPanel> SeriesPanel(
         IReadOnlyList<TitleList>? lists = null, IReadOnlyList<string>? ratings = null) =>
-        Panel(genres: [], lists: lists, searchLabel: "Search titles",
+        Panel(state: Series, genres: [], lists: lists, searchLabel: "Search titles",
               runtimeSortLabel: "Episodes, most first", ratings: ratings,
-              ratingSortLabel: "Your rating, highest first", offersFranchiseSort: false);
+              ratingSortLabel: "Your rating, highest first");
 
     private static IElement Root(IRenderedComponent<FacetPanel> cut) => MarkupRules.Parse(cut.Markup);
 
@@ -122,7 +129,7 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public void TheSearchBoxShowsWhatWasTypedAndNotWhatHasBeenApplied()
     {
-        var cut = Panel(state: FilterState.Default with { Query = "ab" }, typedQuery: "abcd");
+        var cut = Panel(state: Films with { Query = "ab" }, typedQuery: "abcd");
 
         Assert.Equal("abcd", cut.Find("#q").GetAttribute("value"));
     }
@@ -159,7 +166,7 @@ public class FacetPanelTests : BunitContext
     [InlineData(Confidence.Unmatched, "Not matched")]
     public void ExactlyTheChosenBandIsChecked(Confidence? band, string expected)
     {
-        var group = Group(Panel(FilterState.Default with { Band = band }), "Match confidence");
+        var group = Group(Panel(Films with { Band = band }), "Match confidence");
 
         var checkedLabels = group.QuerySelectorAll("input")
             .Where(r => r.HasAttribute("checked")).Select(r => r.ParentElement!.TextContent.Trim());
@@ -179,7 +186,7 @@ public class FacetPanelTests : BunitContext
     [InlineData(Confidence.Unmatched)]
     public void EachBandsRadioSaysWhatTheTileBadgeForThatBandSays(Confidence band)
     {
-        var group = Group(Panel(FilterState.Default with { Band = band }), "Match confidence");
+        var group = Group(Panel(Films with { Band = band }), "Match confidence");
 
         var chosen = group.QuerySelectorAll("input")
             .Single(r => r.HasAttribute("checked")).ParentElement!.TextContent.Trim();
@@ -248,7 +255,7 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public void OnlyTheChosenGenresAreChecked()
     {
-        var group = Group(Panel(FilterState.Default.WithGenre(35, true).WithGenre(18, true)), "Genre");
+        var group = Group(Panel(Films.WithGenre(35, true).WithGenre(18, true)), "Genre");
 
         var checkedLabels = group.QuerySelectorAll("input")
             .Where(c => c.HasAttribute("checked")).Select(c => c.ParentElement!.TextContent.Trim());
@@ -259,7 +266,7 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public void TickingAndUntickingAGenreRaisesTheStateWithAndWithoutIt()
     {
-        var cut = Panel(FilterState.Default.WithGenre(18, true));
+        var cut = Panel(Films.WithGenre(18, true));
 
         cut.FindAll("fieldset").Single(f => f.QuerySelector("legend")!.TextContent == "Genre")
             .QuerySelectorAll("input")[1].Change(true);   // Comedy
@@ -350,6 +357,21 @@ public class FacetPanelTests : BunitContext
             "that phrase names the owner's own score and nothing else.");
     }
 
+    /// <remarks>
+    /// <b>The option follows the wall's own statement and not its default order.</b> A films wall that
+    /// opened in title order would still offer it.
+    /// </remarks>
+    [Theory]
+    [InlineData(SortOrder.Title, true)]
+    [InlineData(SortOrder.Franchise, true)]
+    [InlineData(SortOrder.Title, false)]
+    public void TheFranchiseOrderIsOfferedWhereTheWallSaysSoWhateverItsDefault(SortOrder wall, bool offers)
+    {
+        var cut = Panel(FilterState.Unfiltered(wall, offers));
+
+        Assert.Equal(offers ? 1 : 0, cut.FindAll("#sort option[value=franchise]").Count);
+    }
+
     [Theory]
     [InlineData(SortOrder.Franchise, "franchise")]
     [InlineData(SortOrder.Title, "title")]
@@ -358,7 +380,7 @@ public class FacetPanelTests : BunitContext
     [InlineData(SortOrder.Rating, "rating")]
     public void TheSelectShowsTheSortInForce(SortOrder sort, string selected)
     {
-        var cut = Panel(FilterState.Default with { Sort = sort });
+        var cut = Panel(Films with { Sort = sort });
 
         Assert.Equal(selected, cut.Find("#sort").GetAttribute("value") ?? cut.FindAll("#sort option")
             .Single(o => o.HasAttribute("selected")).GetAttribute("value"));
@@ -478,7 +500,7 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public void ASelectionOpensItsGroupAndOnlyItsGroupAndTheStopsAreTheOpenGroupsControls()
     {
-        var cut = Panel(state: FilterState.Default with { Genres = [28] }, genres: TmdbGenres, decades: TenDecades);
+        var cut = Panel(state: Films with { Genres = [28] }, genres: TmdbGenres, decades: TenDecades);
 
         // search + confidence + Favorites only + (the open genre group's summary and its 19 boxes)
         // + the closed decade group's summary + sort
@@ -521,7 +543,7 @@ public class FacetPanelTests : BunitContext
     [InlineData(3, "Genre (3)")]
     public void TheGenreSummaryNamesTheGroupAndAddsTheCountOnlyWhenThereIsOne(int selected, string expected)
     {
-        var cut = Panel(state: FilterState.Default with { Genres = Genres.Take(selected).Select(g => g.Id).ToList() });
+        var cut = Panel(state: Films with { Genres = Genres.Take(selected).Select(g => g.Id).ToList() });
 
         Assert.Equal(expected, Details(cut, "Genre").QuerySelector(":scope > summary")!.TextContent.Trim());
     }
@@ -529,7 +551,7 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public void TheDecadeCountIncludesYearUnknownBecauseThatBoxIsInTheSameGroup()
     {
-        var cut = Panel(state: FilterState.Default with { Decades = [1990, 2000], YearUnknown = true });
+        var cut = Panel(state: Films with { Decades = [1990, 2000], YearUnknown = true });
 
         Assert.Equal("Decade (3)", Details(cut, "Decade").QuerySelector(":scope > summary")!.TextContent.Trim());
     }
@@ -540,11 +562,11 @@ public class FacetPanelTests : BunitContext
         var none = Panel();
         Assert.All(none.FindAll("details"), d => Assert.False(d.HasAttribute("open")));
 
-        var genre = Panel(state: FilterState.Default with { Genres = [28] });
+        var genre = Panel(state: Films with { Genres = [28] });
         Assert.True(Details(genre, "Genre").HasAttribute("open"));
         Assert.False(Details(genre, "Decade").HasAttribute("open"));
 
-        var unknown = Panel(state: FilterState.Default with { YearUnknown = true });
+        var unknown = Panel(state: Films with { YearUnknown = true });
         Assert.False(Details(unknown, "Genre").HasAttribute("open"));
         Assert.True(Details(unknown, "Decade").HasAttribute("open"));
     }
@@ -556,12 +578,12 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public void ClearingTheLastSelectionDoesNotCloseTheGroupAndALateSelectionOpensIt()
     {
-        var cut = Panel(state: FilterState.Default with { Genres = [28] });
-        cut.Render(p => p.Add(x => x.State, FilterState.Default));
+        var cut = Panel(state: Films with { Genres = [28] });
+        cut.Render(p => p.Add(x => x.State, Films));
         Assert.True(Details(cut, "Genre").HasAttribute("open"));
         Assert.False(Details(cut, "Decade").HasAttribute("open"));
 
-        cut.Render(p => p.Add(x => x.State, FilterState.Default with { Decades = [1990] }));
+        cut.Render(p => p.Add(x => x.State, Films with { Decades = [1990] }));
         Assert.True(Details(cut, "Decade").HasAttribute("open"));
     }
 
@@ -605,7 +627,7 @@ public class FacetPanelTests : BunitContext
     [InlineData(true)]
     public void TheCheckboxShowsWhetherTheFacetIsInForce(bool on)
     {
-        var cut = Panel(state: FilterState.Default with { FavoritesOnly = on });
+        var cut = Panel(state: Films with { FavoritesOnly = on });
 
         Assert.Equal(on, ((AngleSharp.Html.Dom.IHtmlInputElement)cut.Find("label.facet-fav input")).IsChecked);
     }
@@ -613,7 +635,7 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public async Task TickingFavoritesOnlyRaisesTheStateWithItOnAndNothingElseChanged()
     {
-        var cut = Panel(state: FilterState.Default.WithGenre(18, true));
+        var cut = Panel(state: Films.WithGenre(18, true));
 
         await cut.Find("label.facet-fav input").ChangeAsync(new ChangeEventArgs { Value = true });
 
@@ -625,7 +647,7 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public async Task UntickingItRaisesTheStateWithItOff()
     {
-        var cut = Panel(state: FilterState.Default with { FavoritesOnly = true });
+        var cut = Panel(state: Films with { FavoritesOnly = true });
 
         await cut.Find("label.facet-fav input").ChangeAsync(new ChangeEventArgs { Value = false });
 
@@ -673,7 +695,7 @@ public class FacetPanelTests : BunitContext
     [InlineData("L2", "L2")]
     public void TheSelectShowsTheListInForce(string? listId, string expected)
     {
-        var cut = Panel(state: FilterState.Default with { ListId = listId }, lists: TwoLists);
+        var cut = Panel(state: Films with { ListId = listId }, lists: TwoLists);
 
         Assert.Equal(expected, cut.Find("#list").GetAttribute("value"));
     }
@@ -696,7 +718,7 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public async Task ChoosingAnyListRaisesTheStateWithNoListAtAll()
     {
-        var cut = Panel(state: FilterState.Default with { ListId = "L1" }, lists: TwoLists);
+        var cut = Panel(state: Films with { ListId = "L1" }, lists: TwoLists);
 
         await cut.Find("#list").ChangeAsync(new ChangeEventArgs { Value = FacetPanel.AnyListValue });
 
@@ -707,7 +729,7 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public async Task ChoosingAListLeavesTheStarAlone()
     {
-        var cut = Panel(state: FilterState.Default with { FavoritesOnly = true }, lists: TwoLists);
+        var cut = Panel(state: Films with { FavoritesOnly = true }, lists: TwoLists);
 
         await cut.Find("#list").ChangeAsync(new ChangeEventArgs { Value = "L1" });
 
@@ -973,7 +995,7 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public void TheGroupStartsOpenWhenTheAddressAlreadyAsksForARating()
     {
-        var panel = Panel(ratings: ["R"], state: FilterState.Default with { Ratings = ["R"] });
+        var panel = Panel(ratings: ["R"], state: Films with { Ratings = ["R"] });
 
         Assert.True(RatingGroup(panel).HasAttribute("open"));
     }
@@ -985,7 +1007,7 @@ public class FacetPanelTests : BunitContext
     [Fact]
     public void TheGroupStartsOpenWhenOnlyTheAbsentBucketIsAsked()
     {
-        var panel = Panel(ratings: [], hasNoRating: true, state: FilterState.Default with { RatingNone = true });
+        var panel = Panel(ratings: [], hasNoRating: true, state: Films with { RatingNone = true });
 
         Assert.True(RatingGroup(panel).HasAttribute("open"));
         Assert.Equal("Content rating (1)", RatingGroup(panel).QuerySelector("summary")!.TextContent.Trim());
@@ -997,8 +1019,8 @@ public class FacetPanelTests : BunitContext
         var panel = Panel(ratings: ["R"]);
         Assert.False(RatingGroup(panel).HasAttribute("open"));
 
-        panel.Render(p => p.Add(x => x.State, FilterState.Default with { RatingNone = true }));
-        panel.Render(p => p.Add(x => x.State, FilterState.Default));
+        panel.Render(p => p.Add(x => x.State, Films with { RatingNone = true }));
+        panel.Render(p => p.Add(x => x.State, Films));
 
         Assert.True(RatingGroup(panel).HasAttribute("open"));
     }
@@ -1026,7 +1048,7 @@ public class FacetPanelTests : BunitContext
     public void UntickingAnOptionAndTheBucketRaiseTheStateWithThemRemoved()
     {
         var panel = Panel(ratings: ["G", "R"], hasNoRating: true,
-                          state: FilterState.Default with { Ratings = ["G", "R"], RatingNone = true });
+                          state: Films with { Ratings = ["G", "R"], RatingNone = true });
         IElement Box(int i) => RatingGroup(panel).QuerySelectorAll("input[type=checkbox]")[i];
 
         Box(0).Change(false);
@@ -1042,7 +1064,7 @@ public class FacetPanelTests : BunitContext
     public void ACheckedStateShowsOnTheMatchingBoxesOnly()
     {
         var panel = Panel(ratings: ["G", "R"], hasNoRating: true,
-                          state: FilterState.Default with { Ratings = ["R"] });
+                          state: Films with { Ratings = ["R"] });
 
         var checkedBoxes = RatingGroup(panel).QuerySelectorAll("label")
             .Where(l => ((AngleSharp.Html.Dom.IHtmlInputElement)l.QuerySelector("input")!).IsChecked)
@@ -1071,7 +1093,7 @@ public class FacetPanelTests : BunitContext
             context.AddLocalOnlyFields();
 
             var cut = context.Render<FacetPanel>(p => p
-                .Add(x => x.State, FilterState.Default)
+                .Add(x => x.State, Films)
                 .Add(x => x.TypedQuery, "")
                 .Add(x => x.Genres, genres)
                 .Add(x => x.Decades, [2000])

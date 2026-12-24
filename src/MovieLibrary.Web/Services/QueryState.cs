@@ -95,10 +95,13 @@ public sealed class QueryState(NavigationManager nav)
     // ================================================================ reading
 
     /// <summary>The filter an address asks for. Total: no input throws, and an unreadable value means none.</summary>
-    /// <param name="defaultSort">The asking wall's default order. See <see cref="FilterState.DefaultSort"/>.</param>
+    /// <param name="wall">
+    /// The asking wall with nothing chosen. What it says about itself -- <see cref="FilterState.DefaultSort"/>
+    /// and <see cref="FilterState.OffersFranchiseOrder"/> -- governs the reading and is carried on the result.
+    /// </param>
     public static FilterState Read(
         LocalOnlyFields localOnly, string? q, string? conf, string[]? genre, string[]? decade, string[]? cert,
-        string? sort, string? fav, string? list, SortOrder defaultSort)
+        string? sort, string? fav, string? list, FilterState wall)
     {
         var decades = new List<int>();
         var unknown = false;
@@ -122,23 +125,22 @@ public sealed class QueryState(NavigationManager nav)
         foreach (var value in genre ?? [])
             if (TryNumber(value, out var id)) genres.Add(id);
 
-        return new FilterState(
-            Query: (q ?? string.Empty).Trim(),
-            Band: ReadBand(localOnly, conf),
-            Genres: [.. genres.Distinct().Order()],
-            Decades: [.. decades.Distinct().Order()],
-            YearUnknown: unknown,
-            Sort: ReadSort(sort, defaultSort),
-            Ratings: Certifications.Canonical(ratings),
-            RatingNone: noRating,
-            FavoritesOnly: string.Equals(fav, FavoritesOnly, StringComparison.OrdinalIgnoreCase),
+        return wall with
+        {
+            Query = (q ?? string.Empty).Trim(),
+            Band = ReadBand(localOnly, conf),
+            Genres = [.. genres.Distinct().Order()],
+            Decades = [.. decades.Distinct().Order()],
+            YearUnknown = unknown,
+            Sort = ReadSort(sort, wall),
+            Ratings = Certifications.Canonical(ratings),
+            RatingNone = noRating,
+            FavoritesOnly = string.Equals(fav, FavoritesOnly, StringComparison.OrdinalIgnoreCase),
 
             // The id is taken as it is written, with no validation here: this class cannot know which
             // lists a browser holds, and FilterState.Within is where an id nothing names is dropped. Blank
             // is nothing rather than a list called "".
-            ListId: string.IsNullOrWhiteSpace(list) ? null : list.Trim())
-        {
-            DefaultSort = defaultSort,
+            ListId = string.IsNullOrWhiteSpace(list) ? null : list.Trim(),
         };
     }
 
@@ -157,10 +159,10 @@ public sealed class QueryState(NavigationManager nav)
     /// </remarks>
     /// <param name="fav">The <c>fav</c> parameter as the address has it.</param>
     /// <param name="list">The <c>list</c> parameter as the address has it.</param>
-    /// <param name="defaultSort">The asking wall's default order. See <see cref="FilterState.DefaultSort"/>.</param>
-    public static FilterState ReadMine(string? fav, string? list, SortOrder defaultSort) =>
+    /// <param name="wall">The asking wall with nothing chosen, as <see cref="Read"/> takes it.</param>
+    public static FilterState ReadMine(string? fav, string? list, FilterState wall) =>
         // This wall-neutral reading asks for no band, so which build it is makes no difference to it.
-        Read(new LocalOnlyFields(Shown: false), null, null, null, null, null, null, fav, list, defaultSort);
+        Read(new LocalOnlyFields(Shown: false), null, null, null, null, null, null, fav, list, wall);
 
     private static Confidence? ReadBand(LocalOnlyFields localOnly, string? conf)
     {
@@ -188,13 +190,23 @@ public sealed class QueryState(NavigationManager nav)
     public static int ReadSize(string? size) =>
         TryNumber(size, out var number) && Paging.IsOffered(number) ? number : Paging.DefaultSize;
 
-    /// <summary>The order a token names, or <paramref name="defaultSort"/> where it names none.</summary>
-    public static SortOrder ReadSort(string? sort, SortOrder defaultSort)
+    /// <summary>
+    /// The order a token names, or the wall's default where it names none the wall offers.
+    /// </summary>
+    /// <remarks>
+    /// <b>Offered and not merely named</b>, the rule <see cref="ReadSize"/> follows. A wall without the
+    /// franchise order has no option for it, so reading its token there would leave the select blank: a
+    /// control that cannot say what the page is doing.
+    /// </remarks>
+    public static SortOrder ReadSort(string? sort, FilterState wall)
     {
         foreach (var order in Enum.GetValues<SortOrder>())
+        {
+            if (order == SortOrder.Franchise && !wall.OffersFranchiseOrder) continue;
             if (string.Equals(SortToken(order), sort, StringComparison.OrdinalIgnoreCase)) return order;
+        }
 
-        return defaultSort;
+        return wall.DefaultSort;
     }
 
     /// <summary>The spelling of a sort in the address and in the select's option values: the enum name, lower case.</summary>

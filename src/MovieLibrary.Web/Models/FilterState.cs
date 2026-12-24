@@ -89,12 +89,27 @@ public sealed record FilterState(
     /// </remarks>
     public SortOrder DefaultSort { get; init; } = SortOrder.Title;
 
-    /// <summary>No filter at all, in a wall's own default order: what it shows with an empty address.</summary>
-    public static FilterState Unfiltered(SortOrder defaultSort) =>
-        new("", null, [], [], false, defaultSort) { DefaultSort = defaultSort };
+    /// <summary>
+    /// Whether this state's wall offers <see cref="SortOrder.Franchise"/>. The panel draws the option only
+    /// where this is true, and the address reader takes the token only where this is true.
+    /// </summary>
+    /// <remarks>
+    /// <b>Stated on its own and never worked out from <see cref="DefaultSort"/>.</b> Which order a wall
+    /// opens in and which orders it offers are two facts: a wall that changed its default to Title would
+    /// still offer the franchise order, and a test of the default would silently take the option away.
+    /// </remarks>
+    public bool OffersFranchiseOrder { get; init; }
 
-    /// <summary>No filter at all, on a wall whose default order is by title.</summary>
-    public static FilterState Default { get; } = Unfiltered(SortOrder.Title);
+    /// <summary>No filter at all, in a wall's own default order: what it shows with an empty address.</summary>
+    public static FilterState Unfiltered(SortOrder defaultSort, bool offersFranchiseOrder) =>
+        new("", null, [], [], false, defaultSort)
+        {
+            DefaultSort = defaultSort,
+            OffersFranchiseOrder = offersFranchiseOrder,
+        };
+
+    /// <summary>No filter at all, on a wall that opens in title order and offers no franchise order.</summary>
+    public static FilterState Default { get; } = Unfiltered(SortOrder.Title, offersFranchiseOrder: false);
 
     /// <summary>
     /// Whether anything is narrowing the list. Sort is deliberately not counted: it reorders what is shown and

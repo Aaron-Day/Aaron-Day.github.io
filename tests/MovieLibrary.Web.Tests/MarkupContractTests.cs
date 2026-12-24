@@ -900,11 +900,14 @@ public class MarkupContractTests
             Assert.Equal(expected, options);
         }
 
-        // AND THE GENRE GROUP IS THE FILMS SCOPES' ALONE, which is the one asymmetry left and the only
-        // one shows.json justifies. The films walls are found by that page's own state container, which
-        // is what tells the two kinds of wall apart in a scope list; the assertion is written as an
-        // equality so that a genre group appearing on the series wall fails here just as loudly as one
-        // disappearing from the films wall.
+        // AND THE GENRE GROUP IS THE FILMS SCOPES' ALONE. It is the one CONTROL a kind of wall lacks, and
+        // shows.json is why: it carries no genre id. The sort select's options differ too, as asserted
+        // above, but that is inside a control every wall has. SC 3.2.4 Consistent Identification is why
+        // the search box, the sort, the match confidence radios and the star are asserted of all three
+        // walls alike. The films walls are found by that page's own state container, which is what tells
+        // the two kinds of wall apart in a scope list; the assertion is written as an equality so that a
+        // genre group appearing on the series wall fails here just as loudly as one disappearing from the
+        // films wall.
         var filmWalls = walls.Where(s => s.Root.QuerySelector(".catalog-state") is not null).ToList();
         Assert.Equal(2, filmWalls.Count);
 

@@ -167,9 +167,10 @@ public static class CatalogFilter
     /// WALL.</b> A series has no runtime -- <see cref="ShowSummary"/> carries seasons and episodes and no
     /// minutes at all -- so "Longest first" is ordered here by TOTAL EPISODES, and the series wall's
     /// select says "Episodes, most first" where the films wall says "Runtime, longest first". The option
-    /// is in the same slot, in the same order, under the same control: what changes is the word, because
-    /// the word is the only honest part. Sorting a series by the minutes it does not have would be the
-    /// alternative, and dropping the option would make the two selects different lengths.
+    /// keeps its place among the orders both walls offer, under the same control: what changes is the word,
+    /// because the word is the only honest part. There are no minutes to sort a series by, and dropping the
+    /// option would leave this wall with no order by size at all. The two selects are not the same length in
+    /// any case: the films wall alone offers the franchise order.
     /// <para>
     /// EVERY ORDER TIE-BREAKS ON THE SORT TITLE AND THEN THE SLUG, exactly as the films wall breaks on
     /// the sort title and then the key, so two series that differ only in the thing being sorted by never

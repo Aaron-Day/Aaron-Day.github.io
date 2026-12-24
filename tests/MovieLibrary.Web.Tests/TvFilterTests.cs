@@ -154,15 +154,17 @@ public class TvFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>The films wall's panel, less the genre group, and nothing else differs.</b> This used to be his
-    /// two facets alone; the owner ruled on 2026-12-01 that the search, the match confidence, the decade
-    /// and the sort belong here too. Genre does not, and shows.json is the reason rather than a choice: a
-    /// <c>ShowSummary</c> carries one aggregate genre STRING, not the id list the checkboxes match on, so
-    /// this page passes no genres and the panel draws no group. FacetPanelTests owns the component's half
-    /// of this; what is asserted here is that THIS PAGE hands it what it needs.
+    /// <b>The films wall's controls less the genre group, with this wall's own words and sort options.</b>
+    /// This used to be his two facets alone; the owner ruled on 2026-12-01 that the search, the match
+    /// confidence, the decade and the sort belong here too. Genre does not, and shows.json is the reason
+    /// rather than a choice: a <c>ShowSummary</c> carries one aggregate genre STRING, not the id list the
+    /// checkboxes match on, so this page passes no genres and the panel draws no group. The search label,
+    /// the runtime option and the rating option are worded for this wall, and the franchise order is not
+    /// offered on it. FacetPanelTests owns the component's half of this; what is asserted here is that THIS
+    /// PAGE hands it what it needs.
     /// </remarks>
     [Fact]
-    public void ThePanelHereIsTheFilmsWallsPanelLessTheGenreGroup()
+    public void ThePanelHereHasNoGenreGroupAndItsOwnWordsAndSortOptions()
     {
         var open = Render(marks: Marks);
 
@@ -186,6 +188,18 @@ public class TvFilterTests : BunitContext
         Assert.Equal(
             ["Title", "Year, newest first", "Episodes, most first", "Your rating, highest first"],
             open.Cut.FindAll("#sort option").Select(o => o.TextContent.Trim()));
+    }
+
+    /// <remarks>
+    /// An address copied from the films wall, or typed. This wall offers no franchise order, so the select
+    /// must go on naming the order the wall is in rather than showing nothing.
+    /// </remarks>
+    [Fact]
+    public void AFranchiseSortInTheAddressLeavesThisWallInTitleOrderAndTheSelectSayingSo()
+    {
+        var open = Render(marks: Marks, address: "/tv?sort=franchise");
+
+        Assert.Equal("title", open.Cut.Find("#sort").GetAttribute("value"));
     }
 
     [Fact]

@@ -71,10 +71,15 @@
    it is the data rather than a choice: a ShowSummary carries one aggregate genre STRING and not the id
    list the checkboxes match on, so this page passes no genres and the panel draws no group.
 
-   TWO LABELS DIFFER AND NOTHING ELSE DOES. There is no director in shows.json, so the box says "Search
-   titles"; a series has no runtime, so that slot orders by total episodes and says so. Every other word,
-   every position and every address parameter is the films wall's, which is what SC 3.2.4 Consistent
-   Identification asks of two walls a reader meets one after the other.
+   SC 3.2.4 CONSISTENT IDENTIFICATION asks that the same function be identified the same way on two walls
+   a reader meets one after the other, which is why both are drawn by one panel. Apart from genre and what
+   follows, the words are the same, the sort orders both walls offer come in the same order, and they are
+   spelled by the same address tokens. There is no director in shows.json, so the box says "Search
+   titles". A series has no runtime, so that slot orders by total episodes and says so. The rating option
+   says "Your rating, highest first" where the films wall says "Rating, highest first", a difference of
+   wording that was ruled rather than forced by the data. And the franchise order is offered on the films
+   wall alone, so this select has one option fewer and each shared option sits one place higher in it
+   than there.
 
    Not offered over an empty library -- there is nothing to filter, and the sentence above has already
    said so. The same condition keeps the no-match paragraph below from ever being reached by one.
@@ -105,7 +110,7 @@
                     HasUnknownYear="anyYearUnknown" Lists="Preferences.Lists"
                     Ratings="ratingOptions" HasNoRating="anyNoRating"
                     SearchLabel="Search titles" RuntimeSortLabel="Episodes, most first"
-                    RatingSortLabel="Your rating, highest first" OffersFranchiseSort="false"
+                    RatingSortLabel="Your rating, highest first"
                     QueryInput="OnQueryInput" StateChanged="OnFacetChanged" />
 
         @* Zero results is TEXT and never an empty grid, exactly as on the films wall: the grid's whole
@@ -290,8 +295,10 @@
 
     private FacetPanel? panel;
 
-    /// <summary>This wall with nothing chosen: the one place the series wall states its default order.</summary>
-    private static readonly FilterState Unfiltered = FilterState.Unfiltered(SortOrder.Title);
+    /// <summary>This wall with nothing chosen: the one place the series wall states its default order
+    /// and that it offers no franchise order.</summary>
+    private static readonly FilterState Unfiltered =
+        FilterState.Unfiltered(SortOrder.Title, offersFranchiseOrder: false);
 
     /// <summary>The filter in force, as the address asked for it.</summary>
     private FilterState filter = Unfiltered;
@@ -645,7 +652,7 @@
         // NULL FOR THE GENRES, and it is the one key this wall refuses to read: see the parameter block
         // for why, and Effective for the second net under it.
         var fromAddress = QueryState.Read(LocalOnly, Q, Conf, null, Decade, Cert, SortParam, FavParam, ListParam,
-            Unfiltered.DefaultSort);
+            Unfiltered);
         var addressPage = QueryState.ReadPage(PageParam);
         var addressSize = QueryState.ReadSize(SizeParam);
 
