@@ -116,6 +116,80 @@ public class FavoritesOnTheWallsTests : BunitContext
         Assert.Equal(1, Storage.Writes);
     }
 
+    // ============================================================ his own score, which the wall hands in
+
+    /// <remarks>
+    /// <b>THE WALL HANDS THE TILE THE OWNER'S SCORE, AND THIS IS THE ONLY PLACE THAT SAYS SO.</b>
+    /// <c>PosterTileTests</c> renders the component directly and passes the score itself, so a wall that
+    /// handed <c>null</c> instead -- the whole feature disconnected one argument from the end -- would leave
+    /// every assertion in that file green and the gold off every tile in the app. Same argument as the star
+    /// above: the control is proven by its parameters elsewhere and by its WIRING here.
+    /// <para>
+    /// Read under the PUBLISHED KEY and never the TMDB id, which is 0 on the unmatched film in this very
+    /// fixture and would file every unmatched record under one entry. The fixture gives Se7en and Fellowship
+    /// the same 8.4 and scores only Se7en, so the two tiles are read side by side: his score replaces TMDB's
+    /// on the one, and the other keeps TMDB's. Without the second half, a tile that had simply stopped
+    /// printing any rating would pass.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheFilmsWallHandsEachTileTheOwnersOwnScoreForThatFilm()
+    {
+        this.AddAnnouncerAndCatalog(StubCatalog.Json(ThreeFilms));
+        Storage.Json = """{"v":1,"lists":[],"films":{"807-110":{"i":807,"rate":9}},"series":{}}""";
+
+        var cut = this.RenderAppAt("/movies");
+
+        // The wall is in title order: An Unlisted Film, Fellowship, Se7en.
+        cut.WaitForAssertion(() => Assert.Equal(
+            "Your 9/10",
+            Tile(cut, "Se7en").QuerySelector(".tile-own-rating")?.TextContent));
+
+        Assert.Null(Tile(cut, "Se7en").QuerySelector(".tile-rating"));
+        Assert.Equal("8.4/10", Tile(cut, "Fellowship").QuerySelector(".tile-rating")?.TextContent);
+        Assert.Null(Tile(cut, "Fellowship").QuerySelector(".tile-own-rating"));
+    }
+
+    /// <remarks>
+    /// THE SAME WIRING ON THE OTHER WALL, through its own key -- a series is reached by the SLUG the build
+    /// wrote, not by the published key a film uses, and <c>TitleKind.Series</c> and not
+    /// <c>TitleKind.Film</c>. Each of those three is a plausible slip that would read an empty entry and
+    /// leave the tile looking exactly as it does today.
+    /// <para>
+    /// The Bureau carries seasons, episodes and a certification, so this is the FOUR-fact series tile the
+    /// owner accepted, asserted in order on the real wall rather than on a hand-built tile.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheSeriesWallHandsEachTileTheOwnersOwnScoreUnderItsSlug()
+    {
+        this.AddAnnouncer();
+        Storage.Json =
+            """{"v":1,"lists":[],"films":{},"series":{"the-bureau":{"i":2309,"rate":9}}}""";
+
+        var cut = this.RenderAppAt("/tv");
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            ["tile-seasons", "tile-episodes", "tile-own-rating", "tile-cert"],
+            Tile(cut, "The Bureau").QuerySelectorAll(".tile-meta > span").Select(e => e.ClassName)));
+
+        Assert.Equal("Your 9/10", Tile(cut, "The Bureau").QuerySelector(".tile-own-rating")?.TextContent);
+
+        // A series he has not scored keeps the three facts it had, so the fourth cannot be arriving on
+        // every tile regardless of what is saved.
+        Assert.Null(Tile(cut, "A Doubtful Series").QuerySelector(".tile-own-rating"));
+    }
+
+    /// <summary>One tile of the rendered wall, found by the title it shows.</summary>
+    /// <remarks>
+    /// By TITLE and not by index, because both walls are in title order and an index would silently follow
+    /// a fixture edit to a different title while still asserting something.
+    /// </remarks>
+    private static AngleSharp.Dom.IElement Tile(
+        IRenderedComponent<MovieLibrary.Web.App> cut, string title) =>
+        cut.FindAll("ul.grid > li")
+           .Single(li => li.QuerySelector(".tile-title")?.TextContent == title);
+
     /// <remarks>
     /// <b>THE SILENT LOSS THIS WHOLE PATH EXISTS TO PREVENT.</b> Storage blocked for the site, or a full
     /// quota: the star goes back, and the page says why in its own state container -- the stable element

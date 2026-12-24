@@ -53,6 +53,40 @@ internal static class FilmText
     /// </para>
     public static string Rating(double vote) => vote.ToString("0.0") + "/10";
 
+    /// <summary>The owner's own score as the caption shows it: "Your 8/10".</summary>
+    /// <remarks>
+    /// <b>"Your" IS PART OF THE TEXT AND IS CONFORMANCE RATHER THAN COPY.</b> This number is painted
+    /// <c>var(--accent)</c> and <see cref="Rating"/>'s keeps the caption's inherited <c>--dim</c>, so without
+    /// the word the COLOUR would be the only visual means telling two different quantities apart across a
+    /// wall of sixty tiles -- SC 1.4.1 Use of Color, Level A, below the AA bar this project is held to. The
+    /// word is the cue that survives a reader who cannot distinguish the hues, a monochrome display, and
+    /// <c>forced-colors: active</c>, where both tokens flatten to the same system colour and the gold is
+    /// gone outright. <b>No gate in this repository can catch its absence</b>, so the protection is
+    /// <c>PosterTileTests.HisOwnScoreSaysWhoseScoreItIsAndNotMerelyWhatItIs</c> and nothing else. Stated
+    /// precisely, because the loose version ("axe has no 1.4.1 rule") is wrong and this repository's own
+    /// tests already know it: axe-core 4.14.0 carries exactly ONE rule tagged <c>wcag141</c>,
+    /// <c>link-in-text-block</c>, and it asks only whether a link inside a block of text is distinguished by
+    /// more than its colour -- nothing in it can see two caption numbers told apart by colour alone. The
+    /// rule that does run over this text is <c>color-contrast</c>, which measures the gold at 11.92:1 and
+    /// goes green.
+    /// <para>
+    /// "/10" is here for the reason <see cref="Rating"/> already records for TMDB's, and "Your" rather than
+    /// "My" because <c>PreferenceStore</c> is browser-local: the score a reader sees on the public deploy is
+    /// their own, and the app speaking as the owner would be false for a visitor.
+    /// <c>RatingChoice.razor</c>'s legend already names this number "Your rating out of 10", so the two
+    /// agree (SC 3.2.4 Consistent Identification). The SHORT form and not a longer one: the reflow gate
+    /// records the first caption overflow at 17 characters, "Your rating 10/10" is exactly 17, and
+    /// "Your 10/10" is 10.
+    /// </para>
+    /// <para>
+    /// PLAINLY INTERPOLATED, so never a format string. An <c>int</c> in 0..10 can never grow a group
+    /// separator and plain interpolation groups in no culture, which is the same answer
+    /// <c>ShowText.Season</c> gives for a season number. TMDB's own format stays culture-dependent and is
+    /// not touched.
+    /// </para>
+    /// </remarks>
+    public static string OwnRating(int score) => $"Your {score}/10";
+
     /// <summary>A certification as the caption shows it: "Rated PG-13".</summary>
     /// <remarks>
     /// <b>"Rated" IS PART OF THE TEXT AND NEVER AN ATTRIBUTE</b>, for the reason <see cref="Rating"/>

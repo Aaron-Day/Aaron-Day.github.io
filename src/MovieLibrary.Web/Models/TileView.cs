@@ -9,9 +9,11 @@ namespace MovieLibrary.Web.Models;
 /// <remarks>
 /// The class is carried rather than derived from position because <c>PosterTileTests</c> reads the caption
 /// back by name -- <c>.tile-runtime</c>, <c>.tile-rating</c> -- and a caption addressed by index would let a
-/// reordering pass those assertions while changing what a reader meets first. Neither class is styled:
-/// <c>PosterTile.razor.css</c> dresses them through <c>.tile-meta &gt; span</c>, so a new kind of fact needs
-/// no stylesheet change and cannot arrive unstyled.
+/// reordering pass those assertions while changing what a reader meets first. Neither of those two is styled
+/// on its own: <c>PosterTile.razor.css</c> dresses every fact through <c>.tile-meta &gt; span</c>, so a fact
+/// cannot arrive unstyled. A new KIND of fact usually needs no stylesheet change either, and that was once
+/// true of all of them -- <c>tile-own-rating</c> is the first exception, because the owner's own score is
+/// gold and so carries a rule of its own.
 /// <para>
 /// PUBLIC, and only because the component is. A <c>[Parameter]</c> on a generated component class is a
 /// public property, so an internal parameter type is CS0053 Inconsistent accessibility -- not a warning
@@ -49,12 +51,21 @@ public sealed record TileView(
     /// <summary>A film's tile.</summary>
     /// <remarks>
     /// <para>
-    /// <b>THE RATING IS GUARDED, AND THE GUARD IS THE WHOLE POINT.</b> <c>Vote</c> is 0d on every unmatched
-    /// record -- 30 of the 1,488 published -- and those are precisely the records the page exists to
-    /// surface. Rendering "0.0/10" would state as a fact that a film nobody looked up scored zero, so the
-    /// fact is ABSENT rather than zero, the same way the year is absent when <c>Y</c> is null. A matched
-    /// film TMDB has not rated is the same shape and the same guard covers it. Runtime needs none: no
+    /// <b>TMDB'S RATING IS GUARDED, AND THE GUARD IS THE WHOLE POINT.</b> Rendering "0.0/10" would state as
+    /// a fact that a film nobody looked up scored zero, so the fact is ABSENT rather than zero, the same way
+    /// the year is absent when <c>Y</c> is null. <c>Vote</c> is 0d both on an unmatched record and on a
+    /// matched film TMDB carries no vote for, and the one guard covers both shapes. Runtime needs none: no
     /// published film has <c>rt &lt;= 0</c>, and <c>RuntimeParser</c> rejects what it cannot read.
+    /// </para>
+    /// <para>
+    /// <b>THE GUARD IS DEFENSIVE AND HAS NO SUBJECT TODAY, and it is argued that way here because a count
+    /// has stood in this paragraph twice and drifted both times.</b> It read "30 of the 1,488 published";
+    /// MEASURED on 2026-12-24 against <c>src/MovieLibrary.Web/wwwroot/data/movies.json</c>, the catalogue
+    /// holds 1,475 films, none of them unmatched and none with a vote at or below zero. Nothing here or
+    /// below asserts those numbers and they move with the sheet. The guard stays anyway: an unmatched record
+    /// returns the moment a title fails to match, nothing in the pipeline promises it will not, and the
+    /// first film to arrive that way must not be the thing that discovers the lie. That is the same reason
+    /// <c>ForShow</c> keeps an episode guard with no subject of its own.
     /// </para>
     /// <para>
     /// <b>THE CERTIFICATION IS GUARDED ON ABSENCE ONLY, NEVER ON VALUE.</b> The vote guard turns a present
@@ -66,13 +77,41 @@ public sealed record TileView(
     /// source says: an off-scale token such as "NR" or one in neither list is shown, never dropped.
     /// </para>
     /// <para>
-    /// <c>tile-rating</c> is TMDB's vote; <c>tile-cert</c> is the content certification. The names collide
-    /// in the code and nowhere in the DOM text, which reads "8.4/10" and "Rated R".
+    /// <c>tile-rating</c> is TMDB's vote, <c>tile-own-rating</c> is the OWNER'S own score, and
+    /// <c>tile-cert</c> is the content certification. The names collide in the code and nowhere in the DOM
+    /// text, which reads "8.4/10", "Your 8/10" and "Rated R".
     /// </para>
     /// <para>
-    /// All three facts stay TERSE because they are inside the anchor and so inside its accessible name --
-    /// "Se7en 1995 1h 50m 8.4/10 Rated R, link", read on each of 60 tiles. The third fact was weighed
-    /// against that cost by the owner on 2026-12-22 and accepted; a fourth would need weighing again.
+    /// <b>"RATING" MEANS TWO DIFFERENT QUANTITIES IN THIS CODEBASE, ONE KEYSTROKE APART, AND BOTH REACH THIS
+    /// FILE.</b> <c>FilterState.Ratings</c>, <c>CatalogFilter.MatchesRating</c>,
+    /// <c>CatalogFilter.RatingOptions</c> and <c>AnyWithNoRating</c> are all the CERTIFICATION -- "Rated R".
+    /// <c>SortOrder.Rating</c> and <c>PreferenceStore.RatingOf</c> are the owner's own score. "Add the
+    /// rating to the tile" can be read either way, and one reading wires "Rated R" into the gold and looks
+    /// plausible on screen.
+    /// </para>
+    /// <para>
+    /// <b>HIS SCORE IS HANDED IN, NOT LOOKED UP HERE.</b> It is not on the record and never will be --
+    /// <c>movies.json</c> publishes no rating of his, because it is a browser-local preference -- so
+    /// <c>own</c> is a parameter that both walls fill from <c>PreferenceStore.RatingOf</c>. Neither this
+    /// type nor <see cref="Components.PosterTile"/> takes the store: the component "renders what it is
+    /// handed and decides none of it", which is the same rule the favorite control on both walls follows.
+    /// </para>
+    /// <para>
+    /// <b>THIS MAKES AN EXISTING SORT HONEST.</b> Both walls already offer his own rating as a sort order
+    /// and both already rank by <c>PreferenceStore.RatingOf</c> (<c>CatalogFilter.Order</c>), while the tile
+    /// showed TMDB's number -- so that order looked like no order at all. The key is now the thing on
+    /// screen. The two comparers still differ on purpose, and <c>CatalogFilter</c> says why where they live:
+    /// the films one falls back to TMDB's vote for a film he has not scored, the series one is his score
+    /// alone.
+    /// </para>
+    /// <para>
+    /// The facts stay TERSE because they are inside the anchor and so inside its accessible name --
+    /// "Se7en 1995 1h 50m Your 8/10 Rated R, link", read on each of 60 tiles. The third fact was weighed
+    /// against that cost by the owner on 2026-12-22 and accepted, and this note went on to say that a fourth
+    /// would need weighing again. IT HAS BEEN WEIGHED: he asked for his own score on the tile on 2026-12-23
+    /// and accepted the fourth fact that adds to a rated SERIES tile. A film tile still carries at most
+    /// three, because his score REPLACES TMDB's rather than joining it; only <c>ForShow</c>, which has no
+    /// vote to replace, reaches four.
     /// </para>
     /// <para>
     /// <c>Franchise</c> is its own member and not a <see cref="TileFact"/>: it sits under the title rather than
@@ -84,13 +123,21 @@ public sealed record TileView(
     /// <c>&lt;base href="/"&gt;</c> and the one deploy that is not at a domain root keeps working.
     /// </para>
     /// </remarks>
-    public static TileView ForFilm(MovieRecord film)
+    public static TileView ForFilm(MovieRecord film, int? own)
     {
         ArgumentNullException.ThrowIfNull(film);
 
+        // THREE AND NOT FOUR: his score REPLACES TMDB's below, so a film tile can never carry both.
         var facts = new List<TileFact>(3) { new("tile-runtime", FilmText.Runtime(film.Rt)) };
 
-        if (film.Vote > 0d) facts.Add(new("tile-rating", FilmText.Rating(film.Vote)));
+        // TWO GUARDS ON THE SAME SLOT, WITH OPPOSITE RULES, ONE CHARACTER APART -- and the wrong one is the
+        // one sitting right beneath. HIS score is guarded on PRESENCE, because 0 is a score he gave: the
+        // scale is TitlePreference.MinRating 0 to MaxRating 10, chosen as TMDB's own units so the two
+        // numbers compare, which leaves no value free to mean "unrated". `own > 0` would drop a film he
+        // rated nothing with no test failing, which is why PosterTileTests renders a stored zero. TMDB's is
+        // guarded on VALUE, correctly, because 0d there is a sentinel meaning nobody looked the film up.
+        if (own is { } score) facts.Add(new("tile-own-rating", FilmText.OwnRating(score)));
+        else if (film.Vote > 0d) facts.Add(new("tile-rating", FilmText.Rating(film.Vote)));
 
         if (!string.IsNullOrWhiteSpace(film.Cert)) facts.Add(new("tile-cert", FilmText.Certification(film.Cert)));
 
@@ -116,6 +163,16 @@ public sealed record TileView(
     /// with the sheet; nothing here asserts them.
     /// </para>
     /// <para>
+    /// <b>THIS IS THE FACTORY THAT REACHES FOUR CAPTION FACTS</b>, and the owner weighed and accepted that
+    /// on 2026-12-23 -- see <see cref="ForFilm"/>'s remarks for the cost it was weighed against. There is no
+    /// series vote here to replace, so his score is an ADDITION where it is a substitution on a film. It
+    /// cannot be the fact that makes a series caption the widest one: "Your 10/10" is its longest form at
+    /// ten characters, and the longest episode fact in the published library -- MEASURED on 2026-12-24
+    /// against <c>src/MovieLibrary.Web/wwwroot/data/shows.json</c> -- is nineteen, as in
+    /// "207 of 233 episodes". Whether a caption that long already widens a 320px track is a question about
+    /// the episode fact and not about this one.
+    /// </para>
+    /// <para>
     /// The year is the year the series STARTED, which is what <c>FirstYear</c> holds and what every library
     /// shows beside a series title. A range would need the last air date, which the index does not carry.
     /// </para>
@@ -125,16 +182,23 @@ public sealed record TileView(
     /// become a request for something else.
     /// </para>
     /// </remarks>
-    public static TileView ForShow(ShowSummary show)
+    public static TileView ForShow(ShowSummary show, int? own)
     {
         ArgumentNullException.ThrowIfNull(show);
 
-        var facts = new List<TileFact>(3);
+        // FOUR, because nothing here is replaced: a rated series tile carries all of seasons, episodes, his
+        // score and the certification.
+        var facts = new List<TileFact>(4);
 
         if (show.SeasonCount > 0) facts.Add(new("tile-seasons", ShowText.Seasons(show.SeasonCount)));
 
         if (show.TotalEpisodes > 0)
             facts.Add(new("tile-episodes", ShowText.Episodes(show.OwnedEpisodes, show.TotalEpisodes)));
+
+        // PRESENCE, for the reason ForFilm's own note gives in full, and an ADDITION rather than a
+        // substitution: there is no series vote to replace. The position is the films wall's -- the fact
+        // immediately before the certification -- so the score sits in the same place on both walls.
+        if (own is { } score) facts.Add(new("tile-own-rating", FilmText.OwnRating(score)));
 
         // Its own guard, as the film's is: a certification is a property of the show, not of the owned
         // episodes beside it, and an absent one is no fact rather than a token.

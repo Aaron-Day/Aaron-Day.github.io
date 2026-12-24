@@ -86,7 +86,7 @@ public class DegradedRecordTests : BunitContext
     };
 
     private IRenderedComponent<PosterTile> RenderTile(MovieRecord film) =>
-        Render<PosterTile>(p => p.Add(x => x.Tile, TileView.ForFilm(film)));
+        Render<PosterTile>(p => p.Add(x => x.Tile, TileView.ForFilm(film, own: null)));
 
     /// <summary>The rendered tile, parsed, as the <c>.tile</c> element itself rather than a document body
     /// around it, so that "inside the tile" is a question this file can actually ask.</summary>

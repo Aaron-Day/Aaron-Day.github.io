@@ -119,8 +119,14 @@
                waiting for it since Task 7. PosterTile knows nothing about favorites, takes no store and
                takes no announcer; it renders what it is handed. The identity the control needs is the
                film's published KEY and its TMDB id beside it -- never the id alone, which is 0 on every
-               unmatched film and would file all of them under one entry. *@
-            <PosterTile Tile="TileView.ForFilm(film)">
+               unmatched film and would file all of them under one entry.
+
+               HIS OWN SCORE IS PASSED IN THE SAME WAY, AND FOR THE SAME REASON. It is not on the record --
+               movies.json publishes no rating of his -- so the tile could not learn it from what it is
+               handed, and giving the tile the store to look it up with is the one thing that comment
+               forbids. The lookup belongs here, under the same published KEY the star is saved under.
+               TitleKind.Film and not Series: this is the films wall. *@
+            <PosterTile Tile="TileView.ForFilm(film, Preferences.RatingOf(TitleKind.Film, film.K))">
                 <ActionSlot>
                     <FavoriteButton Kind="TitleKind.Film" Key="@film.K" TmdbId="film.I"
                                      Title="@film.T" Year="film.Y" Refused="OnStorageRefused" />

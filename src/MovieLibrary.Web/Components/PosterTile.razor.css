@@ -128,6 +128,35 @@
 }
 .tile-meta > span { white-space: nowrap; }
 
+/* THE OWNER'S OWN SCORE, AND THE FIRST CAPTION FACT WITH A RULE OF ITS OWN. Every other fact is dressed by
+   .tile-meta > span alone; this one is gold because he asked for his rating to be the number on the tile and
+   to be gold.
+
+   IT BEATS THE INHERITED --dim WITHOUT A SPECIFICITY CONTEST. .tile-meta sets color on the PARENT, and an
+   inherited value always loses to a declaration on the element itself -- so this wins by being here at all.
+   THAT HOLDS ONLY WHILE .tile-meta > span DECLARES white-space AND NOTHING ELSE: add a color to that
+   selector and it is (0,2,0) against this rule's (0,1,0) and the gold goes silently.
+
+   MEASURED AGAINST --bg AND NEVER --panel2, which is the correction this file opens with: the tile declares
+   no background of its own. --accent #f5c518 on --bg #0b0d12 is 11.92:1, as app.css's token header records.
+   The caption is .85rem -- 13.6px, not large text -- so the bar is SC 1.4.3 Contrast (Minimum), Level AA, at
+   4.5:1, and it clears it many times over. SC 1.4.11 Non-text Contrast does NOT apply: this is text. The
+   badge's 10.22:1 figure further down is measured against the badge's own background and is not this number.
+
+   THE EXISTING TOKEN AND NEVER A SECOND GOLD. app.css calls --accent "the rating yellow" in those words and
+   states that a new color token is against its own doctrine; RatingChoice.razor.css fills his scored stars
+   with the same token, so a second gold would show the same number in two golds one page apart (SC 3.2.4).
+   The focus ring is --accent too, and nothing about it changes: the ring is outside the border box and this
+   text is inside it, so there is no overlap of the kind RatingChoice.razor.css ruled on for a gold ring laid
+   over a gold star. A focused rated tile does show gold twice, which is the status quo on the detail page
+   and is accepted.
+
+   NO forced-colors RULE TRIES TO KEEP IT, deliberately. Letting it flatten to CanvasText is correct, because
+   the WORD "Your" carries the meaning there -- the same ruling the badge block below makes for its two
+   variants. StyleContractTests reads every stylesheet for a second declaration under this class, in a media
+   block or not, so an attempt to preserve the gold fails there. */
+.tile-own-rating { color: var(--accent); }
+
 /* THE CONFIDENCE BADGE. A border plus text, and never a background tint on its own: under Windows High
    Contrast a tint flattens to Canvas and takes the cue with it, while a border is re-colored to CanvasText
    and survives. The variants below set border-color and color only, so the width and style of the border

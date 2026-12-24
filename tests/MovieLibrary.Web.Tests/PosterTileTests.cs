@@ -55,8 +55,13 @@ public class PosterTileTests : BunitContext
         new(0, "u-d2f1c6e2", "An Unlisted Film", null, 101, null, null, [], "Documentary", 0d, [],
             null, null, [], null, null, 0d);
 
-    private IRenderedComponent<PosterTile> RenderTile(MovieRecord film) =>
-        Render<PosterTile>(p => p.Add(x => x.Tile, TileView.ForFilm(film)));
+    /// <remarks>
+    /// <paramref name="own"/> IS THE OWNER'S OWN SCORE AND IT DEFAULTS TO ABSENT, which is what every test
+    /// written before his score existed is about: a film he has not rated. It is a parameter and not a field
+    /// of <see cref="MovieRecord"/> because it is not published -- see <c>TileView.ForFilm</c>.
+    /// </remarks>
+    private IRenderedComponent<PosterTile> RenderTile(MovieRecord film, int? own = null) =>
+        Render<PosterTile>(p => p.Add(x => x.Tile, TileView.ForFilm(film, own)));
 
     /// <summary>
     /// The tile as the WALLS render it: the same component with the favorite control in its slot.
@@ -67,12 +72,12 @@ public class PosterTileTests : BunitContext
     /// longer exists anywhere in the app -- which is the quietest way a contract can expire. The real
     /// component and not a stand-in button: the point is what the walls actually put in the slot.
     /// </remarks>
-    private IRenderedComponent<PosterTile> RenderStarredTile(MovieRecord film)
+    private IRenderedComponent<PosterTile> RenderStarredTile(MovieRecord film, int? own = null)
     {
         this.AddPreferences();
 
         return Render<PosterTile>(p => p
-            .Add(x => x.Tile, TileView.ForFilm(film))
+            .Add(x => x.Tile, TileView.ForFilm(film, own))
             .Add<FavoriteButton>(x => x.ActionSlot, star => star
                 .Add(c => c.Kind, TitleKind.Film)
                 .Add(c => c.Key, film.K)
@@ -136,7 +141,8 @@ public class PosterTileTests : BunitContext
     [InlineData(1353, "22h 33m")] // the longest published row, and never "1,353"
     public void TheRuntimeReadsAsHoursAndMinutesAndIsNeverGroupFormatted(int minutes, string expected)
     {
-        var cut = Render<PosterTile>(p => p.Add(x => x.Tile, TileView.ForFilm(Film() with { Rt = minutes })));
+        var cut = Render<PosterTile>(p => p.Add(x => x.Tile,
+            TileView.ForFilm(Film() with { Rt = minutes }, own: null)));
 
         Assert.Equal(expected, cut.Find(".tile-runtime").TextContent);
     }
@@ -347,7 +353,7 @@ public class PosterTileTests : BunitContext
     public void ActionSlotContentIsASiblingOfTheTextBlockAndNeverInsideIt()
     {
         var cut = Render<PosterTile>(p => p
-            .Add(x => x.Tile, TileView.ForFilm(Film()))
+            .Add(x => x.Tile, TileView.ForFilm(Film(), own: null))
             .Add(x => x.ActionSlot, "<button type=\"button\" id=\"fav\">Favorite</button>"));
 
         var slotted = cut.Find("#fav");
@@ -460,8 +466,8 @@ public class PosterTileTests : BunitContext
     private static ShowSummary Show(int seasons = 3, int owned = 21, int total = 24) =>
         new(1396, "Breaking Bad", "breaking-bad", "/bb.jpg", 2008, "TV-14", seasons, owned, total, 0.95);
 
-    private IRenderedComponent<PosterTile> RenderShowTile(ShowSummary show) =>
-        Render<PosterTile>(p => p.Add(x => x.Tile, TileView.ForShow(show)));
+    private IRenderedComponent<PosterTile> RenderShowTile(ShowSummary show, int? own = null) =>
+        Render<PosterTile>(p => p.Add(x => x.Tile, TileView.ForShow(show, own)));
 
     private static string[] CaptionClasses(IRenderedComponent<PosterTile> cut) =>
         [.. cut.FindAll(".tile-meta > span").Select(e => e.ClassName ?? "")];
@@ -607,5 +613,208 @@ public class PosterTileTests : BunitContext
 
         Assert.Equal(["tile-episodes", "tile-cert"], CaptionClasses(cut));
         Assert.Equal("Rated TV-MA", cut.Find(".tile-cert").TextContent);
+    }
+
+    // ================================================================ the owner's own score
+
+    /// <summary>
+    /// A film the owner has scored shows HIS number, and the text says whose number it is.
+    /// </summary>
+    /// <remarks>
+    /// <b>THE WORD "Your" IS CONFORMANCE RATHER THAN COPY, AND NO GATE IN THIS REPOSITORY CAN CATCH ITS
+    /// ABSENCE. This assertion is the whole of the protection.</b> His score is painted
+    /// <c>var(--accent)</c> while TMDB's keeps the caption's inherited <c>--dim</c>, so across a wall of
+    /// sixty tiles the COLOUR would otherwise be the only visual means telling two different quantities
+    /// apart -- SC 1.4.1 Use of Color, Level A, below the AA bar this project is held to. Under
+    /// <c>forced-colors: active</c> both tokens flatten to the same system colour, so there the gold is gone
+    /// outright and the word is the only cue left. Delete the word and this file is the only place that
+    /// reddens.
+    /// <para>
+    /// <b>WHY THE BROWSER GATE GOES GREEN EITHER WAY, stated precisely.</b> It is NOT that axe has no rule
+    /// for SC 1.4.1 -- it has exactly one, <c>link-in-text-block</c> (tag <c>wcag141</c>, axe-core 4.14.0,
+    /// the version <c>AxeBundleTests</c> pins), and this repository already leans on it where
+    /// <c>StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColor</c> carves <c>.tile-body</c>
+    /// out. That rule asks whether a link inside a block of text is distinguished by more than its colour,
+    /// and nothing in it can see two caption NUMBERS told apart by colour alone. The rule that does run over
+    /// this text is <c>color-contrast</c>, which measures the gold at 11.92:1 on <c>--bg</c> and passes it.
+    /// So the gate is green with the word and green without it, and neither state is a gate failure.
+    /// </para>
+    /// <para>
+    /// "Your" and not "My": <c>PreferenceStore</c> is browser-local, so the score a reader sees on the
+    /// public deploy is their own, and <c>RatingChoice.razor</c>'s legend already calls this number "Your
+    /// rating out of 10" (SC 3.2.4 Consistent Identification).
+    /// </para>
+    /// <para>
+    /// "/10" is part of the text for the reason <c>FilmText.Rating</c> already records: a bare number among
+    /// unlabelled caption facts leaves its meaning to position alone, SC 1.3.1, and the tile is forbidden a
+    /// title or an aria-label to carry it in.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [InlineData(8, "Your 8/10")]
+    [InlineData(10, "Your 10/10")]     // the longest form, at 10 characters against the caption's measured 17
+    [InlineData(1, "Your 1/10")]
+    public void HisOwnScoreSaysWhoseScoreItIsAndNotMerelyWhatItIs(int score, string expected)
+    {
+        var cut = RenderTile(Film(), own: score);
+
+        Assert.Equal(expected, cut.Find(".tile-own-rating").TextContent);
+    }
+
+    /// <remarks>
+    /// <b>A STORED 0 IS A SCORE HE GAVE, AND THE GUARD THAT DROPS IT IS ONE CHARACTER AWAY AND ALREADY IN
+    /// THE FILE.</b> <c>TitlePreference.MinRating</c> is 0 and <c>MaxRating</c> is 10 -- he chose TMDB's own
+    /// units so the two numbers compare, which leaves no value free to mean "unrated" -- and
+    /// <c>PreferenceStoreTests.AScoreOfZeroIsAScoreAndIsNotTheSameAsNoScore</c> pins that a stored zero
+    /// round-trips. The on-screen control offers 1 to 10, but a stored 0 still loads.
+    /// <para>
+    /// So the fact is guarded on PRESENCE. <c>own &gt; 0</c> would be the <c>film.Vote &gt; 0d</c> guard two
+    /// lines above it in <c>TileView.ForFilm</c>, where it is correct for the opposite reason: TMDB's 0d is
+    /// a sentinel meaning nobody looked the film up, while his 0 is him saying the film was worth nothing.
+    /// Two adjacent guards, opposite rules, one character apart. Without this test that inversion drops a
+    /// real score and nothing goes red.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void AStoredZeroIsAScoreHeGaveAndIsRenderedAsOne()
+    {
+        var cut = RenderTile(Film(), own: 0);
+
+        Assert.Equal("Your 0/10", cut.Find(".tile-own-rating").TextContent);
+    }
+
+    /// <remarks>
+    /// REPLACEMENT, ASSERTED FROM BOTH SIDES, because he asked for his rating to BE "the one appearing in
+    /// the tile" and not for a second number beside TMDB's. The fixture's <c>Vote</c> is 8.4, so TMDB's fact
+    /// is the one that would render here -- a fixture without it would make the absence below inert. The
+    /// last assertion reads the caption rather than the markup, so the number cannot simply have moved to
+    /// another class.
+    /// </remarks>
+    [Fact]
+    public void HisScoreReplacesTmdbsRatherThanJoiningIt()
+    {
+        var cut = RenderTile(Film(), own: 8);
+
+        Assert.Equal("Your 8/10", cut.Find(".tile-own-rating").TextContent);
+        Assert.Empty(cut.FindAll(".tile-rating"));
+        Assert.DoesNotContain("8.4", cut.Find(".tile-meta").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// The other end of the same rule: a film he has NOT scored is the tile exactly as it was before this
+    /// task, TMDB's number included. Asserted because the obvious wrong fix -- rendering his fact always and
+    /// leaving it empty -- would pass every assertion about a rated tile.
+    /// </remarks>
+    [Fact]
+    public void AFilmHeHasNotScoredKeepsTmdbsNumberAndSaysNothingAboutHim()
+    {
+        var cut = RenderTile(Film(), own: null);
+
+        Assert.Empty(cut.FindAll(".tile-own-rating"));
+        Assert.Equal("8.4/10", cut.Find(".tile-rating").TextContent);
+        Assert.DoesNotContain("Your", cut.Find(".tile-meta").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// The sibling of <see cref="AnUnmatchedRecordStillRendersItsTitleAndNothingElsePretendsToExist"/>'s
+    /// <c>.tile-rating</c> absence. An unmatched film he has rated must still show his score: <c>Vote</c> is
+    /// 0d there, so TMDB's fact is correctly absent, and the two absences have nothing to do with each
+    /// other. These are the records the wall exists to surface, and his score may be the only number on one.
+    /// </remarks>
+    [Fact]
+    public void AnUnmatchedFilmHeHasScoredStillShowsHisScore()
+    {
+        var cut = RenderTile(Unmatched(), own: 7);
+
+        Assert.Equal("Your 7/10", cut.Find(".tile-own-rating").TextContent);
+        Assert.Empty(cut.FindAll(".tile-rating"));
+        Assert.Equal(["tile-runtime", "tile-own-rating"], CaptionClasses(cut));
+    }
+
+    /// <remarks>
+    /// <b>FOUR CAPTION FACTS ON A RATED SERIES TILE, which the owner weighed and accepted on
+    /// 2026-12-23.</b> <c>ForShow</c> has no rating fact to replace, so his score is an addition here rather
+    /// than a substitution, and the cost is a longer accessible name on each of sixty tiles.
+    /// <para>
+    /// THE POSITION IS THE SAME LEARNABLE RULE ON BOTH WALLS -- his score is the fact immediately before the
+    /// certification -- which is what <c>TileView</c>'s own remarks give as the reason one component serves
+    /// both walls (SC 3.2.3, SC 3.2.4). The SEQUENCE is asserted and not mere presence: a caption whose
+    /// order moved would pass every text assertion in this file.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void ARatedSeriesTileCarriesFourFactsAndHisScoreSitsBeforeTheCertification()
+    {
+        var cut = RenderShowTile(Show() with { Cert = "TV-14", CertChecked = true }, own: 9);
+
+        Assert.Equal(["tile-seasons", "tile-episodes", "tile-own-rating", "tile-cert"], CaptionClasses(cut));
+        Assert.Equal("Your 9/10", cut.Find(".tile-own-rating").TextContent);
+    }
+
+    /// <remarks>
+    /// A series he has not scored keeps the three facts it had, so the fourth cannot arrive as an empty span
+    /// on every tile in the library.
+    /// </remarks>
+    [Fact]
+    public void ASeriesHeHasNotScoredKeepsTheThreeFactsItHad()
+    {
+        var cut = RenderShowTile(Show() with { Cert = "TV-14", CertChecked = true }, own: null);
+
+        Assert.Equal(["tile-seasons", "tile-episodes", "tile-cert"], CaptionClasses(cut));
+        Assert.Empty(cut.FindAll(".tile-own-rating"));
+    }
+
+    /// <remarks>
+    /// WHAT THE LINK IS NAMED BY once his score is in it, on both walls -- the string read on each of sixty
+    /// tiles, which is the cost the four-fact decision was weighed against. His score takes the slot TMDB's
+    /// number held on a film, and the slot before the certification on a series, so a reader who has learned
+    /// one wall has learned the other. The parts and not a joined string, for the reason
+    /// <see cref="TheLinkIsNamedByTheFilmsOwnVisibleText"/> records in full: this DOM contains no spaces
+    /// between the spans.
+    /// </remarks>
+    [Fact]
+    public void HisScoreIsReadAsPartOfTheLinksNameOnBothWalls()
+    {
+        var film = RenderTile(Film() with { Cert = "R", CertChecked = true }, own: 8).Find("a.tile-body");
+
+        Assert.Equal(new[] { "Se7en", "1995", "1h 50m", "Your 8/10", "Rated R" }, TextInside(film));
+
+        var series = RenderShowTile(Show() with { Cert = "TV-14", CertChecked = true }, own: 9)
+            .Find("a.tile-body");
+
+        Assert.Equal(
+            new[] { "Breaking Bad", "2008", "3 seasons", "21 of 24 episodes", "Your 9/10", "Rated TV-14" },
+            TextInside(series));
+    }
+
+    /// <remarks>
+    /// The fact is a CAPTION fact, inside <c>.tile-meta</c> and so inside the anchor, exactly as the
+    /// certification is. Outside the anchor it would be a number the title's own link does not carry,
+    /// invisible to a reader working the wall through a links list -- and it would break this file's pin of
+    /// <c>.tile &gt; *</c>, which is read here over the tile the walls really draw, star and all.
+    /// </remarks>
+    [Fact]
+    public void HisScoreIsACaptionFactInsideTheLinkAndNeverASiblingOfTheBody()
+    {
+        var cut = RenderStarredTile(Film(), own: 8);
+
+        Assert.Equal(["tile-body", "tile-fav"], cut.FindAll(".tile > *").Select(e => e.ClassName));
+        Assert.NotNull(cut.Find("a.tile-body").QuerySelector(".tile-meta > .tile-own-rating"));
+        Assert.Empty(cut.FindAll(".tile > .tile-own-rating"));
+    }
+
+    /// <remarks>
+    /// No attribute carries any of this, on a rated tile as on every other. The word is visible text in the
+    /// span: a hidden word would satisfy a screen reader and leave the colour-blind sighted reader with
+    /// nothing, which is the SC 1.4.1 failure itself, and text living in a stylesheet could not be read
+    /// here at all.
+    /// </remarks>
+    [Fact]
+    public void ARatedTileStillCarriesNoAuthorLabelAndNoTitleAttribute()
+    {
+        var root = MarkupRules.Parse(RenderTile(Film(), own: 8).Markup);
+
+        Assert.NotNull(root.QuerySelector(".tile-own-rating"));   // T1: the subject is really there
+        Assert.Empty(root.QuerySelectorAll("[aria-label], [aria-labelledby], [title]"));
     }
 }

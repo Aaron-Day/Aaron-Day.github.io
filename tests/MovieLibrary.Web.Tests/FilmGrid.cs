@@ -22,11 +22,18 @@ internal static class FilmGrid
     /// <summary>The published key: distinct across the whole catalog, where <c>I</c> is 0 for every unmatched film.</summary>
     public static readonly Func<MovieRecord, string> Key = film => film.K;
 
-    /// <summary>One tile, exactly as <c>Movies.razor</c> draws it.</summary>
+    /// <summary>One tile, as <c>Movies.razor</c> draws one for a film the owner has not scored.</summary>
+    /// <remarks>
+    /// <b>The owner's own score is the one thing the wall passes that this does not</b>, and that is the
+    /// right trade here: the three harnesses using this build <c>PosterGrid</c> by hand to ask about paging,
+    /// keys and badges, none of which his score touches, and none of them registers a
+    /// <c>PreferenceStore</c> to read it from. A film he has scored is the subject of
+    /// <c>PosterTileTests</c>, which renders the tile directly and hands the score in.
+    /// </remarks>
     public static readonly RenderFragment<MovieRecord> Tile = film => builder =>
     {
         builder.OpenComponent<PosterTile>(0);
-        builder.AddComponentParameter(1, nameof(PosterTile.Tile), TileView.ForFilm(film));
+        builder.AddComponentParameter(1, nameof(PosterTile.Tile), TileView.ForFilm(film, own: null));
         builder.CloseComponent();
     };
 

@@ -1265,6 +1265,46 @@ public class StyleContractTests
     }
 
     /// <remarks>
+    /// <b>THE OWNER'S OWN SCORE IS THE FIRST CAPTION FACT WITH A RULE OF ITS OWN, and the colour is the
+    /// half of this feature a markup test cannot see.</b> <c>PosterTileTests</c> holds the word "Your";
+    /// nothing but this holds the gold, so deleting the declaration would leave his score in the caption's
+    /// inherited <c>--dim</c>, indistinguishable from TMDB's, with the whole suite green.
+    /// <para>
+    /// MEASURED AGAINST <c>--bg</c> AND NEVER <c>--panel2</c>: the tile declares no background of its own,
+    /// which is the correction this stylesheet's opening comment carries. <c>--accent</c> #f5c518 on
+    /// <c>--bg</c> #0b0d12 is 11.92:1, recorded in app.css's token header, and the caption is .85rem =
+    /// 13.6px, which is not large text, so the bar is SC 1.4.3's 4.5:1 and it clears it by a wide margin.
+    /// SC 1.4.11 Non-text Contrast does not apply: this is text.
+    /// </para>
+    /// <para>
+    /// IT IS THE EXISTING TOKEN AND NOT A NEW ONE. app.css's palette says a new colour token is against its
+    /// own doctrine and already calls <c>--accent</c> "the rating yellow", and <c>RatingChoice.razor.css</c>
+    /// fills his scored stars with the same token -- a second gold would show the same number in two golds
+    /// one page apart (SC 3.2.4). The whole rule is matched, so a <c>white-space</c>, an
+    /// <c>opacity</c> or a reserved height added to it fails here too.
+    /// </para>
+    /// <para>
+    /// NO forced-colors RULE TRIES TO KEEP THE GOLD, and that absence is asserted. Letting it flatten to
+    /// CanvasText is correct, because the WORD carries the meaning there -- the same ruling the badge block
+    /// in this stylesheet already makes for its two variants.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheOwnersOwnScoreIsPaintedWithTheExistingAccentAndNothingElse()
+    {
+        var css = WithoutComments(TileCss);
+
+        Assert.Matches(@"\.tile-own-rating\s*\{\s*color\s*:\s*var\(--accent\)\s*;\s*\}", css);
+
+        Assert.Equal(
+            ["Components/PosterTile.razor.css | color: var(--accent)"],
+            Stylesheets()
+                .SelectMany(sheet => Declarations(WithoutComments(sheet.Text)).Select(d => (sheet.Path, Rule: d)))
+                .Where(d => Regex.IsMatch(d.Rule.Selector, @"\.tile-own-rating(?![\w-])"))
+                .Select(d => d.Path + " | " + d.Rule.Declaration));
+    }
+
+    /// <remarks>
     /// The greyed state is selected by the attribute, never by :disabled, because the button is never
     /// disabled -- see PosterGrid.Go for why. A :disabled rule here would be dead CSS that quietly
     /// legitimised going back to the attribute. opacity stays at 1: the state is carried by a color that

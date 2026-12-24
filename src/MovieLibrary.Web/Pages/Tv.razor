@@ -138,8 +138,13 @@
                 @* The star, in the slot PosterTile has had since Task 7, and the same component the
                    films wall uses -- which is what makes the control identical on both walls (SC 3.2.4
                    Consistent Identification) rather than merely similar. A series is keyed by its SLUG,
-                   which is what the build wrote and what the show page reads. *@
-                <PosterTile Tile="TileView.ForShow(show)">
+                   which is what the build wrote and what the show page reads.
+
+                   HIS OWN SCORE IS PASSED IN BESIDE IT, for the reason the films wall's own note gives in
+                   full: it is not published, so the tile cannot learn it, and the tile takes no store.
+                   TitleKind.Series and the SLUG -- the films wall's TitleKind.Film and published key would
+                   both compile here and read an entry that is never there. *@
+                <PosterTile Tile="TileView.ForShow(show, Preferences.RatingOf(TitleKind.Series, show.Slug))">
                     <ActionSlot>
                         <FavoriteButton Kind="TitleKind.Series" Key="@show.Slug" TmdbId="show.I"
                                          Title="@show.T" Year="show.FirstYear" Refused="OnStorageRefused" />
