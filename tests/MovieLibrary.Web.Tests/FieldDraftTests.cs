@@ -893,4 +893,151 @@ public sealed class FieldDraftTests
         left.Year.Left = true;
         Assert.False(left.Touched);
     }
+
+    // ============================================================ the sentence as a relation and a value
+
+    /// <summary>
+    /// Each field says how its value relates to the record, in the words its own sentence already used.
+    /// </summary>
+    /// <remarks>
+    /// <b>Why the relation has to be carried deliberately.</b> Each state sentence does four jobs at once --
+    /// the value, the state, the relation and the negative -- so showing the bare value keeps the first and
+    /// silently drops the other three. The state is the checkbox's own; the relation is this member and the
+    /// negative is <see cref="FieldDraft.Blank"/>. A single wording is wrong for three of the nine, which is
+    /// why this is per field and not one column heading: the runtime is not shown, it is written.
+    /// </remarks>
+    [Fact]
+    public void EveryFieldSaysHowItsValueRelatesToTheRecord()
+    {
+        var movie = Film() with { Ag = "Drama", Own = "Bought 12/04/2019", Srt = "Seven" };
+        var draft = RecordDraft.For(movie);
+
+        Assert.Equal("The site uses TMDB id", draft.TmdbId.Relation);
+        Assert.Equal("Kept for this record", draft.Candidates.Relation);
+        Assert.Equal("The site shows", draft.DisplayTitle.Relation);
+        Assert.Equal("The site sorts this under", draft.SortTitle.Relation);
+        Assert.Equal("The site shows", draft.Year.Relation);
+        Assert.Equal("Saved as", draft.Runtime.Relation);
+        Assert.Equal("The site shows", draft.Directors.Relation);
+        Assert.Equal("The site shows", draft.AppleGenre.Relation);
+        Assert.Equal("The site shows", draft.PurchaseInfo.Relation);
+
+        // All nine, so a tenth field added without one cannot slip through: a value with no relation beside
+        // it is the bare cell this whole pair exists to avoid.
+        Assert.All(draft.Fields, f => Assert.False(string.IsNullOrWhiteSpace(f.Relation)));
+
+        // AND EACH IS WORDING ITS OWN SENTENCE ALREADY USES, which is what stops the nine drifting into nine
+        // paraphrases of one relation, and what makes "take it from the sentence" a rule rather than advice.
+        // Case ignored for the shortlist alone, whose sentence puts the verb in the middle ("are kept for
+        // this record"); the prefix is the same words at the front.
+        Assert.All(
+            draft.Fields, f => Assert.Contains(f.Relation, f.Unset, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// What a split row shows is the bare value, with the unit where there is one and nothing else.
+    /// </summary>
+    /// <remarks>
+    /// The quotation marks, the "Not overridden." and the rest of the sentence are what turned a 50 to 60
+    /// character sentence into two and three wrapped lines inside a 32 to 42 character column. Keeping any
+    /// of them here would keep the wrap this is for.
+    /// </remarks>
+    [Fact]
+    public void TheShownValueIsTheBareValueAndNotTheSentenceAroundIt()
+    {
+        var movie = Film() with { Ag = "Drama", Own = "Bought 12/04/2019", Srt = "Seven" };
+        var draft = RecordDraft.For(movie);
+
+        Assert.Equal("550", draft.TmdbId.ShortValue);
+        Assert.Equal("Fight Club", draft.DisplayTitle.ShortValue);
+        Assert.Equal("Seven", draft.SortTitle.ShortValue);
+        Assert.Equal("1995", draft.Year.ShortValue);
+        Assert.Equal("139 minutes", draft.Runtime.ShortValue);
+        Assert.Equal("David Fincher", draft.Directors.ShortValue);
+        Assert.Equal("Drama", draft.AppleGenre.ShortValue);
+        Assert.Equal("Bought 12/04/2019", draft.PurchaseInfo.ShortValue);
+
+        Assert.All(
+            draft.Fields,
+            f => Assert.DoesNotContain("Not overridden", f.ShortValue, StringComparison.Ordinal));
+        Assert.All(draft.Fields, f => Assert.DoesNotContain("\"", f.ShortValue, StringComparison.Ordinal));
+
+        // And every one of them still opens with the value the file itself would hold, so the cell and the
+        // box cannot name two different things.
+        foreach (var field in draft.Fields.Where(f => f.Resolved.Length > 0))
+            Assert.StartsWith(field.Resolved, field.ShortValue, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A field the pipeline has nothing for shows a word for that, never an empty cell.
+    /// </summary>
+    /// <remarks>
+    /// <b>A bare value cannot carry the negative.</b> Five of the nine resolve to nothing in the ordinary
+    /// case, and for directors, Apple genre and purchase information the sentence is the only copy of what
+    /// the pipeline decided anywhere on this screen -- so an empty cell would DELETE that, which is a worse
+    /// outcome than the wrap it was meant to fix.
+    /// </remarks>
+    [Fact]
+    public void AFieldWithNothingToShowHasItsOwnWordForItAndNeverAnEmptyCell()
+    {
+        var draft = RecordDraft.For(Film() with { I = 0, Y = null, Dir = [], Ag = "", Own = null });
+
+        // Each absence gets the word its own sentence means, because they are not the same absence: a record
+        // with no match, a shortlist that keeps nothing, and a field the site simply shows nothing for.
+        Assert.Equal("No match.", draft.TmdbId.ShortValue);
+        Assert.Equal("None kept.", draft.Candidates.ShortValue);
+        Assert.Equal("None.", draft.Year.ShortValue);
+        Assert.Equal("None.", draft.Directors.ShortValue);
+        Assert.Equal("None.", draft.AppleGenre.ShortValue);
+        Assert.Equal("None.", draft.PurchaseInfo.ShortValue);
+
+        Assert.All(draft.Fields, f => Assert.False(string.IsNullOrWhiteSpace(f.Blank)));
+        Assert.All(draft.Fields, f => Assert.False(string.IsNullOrWhiteSpace(f.ShortValue)));
+
+        // AND NONE OF IT IS EVER TYPED INTO THE FILE. Tick fills an empty box from Resolved, so a word
+        // written for a reader that had been folded into Resolved instead would be in the box, and the next
+        // Save would write "None." into record-store.json as the owner's own correction.
+        foreach (var field in draft.Fields) field.Tick(true);
+
+        Assert.Equal("", draft.TmdbId.Typed);
+        Assert.Equal("", draft.Candidates.Typed);
+        Assert.Equal("", draft.Year.Typed);
+        Assert.Equal("", draft.Directors.Typed);
+        Assert.DoesNotContain(draft.Fields, f => f.Typed.Contains("None", StringComparison.Ordinal));
+        Assert.DoesNotContain(draft.Fields, f => f.Typed.Contains("No match", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The runtime is SAVED and not shown, and nothing added beside it says otherwise.
+    /// </summary>
+    /// <remarks>
+    /// M3: the record's own published runtime is written whether the box is ticked or not -- RecordDraft's
+    /// comment on the field calls a sentence claiming otherwise "a lie about the file" -- so this is the one
+    /// field of the nine whose relation may not be "The site shows". Its sentence contains no such clause to
+    /// take one from, which is the check below.
+    /// </remarks>
+    [Fact]
+    public void TheRuntimeIsSavedRatherThanShownAndNothingBesideItSaysOtherwise()
+    {
+        var draft = RecordDraft.For(Film());
+
+        Assert.Equal("Saved as", draft.Runtime.Relation);
+        Assert.Equal("139 minutes", draft.Runtime.ShortValue);
+        Assert.DoesNotContain("show", draft.Runtime.Relation, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("show", draft.Runtime.Unset, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("show", draft.Runtime.ShortValue, StringComparison.OrdinalIgnoreCase);
+
+        // ADDED ALONGSIDE THE SENTENCE AND NOT INSTEAD OF IT. Describe() is also the whole read-only view,
+        // rendered as prose where nothing is editable, so rewriting it would empty that view.
+        Assert.Equal(
+            "Not overridden. Saved as 139 minutes so this record can still be found after the next build.",
+            draft.Runtime.Describe());
+
+        // THE UNIT IS ON THE SHOWN VALUE AND NOT ON Resolved, which is what a tick types into the box: the
+        // cell has to read "139 minutes" and the box has to hold a whole number this type will accept.
+        Assert.Equal("139", draft.Runtime.Resolved);
+        draft.Runtime.Tick(true);
+        Assert.Equal("139", draft.Runtime.Typed);
+        Assert.Null(draft.ProblemFor(draft.Runtime));
+    }
 }

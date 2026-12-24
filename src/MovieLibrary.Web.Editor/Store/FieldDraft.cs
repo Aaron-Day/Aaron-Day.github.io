@@ -178,22 +178,81 @@ public sealed class FieldDraft
     /// </remarks>
     public string Resolved { get; private init; } = "";
 
+    // ============================================================ the same fact as two pieces
+
+    /// <summary>
+    /// How this field's value relates to the record, in the words <see cref="Unset"/> already uses for it:
+    /// "The site shows", "The site sorts this under", "Saved as". Said before <see cref="ShortValue"/>, and
+    /// PER FIELD rather than once as a column heading, because the relation is not the same for all nine --
+    /// a heading reading "Shows" over the runtime would be exactly the lie about the file that this field's
+    /// own comment in <see cref="RecordDraft"/> forbids, since that runtime is written either way.
+    /// </summary>
+    /// <remarks>
+    /// <b>A NEW MEMBER AND NOT A SECOND READING OF <see cref="Resolved"/>, BECAUSE OF <see cref="Tick"/>.</b>
+    /// Tick copies Resolved straight into <see cref="Typed"/>, so a string written for a reader that reached
+    /// Resolved would be typed into the box and written into record-store.json the next time the owner ticks
+    /// an override. Resolved stays the bare value the file can hold; this and <see cref="Blank"/> say how to
+    /// read it, and neither is ever copied into a box.
+    /// </remarks>
+    public string Relation { get; private init; } = "";
+
+    /// <summary>
+    /// This field's own word for having no value at all, which is never <see cref="string.Empty"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Because a bare value cannot carry the negative.</b> Five of the nine fields resolve to
+    /// nothing in the ordinary case -- a shortlist always, a TMDB id wherever there is no match, and
+    /// directors, Apple genre and purchase information wherever the catalog has none -- and for those last
+    /// three the <see cref="Unset"/> sentence is the only copy of that fact anywhere on the screen. An empty
+    /// cell beside the box would delete "shows no directors" rather than shorten it.</para>
+    /// <para><see cref="NoValue"/> for most of them, and its own word where the sentence means something
+    /// more particular: a record with no match and a shortlist keeping nothing are different absences.</para>
+    /// <para>New rather than folded into <see cref="Resolved"/> for <see cref="Relation"/>'s reason -- Tick
+    /// would type "None." into the box and the next Save would write it.</para>
+    /// </remarks>
+    public string Blank { get; private init; } = NoValue;
+
+    /// <summary>
+    /// The short value to show for this field with no correction in it: <see cref="Resolved"/> with its
+    /// <see cref="Unit"/>, or <see cref="Blank"/> where there is none. NEVER EMPTY.
+    /// </summary>
+    /// <remarks>
+    /// The unit is added HERE and not in <see cref="Resolved"/>, which is <see cref="Tick"/>'s reason once
+    /// more: the sentence says "139 minutes" and a one-line row has to show that, while "139 minutes" in the
+    /// runtime box is not a whole number and this type's own rule would refuse it.
+    /// </remarks>
+    public string ShortValue => Resolved.Length == 0 ? Blank : Resolved + Unit;
+
+    /// <summary>
+    /// The word for no value at all. The same one <c>RecordForm.FranchiseTold</c> already shows for an unset
+    /// franchise, so the screen has ONE word for nothing rather than two.
+    /// </summary>
+    private const string NoValue = "None.";
+
     public static FieldDraft Text(
-        string name, string unset, string? saved = null, string? label = null, string resolved = "")
+        string name, string unset, string? saved = null, string? label = null, string resolved = "",
+        string relation = "", string blank = NoValue)
     {
-        var field = new FieldDraft(name, label, FieldShape.Text, unset, string.Empty, null) { Resolved = resolved };
+        var field = new FieldDraft(name, label, FieldShape.Text, unset, string.Empty, null)
+        {
+            Resolved = resolved,
+            Relation = relation,
+            Blank = blank,
+        };
         if (saved is not null) { field.Overridden = true; field.Typed = saved; }
         return field;
     }
 
     public static FieldDraft Integer(
         string name, string unset, IntegerRule rule, int? saved = null, string unit = "", string? label = null,
-        int? resolved = null, string governedBy = "")
+        int? resolved = null, string governedBy = "", string relation = "", string blank = NoValue)
     {
         var field = new FieldDraft(name, label, FieldShape.Integer, unset, unit, rule)
         {
             Resolved = resolved is { } number ? Spell(number) : "",
             GoverningChoice = governedBy,
+            Relation = relation,
+            Blank = blank,
         };
 
         if (saved is { } value) { field.Overridden = true; field.Typed = Spell(value); }
@@ -201,11 +260,14 @@ public sealed class FieldDraft
     }
 
     public static FieldDraft Candidates(
-        string name, string unset, int[]? saved = null, string? label = null, string governedBy = "")
+        string name, string unset, int[]? saved = null, string? label = null, string governedBy = "",
+        string relation = "", string blank = NoValue)
     {
         var field = new FieldDraft(name, label, FieldShape.Candidates, unset, string.Empty, null)
         {
             GoverningChoice = governedBy,
+            Relation = relation,
+            Blank = blank,
         };
         if (saved is { Length: > 0 }) { field.Overridden = true; field.Typed = Join(saved); }
         return field;
@@ -503,27 +565,29 @@ public sealed class RecordDraft
                 ? "Not overridden. The site has no TMDB match for this record."
                 : $"Not overridden. The site uses TMDB id {Spell(movie.I)}.",
             IntegerRule.TmdbId, saved?.TmdbId, resolved: movie.I == 0 ? null : movie.I,
-            governedBy: FieldDraft.DecideMatchById);
+            governedBy: FieldDraft.DecideMatchById,
+            relation: "The site uses TMDB id", blank: "No match.");
 
         Candidates = FieldDraft.Candidates(
             "candidate ids",
             "Not overridden. No candidate ids are kept for this record.",
-            saved?.Candidates, label: "Candidate TMDB ids", governedBy: FieldDraft.KeepShortlist);
+            saved?.Candidates, label: "Candidate TMDB ids", governedBy: FieldDraft.KeepShortlist,
+            relation: "Kept for this record", blank: "None kept.");
 
         DisplayTitle = FieldDraft.Text(
             "display title", $"Not overridden. The site shows \"{movie.T}\".", titles?.Display,
-            resolved: movie.T);
+            resolved: movie.T, relation: "The site shows");
 
         SortTitle = FieldDraft.Text(
             "sort title", $"Not overridden. The site sorts this under \"{movie.Srt ?? movie.T}\".", titles?.Sort,
-            resolved: movie.Srt ?? movie.T);
+            resolved: movie.Srt ?? movie.T, relation: "The site sorts this under");
 
         Year = FieldDraft.Integer(
             "release year",
             movie.Y is { } year
                 ? $"Not overridden. The site shows {Spell(year)}."
                 : "Not overridden. The site shows no year.",
-            IntegerRule.Year, saved?.Year, resolved: movie.Y);
+            IntegerRule.Year, saved?.Year, resolved: movie.Y, relation: "The site shows");
 
         // M3's exact sentence, because the unchecked state does NOT mean "the pipeline decides" here: the
         // record's own published runtime is written either way, and a sentence saying otherwise would be a lie
@@ -541,28 +605,37 @@ public sealed class RecordDraft
             $"Not overridden. Saved as {Spell(movie.Rt)} minutes so this record can still be found after the "
             + "next build.",
             IntegerRule.Runtime, saved?.Runtime == uncorrected ? null : saved?.Runtime,
-            unit: " minutes", label: "Runtime in minutes", resolved: uncorrected);
+            unit: " minutes", label: "Runtime in minutes", resolved: uncorrected,
+
+            // "Saved as", FROM THE SENTENCE DIRECTLY ABOVE AND NOT FROM THE OTHER EIGHT. This is the one
+            // field of the nine whose relation may not be "The site shows": the runtime is written either
+            // way, so a relation saying the site merely shows it is the lie about the file that the comment
+            // above forbids, in three words instead of a sentence. Its own sentence contains no such clause
+            // to take one from, which is exactly why it reads differently.
+            relation: "Saved as");
 
         Directors = FieldDraft.Text(
             "directors",
             movie.Dir.Length == 0
                 ? "Not overridden. The site shows no directors."
                 : $"Not overridden. The site shows \"{string.Join(" & ", movie.Dir)}\".",
-            saved?.Directors, resolved: string.Join(" & ", movie.Dir));
+            saved?.Directors, resolved: string.Join(" & ", movie.Dir), relation: "The site shows");
 
         AppleGenre = FieldDraft.Text(
             "Apple genre",
             string.IsNullOrWhiteSpace(movie.Ag)
                 ? "Not overridden. The site shows no Apple genre."
                 : $"Not overridden. The site shows \"{movie.Ag}\".",
-            saved?.AppleGenre, resolved: string.IsNullOrWhiteSpace(movie.Ag) ? "" : movie.Ag);
+            saved?.AppleGenre, resolved: string.IsNullOrWhiteSpace(movie.Ag) ? "" : movie.Ag,
+            relation: "The site shows");
 
         PurchaseInfo = FieldDraft.Text(
             "purchase information",
             string.IsNullOrWhiteSpace(movie.Own)
                 ? "Not overridden. The site shows no purchase information."
                 : $"Not overridden. The site shows \"{movie.Own}\".",
-            saved?.PurchaseInfo, resolved: string.IsNullOrWhiteSpace(movie.Own) ? "" : movie.Own);
+            saved?.PurchaseInfo, resolved: string.IsNullOrWhiteSpace(movie.Own) ? "" : movie.Own,
+            relation: "The site shows");
 
         Offered = saved?.Candidates is { Length: > 0 } offered ? [.. offered] : [];
 
