@@ -1227,9 +1227,24 @@ public sealed class RecordFormTests
         Assert.DoesNotContain("text-muted", css, StringComparison.Ordinal);
         Assert.DoesNotContain("gradient", css, StringComparison.Ordinal);
 
-        // A44 and the one permitted suppression: a programmatic focus move is the case where the ring is the
-        // only thing telling a sighted keyboard user where focus went.
-        Assert.DoesNotContain("outline", css, StringComparison.Ordinal);
+        // A44, AND THE ONE RULE THAT MAY DECLARE `outline`, NARROWED ON 2026-12-24 RATHER THAN DROPPED.
+        // This screen moves focus programmatically, which is the case where the ring is the only thing
+        // telling a sighted keyboard user where focus went, so this sheet may neither suppress the ring nor
+        // paint a second one. It does now declare `outline`, once: fluent-text-input delegates focus into
+        // its own shadow root, so app.css's global `:focus-visible` -- a document rule -- never matches the
+        // host and cannot cross to the input that does. No ring arrives, so there is nothing for an
+        // outline-offset to move, and this sheet DELIVERS the app's ring rather than replacing it, in the
+        // same token at the same width and offset. app.css:291 carries that rule and its limit.
+        // WHAT THIS PINS is that the exception stays one rule and stays the app's own ring. A second
+        // selector, a different colour or width, or a `none` or `0` anywhere each fails here -- which is
+        // every way this could turn into a second ring, a foreign ring, or no ring at all.
+        var outlineRules = System.Text.RegularExpressions.Regex.Matches(css, @"[^{}]*\{[^}]*outline[^}]*\}");
+        var onlyOutline = Assert.Single(outlineRules);
+        Assert.Matches(
+            @"\.record-form ::deep fluent-text-input:focus\s*\{\s*outline:\s*3px solid var\(--accent\);"
+            + @"\s*outline-offset:\s*2px;?\s*\}",
+            onlyOutline.Value);
+        Assert.DoesNotMatch(@"outline\s*:\s*(none|0)", css);
     }
 
     /// <summary>

@@ -325,7 +325,7 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    that fails silently. */
 .record-form ::deep fluent-text-input::part(control) { font-size: max(16px, 1rem); color: var(--txt); }
 
-/* THE FOCUS RING DOES NOT REACH THIS CONTROL, AND THERE IS DELIBERATELY NO RULE HERE THAT FIXES IT.
+/* THE GLOBAL FOCUS RING CANNOT REACH THIS CONTROL, SO THIS SHEET PAINTS IT INSTEAD.
    Measured with the page really holding focus, after a real key press and not a scripted move: the
    fluent-text-input host matches :focus but NOT :focus-visible, because it delegates focus and the match
    lands on the input inside its shadow root. app.css's one global ring is a bare `:focus-visible`, so it
@@ -334,16 +334,31 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    WHAT THE READER ACTUALLY SEES is Fluent's own indicator, a 2px #479ef5 underline drawn by .root::after
    inside the shadow root. SC 2.4.7 Focus Visible (Level AA) asks for a visible indicator by any means, and
    #479ef5 is 5.93:1 on --panel2 (recorded above, against the checked checkbox), so the criterion is met.
-   What is lost is the house ring: this is the only place in the app where a focused control is outlined in
-   Fluent's blue instead of --accent, and the note at the top of this block says Fluent's accent displaces
-   nothing here. THE FIX IS ONE DECLARATION -- `fluent-text-input:focus { outline: 3px solid var(--accent);
-   outline-offset: 2px; }`, verified by injecting it, and :focus is sound for a text box because a browser
-   treats one as focus-visible however it was reached. IT IS NOT WRITTEN, because app.css:291 states the
-   structure that keeps one ring in this app: scoped component sheets set outline-offset and NEVER outline,
-   and the app has exactly two outline suppressions, both named there. Adding a third place that declares
-   `outline` is a change to that structure, in the sheet the sixteen public surfaces are about to copy, so
-   it belongs to whoever owns the ring and not to this task. The checkbox and the button are unaffected:
-   both match :focus-visible on the host and draw the --accent ring, measured. */
+   Without the rule below the reader would see Fluent's blue instead of --accent -- the only control in the
+   app outlined in a colour the token palette does not own, and the note at the top of this block says
+   Fluent's accent displaces nothing here.
+
+   WHY THIS SHEET IS ALLOWED TO DECLARE `outline` WHEN NO OTHER SCOPED SHEET IS. app.css:291 states the
+   structure that keeps one ring in this app, and the sentence it turns on is that scoped overrides set
+   outline-offset and never outline, SO THAT THEY MOVE THE RING RATHER THAN REPLACE IT. That sentence
+   assumes the global ring arrives in the first place. Here it cannot: it is a document rule and the focus
+   lands behind a shadow boundary, so there is no ring to move and nothing for an offset to act on. This
+   declaration does not replace the ring -- it is the only way the ring reaches this control at all, and it
+   is written in --accent at the same 3px and 2px so that what the reader sees is the app's one ring. The
+   owner was asked, with this structural cost stated, and chose to write it and amend the rule; app.css:291
+   now carries the exception and its limit. Never widen it to a control the global ring can reach.
+
+   :focus RATHER THAN :focus-visible IS DELIBERATE and is not a widening. The host never matches
+   :focus-visible at all -- that is the defect -- so the choice is :focus or nothing, and for a text box the
+   two are the same set in practice: a browser treats a focused text input as focus-visible however it was
+   reached. On the checkbox and the button this would be a real widening, which is why neither has it: both
+   match :focus-visible on the host and draw the --accent ring already, measured.
+
+   `::deep` IS LOAD BEARING, for the reason the heading of this block gives in full. Written bare, as
+   `fluent-text-input:focus`, this rule compiles to `fluent-text-input:focus[b-wr7miv866r]` and matches
+   nothing -- the same silent miss that cost this sheet a whole phase. WorklistTests asserts every selector
+   here naming a fluent- element goes through ::deep, so that mistake now fails a test instead of shipping. */
+.record-form ::deep fluent-text-input:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* AN ACCEPTED FAILURE, RECORDED RATHER THAN HIDDEN.
    WHAT IS BROKEN: at a 14px root this box measures 21x21 -- read off the rendered element, with the

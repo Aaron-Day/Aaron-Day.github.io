@@ -289,11 +289,21 @@ body { background: var(--bg); color: var(--txt); }
 a { color: var(--accent2); text-decoration: underline; }
 
 /* One focus ring for everything, on the token palette. It is a bare `:focus-visible` at (0,1,0) and does
-   not defend itself by weight. What keeps it the ring is structure: it is the only global focus rule; the
-   scoped component overrides set `outline-offset` and never `outline`, so they move the ring without
-   replacing it; and the only two outline suppressions in the app are `button:focus:not(:focus-visible)` in
-   the base section above, which removes the ring for mouse focus only, and `#main-content:focus` just
-   below, which says why.
+   not defend itself by weight. What keeps it the ring is structure: it is the only global focus rule; a
+   scoped component override of any control THIS RULE REACHES sets `outline-offset` and never `outline`, so
+   it moves the ring without replacing it; and the only two outline suppressions in the app are
+   `button:focus:not(:focus-visible)` in the base section above, which removes the ring for mouse focus
+   only, and `#main-content:focus` just below, which says why.
+   THE ONE EXCEPTION, AND THE WORDS "THIS RULE REACHES" ARE WHAT CARRY IT. A custom element that delegates
+   focus takes the focus into its own shadow root, so the host never matches `:focus-visible` and this rule
+   -- a document rule -- cannot cross the boundary to the thing that does. No ring arrives, so there is
+   nothing for an `outline-offset` to move and no way for a scoped sheet to obey the sentence above. Such a
+   control's own sheet therefore declares `outline` itself, in these same tokens at this same 3px and 2px,
+   and what it does is DELIVER this ring rather than replace it: the reader sees one ring in one colour, as
+   before. There is exactly one today, on `fluent-text-input` in the editor's RecordForm.razor.css, where
+   the reasoning and the measurement sit beside the rule. Nothing else may declare `outline`: a control this
+   rule can reach that paints its own is a second ring, which is the thing the structure above exists to
+   prevent.
    THIS RULE MUST STAY BELOW THE BASE SECTION. It ties on weight with `[type=search]`, which sets
    `outline-offset: -2px`, and beats it only because it comes later. Move it above that line and a focused
    search input draws its ring 2px inward instead of 2px outward, and nothing in the cascade will say so.
