@@ -4,7 +4,9 @@ using Xunit.Abstractions;
 namespace MovieLibrary.Web.A11y;
 
 /// <summary>
-/// The one link in Part A that sits inside running prose keeps a non-color cue in the rendered page.
+/// What colour does in the RENDERED page: the one link that sits inside running prose keeps a non-colour cue,
+/// and the one caption fact with a colour of its own is actually in front of the gate that is said to measure
+/// it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -80,5 +82,92 @@ public class UseOfColorTests(BrowserGate gate, ITestOutputHelper output)
             + "style in the markup can still take it away, and that is what this reads the rendered page for.");
 
         Assert.Contains("underline", decoration);
+    }
+
+    /// <summary>
+    /// A scanned WALL really does render the owner's own score, so what the gate reads about the gold is a
+    /// reading and not a calculation.
+    /// </summary>
+    /// <remarks>
+    /// <b>THIS ROW EXISTS BECAUSE TWO FILES CLAIMED A GATE READING THAT HAD NEVER HAPPENED.</b>
+    /// <c>FilmText.OwnRating</c> and <c>PosterTileTests</c> both said "the rule that does run over this text
+    /// is <c>color-contrast</c>, which measures the gold at 11.92:1 on <c>--bg</c> and passes it" -- and no
+    /// scanned page had ever contained a <c>.tile-own-rating</c> element. His score is a browser-local
+    /// preference, the harness seeded one in exactly one place, and that document carried lists only and
+    /// loaded a film page rather than a wall; every other scan starts with empty saved state. So
+    /// <c>color-contrast</c> had no subject of that kind, the 11.92:1 was arithmetic (correct arithmetic,
+    /// recomputed, and recorded in app.css's token header), and the two comments read as citing the browser.
+    /// That is the same shape as the "30 of 1,488" defect this branch spent two commits correcting.
+    /// <para>
+    /// <b>It also closes an asymmetry.</b> The franchise -- the other thing this branch put on a tile -- got
+    /// an explicit browser subject check: <c>Catalog.Build</c> seeds one on every third record and
+    /// <c>ReflowTests</c> fails if no <c>.tile-franchise</c> is on screen. The one new element with a COLOUR
+    /// of its own had nothing. <c>Catalog.RatedPreferences</c> now seeds a score on every third film with the
+    /// same stride, and the subject check below is written the way the franchise's is.
+    /// </para>
+    /// <para>
+    /// <b>The subject check is on <c>color-contrast</c>'s own node list and not merely on the DOM.</b>
+    /// <c>MustBeClean</c> already asserts that the rule had SOME subject in every scanned state, and on a
+    /// page of text the first heading satisfies that -- so it cannot tell a scan that measured the gold from
+    /// one that never saw it. <see cref="AxeScan.SubjectsOf"/> hands back what the rule was evaluated
+    /// against, which is what makes "measures the gold" checkable. An undecided result would fail too:
+    /// <c>color-contrast</c> is one of the three rules whose INCOMPLETE this project treats as a failure, so
+    /// a gold axe could not resolve against its background reddens this row rather than passing quietly.
+    /// </para>
+    /// <para>
+    /// SC 1.4.1 itself is still held by bUnit and nothing else, and that has not changed: the WORD "Your" is
+    /// what tells his number from TMDB's, no axe rule can see its absence, and
+    /// <c>PosterTileTests.HisOwnScoreSaysWhoseScoreItIsAndNotMerelyWhatItIs</c> is where that is written
+    /// down. This row is about SC 1.4.3 Contrast (Minimum) and about the honesty of the sentence, not about
+    /// 1.4.1.
+    /// </para>
+    /// </remarks>
+    [BrowserFact]
+    public async Task AWallScanRendersTheOwnersOwnScoreAndColorContrastMeasuresTheGold()
+    {
+        await using var session = await gate.OpenAsync();
+
+        await session.SeedSavedStateAsync(Catalog.RatedPreferences());
+        await session.GotoAsync("/");
+        await session.GridAsync();
+
+        var gold = session.Page.Locator(".tile-own-rating:visible");
+        var showing = await gold.CountAsync();
+        output.WriteLine($"=== {showing} visible .tile-own-rating element(s) on the films wall ===");
+
+        var scan = await AxeScan.OfAsync(session.Page, "a films wall carrying the owner's own score", output);
+        var measured = scan.SubjectsOf("color-contrast");
+
+        foreach (var subject in measured.Where(s => s.Contains("tile-own-rating", StringComparison.Ordinal)))
+            output.WriteLine("color-contrast was evaluated against " + subject);
+
+        // Only OUR catalog can carry the subject. Under A11Y_BASE_URL the site is someone else's -- the keys
+        // this seeding uses are the synthetic catalog's, so they match no film there -- and the published
+        // site carries no rating of anyone's until a visitor gives one. Demanding the subject there would
+        // report a missing FIXTURE as a regression. The scan below still runs, which is the point of that path.
+        if (Gate.BaseUrl is null)
+        {
+            Assert.True(showing > 0,
+                "No .tile-own-rating is on screen on the films wall, so this scan would not have measured the "
+                + "owner's own score at all -- and the comments in FilmText.OwnRating and PosterTileTests "
+                + "that cite color-contrast on the gold would be citing a reading that never happened again. "
+                + "Catalog.RatedPreferences seeds a score on every third film and PageSession.SeedSavedStateAsync "
+                + "writes it before boot; check that both still reach this page.");
+
+            // The words as well as the element, so a caption that rendered the number without saying whose it
+            // is cannot satisfy the subject check that the colour argument rests on.
+            Assert.Equal(
+                "Your " + Catalog.OwnScore + "/10", (await gold.First.InnerTextAsync()).Trim());
+
+            Assert.Contains(measured, s => s.Contains("tile-own-rating", StringComparison.Ordinal));
+        }
+        else
+        {
+            output.WriteLine(
+                $"{Gate.BaseUrlVariable} is set, so the catalog is not ours and these keys match no film: "
+                + "subject check skipped, the scan still ran.");
+        }
+
+        scan.MustBeClean("skip-link", "listitem");
     }
 }

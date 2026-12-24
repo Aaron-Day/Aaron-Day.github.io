@@ -17,11 +17,29 @@ public class CatalogWriterGapTests : IDisposable
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "ml-out-gap-" + Guid.NewGuid());
     public void Dispose() { if (Directory.Exists(_dir)) Directory.Delete(_dir, true); }
 
+    /// <summary>
+    /// The furnished film the member-name pin below reads.
+    /// </summary>
+    /// <remarks>
+    /// <b><c>Srt</c>, <c>Fr</c> and <c>SrtOwn</c> are set here because the pin READS AS COVERING THE WHOLE
+    /// MEMBER LIST and a member this fixture leaves null is omitted from the written record, so the pin said
+    /// nothing at all about the three of them.</b> <c>Fr</c> and <c>SrtOwn</c> are the two members this branch
+    /// added, and they were the two the pin was silent about.
+    /// <c>SrtOwn</c> needs <c>Srt</c> beside it: true with no sort title to report is a shape the pipeline
+    /// cannot produce, because <c>MoviePipeline.Apply</c> writes null for both together. The sort title is the
+    /// year-suffix shape a real typed one takes ("Resident Evil 2012").
+    /// <para>
+    /// <c>Cert</c> and <c>CertChecked</c> are still absent, deliberately: <c>CatalogWriterTests</c> covers
+    /// both their presence and their absence in all three files, and a certification here would put a second
+    /// copy of that argument in a second place.
+    /// </para>
+    /// </remarks>
     private static MovieRecord Film(int id, string title) =>
         new(id, $"{id}-117", title, 1979, 117, "/p.jpg", "/b.jpg", [878, 27], "Sci-Fi & Fantasy", 8.1, ["Ridley Scott"],
             "In space, no one can hear you scream.", "A tagline",
             [new CastMember("Sigourney Weaver", "Ripley", "/c.jpg")],
-            "Alien Collection", "Alien 4-Film Collection", 0.95, Rel: "1979-05-25");
+            "Alien Collection", "Alien 4-Film Collection", 0.95, Srt: title + " 1979",
+            Rel: "1979-05-25", Fr: "Nostromo Saga", SrtOwn: true);
 
     /// <summary>A film no TMDB candidate matched: sheet data only, I = 0 and Mc = 0.</summary>
     private static MovieRecord Unmatched(string title) =>
@@ -65,6 +83,13 @@ public class CatalogWriterGapTests : IDisposable
         Assert.Equal(0d, films[1].GetProperty("mc").GetDouble());
     }
 
+    /// <remarks>
+    /// The list is pinned EXACTLY and not checked for presence, because every film in the library repeats
+    /// these keys: a key emitted when it should have been omitted is not a null, and a wrong key NAME still
+    /// round-trips, since producer and consumer share the type. Which is also why what the FIXTURE sets is
+    /// part of this rule rather than incidental to it -- a member it leaves null is omitted from the record
+    /// and so is not in this list to be pinned. See <see cref="Film"/>'s own remarks.
+    /// </remarks>
     [Fact]
     public async Task AFullyPopulatedFilmUsesTheAbbreviatedFieldNames()
     {
@@ -74,7 +99,7 @@ public class CatalogWriterGapTests : IDisposable
         var film = doc.RootElement[0];
         Assert.Equal(
             new[] { "i", "k", "t", "y", "rt", "p", "b", "g", "ag", "vote", "dir", "ov", "tag", "cast", "col", "own",
-                    "mc", "rel" },
+                    "mc", "srt", "rel", "fr", "srtOwn" },
             Names(film));
         Assert.Equal(new[] { "n", "c", "p" }, Names(film.GetProperty("cast")[0]));
     }

@@ -319,6 +319,26 @@ public sealed class PageSession : IAsyncDisposable
         if (await Page.Locator(".catalog-state").CountAsync() > 0) await GridAsync();
     }
 
+    /// <summary>
+    /// Puts a saved-state document into this context's <c>localStorage</c> BEFORE the app boots, so the first
+    /// render already has it. Call it before <see cref="GotoAsync"/>.
+    /// </summary>
+    /// <remarks>
+    /// <b>An init script and not an <c>evaluate</c> after load</b>: the store is read once during boot, so a
+    /// document written afterwards would need a reload to be seen, and the scan would otherwise be of a page
+    /// that rendered with nothing saved. The key is <c>LocalPreferenceStorage.Key</c> itself rather than a copy of
+    /// the string, so a renamed key cannot leave this seeding writing somewhere the app no longer reads.
+    /// <para>
+    /// The value is serialized a SECOND time on purpose: <paramref name="document"/> is JSON, and what the
+    /// script needs in that position is a JavaScript string LITERAL holding it. Quoting it by hand is how an
+    /// apostrophe in a list name would end the literal early.
+    /// </para>
+    /// </remarks>
+    public Task SeedSavedStateAsync(string document) =>
+        Page.Context.AddInitScriptAsync(
+            $"localStorage.setItem({System.Text.Json.JsonSerializer.Serialize(LocalPreferenceStorage.Key)}, "
+            + System.Text.Json.JsonSerializer.Serialize(document) + ");");
+
     /// <summary>Waits for the grid to hold a given number of tiles.</summary>
     public Task GridAsync(int tiles = Catalog.PageSize) =>
         Page.WaitForFunctionAsync(Scripts.TileCountIs, tiles,

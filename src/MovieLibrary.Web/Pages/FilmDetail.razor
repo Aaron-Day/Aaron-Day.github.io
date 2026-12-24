@@ -299,13 +299,24 @@
 
        EACH CLAUSE HERE IS THE ROW'S OWN CONDITION, SPELLED THE SAME WAY. Released is the clearest case --
        f.Rel is { Length: > 0 } in both places, character for character -- because two conditions that
-       merely AGREE are two things to keep agreeing. *@
+       merely AGREE are two things to keep agreeing.
+
+       THE SORT TITLE'S CLAUSE REJECTS A BLANK AND THE OTHERS DO NOT, and that asymmetry is deliberate.
+       f.Own and f.Rel reach this page already normalized -- MoviePipeline writes null for a blank purchase
+       line, and Rel comes from TMDB -- so { Length: > 0 } is the whole of what either needs. f.Srt is the one
+       string here that a HUMAN types, in the record store's titles.sort, and the franchise paragraph at the
+       top of this file guards exactly that hazard with IsNullOrWhiteSpace and is tested against a blank. The
+       pipeline cannot produce SrtOwn true with a blank Srt today (MoviePipeline.Apply trims the override and
+       writes null for both together), so this is defensive; hand-edited published JSON is the shape it is
+       defending against, and a "Sorts as" heading over an empty dd is the same defect the paragraph above
+       describes for Released. The two rows this branch added now read the same way as each other rather than
+       differing one screen apart. *@
     var genres = GenreNames(f);
     var contentRating = FilmText.ContentRating(f.Cert, f.CertChecked, f.I);
 
     if (LocalOnly.Shown || f.Dir is { Length: > 0 } || genres.Length > 0 || contentRating is not null
         || f.Own is { Length: > 0 } || f.Rel is { Length: > 0 }
-        || (f.SrtOwn is true && f.Srt is { Length: > 0 }))
+        || (f.SrtOwn is true && !string.IsNullOrWhiteSpace(f.Srt)))
     {
         <div class="page-section">
             <h2>Details</h2>
@@ -406,12 +417,17 @@
 
                 @* SrtOwn SAYS THE OWNER TYPED IT, and Srt alone cannot: a derived sort title publishes Srt too.
                    Comparing Srt with T here is a different rule and would report the derived ones. Last of
-                   the rows the deployed build draws, and above Match. *@
-                @if (f.SrtOwn is true && f.Srt is { Length: > 0 } sortTitle)
+                   the rows the deployed build draws, and above Match.
+
+                   IsNullOrWhiteSpace and not { Length: > 0 }, spelled character for character the same way in
+                   the section guard above, which says why: this is the one value on this page a human types,
+                   and a heading over a blank dd is what the franchise paragraph at the top of the file guards
+                   against. *@
+                @if (f.SrtOwn is true && !string.IsNullOrWhiteSpace(f.Srt))
                 {
                     <div>
                         <dt>Sorts as</dt>
-                        <dd>@sortTitle</dd>
+                        <dd>@f.Srt</dd>
                     </div>
                 }
 

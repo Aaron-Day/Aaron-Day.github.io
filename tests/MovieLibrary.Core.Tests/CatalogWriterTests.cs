@@ -146,6 +146,55 @@ public class CatalogWriterTests : IDisposable
     }
 
     /// <remarks>
+    /// <b>THE POSITIVE CASE FOR THE TWO MEMBERS THIS BRANCH ADDED, and the absence test above is precisely why
+    /// it has to exist</b> -- the reason
+    /// <see cref="ACertificationThatExistsIsWrittenUnderItsCamelCaseNames"/> gives for <c>certChecked</c>:
+    /// a member wrongly ignored outright passes every absence test there is. Before this, nothing in the
+    /// repository read real written JSON for either one.
+    /// <para>
+    /// <b>WHAT THE MUTATIONS PRINTED, measured on 2026-12-24 against the tests as they stood WITHOUT this
+    /// one.</b> <c>[JsonIgnore]</c> on <c>MovieRecord.Fr</c> failed 5 of Core's 1,772, and a
+    /// <c>[JsonPropertyName("franchise")]</c> rename failed the SAME 5 -- every one of them in
+    /// <c>FixtureGeneratorGoldenTests</c>, every one as "Assert.Equal() Failure: Strings differ". So the
+    /// review that asked for this test was wrong to say nothing caught either, and what is true instead is
+    /// subtler and worth the words. That golden hash covers <c>JsonSerializer.Serialize</c> under DEFAULT
+    /// options, where this member is PascalCase and, in that generator's input, always NULL -- so it moves
+    /// for any attribute at all while saying nothing about the camelCase bytes the writer publishes, it
+    /// fails as a digest mismatch no reader can diagnose, and its own file documents how to re-derive the
+    /// golden, which is exactly what a deliberate rename would do before shipping. With this test and
+    /// <c>CatalogWriterGapTests</c>' fixture in place the same two mutations fail by NAME and print the
+    /// wrong wire name beside the right one. Those counts are of a suite that grows, and nothing asserts
+    /// them.
+    /// </para>
+    /// <para>
+    /// The names are asserted as BYTES, quotes and colon included, and that is what makes a rename fail: a
+    /// test that read the values back through <see cref="MovieRecord"/> would round-trip a wrong name happily,
+    /// since producer and consumer share the type -- and so would the browser gate, whose harness serialises
+    /// this same record and would therefore spell the member wrong in step with the app.
+    /// <c>srtOwn</c> is asserted as <c>true</c> rather than merely
+    /// present, because null and true are its only legal values. <c>srt</c> is in here too: it is the member
+    /// <c>srtOwn</c> is about, and the pair is what a film page does a presence test on.
+    /// </para>
+    /// <para>
+    /// The franchise fixture is a string that appears nowhere else on the record, so it cannot be satisfied by
+    /// <c>col</c> -- TMDB's collection, a different member with a different author.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task AFranchiseAndATypedSortTitleAreWrittenUnderTheirCamelCaseNames()
+    {
+        var film = Movie(348, "Alien") with { Srt = "Alien 1979", Fr = "Nostromo Saga", SrtOwn = true };
+
+        await new CatalogWriter(_dir).WriteAsync([film], [], Meta(), CancellationToken.None);
+
+        var json = await File.ReadAllTextAsync(Path.Combine(_dir, "movies.json"));
+
+        Assert.Contains("\"fr\":\"Nostromo Saga\"", json);
+        Assert.Contains("\"srt\":\"Alien 1979\"", json);
+        Assert.Contains("\"srtOwn\":true", json);
+    }
+
+    /// <remarks>
     /// The POSITIVE case: a certification that exists is written, under its camelCase names. Without this,
     /// a member wrongly ignored outright would pass the absence test above. Checked-and-none is covered
     /// too: it writes <c>certChecked</c> alone, and that lone member is the whole record of "TMDB has none".

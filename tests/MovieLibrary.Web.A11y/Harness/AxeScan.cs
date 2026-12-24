@@ -271,6 +271,26 @@ internal sealed class AxeScan
             StringComparer.Ordinal);
 
     /// <summary>
+    /// What one named rule was actually evaluated AGAINST, as "selector :: html" per node, from whichever of
+    /// the three non-Inapplicable arrays it landed in.
+    /// </summary>
+    /// <remarks>
+    /// <b><see cref="MustBeClean"/> can only say that a rule had SOME subject, and for <c>color-contrast</c>
+    /// on a page of text that is satisfied by the first heading.</b> A comment claiming the gate measures one
+    /// PARTICULAR element needs the element, so this hands the node list back and lets the caller name it.
+    /// Both halves are returned because axe's target selector is its own shortest unique path and need not
+    /// carry a class name, while the html snippet always carries the opening tag -- so a caller matching on
+    /// either is matching on whichever axe chose to be specific about.
+    /// </remarks>
+    public IReadOnlyList<string> SubjectsOf(string ruleId) =>
+    [
+        .. result.Passes.Concat(result.Violations).Concat(result.Incomplete)
+                 .Where(i => string.Equals(i.Id, ruleId, StringComparison.Ordinal))
+                 .SelectMany(i => i.Nodes)
+                 .Select(n => $"{n.Target?.Selector} :: {Trim(n.Html)}"),
+    ];
+
+    /// <summary>
     /// Rule T1, applied to a whole-page scan: a scan whose subject set was empty reports coverage it does not
     /// have. An axe run that evaluated nothing returns four empty arrays and reads exactly like a clean pass.
     /// </summary>

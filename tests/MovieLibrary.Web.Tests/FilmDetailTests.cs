@@ -922,6 +922,29 @@ public class FilmDetailTests : BunitContext
         Assert.Equal([("Sorts as", "Unlisted 2")], Facts(cut, 0));
     }
 
+    /// <remarks>
+    /// <b>The sibling of <see cref="AFilmWithNoFranchiseOrABlankOneDrawsNoLineForIt"/>, and the two rows now
+    /// guard the same hazard the same way.</b> The "Sorts as" row used to test <c>Srt</c> with
+    /// <c>{ Length: &gt; 0 }</c>, which a string of spaces passes, so hand-edited published JSON would have
+    /// drawn the heading over an empty dd -- exactly what the franchise test above exists to prevent, one
+    /// screen apart in the same file. The pipeline cannot publish this shape: <c>MoviePipeline.Apply</c>
+    /// trims <c>titles.sort</c> and writes null for <c>Srt</c> and <c>SrtOwn</c> together, so the guard is
+    /// defensive and has no subject in any built catalogue.
+    /// <para>
+    /// The deployed build, because there the sort title is this film's ONLY remaining fact -- so a blank has
+    /// to take the Details heading down with the row, which reads the section guard's copy of the condition
+    /// as well as the row's.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void ABlankTypedSortTitleDrawsNeitherTheRowNorTheSection()
+    {
+        var cut = RenderUnlistedWith("\"srt\":\"  \",\"srtOwn\":true", localOnly: false);
+
+        Assert.Empty(cut.FindAll("dl.facts"));
+        Assert.DoesNotContain("Details", cut.FindAll(".page-section h2").Select(h => h.TextContent.Trim()));
+    }
+
     [Fact]
     public void InTheDeployedBuildTheSortTitleIsTheLastRow()
     {

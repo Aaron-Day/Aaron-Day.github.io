@@ -656,6 +656,50 @@ internal static class Catalog
 
     public static string Json(IReadOnlyList<MovieRecord> records) => JsonSerializer.Serialize(records, Published);
 
+    /// <summary>The score <see cref="RatedPreferences"/> gives, chosen so "Your 8/10" is the caption's words.</summary>
+    public const int OwnScore = 8;
+
+    /// <summary>
+    /// A saved-state document that gives the owner a score on EVERY THIRD FILM, so that a scanned WALL really
+    /// renders <c>.tile-own-rating</c> and the browser gate has that element in front of it.
+    /// </summary>
+    /// <remarks>
+    /// <b>THE SAME STRIDE AND THE SAME OFFSET AS THE FRANCHISE SEEDING IN <see cref="Build"/>, deliberately,
+    /// and for the same reason</b> -- a pass over a page with none of these elements on it says nothing about
+    /// them. His score is NOT in the catalog, though: <c>movies.json</c> publishes no rating of his because it
+    /// is a browser-local preference, so this is seeded into <c>localStorage</c> instead of written into the
+    /// served site, and that is the whole difference between the two subjects.
+    /// <para>
+    /// <b>Every third record and not just the first, because WHICH records land on wall page 1 is the films
+    /// wall's decision and not this harness's.</b> The wall's default order is the franchise order; a seeding
+    /// that named page 1's records would be a second copy of that ordering, and it would go quietly wrong the
+    /// day the order changed. Any 60 consecutive records contain twenty of these whatever the order, so the
+    /// subject is on page 1 of either wall without this file knowing how either wall sorts.
+    /// </para>
+    /// <para>
+    /// <b>Not seeded on every context.</b> The gate's other scans and walks are written against EMPTY saved
+    /// state -- <c>ListsPageTests</c> says so in those words, and <c>ListChoicesFocusTests</c> seeds its own
+    /// document with a <c>getItem</c> guard that a pre-seeded one would defeat -- so a test asks for this by
+    /// calling <see cref="PageSession.SeedSavedStateAsync"/> and nothing else changes underneath them.
+    /// </para>
+    /// <para>
+    /// Serialized through the product's own <c>PreferenceDocument</c> rather than hand-written JSON: the
+    /// member names are that type's attributes, so a document built here cannot spell them differently from
+    /// the one the app reads back.
+    /// </para>
+    /// </remarks>
+    public static string RatedPreferences(int score = OwnScore)
+    {
+        var records = Build(Records);
+        var document = new MovieLibrary.Web.Models.PreferenceDocument();
+
+        for (var n = 1; n < Records; n += 3)
+            document.Films[records[n].K] =
+                new MovieLibrary.Web.Models.TitlePreference(TmdbId: records[n].I, Rating: score);
+
+        return JsonSerializer.Serialize(document);
+    }
+
     /// <summary>
     /// Deterministic, and varied where variety is what a browser can see: title length drives the tile's
     /// unclamped wrap, a missing year drives the tile's second branch, and a long title at 320px is what the

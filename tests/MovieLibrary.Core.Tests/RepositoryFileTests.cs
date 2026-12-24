@@ -211,6 +211,12 @@ public class RepositoryFileTests
         // most. Named here so that dropping it from the file fails rather than passing quietly.
         Assert.Equal("9000001-112", asserted.PublishedKey);
 
+        // The franchise, for the same reason and with more of it: it is the member version 6 added, it is the
+        // newest line in the file, and TMDB supplies no part of it -- so the example is the only written-down
+        // place a hand-editor can see where it goes. Everything else this test names was already named; this
+        // one was not, and deleting the line from the file left every assertion here green.
+        Assert.Equal("Phantom Orchard", asserted.Franchise);
+
         var ambiguous = Assert.Single(store.Films[1].Records);
         Assert.Null(ambiguous.TmdbId);
         Assert.Equal([9000002, 9000003], ambiguous.Candidates!);
