@@ -147,15 +147,18 @@ public sealed class QueryState(NavigationManager nav)
     /// </summary>
     /// <remarks>
     /// <b>The series wall, and the nulls are the point.</b> A state read this way carries no query, no
-    /// band, no genre, no decade and title order, so an address that arrives at /tv carrying
-    /// <c>?genre=18&amp;sort=year</c> -- a link copied from the films wall, or a hand-typed guess -- asks
-    /// for filters that wall has no control for and gets none of them. The same parameters are then
+    /// band, no genre, no decade and the asking wall's default order, so an address that arrives at /tv
+    /// carrying <c>?genre=18&amp;sort=year</c> -- a link copied from the films wall, or a hand-typed guess
+    /// -- asks for filters that wall has no control for and gets none of them. The same parameters are then
     /// REMOVED from the address by the next write, because <see cref="ParametersFor"/> spells every key it
     /// knows and a default is written as absent.
     /// </remarks>
-    public static FilterState ReadMine(string? fav, string? list) =>
+    /// <param name="fav">The <c>fav</c> parameter as the address has it.</param>
+    /// <param name="list">The <c>list</c> parameter as the address has it.</param>
+    /// <param name="defaultSort">The asking wall's default order. See <see cref="FilterState.DefaultSort"/>.</param>
+    public static FilterState ReadMine(string? fav, string? list, SortOrder defaultSort) =>
         // This wall-neutral reading asks for no band, so which build it is makes no difference to it.
-        Read(new LocalOnlyFields(Shown: false), null, null, null, null, null, null, fav, list, SortOrder.Title);
+        Read(new LocalOnlyFields(Shown: false), null, null, null, null, null, null, fav, list, defaultSort);
 
     private static Confidence? ReadBand(LocalOnlyFields localOnly, string? conf)
     {

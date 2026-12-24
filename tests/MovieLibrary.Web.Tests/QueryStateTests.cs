@@ -149,8 +149,12 @@ public class QueryStateTests : BunitContext
 
         query.WriteFilters(Films with { Sort = SortOrder.Title });
 
-        Assert.Equal("movies?sort=title", Relative(nav));
-        Assert.Equal(SortOrder.Title, Read(sort: "title", fallback: SortOrder.Franchise).Sort);
+        var written = Relative(nav);
+        Assert.Equal("movies?sort=title", written);
+
+        // The token comes out of the address just written, so the reader is handed what the writer spelled.
+        var token = written[(written.IndexOf('=') + 1)..];
+        Assert.Equal(SortOrder.Title, Read(sort: token, fallback: SortOrder.Franchise).Sort);
     }
 
     // ================================================================ the parameters a state writes
@@ -487,7 +491,7 @@ public class QueryStateTests : BunitContext
     [Fact]
     public void ReadMineTakesTheTwoFacetsAndDropsEveryCatalogOne()
     {
-        var state = QueryState.ReadMine("only", "L1");
+        var state = QueryState.ReadMine("only", "L1", SortOrder.Title);
 
         Assert.True(state.FavoritesOnly);
         Assert.Equal("L1", state.ListId);
@@ -503,7 +507,18 @@ public class QueryStateTests : BunitContext
     public void ReadMineWithNothingInTheAddressIsTheDefaultState() =>
         Assert.Equal(
             QueryState.Canonical(FilterState.Default, 1),
-            QueryState.Canonical(QueryState.ReadMine(null, null), 1));
+            QueryState.Canonical(QueryState.ReadMine(null, null, SortOrder.Title), 1));
+
+    [Theory]
+    [InlineData(SortOrder.Franchise)]
+    [InlineData(SortOrder.Title)]
+    public void ReadMineCarriesTheAskingWallsOwnDefault(SortOrder wall)
+    {
+        var state = QueryState.ReadMine(null, null, wall);
+
+        Assert.Equal(wall, state.Sort);
+        Assert.Equal(wall, state.DefaultSort);
+    }
 
     [Fact]
     public void TheOwnersFacetsAreWrittenAndTheirDefaultsAreDropped()

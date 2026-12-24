@@ -376,6 +376,28 @@ public class TvFilterTests : BunitContext
     }
 
     /// <remarks>
+    /// Title is this wall's own default, so it is what a bare address shows and the one choice the address
+    /// leaves out. Choosing it again after another order has to come back to a bare <c>tv</c>.
+    /// </remarks>
+    [Fact]
+    public void TitleIsTheSeriesWallsDefaultSoTheAddressNeverSpellsIt()
+    {
+        var open = Render(marks: Marks);
+
+        Assert.Equal("title", open.Cut.Find("#sort").GetAttribute("value"));
+        Assert.Equal("tv", Relative(open));
+
+        open.Cut.Find("#sort").Change("year");
+        Settle(open);
+        Assert.Equal("tv?sort=year", Relative(open));
+
+        open.Cut.Find("#sort").Change("title");
+        Settle(open);
+        Assert.Equal("tv", Relative(open));
+        Assert.Equal("title", open.Cut.Find("#sort").GetAttribute("value"));
+    }
+
+    /// <remarks>
     /// <b>A RE-SORT REMOVES NOTHING, so there is nothing to report.</b> The select announces its own new
     /// value as the reader changes it, and "4 series match." a settle delay later would speak over that
     /// to state a number which did not change. The films wall has always had this guard; this wall gained
