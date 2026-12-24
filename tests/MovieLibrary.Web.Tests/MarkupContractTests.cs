@@ -888,16 +888,16 @@ public class MarkupContractTests
             Assert.NotNull(star);
             Assert.Equal("Favorites only", MarkupRules.AccessibleName(star));
 
-            // THE SORT IS THE ONE CONTROL WHOSE OPTIONS DIFFER, and the SLOT is what must not: four
-            // options, in the same order, the third naming the quantity that wall actually has. A select
-            // reordered on one wall would read the same to anyone who only compared the names.
+            // THE SORT IS THE ONE CONTROL WHOSE OPTIONS DIFFER, and they differ by KIND of wall: the films
+            // walls offer franchise first and then the four shared slots, the series wall the four alone.
+            // A select reordered on one wall would read the same to anyone who only compared the names.
             var options = scope.Root.QuerySelectorAll("#sort option")
                 .Select(o => o.TextContent.Trim()).ToArray();
+            string[] expected = scope.Root.QuerySelector(".catalog-state") is not null
+                ? ["Franchise, then release date", "Title", "Year, newest first", "Runtime, longest first", "Rating, highest first"]
+                : ["Title", "Year, newest first", "Episodes, most first", "Your rating, highest first"];
 
-            Assert.Equal(4, options.Length);
-            Assert.Equal(["Title", "Year, newest first"], options[..2]);
-            Assert.Equal("Your rating, highest first", options[3]);
-            Assert.Contains(options[2], new[] { "Runtime, longest first", "Episodes, most first" });
+            Assert.Equal(expected, options);
         }
 
         // AND THE GENRE GROUP IS THE FILMS SCOPES' ALONE, which is the one asymmetry left and the only

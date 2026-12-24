@@ -180,9 +180,11 @@ public class TvFilterTests : BunitContext
             new[] { "Decade", "Content rating" },
             open.Cut.FindAll("details > summary").Select(e => e.TextContent.Trim()).ToArray());
 
-        // AND THE TWO WORDS THIS WALL CHANGES, which is the whole of what it changes.
+        // AND THE WORDS THIS WALL CHANGES: the search label, and the sort options it passes its own
+        // words for or does not offer at all.
         Assert.Equal("Search titles", open.Cut.Find("label[for=q]").TextContent.Trim());
-        Assert.Contains("Episodes, most first",
+        Assert.Equal(
+            ["Title", "Year, newest first", "Episodes, most first", "Your rating, highest first"],
             open.Cut.FindAll("#sort option").Select(o => o.TextContent.Trim()));
     }
 

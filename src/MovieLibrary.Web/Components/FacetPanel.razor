@@ -215,11 +215,18 @@
     <div class="facet-sort">
         <label for="sort">Sort by</label>
         <select id="sort" value="@QueryState.SortToken(State.Sort)" @onchange="OnSort">
+            @* FIRST, ABOVE TITLE, and only where OffersFranchiseSort says so. The words are not the bare
+               noun "Franchise": this select sits below the filter groups, where that would read as a
+               filter for films that are in one. *@
+            @if (OffersFranchiseSort)
+            {
+                <option value="@QueryState.SortToken(SortOrder.Franchise)">Franchise, then release date</option>
+            }
             <option value="@QueryState.SortToken(SortOrder.Title)">Title</option>
             <option value="@QueryState.SortToken(SortOrder.Year)">Year, newest first</option>
-            @* THE ONE OPTION WHOSE WORDS CHANGE BETWEEN THE WALLS, and the SLOT does not change with
-               them: the same control, the same position, the same noun-then-direction shape, with Title,
-               Year and Your rating byte-identical either side. A series has no runtime, so this orders by
+            @* THE WORDS CHANGE BETWEEN THE WALLS and the SLOT does not change with them: the same control,
+               the same position among the orders both walls offer, the same noun-then-direction shape,
+               with Title and Year byte-identical either side. A series has no runtime, so this orders by
                total episodes there -- and reusing "Runtime, longest first" for a count of episodes would
                be one phrase standing for two quantities, which is what SC 3.2.4 Consistent Identification
                forbids. Differing OPTIONS inside a select of the same name doing the same job are not.
@@ -227,10 +234,11 @@
                and a second token would be one each wall had to read and only one could serve. *@
             <option value="@QueryState.SortToken(SortOrder.Runtime)">@RuntimeSortLabel</option>
 
-            @* HIS OWN SCORE. "Your rating" and not "Rating", because the catalog carries TMDB's vote as
-               well and the two are different numbers about the same film. Unscored titles sort last,
+            @* THE WORDS CHANGE BETWEEN THE WALLS here too. "Your rating" is the name of his own score, which
+               the rating control's legend uses and the content rating group above is named around, so only
+               the series wall's option says it; the films wall's says "Rating". Unscored titles sort last,
                which SortOrder.Rating's own remarks argue. *@
-            <option value="@QueryState.SortToken(SortOrder.Rating)">Your rating, highest first</option>
+            <option value="@QueryState.SortToken(SortOrder.Rating)">@RatingSortLabel</option>
         </select>
     </div>
 </search>
@@ -290,6 +298,16 @@
     /// with the words.
     /// </remarks>
     [Parameter] public string RuntimeSortLabel { get; set; } = "Runtime, longest first";
+
+    /// <summary>The words on the <see cref="SortOrder.Rating"/> option. The default is the films wall's.</summary>
+    /// <remarks>See the option itself for why only the series wall says "Your rating".</remarks>
+    [Parameter] public string RatingSortLabel { get; set; } = "Rating, highest first";
+
+    /// <summary>
+    /// Whether to offer <see cref="SortOrder.Franchise"/>. The default is the films wall's; the series wall
+    /// passes false.
+    /// </summary>
+    [Parameter] public bool OffersFranchiseSort { get; set; } = true;
 
     /// <summary>
     /// The owner's lists, for the picker. Empty offers no picker at all.

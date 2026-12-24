@@ -44,7 +44,7 @@ public class FacetPanelTests : BunitContext
         IReadOnlyList<int>? decades = null, bool unknownYear = true,
         IReadOnlyList<TitleList>? lists = null, string? searchLabel = null,
         string? runtimeSortLabel = null, IReadOnlyList<string>? ratings = null,
-        bool hasNoRating = false) =>
+        bool hasNoRating = false, string? ratingSortLabel = null, bool? offersFranchiseSort = null) =>
         Render<FacetPanel>(p =>
         {
             p.Add(x => x.State, state ?? FilterState.Default)
@@ -60,10 +60,13 @@ public class FacetPanelTests : BunitContext
 
             if (searchLabel is not null) p.Add(x => x.SearchLabel, searchLabel);
             if (runtimeSortLabel is not null) p.Add(x => x.RuntimeSortLabel, runtimeSortLabel);
+            if (ratingSortLabel is not null) p.Add(x => x.RatingSortLabel, ratingSortLabel);
+            if (offersFranchiseSort is { } offers) p.Add(x => x.OffersFranchiseSort, offers);
         });
 
     /// <summary>
-    /// The panel AS THE SERIES WALL HANDS IT OVER: no genres, and the two words that wall has to change.
+    /// The panel AS THE SERIES WALL HANDS IT OVER: no genres, no franchise order, and the words that wall
+    /// has to change.
     /// </summary>
     /// <remarks>
     /// The strings are Tv.razor's, spelled again here on purpose. A helper that read them from the page
@@ -72,7 +75,8 @@ public class FacetPanelTests : BunitContext
     private IRenderedComponent<FacetPanel> SeriesPanel(
         IReadOnlyList<TitleList>? lists = null, IReadOnlyList<string>? ratings = null) =>
         Panel(genres: [], lists: lists, searchLabel: "Search titles",
-              runtimeSortLabel: "Episodes, most first", ratings: ratings);
+              runtimeSortLabel: "Episodes, most first", ratings: ratings,
+              ratingSortLabel: "Your rating, highest first", offersFranchiseSort: false);
 
     private static IElement Root(IRenderedComponent<FacetPanel> cut) => MarkupRules.Parse(cut.Markup);
 
@@ -308,7 +312,7 @@ public class FacetPanelTests : BunitContext
     // ================================================================ sort
 
     [Fact]
-    public void SortIsASelectWithAVisibleLabelAndFourOrders()
+    public void SortIsASelectWithAVisibleLabelAndTheFilmsWallsFiveOrders()
     {
         var cut = Panel();
 
@@ -316,22 +320,38 @@ public class FacetPanelTests : BunitContext
         Assert.Equal("Sort by", MarkupRules.AccessibleName(Root(cut).QuerySelector("#sort")!));
         Assert.False(cut.Find("#sort").HasAttribute("multiple"));
 
-        // "Your rating" and not "Rating": the catalog carries TMDB's vote as well, and the two are
-        // different numbers about the same film. The order is the order they are offered in, which puts
-        // the owner's own last because it is the one that only means something once he has scored things.
+        // The films wall's words, in the order they are offered: its own default first.
         var options = cut.FindAll("#sort option").Select(o => (o.GetAttribute("value")!, o.TextContent.Trim()));
         Assert.Equal(
             new[]
             {
+                ("franchise", "Franchise, then release date"),
                 ("title", "Title"),
                 ("year", "Year, newest first"),
                 ("runtime", "Runtime, longest first"),
-                ("rating", "Your rating, highest first"),
+                ("rating", "Rating, highest first"),
             },
             options);
     }
 
+    /// <remarks>
+    /// <b>"Your rating" IS HIS OWN SCORE'S NAME, and the films wall's option may not borrow it.</b> The
+    /// rating control's legend uses the phrase for that one quantity, and the content rating group is
+    /// named around it. The series wall's option keeps it.
+    /// </remarks>
+    [Fact]
+    public void TheFilmsWallsRatingOrderIsNotCalledYourRating()
+    {
+        var option = Panel().Find("#sort option[value=rating]").TextContent.Trim();
+
+        Assert.False(
+            option.Contains("Your rating", StringComparison.OrdinalIgnoreCase),
+            $"The films wall's sort option reads \"{option}\", which collides with \"Your rating\": " +
+            "that phrase names the owner's own score and nothing else.");
+    }
+
     [Theory]
+    [InlineData(SortOrder.Franchise, "franchise")]
     [InlineData(SortOrder.Title, "title")]
     [InlineData(SortOrder.Year, "year")]
     [InlineData(SortOrder.Runtime, "runtime")]
@@ -720,13 +740,13 @@ public class FacetPanelTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>And the only thing that differs is the COPY.</b> Two labels, because there is no director in
-    /// shows.json and no runtime on a series; every other word in the panel is byte-identical, which is
-    /// the SC 3.2.4 Consistent Identification claim made over the two renderings rather than asserted
-    /// about one of them.
+    /// <b>What differs between the walls, over the two renderings.</b> The search label, because there is
+    /// no director in shows.json; the runtime option, because a series has no runtime; the rating option;
+    /// and the franchise option, which the films wall alone offers. The options both walls share are
+    /// offered in the same order, which the franchise one, being first, does not disturb.
     /// </remarks>
     [Fact]
-    public void OnlyTwoWordsDifferBetweenTheWallsAndTheSortSlotDoesNotMove()
+    public void TheWallsDifferInTheirSortOptionsButKeepTheSharedOnesInOneOrder()
     {
         var films = Root(Panel(lists: TwoLists));
         var series = Root(SeriesPanel(TwoLists));
@@ -734,19 +754,19 @@ public class FacetPanelTests : BunitContext
         Assert.Equal("Search titles and directors", films.QuerySelector("label[for=q]")!.TextContent.Trim());
         Assert.Equal("Search titles", series.QuerySelector("label[for=q]")!.TextContent.Trim());
 
-        // THE SLOT, NOT JUST THE WORDS: the differing option is third of four on both walls, and the
-        // other three read the same. A select whose options had been reordered between the walls would
-        // pass a test that only compared the one string.
         var filmOptions = films.QuerySelectorAll("#sort option").Select(o => o.TextContent.Trim()).ToArray();
         var seriesOptions = series.QuerySelectorAll("#sort option").Select(o => o.TextContent.Trim()).ToArray();
 
-        Assert.Equal(["Title", "Year, newest first", "Runtime, longest first", "Your rating, highest first"], filmOptions);
+        Assert.Equal(
+            ["Franchise, then release date", "Title", "Year, newest first", "Runtime, longest first", "Rating, highest first"],
+            filmOptions);
         Assert.Equal(["Title", "Year, newest first", "Episodes, most first", "Your rating, highest first"], seriesOptions);
 
-        // ... AND THE ADDRESS TOKEN IS THE SAME ONE, so ?sort=runtime means the same slot on both walls
-        // and QueryState needs no second member to read.
+        // THE SLOT, NOT JUST THE WORDS. Past the franchise option the two selects line up one for one, so
+        // ?sort=runtime means the same slot on both walls -- third of the four shared orders -- and
+        // QueryState needs no second member to read. A select reordered on one wall would fail here.
         Assert.Equal(
-            films.QuerySelectorAll("#sort option").Select(o => o.GetAttribute("value")),
+            films.QuerySelectorAll("#sort option").Select(o => o.GetAttribute("value")).Skip(1),
             series.QuerySelectorAll("#sort option").Select(o => o.GetAttribute("value")));
     }
 
@@ -761,7 +781,7 @@ public class FacetPanelTests : BunitContext
         var series = Root(SeriesPanel(TwoLists));
 
         // #q IS DELIBERATELY NOT HERE: the search box is the one control whose name is MEANT to differ,
-        // because the fields it searches differ. OnlyTwoWordsDifferBetweenTheWallsAndTheSortSlotDoesNotMove
+        // because the fields it searches differ. TheWallsDifferInTheirSortOptionsButKeepTheSharedOnesInOneOrder
         // is where that difference is pinned, so a label that drifted in either direction fails there.
         foreach (var selector in new[] { "label.facet-fav input", "#list", "#sort" })
         {
