@@ -345,10 +345,20 @@ a, button, input, select { touch-action: manipulation; }
    #292929 background and a 1px edge, against this rule's --touch box, transparent fill and 2px boundary.
    A document rule reaches a custom element's HOST even though it cannot reach inside its shadow root, and
    a document rule outranks the shadow sheet's own :host styles whatever their specificity, so this is
-   enough on its own; what it cannot reach -- the box Fluent paints inside the host -- is corrected in the
-   component's own sheet, through ::part, beside the reading that proves it. The editor is the only page
-   rendering Fluent today and it is Debug-only, so on the published site this selector matches nothing and
-   changes nothing. */
+   enough ON ITS OWN, AND THERE IS NOTHING LEFT FOR A ::part RULE TO CORRECT. This sentence used to end "what
+   it cannot reach -- the box Fluent paints inside the host -- is corrected in the component's own sheet,
+   through ::part, beside the reading that proves it", and no such rule exists anywhere in the tree: the
+   clause was copied from the text-input case, where the painted box really is a shadow child. Read off the
+   5.1.0 bundle instead of reasoned about: fluent-button's shadow styles are written entirely against :host
+   -- a base `:host { min-height: 32px; min-width: 96px; background-color; color; border; padding }` and a
+   :host(...) variant per appearance and state -- so the HOST is the painted box, and the only element in its
+   shadow tree is a `.content` wrapper that carries no part at all. Widening this selector really was the
+   whole of the fix, exactly as the measurement two lines above records.
+   RecordFormTests.TheScopedStylesheetCarriesTheRulesItCannotInherit pins both halves of that -- the look is
+   not duplicated in the editor's sheet and there is no fluent-button ::part rule in it -- so a reader who
+   believed the old clause and went looking for the missing correction would have added one and failed it.
+   The editor is the only page rendering Fluent today and it is Debug-only, so on the published site this
+   selector matches nothing and changes nothing. */
 button, fluent-button {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: var(--touch); min-height: var(--touch);

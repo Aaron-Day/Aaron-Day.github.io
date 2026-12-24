@@ -897,6 +897,20 @@ public sealed class FieldDraftTests
     // ============================================================ the sentence as a relation and a value
 
     /// <summary>
+    /// A record the pipeline matched to nothing and holds no year, directors, Apple genre or purchase
+    /// information for -- five of the nine fields resolve to nothing, which is the editor's ordinary row.
+    /// </summary>
+    /// <remarks>
+    /// Shared by the two tests that need it so the two cannot drift apart: one asserts that each absence has
+    /// its own word and never an empty cell, and
+    /// <see cref="EveryFieldSaysHowItsValueRelatesToTheRecord"/> runs its relation leg over this state as
+    /// well as over a matched film. That leg had the matched film as its only subject, so it could not fail
+    /// in the state where its own invariant was false.
+    /// </remarks>
+    private static RecordDraft Blank() =>
+        RecordDraft.For(Film() with { I = 0, Y = null, Dir = [], Ag = "", Own = null });
+
+    /// <summary>
     /// Each field says how its value relates to the record, in the words its own sentence already used.
     /// </summary>
     /// <remarks>
@@ -913,7 +927,6 @@ public sealed class FieldDraftTests
         var draft = RecordDraft.For(movie);
 
         Assert.Equal("The site uses TMDB id", draft.TmdbId.Relation);
-        Assert.Equal("Kept for this record", draft.Candidates.Relation);
         Assert.Equal("The site shows", draft.DisplayTitle.Relation);
         Assert.Equal("The site sorts this under", draft.SortTitle.Relation);
         Assert.Equal("The site shows", draft.Year.Relation);
@@ -922,16 +935,43 @@ public sealed class FieldDraftTests
         Assert.Equal("The site shows", draft.AppleGenre.Relation);
         Assert.Equal("The site shows", draft.PurchaseInfo.Relation);
 
-        // All nine, so a tenth field added without one cannot slip through: a value with no relation beside
-        // it is the bare cell this whole pair exists to avoid.
-        Assert.All(draft.Fields, f => Assert.False(string.IsNullOrWhiteSpace(f.Relation)));
+        // THE SHORTLIST SPEAKS NO RELATION, IN THIS STATE OR ANY OTHER, and that is the field rather than an
+        // omission: FieldDraft.Candidates takes no resolved value at all, so ShortValue is its Blank word in
+        // every render and the relation is empty alongside it in every render. Until 2026-12-24 this read
+        // "Kept for this record", which the markup spoke in front of "None kept." 100% of the time --
+        // including after the owner had typed a shortlist into the box beside it.
+        Assert.Equal("", draft.Candidates.Relation);
+        Assert.Equal("None kept.", draft.Candidates.ShortValue);
+
+        // THE RULE, STRUCTURALLY: a field speaks a relation exactly when it has a value for the relation to
+        // be about, and never where its Blank word is standing alone. This replaced "no field's relation is
+        // blank", which is the assertion that let the blank arm through -- and it still catches what that one
+        // was for, because a tenth field added with a value and no relation fails it just the same.
+        Assert.All(draft.Fields, f => Assert.Equal(f.ShortValue == f.Blank, f.Relation.Length == 0));
 
         // AND EACH IS WORDING ITS OWN SENTENCE ALREADY USES, which is what stops the nine drifting into nine
         // paraphrases of one relation, and what makes "take it from the sentence" a rule rather than advice.
-        // Case ignored for the shortlist alone, whose sentence puts the verb in the middle ("are kept for
-        // this record"); the prefix is the same words at the front.
-        Assert.All(
-            draft.Fields, f => Assert.Contains(f.Relation, f.Unset, StringComparison.OrdinalIgnoreCase));
+        //
+        // ORDINAL, AND IT USED TO IGNORE CASE. The looseness was there for the shortlist alone, whose
+        // sentence puts the verb in the middle ("are kept for this record") so that only the words matched
+        // and not the capital. The shortlist speaks no relation at all now, so nothing needs the looseness
+        // and every remaining relation is in its own sentence verbatim -- tightened and re-run, not assumed.
+        //
+        // OVER BOTH FIXTURES, AND THAT IS THE WHOLE POINT OF THIS LEG. It ran against a matched film alone,
+        // which is the one state where it was true -- so it passed in that state and could not fail in the
+        // state where it was false. Unset has two arms: the TMDB id's is "Not overridden. The site uses TMDB
+        // id 550." where there is a match and "Not overridden. The site has no TMDB match for this record."
+        // where there is not, and the wording "The site uses TMDB id" is in the first and not the second.
+        // That was the live defect this leg is named for and did not catch. Relation is empty in that arm
+        // now, and the empty string is in every sentence, so what the rule reads is "whatever is SPOKEN is
+        // wording the field's own sentence uses" -- which holds in both arms and fails the moment the
+        // wording is spoken unconditionally again.
+        static void EachRelationIsWordingItsOwnSentenceUses(RecordDraft subject) =>
+            Assert.All(
+                subject.Fields, f => Assert.Contains(f.Relation, f.Unset, StringComparison.Ordinal));
+
+        EachRelationIsWordingItsOwnSentenceUses(draft);
+        EachRelationIsWordingItsOwnSentenceUses(Blank());
     }
 
     /// <summary>
@@ -980,7 +1020,7 @@ public sealed class FieldDraftTests
     [Fact]
     public void AFieldWithNothingToShowHasItsOwnWordForItAndNeverAnEmptyCell()
     {
-        var draft = RecordDraft.For(Film() with { I = 0, Y = null, Dir = [], Ag = "", Own = null });
+        var draft = Blank();
 
         // Each absence gets the word its own sentence means, because they are not the same absence: a record
         // with no match, a shortlist that keeps nothing, and a field the site simply shows nothing for.

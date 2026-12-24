@@ -554,9 +554,16 @@ public sealed class WorklistTests
         Assert.Matches(@"height\s*:\s*1\.5rem", checkbox.Body);
 
         // The token reset is on the form's own div, which is why it needs no ::deep: a custom property
-        // inherits straight through a shadow boundary, and that is the only thing that does. There are two
-        // bare `.record-form` rules -- the layout one and this -- so the one carrying the tokens is named
-        // by what it carries.
+        // inherits straight through a shadow boundary, and that is the only thing that does.
+        //
+        // THERE ARE THREE BARE `.record-form` RULES IN THIS ENUMERATION, not the two this comment claimed
+        // until 2026-12-24. The layout rule, this one, and the reduced-motion block's: Rules()' regex cannot
+        // match a selector containing `@`, so it skips the `@media (prefers-reduced-motion: reduce)` line and
+        // yields the rule NESTED inside it under its own bare selector. Counted, not reasoned about -- three
+        // of them, one carrying --fontSizeBase. The Single() below resolves regardless because it filters on
+        // what the rule CARRIES and not on there being one: this is the only one declaring --fontSizeBase,
+        // and the motion block declares --duration tokens. The filter is why the count cannot break it, but
+        // the count is the first thing a reader checks, so it is stated correctly rather than left at two.
         var form = Assert.Single(
             rules, r => r.Selector == ".record-form" && r.Body.Contains("--fontSizeBase", StringComparison.Ordinal));
         Assert.Matches(@"--fontSizeBase300\s*:\s*max\(16px, 1rem\)", form.Body);

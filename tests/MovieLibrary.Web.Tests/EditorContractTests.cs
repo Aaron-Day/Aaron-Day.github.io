@@ -462,11 +462,25 @@ public sealed class EditorContractTests
         // RE-MEASURED at 123 on 2026-12-21: 109 at seven scopes, where this floor still said 94, and the
         // eighth scope adds the episode section's own label, description and group-name references.
         // RE-MEASURED at 87 on 2026-12-24, and the drop is a real loss rather than a rule gone blind: the
-        // nine fields' aria-describedby came off when the boxes became Fluent (see AriaAttributeFloor), and
-        // thirty-six of the references this rule could fail on went with them -- twenty-seven describedby
-        // across three open-row scopes, and the nine `for` attributes that moved from the form's own labels
-        // into the fluent-field the component renders, where this walk still sees them but as the
-        // component's rather than lost. Read off the run and not derived.
+        // nine fields' aria-describedby came off when the boxes became Fluent (see AriaAttributeFloor). Both
+        // 123 and 87 were read off the run.
+        //
+        // THE BREAKDOWN THAT USED TO STAND HERE WAS WRONG, AND IT IS NOT REPLACED WITH ANOTHER, because no
+        // breakdown derived from the diff closes. Its two errors, both checkable from this tree:
+        //   * It counted the nine `for` attributes as part of the loss while also saying this walk still sees
+        //     them. "for" is in MarkupRules.IdReferenceAttributes and is read on `label`, and the label
+        //     FluentTextInput renders still carries it -- RecordFormTests.EveryInputHasARealLabelThatResolves
+        //     resolves a label[for] for every one of the twelve Fluent boxes. Those nine still resolve and
+        //     are still counted, so they cannot be any part of a LOSS.
+        //   * It said "twenty-seven describedby", which is one id per field per scope. This rule counts ONE
+        //     ENTRY PER ID, and the deleted DescribedBy(slug, field) emitted 13 per open-row scope: nine
+        //     state ids, "governed" for each of the two governed fields, and "decides" and "format" for the
+        //     shortlist. Thirteen across three scopes is 39 -- not 27, and not 36.
+        // 39 against a measured drop of 36 does not balance, and nothing in the diff accounts for the three.
+        // Reconstructing it would take this same rule RUN at d79138d, which is a measurement and not a
+        // reading of a diff, and nobody has run it. So the number to reason from is the one from the run, and
+        // what this floor is for is unchanged and is stated above: "is the rule still looking at the
+        // references it was written for". It is not, and never was, a lockstep detector.
         Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 87,
             "The labels, descriptions and aria-controls in the worklist and the open forms are the "
             + "references. Fewer means a label or description was removed, so whatever it provided is no "

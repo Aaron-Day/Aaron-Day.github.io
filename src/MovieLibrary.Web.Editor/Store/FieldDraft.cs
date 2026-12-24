@@ -153,8 +153,8 @@ public sealed class FieldDraft
     internal const string KeepShortlist = "Keep a shortlist, and publish no match";
 
     /// <summary>
-    /// What choosing <see cref="LeaveMatchAlone"/> does to the two fields, said before the press. The only
-    /// option whose effect is stated nowhere else on the screen, and the only one that takes text away.
+    /// What choosing <see cref="LeaveMatchAlone"/> COSTS and what it does to the two fields, said before the
+    /// press. The only option that takes text away, and the only one whose request cost is said nowhere else.
     /// </summary>
     /// <remarks>
     /// <para><see cref="KeepShortlist"/> gets no description of its own on purpose: the paragraph directly
@@ -167,24 +167,25 @@ public sealed class FieldDraft
     /// <para><b>"comes back if you return TO THE OPTION THAT SAVES IT" keeps its antecedent.</b> This is a
     /// promise about recovering typed data, and truncated to "comes back if you return" it does not say return
     /// WHERE: to the option, to the row, or to the form.</para>
+    /// <para><b>THE SEARCH CLAUSE IS BACK IN THE VISIBLE HALF, AND THE RESTATED ONE IS GONE RATHER THAN
+    /// MOVED.</b> The whole first sentence -- "The next build matches this record however it would have, and
+    /// searches for a match if it needs to." -- went into the disclosure at the foot of the form on one
+    /// stated ground: that it restates the radio's own accessible name. That holds for "matches this record
+    /// however it would have", which "Leave it to the build" does say again. It does NOT hold for the search,
+    /// which is a different fact and says the build may spend a TMDB request on this record. Nothing in the
+    /// name carries that and nothing else on the screen said it -- while the option beside it states in
+    /// VISIBLE text that it "spends no TMDB request searching for what you have already seen"
+    /// (<see cref="DecidesNoMatch"/>). So the two options' costs were stated asymmetrically and the one that
+    /// costs a request was the one that had gone quiet, on a project where the TMDB budget is the owner's
+    /// own. The cost is said here again, in fourteen words of the density win; the clause the NAME carries
+    /// was deleted instead of moved back, and since it was the whole of this option's disclosure row, that
+    /// row went with it. So this is the only control on the form whose description was SPLIT and whose moved
+    /// half then went away rather than landing in the disclosure -- <see cref="KeepShortlist"/> has a visible
+    /// description and no row of its own either, but that description was never split.</para>
     /// </remarks>
     internal const string AloneCost =
-        "Anything typed into the two boxes below is set aside, and comes back if you return to the option "
-        + "that saves it.";
-
-    /// <summary>
-    /// What the build does with an unaltered match, moved to the disclosure at the foot of the form.
-    /// </summary>
-    /// <remarks>
-    /// <b>THIS IS THE ONE SPLIT WHERE THE EFFECT RATHER THAN THE COST MOVES, and the reason is specific.</b>
-    /// The moved clause restates the radio's own accessible name: the label is "Leave it to the build", and
-    /// "the next build matches this record however it would have" says that again. Nothing is lost from the
-    /// description, because the NAME still carries it and a name is announced before any description. What
-    /// stays is the clause stated nowhere else on the screen, which is the clause this description exists for.
-    /// 42 words to 22.
-    /// </remarks>
-    internal const string AloneCostDetail =
-        "The next build matches this record however it would have, and searches for a match if it needs to.";
+        "The next build searches for a match for this record if it needs to. Anything typed into the two "
+        + "boxes below is set aside, and comes back if you return to the option that saves it.";
 
     /// <summary>
     /// What the site shows for this field with no correction in it, as text, ready to be typed over. Empty
@@ -207,13 +208,37 @@ public sealed class FieldDraft
     /// own comment in <see cref="RecordDraft"/> forbids, since that runtime is written either way.
     /// </summary>
     /// <remarks>
-    /// <b>A NEW MEMBER AND NOT A SECOND READING OF <see cref="Resolved"/>, BECAUSE OF <see cref="Tick"/>.</b>
+    /// <para><b>IT IS EMPTY EXACTLY WHERE <see cref="ShortValue"/> IS <see cref="Blank"/>, BECAUSE A RELATION
+    /// JOINED TO A BLANK WORD IS NOT A SENTENCE -- AND FOR ONE FIELD IT SAID THE OPPOSITE OF THE FACT.</b>
+    /// <see cref="Unset"/> has two arms wherever the pipeline may hold nothing: the TMDB id reads "The site
+    /// uses TMDB id 550." where there is a match and "The site has no TMDB match for this record." where
+    /// there is not. The wording was lifted from the FIRST arm only, and spoken unconditionally in front of
+    /// <see cref="ShortValue"/> it produced "The site uses TMDB id No match." on an unmatched record -- the
+    /// worklist's commonest row, since an absent match is why a record is on the worklist at all -- whose
+    /// first four words assert the opposite of the thing the row exists for. It also produced "Kept for this
+    /// record None kept." on the shortlist in EVERY render, because <see cref="Candidates"/> takes no
+    /// resolved value and so never leaves this arm, and "The site shows None." on the Apple genre and the
+    /// purchase information wherever the catalog has neither.
+    /// So the relation is absent in that arm and the blank word stands alone: "No match.", "None kept." and
+    /// "None." are each already a sentence, which is why <see cref="Blank"/> was written in sentences. The
+    /// blank case still SPEAKS -- silence there would be the worse defect, and it is why this is an empty
+    /// relation rather than an empty paragraph.</para>
+    /// <para><b>ONE MEMBER AND NOT TWO.</b> A stored wording beside a spoken one would leave the markup a
+    /// choice between them, and rendering the wrong one is the whole of what this arm exists to prevent. The
+    /// wording is therefore private and this is the only reading of it anything has.</para>
+    /// <para><b>A NEW MEMBER AND NOT A SECOND READING OF <see cref="Resolved"/>, BECAUSE OF <see cref="Tick"/>.</b>
     /// Tick copies Resolved straight into <see cref="Typed"/>, so a string written for a reader that reached
     /// Resolved would be typed into the box and written into record-store.json the next time the owner ticks
     /// an override. Resolved stays the bare value the file can hold; this and <see cref="Blank"/> say how to
-    /// read it, and neither is ever copied into a box.
+    /// read it, and neither is ever copied into a box.</para>
     /// </remarks>
-    public string Relation { get; private init; } = "";
+    public string Relation => Resolved.Length == 0 ? "" : RelationWording;
+
+    /// <summary>
+    /// The words <see cref="Relation"/> speaks where this field has a value. Private on purpose: see that
+    /// member's remarks for why there is no second public reading of it.
+    /// </summary>
+    private string RelationWording { get; init; } = "";
 
     /// <summary>
     /// This field's own word for having no value at all, which is never <see cref="string.Empty"/>.
@@ -255,7 +280,7 @@ public sealed class FieldDraft
         var field = new FieldDraft(name, label, FieldShape.Text, unset, string.Empty, null)
         {
             Resolved = resolved,
-            Relation = relation,
+            RelationWording = relation,
             Blank = blank,
         };
         if (saved is not null) { field.Overridden = true; field.Typed = saved; }
@@ -270,7 +295,7 @@ public sealed class FieldDraft
         {
             Resolved = resolved is { } number ? Spell(number) : "",
             GoverningChoice = governedBy,
-            Relation = relation,
+            RelationWording = relation,
             Blank = blank,
         };
 
@@ -285,7 +310,7 @@ public sealed class FieldDraft
         var field = new FieldDraft(name, label, FieldShape.Candidates, unset, string.Empty, null)
         {
             GoverningChoice = governedBy,
-            Relation = relation,
+            RelationWording = relation,
             Blank = blank,
         };
         if (saved is { Length: > 0 }) { field.Overridden = true; field.Typed = Join(saved); }
@@ -337,9 +362,22 @@ public sealed class FieldDraft
     // ============================================================ the sentence and the problem
 
     /// <summary>
-    /// Which state the field is in, in words. A27's third part, referenced by the input's own
-    /// <c>aria-describedby</c>, and the only thing that distinguishes the states with CSS off.
+    /// Which state the field is in, in words. A27's third part.
     /// </summary>
+    /// <remarks>
+    /// <b>WHERE THIS IS RENDERED NOW DIFFERS BY SCREEN, and the summary stated only one screen's answer as
+    /// though it were both.</b> It read "referenced by the input's own <c>aria-describedby</c>, and the only
+    /// thing that distinguishes the states with CSS off". That is still true on <c>EpisodeScreen</c>, whose
+    /// boxes are native inputs: each names its own state paragraph and that paragraph holds this string.
+    /// It is no longer true on <c>RecordForm</c>. That form renders this only inside its
+    /// <c>@if (!Editable)</c> branch -- the read-only view, where it is the whole of what a reader gets --
+    /// while its editable screen renders <see cref="ShortValue"/> behind <see cref="Relation"/> instead,
+    /// which says what the SITE holds and never which state the box is in. With CSS off that form tells the
+    /// three states apart by the checkbox's own checked state and the input between it and the paragraph,
+    /// which is why its header forbids moving the box out of that tile without putting the state back into
+    /// words. And nothing there points at this string with <c>aria-describedby</c>: the attribute came off
+    /// every Fluent box with the owner's agreement.
+    /// </remarks>
     public string Describe()
     {
         if (!Overridden) return Unset;
@@ -458,8 +496,11 @@ public sealed class FieldDraft
     /// <remarks>
     /// <para><b>Its own id, not one of the two that exist.</b> Not the state sentence, which stops saying this
     /// the moment the shortlist is chosen -- <see cref="Describe"/> switches to "Overridden to candidates ..."
-    /// -- so the warning would vanish exactly when he is about to save; and it is ids[0] with one job (A27,
-    /// M5). Not <see cref="ListShape"/> either, because that doubles as this field's ERROR, and a consequence
+    /// -- so the warning would vanish exactly when he is about to save; and that paragraph has one job and is
+    /// the FIRST a reader meets in the field (A27, M5). This clause read "it is ids[0] with one job" until
+    /// 2026-12-24, when the last ids[0] in the editor stopped existing: aria-describedby came off every Fluent
+    /// box, so "first" means first in document order now and not first in a list. Not
+    /// <see cref="ListShape"/> either, because that doubles as this field's ERROR, and a consequence
     /// delivered as an error is the wrong shape (A42).</para>
     /// <para><b>"publish this record with no TMDB match" is deliberately the clause the outcome sentence uses
     /// too</b> (RecordEditor.Written, n5), so what he reads before the press and what he reads after the save
@@ -920,10 +961,16 @@ public sealed class RecordDraft
         Fields.Any(f => ProblemFor(f) is not null) || Extras.Any(r => ProblemFor(r) is not null);
 
     /// <summary>
-    /// Whether a field's error is SHOWN yet. m7: on blur and on Save, never per keystroke -- an aria-invalid
-    /// flipping on every character is noise he cannot stop, and a freshly ticked override would otherwise
-    /// announce an error he has not made yet.
+    /// Whether a field's error is SHOWN yet. m7: on blur and on Save, never per keystroke -- an error
+    /// paragraph appearing and vanishing under the box on every character is noise he cannot stop, and a
+    /// freshly ticked override would otherwise announce an error he has not made yet.
     /// </summary>
+    /// <remarks>
+    /// This governed an <c>aria-invalid</c> on the box as well until that attribute came off the form's
+    /// Fluent boxes on 2026-12-24, for the reason written beside the markup: it sat on a roleless host in
+    /// front of a shadow input and the 5.1.0 element has no such property, so it announced nothing. The
+    /// paragraph is the whole of what this predicate governs now.
+    /// </remarks>
     public bool ShowProblem(FieldDraft field) =>
         (SaveAttempted || field.Left) && ProblemFor(field) is not null;
 

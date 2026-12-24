@@ -117,7 +117,24 @@ public sealed class RecordFormTests
         draft.AddExtra();
         var cut = h.Render(draft);
 
-        var inputs = cut.FindAll("input");
+        // BOTH ELEMENT KINDS, AND THE FLUENT HALF IS WHY THIS LINE CHANGED. It read `input` alone until
+        // 2026-12-24, and after the conversion that is the chooser's five radios and the lookup panel's two
+        // native boxes: the nine draft fields, the franchise and the extras rows are `fluent-text-input`,
+        // whose real input is in a shadow root bUnit never renders. Assert.NotEmpty still passed on the
+        // radios, so the test looked healthy while the placeholder ban below went unasserted for ten of the
+        // form's twelve boxes -- Placeholder="@field.Resolved" on all nine passed the whole suite. Proved by
+        // adding it to one field and watching this fail.
+        //
+        // THE COUNT IS ASSERTED, because the way a widened selector fails is by matching nothing while
+        // reading perfectly, and NotEmpty cannot tell that from a pass. Twelve: nine draft fields, the
+        // franchise, and this draft's one extras row, which is two boxes.
+        //
+        // The raw selector and not ValueInputs: that helper drops the lookup panel's ids because its callers
+        // count the FORM's own boxes, and this is the one test that has to cover every box on the page.
+        var fluent = cut.FindAll("fluent-text-input");
+        Assert.Equal(12, fluent.Count);
+
+        var inputs = cut.FindAll("input").Concat(fluent).ToList();
         Assert.NotEmpty(inputs);
 
         // The relation DIRECTLY, and never through MarkupRules.AccessibleName: that helper accepts a
@@ -380,17 +397,23 @@ public sealed class RecordFormTests
         // ---------------------------------------- the relation is SPOKEN and the value is SHOWN
         var cut = h.Render(Draft());
 
+        // THREE OF THE NINE SPEAK NOTHING IN FRONT OF THE VALUE, and that is the fix of 2026-12-24 rather
+        // than three fields missing a relation. A relation is lifted from the arm of the field's sentence
+        // that HAS a value, so in front of the field's Blank word it read "The site uses TMDB id No match."
+        // -- on the worklist's commonest row -- "Kept for this record None kept." in every render, and "The
+        // site shows None." for a genre and a purchase the catalog holds neither of. The blank word is
+        // already a sentence, so it stands alone and the clipped span is not rendered at all.
         (string Slug, string Spoken, string Shown)[] expected =
         [
             ("tmdb-id", "The site uses TMDB id ", "550"),
-            ("candidates", "Kept for this record ", "None kept."),
+            ("candidates", "", "None kept."),
             ("display-title", "The site shows ", "Fight Club"),
             ("sort-title", "The site sorts this under ", "Fight Club"),
             ("year", "The site shows ", "1995"),
             ("runtime", "Saved as ", "139 minutes"),
             ("directors", "The site shows ", "David Fincher"),
-            ("apple-genre", "The site shows ", "None."),
-            ("purchase-info", "The site shows ", "None."),
+            ("apple-genre", "", "None."),
+            ("purchase-info", "", "None."),
         ];
 
         Assert.Equal(FieldSlugs, expected.Select(e => e.Slug).ToArray());
@@ -398,12 +421,27 @@ public sealed class RecordFormTests
         foreach (var (slug, spoken, shown) in expected)
         {
             var state = Assert.Single(cut.FindAll($"[id='{Id(slug + "-state")}']"));
-            var clipped = Assert.Single(state.QuerySelectorAll("span.visually-hidden"));
+            var clipped = state.QuerySelectorAll("span.visually-hidden");
 
-            // The relation, with the trailing space the Razor compiler drops when it is written as markup
-            // rather than concatenated -- without it a reader hears "The site shows1995".
-            Assert.Equal(spoken, clipped.TextContent, StringComparer.Ordinal);
-            Assert.EndsWith(" ", clipped.TextContent, StringComparison.Ordinal);
+            if (spoken.Length == 0)
+            {
+                // NO SPAN AT ALL, and not an empty one: an element holding nothing is markup a later reader
+                // has to work out the emptiness of, and there is nothing for it to hold here.
+                Assert.Empty(clipped);
+            }
+            else
+            {
+                // The relation, with the trailing space the Razor compiler drops when it is written as markup
+                // rather than concatenated -- without it a reader hears "The site shows1995".
+                var span = Assert.Single(clipped);
+                Assert.Equal(spoken, span.TextContent, StringComparer.Ordinal);
+                Assert.EndsWith(" ", span.TextContent, StringComparison.Ordinal);
+            }
+
+            // WHAT A READER HEARS, WHOLE, and this is the assertion the defect above would have failed: both
+            // halves were separately right and it was their JOIN that said "The site uses TMDB id No match."
+            // Nothing between the two and nothing in front of either.
+            Assert.Equal(spoken + shown, state.TextContent.Trim(), StringComparer.Ordinal);
 
             // The bare value, on its own, on screen. NEVER the sentence around it: that is the density.
             Assert.Equal(shown, Shown(state), StringComparer.Ordinal);
@@ -516,8 +554,24 @@ public sealed class RecordFormTests
             Assert.Empty(cut.FindAll($"input[{banned}], fluent-text-input[{banned}]"));
     }
 
+    /// <summary>
+    /// An invalid field says so in visible text, in its own container, and its box carries no ARIA that
+    /// cannot reach a reader.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>This test used to say the field said so TWO ways, and the second way was never real.</b> It
+    /// was called <c>AnInvalidFieldSaysSoBothWaysAndNeitherAlone</c> and read <c>aria-invalid="true"</c> off
+    /// the <c>fluent-text-input</c> host, which is where the form wrote it and where nothing read it: the
+    /// 5.1.0 bundle contains the string <c>aria-invalid</c> zero times, the element declares no such
+    /// property, and the input that takes focus is in a shadow root bUnit does not render. So the assertion
+    /// was green against markup no reader ever met.</para>
+    /// <para>The attribute came off on 2026-12-24 and this pins its ABSENCE instead, which is the one
+    /// assertion a dead attribute cannot satisfy. It is not a behaviour change: nothing was announced before
+    /// and nothing is announced now. What a reader gets is the visible message, so what this test holds is
+    /// that message's WORDS and its POSITION.</para>
+    /// </remarks>
     [Fact]
-    public async Task AnInvalidFieldSaysSoBothWaysAndNeitherAlone()
+    public async Task AnInvalidFieldSaysSoInTextAndItsBoxCarriesNoAriaThatCannotWork()
     {
         await using var h = new Harness();
         var draft = Draft();
@@ -529,24 +583,28 @@ public sealed class RecordFormTests
 
         var input = cut.Find($"[id='{Id("year")}']");
 
-        // From a string, never a bool: a bool attribute is present-and-empty when true and omitted when
-        // false, and ARIA reads both as undefined.
-        Assert.Equal("true", input.GetAttribute("aria-invalid"));
-
         var error = cut.Find($"[id='{Id("year-error")}']");
         var message = error.TextContent.Trim();
         Assert.Equal("Enter a release year between 1870 and 2200.", message);
 
-        // IT USED TO BE REFERENCED, AND NOW IT IS ONLY PLACED. aria-describedby came off every Fluent box
-        // with the owner's agreement, so what is left to assert is that the message renders in this field's
-        // own container, directly under the box a reader has just left -- the position is the whole of the
-        // association now. A message in some other field's container would pass an id lookup and fail here.
-        Assert.False(input.HasAttribute("aria-describedby"));
+        // NEITHER INERT ATTRIBUTE, ON ANY OF THE FORM'S FLUENT BOXES AND NOT ONLY ON THE ONE IN ERROR.
+        // Both would sit on a roleless host in front of a shadow input, where nothing forwards them, so
+        // either one re-added reads as a working chain and delivers no speech. Over every box, because the
+        // way this comes back is a tenth field written from the wrong template rather than this one.
+        Assert.All(ValueInputs(cut), box => Assert.False(box.HasAttribute("aria-invalid")));
+        Assert.All(ValueInputs(cut), box => Assert.False(box.HasAttribute("aria-describedby")));
+        Assert.Contains(input.Id, ValueInputs(cut).Select(b => b.Id), StringComparer.Ordinal);
+
+        // THE ERROR USED TO BE REFERENCED, AND NOW IT IS ONLY PLACED. aria-describedby came off every Fluent
+        // box with the owner's agreement, so what is left to assert is that the message renders in this
+        // field's own container, directly under the box a reader has just left -- the position is the whole
+        // of the association now. A message in some other field's container would pass an id lookup and fail
+        // here.
         Assert.Same(input.Closest("div.record-field"), error.Closest("div.record-field"));
         Assert.Equal(Id("year-error"), Paragraphs(cut, "year").Last(), StringComparer.Ordinal);
 
-        // Neither alone: aria-invalid says something is wrong without saying what, and the message says what
-        // without saying that the save was refused.
+        // And the message says WHAT is wrong, which is now the whole of what any reader gets: "Invalid" would
+        // say only that something is, which is all the removed flag ever pretended to carry.
         Assert.NotEqual("Invalid", message);
     }
 
@@ -1069,25 +1127,36 @@ public sealed class RecordFormTests
         Assert.Equal("1995", cut.Find($"[id='{Id("year")}']").GetAttribute("value"));
         Assert.Null(draft.ProblemFor(draft.Year));
 
+        // WHAT "MARKED INVALID" MEANS ON THIS FORM IS THE ERROR PARAGRAPH, and only that. Until 2026-12-24
+        // these three states were read off `aria-invalid` on the box; that attribute was inert on a
+        // fluent-text-input -- the 5.1.0 bundle has no such property -- and it is gone, so the timing is
+        // asserted on the one thing a reader actually meets. Each state also pins that the box carries no
+        // such attribute, which is what stops the inert flag coming back under a green suite.
         Type(cut.Find($"[id='{Id("year")}']"), "");
         Assert.Equal("Overridden, but no value is entered yet.", draft.ProblemFor(draft.Year));
-        Assert.False(cut.Find($"[id='{Id("year")}']").HasAttribute("aria-invalid"));
         Assert.Empty(cut.FindAll($"[id='{Id("year-error")}']"));
+        Assert.False(cut.Find($"[id='{Id("year")}']").HasAttribute("aria-invalid"));
 
-        // Nor per keystroke: aria-invalid flipping on every character re-announces the field as he types.
+        // Nor per keystroke: a message appearing and vanishing on every character is noise he cannot stop,
+        // and it re-renders the paragraph under the box he is typing in.
         Type(cut.Find($"[id='{Id("year")}']"), "1");
+        Assert.Empty(cut.FindAll($"[id='{Id("year-error")}']"));
         Assert.False(cut.Find($"[id='{Id("year")}']").HasAttribute("aria-invalid"));
 
         Leave(cut.Find($"[id='{Id("year")}']"));
-        Assert.Equal("true", cut.Find($"[id='{Id("year")}']").GetAttribute("aria-invalid"));
+        Assert.Equal(
+            "Enter a release year between 1870 and 2200.",
+            cut.Find($"[id='{Id("year-error")}']").TextContent.Trim(), StringComparer.Ordinal);
+        Assert.False(cut.Find($"[id='{Id("year")}']").HasAttribute("aria-invalid"));
 
         // The other half: Save marks every field that is wrong, including ones he never visited.
         var fresh = Draft();
         fresh.TmdbId.Overridden = true;
         var second = h.Render(fresh);
-        Assert.False(second.Find($"[id='{Id("tmdb-id")}']").HasAttribute("aria-invalid"));
+        Assert.Empty(second.FindAll($"[id='{Id("tmdb-id-error")}']"));
         second.Find("fluent-button.record-save").Click();
-        Assert.Equal("true", second.Find($"[id='{Id("tmdb-id")}']").GetAttribute("aria-invalid"));
+        Assert.NotEmpty(second.FindAll($"[id='{Id("tmdb-id-error")}']"));
+        Assert.False(second.Find($"[id='{Id("tmdb-id")}']").HasAttribute("aria-invalid"));
     }
 
     [Fact]
@@ -1225,6 +1294,20 @@ public sealed class RecordFormTests
         Assert.DoesNotMatch(@"::deep fluent-button\s*\{[^}]*border:\s*2px", css);
         Assert.Matches(@"::deep fluent-button\s*\{[^}]*align-self:\s*flex-start", css);
         Assert.Matches(@"::deep fluent-button\s*\{[^}]*overflow-wrap:\s*anywhere", css);
+
+        // AND NO ::part RULE FOR THE BUTTON, WHICH IS A DIFFERENT CLAIM FROM THE ONE ABOVE AND THE ONE
+        // app.css GOT WRONG. Its base-button comment said the box Fluent paints inside the host was corrected
+        // in this sheet through ::part. No such rule exists and there is nothing for one to reach: read off
+        // the 5.1.0 bundle, fluent-button's shadow styles are written against :host, so the host IS the
+        // painted box, and its shadow tree holds one `.content` wrapper carrying no part at all. A document
+        // rule on the host outranks those :host styles whatever their specificity, which is why widening
+        // app.css's selector was enough on its own. The TEXT INPUT is the control that needs ::part, because
+        // its painted box really is a shadow child, and it has two rules for it -- so this pins the
+        // difference between the two controls rather than the absence alone. That comment was corrected on
+        // 2026-12-24; this assertion is what stops the next reader re-adding what it described.
+        Assert.DoesNotMatch(@"fluent-button[^\s{,]*::part", css);
+        Assert.Matches(@"fluent-text-input::part\(root\)", css);
+        Assert.Matches(@"fluent-text-input::part\(control\)", css);
 
         // AND NO FLUENT RULE WITHOUT IT. One missing ::deep is one control silently left at Fluent's own
         // size, which is what the whole block exists to correct.
@@ -1699,7 +1782,7 @@ public sealed class RecordFormTests
     /// <para><b>Both legs are here because each one misses the other's mutation.</b> The id leg fails when a
     /// reference comes back. The TEXT leg fails when the prose is copied back into a paragraph that is
     /// already referenced, which leaves every id exactly where it was and every id-shaped assertion green.</para>
-    /// <para><b>And it is asserted in all three states</b>, because two of the four halves render in one
+    /// <para><b>And it is asserted in all three states</b>, because two of the three halves render in one
     /// state each: a leg that only ever ran against the ordinary state would never see the folder button's
     /// half or the download route's.</para>
     /// </remarks>
@@ -1808,22 +1891,28 @@ public sealed class RecordFormTests
         // component, and a disclosure built from headings is the mutation it would have to catch.
         Assert.Empty(disclosure.QuerySelectorAll("h1, h2, h3, h4, h5, h6"));
 
-        // THE TERMS ARE THE LIVE LABELS. Both of these controls render in every editable row, which is what
-        // makes the disclosure itself unconditional -- see the state theory below for the other two.
+        // THE TERMS ARE THE LIVE LABELS. The hide box is the one control that renders in every editable row,
+        // which is what makes the disclosure itself unconditional -- see the state theory below for the
+        // other two.
         var terms = dl.QuerySelectorAll("dt").Select(dt => dt.TextContent.Trim()).ToList();
-        Assert.Contains(FieldDraft.LeaveMatchAlone, terms, StringComparer.Ordinal);
         Assert.Contains(RecordForm.HiddenLabel, terms, StringComparer.Ordinal);
+
+        // AND NO ROW FOR "Leave it to the build", WHICH IS THE ONE CONTROL THAT GOT ITS HALF BACK. Its moved
+        // half was a single clause restating the radio's own accessible name, so on 2026-12-24 it was deleted
+        // rather than kept, and the clause saying what the option COSTS -- that the build may spend a TMDB
+        // request on this record -- went back to the visible description beside the radio. The option beside
+        // it had always stated its own zero cost in visible text, so the pair now read the same way in the
+        // same place. Asserted, because a row restored here would put the restatement back and nothing else
+        // would say so.
+        Assert.DoesNotContain(FieldDraft.LeaveMatchAlone, terms, StringComparer.Ordinal);
+        Assert.Empty(disclosure.QuerySelectorAll($"[id='{Id("match-alone-cost-detail")}']"));
 
         // And the half under each term is the half that came out of that control's sentence, by constant: the
         // pairing is what the <dl> is FOR, so a <dd> moved under the wrong <dt> has to fail something.
         Assert.Equal(
-            FieldDraft.AloneCostDetail,
-            dl.QuerySelector($"dt:nth-of-type(1) + dd")!.TextContent.Trim(), StringComparer.Ordinal);
-        Assert.Equal(FieldDraft.LeaveMatchAlone, dl.QuerySelector("dt:nth-of-type(1)")!.TextContent.Trim(), StringComparer.Ordinal);
-        Assert.Equal(
             RecordForm.HiddenConsequenceDetail,
-            dl.QuerySelector($"dt:nth-of-type(2) + dd")!.TextContent.Trim(), StringComparer.Ordinal);
-        Assert.Equal(RecordForm.HiddenLabel, dl.QuerySelector("dt:nth-of-type(2)")!.TextContent.Trim(), StringComparer.Ordinal);
+            dl.QuerySelector($"dt:nth-of-type(1) + dd")!.TextContent.Trim(), StringComparer.Ordinal);
+        Assert.Equal(RecordForm.HiddenLabel, dl.QuerySelector("dt:nth-of-type(1)")!.TextContent.Trim(), StringComparer.Ordinal);
 
         // THE SUMMARY IS A LITERAL AND NEVER COMPUTED. Which halves are inside varies by state, so a summary
         // built from them would change its words under a reader who had learnt them.
@@ -1836,24 +1925,27 @@ public sealed class RecordFormTests
     /// WHICH HALVES ARE IN IT IS THE STATE'S ANSWER, and where no half applies there is no disclosure at all.
     /// </summary>
     /// <remarks>
-    /// <para>Two of the four halves belong to one state each: the folder button's renders only where the API
+    /// <para>Two of the three halves belong to one state each: the folder button's renders only where the API
     /// is supported, no folder is granted and one is remembered, and Save's download half only on the
-    /// download route. The two are mutually exclusive, so the list is never four rows long.</para>
+    /// download route. The two are mutually exclusive, so the list is never three rows long. The hide box's
+    /// is the one that is always there, which is why the ordinary state is one row and not two: "Leave it to
+    /// the build" had the fourth half until 2026-12-24, when its one clause -- a restatement of the radio's
+    /// own name -- was deleted and the cost clause went back to the visible description.</para>
     /// <para><b>A disclosure that opens onto nothing is a defect this project has ruled on before</b>, on the
     /// public series page. Where nothing can be corrected this form renders no controls at all -- that is the
-    /// NOTHING IS MADE INERT paragraph in its header -- so none of the four halves has a control to be about,
-    /// and the element must not render. That is the last row of this theory and it is the one a naive
+    /// NOTHING IS MADE INERT paragraph in its header -- so none of the three halves has a control to be
+    /// about, and the element must not render. That is the last row of this theory and it is the one a naive
     /// "render it always" fails.</para>
     /// </remarks>
     [Theory]
     // the ordinary working state: a folder granted, the repository route
-    [InlineData(true, true, "MovieLibrary", null, 2)]
+    [InlineData(true, true, "MovieLibrary", null, 1)]
     // the download route: no folder API at all
-    [InlineData(true, false, null, null, 3)]
+    [InlineData(true, false, null, null, 2)]
     // the lapsed permission: remembered, not granted
-    [InlineData(true, true, null, "MovieLibrary", 3)]
+    [InlineData(true, true, null, "MovieLibrary", 2)]
     // no folder granted and none remembered: the picker's state, and neither half applies
-    [InlineData(true, true, null, null, 2)]
+    [InlineData(true, true, null, null, 1)]
     // nothing can be corrected, so there is no control for any half to be about
     [InlineData(false, true, "MovieLibrary", null, 0)]
     public async Task TheDisclosureHoldsTheHalvesTheStateHasAndDoesNotRenderWithNone(
@@ -1874,10 +1966,11 @@ public sealed class RecordFormTests
         Assert.Equal(halves, terms.Count);
         Assert.Equal(halves, disclosure.QuerySelectorAll("dd").Length);
 
-        // The two that are always there, then the one this state adds, named by the label the control is
+        // The one that is always there, then the one this state adds, named by the label the control is
         // actually WEARING in that state -- the folder button's name differs by mechanism, and Save's does.
-        Assert.Contains(FieldDraft.LeaveMatchAlone, terms, StringComparer.Ordinal);
+        // "Leave it to the build" is in NO state's list: its half went back to the visible description.
         Assert.Contains(RecordForm.HiddenLabel, terms, StringComparer.Ordinal);
+        Assert.DoesNotContain(FieldDraft.LeaveMatchAlone, terms, StringComparer.Ordinal);
 
         if (renewable is { } remembered)
         {
@@ -1918,11 +2011,22 @@ public sealed class RecordFormTests
             Assert.Empty(cut.FindAll($"[id='{Id("backup-detail")}']"));
         }
 
-        // THE OPTION'S OWN VISIBLE HALF, in every state: what the option takes away, which is the clause said
-        // nowhere else on the screen. The clause that restates the option's NAME is the one in the disclosure.
+        // THE OPTION'S OWN VISIBLE HALF, in every state, and it carries BOTH things said nowhere else on the
+        // screen: what the option takes away, and what it COSTS. The search clause is the cost -- it says the
+        // build may spend a TMDB request on this record -- and it was in the disclosure until 2026-12-24,
+        // while the option beside it stated its own zero cost in visible text the whole time. The clause that
+        // merely restates the option's NAME is in neither place now.
         var cost = cut.Find($"[id='{Id("match-alone-cost")}']").TextContent;
         Assert.Equal(FieldDraft.AloneCost, cost.Trim(), StringComparer.Ordinal);
         Assert.Contains("comes back if you return to the option that saves it", cost, StringComparison.Ordinal);
+        Assert.Contains("searches for a match", cost, StringComparison.Ordinal);
         Assert.DoesNotContain("however it would have", cost, StringComparison.Ordinal);
+
+        // THE PAIR READS THE SAME WAY, which is the asymmetry this closed: both options state their TMDB
+        // request cost in visible text, beside the radio, and neither leaves it behind a summary. Asserted
+        // against both constants, so moving either one back into the disclosure fails here.
+        Assert.Contains("TMDB request", FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
+        Assert.Contains(
+            "searches for a match for this record if it needs to", FieldDraft.AloneCost, StringComparison.Ordinal);
     }
 }

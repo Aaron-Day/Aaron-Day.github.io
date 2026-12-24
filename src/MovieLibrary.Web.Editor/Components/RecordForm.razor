@@ -6,17 +6,34 @@
    A validation summary is an error summary at the top of the form, which this project's rules forbid outright
    for an eleven-field form inside a list row -- nine override fields, the franchise and the hide box -- because
    it forces a second journey back down. Every button therefore carries an explicit type of button, because the
-   HTML default is submit, and every error is reached only through the input's own aria-describedby.
-   FacetPanel.razor is the house precedent.
+   HTML default is submit, and every error renders inside its own field's container, directly under the box it
+   is about.
+   THAT LAST CLAUSE READ "every error is reached only through the input's own aria-describedby" UNTIL
+   2026-12-24, and that is no longer the mechanism in this file: the attribute came off every Fluent box with
+   the owner's agreement, so POSITION is the whole of the association now -- the paragraph beside the input
+   below states what that costs and whose decision it was. The ruling against a summary at the top is this
+   project's and is unchanged; what changed is only how an error reaches the reader once he is on the field.
+   FacetPanel.razor is the house precedent, for the no-form and no-summary SHAPE and nothing more: it renders
+   no error of its own, so it was never a precedent for how one is associated.
 
    THE OVERRIDE TRIPLE is the hardest thing on this page: a checkbox, the input, and a paragraph naming the
    value the site holds. WHICH STATE THE FIELD IS IN IS THE BOX'S OWN CHECKED STATE and is no longer said in
    that paragraph -- it used to be, and the sentence that used to stand here said so. With CSS off the three
    states are still told apart, by the box and the input between them rather than by the paragraph: a clear
    box is not overridden, a ticked box with text in it is overridden to that text, and a ticked box with an
-   empty one is "Overridden to empty.", which is a value and not an omission. That substitution is sound
-   ONLY while the box stays in the same tile as the input, with its words, before it -- see the state
-   paragraph's own comment below, and do not move the box out without putting the state back in words.
+   empty one is overridden to nothing -- which for a text field is a value he chose and not an omission, and
+   for an integer or the shortlist is an error this form states in words. The box being ticked is the whole
+   of what says the field is overridden at all.
+   THE WORDS "Overridden to empty." ARE NOT ON THIS SCREEN, and this paragraph quoted them until 2026-12-24
+   as though the editable view rendered them. They are a FieldDraft.Describe() string -- and only for a TEXT
+   field, because an integer with an empty box reads "Overridden, but no value is entered yet." instead --
+   and Describe() is rendered ONLY in the @if (!Editable) branch at the top of this file, which is the
+   read-only view. A reader who went looking for that text in the editable form would not find it. What the
+   editable form renders in that state is a ticked box, an empty input, and a state paragraph saying what the
+   SITE holds, which is a different fact from the one he has just typed.
+   That substitution is sound ONLY while the box stays in the same tile as the input, with its words, before
+   it -- see the state paragraph's own comment below, and do not move the box out without putting the state
+   back in words.
    Never a placeholder showing the pipeline's value (a placeholder is not a value, has no
    contrast guarantee, and vanishes on the first keystroke), and never a fade: opacity turns the
    contrast scan INCOMPLETE, which is a build break here.
@@ -307,27 +324,44 @@
                                          Value="@field.Typed"
                                          ValueChanged="@(typed => Type(field, typed))"
                                          InputMode="@(field.Shape == FieldShape.Integer ? TextInputMode.Numeric : null)"
-                                         aria-invalid="@(Draft.ShowProblem(field) ? "true" : null)"
                                          OnFocusOut="@(_ => Leave(field))"
                                          @ref="Slot(IdFor(slug)).Box" />
 
-                        @* WHAT CAME OFF THIS INPUT: aria-describedby, and nothing else. Every paragraph it
-                           used to name is still rendered below, still carries its IdFor id, and is still
-                           read by a sighted reader and reachable in browse mode. WHAT IS LOST IS THE
-                           PROGRAMMATIC ASSOCIATION WHILE THE FIELD HAS FOCUS -- the state sentence, the
-                           governing sentence, the format hint and the error are no longer spoken on
-                           arrival. That is the owner's decision, taken with that cost spelled out, and it
-                           is not an oversight to tidy up. Do not write "the sentences are gone": they are
-                           on the screen.
+                        @* WHAT CAME OFF THIS INPUT: aria-describedby AND aria-invalid, and nothing else.
+                           TWO ATTRIBUTES AND ONE REASON, but not one decision, and the difference is the
+                           first thing to read here.
 
-                           WHY THE ATTRIBUTE CANNOT STAY. fluent-text-input gives its host NO role -- read
-                           off the 5.1.0 bundle, where every other control in this form's family sets
+                           THE DESCRIBED-BY WAS A REAL LOSS, TAKEN DELIBERATELY. Every paragraph it used to
+                           name is still rendered below, still carries its IdFor id, and is still read by a
+                           sighted reader and reachable in browse mode. WHAT IS LOST IS THE PROGRAMMATIC
+                           ASSOCIATION WHILE THE FIELD HAS FOCUS -- the state sentence, the governing
+                           sentence, the format hint and the error are no longer spoken on arrival. That is
+                           the owner's decision, taken with that cost spelled out, and it is not an
+                           oversight to tidy up. Do not write "the sentences are gone": they are on the
+                           screen.
+
+                           THE INVALID FLAG WAS NOT A LOSS, WHICH IS WHY REMOVING IT NEEDED NO SECOND
+                           DECISION. It was written here until 2026-12-24 and it never reached a reader:
+                           `aria-invalid` and `ariaInvalid` occur ZERO times in the whole 5.1.0 bundle, so
+                           the element declares no such property and nothing forwards it. What the element
+                           DOES forward is the comparison that settles it -- `readOnly` and `required` are
+                           pushed onto `elementInternals.ariaReadOnly` and `ariaRequired`, which is what a
+                           forwarded state looks like in this component, and invalid has no equivalent. So
+                           the attribute announced nothing on the day it was written, and taking it away
+                           costs a line of markup and no speech. The invalid state is visible-only on this
+                           control, the same way the description is.
+                           ITS ABSENCE IS NOW PINNED -- RecordFormTests and EditorSaveTests assert that no
+                           Fluent box in this form carries it -- because the three tests that used to read it
+                           off the host made it look like a working chain, which is the state the paragraph
+                           below condemns.
+
+                           WHY NEITHER ONE CAN STAY. fluent-text-input gives its host NO role -- read off
+                           the 5.1.0 bundle, where every other control in this form's family sets
                            elementInternals.role and this one does not -- and its real input is in a shadow
-                           root behind delegatesFocus. A description written on the host is therefore on a
-                           generic wrapper of the thing that takes focus, and aria-describedby appears
-                           nowhere in the component's own code, so nothing forwards it. An attribute that
-                           cannot do its job is worse than none: it reads as a working chain to everyone
-                           after us.
+                           root behind delegatesFocus. An ARIA attribute written on the host is therefore on
+                           a generic wrapper of the thing that takes focus, and the shadow <input> binds no
+                           aria-* at all, so nothing forwards either of them. An attribute that cannot do
+                           its job is worse than none: it reads as a working chain to everyone after us.
 
                            AND NEVER copyToShadow, which is the "fix" the next reader will reach for. It is
                            a plain setAttribute onto a shadow-tree element, so it writes THIS page's ids
@@ -343,8 +377,12 @@
                            nine paragraphs, fifty-three lines between them.
                            SO THE VALUE IS SHOWN AND THE RELATION IS SPOKEN. The visible text is the bare
                            value and nothing else, which is one line in a narrow track; the relation goes in
-                           front of it in a clipped span, so a reader still hears "The site sorts this under
-                           ..." and ids[0] still resolves to text that says what it means. The relation is
+                           front of it in a clipped span, so a reader who reaches this paragraph still hears
+                           "The site sorts this under ..." and not a bare value. (This clause used to end
+                           "and ids[0] still resolves to text that says what it means". There is no ids[0]
+                           for these fields any more -- aria-describedby came off every Fluent box, as the
+                           paragraph beside the input says -- so what is left is a reader BROWSING to the
+                           paragraph, which is the channel the owner accepted.) The relation is
                            PER FIELD and never a column heading: three of the nine relate differently, and
                            the runtime's is "Saved as" because that runtime is written whether the box is
                            ticked or not and a heading claiming the site shows it would be a lie about the
@@ -355,11 +393,22 @@
                            "None kept.") and never an empty cell, because five of the nine resolve to
                            nothing in the ordinary case and for three of those this is the only copy of
                            "shows no directors" on the screen.
-                           UNCONDITIONAL, and that is deliberate. ShortValue is never empty, so this element
-                           holds non-whitespace text in EVERY render and ids[0] can never name an empty
-                           target; and it is conditioned on nothing at all rather than on the typed text,
-                           which is the property placeholders are refused for -- a description that vanishes
-                           on the first keystroke.
+                           THE PARAGRAPH IS UNCONDITIONAL AND THE CLIPPED SPAN IS NOT, and the difference is
+                           the whole of what this block has to get right. ShortValue is never empty, so the
+                           paragraph holds non-whitespace text in EVERY render -- an empty paragraph under a
+                           field would say nothing to the reader who browses to it, which is now the only
+                           reader it has; and nothing about it is conditioned on the typed text, which is the
+                           property placeholders are refused for -- a description that vanishes on the first
+                           keystroke. Ticking the box, typing into it and emptying it change neither half.
+                           THE SPAN IS OMITTED WHERE THERE IS NO RELATION TO SPEAK, which is where ShortValue
+                           is the field's Blank word. FieldDraft.Relation is empty in exactly that arm and
+                           the reason is in its own remarks: the relation was lifted from the arm of the
+                           sentence that HAS a value, so joined to the blank word it read "The site uses TMDB
+                           id No match." on an unmatched record and "Kept for this record None kept." on the
+                           shortlist in every render. The blank word is already a sentence on its own, so
+                           what a reader hears in that arm is "No match." and nothing in front of it. The
+                           condition is on Relation and NEVER on field.Typed: it is a property of what the
+                           pipeline holds, which no keystroke can move.
                            THE SPACE IS CONCATENATED IN C# AND NOT WRITTEN IN THE MARKUP, and that is a
                            measurement rather than a preference: written as `@@field.Relation </span>` the
                            Razor compiler TRIMS it, and the emitted text was "The site uses TMDB id550" --
@@ -370,7 +419,8 @@
                            .visually-hidden is app.css's, clip-based and !important, deliberately unscoped
                            so it reaches this library; StyleContractTests pins the technique. *@
                         <p id="@IdFor(slug, "state")" class="record-field-state">
-                            <span class="visually-hidden">@(field.Relation + " ")</span>@field.ShortValue
+                            @if (field.Relation.Length > 0)
+                            {<span class="visually-hidden">@(field.Relation + " ")</span>}@field.ShortValue
                         </p>
 
                         @if (field.Shape == FieldShape.Candidates)
@@ -455,14 +505,15 @@
 
                     <div class="record-fields">
                     <div class="record-field">
-                        @* THE ERROR PARAGRAPH IS STILL HERE AND IS STILL THIS ROW'S OWN, and the input no
-                           longer names it, for the reason written against the nine fields above: a
-                           description on a fluent-text-input host never reaches the input in its shadow
-                           root. The id stays, because the paragraph is still the thing a reader reads. *@
+                        @* THE ERROR PARAGRAPH IS STILL HERE AND IS STILL THIS ROW'S OWN, and the input
+                           neither names it nor flags itself invalid, for the reason written against the
+                           nine fields above: nothing written on a fluent-text-input host reaches the input
+                           in its shadow root, so a description never arrives and aria-invalid is not even a
+                           property this element has. The id stays, because the paragraph is still the thing
+                           a reader reads. *@
                         <FluentTextInput id="@nameId" Label="@($"Field {position} name")" Immediate="true"
                                          Value="@row.Name" AutoComplete="off"
                                          ValueChanged="@(typed => Name(row, typed))"
-                                         aria-invalid="@(Draft.ShowProblem(row) ? "true" : null)"
                                          OnFocusOut="@(_ => Leave(row))"
                                          @ref="Slot(ExtraSlot(row)).Box" />
 
@@ -590,23 +641,29 @@
            HANDLER rule true as written.
 
            A <dl> AND NOT HEADINGS. Each moved half needs its control named or it is a wall of unattributed
-           prose. Four headings would add four rotor entries to every row he opens, at a level that would have
-           to be chosen against the PAGE outline -- this form renders no heading at all. Every <dt>
-           interpolates the control's EXISTING label constant and never restates it: two copies of one
-           control's name is the defect the badge word in HiddenConsequence is interpolated to avoid.
+           prose. Headings would add one rotor entry per half to every row he opens -- two of them in the
+           states that carry the most -- at a level that would have to be chosen against the PAGE outline,
+           and this form renders no heading at all. Every <dt> interpolates the control's EXISTING label
+           constant and never restates it: two copies of one control's name is the defect the badge word in
+           HiddenConsequence is interpolated to avoid.
 
            BEFORE .record-state, the stable container every save outcome is reported through by moving focus to
            it, so reading order after a save does not run past a collapsed panel to reach what the save said.
            And INSIDE this branch, which is what keeps it off the screen where nothing can be corrected: that
-           view renders no controls at all, so none of the four halves has a control to be about, and a
+           view renders no controls at all, so none of the three halves has a control to be about, and a
            disclosure that opens onto nothing is a defect this project has already ruled on once, on the
            public series page. *@
         <details class="record-help">
             <summary>@BehindTheScenesSummary</summary>
             <dl>
-                <dt>@FieldDraft.LeaveMatchAlone</dt>
-                <dd id="@IdFor("match", "alone-cost-detail")">@FieldDraft.AloneCostDetail</dd>
-
+                @* NO ROW FOR "Leave it to the build". Its moved half was one clause and that clause restated
+                   the radio's own name, so it was deleted rather than kept here, and the clause that said
+                   what the option COSTS went back to the visible description beside the radio -- see
+                   FieldDraft.AloneCost. So it is the only control whose description was SPLIT and whose moved
+                   half then went away instead of landing here -- "Keep a shortlist" has a visible description
+                   and no row either, but that description was never split in the first place. The asymmetry
+                   is the right one: a row whose whole content repeats the control's own accessible name is a
+                   row that tells a reader nothing. *@
                 <dt>@HiddenLabel</dt>
                 <dd id="@IdFor("hidden", "consequence-detail")">@HiddenConsequenceDetail</dd>
 

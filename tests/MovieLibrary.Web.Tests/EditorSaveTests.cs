@@ -321,9 +321,16 @@ public sealed class EditorSaveTests
     }
 
     /// <summary>
-    /// A43: the first invalid field takes focus and there is no error summary at the top. Its own error text is
-    /// in its described-by list, so landing on it says the name, the value and the problem in one arrival.
+    /// A43: the first invalid field takes focus and there is no error summary at the top.
     /// </summary>
+    /// <remarks>
+    /// This used to end "its own error text is in its described-by list, so landing on it says the name, the
+    /// value and the problem in one arrival". That stopped being true when the box became a
+    /// <c>FluentTextInput</c>: <c>aria-describedby</c> came off it with the owner's agreement, so an arrival
+    /// says the field's name and its value and nothing at all about the problem. What the move still buys is
+    /// POSITION -- focus lands on the field the save refused, with that field's own message rendered directly
+    /// under it -- and position is what the body asserts.
+    /// </remarks>
     [Fact]
     public async Task ASaveWithAFieldErrorWritesNothingAndFocusesTheFirstInvalidField()
     {
@@ -358,7 +365,12 @@ public sealed class EditorSaveTests
         Assert.Equal(errorId, error.Id);
         Assert.False(field.HasAttribute("aria-describedby"));
         Assert.Same(field.Closest("div.record-field"), error.Closest("div.record-field"));
-        Assert.Equal("true", field.GetAttribute("aria-invalid"));
+
+        // AND aria-invalid IS NOT THERE EITHER, which this asserted the presence of until 2026-12-24. It was
+        // inert for the same reason the described-by was -- a roleless host in front of a shadow input, and
+        // no such property on the 5.1.0 element -- so it said nothing about the refused save. Its absence is
+        // pinned here so that a save path cannot quietly put it back.
+        Assert.False(field.HasAttribute("aria-invalid"));
     }
 
     [Fact]

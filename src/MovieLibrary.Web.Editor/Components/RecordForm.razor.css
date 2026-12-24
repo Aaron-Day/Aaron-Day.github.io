@@ -122,7 +122,7 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    declarations that used to be here. There is no rule for these four CLASS names any more, because one
    element selector covers all four and a class list that styles nothing is a trap for the next reader. */
 
-/* THE DISCLOSURE AT THE FOOT OF THE FORM, holding the behind-the-scenes half of four control descriptions.
+/* THE DISCLOSURE AT THE FOOT OF THE FORM, holding the behind-the-scenes half of three control descriptions.
    NO ::deep ANYWHERE IN THIS BLOCK, and that is the measurement rather than an omission: the build puts this
    component's b-* attribute on elements written in RecordForm.razor and never on markup a child component
    renders, so a <details> and a <summary> written there DO carry it and these selectors resolve -- while
@@ -131,10 +131,21 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    takes app.css's one global ring for free. This sheet declares `outline` exactly once, for the text box that
    delegates focus into a shadow root, and RecordFormTests pins that it stays one rule -- a second would be
    the next named exception in the app at app.css:291.
-   The block padding is what makes the summary --touch tall: 1.5 unitless line-height at 1rem is 1.5rem of
-   text and the padding makes up the rest, in em so a reader's larger text only makes the row taller (SC
-   1.4.12 cannot clip it). Copied in shape from .editor-help on this same page, which is the house pattern for
-   a disclosure. NO MOTION: the browser opens and closes a details instantly. */
+   The block padding is what makes the summary --touch tall AT A 16 ROOT, AND THE UNITS ARE rem AND px AND
+   NEVER em. This note said "in em" until 2026-12-24, and no em appears anywhere in this sheet. --touch is 44
+   (app.css:211) and everything in the calc is rem, so the row tracks the ROOT rather than any parent's font
+   size. EVERY NUMBER IN THE NEXT FOUR LINES IS IN px, THE UNIT IS IN THIS HEADING, for the reason the header
+   at the top of this file gives -- a reading written against the unit fails WorklistTests. Worked through,
+   because "the padding makes up the rest" holds only up to that root:
+     root 16 -- 1.5 line-height on 1rem is 24 of text, the calc gives (44 - 24) / 2 = 10 a side, and the row
+       is 44: the padding really does make up the rest.
+     root 32 -- the text alone is 48, the calc goes negative at (44 - 48) / 2 = -2, and the .25rem floor
+       takes over at 8 a side. The row is 64 of text-driven height with a fixed pad, not a --touch box.
+   The floor is what makes that sound rather than broken: a larger root only ever makes the row TALLER, so SC
+   2.5.5's target is still met and SC 1.4.12 still cannot clip the text. THE DECLARATION IS THE MEASURED ONE
+   AND STAYS; this note is the thing that was wrong, so this note is what changed. Copied in shape from
+   .editor-help on this same page, which is the house pattern for a disclosure. NO MOTION: the browser opens
+   and closes a details instantly. */
 .record-help { margin: .5rem 0 0; min-width: 0; }
 
 .record-help > summary {
@@ -289,14 +300,29 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    Fluent control from anywhere; a property does not.
 
    AND THE THREE THINGS THE EARLIER PASS RECORDED AS BLOCKERS THAT ARE NOT. FluentTextInput's described-by
-   really is lost, and that is the one real cost -- see RecordForm.razor. But its LABEL is not: Label=
-   renders a real label element into the fluent-field the component wraps itself in, and the inner input
-   carries a matching aria-label (read off the shadow root: aria-label="TMDB id"), so axe's `label` rule has
-   a name to find and the open-record scan reports 0 violations with `label` applicable. FluentField is not
-   in play either, because nothing here wraps a native input in one: FluentTextInput supplies its own, and
-   the generated label's `for` points at the fluent-text-input host -- a form-associated custom element, so
-   labelable -- and not at a wrapper div. The wrapper-div reading was taken with FieldStartTemplate present,
-   which is what inserts one.
+   really is lost, and that is the one real cost -- see RecordForm.razor. But its caption is not thrown away:
+   Label= renders a real label element, slot="label" and for="{id}", into the fluent-field the component
+   wraps itself in, and fluent-field's setLabelProperties then writes a matching aria-labelledby onto the
+   HOST. Read off the 5.1.0 bundle: setLabelProperties is `label.htmlFor ||= input.id; label.id ||=
+   input.id + "--label"; input.setAttribute("aria-labelledby", label.id)`, where `input` is getLabelableInput,
+   which returns the slotted host for everything but a dropdown. NOT an aria-label on the inner input: this
+   paragraph said that until 2026-12-24, and it was the stale reading RecordForm.razor's own "THE CAPTION IS
+   FLUENT'S OWN Label PARAMETER" comment had already corrected (named and not cited by line, because this
+   pass moved that paragraph down the file and a line number would have rotted on the spot).
+   The only setAttribute("aria-label", ...) in the whole bundle is the combobox path, which this form does
+   not use, and the text input's shadow template binds no aria-* on its inner <input> at all.
+   SO WHAT THE PACKAGE PRODUCES IS aria-labelledby ON A ROLELESS HOST plus a <label for> pointing at that
+   same host, while the node the accessibility tree exposes as the textbox is the shadow <input id="control">,
+   whose only naming path there is the shadow <label for="control"> wrapping an empty default slot -- and
+   FluentTextInput hides that label when nothing is slotted. The open-record axe scan reported 0 violations
+   with `label` applicable and that reading stands as a reading; what cannot be re-derived from it is WHICH
+   node axe found the name on, because the mechanism recorded here was the wrong one. Before the sixteen
+   public surfaces copy from this sheet, re-read that `label` result against the host-versus-shadow
+   distinction. It was not re-read in this pass.
+   FluentField is not in play either, because nothing here wraps a native input in one: FluentTextInput
+   supplies its own, and the generated label's `for` points at the fluent-text-input host -- a
+   form-associated custom element, so labelable -- and not at a wrapper div. The wrapper-div reading was
+   taken with FieldStartTemplate present, which is what inserts one.
 
    THE v4 TOKEN NAMES ARE GONE IN 5.1.0. There is no --neutral-foreground-rest, --neutral-foreground-hint,
    --neutral-stroke-rest, --neutral-stroke-input-rest, --status-danger or --disabled-opacity anywhere in the
