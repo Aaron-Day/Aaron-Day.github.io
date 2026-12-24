@@ -24,7 +24,8 @@
 
 <div class="tile">
     @* ONE ANCHOR AROUND .tile-body AND NOTHING ELSE, exactly where the comment above reserved it. Its
-       accessible name is everything inside it, in DOM order: "Se7en 1995 1h 50m 8.4/10 Rated R" -- the poster is
+       accessible name is everything inside it, in DOM order: "Se7en 1995 1h 50m 8.4/10 Rated R", with the
+       franchise after the title where there is one -- the poster is
        alt="" and contributes nothing, which is why it can be decorative here. That name is read on each of
        60 tiles, and it is the reason the facts in the caption stay terse.
 
@@ -57,6 +58,15 @@
         @* Truncation is CSS only, and there is none of it: the full title is in the DOM and on the screen.
            Cutting the string in C# would destroy the accessible name permanently. *@
         <span class="tile-title">@Tile.Title</span>
+
+        @* THE FRANCHISE, under the title and inside the link like every other fact here. No visible label: a
+           label word would be read into the name on each of 60 tiles. Neighbors repeating the same franchise is
+           expected: each name still opens with its own title, and on the franchise sort the repeated words are
+           what carries a grouping that is otherwise conveyed by adjacency alone (SC 1.3.1). *@
+        @if (Tile.Franchise is { } franchise)
+        {
+            <span class="tile-franchise">@franchise</span>
+        }
 
         @* A year, so never formatted with N0: 1,995 would be wrong. Only the grid head's total is formatted.
            A series shows the year it STARTED here, which is the same kind of fact in the same position. *@

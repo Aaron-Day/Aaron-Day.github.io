@@ -27,8 +27,8 @@ public readonly record struct TileFact(string Class, string Text);
 /// <remarks>
 /// <para>
 /// <b>Why this exists.</b> A series tile is the same tile: a poster, a title, a year, up to three terse
-/// facts, a confidence badge, one anchor around the body. The alternative was a second component with a second
-/// stylesheet, and <c>PosterTile.razor.css</c> is the named subject of eleven assertions across three test
+/// facts, a franchise where the record has one, a confidence badge, one anchor around the body. The
+/// alternative was a second component with a second stylesheet, and <c>PosterTile.razor.css</c> is the named subject of eleven assertions across three test
 /// files -- the badge variants, the rem font-size, the forced-colors block -- so a copy of it would have
 /// been 192 measured lines that nothing held together. The two pages now look alike by construction rather
 /// than by inspection, which is what SC 3.2.3 Consistent Navigation and SC 3.2.4 Consistent Identification
@@ -42,7 +42,7 @@ public readonly record struct TileFact(string Class, string Text);
 /// </para>
 /// </remarks>
 public sealed record TileView(
-    string Href, string? Poster, string Title, int? Year, TileFact[] Meta, Confidence Band)
+    string Href, string? Poster, string Title, string? Franchise, int? Year, TileFact[] Meta, Confidence Band)
 {
     /// <summary>A film's tile.</summary>
     /// <remarks>
@@ -73,6 +73,11 @@ public sealed record TileView(
     /// against that cost by the owner on 2026-12-22 and accepted; a fourth would need weighing again.
     /// </para>
     /// <para>
+    /// <c>Franchise</c> is its own member and not a <see cref="TileFact"/>: it sits under the title rather than
+    /// in the caption row, and it has to wrap where a caption fact may not. A null or blank <c>Fr</c> is null
+    /// here, so no element is rendered for it.
+    /// </para>
+    /// <para>
     /// <c>href</c> IS RELATIVE, as <c>NotFound.razor</c>'s is, so it resolves against
     /// <c>&lt;base href="/"&gt;</c> and the one deploy that is not at a domain root keeps working.
     /// </para>
@@ -87,7 +92,9 @@ public sealed record TileView(
 
         if (!string.IsNullOrWhiteSpace(film.Cert)) facts.Add(new("tile-cert", FilmText.Certification(film.Cert)));
 
-        return new("movies/" + film.K, film.P, film.T, film.Y, [.. facts], ConfidenceBand.Of(film));
+        var franchise = string.IsNullOrWhiteSpace(film.Fr) ? null : film.Fr;
+
+        return new("movies/" + film.K, film.P, film.T, franchise, film.Y, [.. facts], ConfidenceBand.Of(film));
     }
 
     /// <summary>A series' tile, from the index row rather than its full record.</summary>
@@ -131,6 +138,7 @@ public sealed record TileView(
         // episodes beside it, and an absent one is no fact rather than a token.
         if (!string.IsNullOrWhiteSpace(show.Cert)) facts.Add(new("tile-cert", FilmText.Certification(show.Cert)));
 
-        return new("tv/" + show.Slug, show.P, show.T, show.FirstYear, [.. facts], ConfidenceBand.Of(show));
+        return new("tv/" + show.Slug, show.P, show.T, Franchise: null, show.FirstYear, [.. facts],
+                   ConfidenceBand.Of(show));
     }
 }

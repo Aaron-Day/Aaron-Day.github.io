@@ -1,4 +1,5 @@
 using MovieLibrary.Web.Services;
+using AngleSharp.Dom;
 using Bunit;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Web.Components;
@@ -241,10 +242,63 @@ public class PosterTileTests : BunitContext
         var anchor = RenderTile(Film()).Find("a.tile-body");
 
         // Document order, which is what QuerySelectorAll returns and what the name algorithm walks.
+        Assert.Equal(new[] { "Se7en", "1995", "1h 50m", "8.4/10" }, TextInside(anchor));
+    }
+
+    /// <remarks>
+    /// EVERY TEXT NODE IN THE ELEMENT, in document order, and deliberately no list of class names. A query
+    /// that names the classes it expects cannot see an element added under a new one: the link would announce
+    /// more than the assertion says it does, and the assertion would go on passing.
+    /// </remarks>
+    private static string[] TextInside(IElement element) =>
+        [.. element.Descendants<IText>().Select(t => t.Text.Trim()).Where(t => t.Length > 0)];
+
+    /// <summary>A film the owner has filed under a franchise, long enough to need more than one line.</summary>
+    private static MovieRecord Franchised() =>
+        Film(title: "The Fellowship of the Ring", year: 2001) with { Fr = "The Lord of the Rings" };
+
+    [Fact]
+    public void AFranchiseIsNamedByTheLinkStraightAfterTheTitle()
+    {
+        var anchor = RenderTile(Franchised()).Find("a.tile-body");
+
         Assert.Equal(
-            new[] { "Se7en", "1995", "1h 50m", "8.4/10" },
-            anchor.QuerySelectorAll(".tile-title, .tile-year, .tile-runtime, .tile-rating")
-                  .Select(e => e.TextContent.Trim()));
+            new[] { "The Fellowship of the Ring", "The Lord of the Rings", "2001", "1h 50m", "8.4/10" },
+            TextInside(anchor));
+    }
+
+    /// <remarks>
+    /// UNDER THE TITLE, which is where the owner asked for it, and so not a fact in <c>.tile-meta</c>, whose
+    /// spans are nowrap: right for "1h 50m" and an overflow for a long franchise name. aria-hidden is asserted
+    /// absent because it would take the words out of the link's name while leaving every text assertion green.
+    /// </remarks>
+    [Fact]
+    public void TheFranchiseSitsDirectlyUnderTheTitleInsideTheLink()
+    {
+        var cut = RenderTile(Franchised());
+        var anchor = cut.Find("a.tile-body");
+
+        var franchise = cut.Find(".tile-title").NextElementSibling;
+
+        Assert.NotNull(franchise);
+        Assert.Equal("span", franchise.LocalName);
+        Assert.Equal("tile-franchise", franchise.ClassName);
+        Assert.Equal("The Lord of the Rings", franchise.TextContent);
+        Assert.Equal(anchor, franchise.ParentElement);
+        Assert.False(franchise.HasAttribute("aria-hidden"));
+        Assert.Empty(cut.FindAll(".tile-meta .tile-franchise"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void AFilmWithNoFranchiseRendersNoFranchiseElementAtAll(string? franchise)
+    {
+        var cut = RenderTile(Film() with { Fr = franchise });
+
+        Assert.Empty(cut.FindAll(".tile-franchise"));
+        Assert.Equal("tile-year", cut.Find(".tile-title").NextElementSibling?.ClassName);
     }
 
     /// <remarks>
@@ -260,10 +314,7 @@ public class PosterTileTests : BunitContext
         var cut = RenderTile(Unmatched());
         var anchor = cut.Find("a.tile-body");
 
-        Assert.Equal(
-            new[] { "An Unlisted Film", "1h 41m" },
-            anchor.QuerySelectorAll(".tile-title, .tile-year, .tile-runtime, .tile-rating")
-                  .Select(e => e.TextContent.Trim()));
+        Assert.Equal(new[] { "An Unlisted Film", "1h 41m" }, TextInside(anchor));
 
         // The badge exists and is NOT in the name. Without this the assertion above would also pass over a
         // tile that had stopped rendering a badge at all, which is a different defect wearing the same green.

@@ -1201,6 +1201,20 @@ public class StyleContractTests
     }
 
     /// <remarks>
+    /// The franchise takes the year's quiet treatment, which is what "secondary font" means in an app with one
+    /// font family. The WHOLE rule is matched, so an opacity, a nowrap or a reserved height added to it fails
+    /// here as well as a changed color or size.
+    /// </remarks>
+    [Fact]
+    public void TheTileFranchiseWearsTheYearsQuietTreatmentAndNothingElse()
+    {
+        var css = WithoutComments(TileCss);
+
+        foreach (var name in new[] { "tile-year", "tile-franchise" })
+            Assert.Matches(@"\." + name + @"\s*\{\s*color\s*:\s*var\(--dim\)\s*;\s*font-size\s*:\s*\.85rem\s*;\s*\}", css);
+    }
+
+    /// <remarks>
     /// The greyed state is selected by the attribute, never by :disabled, because the button is never
     /// disabled -- see PosterGrid.Go for why. A :disabled rule here would be dead CSS that quietly
     /// legitimised going back to the attribute. opacity stays at 1: the state is carried by a color that
