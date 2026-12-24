@@ -62,10 +62,10 @@ public class HiddenRecordTests
     public void AFileFromTheNextVersionIsStillRefusedAndTheMessageNamesTheReadableRange()
     {
         var ex = Assert.Throws<RecordStoreException>(() => Read("""
-            { "version": 6, "films": [] }
+            { "version": 7, "films": [] }
             """));
 
-        Assert.Contains("versions 1 to 5", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("versions 1 to 6", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

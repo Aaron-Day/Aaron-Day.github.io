@@ -45,6 +45,9 @@ namespace MovieLibrary.Enrich.Emit;
 /// owned or not, has an ISO air date that ascends through its season.</para>
 /// <para><b>No image path is ever produced</b> (<c>P</c>, <c>B</c>, cast <c>P</c>, episode stills): with no path the
 /// UI cannot request an image, so fixture data cannot cause a single HTTP request.</para>
+/// <para><b>No franchise and no sort-title provenance is supplied</b> (<c>Fr</c>, <c>SrtOwn</c>; <c>Srt</c>
+/// itself is never set here either). A <c>dev-data</c> fixture catalogue therefore exercises neither the
+/// franchise line nor the "Sorts as" row.</para>
 /// <para><b>Match confidence, and the three bands.</b> A matched film is <c>0.95</c> unless it was drawn into the
 /// uncertain minority (see <see cref="IsUncertain"/>), and an unmatched one is <c>0</c>. The best an algorithmic
 /// match can score is 0.95, so <c>Mc == 1.0</c> means only "a human confirmed this in the record store", and

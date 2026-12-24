@@ -304,7 +304,7 @@ public class RecordStoreEpisodeTests
              "episodes":[{"season":1,"episode":1,"title":"T","tmdb":{"title":"Old"}}]}]}
             """);
 
-        Assert.Equal(5, store.Version);
+        Assert.Equal(6, store.Version);
         Assert.Null(Assert.Single(Assert.Single(store.Series).Episodes).Tmdb!.GaveNothing);
     }
 
@@ -344,19 +344,16 @@ public class RecordStoreEpisodeTests
     }
 
     /// <remarks>
-    /// <b>A v2 file has no episodes anywhere, which is indistinguishable from a version-5 file with the
-    /// member omitted</b> -- so the upgrade is the version number and nothing else. The construction is
-    /// deliberately "version-5" and not "v4", which is what this said while 4 was current: the assertion two
-    /// lines down is that the CURRENT version is 5, and a reader comparing the two sentences read the older
-    /// one as naming the version in force.
+    /// <b>A v2 file has no episodes anywhere, which is indistinguishable from a current file with the
+    /// member omitted</b> -- so the upgrade is the version number and nothing else.
     /// </remarks>
     [Fact]
     public void AVersionTwoStoreReadsAsCurrentVersionWithNoEpisodeOverrides()
     {
         var store = Read("""{"version":2,"films":[],"series":[{"identityKey":"0123456789abcdef0123456789abcdef01234567","record":{"tmdbId":11}}]}""");
 
-        Assert.Equal(5, store.Version);
-        Assert.Equal(5, RecordStore.CurrentVersion);
+        Assert.Equal(6, store.Version);
+        Assert.Equal(6, RecordStore.CurrentVersion);
         Assert.Empty(Assert.Single(store.Series).Episodes);
     }
 
@@ -459,7 +456,7 @@ public class RecordStoreEpisodeTests
     {
         var store = Read("""{"version":3,"films":[],"series":[{"identityKey":"0123456789abcdef0123456789abcdef01234567","record":{"tmdbId":11}}]}""");
 
-        Assert.Equal(5, store.Version);
+        Assert.Equal(6, store.Version);
         Assert.Empty(Assert.Single(store.Series).Episodes);
     }
 

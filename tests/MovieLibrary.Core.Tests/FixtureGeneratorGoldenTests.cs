@@ -155,7 +155,7 @@ public class FixtureGeneratorGoldenTests
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
     }
 
-    // 363,074 characters of JSON (88 films: one unmatched and six uncertain; 55 series: numbered, extras that claim slots,
+    // 365,186 characters of JSON (88 films: one unmatched and six uncertain; 55 series: numbered, extras that claim slots,
     // bare-only, unlisted, disagreeing, padded, fully owned).
     // Derived, NEVER read off the generator -- read it off and this test asserts only that the generator agrees with itself.
     // Each golden has been reached by transforming a dump of the one before it:
@@ -195,7 +195,7 @@ public class FixtureGeneratorGoldenTests
     //     differs). Each pair was then checked against a separate Python model of Seed, Pick and the three new salts (35, 36, 37):
     //     all 143 agree -- the 88 films as 65 token / 11 checked-nothing / 12 never-checked (one of those the unmatched "Empty
     //     Kingdom 65"), the 55 series as 38 / 9 / 8. +118 characters.
-    //   3c817f77...67683, 363,074 characters, this one: MovieRecord gained Rel, the published release date, as a trailing
+    //   3c817f77...67683, 363,074 characters: MovieRecord gained Rel, the published release date, as a trailing
     //     nullable member, and this hash is of the default-options serialization, which writes nulls -- so every one of
     //     the 88 FILMS appended ",\"Rel\":null" and nothing else moved. The 55 series are untouched: ShowRecord has no
     //     such member, and no episode gained one either. The value is null on all 88 because the generator supplies no
@@ -203,8 +203,13 @@ public class FixtureGeneratorGoldenTests
     //     not a defect in this hash. Derived by transforming a dump, as every golden above is: the dump was taken, its
     //     88 ",\"Rel\":null" substrings REMOVED, and the 362,106 characters left hash to e73dbd56... byte for byte -- so
     //     the dump is provably the old output plus exactly those 88 appends, 11 characters each, +968.
+    //   6fff3a52...32b51, 365,186 characters, this one: MovieRecord gained two trailing nullable members, Fr and SrtOwn, and
+    //     both are null on all 88 films because the generator supplies neither. ShowRecord is untouched. Derived by
+    //     transforming a dump: the dump was taken, its 88 ",\"Fr\":null,\"SrtOwn\":null" substrings REMOVED, and the
+    //     363,074 characters left compared equal, byte for byte, with a dump taken before the members were added, which
+    //     itself hashed to 3c817f77.... So the new output is the old plus exactly those 88 appends, 24 characters each, +2,112.
     // The same in separate processes and under every culture below.
-    private const string Golden = "3c817f7736d1423df4c054277ef25422e4513f797838197da21f3099d2b67683";
+    private const string Golden = "6fff3a5232b777ccf871f74babab57cbb69e8b85229643f5189fdda171432b51";
 
     // A golden pins only what its input reaches. A hash that .NET randomises per process, used as a sort key in a branch
     // the input never takes, would pass everything: so this fails if the input stops reaching a branch.

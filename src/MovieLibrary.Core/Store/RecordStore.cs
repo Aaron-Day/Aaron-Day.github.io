@@ -47,6 +47,17 @@ public sealed record SheetEcho(string Title = "", string Runtime = "", string Di
 /// in the window before the next build runs; the derived key matches after it, when store and published output
 /// finally agree. Dropping either one re-opens the hole.</para>
 /// </param>
+/// <param name="Franchise">
+/// The franchise this film belongs to, for the wall's default order and the line under its title.
+/// <para><b>OWNER-AUTHORED, AND THAT IS WHY IT IS NOT AN OVERRIDE.</b> It replaces no value anything else
+/// supplied. TMDB has no franchise field -- it has <c>belongs_to_collection</c>, which was considered and
+/// declined as the source, because a collection is TMDB's grouping and this is the owner's. So there is
+/// nothing to override: set means set, absent means absent, and the editor renders this as a plain field
+/// rather than as a checkbox-input-sentence triple, whose sentence names the value being overridden and
+/// would have nothing true to say.</para>
+/// <para>Trimmed-empty counts as absent wherever it is read, because it is typed by hand.</para>
+/// <para>Films only. A series publishes no franchise, so the reader refuses one on a series record.</para>
+/// </param>
 /// <param name="Hidden">
 /// Leave this record out of the published catalog entirely. The record still matches, still reconciles and
 /// still collapses duplicate keys; it is dropped at publish, so hiding the longest-titled row of a tie
@@ -68,6 +79,7 @@ public sealed record RecordOverride(
     string? AppleGenre = null,
     string? PurchaseInfo = null,
     string? PublishedKey = null,
+    string? Franchise = null,
     Dictionary<string, string>? Extra = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hidden = false);
 
@@ -191,7 +203,7 @@ public sealed record SeriesEntry
 
     /// <summary>
     /// Only <c>TmdbId</c>, <c>Candidates</c>, <c>Titles</c>, <c>Extra</c> and <c>Hidden</c> are meaningful.
-    /// Runtime, year, directors, purchase info and the Apple genre are per-episode, absent for a series or
+    /// Runtime, year, directors, purchase info, the franchise and the Apple genre are per-episode, absent for a series or
     /// read from the series' own Sheet rows, and <c>ShowRecord</c> has no field an entry could set, so the
     /// reader rejects them rather than accepting a value it would silently drop. <c>Hidden</c> needs no
     /// exemption to be accepted: the reader names the film-only members it refuses and says nothing about
@@ -221,12 +233,19 @@ public sealed record SeriesEntry
 public sealed record RecordStore
 {
     /// <summary>What a save writes. A store read at an older version is upgraded to this on load.</summary>
-    public const int CurrentVersion = 5;
+    /// <remarks>
+    /// <b>Version 6 added <see cref="RecordOverride.Franchise"/>, and the bump is a one-way door.</b> Every
+    /// version 1 to 5 file still reads and is upgraded on read, but a file once saved as 6 is refused by any
+    /// older build. It is right all the same: the version is what tells an older build that this file holds
+    /// something it does not know, so that it refuses the file by name instead of ever writing it back without
+    /// the franchise and losing the owner's typing with no error.
+    /// </remarks>
+    public const int CurrentVersion = 6;
 
     /// <summary>
     /// The oldest version this build still reads. Version 1 has no <see cref="RecordOverride.PublishedKey"/>,
-    /// version 2 no <see cref="RecordOverride.Hidden"/>, version 3 no <see cref="SeriesEntry.Episodes"/> and
-    /// version 4 no <see cref="EpisodeTmdb.GaveNothing"/>,
+    /// version 2 no <see cref="RecordOverride.Hidden"/>, version 3 no <see cref="SeriesEntry.Episodes"/>,
+    /// version 4 no <see cref="EpisodeTmdb.GaveNothing"/> and version 5 no <see cref="RecordOverride.Franchise"/>,
     /// and in every case an omitted member is
     /// indistinguishable from the default the member's own contract already allows - so each upgrade is
     /// nothing but the version number (a version-3 file with no "episodes" array reads as [], and a version-4

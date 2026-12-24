@@ -161,7 +161,7 @@ public static class RecordStoreReader
                 "\"sheet\", \"note\" and \"records\", a series entry the same with one \"record\" and an optional " +
                 "\"episodes\" list of per-slot corrections; a record " +
                 "takes \"tmdbId\" or \"candidates\" but never both, plus \"runtime\", \"titles\", " +
-                "\"year\", \"directors\", \"appleGenre\", \"purchaseInfo\", \"extra\", \"hidden\" and " +
+                "\"year\", \"directors\", \"appleGenre\", \"purchaseInfo\", \"franchise\", \"extra\", \"hidden\" and " +
                 "\"publishedKey\" (which the editor writes and a hand-editor leaves out), all " +
                 "optional; and \"sheet\" takes " +
                 "\"title\", \"runtime\" and \"directors\". Every name is camelCase, comments and trailing " +
@@ -174,7 +174,8 @@ public static class RecordStoreReader
             throw new RecordStoreException($"'{whatItIs}' could not be read as a record store: the body was JSON null.");
 
         // A RANGE, and not an equality. Version 2 added RecordOverride.PublishedKey, version 3 Hidden,
-        // version 4 SeriesEntry.Episodes and version 5 EpisodeTmdb.GaveNothing, and nothing else, so an older
+        // version 4 SeriesEntry.Episodes, version 5 EpisodeTmdb.GaveNothing and version 6
+        // RecordOverride.Franchise, and nothing else, so an older
         // file is a current one with those members omitted everywhere -- which each member's own contract
         // already allows (a missing "episodes" array is [], an absent "gaveNothing" is absent). Rejecting it would mean hand-migrating a file whose content needs no change.
         // The range is still CLOSED at the top: a file from a NEWER build may use members this one would have to
@@ -286,6 +287,7 @@ public static class RecordStoreReader
                 ("runtime", entry.Record.Runtime), ("year", entry.Record.Year),
                 ("directors", entry.Record.Directors), ("purchaseInfo", entry.Record.PurchaseInfo),
                 ("appleGenre", entry.Record.AppleGenre),
+                ("franchise", string.IsNullOrWhiteSpace(entry.Record.Franchise) ? null : entry.Record.Franchise),
             }.Where(f => f.Value is not null).Select(f => f.Name).ToList();
 
             if (filmOnly.Count > 0)
@@ -293,7 +295,7 @@ public static class RecordStoreReader
                     $"{where} sets {string.Join(", ", filmOnly)}, which a series record has no field for " +
                     "(runtime and year are per-episode, a series has no directors or purchase info of its own, and its " +
                     "genre is read from its own rows on the Shows tab, so an entry's \"appleGenre\" would have nothing " +
-                    "to apply to and would be dropped without a word). " +
+                    "to apply to; a series publishes no franchise; each would be dropped without a word). " +
                     "Remove them, or move this entry to \"films\" if it is a film.");
 
             RejectNullEntries(entry.Episodes, file, "episode override");

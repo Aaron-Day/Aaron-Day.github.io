@@ -50,10 +50,27 @@ public sealed record CastMember(string N, string C, string? P);
 /// all ~1,600 published records -- roughly 32KB downloaded by every visitor to say nothing at all. Records
 /// published before this feature carry neither member and so read as never checked, which is correct.
 /// </param>
+/// <param name="Fr">
+/// The franchise the owner typed for this film, from <c>RecordOverride.Franchise</c>. <b>Null when he typed
+/// none</b>, which today is every film. TMDB supplies no part of it: <c>Col</c> is TMDB's collection, a
+/// different member with a different author.
+/// </param>
+/// <param name="SrtOwn">
+/// Whether the owner TYPED <c>Srt</c>, as against the pipeline deriving it by stripping a leading article.
+/// <b>It is <c>bool?</c> and its only legal values are null and true.</b> False is never written, for the
+/// payload reason <c>CertChecked</c> gives: of 1,475 films 566 have a typed sort title, and
+/// <c>"srtOwn":false</c> on the other 909 would be some 14KB downloaded to say nothing.
+/// <para>The film page reports a typed sort title and stays silent about a derived one, because a derived one
+/// can be inferred from the wall and a typed one ("Conan 1982") cannot.</para>
+/// <para><b>A page does a presence test on this and must never reconstruct the distinction by comparing
+/// <c>Srt</c> against <c>T</c>.</b> 725 films publish a sort title and 159 of those are derived, so "Srt
+/// differs from T" is a different rule.</para>
+/// </param>
 public sealed record MovieRecord(
     int I, string K, string T, int? Y, int Rt, string? P, string? B,
     int[] G, string Ag, double Vote, string[] Dir,
     string? Ov, string? Tag, CastMember[] Cast,
     string? Col, string? Own, double Mc,
     string? Srt = null, Dictionary<string, string>? Ex = null,
-    string? Cert = null, bool? CertChecked = null, string? Rel = null);
+    string? Cert = null, bool? CertChecked = null, string? Rel = null,
+    string? Fr = null, bool? SrtOwn = null);

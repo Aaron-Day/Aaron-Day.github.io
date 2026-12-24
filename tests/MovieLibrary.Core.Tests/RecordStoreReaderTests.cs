@@ -80,7 +80,7 @@ public class RecordStoreReaderTests
     }
 
     [Theory]
-    [InlineData("{ \"version\": 6, \"films\": [], \"series\": [] }", "version 6")]
+    [InlineData("{ \"version\": 7, \"films\": [], \"series\": [] }", "version 7")]
     [InlineData("not json at all", "could not be read")]
     public void AStoreThatIsNotAReadableVersionOrNotJsonIsRejected(string json, string mustSay)
         => Assert.Contains(mustSay, Rejected(json).Message, StringComparison.OrdinalIgnoreCase);
@@ -577,4 +577,51 @@ public class RecordStoreReaderTests
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void AFranchiseOverrideRoundTripsThroughTheStore()
+    {
+        var store = new RecordStore
+        {
+            Version = RecordStore.CurrentVersion,
+            Films = [new FilmEntry
+            {
+                IdentityKey = Key,
+                Records = [new RecordOverride(TmdbId: 603, Franchise: "The Matrix")],
+            }],
+            Series = [],
+        };
+
+        var json = RecordStoreReader.Write(store);
+        var back = RecordStoreReader.Read(json, "test.json");
+
+        Assert.Contains("\"franchise\": \"The Matrix\"", json, StringComparison.Ordinal);
+        Assert.Equal("The Matrix", Assert.Single(Assert.Single(back.Films).Records).Franchise);
+    }
+
+    /// <summary>A new nullable member needs no migration, which is why the oldest readable version stays 1.</summary>
+    [Fact]
+    public void AVersionFiveFileStillReadsBecauseTheNewMemberIsOptional()
+    {
+        var store = RecordStoreReader.Read(
+            "{ \"version\": 5, \"films\": [ { \"identityKey\": \"" + Key
+            + "\", \"records\": [ { \"tmdbId\": 603 } ] } ], \"series\": [] }", "test.json");
+
+        Assert.Null(Assert.Single(Assert.Single(store.Films).Records).Franchise);
+    }
+
+    [Fact]
+    public void TheCurrentVersionIsSixAndTheOldestReadableIsStillOne()
+    {
+        Assert.Equal(6, RecordStore.CurrentVersion);
+        Assert.Equal(1, RecordStore.OldestReadableVersion);
+    }
+
+    /// <summary>ShowRecord has no franchise, so accepting one on a series would drop the owner's typing in silence.</summary>
+    [Fact]
+    public void AFranchiseOnASeriesRecordIsRefusedRatherThanSilentlyDropped()
+        => Assert.Contains("sets franchise", Rejected(
+            "{ \"version\": 6, \"films\": [], \"series\": [ { \"identityKey\": \"" + Key
+            + "\", \"record\": { \"tmdbId\": 11, \"franchise\": \"Alien\" } } ] }").Message,
+            StringComparison.Ordinal);
 }

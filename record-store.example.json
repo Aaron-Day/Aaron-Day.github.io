@@ -18,14 +18,15 @@
 // reason. An UNKNOWN property is still an error: a mistyped name is a correction that would
 // otherwise be dropped in silence. Every name is camelCase.
 {
-  // Required. A missing version reads as 0, which the reader refuses. Versions 1 to 4 are still
+  // Required. A missing version reads as 0, which the reader refuses. Versions 1 to 5 are still
   // read -- version 1 is this shape with "publishedKey", "hidden", "episodes" and "gaveNothing"
   // omitted everywhere, version 2 with "hidden", "episodes" and "gaveNothing" omitted, version 3 with
-  // "episodes" and "gaveNothing" omitted, version 4 with "gaveNothing" omitted, and an omitted
+  // "episodes" and "gaveNothing" omitted, version 4 with "gaveNothing" omitted, version 5 with
+  // "franchise" omitted, and an omitted
   // "hidden" is simply "not hidden", an omitted "episodes" is [] and an omitted "gaveNothing" is
-  // absent -- and are upgraded to 5 on load, so a file saved by the editor comes back as 5 whatever
+  // absent -- and are upgraded to 6 on load, so a file saved by the editor comes back as 6 whatever
   // it went in as.
-  "version": 5,
+  "version": 6,
 
   // One entry per SHEET ROW on the Movies tab, addressed by that row's identity key. Two entries
   // may not share a key: one row cannot have two sets of corrections.
@@ -61,6 +62,9 @@
           "directors": "Dana Vey & Ruth Okonkwo",
           "appleGenre": "Drama",
           "purchaseInfo": "iTunes",
+          // The franchise this film belongs to, in your own words. TMDB supplies none, so there is
+          // nothing here to override: leave the line out for a film that has none. Films only.
+          "franchise": "Phantom Orchard",
           // Your own fields, copied to the record key for key and value for value. Strings only,
           // and a blank name is refused, because the name is what the site would show.
           "extra": { "Purchase Date": "2019-03-14", "Shelf": "B4" },
@@ -127,10 +131,11 @@
 
   // One entry per SERIES on the Shows tab. A series publishes exactly one record, so this member
   // is "record" and not "records". Only "tmdbId", "candidates", "titles", "extra" and "hidden"
-  // mean anything in it, and the reader REFUSES FIVE members outright rather than accepting a value
+  // mean anything in it, and the reader REFUSES SIX members outright rather than accepting a value
   // it would silently drop: "runtime" and "year", which are per-episode; "directors" and
   // "purchaseInfo", which a series has none of its own; and "appleGenre", because a series' genre is
-  // read from its own rows on the Shows tab, so a value here would have nothing to apply to. The key
+  // read from its own rows on the Shows tab, so a value here would have nothing to apply to; and
+  // "franchise", which only a film publishes. The key
   // comes from the series name alone, so "sheet" needs only its title.
   "series": [
     {
