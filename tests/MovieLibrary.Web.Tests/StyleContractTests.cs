@@ -726,23 +726,37 @@ public class StyleContractTests
         Assert.All(motion, m => Assert.True(IsGuardedAgainstReducedMotion(m, guarded), Unguarded(m)));
     }
 
-    // One implementation, in WebRoot, because EpisodeScreenTests needs it too and reached for the Razor
-    // stripper instead. The local name is kept so the call sites below read as they did.
     /// <remarks>
-    /// The film page's franchise line and its byline are both items of a wrapping flex row, so app.css's
-    /// paragraph basis and measure put them SIDE BY SIDE on a wide screen. bUnit has no layout to show it.
+    /// The film page's franchise line and its byline are both items of a wrapping flex row, so without this
+    /// rule app.css's paragraph basis and measure would put them side by side on a wide screen. bUnit has no
+    /// layout to show it. The color and size are the year's quiet pair; without them app.css's paragraph color
+    /// draws the franchise in --txt.
+    /// <para>
+    /// Every stylesheet is read for declarations of color, font, font-size, opacity, flex, flex-basis and
+    /// max-width under a selector naming <c>.film-franchise</c>, inside a media block or not, so a later
+    /// override fails here and a margin or padding does not. A selector that reaches the element without
+    /// naming the class is not looked for.
+    /// </para>
     /// </remarks>
     [Fact]
-    public void TheFilmPagesFranchiseTakesALineOfItsOwnAboveTheByline()
+    public void TheFilmPagesFranchiseIsQuietAndTakesALineOfItsOwn()
     {
-        var css = WithoutComments(WebRoot.Read("Pages", "FilmDetail.razor.css"));
-        var rule = Regex.Match(css, @"\.film-franchise\s*\{(?<body>[^}]*)\}");
+        var found = Stylesheets()
+            .SelectMany(sheet => Declarations(WithoutComments(sheet.Text)).Select(d => (sheet.Path, Rule: d)))
+            .Where(d => Regex.IsMatch(d.Rule.Selector, @"\.film-franchise(?![\w-])")
+                && Regex.IsMatch(d.Rule.Declaration, @"^(color|font|font-size|opacity|flex|flex-basis|max-width)\s*:"))
+            .Select(d => d.Path + " | " + d.Rule.Declaration);
 
-        Assert.True(rule.Success, "FilmDetail.razor.css has no .film-franchise rule.");
-        Assert.Matches(@"flex-basis\s*:\s*100%\s*;", rule.Groups["body"].Value);
-        Assert.Matches(@"max-width\s*:\s*none\s*;", rule.Groups["body"].Value);
+        Assert.Equal(
+            ["Pages/FilmDetail.razor.css | flex-basis: 100%",
+             "Pages/FilmDetail.razor.css | max-width: none",
+             "Pages/FilmDetail.razor.css | color: var(--dim)",
+             "Pages/FilmDetail.razor.css | font-size: .85rem"],
+            found);
     }
 
+    // One implementation, in WebRoot, because EpisodeScreenTests needs it too and reached for the Razor
+    // stripper instead. The local name is kept so the call sites below read as they did.
     private static string WithoutComments(string css) => WebRoot.WithoutCssComments(css);
 
     private static IReadOnlyList<MotionDeclaration> MotionDeclarations(string css) =>

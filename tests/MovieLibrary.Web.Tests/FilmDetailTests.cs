@@ -847,8 +847,10 @@ public class FilmDetailTests : BunitContext
     }
 
     /// <remarks>
-    /// The empty arm is the film with no franchise at all. The blank one is a store value of spaces, which
-    /// would otherwise draw an empty paragraph that takes a row of its own.
+    /// The empty arm is the film with no franchise at all. The blank one is spaces in the published JSON. The
+    /// pipeline trims the franchise and publishes null when nothing is left, so a store value of spaces never
+    /// reaches the page; hand-edited published JSON could still carry one, and without the guard it would draw
+    /// an empty paragraph that takes a row of its own.
     /// </remarks>
     [Theory]
     [InlineData("\"fr\":null")]

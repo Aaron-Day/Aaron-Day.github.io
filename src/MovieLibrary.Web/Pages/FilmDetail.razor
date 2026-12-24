@@ -290,12 +290,12 @@
 
        THE SECTION IS GUARDED AS WELL AS ITS ROWS. In a local build Match is always there, so the list
        always has a row. In the deployed build no row is unconditional, and an unmatched film with no
-       director and no purchase line in the sheet has none: without the guard that is a Details heading
-       over an empty list. The condition names every row the deployed build can draw, so a row added below
-       is added here too. The owner's Directors column makes "no director in the sheet" an ordinary case
-       and not a hypothetical, so a film whose only remaining fact is its release date is reachable: with
-       Released added below and NOT added here, the deployed build would drop the fact with the heading, no
-       test failing and the page looking healthy.
+       director and no purchase line in the sheet, and no sort title the owner typed, has none: without the
+       guard that is a Details heading over an empty list. The condition names every row the deployed build
+       can draw, so a row added below is added here too. The owner's Directors column makes "no director in
+       the sheet" an ordinary case and not a hypothetical, so a film whose only remaining fact is its release
+       date is reachable: with Released added below and NOT added here, the deployed build would drop the
+       fact with the heading, no test failing and the page looking healthy.
 
        EACH CLAUSE HERE IS THE ROW'S OWN CONDITION, SPELLED THE SAME WAY. Released is the clearest case --
        f.Rel is { Length: > 0 } in both places, character for character -- because two conditions that
