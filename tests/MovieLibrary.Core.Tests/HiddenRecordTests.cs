@@ -103,7 +103,8 @@ public class HiddenRecordTests
     [Fact]
     public void AnEntryThatOnlyHidesIsNotAnEntryThatOverridesNothing()
     {
-        // RequireUsableRecord refuses `record == new RecordOverride()`. Hiding IS a correction, so the
+        // RequireUsableRecord refuses a record that SaysNothing (an empty override, with a
+        // trimmed-empty franchise set aside first). Hiding IS a correction, so the
         // record a hide-only entry holds must not compare equal to the empty one.
         Assert.NotEqual(new RecordOverride(), new RecordOverride(Hidden: true));
 

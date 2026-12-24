@@ -478,7 +478,9 @@ public sealed class ExtraRow(int id)
 /// <para><b>Runtime is written on every record and is excluded from the "overrides nothing" judgment</b> (M3).
 /// RecordLink.PublishedKeyOf falls back to the sheet echo's runtime, and RuntimeParser.FilmMinutes throws on a
 /// bare minute count, so a record saved without a runtime becomes unplaceable. The reader's own test for an
-/// empty record is <c>record == new RecordOverride()</c> (RecordStoreReader.cs:245), and an always-written
+/// empty record is <c>RecordStoreReader.SaysNothing</c>, which compares against <c>new RecordOverride()</c>
+/// once a trimmed-empty franchise is set aside (named, not cited by line: this reference rotted once already
+/// when the method was extracted and renamed), and an always-written
 /// runtime means no record can ever equal that -- hence <see cref="OverridesNothing"/> compares the built record
 /// with the runtime the SAVE supplied taken back out and the one he CHOSE left in. What the save supplies is
 /// the ROW's own minutes (<see cref="uncorrectedMinutes"/>), which after a build is no longer the same thing as
