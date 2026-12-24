@@ -23,11 +23,12 @@ public class CatalogFilterTests
     private static MovieRecord Film(
         string title, int? year = 1990, int runtime = 100, int id = 1, double mc = -1,
         int[]? genres = null, string[]? directors = null, string? key = null, string? srt = null,
-        string? cert = null, bool? checkedAlready = null) =>
+        string? cert = null, bool? checkedAlready = null, string? franchise = null, string? released = null,
+        double vote = 0) =>
         new(I: id, K: key ?? title, T: title, Y: year, Rt: runtime, P: null, B: null,
-            G: genres ?? [], Ag: "Drama", Vote: 0, Dir: directors ?? [], Ov: null, Tag: null, Cast: [],
+            G: genres ?? [], Ag: "Drama", Vote: vote, Dir: directors ?? [], Ov: null, Tag: null, Cast: [],
             Col: null, Own: null, Mc: mc < 0 ? (id == 0 ? 0 : Confident) : mc, Srt: srt,
-            Cert: cert, CertChecked: checkedAlready);
+            Cert: cert, CertChecked: checkedAlready, Rel: released, Fr: franchise);
 
     /// <summary>
     /// Nine films that differ on every axis a facet can see: three bands, three genre ids in several
@@ -285,7 +286,7 @@ public class CatalogFilterTests
 
     /// <remarks>
     /// Both of these orders break their ties on the title, and a title tiebreak is title ordering: a film
-    /// filed under E in the default view and under T here would be worse than either rule applied alone.
+    /// filed under E in title order and under T here would be worse than either rule applied alone.
     /// Every film in <see cref="Articled"/> shares a year AND a runtime, so the tiebreak is the only thing
     /// deciding this list -- an assertion that passed on the leading key would prove nothing.
     /// </remarks>
@@ -566,6 +567,140 @@ public class CatalogFilterTests
     public async Task AStarOnASeriesDoesNotStarTheFilmThatSharesItsKey() =>
         Assert.DoesNotContain("Zeta", await MarkedTitlesAsync(FilterState.Default with { FavoritesOnly = true }));
 
+    // ================================================================ the franchise order and its dates
+
+    private static string[] KeysIn(SortOrder sort, params MovieRecord[] films) =>
+        CatalogFilter.Apply(films, FilterState.Default with { Sort = sort }, NoMarks).Select(m => m.K).ToArray();
+
+    private static string[] TitlesIn(SortOrder sort, params MovieRecord[] films) =>
+        CatalogFilter.Apply(films, FilterState.Default with { Sort = sort }, NoMarks).Select(m => m.T).ToArray();
+
+    /// <remarks>The titles and the keys both run against the dates, so only the date can give this list.</remarks>
+    [Fact]
+    public void FilmsSharingAFranchiseAreOrderedByReleaseDateOldestFirst() =>
+        Assert.Equal(
+            ["GoldenEye", "Die Another Day"],
+            TitlesIn(
+                SortOrder.Franchise,
+                Film("Die Another Day", key: "a", franchise: "James Bond", released: "2002-11-20"),
+                Film("GoldenEye", key: "b", franchise: "James Bond", released: "1995-11-16")));
+
+    /// <remarks>
+    /// "Skyfall" files under J, between "Heat" and "Jaws". In title order it would be last, and its typed
+    /// sort title would put it last too: the franchise has to outrank both.
+    /// </remarks>
+    [Fact]
+    public void AFilmFilesUnderItsFranchiseAheadOfItsSortTitle() =>
+        Assert.Equal(
+            ["Heat", "Skyfall", "Jaws"],
+            TitlesIn(
+                SortOrder.Franchise,
+                Film("Jaws"),
+                Film("Skyfall", franchise: "James Bond", srt: "Zzz"),
+                Film("Heat")));
+
+    /// <remarks>
+    /// A pair from the real catalogue that files under the same words: "The Heat" by its derived sort
+    /// title and "Heat" by its title. Their record keys run the opposite way to their release dates.
+    /// </remarks>
+    [Theory]
+    [InlineData(SortOrder.Franchise)]
+    [InlineData(SortOrder.Title)]
+    public void TwoFilmsFilingUnderTheSameWordsAreOrderedByReleaseDate(SortOrder sort) =>
+        Assert.Equal(
+            ["949-170", "136795-117"],
+            KeysIn(
+                sort,
+                Film("The Heat", key: "136795-117", srt: "Heat", year: 2013, released: "2013-06-27"),
+                Film("Heat", key: "949-170", year: 1995, released: "1995-12-15")));
+
+    /// <remarks>
+    /// A blank that is not skipped would file first, so the film carrying it is one that belongs LAST:
+    /// leading is the failure.
+    /// </remarks>
+    [Fact]
+    public void AWhitespaceFranchiseFallsThroughToTheSortTitle() =>
+        Assert.Equal(
+            ["Mike", "Aardvark"],
+            TitlesIn(SortOrder.Franchise, Film("Aardvark", franchise: "   ", srt: "Zulu"), Film("Mike")));
+
+    [Theory]
+    [InlineData(SortOrder.Franchise)]
+    [InlineData(SortOrder.Title)]
+    public void AWhitespaceSortTitleFallsThroughToTheTitle(SortOrder sort) =>
+        Assert.Equal(["Alpha", "Zulu"], TitlesIn(sort, Film("Zulu", srt: "  "), Film("Alpha")));
+
+    /// <remarks>
+    /// A film whose year the owner overrode publishes no release date. It is placed by that year, ahead of
+    /// the year's dated films, and a film with neither comes last. The keys run the other way throughout.
+    /// </remarks>
+    [Fact]
+    public void AFilmWithNoReleaseDateIsPlacedByItsYearAndOneWithNeitherComesLast() =>
+        Assert.Equal(
+            ["d", "c", "b", "a"],
+            KeysIn(
+                SortOrder.Franchise,
+                Film("Set", key: "a", year: null),
+                Film("Set", key: "b", year: 2018, released: "2018-11-08"),
+                Film("Set", key: "c", year: 2018),
+                Film("Set", key: "d", year: 2000, released: "2000-11-17")));
+
+    /// <remarks>
+    /// Pins the SPLIT the owner chose: the date settles a tie in the franchise and title orders and in no
+    /// other. The pair is real, one year and one sort title, with keys that run against the dates.
+    /// </remarks>
+    [Theory]
+    [InlineData(SortOrder.Year)]
+    [InlineData(SortOrder.Runtime)]
+    [InlineData(SortOrder.Rating)]
+    public void TheOtherOrdersBreakTiesOnTheRecordKeyAndNotOnTheDate(SortOrder sort) =>
+        Assert.Equal(
+            ["133121-100", "71679-95"],
+            KeysIn(
+                sort,
+                Film("Resident Evil: Retribution", key: "71679-95", srt: "Resident Evil 2012", year: 2012,
+                    released: "2012-09-12", vote: 6),
+                Film("Resident Evil: Damnation", key: "133121-100", srt: "Resident Evil 2012", year: 2012,
+                    released: "2012-09-25", vote: 6)));
+
+    // ================================================================ the rating order, with TMDB's vote
+
+    [Fact]
+    public void TmdbsVoteRanksAFilmTheOwnerHasNotScored() =>
+        Assert.Equal(
+            ["Zulu", "Alpha"],
+            TitlesIn(SortOrder.Rating, Film("Alpha", vote: 5.1), Film("Zulu", vote: 8.4)));
+
+    /// <remarks>
+    /// One scale, his where given: his 8 replaces a vote of 2.0, which puts that film above a 7.0 and below
+    /// an 8.4.
+    /// </remarks>
+    [Fact]
+    public async Task HisOwnScoreReplacesTheVoteAndMayRankBelowIt()
+    {
+        var marks = await MarkedAsync("""{"v":1,"lists":[],"films":{"His":{"i":1,"rate":8}},"series":{}}""");
+        MovieRecord[] films = [Film("Low", vote: 7.0), Film("His", vote: 2.0), Film("Theirs", vote: 8.4)];
+
+        var shown = CatalogFilter.Apply(films, FilterState.Default with { Sort = SortOrder.Rating }, marks);
+
+        Assert.Equal(["Theirs", "His", "Low"], shown.Select(m => m.T));
+    }
+
+    /// <remarks>
+    /// A vote of zero is what an unmatched film carries and is no measurement. His nought is one, so the
+    /// film he gave it to stays ahead; the unmeasured film is named to win any tie between the two.
+    /// </remarks>
+    [Fact]
+    public async Task AZeroVoteIsAnAbsentMeasurementAndSortsAfterEverythingRated()
+    {
+        var marks = await MarkedAsync("""{"v":1,"lists":[],"films":{"Zulu":{"i":1,"rate":0}},"series":{}}""");
+        MovieRecord[] films = [Film("Aardvark", vote: 0), Film("Zulu", vote: 7), Film("Middle", vote: 0.4)];
+
+        var shown = CatalogFilter.Apply(films, FilterState.Default with { Sort = SortOrder.Rating }, marks);
+
+        Assert.Equal(["Middle", "Zulu", "Aardvark"], shown.Select(m => m.T));
+    }
+
     // ================================================================ his own score, as an order
 
     /// <remarks>
@@ -573,9 +708,9 @@ public class CatalogFilterTests
     /// every film with no score at all -- and it is ZETA that carries the nought rather than a film early
     /// in the alphabet, which is the whole reason this list can tell the two readings apart: with
     /// <c>?? 0</c> in the sort Zeta would tie with the five blanks and the title tiebreak would file it
-    /// LAST, where the rule puts it fourth. The tie at 7 goes to title order (Gamma before Theta), and the
-    /// unscored tail is the default view's order exactly, which is what makes the order usable on the
-    /// whole library rather than only on a filtered one.
+    /// LAST, where the rule puts it fourth. The tie at 7 goes to title order (Gamma before Theta). Every
+    /// film in <see cref="Library"/> carries no vote, so the unscored ones are unmeasured too and form the
+    /// tail, in title order.
     /// </remarks>
     [Fact]
     public async Task TheRatingOrderIsHighestFirstThenTitleWithEverythingUnscoredAfterAllOfIt() =>
@@ -584,24 +719,22 @@ public class CatalogFilterTests
             await MarkedTitlesAsync(FilterState.Default with { Sort = SortOrder.Rating }));
 
     /// <remarks>
-    /// A library he has scored nothing in is the default view and not a shuffled one: every film is
-    /// unscored, so the whole list falls through to the title tiebreak.
+    /// Nothing scored by him and no vote on any film: every film is unmeasured, so the whole list falls
+    /// through to the title tiebreak.
     /// </remarks>
     [Fact]
-    public void TheRatingOrderOverAnUnscoredLibraryIsTitleOrder() =>
+    public void TheRatingOrderOverALibraryNobodyHasRatedIsTitleOrder() =>
         Assert.Equal(
             Titles(FilterState.Default),
             CatalogFilter.Apply(Library, FilterState.Default with { Sort = SortOrder.Rating }, NoMarks)
                 .Select(m => m.T));
 
     /// <remarks>
-    /// TMDB's own <c>Vote</c> is not his score and may not stand in for it: every film in
-    /// <see cref="Library"/> carries <c>Vote: 0</c>, so an order that read the catalog's number instead
-    /// would have been title order and would have passed the two contracts above. This one cannot --
-    /// Alpha's 10 is in his document and nowhere in the record.
+    /// Every film in <see cref="Library"/> carries <c>Vote: 0</c>, so only an order that reads his document
+    /// can put Alpha first: its 10 is there and nowhere in the record.
     /// </remarks>
     [Fact]
-    public async Task TheRatingOrderReadsHisScoreAndNotTheCatalogsVote()
+    public async Task TheRatingOrderReadsHisScoreFromHisDocument()
     {
         var shown = await MarkedTitlesAsync(FilterState.Default with { Sort = SortOrder.Rating });
 

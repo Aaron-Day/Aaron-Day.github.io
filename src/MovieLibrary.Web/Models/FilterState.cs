@@ -6,13 +6,29 @@ namespace MovieLibrary.Web.Models;
 /// <summary>How the films page orders what the filters leave. Every value has its own direction.</summary>
 public enum SortOrder
 {
-    /// <summary>The films wall's default: the order that is to group a franchise's titles together.</summary>
+    /// <summary>The films wall's default: it stands the films of a franchise together, oldest first.</summary>
     /// <remarks>
-    /// No comparer reads this member yet, so a wall set to it is ordered as <see cref="Title"/> is.
+    /// <para>
+    /// A film files under the franchise the owner typed for it, else its sort title, else its title: the
+    /// first of the three that is not blank once trimmed. So a film with no franchise takes its place among
+    /// the franchises by its own name.
+    /// </para>
+    /// <para>
+    /// Films that file under the same words are ordered by release date, earliest first, and then by record
+    /// key. A film with a year and no release date is placed by its year, ahead of that year's dated films; a
+    /// film with neither comes after those that have one.
+    /// </para>
+    /// <para>The series wall does not offer this order: a series publishes no franchise.</para>
     /// </remarks>
     Franchise,
 
-    /// <summary>A to Z. The series wall's default.</summary>
+    /// <summary>A to Z. The series wall's default, and offered on both walls.</summary>
+    /// <remarks>
+    /// On both walls a title files under its sort title where it has one, else its title. On the films wall,
+    /// films that file under the same words are then ordered by release date, earliest first, and then by
+    /// record key; the franchise plays no part. On the series wall there is no date step: the slug settles a
+    /// tie.
+    /// </remarks>
     Title,
 
     /// <summary>Newest first. A film with no year sorts after every film that has one.</summary>
@@ -21,15 +37,27 @@ public enum SortOrder
     /// <summary>Longest first.</summary>
     Runtime,
 
-    /// <summary>
-    /// The owner's own score, highest first, with everything he has not scored after all of it.
-    /// </summary>
+    /// <summary>Highest rating first. Which rating that is differs between the walls.</summary>
     /// <remarks>
-    /// <b>Unscored last, never zero.</b> "I have not scored this" is not a score of nought -- nought is a
-    /// verdict he can give a film, and the ten-point scale starts there -- so an unscored title cannot be
-    /// mixed in among the ones he rated badly. It also makes this order usable on the whole library rather
-    /// than only on a filtered one: the titles he has scored come first and the rest follow in title
-    /// order, where sorting unscored titles as zero would bury his worst films among thousands of blanks.
+    /// <para>
+    /// <b>On the films wall there are three tiers.</b> A film the owner has scored ranks by his score. A film
+    /// he has not scored ranks, on the same ten-point scale, by TMDB's vote where that is above zero. A film
+    /// with neither comes after all of those. His score replaces the vote outright, so a film he gave 8 sits
+    /// below an unscored film TMDB puts at 8.4.
+    /// </para>
+    /// <para>
+    /// <b>On the series wall only his score ranks.</b> Every series he has not scored comes after all of
+    /// those he has.
+    /// </para>
+    /// <para>
+    /// <b>No score is never read as zero.</b> Nought is a verdict he can give, and the ten-point scale starts
+    /// there, so a title with nothing to rank it by cannot be mixed in among the ones he rated nought. A vote
+    /// of zero, by contrast, is no measurement: it is what an unmatched film carries.
+    /// </para>
+    /// <para>
+    /// Titles that tie, including those with nothing to rank them by, are ordered by sort title, else title,
+    /// and then by record key on the films wall or slug on the series wall. No release date is consulted.
+    /// </para>
     /// </remarks>
     Rating,
 }

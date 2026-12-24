@@ -23,14 +23,23 @@ public static class CatalogFilter
     /// best candidate scored.
     /// </para>
     /// <para>
-    /// <b>Sort is by the SORT title -- <c>Srt ?? T</c> -- culture-aware and case-insensitive, with the key as the
-    /// last tiebreak</b> so two films that differ only in the thing being sorted by never swap places between
-    /// renders. See <see cref="SortTitleOf"/> for what <c>Srt</c> is and what it changes on screen.
+    /// <b>What a film files under is compared culture-aware and case-insensitive, and the record key is the
+    /// last tiebreak in every order</b>, so two films that are equal in everything else never swap places
+    /// between renders. See <see cref="SortTitleOf(MovieRecord)"/> for the title a film files under and
+    /// <see cref="FranchiseKeyOf"/> for the franchise order's key.
     /// </para>
     /// <para>
-    /// <b>The year and runtime orders break their ties on the same key</b>, and that is the requirement rather
-    /// than consistency for its own sake: a title tiebreak IS title ordering, so a film filed under E in the
-    /// default view and under T in the year view would be the worse outcome. There is one title order here.
+    /// <b>The year, runtime and rating orders break their ties on the sort title and then the record key.</b>
+    /// That sort title is the one the title order files by, and that is the requirement rather than consistency
+    /// for its own sake: a film filed under E in title order and under T in the year view would be the worse
+    /// outcome.
+    /// </para>
+    /// <para>
+    /// <b>The franchise and title orders alone put the release date between their leading key and the record
+    /// key.</b> So two films with the same sort title, level on year, runtime or rating, can stand one way
+    /// round in title order and the other way round in the order by that quantity. That split is the owner's
+    /// decision: he asked for the date in those two orders, was offered it for the other three and declined.
+    /// Do not extend it to them.
     /// </para>
     /// </remarks>
     public static IReadOnlyList<MovieRecord> Apply(
@@ -141,13 +150,19 @@ public static class CatalogFilter
     private static IEnumerable<MovieRecord> Order(
         IEnumerable<MovieRecord> films, SortOrder sort, PreferenceStore marks) => sort switch
     {
-        // HIS OWN SCORE, HIGHEST FIRST, AND EVERYTHING UNSCORED AFTER ALL OF IT. int.MinValue rather than
-        // -1 or 0 for "not scored": nought is a verdict on this scale, so an unscored film may not sort
-        // among the ones he gave nought to. The tiebreak is the same title-then-key pair the other orders
-        // use, so the hundred films he gave 8 are in title order inside that block -- and the unscored
-        // tail is the default view's order exactly.
+        SortOrder.Franchise => films
+            .OrderBy(FranchiseKeyOf, Titles)
+            .ThenBy(ReleasedKeyOf, StringComparer.Ordinal)
+            .ThenBy(m => m.K, StringComparer.Ordinal),
+        // HIS SCORE WHERE HE GAVE ONE, OTHERWISE TMDB'S, AND AN UNMEASURED FILM AFTER ALL OF IT.
+        // A zero vote is NOT a score of zero: it is what an unmatched film carries, and this app already
+        // reads it that way -- the film page and the tile print the vote only when it is above zero.
+        // double.MinValue, not 0 and not -1, because nought IS a verdict on his ten-point scale and an
+        // unmeasured film may not sort among the films he thought were worthless.
         SortOrder.Rating => films
-            .OrderByDescending(m => marks.RatingOf(TitleKind.Film, m.K) ?? int.MinValue)
+            .OrderByDescending(m => marks.RatingOf(TitleKind.Film, m.K) is { } own ? (double)own
+                : m.Vote > 0d ? m.Vote
+                : double.MinValue)
             .ThenBy(SortTitleOf, Titles).ThenBy(m => m.K, StringComparer.Ordinal),
         SortOrder.Year => films
             .OrderByDescending(m => m.Y ?? int.MinValue)   // newest first, and a film with no year after them all
@@ -156,7 +171,9 @@ public static class CatalogFilter
             .OrderByDescending(m => m.Rt)
             .ThenBy(SortTitleOf, Titles).ThenBy(m => m.K, StringComparer.Ordinal),
         _ => films
-            .OrderBy(SortTitleOf, Titles).ThenBy(m => m.K, StringComparer.Ordinal),
+            .OrderBy(SortTitleOf, Titles)
+            .ThenBy(ReleasedKeyOf, StringComparer.Ordinal)
+            .ThenBy(m => m.K, StringComparer.Ordinal),
     };
 
     /// <summary>
@@ -172,9 +189,14 @@ public static class CatalogFilter
     /// option would leave this wall with no order by size at all. The two selects are not the same length in
     /// any case: the films wall alone offers the franchise order.
     /// <para>
-    /// EVERY ORDER TIE-BREAKS ON THE SORT TITLE AND THEN THE SLUG, exactly as the films wall breaks on
-    /// the sort title and then the key, so two series that differ only in the thing being sorted by never
-    /// swap places between renders.
+    /// EVERY ORDER HERE TIE-BREAKS ON THE SORT TITLE AND THEN THE SLUG, so two series that differ only in the
+    /// thing being sorted by never swap places between renders. The films wall does the same with its record
+    /// key in its year, runtime and rating orders; its franchise and title orders put a release date before
+    /// the key, which no order here does.
+    /// </para>
+    /// <para>
+    /// <b><see cref="SortOrder.Rating"/> IS HIS OWN SCORE ALONE HERE</b>, where the films wall falls back to
+    /// TMDB's vote for a film he has not scored.
     /// </para>
     /// </remarks>
     private static IEnumerable<ShowSummary> Order(
@@ -194,14 +216,14 @@ public static class CatalogFilter
     };
 
     /// <summary>
-    /// Where a film files: its sort title when it has one, its display title when it does not. THE ONE PLACE
-    /// this app decides that, so the three orders above cannot drift into two different title orders.
+    /// The title a film files under: its sort title when it has one that is not blank, its display title when
+    /// it does not. THE ONE PLACE the films wall decides that, so no two of its orders can drift into two
+    /// different title orders.
     /// </summary>
     /// <remarks>
     /// <c>MovieRecord.Srt</c> is null unless the title sorts somewhere its display title would not -- the
     /// pipeline strips one leading English article, and <c>titles.sort</c> in the record store overrides what
-    /// it derived -- so <c>Srt ?? T</c> is the whole rule. Sorting on <c>Srt</c> alone would file the great
-    /// majority of the catalog under null.
+    /// it derived. Sorting on <c>Srt</c> alone would file the great majority of the catalog under null.
     /// <para>
     /// WHAT THIS CHANGES ON SCREEN, decided by the owner: a leading article stops counting.
     /// <i>The Empire Strikes Back</i> carries <c>Srt</c> "Empire Strikes Back" and files under E, not T. The
@@ -209,10 +231,38 @@ public static class CatalogFilter
     /// <c>T</c>, because a visitor typing "the empire" is typing what they can see.
     /// </para>
     /// </remarks>
-    private static string SortTitleOf(MovieRecord film) => film.Srt ?? film.T;
+    private static string SortTitleOf(MovieRecord film) => FirstNamed(film.Srt, film.T);
 
-    /// <summary>Where a series files, by the same rule and for the same reason as a film's.</summary>
+    /// <summary>
+    /// Where a series files: its sort title when it has one, its display title when it does not. Unlike a
+    /// film's, a blank sort title is not skipped here.
+    /// </summary>
     private static string SortTitleOf(ShowSummary show) => show.Srt ?? show.T;
+
+    /// <summary>The first string, trimmed, unless that leaves nothing; then the fallback as it stands.</summary>
+    private static string FirstNamed(string? first, string fallback) =>
+        first?.Trim() is { Length: > 0 } named ? named : fallback;
+
+    /// <summary>
+    /// Where a film files in the franchise order: under its franchise, else its sort title, else its title,
+    /// the first of the three that is not blank once trimmed.
+    /// </summary>
+    private static string FranchiseKeyOf(MovieRecord film) => FirstNamed(film.Fr, SortTitleOf(film));
+
+    /// <summary>
+    /// When a film was released, as a string that sorts ordinally: its release date where one is published,
+    /// else its year, else a value that sorts after every real date.
+    /// </summary>
+    /// <remarks>
+    /// <b>The year branch serves real films.</b> A film whose year the owner overrode publishes no release
+    /// date, because the override says TMDB matched a different edition, so it is placed by the corrected
+    /// year. The <c>-00-00</c> puts it ahead of that year's dated films: arbitrary, but the same every time.
+    /// Invariant formatting, because CI runs the invariant culture and this app runs en-US.
+    /// </remarks>
+    private static string ReleasedKeyOf(MovieRecord film) =>
+        film.Rel?.Trim() is { Length: > 0 } released ? released
+        : film.Y is { } year ? year.ToString("0000", CultureInfo.InvariantCulture) + "-00-00"
+        : "9999-99-99";
 
     private static readonly StringComparer Titles = StringComparer.InvariantCultureIgnoreCase;
 

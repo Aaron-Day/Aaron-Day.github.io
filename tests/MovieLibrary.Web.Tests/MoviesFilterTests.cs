@@ -1583,13 +1583,14 @@ public class MoviesFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// His own order, over his own scores: Hotel 10, Alpha 9, Charlie 4, and then the five he has not
-    /// scored in title order. Nought is not in this fixture -- CatalogFilterTests owns that case -- and
+    /// The rating order over his scores: Hotel 10, Alpha 9, Charlie 4, and then the five he has not scored,
+    /// which carry no vote in this fixture either, in title order. Nought is not in this fixture --
+    /// CatalogFilterTests owns that case and the vote's part in the order -- and
     /// what this one is about is that the PAGE reads the store at all, which an order computed from the
     /// record alone would have passed without.
     /// </remarks>
     [Fact]
-    public void SortingByHisOwnScorePutsTheScoredFirstAndTheRestInTitleOrder()
+    public void SortingByRatingPutsHisScoredFirstAndTheUnratedInTitleOrder()
     {
         var open = Render(Eight, marks: Marks);
 

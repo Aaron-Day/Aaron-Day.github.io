@@ -242,8 +242,9 @@
 
             @* THE WORDS CHANGE BETWEEN THE WALLS here too. "Your rating" is the name of his own score, which
                the rating control's legend uses and the content rating group above is named around, so only
-               the series wall's option says it; the films wall's says "Rating". Unscored titles sort last,
-               which SortOrder.Rating's own remarks argue. *@
+               the series wall's option says it, where his score is all that ranks. The films wall's says
+               "Rating" because it falls back to TMDB's vote for a film he has not scored. SortOrder.Rating's
+               own remarks say what sorts last on each wall. *@
             <option value="@QueryState.SortToken(SortOrder.Rating)">@RatingSortLabel</option>
         </select>
     </div>
