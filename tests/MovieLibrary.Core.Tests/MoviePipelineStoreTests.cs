@@ -170,6 +170,59 @@ public class MoviePipelineStoreTests
         Assert.Equal("Fargo Story", film.Srt);       // derived from the OVERRIDDEN display title, not the sheet's
     }
 
+    private static async Task<MovieRecord> Overridden(string title, RecordOverride over)
+    {
+        var row = Row(title);
+        var pipeline = TestPipeline.ThatFailsIfSearched(275);
+
+        var result = await pipeline.RunAsync([row], Bound((row, [over])), default);
+
+        return Assert.Single(result.Records);
+    }
+
+    [Fact]
+    public async Task AnOwnerTypedSortTitleIsPublishedAsHisOwn()
+    {
+        var film = await Overridden("Fargo", new RecordOverride(TmdbId: 275, Titles: new TitleSet(Sort: "  Fargo 1996 ")));
+
+        Assert.Equal("Fargo 1996", film.Srt);
+        Assert.True(film.SrtOwn);
+    }
+
+    [Fact]
+    public async Task ADerivedSortTitleIsNotPublishedAsHisOwn()
+    {
+        var film = await Overridden("The Fargo Story", new RecordOverride(TmdbId: 275));
+
+        Assert.Equal("Fargo Story", film.Srt);
+        Assert.Null(film.SrtOwn);                    // NOT false: false would ship on every other film
+    }
+
+    [Fact]
+    public async Task ASortTitleThatRepeatsTheDisplayTitleIsPublishedAsNeitherAValueNorHisOwn()
+    {
+        var film = await Overridden("Fargo", new RecordOverride(TmdbId: 275, Titles: new TitleSet("Fargo", "Fargo")));
+
+        Assert.Null(film.Srt);
+        Assert.Null(film.SrtOwn);
+    }
+
+    [Fact]
+    public async Task AWhitespaceOnlyFranchiseIsPublishedAsAbsent()
+    {
+        var film = await Overridden("Fargo", new RecordOverride(TmdbId: 275, Franchise: "   "));
+
+        Assert.Null(film.Fr);
+    }
+
+    [Fact]
+    public async Task AFranchiseIsPublishedTrimmed()
+    {
+        var film = await Overridden("Fargo", new RecordOverride(TmdbId: 275, Franchise: "  Fargo  "));
+
+        Assert.Equal("Fargo", film.Fr);
+    }
+
     [Fact]
     public async Task CandidatesWithoutAChoiceLeaveTheFilmUnmatchedBadgedAndUnsearched()
     {

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using MovieLibrary.Core.Models;
+using MovieLibrary.Core.Store;
 using MovieLibrary.Enrich.Pipeline;
 using MovieLibrary.Enrich.Store;
 
@@ -53,6 +54,22 @@ public class MoviePipelineCrossRowTests
         var rejected = Assert.Single(collided.Records, r => r.I == 0);
         var expected = Assert.Single(neverMatched.Records);
         Assert.Equal(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(rejected));
+    }
+
+    // A franchise and a typed sort title are the owner's, filed against the row: rejecting the row's match says
+    // nothing about them. An entry with no TmdbId does not force the id, so its row can still be rejected.
+    [Fact]
+    public async Task ARejectedRowKeepsTheFranchiseAndSortTitleTheOwnerTyped()
+    {
+        var store = TestStore.Films((FastAndFurious,
+            [new RecordOverride(Titles: new TitleSet(Sort: "Fast 04"), Franchise: "Fast & Furious")]));
+
+        var result = await Tmdb(TokyoDrift).Pipeline.RunAsync(
+            [FastAndFurious, TokyoDriftRow], store, CancellationToken.None);
+
+        var rejected = Assert.Single(result.Records, r => r.T == FastAndFurious.Title);
+        Assert.Equal(0, rejected.I);                 // the rejection path really ran
+        Assert.Equal(("Fast & Furious", "Fast 04", true), (rejected.Fr, rejected.Srt, rejected.SrtOwn));
     }
 
     [Fact]

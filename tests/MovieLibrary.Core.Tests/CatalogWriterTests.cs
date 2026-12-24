@@ -1,6 +1,8 @@
 ﻿using System.Text.RegularExpressions;
 using System.Text.Json;
 using MovieLibrary.Core.Models;
+using MovieLibrary.Core.Store;
+using MovieLibrary.Enrich.Pipeline;
 using MovieLibrary.Enrich.Emit;
 
 namespace MovieLibrary.Core.Tests;
@@ -125,6 +127,22 @@ public class CatalogWriterTests : IDisposable
             Assert.DoesNotContain("\"cert\":", json);
             Assert.DoesNotContain("\"certChecked\":", json);
         }
+    }
+
+    // The same payload rule as CertChecked above, for SrtOwn: null or true, never false.
+    [Fact]
+    public async Task AFilmWhoseSortTitleWasDerivedWritesNoProvenanceMember()
+    {
+        var row = new SheetRow("The Fargo Story", "1:38:00", "Joel Coen", "", "Thriller", "");
+        var pipeline = TestPipeline.ThatFailsIfSearched(275);
+        var result = await pipeline.RunAsync(
+            [row], TestStore.Films((row, [new RecordOverride(TmdbId: 275)])), CancellationToken.None);
+
+        await new CatalogWriter(_dir).WriteAsync(result.Records, [], Meta(), CancellationToken.None);
+
+        var json = await File.ReadAllTextAsync(Path.Combine(_dir, "movies.json"));
+        Assert.Contains("\"srt\":\"Fargo Story\"", json);
+        Assert.DoesNotContain("\"srtOwn\":", json);
     }
 
     /// <remarks>

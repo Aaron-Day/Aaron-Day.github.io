@@ -441,13 +441,19 @@ public sealed class MoviePipeline(
         if (over is null) return record;
 
         var display = over.Titles?.Display?.Trim() is { Length: > 0 } chosen ? chosen : record.T;
-        var sort = over.Titles?.Sort?.Trim() is { Length: > 0 } given ? given : SortTitle.From(display);
+        var givenSort = over.Titles?.Sort?.Trim() is { Length: > 0 } given ? given : null;
+        var sort = givenSort ?? SortTitle.From(display);
 
         return record with
         {
             T = display,
             // Omitted when it would only repeat the display title: a consumer sorts on Srt ?? T.
             Srt = sort == display.Trim() ? null : sort,
+            // HE TYPED IT, as against the pipeline stripping a leading article. Captured here because downstream
+            // the two are one string. Null and never false, see MovieRecord.SrtOwn, and null when Srt itself is
+            // omitted, since there is then nothing to report.
+            SrtOwn = givenSort is not null && sort != display.Trim() ? true : null,
+            Fr = over.Franchise?.Trim() is { Length: > 0 } franchise ? franchise : null,
             Y = over.Year ?? record.Y,
             // AN OVERRIDDEN YEAR PUBLISHES NO RELEASE DATE. Owner decision, 2026-12-22: the override states
             // that TMDB matched the wrong edition, so TMDB's release date is the date of a DIFFERENT artefact

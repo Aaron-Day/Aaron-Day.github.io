@@ -191,6 +191,10 @@ internal static class CatalogReconciler
     /// The row as it would have been had it never matched: <c>BuildRecordAsync</c>'s path for a null id. Everything
     /// TMDB supplied is cleared, and everything the sheet supplied (<c>T</c>, <c>Rt</c>, <c>Ag</c>, <c>Dir</c>, <c>Own</c>) stays.
     /// The year falls back to the one the sheet title hints at, as it does there.
+    /// <para>Every field the match supplied is cleared here. This path has leaked such a value before, so a new published
+    /// field that a match supplies must be added to this list. <c>Fr</c> and <c>SrtOwn</c> are not on it, deliberately:
+    /// both report what the owner typed into the record store, whose entry is bound to the row and not to the film the
+    /// row was wrongly matched to, so they stay, as <c>Srt</c> and <c>Ex</c> do.</para>
     /// </summary>
     private static ResolvedFilm Unmatched(ResolvedFilm film) => film with
     {
