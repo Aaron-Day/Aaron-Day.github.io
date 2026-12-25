@@ -575,9 +575,29 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    require two columns -- one column is the canonical Reflow outcome and is fully conformant. The
    two-column floor at the narrowest width is a HOUSE RULE about density, and the two halves are reported
    separately so a later reader can tell which is which.
-   auto-fill with a rem minimum needs no media query and scales to a dense wall on a desktop. The explicit
-   two-column rule below 22.5rem stops a third cramped column appearing on a 360px phone with a narrow
-   gutter, and joins cleanly to the minmax(7rem, 1fr) rule above it.
+   auto-fill with a rem minimum needs no media query and scales to a dense wall on a desktop, and it is now
+   the ONLY column rule here: the query at the foot of this file carries the narrow gutter and declares no
+   track at all.
+   IT USED TO CARRY repeat(2, 1fr), on the stated ground that it "stops a third cramped column appearing on
+   a 360px phone with a narrow gutter". MEASURED 2026-12-25 in real Chromium, that ground is FALSE. At 361px -- one pixel past the query, where none of it applies and the base rule governs alone --
+   the template resolves to two tracks of 158.8px in a 329.6px grid. A third track first fits at a 392px
+   viewport, which resolves to three of 112px in a 360px grid. Below 392px the base rule gives two columns
+   unaided, so the declaration was never doing the job it claimed and the house rule never depended on it.
+   WHY REMOVING IT IS A FIX AND NOT A TIDY-UP. `1fr` as a track size means minmax(auto, 1fr), and that auto
+   MINIMUM floors the track at its item's min-content contribution -- so two tracks can add up to more than
+   the container and push the grid past it. minmax(7rem, 1fr) has a FIXED minimum and structurally cannot.
+   That one declaration was the only auto track minimum anywhere on the wall.
+   A MEDIA QUERY CANNOT SEE A TEXT-SIZE CHANGE, which is the half that made it matter. A query's rem
+   resolves against the INITIAL font size and never an author-set root, so 22.5rem is 360px whatever the
+   reader chooses, and a count hard-wired inside it stays at two however large the text grows. A
+   DECLARATION's rem does resolve against the root: 7rem is 112px at a 16px root and 224px at a 32px one,
+   where a 256px grid then gives a single column. One column is the canonical Reflow outcome and fully
+   conformant, so that is the right answer at that size rather than a regression.
+   NOT A CONFORMANCE FIX, AND THE DISTINCTION IS LOAD-BEARING. TextOverrideTests has already measured and
+   ruled that 200% text at 320 CSS px is nobody's requirement: Reflow's 320px is derived from 1280px at 400%
+   at the DEFAULT text size, SC 1.4.4 is the author's own presentation size doubled, and asking for both at
+   once is about 800% effective zoom. Nothing in this file may be cited as SC 1.4.4 or SC 1.4.10 for that
+   combination, and this change is robustness rather than remedy.
    THERE IS NO align-items: start HERE ANY MORE, AND ITS REMOVAL IS THE POINT. It used to say that a tile
    whose title wraps to three lines must not stretch its row-mates, so tiles in a row were deliberately
    NOT the same height. The owner asked on 2026-12-24 for the caption facts to line up across a row --
@@ -607,7 +627,11 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    and here it would take the list's own structure with it. Subgridding through it costs one extra level
    and keeps the semantics intact. */
 .grid > li[b-dqgkucy970] { grid-row: span 6; display: grid; grid-template-rows: subgrid; row-gap: .25rem; }
-@media (max-width: 22.5rem) { .grid[b-dqgkucy970] { grid-template-columns: repeat(2, 1fr); gap: .5rem; } }
+/* THE NARROW QUERY CARRIES A GUTTER AND MUST NEVER CARRY A COLUMN COUNT AGAIN -- see the head of this file
+   for the measurement that retired the one it had. StyleContractTests asserts both halves: that this query
+   still exists, and that it declares no grid-template-columns. The query itself cannot be tidied away
+   either, because NoStylesheetChangesWhatContentExistsWithTheOrientation names it and counts it. */
+@media (max-width: 22.5rem) { .grid[b-dqgkucy970] { gap: .5rem; } }
 
 /* THE COUNT, THE SIZE PICKER AND THE PAGER READ AS ONE TOOLBAR OVER THE WALL. space-between pushes the
    pager to the far edge of the results column and leaves the picker between the two, which is where a
@@ -906,18 +930,47 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    inconsistently by screen readers -- silent at most punctuation levels, "dot" at others -- and putting it
    in a ::before does not help, because generated content is exposed to the accessibility tree.
 
-   WRAPPING IS ALLOWED ON THE ROW AND FORBIDDEN INSIDE A TOKEN. At 320px the grid is two fixed columns of
-   roughly 140px (PosterGrid.razor.css), and at 200% text a nowrap ROW would push its right edge past the
-   viewport -- SC 1.4.10 Reflow, which ReflowTests checks per element and not only on the document. So the
-   row wraps between items while "1h 50m" and "8.4/10" each stay whole. No clamp, no text-overflow and no
-   overflow: hidden here for the same reason the title has none, and StyleContractTests asserts all three
-   are absent from this file. .tile-title's min-height reserves two lines; this row simply grows the tile,
-   which is why the grid sets align-items: start. */
+   WRAPPING IS ALLOWED ON THE ROW AND FORBIDDEN INSIDE A QUANTITY. At 320px the grid is two columns of 140px
+   in a 288px grid, MEASURED 2026-12-25 -- they come from the base auto-fill rule and are no longer a fixed
+   count, which PosterGrid.razor.css records in full. A nowrap ROW would push its right edge past the
+   viewport, so the row wraps between items while "1h 50m", "8.4/10" and "Your 8/10" each stay whole: each
+   is ONE quantity, and the gap above is the only separator in the DOM, so a quantity broken across two
+   lines reads as two facts.
+   TWO FACTS ARE PHRASES RATHER THAN QUANTITIES AND ARE EXEMPTED BELOW -- the certification and the episode
+   count. FilmDetail.razor.css already ruled exactly this for the certification and is pinned on it.
+   No clamp, no text-overflow and no overflow: hidden here for the same reason the title has none, and
+   StyleContractTests asserts all three are absent from this file. .tile-title's min-height reserves two
+   lines; this row simply grows the tile, and the wall's equal-height rows absorb that -- the grid DOES NOT
+   set align-items: start any more, which was removed on 2026-12-24 when the owner asked for the caption
+   facts to line up across a row. */
 .tile-meta[b-edk0x0dgrl] {
   display: flex; flex-wrap: wrap; gap: 0 .5rem;
   color: var(--dim); font-size: .85rem; line-height: 1.5;
 }
 .tile-meta > span[b-edk0x0dgrl] { white-space: nowrap; }
+
+/* THE TWO CAPTION FACTS THAT ARE PHRASES, BREAKING AS FilmDetail'S CERTIFICATION ALREADY DOES.
+   `.film-byline > .film-cert { white-space: normal; overflow-wrap: anywhere; }` has been in
+   FilmDetail.razor.css since the certification shipped, pinned by StyleContractTests'
+   TheCertificationIsTheOneBylineFactAllowedToWrap, which records the measurement behind it: held nowrap,
+   "Not Rated For Theatrical Exhibition" pushed that document to 614px against a 375px viewport at 200%
+   text. The tile's caption never received the same ruling, and this is it -- the same fact, the same
+   mechanism, the same shape of fix.
+   WHY THESE TWO AND NOT THE OTHERS. "Rated PG-13" is a label and its value, which is why FilmDetail stacks
+   them; "155 of 1,035 episodes" is a sentence about a count. Either reads correctly broken across two
+   lines, where "1h 50m" does not.
+   THE EPISODE FACT IS WHY THIS IS WORTH DOING RATHER THAN MERELY CONSISTENT. MEASURED 2026-12-25 on /tv at
+   320x256 with the default root -- the viewport SC 1.4.10 Reflow actually binds at -- the longest published
+   episode fact, "155 of 1,035 episodes", renders 130.7px inside a 140px track: 9.3px of slack, and nothing
+   on that wall overflows anything. The library's longest went from 19 characters to 20 on 2026-12-25 when
+   Mighty Morphin Power Rangers was pointed at TMDB's 1,035-episode umbrella, and a four-figure OWNED count
+   would add a separator and two more digits. Held nowrap that lands past the track; allowed to break it
+   cannot.
+   SELECTED BY CLASS AND NOT BY :not(), DELIBERATELY. StyleContractTests pins `.tile-meta > span` with its
+   body byte-for-byte, so nothing may be inserted between `span` and its brace; this rule wins on
+   specificity instead, (0,3,0) against (0,2,1) once the scope attribute is counted. */
+.tile-meta > .tile-cert[b-edk0x0dgrl],
+.tile-meta > .tile-episodes[b-edk0x0dgrl] { white-space: normal; overflow-wrap: anywhere; }
 
 /* THE OWNER'S OWN SCORE, AND THE FIRST CAPTION FACT WITH A RULE OF ITS OWN. Every other fact is dressed by
    .tile-meta > span alone; this one is gold because he asked for his rating to be the number on the tile and
