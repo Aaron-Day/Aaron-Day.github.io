@@ -343,10 +343,12 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
     /// <c>role="group"</c> with a name: without the move the record's title is never spoken on arrival, and
     /// the reader is left in a collapsed list with a region that opened silently somewhere below.
     /// <para>
-    /// The scan then covers the form itself -- the decision radios with their described costs, the per-field
-    /// override checkboxes, the text inputs with their state and format sentences, the extra-field rows and
-    /// their remove buttons -- which is the densest markup in the app and the only part of it no deployed
-    /// scan ever sees.
+    /// The scan then covers the form itself -- the decision radios with their described costs, the one
+    /// checkbox that hides a record, the text inputs with their state and format sentences, the extra-field
+    /// rows and their remove buttons -- which is the densest markup in the app and the only part of it no
+    /// deployed scan ever sees. It read "the per-field override checkboxes" until 2026-12-25; those retired
+    /// on 2026-12-24, when a populated field became the override and the seven boxes went with them, leaving
+    /// the hide checkbox as the form's only one.
     /// </para>
     /// </remarks>
     [EditorScan]
