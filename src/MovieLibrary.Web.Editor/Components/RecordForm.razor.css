@@ -234,6 +234,14 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    So it is TWO TO FOUR fields to a row and no longer two or three: the fourth arrives at a panel of about
    1200px, which the 90rem shell reaches on a 1280px window.
 
+   SINCE 2026-12-24 THE MATCH GROUP HOLDS ONE FIELD AND NOT TWO -- the candidate ids field retired with the
+   shortlist -- so the column headed "the other three (2 each)" above now describes Titles and Source only.
+   Re-read in real Edge on the same record at the two widest rows, which otherwise reproduce exactly:
+   1280x800, Facts 4 on one row, Titles 2, Source 2, Match 1, panel 1199px; 1114x705, Facts 3 then 1,
+   Titles 2, Source 2, Match 1, panel 1034px. THE NARROWER ROWS WERE NOT RE-READ and their cells are left
+   as the readings they were, which is why this is a clause and not a new table: below 1114 every group is
+   already one field to a row, and a group with one field in it cannot contradict that.
+
    EVERY ELEMENT'S RIGHT EDGE AGAINST ITS OWN CONTAINER'S PADDING BOX, every element in the open panel and
    not only the grid's -- the reading the two earlier viewport-only passes missed a 34px overflow with, twice.
    At all eight combinations above, plain and at 200% text: ZERO elements over their container, and
