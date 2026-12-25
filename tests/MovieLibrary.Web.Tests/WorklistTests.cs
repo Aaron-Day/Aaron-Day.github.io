@@ -544,6 +544,51 @@ public sealed class WorklistTests
     /// task report, because a guard nobody has seen fail is a guard nobody has tested.
     /// </para>
     /// </remarks>
+    /// <summary>
+    /// Fluent's own per-field margin stays turned off, and the tile separation it relies on stays put.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// THIS RULE IS WORTH 240px OF FORM HEIGHT and nothing else in the suite would notice it going.
+    /// FluentField defaults its class to <c>my-3-o</c>, 12 above and 12 below each of the ten text
+    /// boxes. Measured on the live editor, the form stood 2422 at 1024x768 with a 16px root, of which
+    /// 758 was margin and padding; this one class was 240 of that. Delete the declaration and the form
+    /// silently regrows by a tenth, with every test still green -- which is the whole reason this
+    /// exists, the same reason the size overrides above it do.
+    /// </para>
+    /// <para>
+    /// THE SECOND LEG IS THE ONE THAT IS EASY TO BREAK BY ACCIDENT. Zeroing the inside-tile margin is
+    /// only safe while the space BETWEEN tiles stays larger: <c>.record-field</c>'s own <c>1rem</c> is
+    /// now the only thing separating one field's last sentence from the next field's checkbox. A later
+    /// tidy-up that trims it -- reasonably enough, on its own terms -- would leave inside and between
+    /// equal again, which is the 1.3.1 grouping weakness zeroing the margin was partly meant to fix.
+    /// Asserting it here means that change fails a test instead of passing review.
+    /// </para>
+    /// <para>
+    /// The selector names the ELEMENT as well as the class on purpose, and this asserts that too: a
+    /// bare <c>.my-3-o</c> compiles to <c>.my-3-o[b-wr7miv866r]</c>, matches nothing, and slips the
+    /// ::deep assertion in this file entirely, because that assertion only looks at selectors naming a
+    /// fluent- element. It would read correctly and do nothing.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheStylesheetTurnsOffFluentsFieldMarginAndKeepsTheTilesApart()
+    {
+        var rules = Rules(Css()).ToList();
+
+        var field = Assert.Single(
+            rules, r => r.Selector.Contains("my-3-o", StringComparison.Ordinal));
+        Assert.Contains("fluent-field.my-3-o", field.Selector, StringComparison.Ordinal);
+        Assert.Matches(@"margin-top\s*:\s*0", field.Body);
+        Assert.Matches(@"margin-bottom\s*:\s*0", field.Body);
+
+        // The separation the rule above depends on. Named by its own selector rather than by searching
+        // the sheet for the value, so that moving the declaration keeps the guard honest.
+        var tile = Assert.Single(
+            rules, r => r.Selector.Trim() == ".record-field");
+        Assert.Matches(@"margin\s*:\s*0 0 1rem", tile.Body);
+    }
+
     [Fact]
     public void TheStylesheetKeepsItsFluentSizeOverrides()
     {

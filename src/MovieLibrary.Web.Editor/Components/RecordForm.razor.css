@@ -381,6 +381,34 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    that fails silently. */
 .record-form ::deep fluent-text-input::part(control) { font-size: max(16px, 1rem); color: var(--txt); }
 
+/* FLUENT'S OWN FIELD SPACING, TURNED OFF. THE BIGGEST SINGLE CAUSE OF THE FORM'S HEIGHT.
+   Measured on the live Debug editor, one record open at 1024x768 with a 16px root: the form stands
+   2422 tall, and 758 of that -- 31% -- is margin and padding. One class accounts for 240 of it.
+   FluentField defaults its own class to `my-3-o`, which is 12 above and 12 below every box; ten boxes
+   carry it (the text fields; the eight checkbox fields do not, probed on the rendered form). Zeroing
+   it gives the whole 240 back, and the owner's complaint was the scrolling.
+
+   IT ALSO FIXES A GROUPING AMBIGUITY RATHER THAN MAKING ONE. Margins do not collapse in a flex column,
+   so each tile used to read: checkbox label, 12 + the .25rem gap, box, 12 + the gap, state sentence --
+   while the space BETWEEN one tile and the next is `.record-field`'s own 1rem. Inside-tile spacing
+   equalled between-tile spacing, which is a weak 1.3.1 grouping in a form whose entire substitution
+   argument rests on the box sitting in the same tile as its words. Now inside is the gap alone and
+   between stays 1rem, so the tiles read as tiles.
+
+   THEREFORE `.record-field`'s `margin: 0 0 1rem` AT THE HEAD OF THIS FILE IS LOAD BEARING AND MUST NOT
+   BE TRIMMED IN SOME LATER TIDY-UP. It is the only thing now separating one field's last sentence from
+   the next field's checkbox. Cut it and the ambiguity above comes straight back, with this rule making
+   it worse rather than better.
+
+   NAMING THE ELEMENT, NOT JUST THE CLASS, IS DELIBERATE. `.record-form ::deep fluent-field.my-3-o`
+   compiles to `.record-form[b-wr7miv866r] fluent-field.my-3-o`, which also keeps this rule inside
+   WorklistTests' assertion that every selector here naming a fluent- element goes through ::deep.
+   Written as a bare `.my-3-o`, it would compile to `.my-3-o[b-wr7miv866r]`, match nothing, slip that
+   assertion entirely and pass every test -- the silent miss that already cost this sheet a phase.
+   Fluent ships this one class WITHOUT `!important`, alone among its spacing utilities, and documents it
+   as overridable; the compiled selector outranks it anyway, so this does not depend on that. */
+.record-form ::deep fluent-field.my-3-o { margin-top: 0; margin-bottom: 0; }
+
 /* THE GLOBAL FOCUS RING CANNOT REACH THIS CONTROL, SO THIS SHEET PAINTS IT INSTEAD.
    Measured with the page really holding focus, after a real key press and not a scripted move: the
    fluent-text-input host matches :focus but NOT :focus-visible, because it delegates focus and the match
