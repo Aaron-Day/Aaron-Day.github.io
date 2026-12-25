@@ -407,11 +407,18 @@
                            between the two. That is unavoidable and deliberate: the state paragraph is this
                            field's permanent description and the error is a visitor, so putting the error
                            first would move the one element that is always there. What A40 is for is met --
-                           the error is inside this field's own container and is reached from the input's own
-                           described-by list, and a reader hears what the site holds for this field before
-                           what is wrong with the value he has put in its place. In the list only while it
-                           exists, because an always-rendered empty paragraph is a resolve target with no
-                           text. *@
+                           the error is inside this field's own container, directly under the box it is
+                           about, and a reader hears what the site holds for this field before what is wrong
+                           with the value he has put in its place.
+                           THIS COMMENT SAID THE ERROR WAS "reached from the input's own described-by list"
+                           AND WAS "In the list only while it exists". NO BOX ON THIS FORM CARRIES ONE: the
+                           attribute came off every Fluent box on 2026-12-24 with the owner's agreement, as
+                           the header of this file records, so POSITION is the whole of the association here.
+                           RecordFormTests' EveryFieldStillRendersItsStateSentenceThoughNothingPointsAtIt
+                           pins that by asserting the form holds no aria-describedby naming an error at all.
+                           The paragraph is rendered only while the error exists, which is unchanged and was
+                           never the attribute's doing: an always-rendered empty one is a blank line under a
+                           field that has nothing wrong with it. *@
                         @if (Draft.ShowProblem(field))
                         {
                             <p id="@IdFor(slug, "error")" class="record-field-error">@Draft.ProblemFor(field)</p>
@@ -1192,10 +1199,17 @@
     public Task<bool> FocusFolderAsync() => MoveTo(folderButton?.Element);
 
     /// <summary>
-    /// Moves focus to the first field that is wrong, in render order, whose error is then read as its
-    /// description. No summary at the top: for a ten-field form inside a list row that forces a second
-    /// journey back down.
+    /// Moves focus to the first field that is wrong, in render order. No summary at the top: for a ten-field
+    /// form inside a list row that forces a second journey back down.
     /// </summary>
+    /// <remarks>
+    /// <b>This read "whose error is then read as its description" until it was corrected, and no box on this
+    /// form carries an <c>aria-describedby</c>.</b> The attribute came off every Fluent box on 2026-12-24
+    /// with the owner's agreement, which the header of this file records. So what the arrival gives a reader
+    /// is the box he has to correct, with the error inside that box's own container below it -- after the
+    /// state paragraph, in the container's own order -- and not a sentence spoken on focus. The move itself
+    /// is the part that matters and is unchanged by any of it.
+    /// </remarks>
     public async Task<bool> FocusFirstProblemAsync()
     {
         foreach (var (slug, field) in Groups.SelectMany(g => g.Fields))

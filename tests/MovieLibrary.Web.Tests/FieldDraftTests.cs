@@ -1074,7 +1074,7 @@ public sealed class FieldDraftTests
 
     /// <summary>
     /// A record the pipeline matched to nothing and holds no year, directors, Apple genre or purchase
-    /// information for -- five of the nine fields resolve to nothing, which is the editor's ordinary row.
+    /// information for -- five of the eight fields resolve to nothing, which is the editor's ordinary row.
     /// </summary>
     /// <remarks>
     /// Shared by the two tests that need it so the two cannot drift apart: one asserts that each absence has
@@ -1212,9 +1212,12 @@ public sealed class FieldDraftTests
 
         // AND NONE OF IT IS EVER TYPED INTO THE FILE. A word written for a reader that had been folded into
         // Resolved instead would reach the box through every control that prefills from Resolved, and the
-        // next Save would write "None." into record-store.json as the owner's own correction. Two such
-        // controls remain -- the id option on this form, and Tick on a field that still has a box -- so both
-        // are exercised here rather than only the one this form can reach.
+        // next Save would write "None." into record-store.json as the owner's own correction. Two routes in
+        // remain: the id option on this form, and Tick. BOTH RUN BELOW, and the Tick leg is NOT the one this
+        // comment used to claim -- it said "Tick on a field that still has a box", and not one field of this
+        // draft has carried a box since 2026-12-24. It still answers the question, because Tick's fill never
+        // reads HasOwnBox at all: the line that would put "None." in one of these boxes is the same line
+        // that fills a box the episode screen ticks.
         draft.Decide(RecordDraft.MatchDecision.Id);
         foreach (var field in draft.Fields) field.Tick(true);
 

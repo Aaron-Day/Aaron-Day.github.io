@@ -662,8 +662,11 @@
 
         if (disposed) return;
 
-        // A43: the first field that is wrong takes focus and its own error is read as its description. No
-        // summary at the top: for a ten-field form inside row 200 of 285 that forces a second journey down.
+        // A43: the first field that is wrong takes focus, and its own error is the paragraph under that box.
+        // No summary at the top: for a ten-field form inside row 200 of 285 that forces a second journey
+        // down. This said the error was "read as its description" until it was corrected; no box on the form
+        // carries an aria-describedby, the attribute having come off every Fluent box on 2026-12-24 with the
+        // owner's agreement. The move is what reports; the position is what associates.
         if (problemPending)
         {
             problemPending = false;

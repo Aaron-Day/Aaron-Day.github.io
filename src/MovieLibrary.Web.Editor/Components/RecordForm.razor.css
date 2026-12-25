@@ -283,10 +283,15 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
 
    EVERY RULE BELOW IS NOW LOAD BEARING, AND THREE OF THEM SPENT A WHOLE PHASE MATCHING NOTHING FOR A
    REASON NOBODY HAD FOUND. The note that stood here said they matched nothing because the form rendered no
-   Fluent element. It renders ten text inputs, eight checkboxes and up to four buttons now, and the rules
-   STILL matched nothing until the `::deep` below was added. THIS SHEET IS SCOPED: the build rewrites every
-   selector in it to carry this component's own attribute, and that attribute is put on elements written in
-   RecordForm.razor -- never on the markup a child COMPONENT renders. Measured on the real page:
+   Fluent element. It renders nine text inputs of its own now -- the eight override fields and the franchise,
+   and two more for every extras row the owner adds -- one checkbox, and up to four buttons, and the rules
+   STILL matched nothing until the `::deep` below was added. The count read "ten text inputs, eight
+   checkboxes" until 2026-12-24, when the candidate ids field went with the shortlist and the seven override
+   boxes went with it; the ONE checkbox left is the hide box, so every checkbox figure in the table below
+   now describes that box alone.
+   THIS SHEET IS SCOPED: the build rewrites every selector in it to carry this component's own attribute,
+   and that attribute is put on elements written in RecordForm.razor -- never on the markup a child
+   COMPONENT renders. Measured on the real page:
    div.record-form carries b-wr7miv866r and fluent-text-input, fluent-checkbox and fluent-button carry no
    b-* attribute at all, so `fluent-checkbox { ... }` compiles to `fluent-checkbox[b-wr7miv866r]` and hits
    nothing. `.record-form ::deep fluent-checkbox` compiles to `.record-form[b-wr7miv866r] fluent-checkbox`,

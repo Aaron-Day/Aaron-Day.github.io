@@ -280,7 +280,7 @@ public sealed class FieldDraft
     /// <summary>
     /// How this field's value relates to the record, in the words <see cref="Unset"/> already uses for it:
     /// "The site shows", "The site sorts this under", "Saved as". Said before <see cref="ShortValue"/>, and
-    /// PER FIELD rather than once as a column heading, because the relation is not the same for all nine --
+    /// PER FIELD rather than once as a column heading, because the relation is not the same for all eight --
     /// a heading reading "Shows" over the runtime would be exactly the lie about the file that this field's
     /// own comment in <see cref="RecordDraft"/> forbids, since that runtime is written either way.
     /// </summary>
@@ -417,10 +417,24 @@ public sealed class FieldDraft
     /// <para>
     /// <b>THE EPISODE SCREEN IS THE ONLY CALLER NOW.</b> The record form's seven plain fields had boxes until
     /// 2026-12-24 and this was their handler; they are overridden by holding a value instead, so there is no
-    /// box to tick and nothing to prefill from -- a correction to one name in a directors list is retyped from
-    /// the value the state paragraph shows beside the box. Calling this on a field with no box of its own
-    /// writes <see cref="Claimed"/>, which such a field never reads, so it would do nothing at all: that is
-    /// what <see cref="HasOwnBox"/> is for, and why it is a promise about the markup.
+    /// box to tick and no moment at which a prefill could happen -- a correction to one name in a directors
+    /// list is retyped from the value the state paragraph shows beside the box.
+    /// </para>
+    /// <para>
+    /// <b>AND CALLING IT ON A FIELD WITH NO BOX OF ITS OWN IS NOT THE NO-OP THIS PARAGRAPH USED TO CALL
+    /// IT.</b> Neither line below reads <see cref="HasOwnBox"/>, so both run on every field. The first writes
+    /// <see cref="Claimed"/>: the form's plain fields never read it, but the Match field has no box of its
+    /// own either and is governed by the decision control instead, and <see cref="Overridden"/> reads
+    /// <see cref="Claimed"/> for it -- so there the write alone asserts an override no radio was pressed for.
+    /// The second fills an empty box from <see cref="Resolved"/>, and on a field whose typed value IS its
+    /// override, filling the box is the assertion: <c>RecordDraft.For(film).Directors.Tick(true)</c>, on a
+    /// film the pipeline has directors for, puts those directors in the box, which makes
+    /// <see cref="Overridden"/> true and <c>RecordDraft.OverridesNothing</c> false -- so a save writes an
+    /// entry that corrects nothing where it would otherwise have removed one. Nothing reaches either effect
+    /// today, the form's own handler having gone with its boxes, and the method is right as it stands: the
+    /// prefill is what the episode screen's boxes are for. <see cref="HasOwnBox"/> is therefore a promise
+    /// about the markup and not a guard on this method, and calling this on a field without one is wrong
+    /// because of what it DOES and not because it would do nothing.
     /// </para>
     /// </remarks>
     public void Tick(bool on)
@@ -462,11 +476,13 @@ public sealed class FieldDraft
     /// It is no longer true on <c>RecordForm</c>. That form renders this only inside its
     /// <c>@if (!Editable)</c> branch -- the read-only view, where it is the whole of what a reader gets --
     /// while its editable screen renders <see cref="ShortValue"/> behind <see cref="Relation"/> instead,
-    /// which says what the SITE holds and never which state the box is in. With CSS off that form tells the
-    /// three states apart by the checkbox's own checked state and the input between it and the paragraph,
-    /// which is why its header forbids moving the box out of that tile without putting the state back into
-    /// words. And nothing there points at this string with <c>aria-describedby</c>: the attribute came off
-    /// every Fluent box with the owner's agreement.
+    /// which says what the SITE holds and never which state the box is in. With CSS off that form tells its
+    /// TWO states apart by the input's own content -- an empty box is not overridden, a box with text in it
+    /// is overridden to that text -- which is what its header and the paragraph beside its input both say
+    /// now. This clause read "the three states apart by the checkbox's own checked state", and that checkbox
+    /// went on 2026-12-24 taking the third state with it: only a field that <see cref="HasOwnBox"/> can be
+    /// overridden to empty, and none of that form's has one. And nothing there points at this string with
+    /// <c>aria-describedby</c>: the attribute came off every Fluent box with the owner's agreement.
     /// </remarks>
     public string Describe()
     {
@@ -705,8 +721,8 @@ public sealed class RecordDraft
             IntegerRule.Runtime, saved?.Runtime == uncorrected ? null : saved?.Runtime,
             unit: " minutes", label: "Runtime in minutes", resolved: uncorrected,
 
-            // "Saved as", FROM THE SENTENCE DIRECTLY ABOVE AND NOT FROM THE OTHER EIGHT. This is the one
-            // field of the nine whose relation may not be "The site shows": the runtime is written either
+            // "Saved as", FROM THE SENTENCE DIRECTLY ABOVE AND NOT FROM THE OTHER SEVEN. This is the one
+            // field of the eight whose relation may not be "The site shows": the runtime is written either
             // way, so a relation saying the site merely shows it is the lie about the file that the comment
             // above forbids, in three words instead of a sentence. Its own sentence contains no such clause
             // to take one from, which is exactly why it reads differently.
@@ -854,15 +870,21 @@ public sealed class RecordDraft
     /// </summary>
     /// <remarks>
     /// <para><b>A PLAIN STRING AND NOT A <see cref="FieldDraft"/>, BECAUSE IT OVERRIDES NOTHING.</b> Every
-    /// other value on this form replaces one the pipeline supplies, which is what the checkbox, the input
-    /// and the state sentence are all for. TMDB has no franchise field -- it has
+    /// other value on this form replaces one the pipeline supplies, which is what the input and the state
+    /// paragraph beside it are for. TMDB has no franchise field -- it has
     /// <c>belongs_to_collection</c>, which the owner considered and declined as the source, because a
     /// collection is TMDB's grouping and this is his. So there is no value on the other side of an override:
-    /// an unset sentence would have no resolved value to name, and a checkbox would offer a choice between a
-    /// value and nothing that an empty box already expresses. Set means set and absent means absent.</para>
-    /// <para><b>Do not "tidy" it into the triple.</b> It is the first plain field in a form where everything
-    /// else is a triple, and that asymmetry is the accurate one; giving it a checkbox and a sentence would
-    /// put a control and a claim on this screen with nothing behind either.</para>
+    /// an unset sentence would have no resolved value to name. Set means set and absent means absent.</para>
+    /// <para><b>THE PARAGRAPH IS THE WHOLE OF THE DIFFERENCE NOW, and this said otherwise until it was
+    /// corrected.</b> It named "the checkbox, the input and the state sentence" as what an override is made
+    /// of, argued that a checkbox here "would offer a choice between a value and nothing that an empty box
+    /// already expresses", and told the reader not to "tidy it into the triple ... where everything else is
+    /// a triple". None of that distinguishes this field any more: the other eight lost their checkboxes on
+    /// 2026-12-24 and are overridden by holding a value, so nothing on that form is a triple and the
+    /// checkbox argument now applies to the franchise and to the eight alike. What is left is the half that
+    /// was always load-bearing -- each of the eight has a published value to name beside it and this has
+    /// none -- so a sentence put here would be a claim with nothing behind it. <b>Do not "tidy" one
+    /// in.</b></para>
     /// <para>Untrimmed, like <see cref="FieldDraft.Typed"/> and for the same reason -- the caret belongs to
     /// the owner. <see cref="Build"/> is where it is trimmed, and a box holding nothing but spaces is
     /// written as absent rather than as <c>""</c>, which is what the reader and the pipeline both do

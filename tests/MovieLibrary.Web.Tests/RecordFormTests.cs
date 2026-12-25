@@ -339,7 +339,7 @@ public sealed class RecordFormTests
         Assert.Empty(cut.FindAll("[aria-describedby*='-error']"));
     }
 
-    /// <summary>The nine draft fields, in render order, as the markup slugs them.</summary>
+    /// <summary>The eight draft fields, in render order, as the markup slugs them.</summary>
     private static readonly string[] FieldSlugs =
     [
         "tmdb-id", "display-title", "sort-title", "year", "runtime",
@@ -353,8 +353,13 @@ public sealed class RecordFormTests
     /// This replaced a read of the field's <c>aria-describedby</c>. The attribute is gone -- see
     /// <see cref="EveryFieldStillRendersItsStateSentenceThoughNothingPointsAtIt"/> -- so the order that is
     /// left to defend is the DOCUMENT order, which is what a reader browsing the page meets and the only
-    /// order anything still has. The candidates field's "decides" paragraph is not here on purpose: it
-    /// renders beside the option it is about, in the chooser, which its own test asserts.
+    /// order anything still has. This read "The candidates field's 'decides' paragraph is not here on
+    /// purpose": that field, that paragraph and the test that asserted it all went with the shortlist on
+    /// 2026-12-24. What this helper still does not reach is the chooser's own cost paragraph, for the same
+    /// reason the old sentence gave -- it renders beside the option it describes, inside the chooser's
+    /// fieldset rather than any field's container, and
+    /// <see cref="TheOneDescribedOptionSaysItsCostBesideItselfAndKeepsSayingItAfterThePress"/> asserts it
+    /// there.
     /// </remarks>
     private static string[] Paragraphs(IRenderedComponent<RecordForm> cut, string slug) =>
         cut.Find($"[id='{Id(slug)}']").Closest("div.record-field")!
