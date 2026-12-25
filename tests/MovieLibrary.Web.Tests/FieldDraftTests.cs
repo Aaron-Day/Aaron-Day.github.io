@@ -1,4 +1,4 @@
-using MovieLibrary.Core.Models;
+﻿using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Store;
 using MovieLibrary.Web.Editor.Store;
 
@@ -205,14 +205,16 @@ public sealed class FieldDraftTests
     /// not corrected". The boxes went on 2026-12-24 because the owner asked for a populated field to mean
     /// overridden, and he was asked the question this turned on first -- whether there was ever a field he
     /// wanted published as deliberately blank -- and answered that he only ever sets values. So the
-    /// capability retired with the control, and what this pins now is both halves of that: the form writes
-    /// nothing for an empty box, and a field that still HAS a box can still assert the empty value.
+    /// capability retired with the control. The episode screen kept its four boxes and so kept the empty
+    /// assertion until 2026-12-25, when the owner extended the same answer to them; NOTHING in the editor
+    /// can publish an empty value now, and what this pins is both halves of that -- the form writes nothing
+    /// for an empty box, and a field reopened over a stored empty value writes nothing either.
     /// <para>A box of spaces is not an override either. The value written is the trimmed one, so treating an
     /// untrimmed box as an override would write a correction whose content is nothing, which is the very
     /// assertion the owner says he never makes.</para>
     /// </remarks>
     [Fact]
-    public void AnEmptyBoxIsNoOverrideAndOnlyAFieldWithABoxOfItsOwnCanPublishEmpty()
+    public void AnEmptyBoxIsNoOverrideAndNoFieldCanPublishEmptyAnyMore()
     {
         var draft = RecordDraft.For(Film());
 
@@ -230,20 +232,30 @@ public sealed class FieldDraftTests
         Assert.True(draft.AppleGenre.Overridden);
         Assert.Equal("Drama", draft.Build(139, null).AppleGenre);
 
-        // THE EPISODE SCREEN'S FIELDS PASS ownBox, so they keep the box and keep the empty assertion: a
-        // record holding "" opens ticked over an empty input, and that is what writes "" back.
-        var boxed = FieldDraft.Text("overview", "Not overridden.", saved: "", resolved: "Something", ownBox: true);
-        Assert.True(boxed.Overridden);
-        Assert.Equal(string.Empty, boxed.AsText);
-        Assert.NotNull(boxed.AsText);
+        // AND NO FIELD IN THE APP CAN PUBLISH EMPTY ANY MORE, which is what this test's second half used to
+        // pin the other way round. The episode screen's four passed ownBox until 2026-12-25 and so opened
+        // ticked over a saved "", which is what wrote "" back; the boxes went at the owner's request and the
+        // parameter went with them. A field opened over a stored "" now holds an empty box, and an empty box
+        // is no override -- so the member is dropped rather than written back, which is the capability being
+        // given up stated as the behaviour a save really has.
+        var reopened = FieldDraft.Text("overview", "Not overridden.", saved: "", resolved: "Something");
+        Assert.False(reopened.Overridden);
+        Assert.Null(reopened.AsText);
     }
 
     /// <summary>
-    /// Two states on a form field and three on a boxed one, because the third state needs a control the form
-    /// no longer has. The sentences themselves did not change; what changed is which of them is reachable.
+    /// Two states on a text field and no third one anywhere, because the third state needed a control no
+    /// screen has any more. The sentences themselves did not change; what changed is which of them is
+    /// reachable.
     /// </summary>
+    /// <remarks>
+    /// This ended with a boxed field reaching "Overridden to empty." until 2026-12-25. The episode screen's
+    /// four boxes were the last callers of <c>ownBox</c>, both went with the owner's answer, and
+    /// <c>Describe()</c>'s two empty arms went with them rather than being left as branches nobody can
+    /// enter. What is pinned here instead is that the sentence is GONE from a text field's reachable set.
+    /// </remarks>
     [Fact]
-    public void ATextFieldsStatesEachHaveTheirOwnSentenceAndTheThirdNeedsABoxOfItsOwn()
+    public void ATextFieldHasTwoStatesAndNoControlCanReachAThird()
     {
         var draft = RecordDraft.For(Film());
         var field = draft.DisplayTitle;
@@ -258,21 +270,31 @@ public sealed class FieldDraftTests
         Assert.Contains("Se7en", value, StringComparison.Ordinal);
 
         // Emptying the box returns the field to the first sentence rather than reaching a third: there is no
-        // state between "not corrected" and "corrected to this" for a field with no box.
+        // state between "not corrected" and "corrected to this".
         field.Typed = "";
         Assert.Equal(unset, field.Describe());
 
-        var boxed = FieldDraft.Text("episode title", unset, resolved: "Fight Club", ownBox: true);
-        boxed.Tick(true);
-        boxed.Typed = "";
-        var empty = boxed.Describe();
-        Assert.False(string.IsNullOrWhiteSpace(empty));
-        Assert.DoesNotContain(empty, two, StringComparer.Ordinal);
-        Assert.Contains("empty", empty, StringComparison.OrdinalIgnoreCase);
+        // A box of spaces is the other way in and it lands on the same sentence, so no reachable state of a
+        // text field says "empty" at all.
+        field.Typed = "   ";
+        Assert.Equal(unset, field.Describe());
+        Assert.All(
+            [unset, value, field.Describe()],
+            s => Assert.DoesNotContain("empty", s, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// An integer field has two states, and the error for a claimed empty box belongs to the one field a
+    /// control elsewhere claims.
+    /// </summary>
+    /// <remarks>
+    /// It read "...NeedsABox" and ended on an <c>ownBox</c> field until 2026-12-25. The sentence is not dead
+    /// -- pressing the Match option over a record with no id to prefill claims the TMDB id and leaves its box
+    /// empty -- so the second half asks the field that can still be in that state instead of inventing one
+    /// that cannot.
+    /// </remarks>
     [Fact]
-    public void AnIntegerFieldHasTwoStatesAndTheErrorForAClaimedEmptyBoxNeedsABox()
+    public void AnIntegerFieldHasTwoStatesAndTheClaimedEmptyBoxErrorBelongsToTheGovernedField()
     {
         var draft = RecordDraft.For(Film());
         var field = draft.Year;
@@ -293,15 +315,16 @@ public sealed class FieldDraftTests
         Assert.False(field.Overridden);
         Assert.Null(draft.ProblemFor(field));
 
-        // THE ERROR STILL EXISTS, for a field that has a box to tick: EpisodeScreen's runtime. It says the
-        // override is claimed and no value is entered, which no form field can now be.
-        var boxed = FieldDraft.Integer(
-            "runtime", unset, IntegerRule.Runtime, unit: " minutes", resolved: 50, ownBox: true);
-        boxed.Tick(true);
-        boxed.Typed = "";
-        Assert.True(boxed.Overridden);
-        Assert.Equal("Overridden, but no value is entered yet.", boxed.Describe());
-        Assert.Equal("Overridden, but no value is entered yet.", boxed.Problem);
+        // THE ERROR STILL EXISTS, on the field a control elsewhere claims. Blank() has no TMDB match, so the
+        // option's prefill has nothing to offer and the box stays empty while the field is claimed -- the
+        // state the sentence is for, and the only one left in the app.
+        var governed = Blank();
+        governed.Decide(RecordDraft.MatchDecision.Id);
+
+        Assert.True(governed.TmdbId.Overridden);
+        Assert.Equal("", governed.TmdbId.Typed);
+        Assert.Equal("Overridden, but no value is entered yet.", governed.TmdbId.Describe());
+        Assert.Equal("Overridden, but no value is entered yet.", governed.TmdbId.Problem);
     }
 
     [Fact]
@@ -742,9 +765,9 @@ public sealed class FieldDraftTests
     /// <para><b>AND THE SEVEN OTHER FIELDS NO LONGER HAVE THAT ERROR AT ALL.</b> Their boxes went with the
     /// shortlist, so a typed value IS saved and there is nothing to warn about: the state this error
     /// described -- typed, and not saved, because a control elsewhere says so -- is now reachable on the id
-    /// alone. The "Tick that box" message still exists for the episode screen, whose fields keep their boxes,
-    /// and <c>EpisodeScreenTests</c> is what pins it; this test pins that no field of the RECORD form can
-    /// produce it.</para>
+    /// alone. The "Tick that box" message was the episode screen's until 2026-12-25 and went with its four
+    /// boxes, so the id's is the ONLY error of this kind left in the app and there is no checkbox wording
+    /// anywhere for it to be confused with.</para>
     /// </remarks>
     [Fact]
     public void OnlyTheIdCanHoldAValueItWillNotSaveAndItsErrorNamesTheOptionAndNoCheckbox()
@@ -770,7 +793,12 @@ public sealed class FieldDraftTests
         var onTheId = draft.ProblemFor(draft.TmdbId);
         Assert.NotNull(onTheId);
         Assert.DoesNotContain("Tick", onTheId, StringComparison.Ordinal);
-        Assert.DoesNotContain(draft.TmdbId.OverrideLabel, onTheId, StringComparison.Ordinal);
+
+        // AND NOT THE WORD THE BOX WAS NAMED BY EITHER. This read FieldDraft.OverrideLabel -- "Override TMDB
+        // id" -- until that member went with the last of the checkboxes on 2026-12-25; the literal stem is
+        // written out instead, because the point is that the error names a control the reader can see and
+        // "Override" is the word no control on either screen answers to any more.
+        Assert.DoesNotContain("Override ", onTheId, StringComparison.Ordinal);
         Assert.Contains(FieldDraft.DecideMatchById, onTheId, StringComparison.Ordinal);
         Assert.Contains(FieldDraft.MatchLegend, onTheId, StringComparison.Ordinal);
 
@@ -968,60 +996,19 @@ public sealed class FieldDraftTests
         Assert.Equal("550", draft.TmdbId.Typed);
     }
 
-    /// <summary>
-    /// A field the site shows nothing for fills to an empty box, which is the state A27's "nothing is entered
-    /// yet" sentence is for -- and that fill belongs to the fields that still have a box to tick.
-    /// </summary>
-    /// <remarks>
-    /// Kept against a field built the way EpisodeScreen builds its four, because <c>Tick</c> is still what the
-    /// episode screen's boxes call and the record form's fields no longer reach it. The record form's half of
-    /// this is simpler and is pinned above: its boxes are empty because nothing ever fills them.
-    /// </remarks>
-    [Fact]
-    public void AFieldWithNothingToShowTicksToAnEmptyBox()
-    {
-        var year = FieldDraft.Integer(
-            "year", "Not overridden. The site shows no year.", IntegerRule.Year, ownBox: true);
-        var directors = FieldDraft.Text("directors", "Not overridden. The site shows no directors.", ownBox: true);
-
-        year.Tick(true);
-        directors.Tick(true);
-
-        Assert.Equal("", year.Typed);
-        Assert.Equal(FieldDraft.NothingEntered, year.Describe());
-        Assert.Equal("", directors.Typed);
-        Assert.Equal("Overridden to empty.", directors.Describe());
-    }
-
-    /// <summary>
-    /// Re-ticking a box he has typed into hands back what HE typed, and clearing a box is still a value.
-    /// </summary>
-    /// <remarks>
-    /// The fill is for an empty box only. Replacing his text with the pipeline's on a second tick would throw
-    /// away the correction he was in the middle of making, and refilling a box he deliberately emptied would
-    /// make "Overridden to empty." -- which is the whole point of A27 for a text field -- unreachable.
-    /// <para>On a field with a box of its own, which since 2026-12-24 means EpisodeScreen's four. The record
-    /// form has no second tick to protect against, and no empty-as-a-value to make unreachable: an empty box
-    /// there is simply not an override.</para>
-    /// </remarks>
-    [Fact]
-    public void TheFillIsForAnEmptyBoxAloneSoHisOwnTextAndHisOwnEmptySurvive()
-    {
-        var title = FieldDraft.Text("episode title", "Not overridden.", resolved: "Fight Club", ownBox: true);
-
-        title.Tick(true);
-        title.Typed = "Fight Club (1999)";
-        title.Tick(false);
-        title.Tick(true);
-
-        Assert.Equal("Fight Club (1999)", title.Typed);
-
-        var sort = FieldDraft.Text("sort title", "Not overridden.", resolved: "Fight Club", ownBox: true);
-        sort.Tick(true);
-        sort.Typed = "";
-        Assert.Equal("Overridden to empty.", sort.Describe());
-        Assert.Equal("", sort.Typed);
-    }
+    // ---------------------------------------------------------------- TWO TESTS RETIRED ON 2026-12-25
+    //
+    // Both exercised FieldDraft.Tick and nothing else, and Tick went with the last override checkboxes:
+    //
+    //   AFieldWithNothingToShowTicksToAnEmptyBox -- a tick on a field the site shows nothing for left the
+    //     box empty rather than typing a reader's word into it. The surviving prefill is the Match option's,
+    //     and AFieldWithNothingToShowHasItsOwnWordForItAndNeverAnEmptyCell below runs it over every field of
+    //     a blank draft, which is the same promise against the control that is actually on the screen.
+    //
+    //   TheFillIsForAnEmptyBoxAloneSoHisOwnTextAndHisOwnEmptySurvive -- re-ticking handed back what HE
+    //     typed, and an emptied box stayed "Overridden to empty." Neither half has a control behind it now:
+    //     there is no second tick, and no text field can be overridden and empty at once. The id option's
+    //     half of the first promise is SetAside's, pinned where that control is tested.
 
     /// <summary>
     /// A draft is untouched until something in it changes, which is what lets the page rebuild one from the
@@ -1212,14 +1199,12 @@ public sealed class FieldDraftTests
 
         // AND NONE OF IT IS EVER TYPED INTO THE FILE. A word written for a reader that had been folded into
         // Resolved instead would reach the box through every control that prefills from Resolved, and the
-        // next Save would write "None." into record-store.json as the owner's own correction. Two routes in
-        // remain: the id option on this form, and Tick. BOTH RUN BELOW, and the Tick leg is NOT the one this
-        // comment used to claim -- it said "Tick on a field that still has a box", and not one field of this
-        // draft has carried a box since 2026-12-24. It still answers the question, because Tick's fill never
-        // reads HasOwnBox at all: the line that would put "None." in one of these boxes is the same line
-        // that fills a box the episode screen ticks.
+        // next Save would write "None." into record-store.json as the owner's own correction. ONE ROUTE IN
+        // REMAINS AND IT RUNS BELOW: the id option on this form. There were two until 2026-12-25 -- the
+        // other was Tick, whose fill never read HasOwnBox and so put the same question to every field of
+        // this draft -- and Tick went with the last of the override checkboxes. One route is enough to ask
+        // the question, because the hazard is Resolved's content and not which control reads it.
         draft.Decide(RecordDraft.MatchDecision.Id);
-        foreach (var field in draft.Fields) field.Tick(true);
 
         Assert.Equal("", draft.TmdbId.Typed);
         Assert.Equal("", draft.Year.Typed);
@@ -1254,11 +1239,15 @@ public sealed class FieldDraftTests
             "Not overridden. Saved as 139 minutes so this record can still be found after the next build.",
             draft.Runtime.Describe());
 
-        // THE UNIT IS ON THE SHOWN VALUE AND NOT ON Resolved, which is what a tick types into the box: the
-        // cell has to read "139 minutes" and the box has to hold a whole number this type will accept.
+        // THE UNIT IS ON THE SHOWN VALUE AND NOT ON Resolved, which is the raw value a prefill types into a
+        // box: the cell has to read "139 minutes" and a box has to hold a whole number this type will
+        // accept. This leg ran Tick on the runtime until 2026-12-25 and asserted the box held "139"; Tick
+        // went with the last override checkboxes and no control prefills this field at all now, so what is
+        // asserted is the division itself -- the bare number here, the unit added by ShortValue above -- and
+        // that the box stays empty, which is the record form's own rule for every field but the id.
         Assert.Equal("139", draft.Runtime.Resolved);
-        draft.Runtime.Tick(true);
-        Assert.Equal("139", draft.Runtime.Typed);
+        Assert.Equal("", draft.Runtime.Typed);
+        Assert.False(draft.Runtime.Overridden);
         Assert.Null(draft.ProblemFor(draft.Runtime));
     }
 }

@@ -581,10 +581,11 @@ public class StyleContractTests
                           Body: m.Groups["body"].Value))
             .ToList();
 
-        // T1: the block scan read the sheet. Twenty-one rules, measured on 2026-12-21; zero or a handful
-        // would mean the match stopped working and everything below passes over nothing.
-        Assert.True(rules.Count >= 21,
-            $"This rule found {rules.Count} rule(s) in EpisodeScreen.razor.css. There are twenty-one, so "
+        // T1: the block scan read the sheet. TWENTY rules, counted again on 2026-12-25 after .episode-toggle
+        // went with the four override checkboxes it laid out; it was twenty-one, measured on 2026-12-21.
+        // Zero or a handful would mean the match stopped working and everything below passes over nothing.
+        Assert.True(rules.Count >= 20,
+            $"This rule found {rules.Count} rule(s) in EpisodeScreen.razor.css. There are twenty, so "
             + "fewer means the block scan stopped matching and the checks below read an empty set.");
 
         // T2: the two fieldsets really do declare a box, or there is no box for a reset to take away and this

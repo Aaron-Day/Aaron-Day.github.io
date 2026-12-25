@@ -321,7 +321,10 @@ public sealed class EditorContractTests
         // number: the record form gave up seven override checkboxes, the shortlist option's radio and the
         // candidate ids input, in each of the scopes that open a row. Read off the tree, not subtracted --
         // a count that looks arithmetic is exactly where the 82/85 error came from.
-        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 118,
+        // RE-MEASURED at 114 on 2026-12-25, a drop again: the episode screen gave up its four override
+        // checkboxes, which only the eighth scope renders. Read off the failing run's own report of what
+        // the tree holds, and not by taking four off the last figure.
+        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 114,
             "The nested-widget rule loops over these. Fewer means worklist rows, search, filter or form "
             + "controls stopped rendering as widgets in the ready scopes.");
 
@@ -342,8 +345,11 @@ public sealed class EditorContractTests
         // the episode section's own chooser, selects, override boxes, field inputs and presses.
         // RE-MEASURED at 140 on 2026-12-24, a DROP for the reason the leaf-widget floor above records: the
         // record form's seven override boxes, the shortlist radio and the candidates input are gone from
-        // every scope that opens a row. The episode screen's own boxes are untouched and still counted.
-        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 140,
+        // every scope that opens a row. The episode screen's own boxes were untouched and still counted.
+        // RE-MEASURED at 136 on 2026-12-25: those four episode boxes have now gone too, at the owner's own
+        // request, and the eighth scope is the only one that rendered them. Read off the failing run's own
+        // report of what the tree holds, and not by taking four off the last figure.
+        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 136,
             "The accessible-name rule loops over these. Fewer means controls stopped rendering in the ready "
             + "scopes, for instance the whole worklist search block in each of the five scopes that list the "
             + "film; the contract below names the ones that must not go missing.");

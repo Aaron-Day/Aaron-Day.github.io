@@ -119,11 +119,14 @@
     gap: .25rem;
 }
 
-.episode-toggle {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-}
+/* NO .episode-toggle RULE ANY MORE. It laid out the override checkbox and its label on one row, and those
+   four boxes went on 2026-12-25. It is worth saying what went with it: it set display, align-items and gap
+   and NO target-size floor at all, unlike .record-toggle, Worklist's .options label and RecordLookup's
+   .record-options > label, and neither this sheet nor app.css declares an input[type="checkbox"] rule -- so
+   those were the browser's own box, about 13px, inside a label with no floor, which is plausibly an SC 2.5.8
+   Target Size (Minimum), Level AA finding once the spacing exception is weighed against .episode-field's 4px
+   gap. The CSS absence was fact and the failure was likely but never measured. Removing the boxes removes
+   the question, and no rule here may re-introduce a control without a floor. */
 
 .episode-screen label {
     font-weight: 600;

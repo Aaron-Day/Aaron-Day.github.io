@@ -282,13 +282,19 @@
                                         var wrong = ShowProblem(form, field);
 
                                         <div class="episode-field">
-                                            <label class="episode-toggle">
-                                                <input type="checkbox" id="@(fieldId + "-override")"
-                                                       checked="@field.Overridden"
-                                                       @onchange="e => Toggle(field, e)" />
-                                                @field.OverrideLabel
-                                            </label>
-
+                                            @* NO OVERRIDE CHECKBOX, and its absence is the record rather than a
+                                               tidy-up. Each of these four fields carried one until 2026-12-25,
+                                               and a ticked box over an empty input was the only way to publish
+                                               an episode's overview as deliberately blank. The owner answered
+                                               on 2026-12-24 that he only ever sets values, and extended that
+                                               answer to this screen; the capability is given up knowingly, and
+                                               the store still reads a hand-written "" the way it always did.
+                                               WHAT THE FIELD STATE NOW IS: the box below. An empty box is no
+                                               correction and anything typed into it IS the correction, which
+                                               is the record form's rule since 2026-12-24 -- so the two screens
+                                               finally agree. The state sentence under the input still says
+                                               which of the two it is in words, which is what keeps A27's third
+                                               part with CSS off. *@
                                             <label for="@fieldId">@field.Label</label>
                                             @* Text with a numeric input mode for the runtime, never
                                                type=number, and nothing carries pattern, min, max, step,
@@ -900,11 +906,13 @@
     /// its panel, and never per keystroke.
     /// </summary>
     /// <remarks>
-    /// An <c>aria-invalid</c> flipping on every character is noise the owner cannot stop, and a freshly ticked
-    /// override would otherwise announce an error he has not made yet. The same condition and the same reason
-    /// as <c>RecordDraft.ShowProblem</c>; it is spelled again here because this screen holds no
-    /// <c>RecordDraft</c> and the two states it combines -- the field's own and the panel's -- live in
-    /// different objects.
+    /// An <c>aria-invalid</c> flipping on every character is noise the owner cannot stop, and a half-typed
+    /// runtime is an error he has not finished making. (It read "a freshly ticked override would otherwise
+    /// announce an error he has not made yet" until 2026-12-25, which was this screen's own commonest case
+    /// and went with the override checkboxes; the condition below is unchanged and so is its reason.) The
+    /// same condition and the same reason as <c>RecordDraft.ShowProblem</c>; it is spelled again here because
+    /// this screen holds no <c>RecordDraft</c> and the two states it combines -- the field's own and the
+    /// panel's -- live in different objects.
     /// </remarks>
     private static bool ShowProblem(EpisodeForm form, FieldDraft field) =>
         (form.SaveAttempted || field.Left) && field.Problem is not null;
@@ -1075,27 +1083,28 @@
 
         var form = new EpisodeForm
         {
-            // ownBox ON ALL FOUR, which is what keeps this screen's override checkboxes working. A FieldDraft
-            // is overridden by whatever control claims it, and without this flag that control is the typed
-            // value itself -- the record form's rule since 2026-12-24, where the boxes were taken away because
-            // the owner asked for a populated field to mean overridden. The boxes ARE still here, and they are
-            // this screen's whole account of the three states A27 asks for: a ticked box over an empty one
-            // writes "" and is how an episode's overview is published as deliberately blank, which no typed
-            // value can say. Take a box out of the markup and the flag goes with it; leave the flag off a box
-            // that is in the markup and the box becomes decorative, ticking nothing and saving nothing.
+            // NO ownBox ON ANY OF THE FOUR, and the parameter it was passed to no longer exists. It said "this
+            // field carries an override checkbox of its own", which made FieldDraft.Overridden wait for that
+            // box; these four were the last callers in src/ and the boxes went with the owner's answer on
+            // 2026-12-25. A populated field is now the override on every field of both screens, which is the
+            // record form's rule since 2026-12-24.
+            //
+            // resolved IS STILL HANDED IN, though nothing prefills a box from it here any more: it is what the
+            // Unset sentence quotes, so a sentence naming one value over a box holding another stays
+            // impossible. FieldDraftTests holds the two together.
             Title = FieldDraft.Text(
-                "episode title", Unset(episode.T), current?.Title, resolved: episode.T, ownBox: true),
+                "episode title", Unset(episode.T), current?.Title, resolved: episode.T),
             Air = FieldDraft.Text(
-                "air date", Unset(episode.Air), current?.Air, resolved: episode.Air ?? "", ownBox: true),
+                "air date", Unset(episode.Air), current?.Air, resolved: episode.Air ?? ""),
             Runtime = FieldDraft.Integer(
                 "runtime",
                 episode.Rt is { } minutes
                     ? $"Not overridden. The site shows {Spell(minutes)} minutes."
                     : "Not overridden. The site shows no runtime.",
                 IntegerRule.Runtime, current?.Runtime, unit: " minutes", label: "Runtime in minutes",
-                resolved: episode.Rt, ownBox: true),
+                resolved: episode.Rt),
             Overview = FieldDraft.Text(
-                "overview", Unset(episode.Ov), current?.Overview, resolved: episode.Ov ?? "", ownBox: true),
+                "overview", Unset(episode.Ov), current?.Overview, resolved: episode.Ov ?? ""),
         };
 
         if (current?.Extra is { } extra)
@@ -1105,7 +1114,11 @@
         return forms[panelId] = form;
     }
 
-    /// <summary>The unset sentence names the value the site shows, because the box is empty until it is ticked.</summary>
+    /// <summary>
+    /// The unset sentence names the value the site shows, because the box beside it is empty until he types
+    /// in it. It read "until it is ticked" while each field had an override checkbox; the box is still the
+    /// thing that is empty, and now it is the ONLY thing, which is the record form's wording too.
+    /// </summary>
     private static string Unset(string? shown) =>
         shown?.Trim() is { Length: > 0 } value
             ? $"Not overridden. The site shows \"{value}\"."
@@ -1170,7 +1183,8 @@
 
     // ============================================================ the edits
 
-    private static void Toggle(FieldDraft field, ChangeEventArgs e) => field.Tick(e.Value is true);
+    // NO Toggle HANDLER: it called FieldDraft.Tick for the four override checkboxes, and both went on
+    // 2026-12-25. Typing into the box is the whole of the edit now.
 
     private static void Type(FieldDraft field, ChangeEventArgs e) => field.Typed = e.Value as string ?? "";
 

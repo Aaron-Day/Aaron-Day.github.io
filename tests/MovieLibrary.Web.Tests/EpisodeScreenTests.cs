@@ -730,9 +730,8 @@ public class EpisodeScreenTests
 
         const string panel = "episode-s1-e1";
 
-        // The box is ticked and then typed into, which is the whole of the override state: a typed value with
-        // the box clear writes nothing, and the field's own sentence says so.
-        cut.Find($"#{panel}-title-override").Change(true);
+        // Typing into the box is the whole of the override state since 2026-12-25: there is no box to tick
+        // first, an empty input is no correction, and the field's own sentence says which of the two it is.
         cut.Find($"#{panel}-title").Input("Pilot As It Should Be");
         cut.Find($"#{panel} button.episode-save").Click();
 
@@ -801,13 +800,14 @@ public class EpisodeScreenTests
 
         const string panel = "episode-s1-e1";
 
-        // The title box opens ticked and pre-filled from the correction, which is the premise of this test.
+        // The title box opens pre-filled from the correction, which is the premise of this test. It opened
+        // ticked as well until 2026-12-25; the fill is what matters here and the fill is unchanged -- the
+        // factory types a saved value into the box whether or not anything claims it.
         Assert.Equal(corrected, cut.Find($"#{panel}-title").GetAttribute("value"));
 
         cut.Find($"#{panel}-title").Input("The Pilot, Part One");
 
-        // And a second field, which has no correction on file.
-        cut.Find($"#{panel}-runtime-override").Change(true);
+        // And a second field, which has no correction on file: typing into it IS the override.
         cut.Find($"#{panel}-runtime").Input("55");
         cut.Find($"#{panel} button.episode-save").Click();
 
@@ -840,10 +840,10 @@ public class EpisodeScreenTests
     /// <remarks>
     /// <b>THE SILENT LOSS, AND THE SAVE THAT CALLED IT A SUCCESS.</b> <c>FieldDraft.Problem</c> was computed
     /// for every field on this screen and rendered zero times, and the blur handler set a <c>Left</c> flag
-    /// nothing read. A ticked runtime holding text that is not a whole number reaches
+    /// nothing read. A runtime holding text that is not a whole number reaches
     /// <c>EpisodeDraft.Overwrite</c> as null, which it reads as "not overwritten", so the value was dropped;
     /// the paragraph beside the box went on saying it was overridden and the outcome said the next build
-    /// would apply the correction. With the runtime the only ticked field, the committed file gained a
+    /// would apply the correction. With the runtime the only corrected field, the committed file gained a
     /// correction that corrects nothing and the owner was told it was one.
     /// <para>
     /// What is asserted is what a reader HEARS: the box is marked invalid, the error is in that box's own
@@ -851,16 +851,20 @@ public class EpisodeScreenTests
     /// alongside it because the two must not repeat each other -- one says what the field holds, the other
     /// what is wrong with it.
     /// </para>
+    /// <para>
+    /// IT TOOK A TICK AS WELL AS A KEYSTROKE UNTIL 2026-12-25, and the name said so. The override boxes are
+    /// gone, so typing the unusable value is the whole of reaching this state -- which is the state the
+    /// 2026-12-22 defect was found in, reached the shorter way.
+    /// </para>
     /// </remarks>
     [Fact]
-    public async Task ATickedRuntimeThatIsNotAWholeNumberIsRefusedRatherThanDroppedInSilence()
+    public async Task ARuntimeThatIsNotAWholeNumberIsRefusedRatherThanDroppedInSilence()
     {
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
         var cut = screen.Chosen();
 
         const string panel = "episode-s1-e1";
 
-        cut.Find($"#{panel}-runtime-override").Change(true);
         cut.Find($"#{panel}-runtime").Input("fifty");
         cut.Find($"#{panel} button.episode-save").Click();
 
@@ -881,151 +885,79 @@ public class EpisodeScreenTests
         // And the state sentence says what the field HOLDS, quoted as typed, so neither repeats the other.
         Assert.Equal("Overridden to \"fifty\".", cut.Find($"#{panel}-runtime-state").TextContent.Trim());
 
-        // The fields the owner never ticked are not marked, so the press did not turn the whole panel red.
+        // The fields the owner never typed into are not marked, so the press did not turn the whole panel red.
         Assert.Null(cut.Find($"#{panel}-title").GetAttribute("aria-invalid"));
         Assert.Empty(cut.FindAll($"#{panel}-title-error"));
     }
 
+    // ---------------------------------------------------------------- THREE TESTS RETIRED ON 2026-12-25
+    //
+    // The four override checkboxes went at the owner's request -- he only ever sets values -- and three tests
+    // here went with them, named so a reader looking for them in the history knows what to look for:
+    //
+    //   ATickedRuntimeWithAnEmptyBoxIsRefusedAsWell -- it ticked the runtime, emptied the box and pinned
+    //     "Overridden, but no value is entered yet." as the error. That state needed a control saying
+    //     "overridden" while the box said nothing, and no field on this screen has one now: an empty runtime
+    //     box is simply not a correction. The sentence itself is still live, on the record form's Match
+    //     field, and RecordFormTests pins it there.
+    //
+    //   AValueTypedWithTheOverrideBoxClearIsReportedRatherThanDropped -- it pinned the four messages of the
+    //     form "This value is not saved while Override <field> is clear. Tick that box to save it, or clear
+    //     this field." and the four -override elements. The condition it described cannot arise: a typed
+    //     value IS the override, so there is nothing to warn about and no message naming a control that is
+    //     gone.
+    //
+    //   AnOverviewTickedOverAnEmptyBoxIsPublishedAsDeliberatelyBlank -- it pinned "Overridden to empty." and
+    //     a written Overview of "". THIS IS THE CAPABILITY BEING GIVEN UP and it retires with it, which is
+    //     the one thing in this file worth saying twice: publishing an episode as deliberately without an
+    //     overview is no longer something the screen can say. The store still reads a hand-written "" and
+    //     the build still treats it as an assertion; only the editor's way of writing one has gone.
+    //
+    // What replaces them is the guard below, which the record form has had all along.
+
+    /// <summary>
+    /// No two controls in one episode panel answer to the same words, and every one of them answers to
+    /// something.
+    /// </summary>
     /// <remarks>
-    /// The other half of the same box: ticked with nothing in it. <c>int?</c> has no empty, so "overridden to
-    /// empty" is a state the store cannot hold, and the sentence that says the box is empty doubles as the
-    /// error -- which is why this is the one case where the two paragraphs do carry the same words.
-    /// </remarks>
-    [Fact]
-    public async Task ATickedRuntimeWithAnEmptyBoxIsRefusedAsWell()
-    {
-        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
-        var cut = screen.Chosen();
-
-        const string panel = "episode-s1-e1";
-
-        // Ticking fills the box with the published runtime, so emptying it is a separate act.
-        cut.Find($"#{panel}-runtime-override").Change(true);
-        cut.Find($"#{panel}-runtime").Input("");
-        cut.Find($"#{panel} button.episode-save").Click();
-
-        Assert.Empty(screen.Written);
-        Assert.Equal(
-            "Overridden, but no value is entered yet.",
-            cut.Find($"#{panel}-runtime-error").TextContent.Trim());
-    }
-
-    /// <remarks>
-    /// <b>A value typed with the override box clear is dropped at save, which A57 forbids doing in
-    /// silence.</b> The text fields have no unusable value -- empty is a value the store accepts -- so this
-    /// is the one way one of them can be wrong, and it is reachable the moment the owner types before
-    /// ticking. The suggestion names the box by its own visible label, because that is the control that
-    /// carries the instruction out.
+    /// <b>THE ONE GUARD THE RECORD FORM HAS AND THIS SCREEN DID NOT.</b>
+    /// <c>RecordFormTests.EachExtraRowIsItsOwnGroupAndItsRemoveButtonNamesItsField</c> ends by running this
+    /// over <c>div.record-form</c>; nothing in this file ran it over an episode panel, so the collision the
+    /// record form refuses by test was refused here only by <c>FieldDraft.Label</c> and
+    /// <c>FieldDraft.OverrideLabel</c> happening to differ. There was no collision -- the box was named
+    /// "Override runtime" and the input "Runtime in minutes" -- and with the box gone there is one control a
+    /// field, so what this pins is that it STAYS one name a control as fields are added.
     /// <para>
-    /// <b>ALL FOUR FIELDS, because the flag this message depends on was pinned on two of them and not on
-    /// four.</b> <c>FieldDraft.Problem</c> reaches this message only on a field that <c>HasOwnBox</c>, which
-    /// since 2026-12-24 is this screen's four and nothing else, and <c>HasOwnBox</c>'s own remarks name this
-    /// suite as what holds that promise. It did not hold it for the air date or the overview: until this
-    /// test typed into them, nothing here touched either field or its box. Drop <c>ownBox: true</c> from one
-    /// of the two and every suite stays green while that field changes model underneath -- a typed value
-    /// becomes its own override, so the save writes it instead of reporting it, and the markup renders the
-    /// box ticked over a tick the owner never made.
+    /// ONE PANEL AND NOT THE WHOLE SCREEN, which is the same scope the record form uses. Every episode in
+    /// the series renders its own panel with the same four captions, so a screen-wide uniqueness check would
+    /// fail on correct markup: "Episode title" is meant to appear once per episode. The extras rows are
+    /// added here because their captions are numbered per row, which is the part of the naming that CAN
+    /// collide, and the add and save controls come with the panel.
     /// </para>
     /// </remarks>
     [Fact]
-    public async Task AValueTypedWithTheOverrideBoxClearIsReportedRatherThanDropped()
+    public async Task NoTwoControlsInOneEpisodePanelShareAnAccessibleName()
     {
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
         var cut = screen.Chosen();
 
         const string panel = "episode-s1-e1";
 
-        cut.Find($"#{panel}-title").Input("Pilot As It Should Be");
-        cut.Find($"#{panel}-air").Input("2015-05-04");
-        cut.Find($"#{panel}-runtime").Input("55");
-        cut.Find($"#{panel}-overview").Input("What this episode is actually about.");
-        cut.Find($"#{panel} button.episode-save").Click();
+        // Two extras rows, because one would never show two numbered captions beside each other and the
+        // numbering is the half that has to stay unique.
+        cut.Find($"#{panel} button.episode-add").Click();
+        cut.Find($"#{panel} button.episode-add").Click();
 
-        // NOTHING WAS WRITTEN AND NOTHING SAYS IT WAS, by either route out of this screen.
-        Assert.Empty(screen.Written);
-        Assert.Empty(screen.Downloaded);
-        Assert.Equal("", cut.Find($"#{panel}-outcome").TextContent.Trim());
+        var open = cut.Find($"#{panel}");
+        var controls = MarkupRules.InteractiveElements(open);
 
-        // One sentence per field, each naming THAT field's own box by its visible label. The literals are
-        // written out rather than built from OverrideLabel: a sentence assembled the way the subject
-        // assembles it agrees with the subject whatever either of them says.
-        Assert.Equal(
-            "This value is not saved while \"Override episode title\" is clear. Tick that box to save it, "
-            + "or clear this field.",
-            cut.Find($"#{panel}-title-error").TextContent.Trim());
-        Assert.Equal(
-            "This value is not saved while \"Override air date\" is clear. Tick that box to save it, "
-            + "or clear this field.",
-            cut.Find($"#{panel}-air-error").TextContent.Trim());
-        Assert.Equal(
-            "This value is not saved while \"Override runtime\" is clear. Tick that box to save it, "
-            + "or clear this field.",
-            cut.Find($"#{panel}-runtime-error").TextContent.Trim());
-        Assert.Equal(
-            "This value is not saved while \"Override overview\" is clear. Tick that box to save it, "
-            + "or clear this field.",
-            cut.Find($"#{panel}-overview-error").TextContent.Trim());
+        // The scan read the panel: four fields, two extras rows of two boxes each, add and save.
+        Assert.Equal(10, controls.Count);
 
-        // And on every one of the four the box is still CLEAR and the input is marked invalid, which is the
-        // state those four sentences describe: a box that ticked itself as he typed would be saying the
-        // opposite of its own error.
-        foreach (var slug in new[] { "title", "air", "runtime", "overview" })
-        {
-            Assert.Null(cut.Find($"#{panel}-{slug}-override").GetAttribute("checked"));
-            Assert.Equal("true", cut.Find($"#{panel}-{slug}").GetAttribute("aria-invalid"));
-        }
-    }
+        var names = controls.Select(MarkupRules.AccessibleName).ToList();
 
-    /// <remarks>
-    /// <b>THE CAPABILITY THE BOXES WERE KEPT FOR, and the field it matters most on.</b> A ticked box over an
-    /// empty input writes <c>""</c>, which the reader accepts and the build reads as an assertion that the
-    /// field has no content -- an episode published as deliberately without an overview, which no typed
-    /// value can say. <c>EpisodeScreen</c>'s own comment over the four fields names exactly this as the
-    /// reason they still carry <c>ownBox: true</c> after the record form's seven boxes went on 2026-12-24,
-    /// and until this test nothing anywhere ticked the overview's box.
-    /// <para>
-    /// The box opens clear and ticking fills it from the published overview, so emptying it is a second act
-    /// -- the same two steps <c>ATickedRuntimeWithAnEmptyBoxIsRefusedAsWell</c> takes, and the opposite
-    /// outcome for the opposite reason: <c>int?</c> has no empty and a string has one.
-    /// </para>
-    /// </remarks>
-    [Fact]
-    public async Task AnOverviewTickedOverAnEmptyBoxIsPublishedAsDeliberatelyBlank()
-    {
-        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
-        var cut = screen.Chosen();
-
-        const string panel = "episode-s1-e1";
-
-        cut.Find($"#{panel}-overview-override").Change(true);
-
-        // Ticking prefills from what the site shows, which is what makes clearing it an assertion rather
-        // than a field he has not filled in yet.
-        Assert.Equal("Today's overview.", cut.Find($"#{panel}-overview").GetAttribute("value"));
-
-        cut.Find($"#{panel}-overview").Input("");
-
-        // The sentence beside the box says the state the save is about to write, and it is not the refusal
-        // the runtime gets for the same two presses.
-        Assert.Equal("Overridden to empty.", cut.Find($"#{panel}-overview-state").TextContent.Trim());
-        Assert.Empty(cut.FindAll($"#{panel}-overview-error"));
-
-        cut.Find($"#{panel} button.episode-save").Click();
-
-        var written = Assert.Single(Assert.Single(Saved(screen).Series).Episodes);
-
-        Assert.Equal((1, 1), (written.Season, written.Episode));
-        Assert.Equal("", written.Overview);
-
-        // The empty value is an OVERWRITE like any other, so it carries the evidence the staleness alarm
-        // needs: what TMDB said is the published overview he has just asserted the episode does not have.
-        Assert.NotNull(written.Tmdb);
-        Assert.Equal("Today's overview.", written.Tmdb.Overview);
-
-        // And the three fields nobody ticked write nothing, so the entry corrects the overview alone.
-        Assert.Null(written.Title);
-        Assert.Null(written.Air);
-        Assert.Null(written.Runtime);
+        Assert.All(names, n => Assert.False(string.IsNullOrWhiteSpace(n)));
+        Assert.Equal(names.Count, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
     /// <remarks>

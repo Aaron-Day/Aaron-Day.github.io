@@ -14,11 +14,13 @@ namespace MovieLibrary.Web.Editor.Store;
 /// <c>""</c> is a value the reader accepts and so a real third state. <see cref="Integer"/> is <c>int?</c>,
 /// which has no empty, so "overridden to empty" is unreachable and a sentence for it would describe a state
 /// that cannot happen.</para>
-/// <para><b>THE SHAPE IS NO LONGER THE WHOLE ANSWER, AND THAT IS NEW.</b> Reaching the third state needs a
-/// control that can say "overridden" while the box says nothing, and that is an override checkbox -- which
-/// only the episode screen's fields still carry (<see cref="FieldDraft.HasOwnBox"/>). On the record form a
-/// typed value IS the override, so its text fields have two reachable states and not three. The shape still
-/// decides what the FILE can hold; the control decides what the form can say.</para>
+/// <para><b>AND NO FIELD IN THE APP CAN REACH THE THIRD STATE ANY MORE, which is new on 2026-12-25.</b>
+/// Reaching it needs a control that can say "overridden" while the box says nothing, and that was the
+/// override checkbox. The record form's seven went on 2026-12-24 and the episode screen's four went today,
+/// both at the owner's own request -- he only ever sets values -- so on every text field a typed value IS
+/// the override and clearing the box clears it. The shape still decides what the FILE can hold, and
+/// <c>""</c> is still read, still written back and still understood as "this field has no content": what
+/// has gone is the form's way of SAYING it, not the store's way of holding it.</para>
 /// <para>There was a third member for the shortlist, whose <c>int[]?</c> had two states because the reader
 /// rejects an empty list outright. The record form no longer offers a shortlist and nothing else ever
 /// carried one, so the shape went with the field. The store format is unchanged and a hand-written
@@ -74,19 +76,19 @@ public sealed record IntegerRule(string NotAWholeNumber, int Least, int Most, st
 /// that says which state it is in, and the problem with it if there is one. No markup and no ids.
 /// </summary>
 /// <remarks>
-/// <para><b>The parts of A27 are one object.</b> The input, the sentence that says which state the field is in,
-/// and -- on a field that still has one -- the override checkbox are a single state, and splitting them across
-/// the component is how two of them end up disagreeing. With CSS off the states are still distinguishable,
-/// because the sentence says which one it is in words -- never a placeholder (not a value, no contrast
-/// guarantee, gone on the first keystroke) and never <c>opacity</c> or a muted class (opacity turns axe's
-/// color-contrast INCOMPLETE).</para>
-/// <para><b>THERE ARE THREE KINDS OF FIELD IN HERE, AND WHAT TELLS THEM APART IS WHICH CONTROL SAYS
-/// "OVERRIDDEN".</b> The episode screen's fields each carry a checkbox of their own and are overridden while
-/// it is ticked, which is what <see cref="HasOwnBox"/> says and what <see cref="Tick"/> writes. The record
-/// form's fields carry no box: having something in them IS the override, so clearing the box removes it, and
-/// there is no state in which they are overridden to nothing. The record form's TMDB id is neither -- the
-/// decision control asserts it, which <see cref="GoverningChoice"/> says. <see cref="Overridden"/> is the one
-/// reading of all three, and every other member of this type goes through it.</para>
+/// <para><b>The parts of A27 are one object.</b> The input and the sentence that says which state the field
+/// is in are a single state, and splitting them across the component is how the two end up disagreeing. With
+/// CSS off the states are still distinguishable, because the sentence says which one it is in words -- never
+/// a placeholder (not a value, no contrast guarantee, gone on the first keystroke) and never <c>opacity</c>
+/// or a muted class (opacity turns axe's color-contrast INCOMPLETE).</para>
+/// <para><b>THERE ARE TWO KINDS OF FIELD IN HERE, AND WHAT TELLS THEM APART IS WHICH CONTROL SAYS
+/// "OVERRIDDEN".</b> Almost every field carries no control of its own: having something in it IS the
+/// override, so clearing the box removes it, and there is no state in which it is overridden to nothing. The
+/// record form's TMDB id is the exception -- the decision control asserts it, which
+/// <see cref="GoverningChoice"/> says -- and it is the one field that can be overridden with an empty box.
+/// There was a third kind until 2026-12-25, a field with an override checkbox of its own; the episode
+/// screen's four were the last of them and they are gone. <see cref="Overridden"/> is the one reading of
+/// both, and every other member of this type goes through it.</para>
 /// <para><b>The unset sentence names the resolved value and is handed in</b> (M5). "The pipeline decides" says
 /// nothing about what it decided, and directors, Apple genre and purchase information appear nowhere else on
 /// this screen, so without the value he would be editing three fields blind. The caller composes it from
@@ -109,13 +111,23 @@ public sealed class FieldDraft
 
     private readonly IntegerRule rule;
 
-    /// <summary>The field's name as the owner reads it, and the second half of the checkbox's label.</summary>
+    /// <summary>The field's name as the owner reads it, in the words an error message quotes it by.</summary>
+    /// <remarks>
+    /// It was also the second half of the override checkbox's label until 2026-12-25. Nothing renders it
+    /// now: <see cref="Label"/> is what the input's caption shows, and this is the lower-case form a
+    /// sentence can hold mid-clause.
+    /// </remarks>
     public string Name { get; }
 
     /// <summary>
-    /// The value input's own visible caption, which is deliberately not the checkbox's label: two controls
-    /// sharing an accessible name is the duplicate the form's own test forbids (A29).
+    /// The value input's own visible caption, and the only name either screen renders for this field.
     /// </summary>
+    /// <remarks>
+    /// It was deliberately not the checkbox's label while there was one, because two controls sharing an
+    /// accessible name is the duplicate the form's own test forbids (A29). With the boxes gone there is one
+    /// control a field, so the rule has nothing left to bite on -- and both suites now run that uniqueness
+    /// check anyway, which is what keeps it that way.
+    /// </remarks>
     public string Label { get; }
 
     public FieldShape Shape { get; }
@@ -130,11 +142,10 @@ public sealed class FieldDraft
     /// Whether this field overrides the pipeline at all. Clear means the member is omitted.
     /// </summary>
     /// <remarks>
-    /// <para><b>DERIVED, AND FROM DIFFERENT THINGS ON DIFFERENT FIELDS.</b> Where a control of this field's
-    /// own asserts the override -- its checkbox (<see cref="HasOwnBox"/>) or the decision control
-    /// (<see cref="GoverningChoice"/>) -- this is that control's answer, held in <see cref="Claimed"/>.
-    /// Where there is no such control, which is every field of the record form but the TMDB id, the typed
-    /// value IS the override: set means overridden and cleared means not, exactly as
+    /// <para><b>DERIVED, AND FROM DIFFERENT THINGS ON DIFFERENT FIELDS.</b> Where the decision control
+    /// asserts the override (<see cref="GoverningChoice"/>) this is that control's answer, held in
+    /// <see cref="Claimed"/>. Where there is no such control, which is every field in the app but the TMDB
+    /// id, the typed value IS the override: set means overridden and cleared means not, exactly as
     /// <c>RecordDraft.Franchise</c> has always worked.</para>
     /// <para><b>TRIMMED, so a box holding nothing but spaces is not an override.</b> The reader and the
     /// pipeline both read a blank value as absent and <see cref="AsText"/> writes the trimmed string, so a
@@ -143,38 +154,31 @@ public sealed class FieldDraft
     /// <see cref="Typed"/> is untrimmed and only this reading of it is not.</para>
     /// <para><b>WHAT RETIRED WITH THE CHECKBOX, said rather than left to be discovered.</b> A ticked box over
     /// an empty one wrote <c>""</c> and the reader accepts that, so the pair could publish a field as
-    /// deliberately blank -- "the site shows no directors" as an assertion rather than as an omission. The
-    /// owner was asked on 2026-12-24 whether he ever wanted that and answered that he only ever sets values,
-    /// so the record form no longer has a way to say it. The episode screen still does, because its fields
-    /// still have boxes. The capability is the checkbox's, not the shape's.</para>
+    /// deliberately blank -- "the site shows no directors", or an episode with no overview, as an assertion
+    /// rather than as an omission. The owner was asked on 2026-12-24 whether he ever wanted that and answered
+    /// that he only ever sets values; the record form's boxes went then and the episode screen's four went on
+    /// 2026-12-25, so NOTHING in the editor can say it any more. The capability was the checkbox's, not the
+    /// shape's: a hand-written <c>""</c> in the store file is still read, still written back and still means
+    /// what it meant.</para>
+    /// <para><b>AND ONE CONSEQUENCE OF THAT WORTH READING BEFORE IT SURPRISES SOMEBODY.</b> A text field
+    /// opened over a stored <c>""</c> is no longer overridden -- its box is empty and an empty box is no
+    /// override -- so a save of that record drops the member rather than writing it back. That is the
+    /// capability being given up, in the one shape in which it bites an entry that already exists.</para>
     /// </remarks>
-    public bool Overridden => HasOwnBox || GoverningChoice.Length > 0
+    public bool Overridden => GoverningChoice.Length > 0
         ? Claimed
         : Typed.Trim().Length > 0;
 
     /// <summary>
-    /// Whether this field carries an override checkbox of its own, which is then the whole of what says it is
-    /// overridden.
-    /// </summary>
-    /// <remarks>
-    /// <b>TRUE FOR THE EPISODE SCREEN'S FIELDS AND FOR NOTHING ELSE.</b> The record form's seven plain fields
-    /// had boxes until 2026-12-24 and the owner asked for them to go -- a populated field means overridden --
-    /// so they are built without one and this is false for them. A field built with <c>ownBox: true</c>
-    /// promises a box in the markup: without one, <see cref="Overridden"/> would wait for a control that is
-    /// not on the screen and the field would silently save nothing. <c>EpisodeScreenTests</c> is what holds
-    /// that promise for the screen that makes it.
-    /// </remarks>
-    public bool HasOwnBox { get; private init; }
-
-    /// <summary>
-    /// What the control that asserts this override currently says: <see cref="Tick"/> writes it for a field
-    /// with a box, <c>RecordDraft.Decide</c> and <c>RecordDraft.Choose</c> write it for the governed one.
+    /// What the control that asserts this override currently says: <c>RecordDraft.Decide</c> and
+    /// <c>RecordDraft.Choose</c> write it for the governed field.
     /// </summary>
     /// <remarks>
     /// <b>NOT READ AT ALL on a field whose typed value is its override</b>, which is why it is internal: the
-    /// three kinds of field are this assembly's business, and a public setter that did nothing on seven
-    /// fields out of eight would read as a working control to everyone after us. <see cref="Overridden"/> is
-    /// the only reading of it anything has.
+    /// two kinds of field are this assembly's business, and a public setter that did nothing on seven fields
+    /// out of eight would read as a working control to everyone after us. <see cref="Overridden"/> is the
+    /// only reading of it anything has. The factories below still SET it for a field opened over a saved
+    /// value, which the governed field needs and the rest simply do not read.
     /// </remarks>
     internal bool Claimed { get; set; }
 
@@ -185,23 +189,16 @@ public sealed class FieldDraft
     public bool Left { get; set; }
 
     /// <summary>
-    /// A27's checkbox label. "Override" first, so a reader hears what the box does before which field.
-    /// </summary>
-    /// <remarks>
-    /// Rendered only where a box is, which since 2026-12-24 is the episode screen alone. <see cref="Problem"/>
-    /// quotes it in the one message that tells him to tick one, and that message is reachable only on a field
-    /// that <see cref="HasOwnBox"/>: an error naming a control the screen has not got is worse than no error.
-    /// </remarks>
-    public string OverrideLabel => $"Override {Name}";
-
-    /// <summary>
-    /// The decision control's option that sets this field's <see cref="Overridden"/>, or empty when the field
-    /// carries its own override checkbox. Set for the two Match fields, which have no checkbox of their own.
+    /// The decision control's option that sets this field's <see cref="Overridden"/>, or empty on a field
+    /// whose typed value is its own override. Set for the TMDB id alone.
     /// </summary>
     /// <remarks>
     /// This exists so <see cref="Problem"/> can name the control that actually governs the field. A field
-    /// error that says "tick the box" beside a field with no box is an instruction he cannot carry out, which
-    /// is worse than no error at all: SC 3.3.3 asks the suggestion to be one, not just to exist.
+    /// error naming a control that is not beside the field is an instruction he cannot carry out, which is
+    /// worse than no error at all: SC 3.3.3 asks the suggestion to be one, not just to exist. It used to be
+    /// the thing that told this field's error apart from the "tick that box" one; that message went with the
+    /// last of the checkboxes on 2026-12-25, so this is now the only field in the app with an error of this
+    /// kind at all.
     /// </remarks>
     public string GoverningChoice { get; private init; } = "";
 
@@ -304,11 +301,13 @@ public sealed class FieldDraft
     /// <para><b>ONE MEMBER AND NOT TWO.</b> A stored wording beside a spoken one would leave the markup a
     /// choice between them, and rendering the wrong one is the whole of what this arm exists to prevent. The
     /// wording is therefore private and this is the only reading of it anything has.</para>
-    /// <para><b>A NEW MEMBER AND NOT A SECOND READING OF <see cref="Resolved"/>, BECAUSE OF <see cref="Tick"/>.</b>
-    /// Tick copies Resolved straight into <see cref="Typed"/>, so a string written for a reader that reached
-    /// Resolved would be typed into the box and written into record-store.json the next time the owner ticks
-    /// an override. Resolved stays the bare value the file can hold; this and <see cref="Blank"/> say how to
-    /// read it, and neither is ever copied into a box.</para>
+    /// <para><b>A NEW MEMBER AND NOT A SECOND READING OF <see cref="Resolved"/>, BECAUSE SOMETHING STILL
+    /// COPIES Resolved INTO THE BOX.</b> <c>RecordDraft.AnIdForTheGenericOption</c> fills the Match box from
+    /// <see cref="Resolved"/> when its option is pressed, so a string written for a reader that reached
+    /// Resolved would be typed into the box and written into record-store.json. Resolved stays the bare value
+    /// the file can hold; this and <see cref="Blank"/> say how to read it, and neither is ever copied into a
+    /// box. (<c>Tick</c> was the other such route and the one this paragraph used to name; it went with the
+    /// override checkboxes on 2026-12-25, and the argument is unchanged because one route is enough.)</para>
     /// </remarks>
     public string Relation => Resolved.Length == 0 ? "" : RelationWording;
 
@@ -331,8 +330,8 @@ public sealed class FieldDraft
     /// <para><see cref="NoValue"/> for most of them, and its own word where the sentence means something
     /// more particular: a record with no TMDB match at all and a field the site simply shows nothing for are
     /// different absences, and after the shortlist's removal the TMDB id is the one field that says so.</para>
-    /// <para>New rather than folded into <see cref="Resolved"/> for <see cref="Relation"/>'s reason -- Tick
-    /// would type "None." into the box and the next Save would write it.</para>
+    /// <para>New rather than folded into <see cref="Resolved"/> for <see cref="Relation"/>'s reason -- the
+    /// Match option's prefill would type "None." into the box and the next Save would write it.</para>
     /// </remarks>
     public string Blank { get; private init; } = NoValue;
 
@@ -341,9 +340,9 @@ public sealed class FieldDraft
     /// <see cref="Unit"/>, or <see cref="Blank"/> where there is none. NEVER EMPTY.
     /// </summary>
     /// <remarks>
-    /// The unit is added HERE and not in <see cref="Resolved"/>, which is <see cref="Tick"/>'s reason once
-    /// more: the sentence says "139 minutes" and a one-line row has to show that, while "139 minutes" in the
-    /// runtime box is not a whole number and this type's own rule would refuse it.
+    /// The unit is added HERE and not in <see cref="Resolved"/>, which is <see cref="Relation"/>'s reason
+    /// once more: the sentence says "139 minutes" and a one-line row has to show that, while "139 minutes"
+    /// in a box is not a whole number and this type's own rule would refuse it.
     /// </remarks>
     public string ShortValue => Resolved.Length == 0 ? Blank : Resolved + Unit;
 
@@ -353,25 +352,29 @@ public sealed class FieldDraft
     /// </summary>
     private const string NoValue = "None.";
 
-    /// <param name="ownBox">
-    /// Whether this field carries an override checkbox of its own: see <see cref="HasOwnBox"/>. True for the
-    /// episode screen's fields and for nothing else, and a promise that the markup really renders one.
-    /// </param>
+    /// <remarks>
+    /// <b>THERE IS NO <c>ownBox</c> PARAMETER ANY MORE, and its absence is the measurement rather than a
+    /// tidy-up.</b> It said "this field carries an override checkbox of its own", which made
+    /// <see cref="Overridden"/> wait for that box, and it was a PROMISE that the markup really rendered one:
+    /// passed without a box the field would have waited for a control that is not on the screen and saved
+    /// nothing in silence. The record form's seven boxes went on 2026-12-24 and the episode screen's four on
+    /// 2026-12-25, which left nothing in <c>src/</c> passing it -- a flag no caller sets, kept green by
+    /// tests alone, is the dead chain reading as a live one that this file condemns by name further down.
+    /// </remarks>
     public static FieldDraft Text(
         string name, string unset, string? saved = null, string? label = null, string resolved = "",
-        string relation = "", string blank = NoValue, bool ownBox = false)
+        string relation = "", string blank = NoValue)
     {
         var field = new FieldDraft(name, label, FieldShape.Text, unset, string.Empty, null)
         {
             Resolved = resolved,
             RelationWording = relation,
             Blank = blank,
-            HasOwnBox = ownBox,
         };
 
-        // CLAIMED AS WELL AS TYPED, and the two answer for different fields. A field with a box opens ticked,
-        // which is the only way a saved "" shows as the override it is; a field without one is overridden by
-        // holding the value, and this flag is never read for it.
+        // CLAIMED AS WELL AS TYPED, and only the governed field reads the first of the two: the Match box
+        // opens claimed over a saved id, which is what keeps the decision radio and the value in step. Every
+        // other field is overridden by holding the value, and the flag is never read for it.
         if (saved is not null) { field.Claimed = true; field.Typed = saved; }
         return field;
     }
@@ -379,8 +382,7 @@ public sealed class FieldDraft
     /// <inheritdoc cref="Text"/>
     public static FieldDraft Integer(
         string name, string unset, IntegerRule rule, int? saved = null, string unit = "", string? label = null,
-        int? resolved = null, string governedBy = "", string relation = "", string blank = NoValue,
-        bool ownBox = false)
+        int? resolved = null, string governedBy = "", string relation = "", string blank = NoValue)
     {
         var field = new FieldDraft(name, label, FieldShape.Integer, unset, unit, rule)
         {
@@ -388,60 +390,24 @@ public sealed class FieldDraft
             GoverningChoice = governedBy,
             RelationWording = relation,
             Blank = blank,
-            HasOwnBox = ownBox,
         };
 
         if (saved is { } value) { field.Claimed = true; field.Typed = Spell(value); }
         return field;
     }
 
-    /// <summary>
-    /// Ticks or clears the override box, and on the way IN fills an empty box with
-    /// <see cref="Resolved"/>.
-    /// </summary>
-    /// <remarks>
-    /// <b>Because the value he means to change is nearly always the one already there.</b> An empty box asked
-    /// him to retype a directors list to correct one name in it, and the value was only ever in a sentence
-    /// beside the box -- never a placeholder, which is not a value and vanishes on the first keystroke.
-    /// <para>
-    /// ONLY WHILE THE BOX IS EMPTY, so re-ticking a box he has typed into hands back what he typed rather than
-    /// the pipeline's value, and clearing it is still a value: "Overridden to empty." is what A27 is for, and
-    /// unticking leaves the text alone exactly as it did before.
-    /// </para>
-    /// <para>
-    /// A prefilled value that is never edited writes an override equal to what the site already shows, and the
-    /// save judges such a record to correct NOTHING and removes its entry, reporting that the file already
-    /// says this. That is the honest answer -- an entry that changes nothing is a line in a committed file
-    /// that says nothing -- and it is why the fill is the resolved value rather than a guess at one.
-    /// </para>
-    /// <para>
-    /// <b>THE EPISODE SCREEN IS THE ONLY CALLER NOW.</b> The record form's seven plain fields had boxes until
-    /// 2026-12-24 and this was their handler; they are overridden by holding a value instead, so there is no
-    /// box to tick and no moment at which a prefill could happen -- a correction to one name in a directors
-    /// list is retyped from the value the state paragraph shows beside the box.
-    /// </para>
-    /// <para>
-    /// <b>AND CALLING IT ON A FIELD WITH NO BOX OF ITS OWN IS NOT THE NO-OP THIS PARAGRAPH USED TO CALL
-    /// IT.</b> Neither line below reads <see cref="HasOwnBox"/>, so both run on every field. The first writes
-    /// <see cref="Claimed"/>: the form's plain fields never read it, but the Match field has no box of its
-    /// own either and is governed by the decision control instead, and <see cref="Overridden"/> reads
-    /// <see cref="Claimed"/> for it -- so there the write alone asserts an override no radio was pressed for.
-    /// The second fills an empty box from <see cref="Resolved"/>, and on a field whose typed value IS its
-    /// override, filling the box is the assertion: <c>RecordDraft.For(film).Directors.Tick(true)</c>, on a
-    /// film the pipeline has directors for, puts those directors in the box, which makes
-    /// <see cref="Overridden"/> true and <c>RecordDraft.OverridesNothing</c> false -- so a save writes an
-    /// entry that corrects nothing where it would otherwise have removed one. Nothing reaches either effect
-    /// today, the form's own handler having gone with its boxes, and the method is right as it stands: the
-    /// prefill is what the episode screen's boxes are for. <see cref="HasOwnBox"/> is therefore a promise
-    /// about the markup and not a guard on this method, and calling this on a field without one is wrong
-    /// because of what it DOES and not because it would do nothing.
-    /// </para>
-    /// </remarks>
-    public void Tick(bool on)
-    {
-        Claimed = on;
-        if (on && Typed.Length == 0) Typed = Resolved;
-    }
+    // THERE IS NO Tick METHOD ANY MORE, and that is a removal rather than a move. It wrote Claimed and, on
+    // the way in, filled an empty box from Resolved -- because the value he means to change is nearly always
+    // the one already there. Its one product caller was EpisodeScreen's override checkboxes, which went on
+    // 2026-12-25, and the record form's seven had gone on 2026-12-24; what was left was a public method no
+    // screen could reach, kept green by tests that called it directly. That is the dead chain reading as a
+    // live one this file condemns by name below, and the condemnation has to apply to this file first.
+    //
+    // THE PREFILL ITSELF SURVIVES WHERE THERE IS STILL A CONTROL TO DO IT: RecordDraft.Decide writes
+    // TmdbId.Claimed and fills the box through AnIdForTheGenericOption, which is the same promise -- an
+    // empty box must not ask him to retype what the site already shows -- made by the control that is
+    // actually on the screen. Resolved's "never write a reader's word into a box" rule is argued against
+    // that route now, on Relation and on Blank above.
 
     // ============================================================ what the field contributes
 
@@ -453,9 +419,12 @@ public sealed class FieldDraft
     /// <b>WHICH FIELDS CAN STILL WRITE THE EMPTY VALUE IS NOT THIS MEMBER'S QUESTION.</b> It writes whatever
     /// the trimmed box holds for an overridden text field, and <c>""</c> is a legal thing for it to hold --
     /// the reader accepts the member and the build reads it as an assertion that the field has no content.
-    /// What changed on 2026-12-24 is which fields can BE overridden with an empty box: only one that
-    /// <see cref="HasOwnBox"/>, because on every other field the typed value is the override and clearing it
-    /// clears that. See <see cref="Overridden"/> for the owner's answer that authorised it.
+    /// What changed, on 2026-12-24 for the record form and on 2026-12-25 for the episode screen, is which
+    /// fields can BE overridden with an empty box: NONE of them, because on every text field in the app the
+    /// typed value is the override and clearing it clears that. This arm therefore cannot produce
+    /// <c>""</c> from the editor today, and it is still written the way it is because the store's own reader
+    /// accepts the member and a hand-written entry may hold it. See <see cref="Overridden"/> for the owner's
+    /// answer that authorised giving the capability up.
     /// </remarks>
     public string? AsText => Shape == FieldShape.Text && Overridden ? Typed.Trim() : null;
 
@@ -469,37 +438,41 @@ public sealed class FieldDraft
     /// Which state the field is in, in words. A27's third part.
     /// </summary>
     /// <remarks>
-    /// <b>WHERE THIS IS RENDERED NOW DIFFERS BY SCREEN, and the summary stated only one screen's answer as
-    /// though it were both.</b> It read "referenced by the input's own <c>aria-describedby</c>, and the only
-    /// thing that distinguishes the states with CSS off". That is still true on <c>EpisodeScreen</c>, whose
-    /// boxes are native inputs: each names its own state paragraph and that paragraph holds this string.
-    /// It is no longer true on <c>RecordForm</c>. That form renders this only inside its
-    /// <c>@if (!Editable)</c> branch -- the read-only view, where it is the whole of what a reader gets --
-    /// while its editable screen renders <see cref="ShortValue"/> behind <see cref="Relation"/> instead,
-    /// which says what the SITE holds and never which state the box is in. With CSS off that form tells its
-    /// TWO states apart by the input's own content -- an empty box is not overridden, a box with text in it
-    /// is overridden to that text -- which is what its header and the paragraph beside its input both say
-    /// now. This clause read "the three states apart by the checkbox's own checked state", and that checkbox
-    /// went on 2026-12-24 taking the third state with it: only a field that <see cref="HasOwnBox"/> can be
-    /// overridden to empty, and none of that form's has one. And nothing there points at this string with
-    /// <c>aria-describedby</c>: the attribute came off every Fluent box with the owner's agreement.
+    /// <b>WHERE THIS IS RENDERED DIFFERS BY SCREEN.</b> On <c>EpisodeScreen</c> it is referenced by the
+    /// input's own <c>aria-describedby</c> and is the only thing that distinguishes the states with CSS off:
+    /// each field names its own state paragraph and that paragraph holds this string. It is not so on
+    /// <c>RecordForm</c>. That form renders this only inside its <c>@if (!Editable)</c> branch -- the
+    /// read-only view, where it is the whole of what a reader gets -- while its editable screen renders
+    /// <see cref="ShortValue"/> behind <see cref="Relation"/> instead, which says what the SITE holds and
+    /// never which state the box is in. With CSS off that form tells its TWO states apart by the input's own
+    /// content -- an empty box is not overridden, a box with text in it is overridden to that text -- which
+    /// is what its header and the paragraph beside its input both say now. And nothing there points at this
+    /// string with <c>aria-describedby</c>: the attribute came off every Fluent box with the owner's
+    /// agreement.
+    /// <para>
+    /// <b>"Overridden to empty." IS GONE FROM THIS METHOD, which is the third state going with the last of
+    /// the checkboxes on 2026-12-25.</b> It had two arms -- an empty box, and a box holding only spaces --
+    /// and both are now unreachable for the same reason: on a text field <see cref="Overridden"/> IS
+    /// <c>Typed.Trim().Length &gt; 0</c>, so a field that reaches the lines below has something in it and a
+    /// field that has not returns its <see cref="Unset"/> sentence above. They are deleted rather than left
+    /// as arms nobody can enter, because a branch that cannot be taken reads exactly like one that can.
+    /// </para>
     /// </remarks>
     public string Describe()
     {
         if (!Overridden) return Unset;
-        if (Typed.Length == 0) return Shape == FieldShape.Text ? "Overridden to empty." : NothingEntered;
+
+        // CLAIMED AND EMPTY IS THE GOVERNED FIELD'S STATE AND NOBODY ELSE'S: pressing the Match option over
+        // a record with no id to prefill leaves the box empty and the field claimed. Every other field would
+        // have returned Unset above, so no Shape test is needed here and the Text arm of this line went with
+        // the checkboxes -- a text field cannot be overridden and empty at the same time any more.
+        if (Typed.Length == 0) return NothingEntered;
 
         return Shape switch
         {
             // Trimmed, because the value really written is trimmed: a sentence quoting the untrimmed text
             // would describe something the file will not hold.
-            //
-            // THE EMPTY ARM IS REACHABLE ONLY ON A FIELD WITH A BOX, which since 2026-12-24 is the episode
-            // screen's. A box of spaces on a field whose value IS its override is not an override at all, so
-            // that field never enters this method at all and returns its Unset sentence above instead.
-            FieldShape.Text => Typed.Trim().Length == 0
-                ? "Overridden to empty."
-                : $"Overridden to \"{Typed.Trim()}\".",
+            FieldShape.Text => $"Overridden to \"{Typed.Trim()}\".",
 
             // The value is quoted back as typed when it cannot be read as a number. The sentence says what the
             // field holds and the error beside it says what is wrong with it, so neither repeats the other.
@@ -509,7 +482,15 @@ public sealed class FieldDraft
         };
     }
 
-    /// <summary>The state sentence AND the error for a ticked override on a field that has no empty.</summary>
+    /// <summary>The state sentence AND the error for a claimed override with nothing in the box.</summary>
+    /// <remarks>
+    /// <b>IT IS THE GOVERNED FIELD'S, AND ONLY THE GOVERNED FIELD'S.</b> It belonged to any ticked box with
+    /// no empty value of its own -- the episode runtime most often -- and those boxes went on 2026-12-25.
+    /// What keeps it live is the record form's Match decision: choosing "use the id I enter below" over a
+    /// record the site has no match for claims the field and fills the box with nothing, so the state is one
+    /// press away and <c>RecordFormTests</c> pins it. A reading that calls this dead is reading the
+    /// checkboxes only.
+    /// </remarks>
     internal const string NothingEntered = "Overridden, but no value is entered yet.";
 
     /// <summary>
@@ -523,23 +504,21 @@ public sealed class FieldDraft
             // Typed into, override clear. The value would be dropped at save with nothing said, which is the
             // silent loss A57 forbids -- so it is a field error he can act on, in both directions.
             //
-            // ONLY TWO KINDS OF FIELD CAN REACH THE SECOND LINE, and the record form's plain seven are
-            // neither: a value typed into one of those IS its override, so !Overridden means the box is
-            // blank and the branch has already returned null. What is left is a field with a checkbox of its
-            // own, which the episode screen still has, and the Match field, whose choice is made elsewhere --
-            // so the message names whichever control he can actually act on, and never one he has not got.
+            // ONE KIND OF FIELD CAN REACH THE SECOND LINE AND IT USED TO BE TWO. A value typed into a field
+            // whose typed value IS its override is already saved, so !Overridden means the box is blank and
+            // the branch has already returned null; what is left is the Match field, whose choice is made
+            // elsewhere. The other reachable case was a field with a checkbox of its own, and its message
+            // -- "Tick that box to save it" -- went with the episode screen's four on 2026-12-25. Nothing
+            // here names a control that is not on the screen, which is the whole point of the branch.
             if (!Overridden)
             {
                 if (Typed.Trim().Length == 0) return null;
 
-                if (HasOwnBox)
-                    return $"This value is not saved while \"{OverrideLabel}\" is clear. Tick that box to "
-                           + "save it, or clear this field.";
-
-                // The Match field has no box to tick, so the suggestion names the choice that saves it --
-                // SC 3.3.3 asks the suggestion to be one he can carry out. Worded differently from
-                // GovernedSentence, which says the same fact permanently: a reader whose described-by list
-                // holds both must not hear one sentence twice, and this one ends in a next step.
+                // The Match field's control is a radio group elsewhere on the form, so the suggestion names
+                // the choice that saves it -- SC 3.3.3 asks the suggestion to be one he can carry out.
+                // Worded differently from GovernedSentence, which says the same fact permanently: a reader
+                // whose described-by list holds both must not hear one sentence twice, and this one ends in
+                // a next step.
                 return $"\"{GoverningChoice}\" is not the choice under \"{MatchLegend}\", so this value "
                        + "will not be saved. Choose it, or clear this field.";
             }
@@ -1199,8 +1178,10 @@ public sealed class RecordDraft
     /// as it traverses, so a keyboard reader who arrows down the options to READ them runs every handler on
     /// the way past -- and <see cref="MatchDecision.Alone"/> empties the box. Arrowing back is not an undo
     /// unless the text was kept: an id he had just typed would otherwise be gone with nothing to recover it
-    /// from. The override checkbox this control replaces never did that -- see <see cref="FieldDraft.Tick"/>,
-    /// whose remarks make leaving the text alone load-bearing.</para>
+    /// from. The override checkbox this control replaced never did that: unticking left the text where it
+    /// was, which is why the hazard arrived with the radio group and not before it. (That checkbox and its
+    /// <c>Tick</c> handler are gone -- the last of them on 2026-12-25 -- so the comparison is history now
+    /// rather than a cross-reference, and it is kept because it is WHY this method exists.)</para>
     /// <para><b>Not a second piece of decision state.</b> <see cref="Decided"/> derives from the id field
     /// alone and nothing reads this string to decide anything; it holds text so it can be offered back, which
     /// is why <c>Touched</c> -- a snapshot of Overridden and Typed -- is unaffected by it.</para>
@@ -1224,10 +1205,13 @@ public sealed class RecordDraft
     /// value the site already shows, else nothing.
     /// </summary>
     /// <remarks>
-    /// Prefilling at all is <see cref="FieldDraft.Tick"/>'s rule and the reason is its reason -- the value he
-    /// means to change is nearly always the one already there, and an empty box asks him to retype it. The
-    /// exclusion is this control's own: a value one of the OFFERED ids, or one of the search results in Found, already has a radio for would check
-    /// that radio instead of the one he pressed, so it is not offered here.
+    /// Prefilling at all was the override checkbox's rule and the reason is its reason -- the value he means
+    /// to change is nearly always the one already there, and an empty box asks him to retype it. With the
+    /// last of those boxes gone on 2026-12-25 this is the ONLY prefill left in the editor, and
+    /// <c>FieldDraft.Relation</c> and <c>FieldDraft.Blank</c> now argue their own existence against this
+    /// route rather than against that one. The exclusion is this control's own: a value one of the OFFERED
+    /// ids, or one of the search results in Found, already has a radio for would check that radio instead of
+    /// the one he pressed, so it is not offered here.
     /// </remarks>
     private string AnIdForTheGenericOption()
     {
