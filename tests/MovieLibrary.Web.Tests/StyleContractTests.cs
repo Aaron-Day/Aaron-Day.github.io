@@ -1234,7 +1234,16 @@ public class StyleContractTests
         Assert.DoesNotContain("text-overflow", css);
         Assert.DoesNotMatch(@"overflow\s*:\s*hidden", css);
         Assert.Matches(@"\.tile-title\s*\{[^}]*min-height\s*:\s*[\d.]+em", css);
-        Assert.Matches(@"\.grid\s*\{[^}]*align-items\s*:\s*start", WithoutComments(GridCss));
+        // THIS USED TO ASSERT align-items: start ON .grid, which was the OPPOSITE of what the wall now
+        // does. The owner asked on 2026-12-24 for the caption facts to line up across a row, and equal-
+        // height rows are the precondition for that, so align-items: start had to go. The assertion is
+        // rewritten rather than deleted, because what it was really protecting -- that the wall makes a
+        // deliberate choice about row height instead of drifting into one -- is still worth a guard.
+        // It now pins the mechanism that replaced it: six row tracks on the li, re-declared as subgrid.
+        var grid = WithoutComments(GridCss);
+        Assert.DoesNotMatch(@"align-items\s*:\s*start", grid);
+        Assert.Matches(@"\.grid\s*>\s*li\s*\{[^}]*grid-row\s*:\s*span\s+6", grid);
+        Assert.Matches(@"\.grid\s*>\s*li\s*\{[^}]*grid-template-rows\s*:\s*subgrid", grid);
     }
 
     /// <remarks>
@@ -1248,6 +1257,37 @@ public class StyleContractTests
     /// franchise's treatment depends on. Other selectors that could reach the element are not looked for.
     /// </para>
     /// </remarks>
+    /// <summary>
+    /// The poster is placed in the wall's first row track and is NOT stretched to it.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// WITHOUT align-self: start THE POSTER OVERFLOWS ITS TRACK AND COVERS THE CAPTION. A grid item
+    /// defaults to stretch, which takes its height from the row track; the poster is a replaced element
+    /// whose height wants to come from its own width via aspect-ratio: 2 / 3, and the track's height
+    /// wants to come from the item. Stretch makes that circular, the browser resolves the track without
+    /// the ratio-derived height, the track collapses, and the image paints over the title and the meta
+    /// row beneath it.
+    /// </para>
+    /// <para>
+    /// ONLY THE BROWSER GATE SAW IT, and only in its one state with a real img: axe reported
+    /// color-contrast INCOMPLETE on .tile-title and .tile-cert, "partially obscured by another element".
+    /// The placeholder is a span with no intrinsic ratio, so the other 59 tiles and every other scanned
+    /// state were clean. This test exists so that deleting the declaration fails in seconds rather than
+    /// in a publish-and-scan cycle that nobody runs before tidying a line that looks redundant.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void ThePosterIsPlacedInTheFirstTrackAndNotStretchedToIt()
+    {
+        var css = WithoutComments(TileCss);
+
+        Assert.Matches(
+            @"\.tile-body\s*>\s*img[^{]*\{[^}]*grid-row\s*:\s*1", css);
+        Assert.Matches(
+            @"\.tile-body\s*>\s*img[^{]*\{[^}]*align-self\s*:\s*start", css);
+    }
+
     [Fact]
     public void TheTileFranchiseWearsTheYearsQuietTreatmentAndNothingElse()
     {
@@ -1261,7 +1301,12 @@ public class StyleContractTests
             .ToList();
 
         Assert.Equal(
-            ["Components/PosterTile.razor.css | color: var(--dim)",
+            // grid-row is PLACEMENT, not treatment, and it lives in its own rule precisely so this list
+            // can stay exact. The point of the list is that the franchise never acquires a look of its
+            // own; a track number says where the fact sits, not how it is dressed. Everything else still
+            // fails here the moment it is added.
+            ["Components/PosterTile.razor.css | grid-row: 3",
+             "Components/PosterTile.razor.css | color: var(--dim)",
              "Components/PosterTile.razor.css | font-size: .85rem"],
             all.Where(d => Regex.IsMatch(d.Rule.Selector, @"\.tile-franchise(?![\w-])"))
                .Select(d => d.Path + " | " + d.Rule.Declaration));

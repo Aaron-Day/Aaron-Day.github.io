@@ -15,7 +15,14 @@
    now form a context of its own -- isolation: isolate, so its focus ring is not painted under its own
    disc -- and that changes nothing out here, because a stacking context contains paint order rather than
    exporting it. */
-.tile { position: relative; }
+.tile { position: relative; grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; }
+/* grid-row: 1 / -1 and subgrid are the MIDDLE LINK of the chain. The li spans six of the wall's row
+   tracks; this passes all six straight through to .tile-body and the badge, so neither of them is
+   measured against this tile alone. position: relative keeps the meaning the paragraph above gives it --
+   the favourite button is position: absolute and needs a containing block -- and it is unaffected by the
+   display change, since an absolutely positioned child of a grid container is out of flow and never
+   becomes a grid item. Measured on the live wall before this rule was written: all 60 .tile-fav buttons
+   compute position: absolute, so none of them lands in a track. */
 /* THE TILE IS A LINK NOW, and three declarations make an anchor look like a card rather than like a
    sentence.
 
@@ -42,12 +49,63 @@
    wall blue and take .tile-title's 16.16:1 on --bg down to --accent2's 7.04:1. Still past SC 1.4.3, but it
    would make the title the loudest thing on a page whose subject is the artwork.
 
-   display: flex comes from the div this replaced, and an anchor is display: inline by default, so without
-   it the card collapses to a line of text. */
+   display: grid REPLACED display: flex on 2026-12-24 and is doing the same job plus one more. An anchor is
+   display: inline by default, so without a block-level display the card collapses to a line of text --
+   that part is unchanged and is why SOME display is mandatory here. What grid adds is that the five
+   caption rows become tracks the WALL owns rather than boxes this tile stacks: .tile-body subgrids the
+   tracks the li hands down, so the year on this tile sits in the same track as the year on every tile
+   beside it. A flex column cannot do that -- it sizes its children against this tile alone and has no
+   way to see its row-mates.
+   The gap is gone from this rule on purpose: a subgrid takes its gutters from the grid above it, and the
+   li sets row-gap: .25rem for exactly these tracks. Writing .25rem again here would be a second source
+   of truth for one number. */
 .tile-body {
-  display: flex; flex-direction: column; gap: .25rem;
+  display: grid; grid-template-rows: subgrid; grid-row: 1 / span 5;
   text-decoration: none; color: inherit;
 }
+
+/* ONE TRACK PER FACT, IN SOURCE ORDER. These numbers are not decoration: they must match the order the
+   markup renders, because this is all inside ONE anchor and a grid-row that reordered them visually
+   would also scramble the accessible name a screen reader reads out of it -- and would break SC 1.3.2
+   Meaningful Sequence for a sighted reader following the DOM. 1 poster, 2 title, 3 franchise, 4 year,
+   5 meta, and 6 is the badge, which is the li's child rather than this anchor's.
+   The franchise and the year are CONDITIONAL in the markup. A tile that renders neither simply places
+   nothing in tracks 3 and 4; the tracks still exist for the row, and collapse to zero height unless some
+   other tile in that row fills them. That is the behaviour that lets six franchised films sit in a wall
+   of 1,469 without them without adding a line to every row. */
+/* align-self: start IS NOT TIDYING AND MUST NOT BE REMOVED. It is the whole of a regression this change
+   caused and the browser gate caught, in the one scanned state that puts a real img on the wall.
+   THE MECHANISM: a grid item defaults to align-self: stretch, which sizes it from its ROW TRACK. The
+   poster is a replaced element with width: 100% and aspect-ratio: 2 / 3, so its height wants to come from
+   its own width -- and the track's height wants to come from the item. Stretch makes that circular. The
+   browser breaks the cycle by sizing the track without the ratio-derived height, the track collapses, and
+   the painted image then overflows it into the tracks below. The caption does not move, so the image lands
+   ON TOP of the title and the meta row.
+   HOW IT SURFACED: axe reported color-contrast INCOMPLETE on .tile-title and .tile-cert of the one tile
+   with a real poster -- "background color could not be determined because it's partially obscured by
+   another element". That is axe failing to compute a background, not a contrast failure, and this project
+   treats an undecided color-contrast as a failure precisely because the two are indistinguishable here.
+   A placeholder span is NOT a replaced element and has no intrinsic ratio to be circular about, so 59 of
+   the 60 tiles were unaffected and every other scanned state passed.
+   start takes the item out of stretch, so its height is its own content height -- width x 1.5 -- and THAT
+   is what it contributes to the track. No cycle, no overflow. Proved by experiment, not by reasoning: the
+   gate's OneRealPosterGivesAxeAnImgToLookAt fails on this file without this declaration and passes with
+   it, and it passed on the stylesheet this change replaced. A unit test pins it too, because the gate is
+   slow and is not what a reader runs before deleting a line that looks redundant. */
+.tile-body > img, .tile-body > .poster-placeholder { grid-row: 1; align-self: start; }
+.tile-title { grid-row: 2; }
+.tile-franchise { grid-row: 3; }
+.tile-year { grid-row: 4; }
+.tile-meta { grid-row: 5; }
+
+/* THE PLACEMENTS SIT IN THEIR OWN BLOCK AND NOT ON THE RULES THAT DRESS THESE SPANS, because the two are
+   different kinds of statement and one of them is policed. StyleContractTests enumerates every
+   declaration whose selector names .tile-franchise and asserts the list is EXACTLY the year's two --
+   color and font-size -- so that the franchise can never quietly acquire a treatment of its own. Folding
+   grid-row into that rule would have meant loosening the assertion to tolerate extra declarations, which
+   is the assertion's whole value. Here the dressing rules keep their exact bodies, the placement is
+   declared once per fact where a reader can see the running order, and the test still fails the moment
+   anything else is added. */
 
 /* THE UNDERLINE RETURNS ON HOVER, INSIDE @media (hover: hover). A bare :hover sticks after a tap on touch
    and leaves phantom highlighted tiles behind the reader's finger. Only the TITLE is underlined: underlining
@@ -213,12 +271,15 @@
    argument gave the words that job.
 
    margin-top reproduces .tile-body's gap by hand, because the badge is deliberately OUTSIDE that flex
-   container and so inherits none of it. No align-self here for the same reason: .tile is a block
-   container, so an align-self would be an inert declaration implying a flex parent that does not exist.
+   container and so inherits none of it. THE margin-top IS GONE AS OF 2026-12-24 and nothing replaced it:
+   .tile is now a grid, the badge is its grid item in track 6, and the li's row-gap puts the same .25rem
+   there without a hand-written margin. justify-self: start is NOT tidying -- display: inline-block
+   computes to block on a grid item, so without it the badge would stretch the full width of the tile and
+   its border would read as a bar rather than a chip.
    display: inline-block is what makes the badge shrink to its text. */
 .badge {
   display: inline-block;
-  margin-top: .25rem;
+  grid-row: 6; justify-self: start;
   line-height: 1; text-align: center; white-space: nowrap; vertical-align: baseline;
   padding: .1rem .4rem; font-size: .8125rem; font-weight: 600;
   border: 1px solid var(--line-strong); border-radius: 4px;

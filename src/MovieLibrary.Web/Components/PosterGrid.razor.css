@@ -5,13 +5,35 @@
    auto-fill with a rem minimum needs no media query and scales to a dense wall on a desktop. The explicit
    two-column rule below 22.5rem stops a third cramped column appearing on a 360px phone with a narrow
    gutter, and joins cleanly to the minmax(7rem, 1fr) rule above it.
-   align-items: start so that a tile whose title wraps to three lines does not stretch its row-mates: the
-   title is deliberately unclamped, so tiles in a row are not all the same height. */
+   THERE IS NO align-items: start HERE ANY MORE, AND ITS REMOVAL IS THE POINT. It used to say that a tile
+   whose title wraps to three lines must not stretch its row-mates, so tiles in a row were deliberately
+   NOT the same height. The owner asked on 2026-12-24 for the caption facts to line up across a row --
+   "make all those fields aligned in the row" -- and was told in the same breath what it costs: a row on a
+   wide wall now grows to its tallest title, so fewer tiles fit on screen. He chose it over the cheaper
+   bottom-aligned block, which lines up only the block's bottom edge and so puts one tile's franchise
+   beside another's year. Equal-height rows are a PRECONDITION of per-fact alignment, not a side effect:
+   a track can only be shared by tiles that share a row box.
+   SIX ROW TRACKS, DECLARED HERE AND ADOPTED BY EVERY TILE: poster, title, franchise, year, meta, badge.
+   Each li spans all six and re-declares them as `subgrid`, so the tracks belong to the WALL and not to the
+   tile -- which is the whole mechanism: one track per fact, sized to the tallest tile in that row.
+   A fact that no tile in a row renders leaves its track at zero and costs nothing, so a row of films with
+   no franchise is exactly as tall as it was. Only a row containing a franchise gains that track.
+   row-gap is overridden on the li to .25rem because a subgrid uses its OWN gutters for the tracks it
+   spans. Without it the caption lines would sit .75rem apart -- the wall's gap between TILES, which is
+   not the gap between a title and its year. The .75rem below still applies between one row of tiles and
+   the next, because that gutter is not inside any subgrid. */
 .grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-  gap: .75rem; align-items: start;
+  gap: .75rem;
   margin: 0; padding: 0; list-style: none;   /* it is a ul; role="list" in the markup survives this */
 }
+
+/* THE li IS A GRID ITEM AND MUST STAY ONE. It carries the listitem semantics the ul's role="list" counts,
+   so it cannot be display: contents to get the tile adopted directly -- Chrome and Safari have both
+   dropped a display: contents box from the accessibility tree, which FilmDetail.razor records by name,
+   and here it would take the list's own structure with it. Subgridding through it costs one extra level
+   and keeps the semantics intact. */
+.grid > li { grid-row: span 6; display: grid; grid-template-rows: subgrid; row-gap: .25rem; }
 @media (max-width: 22.5rem) { .grid { grid-template-columns: repeat(2, 1fr); gap: .5rem; } }
 
 /* THE COUNT, THE SIZE PICKER AND THE PAGER READ AS ONE TOOLBAR OVER THE WALL. space-between pushes the
