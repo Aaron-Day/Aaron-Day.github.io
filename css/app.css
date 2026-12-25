@@ -208,11 +208,18 @@ summary { display: list-item; cursor: pointer; }
                         is a property of the pair's separation. StyleContractTests recomputes all of this.
                         It carries NO meaning of its own beyond the heart: this is not an error or danger
                         color, and the palette has none, so nothing collides with it. */
-    --touch: 44px;   /* the size this project gives every standalone control. 44x44 is SC 2.5.5 Target
+    --touch: 44px;   /* the size the PUBLISHED SITE gives every standalone control. 44x44 is SC 2.5.5 Target
                         Size (Enhanced), Level AAA, and that is the goal this token aims at. The criterion
                         the project is actually held to is SC 2.5.8 Target Size (Minimum), Level AA, which
                         is 24x24 - so every pixel above 24 here is a house rule, not a conformance
-                        requirement. Do not cite 2.5.8 for the number 44. */
+                        requirement. Do not cite 2.5.8 for the number 44.
+                        IT SAID "every standalone control" UNTIL 2026-12-25 AND THAT IS NO LONGER TRUE. The
+                        Debug-only record editor narrows this token to 24 on its own wrapper, because the
+                        owner asked for the editor form's height and the house rule is what was left to
+                        give; RecordEditor.razor.css carries the whole trade, in the four-part shape
+                        RatingChoice.razor.css records its own in. Every page a visitor can reach still gets
+                        this value, and the narrowing is one declaration on one element in a project that
+                        does not ship. The VALUE here is not the defect and does not change. */
     --bar-max: 40dvh;   /* the cap on #blazor-error-ui's own height. Everything that has to reserve room
                            for that bar reads the cap from here, so a change to one cannot leave the
                            other behind. See html's scroll-padding-bottom. */
