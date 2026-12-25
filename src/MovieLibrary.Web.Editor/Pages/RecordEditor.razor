@@ -32,92 +32,109 @@
    are one change and neither works without the other. *@
 <FluentProviders />
 
-<h1 tabindex="-1">@Heading</h1>
+@* THE ONE PLACE THE EDITOR NARROWS --touch, AND THE ONLY REASON THIS ELEMENT EXISTS. The page had no root
+   container: everything below rendered as flat siblings straight into MainLayout.razor's `<div class="content">`,
+   which EVERY PUBLIC PAGE SHARES -- so there was nowhere to put a token that reaches the editor and nothing
+   else. The alternative was declaring the same value on five or six component roots, which is the
+   copy-the-value anti-pattern app.css's token section exists to refuse, and a second token name would break
+   WorklistTests' assertion that the floor is read from --touch and never written as a figure.
+   A DIV AND NEVER A SECTION: a section with no name is a generic container, a section WITH one is a region
+   landmark this project's accessibility gate fails on, and RecordEditorTests asserts the page renders no
+   section element at all.
+   NO ::deep AND NONE NEEDED. This element is written here, so the build puts this component's b- attribute on
+   it and `.editor-scope[b-...]` matches; a custom property then inherits to every descendant, through child
+   components AND through Fluent's shadow boundaries, which is the one thing that does cross them -- measured,
+   and recorded against RecordForm.razor.css's Fluent block.
+   <FluentProviders /> IS DELIBERATELY OUTSIDE IT, so a Fluent tooltip or dialog rendered up there keeps the
+   site's own value. That is an inconsistency and not a defect: the site's value is the stricter of the two. *@
+<div class="editor-scope">
+    <h1 tabindex="-1">@Heading</h1>
 
-@* ONE stable container, as Movies.razor has it, and never swapped for a different node between states:
-   replacing the node would destroy the one a screen reader's virtual cursor may be sitting on. It holds one
-   sentence of prose and, where a retry applies, one button. It carries tabindex of minus one so a failure can
-   take focus, which puts the message out of SC 4.1.3's scope instead of relying on it being honoured, and it
-   is styled by the site's own stylesheet, so this page adds none. No live region of any kind in here. *@
-<div class="catalog-state" tabindex="-1" @ref="container">
-    <p>@Sentence</p>
+    @* ONE stable container, as Movies.razor has it, and never swapped for a different node between states:
+       replacing the node would destroy the one a screen reader's virtual cursor may be sitting on. It holds one
+       sentence of prose and, where a retry applies, one button. It carries tabindex of minus one so a failure can
+       take focus, which puts the message out of SC 4.1.3's scope instead of relying on it being honoured, and it
+       is styled by the site's own stylesheet, so this page adds none. No live region of any kind in here. *@
+    <div class="catalog-state" tabindex="-1" @ref="container">
+        <p>@Sentence</p>
 
-    @if (ShowTryAgain)
+        @if (ShowTryAgain)
+        {
+            @* aria-disabled and never the disabled attribute: disabling the focused element blurs it and drops focus
+               to the body. The click still arrives and is ignored in code. *@
+            <button type="button" class="try-again" aria-disabled="@(loading ? "true" : null)" @onclick="TryAgain">Try again</button>
+        }
+    </div>
+
+    @* THE ONE QUESTION THIS SCREEN CANNOT ANSWER WITH A CONTROL, answered in a disclosure rather than in prose
+       above the list: it is read once and then never again, and 285 rows do not need a paragraph over them every
+       visit. Closed, and it is NOT a control for a state -- nothing on the page changes when it opens -- so a
+       details element is exactly the right element and needs no ARIA of its own.
+       It is rendered wherever the editor itself is, including the states with no rows, because "I cannot find the
+       control" is a question those states do not answer either. *@
+    @if (Local)
     {
-        @* aria-disabled and never the disabled attribute: disabling the focused element blurs it and drops focus
-           to the body. The click still arrives and is ignored in code. *@
-        <button type="button" class="try-again" aria-disabled="@(loading ? "true" : null)" @onclick="TryAgain">Try again</button>
+        <details class="editor-help">
+            <summary>@HelpSummary</summary>
+            <p>@FilmOrSeriesIsTheSheetsTab</p>
+            <p>@MovingARowBetweenTabs</p>
+        </details>
+    }
+
+    @* WHAT THE STORE HIDES THAT NO ROW SHOWS. After a build a hidden record is in no published file, so it has no
+       row and nothing to open; its only trace is its store entry, and this is the one place it is named. Above the
+       worklist because the page's other answer for "store entries with no row" (the sentence at the top) is
+       there too. A div and an h2 and not a section with a name: that would be a region landmark, which this
+       project's accessibility gate fails on. Rendered only when something is hidden, so a heading never sits over
+       nothing, and NotRead and Refused (empty draft) show nothing. It is NOT part of NeedsAttention and its
+       count is NOT in the state container: hidden and unpublished is how the owner asked for the library to be. *@
+    @if (Local && state is { HiddenRecords.Count: > 0 } hiddenState)
+    {
+        <div class="hidden-records">
+            <h2>@HiddenHeading</h2>
+            <p>@HiddenCountSentence(hiddenState.HiddenRecords.Count)</p>
+            <p>@HiddenInstruction</p>
+            <ul role="list">
+                @foreach (var hidden in hiddenState.HiddenRecords)
+                {
+                    <li>@HiddenItemText(hidden)</li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (Local && state is { Rows.Count: > 0 } ready)
+    {
+        @* The worklist's own heading, so the hidden section's h2 above does not read as the heading OF this list. *@
+        <h2>@WorklistHeading</h2>
+
+        <Worklist Rows="ready.Rows" OpenKey="@openKey" Opened="OnOpened" Closed="OnClosed">
+            @* THE PAGE OWNS THE DRAFT AND THE SAVE, and the form owns only what is on screen. The worklist closes
+               the open row on every debounced query change, so a draft held inside the form would be destroyed
+               150 ms after one character reached the search box; and the grant, the file and the store draft are
+               one page's state, not one row's. The form is keyed on the row so two rows never share one instance:
+               a reference capture is applied on the render that creates an element, and a shared instance would
+               carry the previous row's captures into this one. *@
+            <RowContent Context="row">
+                <RecordForm @ref="form" @key="row.Movie.K" Row="row" Draft="DraftFor(row)"
+                            Editable="ready.Editable" ApiSupported="ready.ApiSupported"
+                            FolderName="@ready.FolderName" RenewableFolder="@ready.RenewableFolder"
+                            Store="ready.Store" Saving="saving"
+                            Outcome="@outcome" Save="SaveAsync" ChooseFolder="GrantAsync" />
+            </RowContent>
+        </Worklist>
+    }
+
+    @* ITS OWN BLOCK, AFTER THE WORKLIST'S AND NOT INSIDE IT. The worklist renders only when there are film rows
+       to show; episodes do not depend on a film row existing, and a screen that disappeared whenever movies.json
+       came back empty would be a screen the owner cannot find when the catalogue is the thing that is wrong. It
+       is behind the same Local guard, because its save needs the granted folder and a control that cannot work
+       is worse than no control. The screen fetches nothing until the owner opens it. *@
+    @if (Local)
+    {
+        <EpisodeScreen />
     }
 </div>
-
-@* THE ONE QUESTION THIS SCREEN CANNOT ANSWER WITH A CONTROL, answered in a disclosure rather than in prose
-   above the list: it is read once and then never again, and 285 rows do not need a paragraph over them every
-   visit. Closed, and it is NOT a control for a state -- nothing on the page changes when it opens -- so a
-   details element is exactly the right element and needs no ARIA of its own.
-   It is rendered wherever the editor itself is, including the states with no rows, because "I cannot find the
-   control" is a question those states do not answer either. *@
-@if (Local)
-{
-    <details class="editor-help">
-        <summary>@HelpSummary</summary>
-        <p>@FilmOrSeriesIsTheSheetsTab</p>
-        <p>@MovingARowBetweenTabs</p>
-    </details>
-}
-
-@* WHAT THE STORE HIDES THAT NO ROW SHOWS. After a build a hidden record is in no published file, so it has no
-   row and nothing to open; its only trace is its store entry, and this is the one place it is named. Above the
-   worklist because the page's other answer for "store entries with no row" (the sentence at the top) is
-   there too. A div and an h2 and not a section with a name: that would be a region landmark, which this
-   project's accessibility gate fails on. Rendered only when something is hidden, so a heading never sits over
-   nothing, and NotRead and Refused (empty draft) show nothing. It is NOT part of NeedsAttention and its
-   count is NOT in the state container: hidden and unpublished is how the owner asked for the library to be. *@
-@if (Local && state is { HiddenRecords.Count: > 0 } hiddenState)
-{
-    <div class="hidden-records">
-        <h2>@HiddenHeading</h2>
-        <p>@HiddenCountSentence(hiddenState.HiddenRecords.Count)</p>
-        <p>@HiddenInstruction</p>
-        <ul role="list">
-            @foreach (var hidden in hiddenState.HiddenRecords)
-            {
-                <li>@HiddenItemText(hidden)</li>
-            }
-        </ul>
-    </div>
-}
-
-@if (Local && state is { Rows.Count: > 0 } ready)
-{
-    @* The worklist's own heading, so the hidden section's h2 above does not read as the heading OF this list. *@
-    <h2>@WorklistHeading</h2>
-
-    <Worklist Rows="ready.Rows" OpenKey="@openKey" Opened="OnOpened" Closed="OnClosed">
-        @* THE PAGE OWNS THE DRAFT AND THE SAVE, and the form owns only what is on screen. The worklist closes
-           the open row on every debounced query change, so a draft held inside the form would be destroyed
-           150 ms after one character reached the search box; and the grant, the file and the store draft are
-           one page's state, not one row's. The form is keyed on the row so two rows never share one instance:
-           a reference capture is applied on the render that creates an element, and a shared instance would
-           carry the previous row's captures into this one. *@
-        <RowContent Context="row">
-            <RecordForm @ref="form" @key="row.Movie.K" Row="row" Draft="DraftFor(row)"
-                        Editable="ready.Editable" ApiSupported="ready.ApiSupported"
-                        FolderName="@ready.FolderName" RenewableFolder="@ready.RenewableFolder"
-                        Store="ready.Store" Saving="saving"
-                        Outcome="@outcome" Save="SaveAsync" ChooseFolder="GrantAsync" />
-        </RowContent>
-    </Worklist>
-}
-
-@* ITS OWN BLOCK, AFTER THE WORKLIST'S AND NOT INSIDE IT. The worklist renders only when there are film rows
-   to show; episodes do not depend on a film row existing, and a screen that disappeared whenever movies.json
-   came back empty would be a screen the owner cannot find when the catalogue is the thing that is wrong. It
-   is behind the same Local guard, because its save needs the granted folder and a control that cannot work
-   is worse than no control. The screen fetches nothing until the owner opens it. *@
-@if (Local)
-{
-    <EpisodeScreen />
-}
 
 @code {
     // Outside every branch, and focusable, because App.razor's FocusOnNavigate selector is "#app h1" and

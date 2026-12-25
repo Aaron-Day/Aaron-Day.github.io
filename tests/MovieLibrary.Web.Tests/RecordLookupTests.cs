@@ -1350,10 +1350,15 @@ public sealed class RecordLookupTests
     /// </summary>
     /// <remarks>
     /// <para>The padding is copied VERBATIM from <c>.record-help > summary</c>, whose own block records the
-    /// measurement: it makes up whatever the 1.5rem text box leaves short of <c>--touch</c>, and the floor
-    /// takes over at a large root, where the text alone is already taller and the row only ever grows. The
-    /// assertion is on the literal because the unit is the part that bites -- an <c>em</c> here would be read
-    /// against this element's own font size, which is the thing a root change scales.</para>
+    /// measurement. It was <c>max(.25rem, calc((var(--touch) - 1.5rem) / 2))</c> until 2026-12-25 -- the
+    /// padding made up whatever the 1.5rem text box left short of <c>--touch</c>, and the floor took over at
+    /// a large root. The editor narrowed <c>--touch</c> to 24 that day, which put the crossing root at 12 and
+    /// left the calc inert at every root this project renders at, so both sheets collapsed to the floor
+    /// alone. THE NAME OF THIS TEST STILL HOLDS: a fixed <c>.25rem</c> a side over 1.5rem of text is 2rem,
+    /// which is 32 at a 16px root and clears the 24 the token now asks for. The assertion is on the literal
+    /// because the unit is the part that bites -- an <c>em</c> here would be read against this element's own
+    /// font size, which is the thing a root change scales -- and it is an exact match so that reinstating a
+    /// calc, or writing a pixel figure, fails here rather than passing review.</para>
     /// <para>The inline axis needs no declaration and so has none to assert: a summary is a block-level box
     /// and spans the group's width. What IS asserted is that nothing in this sheet sets a width on it.</para>
     /// <para><b>No outline, and that is a claim about the whole file.</b> A native summary written in this
@@ -1368,8 +1373,7 @@ public sealed class RecordLookupTests
         var css = Stylesheet();
 
         Assert.Matches(
-            @"\.record-lookup-inputs > summary\s*\{[^}]*padding-block:\s*"
-            + @"max\(\.25rem, calc\(\(var\(--touch\) - 1\.5rem\) / 2\)\)", css);
+            @"\.record-lookup-inputs > summary\s*\{[^}]*padding-block:\s*\.25rem\s*;", css);
         Assert.DoesNotMatch(@"summary[^{}]*\{[^}]*(?<!min-)width\s*:", css);
 
         // Pressed feedback, because app.css's base section makes the tap highlight transparent.

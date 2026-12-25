@@ -151,9 +151,13 @@
 }
 
 /* A press target that is tall enough, made from padding rather than a height, so the summary still grows
-   with its own text. */
+   with its own text. A FIXED .35rem a side over 1.5rem of text: 2.2rem, which is 35.2 at a 16px root and
+   past the 24 the editor's token asks for. It read `max(.35rem, calc((var(--touch) - 1.5rem) / 2))` until
+   2026-12-25, when the editor narrowed --touch (RecordEditor.razor.css records the trade). At 24 that calc
+   beats this floor only below a root of about 10.9px, so it was inert at every root this project renders at
+   -- a dead expression reading as a live one, which is the defect this codebase condemns by name. */
 .episode-season > summary {
-    padding-block: max(.35rem, calc((var(--touch) - 1.5rem) / 2));
+    padding-block: .35rem;
     font-weight: 600;
     cursor: pointer;
 }

@@ -31,7 +31,10 @@ legend { float: none; width: auto; margin: 0 0 .25rem; padding: 0;
 
 .options { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
 
-/* The LABEL is the target and carries the token; the box inside it is 1.5rem, past the 24x24 the criterion asks. */
+/* The LABEL is the target and carries the token; the box inside it is 1.5rem. It read "past the 24x24 the
+   criterion asks" until 2026-12-25, when the editor narrowed --touch to exactly 24 (RecordEditor.razor.css
+   carries the trade): the label is now 24x24 EXACTLY at a 14px and a 16px root, which meets SC 2.5.8 Target
+   Size (Minimum), Level AA and clears nothing. Nothing may take either number down. */
 .options label { display: inline-flex; align-items: center; gap: .5rem;
   min-width: var(--touch); min-height: var(--touch); padding-right: .5rem; line-height: 1.5; cursor: pointer; }
 

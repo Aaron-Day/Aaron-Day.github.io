@@ -1,19 +1,53 @@
-/* THE PAGE'S ONE DISCLOSURE, and the only rule this page has: everything else on it is a site element the
-   site's own stylesheet already styles (.catalog-state, .try-again), which is why this file did not exist
-   until there was a details element to make --touch tall.
+/* THE EDITOR'S TARGET SIZE, NARROWED HERE AND NOWHERE ELSE. The owner's complaint is the form's height: it
+   is too tall and takes too much scrolling, and it has come down from 2422 through two earlier rounds. This
+   is the last lever, and it is the house rule rather than a criterion.
+
+   THE TRADE, in the four parts RatingChoice.razor.css records its own in:
+     WHAT IS KEPT: SC 2.5.8 Target Size (Minimum), Level AA, which asks 24x24. Every editor target that reads
+       this token keeps a floor of exactly 24 CSS px, which is the criterion met and not exceeded.
+     WHAT IS GIVEN UP: SC 2.5.5 Target Size (Enhanced), Level AAA -- the forty-four this project gives every
+       standalone control on the public site. The editor alone stops aiming at it.
+     WHY THE GOAL GIVES: the editor is Debug-only, it is never served to a visitor, and its one reader is the
+       owner, on a mouse, who asked for the height. He was told what the number is for and asked for it in
+       those terms. The published site keeps the full value: app.css's :root is untouched, and
+       StyleContractTests reads only that block, so the public token stays pinned where it was.
+     THAT 24 IS A FLOOR AND NOT A STARTING POINT: nothing in the editor may go below it, and nothing may
+       write the figure itself -- the sheets read the token, which is what WorklistTests holds them to.
+
+   WHAT IT IS ACTUALLY WORTH, derived from the sheets and not from a browser: much less than "forty-four to
+   24" sounds. Fluent's natural 32px floors the text inputs and the buttons, so they lose 12 each and the
+   fields tile two to four to a row -- the saving is per visual row, not per field. A worklist row is
+   content-driven at about 84px and the floor never bound it, so all 285 rows save nothing. A disclosure
+   summary loses 12. The radio and checkbox LABELS lose 20 each and are the biggest contributor, because
+   .record-options is one option to a line.
+
+   IT IS DECLARED ON THE WRAPPER IN RecordEditor.razor AND NOT ON FIVE COMPONENT ROOTS. That element's own
+   comment says why it exists; what matters here is that one declaration is enough -- a custom property
+   inherits to every descendant, through child components and through Fluent's shadow boundaries, which is
+   the only thing that crosses them. */
+.editor-scope { --touch: 24px; }
+
+/* THE PAGE'S ONE DISCLOSURE: everything else on it is a site element the site's own stylesheet already
+   styles (.catalog-state, .try-again), which is why this file did not exist until there was a details
+   element to give a press target to.
 
    THE SUMMARY KEEPS THE BROWSER'S OWN MARKER, so display stays list-item: forced colors repaints a native
    marker for free and an ::before glyph of mine would be a decoration nothing repaints. The block padding is
-   what makes the row --touch tall -- 1.5 unitless line-height at 1rem is 1.5rem of text and the padding makes
-   up the rest -- in em so that a reader's larger text only makes the row taller, which SC 1.4.12 Text Spacing
-   cannot clip. FacetPanel.razor.css's .facet-group > summary is the same rule for the same reason; the two
-   cannot be shared, because scoped CSS is scoped to one component.
+   a FIXED .25rem a side, which with 1.5 unitless line-height on 1rem of text makes the row 2rem tall -- 32
+   at a 16px root, past the 24 the editor's token now asks for. It read `max(.25rem, calc((var(--touch) -
+   1.5rem) / 2))` until 2026-12-25, written when the token was the site's: that calc only beats the floor
+   below a 12px root, so at 14, 16 and 32 the floor won every time and the expression was inert -- a dead
+   expression reading as a live one, which is the defect this codebase condemns by name. In rem and never em,
+   so that a reader's larger text only makes the row taller, which SC 1.4.12 Text Spacing cannot clip.
+   FacetPanel.razor.css's .facet-group > summary is the same rule on the public site, where the calc is still
+   live because the token there is still forty-four; the two cannot be shared, because scoped CSS is scoped
+   to one component.
 
    NO MOTION: a browser opens and closes a details instantly, so there is nothing for a
    prefers-reduced-motion block to turn off. NO FOCUS RULE either: app.css's `:focus-visible` paints one
    ring for every focusable element in the app, a summary included. */
 .editor-help > summary {
-  padding-block: max(.25rem, calc((var(--touch) - 1.5rem) / 2));
+  padding-block: .25rem;
   font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
 }
 

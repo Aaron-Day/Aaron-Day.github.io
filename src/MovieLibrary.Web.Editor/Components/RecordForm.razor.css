@@ -133,25 +133,37 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    takes app.css's one global ring for free. This sheet declares `outline` exactly once, for the text box that
    delegates focus into a shadow root, and RecordFormTests pins that it stays one rule -- a second would be
    the next named exception in the app at app.css:291.
-   The block padding is what makes the summary --touch tall AT A 16 ROOT, AND THE UNITS ARE rem AND px AND
-   NEVER em. This note said "in em" until 2026-12-24, and no em appears anywhere in this sheet. --touch is 44
-   (app.css:211) and everything in the calc is rem, so the row tracks the ROOT rather than any parent's font
-   size. EVERY NUMBER IN THE NEXT FOUR LINES IS IN px, THE UNIT IS IN THIS HEADING, for the reason the header
-   at the top of this file gives -- a reading written against the unit fails WorklistTests. Worked through,
-   because "the padding makes up the rest" holds only up to that root:
-     root 16 -- 1.5 line-height on 1rem is 24 of text, the calc gives (44 - 24) / 2 = 10 a side, and the row
-       is 44: the padding really does make up the rest.
-     root 32 -- the text alone is 48, the calc goes negative at (44 - 48) / 2 = -2, and the .25rem floor
-       takes over at 8 a side. The row is 64 of text-driven height with a fixed pad, not a --touch box.
-   The floor is what makes that sound rather than broken: a larger root only ever makes the row TALLER, so SC
-   2.5.5's target is still met and SC 1.4.12 still cannot clip the text. THE DECLARATION IS THE MEASURED ONE
-   AND STAYS; this note is the thing that was wrong, so this note is what changed. Copied in shape from
-   .editor-help on this same page, which is the house pattern for a disclosure. NO MOTION: the browser opens
-   and closes a details instantly. */
+   THE BLOCK PADDING IS A FIXED .25rem A SIDE AND IS NO LONGER DERIVED FROM THE TOKEN, AND THE UNITS ARE rem
+   AND px AND NEVER em. This note said "in em" until 2026-12-24, and no em appears anywhere in this sheet.
+   The declaration read `max(.25rem, calc((var(--touch) - 1.5rem) / 2))` until 2026-12-25, when the editor
+   narrowed --touch to 24 (RecordEditor.razor.css carries the trade and the reasons). EVERY NUMBER IN THE
+   NEXT FIVE LINES IS IN px, THE UNIT IS IN THIS HEADING, for the reason the header at the top of this file
+   gives -- a reading written against the unit fails WorklistTests. Why the calc went:
+     root 16 -- 1.5 line-height on 1rem is 24 of text, and the calc gives (24 - 24) / 2 = 0 a side, so the
+       .25rem floor takes over at 4 a side and the row is 32.
+     root 14 -- the text is 21, the calc gives 1.5, and the floor wins again at 3.5 a side.
+     root 32 -- the text alone is 48, the calc goes negative at (24 - 48) / 2 = -12, and the floor is 8.
+   The calc beat the floor only below a root of 12, which nothing here renders at, so it was INERT at every
+   real root -- a dead expression reading as a live one, the defect this file condemns by name further down.
+   The floor alone is what the row has always actually had, and it is sound rather than broken for the same
+   reason it always was: a larger root only ever makes the row TALLER, so SC 1.4.12 cannot clip the text, and
+   the row is 2rem, so it clears the 24 the editor's token asks for at every root of 12 or more. SAID
+   PLAINLY, BECAUSE IT IS THE ONE THING THE CALC DID: below a root of 12 the calc would have held the row at
+   exactly 24 where the floor alone gives less, and 12 is the root both numbers turn at because it is the
+   same arithmetic. This project measures at 14, 16 and 32 and the floor wins at all three, which is the
+   ground the expression was removed on -- not that it could never bind, but that nothing in this project's
+   own range of roots reaches the point where it would. A root under 12 is a reader shrinking the text below
+   the smallest size any of this project's readings cover, and the row then tracks the text as every other
+   row here does. FacetPanel.razor.css on the public site keeps its calc, because the token there is still
+   forty-four and the crossing root is 22 rather than 12 -- so there the calc really does bind at 14 and at
+   16, and is the whole of why those rows are the full token tall. WHAT IS GIVEN UP IS SC 2.5.5's
+   target, which the editor stops aiming at; the AA minimum is met. Copied in shape from .editor-help on this
+   same page, which is the house pattern for a disclosure. NO MOTION: the browser opens and closes a details
+   instantly. */
 .record-help { margin: .5rem 0 0; min-width: 0; }
 
 .record-help > summary {
-  padding-block: max(.25rem, calc((var(--touch) - 1.5rem) / 2));
+  padding-block: .25rem;
   font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
 }
 
@@ -307,8 +319,15 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    THIS HEADING, for the reason the reflow table above gives -- a reading ending in those two digits written
    against the unit fails WorklistTests:
      fluent-checkbox        16x16          ->  21/24/48 at root 14/16/32px, on --panel2 instead of #292929
-     fluent-text-input root min-height 0   ->  the --touch box, 44 at all three roots, --panel2 edges
-     fluent-button          32, painted    ->  the --touch box, 44 at all three roots, transparent
+     fluent-text-input root min-height 0   ->  32 at all three roots, --panel2 edges
+     fluent-button          32, painted    ->  32 at all three roots, transparent
+   THE SECOND AND THIRD READINGS WERE THE FULL --touch BOX, forty-four at all three roots, until 2026-12-25.
+   The editor narrowed --touch to 24 (RecordEditor.razor.css carries the trade) and Fluent's own natural 32
+   is larger than that, so the min-height these rules set no longer binds on either control and the box is
+   Fluent's again. What the rules still do is everything else in their line -- the --panel2 fill, the
+   --line-strong edges, the transparent button -- and the floor behind them is what stops a future Fluent
+   release shrinking either below 24. The checkbox reading is untouched: it is sized in rem by this sheet and
+   never read the token at all.
    WHAT THE ONE RULE THAT ALWAYS WORKED TELLS YOU: .record-form's two type tokens are set on OUR OWN div, so
    they never needed ::deep, and a custom property inherits straight through a shadow boundary -- which is
    why the input's text tracked the root size all along while its box did not. A token reset reaches a
@@ -377,8 +396,13 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
     --fontSizeBase200: max(16px, 1rem);
 }
 
-/* 32px tall at every root size before this rule, against --touch; the full --touch box at root 14px, 16px
-   and 32px after it. The box Fluent paints is
+/* 32px tall at every root size before this rule, and 32px tall after it as well -- the min-height is a
+   FLOOR this control already clears, not the thing setting its height. It WAS the full --touch box at root
+   14px, 16px and 32px, which is what this line said until 2026-12-25; the editor narrowed --touch to 24
+   (RecordEditor.razor.css carries the trade) and Fluent's own 32 is the larger of the two, so the box is
+   Fluent's own again. THE DECLARATION STAYS AND IS NOT DEAD, which is the difference between it and the four
+   padding calcs this pass collapsed: a floor that is currently clear still refuses a Fluent release that
+   shrinks the control below 24, and it is read from the token so it moves with it. The box Fluent paints is
    --colorNeutralBackground1 #292929, 1.15:1 against --panel2 and a surface nothing here is measured on.
    The top, left and right borders are --colorNeutralStroke1 #666666: 2.90:1 on --panel2, short by 0.10 of
    the 3:1 a control's only boundary needs; its bottom border is a different colour again,
@@ -518,8 +542,11 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
 /* ONLY WHAT IS THIS FORM'S OWN. The look -- the --touch box, the transparent fill, the 2px --line-strong
    boundary -- is app.css's one base rule, which names fluent-button beside button for exactly this reason;
    a copy here would be the sixth copy StyleContractTests exists to refuse. Measured on /editor before that
-   selector was widened and after: 32px tall, #292929, a 1px edge, then the --touch box, transparent, 2px
-   at 3.34:1 on --panel2.
+   selector was widened and after: 32px tall, #292929, a 1px edge, then 32px tall, transparent, 2px at
+   3.34:1 on --panel2. That middle reading was "the --touch box" until 2026-12-25, when the editor narrowed
+   the token to 24 and Fluent's natural 32 became the larger of the two; the base rule's min-height is a
+   floor this control clears rather than the thing setting its height, and the height is what did not change
+   when the token did.
    The four below are the ones that used to sit on the four class names further up: align-self so the
    control is not stretched the width of the panel (measured at 943px before it came back), and
    overflow-wrap because at 320px with 200% text the save control reads "Download corrections file", whose
