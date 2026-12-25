@@ -317,7 +317,11 @@ public sealed class EditorContractTests
         // tree already held 123, because every Local scope renders the episode screen's own open control, and
         // the eighth scope then brought the section's own selects, boxes and presses. A floor 44 below the
         // tree is 44 controls that could stop rendering as widgets with this rule still green.
-        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 142,
+        // RE-MEASURED at 118 on 2026-12-24, which is a DROP and the only kind of change that may lower this
+        // number: the record form gave up seven override checkboxes, the shortlist option's radio and the
+        // candidate ids input, in each of the scopes that open a row. Read off the tree, not subtracted --
+        // a count that looks arithmetic is exactly where the 82/85 error came from.
+        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 118,
             "The nested-widget rule loops over these. Fewer means worklist rows, search, filter or form "
             + "controls stopped rendering as widgets in the ready scopes.");
 
@@ -336,7 +340,10 @@ public sealed class EditorContractTests
         // RE-MEASURED at 158 on 2026-12-21, and the same lesson landed again: at seven scopes the tree held
         // 133 while this said 108, so twenty-five controls could have gone unnoticed. The eighth scope adds
         // the episode section's own chooser, selects, override boxes, field inputs and presses.
-        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 158,
+        // RE-MEASURED at 140 on 2026-12-24, a DROP for the reason the leaf-widget floor above records: the
+        // record form's seven override boxes, the shortlist radio and the candidates input are gone from
+        // every scope that opens a row. The episode screen's own boxes are untouched and still counted.
+        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 140,
             "The accessible-name rule loops over these. Fewer means controls stopped rendering in the ready "
             + "scopes, for instance the whole worklist search block in each of the five scopes that list the "
             + "film; the contract below names the ones that must not go missing.");
@@ -481,7 +488,14 @@ public sealed class EditorContractTests
         // reading of a diff, and nobody has run it. So the number to reason from is the one from the run, and
         // what this floor is for is unchanged and is stated above: "is the rule still looking at the
         // references it was written for". It is not, and never was, a lockstep detector.
-        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 87,
+        // RE-MEASURED at 84 on 2026-12-24, and this drop of three DOES close, which is why it is written out
+        // where the one above is not: the candidate ids input went, taking the label[for] FluentTextInput
+        // renders for it, and exactly three of the eight scopes open a record row. Nothing else in this count
+        // moved. The shortlist option's radio was never in it -- its ninety-word paragraph was deliberately
+        // not on that radio's described-by, for the reason recorded beside the markup -- and the seven
+        // override boxes were not either, because their words were a WRAPPING label, which carries no `for`.
+        // Read off the run all the same, and checked against the diff rather than derived from it.
+        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 84,
             "The labels, descriptions and aria-controls in the worklist and the open forms are the "
             + "references. Fewer means a label or description was removed, so whatever it provided is no "
             + "longer checked to resolve; losing the search block alone takes two per ready scope.");

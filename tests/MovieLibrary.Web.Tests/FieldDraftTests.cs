@@ -39,8 +39,12 @@ public sealed class FieldDraftTests
         Assert.All(draft.Fields, f => Assert.Equal(string.Empty, f.Typed));
         Assert.Null(draft.DisplayTitle.AsText);
         Assert.Null(draft.TmdbId.AsNumber);
-        Assert.Null(draft.Candidates.AsList);
         Assert.False(draft.AnyProblem);
+
+        // NO SHORTLIST EITHER, and this is the only field whose absence is not a FieldDraft's doing: the
+        // form has no control for one, so a record that was not opened with candidates has none to write.
+        Assert.Empty(draft.Offered);
+        Assert.Null(draft.Build(139, null).Candidates);
 
         // The entry simply omits the member, which is what keeps the store sparse: about 1,456 films are
         // expected to need no entry at all.
@@ -191,61 +195,113 @@ public sealed class FieldDraftTests
             + "whole. Then add the member's name to the list here, in the record's own order.");
     }
 
+    /// <summary>
+    /// What the record form can no longer say, and who can still say it.
+    /// </summary>
+    /// <remarks>
+    /// This test used to be AnOverriddenEmptyFieldIsAnOverrideToEmptyAndNotAnOmission, and it pinned the
+    /// capability the override checkbox existed for: a ticked box over an empty input wrote <c>""</c>, which
+    /// the reader accepts and the build reads as "this field HAS no content" rather than as "this field is
+    /// not corrected". The boxes went on 2026-12-24 because the owner asked for a populated field to mean
+    /// overridden, and he was asked the question this turned on first -- whether there was ever a field he
+    /// wanted published as deliberately blank -- and answered that he only ever sets values. So the
+    /// capability retired with the control, and what this pins now is both halves of that: the form writes
+    /// nothing for an empty box, and a field that still HAS a box can still assert the empty value.
+    /// <para>A box of spaces is not an override either. The value written is the trimmed one, so treating an
+    /// untrimmed box as an override would write a correction whose content is nothing, which is the very
+    /// assertion the owner says he never makes.</para>
+    /// </remarks>
     [Fact]
-    public void AnOverriddenEmptyFieldIsAnOverrideToEmptyAndNotAnOmission()
+    public void AnEmptyBoxIsNoOverrideAndOnlyAFieldWithABoxOfItsOwnCanPublishEmpty()
     {
         var draft = RecordDraft.For(Film());
-        draft.AppleGenre.Overridden = true;
 
-        Assert.Equal(string.Empty, draft.AppleGenre.AsText);
-        Assert.NotNull(draft.AppleGenre.AsText);
-        Assert.Equal(string.Empty, draft.Build(139, null).AppleGenre);
-        Assert.False(draft.OverridesNothing);
+        Assert.False(draft.AppleGenre.Overridden);
+        Assert.Null(draft.AppleGenre.AsText);
+
+        draft.AppleGenre.Typed = "   ";
+        Assert.False(draft.AppleGenre.Overridden);
+        Assert.Null(draft.AppleGenre.AsText);
+        Assert.Null(draft.Build(139, null).AppleGenre);
+        Assert.True(draft.OverridesNothing);
         Assert.Null(draft.ProblemFor(draft.AppleGenre));
+
+        draft.AppleGenre.Typed = "Drama";
+        Assert.True(draft.AppleGenre.Overridden);
+        Assert.Equal("Drama", draft.Build(139, null).AppleGenre);
+
+        // THE EPISODE SCREEN'S FIELDS PASS ownBox, so they keep the box and keep the empty assertion: a
+        // record holding "" opens ticked over an empty input, and that is what writes "" back.
+        var boxed = FieldDraft.Text("overview", "Not overridden.", saved: "", resolved: "Something", ownBox: true);
+        Assert.True(boxed.Overridden);
+        Assert.Equal(string.Empty, boxed.AsText);
+        Assert.NotNull(boxed.AsText);
     }
 
+    /// <summary>
+    /// Two states on a form field and three on a boxed one, because the third state needs a control the form
+    /// no longer has. The sentences themselves did not change; what changed is which of them is reachable.
+    /// </summary>
     [Fact]
-    public void TheThreeStatesOfATextFieldEachHaveTheirOwnSentence()
+    public void ATextFieldsStatesEachHaveTheirOwnSentenceAndTheThirdNeedsABoxOfItsOwn()
     {
         var draft = RecordDraft.For(Film());
         var field = draft.DisplayTitle;
 
         var unset = field.Describe();
-        field.Overridden = true;
-        var empty = field.Describe();
         field.Typed = "Se7en";
         var value = field.Describe();
 
-        string[] three = [unset, empty, value];
-        Assert.All(three, s => Assert.False(string.IsNullOrWhiteSpace(s)));
-        Assert.Equal(3, three.Distinct(StringComparer.Ordinal).Count());
+        string[] two = [unset, value];
+        Assert.All(two, s => Assert.False(string.IsNullOrWhiteSpace(s)));
+        Assert.Equal(2, two.Distinct(StringComparer.Ordinal).Count());
         Assert.Contains("Se7en", value, StringComparison.Ordinal);
+
+        // Emptying the box returns the field to the first sentence rather than reaching a third: there is no
+        // state between "not corrected" and "corrected to this" for a field with no box.
+        field.Typed = "";
+        Assert.Equal(unset, field.Describe());
+
+        var boxed = FieldDraft.Text("episode title", unset, resolved: "Fight Club", ownBox: true);
+        boxed.Tick(true);
+        boxed.Typed = "";
+        var empty = boxed.Describe();
+        Assert.False(string.IsNullOrWhiteSpace(empty));
+        Assert.DoesNotContain(empty, two, StringComparer.Ordinal);
+        Assert.Contains("empty", empty, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public void AnIntegerFieldHasTwoStatesAndATickedOverrideWithNothingTypedIsItsOwnError()
+    public void AnIntegerFieldHasTwoStatesAndTheErrorForAClaimedEmptyBoxNeedsABox()
     {
         var draft = RecordDraft.For(Film());
         var field = draft.Year;
 
         var unset = field.Describe();
-        field.Overridden = true;
-        var ticked = field.Describe();
-        var tickedProblem = draft.ProblemFor(field);
+        Assert.Null(draft.ProblemFor(field));
         field.Typed = "1999";
         var value = field.Describe();
 
-        // Two states and not three. "Overridden to empty" is unreachable on an int?, so no state of this field
-        // says it: a sentence for it would describe something that cannot happen.
-        Assert.Equal("Overridden, but no value is entered yet.", ticked);
-        Assert.Equal("Overridden, but no value is entered yet.", tickedProblem);
+        // Two states and not three, and now for TWO reasons. "Overridden to empty" was always unreachable on
+        // an int?, so no state of this field ever said it; and with no box, an empty one is simply not an
+        // override, so the field cannot be claimed and empty at the same time either.
         Assert.Null(draft.ProblemFor(field));
-        Assert.All([unset, ticked, value], s => Assert.DoesNotContain("empty", s, StringComparison.OrdinalIgnoreCase));
+        Assert.All([unset, value], s => Assert.DoesNotContain("empty", s, StringComparison.OrdinalIgnoreCase));
         Assert.Contains("1999", value, StringComparison.Ordinal);
 
-        // The text field next to it does have that third state, so the difference is the type and not an oversight.
-        draft.DisplayTitle.Overridden = true;
-        Assert.Contains("empty", draft.DisplayTitle.Describe(), StringComparison.OrdinalIgnoreCase);
+        field.Typed = "";
+        Assert.False(field.Overridden);
+        Assert.Null(draft.ProblemFor(field));
+
+        // THE ERROR STILL EXISTS, for a field that has a box to tick: EpisodeScreen's runtime. It says the
+        // override is claimed and no value is entered, which no form field can now be.
+        var boxed = FieldDraft.Integer(
+            "runtime", unset, IntegerRule.Runtime, unit: " minutes", resolved: 50, ownBox: true);
+        boxed.Tick(true);
+        boxed.Typed = "";
+        Assert.True(boxed.Overridden);
+        Assert.Equal("Overridden, but no value is entered yet.", boxed.Describe());
+        Assert.Equal("Overridden, but no value is entered yet.", boxed.Problem);
     }
 
     [Fact]
@@ -277,7 +333,7 @@ public sealed class FieldDraftTests
     public void AnIntegerFieldRejectsWhatIsNotAWholeNumber()
     {
         var draft = RecordDraft.For(Film());
-        draft.TmdbId.Overridden = true;
+        draft.Decide(RecordDraft.MatchDecision.Id);
 
         foreach (var typed in new[] { "12a", "1.5", "-", " " })
         {
@@ -297,7 +353,7 @@ public sealed class FieldDraftTests
     public void AnIntegerFieldAcceptsSurroundingSpace()
     {
         var draft = RecordDraft.For(Film());
-        draft.TmdbId.Overridden = true;
+        draft.Decide(RecordDraft.MatchDecision.Id);
         draft.TmdbId.Typed = " 550 ";
 
         Assert.Null(draft.ProblemFor(draft.TmdbId));
@@ -308,8 +364,9 @@ public sealed class FieldDraftTests
     [Fact]
     public void AYearOutsideTheRangeTheReaderAcceptsIsAFieldError()
     {
+        // TYPED AND NOT TICKED: a populated box IS the override on this field, so the error needs no
+        // control pressed first. That is the whole of Change B as a field sees it.
         var draft = RecordDraft.For(Film());
-        draft.Year.Overridden = true;
         draft.Year.Typed = "1500";
 
         Assert.Equal("Enter a release year between 1870 and 2200.", draft.ProblemFor(draft.Year));
@@ -326,19 +383,20 @@ public sealed class FieldDraftTests
     public void ANonPositiveIdOrRuntimeIsAFieldError()
     {
         var draft = RecordDraft.For(Film());
-        draft.TmdbId.Overridden = true;
-        draft.Runtime.Overridden = true;
+        draft.Decide(RecordDraft.MatchDecision.Id);
 
         foreach (var typed in new[] { "0", "-5" })
         {
             draft.TmdbId.Typed = typed;
             draft.Runtime.Typed = typed;
 
-            // The suggestion has to be one he can carry out: this field's override box is gone, so the
-            // sentence names the control that is actually there, from the constant its legend renders from.
+            // The suggestion has to be one he can carry out: this field has no override box, so the sentence
+            // names the control that is actually there, from the constants its options render from. It used
+            // to offer "a different option", which meant the shortlist -- the one option that asserted an
+            // absent match. With that gone there is exactly one other option and the sentence names it.
             Assert.Equal(
-                "Enter a TMDB id of 1 or more. To say there is no match at all, choose a different option "
-                + "under \"" + FieldDraft.MatchLegend + "\" instead.",
+                "Enter a TMDB id of 1 or more. To leave the match to the build instead, choose \""
+                + FieldDraft.LeaveMatchAlone + "\" under \"" + FieldDraft.MatchLegend + "\".",
                 draft.ProblemFor(draft.TmdbId));
             Assert.Equal("Enter a runtime of 1 minute or more.", draft.ProblemFor(draft.Runtime));
         }
@@ -347,28 +405,39 @@ public sealed class FieldDraftTests
         Assert.Contains("positive", Refused(new RecordOverride(TmdbId: 550, Runtime: -5)).Message, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The shortlist's rules are the READER'S now, because the form has no field that can break them.
+    /// </summary>
+    /// <remarks>
+    /// This was ACandidateListAcceptsSeveralIdsAndRejectsADuplicate, and it pinned three field errors on an
+    /// input the owner typed ids into: a duplicate, an unparsable id, and the comma format. That input went
+    /// on 2026-12-24 -- he does not keep shortlists, and said so -- so those three messages went with it.
+    /// What CANNOT go is the rules themselves: the format still accepts the member, hand-written entries
+    /// still reach the reader, and the reader is now the only thing standing between a mistyped shortlist and
+    /// the store. Each rule is asserted here against the reader so that retiring the field did not quietly
+    /// retire the check, and so the next person to look for "where is the duplicate rule" finds it.
+    /// <para>A list the form passes through is never re-validated by it, which is the point of a pass-through
+    /// and is also why it cannot introduce a violation: the ids come out of a file the reader already
+    /// accepted and go back unchanged.</para>
+    /// </remarks>
     [Fact]
-    public void ACandidateListAcceptsSeveralIdsAndRejectsADuplicate()
+    public void TheShortlistRulesLiveInTheReaderNowAndTheFormCannotBreakThem()
     {
-        var draft = RecordDraft.For(Film());
-        draft.Candidates.Overridden = true;
-        draft.Candidates.Typed = "807, 808";
+        var draft = RecordDraft.For(Film(), new RecordOverride(Candidates: [807, 808], Runtime: 139));
 
-        Assert.Null(draft.ProblemFor(draft.Candidates));
-        Assert.Equal([807, 808], draft.Candidates.AsList!);
+        // No field for it, so nothing on the form can type one -- the ids travel as values, not as text.
+        Assert.DoesNotContain(draft.Fields, f => f.Label.Contains("andidate", StringComparison.Ordinal));
+        Assert.Equal([807, 808], draft.Offered);
         Assert.Equal([807, 808], draft.Build(139, null).Candidates!);
+        Assert.False(draft.AnyProblem);
 
-        draft.Candidates.Typed = "807, 807";
-        Assert.Equal(
-            "Candidate 807 is listed twice. Each id appears once; remove the repeat.",
-            draft.ProblemFor(draft.Candidates));
-
-        // The reader would refuse it anyway, so the field is saying the same rule and not a second idea of it.
+        // The three rules the retired field used to state, each still enforced one layer down.
         Assert.Contains("807 twice", Refused(new RecordOverride(Candidates: [807, 807], Runtime: 139)).Message,
             StringComparison.Ordinal);
-
-        draft.Candidates.Typed = "807, eight";
-        Assert.Equal("Separate ids with commas, for example 807, 808.", draft.ProblemFor(draft.Candidates));
+        Assert.Contains("positive", Refused(new RecordOverride(Candidates: [0], Runtime: 139)).Message,
+            StringComparison.Ordinal);
+        Assert.Contains("candidates", Refused(new RecordOverride(Candidates: [], Runtime: 139)).Message,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -425,112 +494,185 @@ public sealed class FieldDraftTests
         Assert.False(draft.AnyProblem);
     }
 
+    /// <summary>
+    /// An id and a shortlist mean opposite things, and the form can no longer hold both at once.
+    /// </summary>
+    /// <remarks>
+    /// <b>THIS USED TO BE A GUARD AND IS NOW A STRUCTURAL FACT, which is why the field error it pinned is
+    /// gone.</b> While the form had a candidates field the pair was representable in memory -- two
+    /// <c>Overridden</c> booleans, either of them settable -- so <c>RecordDraft.ProblemFor</c> refused it as a
+    /// field error with a message and a focus move, rather than letting the reader refuse it as an
+    /// operation-level sentence about a record the owner cannot see. There is no second field now, and
+    /// <c>Build</c> writes the shortlist it carries ONLY where no id is written, so no sequence of presses or
+    /// keystrokes produces a record that sets both.
+    /// <para>The reader's rule is asserted here rather than assumed, because it is the thing that makes the
+    /// condition in <c>Build</c> load-bearing: without it, passing a hand-written shortlist through beside a
+    /// freshly chosen id would throw from <c>ToValidatedJson</c> on a save the owner had every reason to
+    /// expect to work.</para>
+    /// </remarks>
     [Fact]
-    public void AnIdAndACandidateListCannotBothBeOverridden()
+    public void AnIdAndAShortlistAreNeverWrittenTogetherBecauseTheyMeanOppositeThings()
     {
-        // Saved WITH a shortlist, which is the state A31's per-candidate shortcuts exist in: it offers the ids
-        // he already saw as values, so the field opens pre-filled and the shortlist option is the checked one.
+        // Saved WITH a shortlist, which is the state A31's per-candidate shortcuts exist in: it offers the
+        // ids he already saw as values, so no id has to be retyped to decide between them.
         var draft = RecordDraft.For(Film(), new RecordOverride(Candidates: [807, 808], Runtime: 139));
-        Assert.True(draft.Undecided);
-        Assert.Equal(RecordDraft.MatchDecision.Shortlist, draft.Decided);
+        Assert.Equal([807, 808], draft.Offered);
+        Assert.Equal([807, 808], draft.Build(139, null).Candidates!);
+        Assert.Null(draft.Build(139, null).TmdbId);
 
-        // SET BY HAND, because this is the one state the decision control cannot produce. Reaching it needs
-        // code that writes an Overridden directly, which is what this guard is for.
-        draft.TmdbId.Overridden = true;
-        draft.TmdbId.Typed = "550";
-
-        var problem = draft.ProblemFor(draft.Candidates);
-        Assert.NotNull(problem);
-        Assert.Contains("opposite things", problem, StringComparison.Ordinal);
-        Assert.True(draft.AnyProblem);
-
-        // NO DECISION, so no radio in the group is checked and all three of them are a live press. Reporting
-        // this as Id instead would check the radio whose press fires nothing, leaving the error that says to
-        // choose an option naming the one control that cannot act on it.
-        Assert.Null(draft.Decided);
-        Assert.False(draft.LeftAlone);
-        Assert.False(draft.ChoseOwnId);
-        Assert.False(draft.Undecided);
-        Assert.False(draft.Chose(807));
-
-        // The reader's rule, asserted rather than assumed, so the field message and the rule cannot drift apart.
+        // The reader's rule, which is what the condition in Build is protecting the owner from meeting.
         Assert.Contains("opposite things",
             Refused(new RecordOverride(TmdbId: 550, Candidates: [807, 808], Runtime: 139)).Message,
             StringComparison.Ordinal);
 
-        // A31's chooser writes both fields at once, which is what makes the exclusion structural rather than a
-        // rule to be remembered: choosing an id clears the shortlist, and keeping the shortlist clears the id.
-        draft.Choose(807);
-        Assert.False(draft.AnyProblem);
-        Assert.True(draft.Chose(807));
-        Assert.False(draft.Undecided);
+        // DECIDING AN ID RESOLVES THE SHORTLIST, which is what the retired field did when a press cleared it.
+        // Every way of asserting an id is checked, because the list is dropped by Build and not by the press:
+        // a path that set the id without going through a press would otherwise write the refused pair.
+        foreach (var assertId in new Action[]
+                 {
+                     () => draft.Choose(807),
+                     () => draft.Decide(RecordDraft.MatchDecision.Id),
+                     () => { draft.Decide(RecordDraft.MatchDecision.Id); draft.TmdbId.Typed = "550"; },
+                 })
+        {
+            draft.Decide(RecordDraft.MatchDecision.Alone);
+            assertId();
 
-        draft.Choose(null);
-        Assert.False(draft.AnyProblem);
-        Assert.True(draft.Undecided);
+            var written = draft.Build(139, null);
+            Assert.NotNull(written.TmdbId);
+            Assert.Null(written.Candidates);
+            Assert.False(draft.AnyProblem);
+        }
+
+        // AND GOING BACK HANDS THE SHORTLIST BACK. The ids were never the id field's to lose: they are read
+        // from the file once and written from there, so leaving the match to the build restores the record
+        // the owner opened rather than a thinner one.
+        draft.Decide(RecordDraft.MatchDecision.Alone);
         Assert.Equal([807, 808], draft.Build(139, null).Candidates!);
+        Assert.Null(draft.Build(139, null).TmdbId);
+        Assert.False(draft.AnyProblem);
     }
 
     /// <summary>
-    /// The three-way decision, which is what the two override checkboxes became. Every press writes BOTH
-    /// booleans, so the pair the test above has to set by hand is not reachable by pressing things -- and
-    /// exactly one of the four readers is true in each of the three states.
+    /// The two-way decision, which is what the two override checkboxes became. Every press writes the id
+    /// field's claim, so the control and the field cannot disagree about which option is checked -- and
+    /// exactly one of the readers is true in each state.
     /// </summary>
     /// <remarks>
     /// The states are walked in a cycle rather than from a fresh draft each time, because the defect this
     /// replaces was not a single bad state: it was that two independent booleans let a SEQUENCE of presses
     /// arrive somewhere neither press meant. A per-state test would pass on two booleans as well.
+    /// <para>IT WAS A THREE-WAY DECISION UNTIL 2026-12-24. The third option kept a shortlist and decided
+    /// nothing; it went because the owner does not keep shortlists. What the cycle still has to prove is that
+    /// no press leaves the group with nothing checked, which is now easier to get wrong rather than harder:
+    /// with two options, an unchecked group is a 4.1.2 defect in the smallest possible radio group, and the
+    /// state a hand-written shortlist record opens in is the one that would produce it.</para>
     /// </remarks>
     [Fact]
-    public void EveryMatchDecisionWritesBothFieldsSoNoSequenceOfPressesCanSetThePair()
+    public void EveryMatchDecisionLeavesExactlyOneOptionCheckedAndNoneOfThemIsTheShortlist()
     {
         var draft = RecordDraft.For(Film(), new RecordOverride(Candidates: [807, 808], Runtime: 139));
 
-        void OnlyOne(bool alone, bool ownId, bool shortlist, int chosen = 0)
+        void OnlyOne(bool alone, bool ownId, int chosen = 0)
         {
             Assert.Equal(alone, draft.LeftAlone);
             Assert.Equal(ownId, draft.ChoseOwnId);
-            Assert.Equal(shortlist, draft.Undecided);
             Assert.Equal(chosen != 0, draft.Chose(chosen));
-            Assert.False(draft.TmdbId.Overridden && draft.Candidates.Overridden);
-            Assert.NotNull(draft.Decided);
-            Assert.DoesNotContain(
-                "opposite", draft.ProblemFor(draft.Candidates) ?? "", StringComparison.Ordinal);
+
+            // ONE OPTION CHECKED AND NEVER NONE: the generic id option, the alone option and the two
+            // per-candidate radios share one group, and exactly one of them answers for the draft's state.
+            Assert.Equal(1, new[] { alone, ownId }.Count(c => c) + draft.Offered.Count(draft.Chose));
+            Assert.Null(draft.ProblemFor(draft.TmdbId));
         }
+
+        // A RECORD HOLDING A SHORTLIST OPENS WITH THE ALONE OPTION CHECKED (C3), not with nothing checked.
+        OnlyOne(alone: true, ownId: false);
+        Assert.Equal(RecordDraft.MatchDecision.Alone, draft.Decided);
 
         draft.Decide(RecordDraft.MatchDecision.Id);
         draft.TmdbId.Typed = "550";
-        OnlyOne(alone: false, ownId: true, shortlist: false);
+        OnlyOne(alone: false, ownId: true);
         Assert.Equal(RecordDraft.MatchDecision.Id, draft.Decided);
-
-        // The shortlist comes back FILLED from what was offered, which is A31's "never re-ask", and the id's
-        // text is gone rather than sitting in a field whose override is clear -- an error he did not make.
-        draft.Decide(RecordDraft.MatchDecision.Shortlist);
-        OnlyOne(alone: false, ownId: false, shortlist: true);
-        Assert.Equal("807, 808", draft.Candidates.Typed);
-        Assert.Equal("", draft.TmdbId.Typed);
 
         // A candidate shortcut is the Id decision with that candidate's value, so its own radio takes the
         // check from the generic option rather than both being checked.
         draft.Choose(808);
-        OnlyOne(alone: false, ownId: false, shortlist: false, chosen: 808);
+        OnlyOne(alone: false, ownId: false, chosen: 808);
         Assert.False(draft.Chose(807));
-        Assert.Equal("", draft.Candidates.Typed);
 
         // Typing over a chosen candidate moves the check to the generic option, because the value is no
         // longer that candidate's. Nothing about the decision changed.
         draft.TmdbId.Typed = "550";
-        OnlyOne(alone: false, ownId: true, shortlist: false);
+        OnlyOne(alone: false, ownId: true);
 
+        // And the id's text is gone rather than sitting in a field the decision control does not save -- an
+        // error he did not make. What it is set aside into is SetAside's business and the test below's.
         draft.Decide(RecordDraft.MatchDecision.Alone);
-        OnlyOne(alone: true, ownId: false, shortlist: false);
+        OnlyOne(alone: true, ownId: false);
         Assert.Equal("", draft.TmdbId.Typed);
-        Assert.Equal("", draft.Candidates.Typed);
         Assert.False(draft.AnyProblem);
 
-        // And leaving it alone really does write nothing, rather than an entry that says nothing.
+        // Leaving it alone writes no id, and hands back the shortlist the file came with.
         Assert.Null(draft.Build(139, null).TmdbId);
-        Assert.Null(draft.Build(139, null).Candidates);
+        Assert.Equal([807, 808], draft.Build(139, null).Candidates!);
+    }
+
+    /// <summary>
+    /// C1. A shortlist the file already holds survives a save made through a form that has no control for
+    /// one, and keeps its entry alive while it does.
+    /// </summary>
+    /// <remarks>
+    /// <b>THIS IS THE DATA LOSS THE SHORTLIST'S RETIREMENT COULD HAVE CAUSED IN SILENCE.</b>
+    /// <c>RecordDraft.Build</c> names every member of <c>RecordOverride</c> by hand, so taking the candidates
+    /// field off the form without reading the saved list back would have written <c>null</c> for it on every
+    /// save: any record already holding candidates would lose them the next time the owner corrected
+    /// something else about it, with nothing said and nothing going red. No film record holds any today, but
+    /// <c>RecordStore</c> contemplates hand-written entries and the format still accepts the member, so the
+    /// list is read and written back as inert pass-through.
+    /// <para>The second half is <see cref="RecordDraft.OverridesNothing"/>: a shortlist is a correction the
+    /// reader keeps, so a draft holding only one must not compare equal to the empty record -- the page
+    /// removes the WHOLE entry for one that does, note and sheet echo included, and reports a success.</para>
+    /// </remarks>
+    [Fact]
+    public void AShortlistTheFileAlreadyHoldsSurvivesASaveThatNeverMentionsIt()
+    {
+        var draft = RecordDraft.For(Film(), new RecordOverride(Candidates: [807, 808], Runtime: 139));
+
+        // Read back out of the file and never typed, so a page offering Save only on a change still sees none.
+        Assert.False(draft.Touched);
+        Assert.Equal([807, 808], draft.Build(139, null).Candidates!);
+        Assert.False(draft.OverridesNothing);
+
+        // And a correction made somewhere else on the form carries it through unchanged rather than over it.
+        draft.Directors.Typed = "David Fincher & Jim Uhls";
+        var written = draft.Build(139, null);
+        Assert.Equal([807, 808], written.Candidates!);
+        Assert.Equal("David Fincher & Jim Uhls", written.Directors);
+    }
+
+    /// <summary>
+    /// C3. The shortlist the pass-through carries is data the decision machine never consults, so a record
+    /// holding one opens with a radio CHECKED.
+    /// </summary>
+    /// <remarks>
+    /// Were the passed-through list to reach <see cref="RecordDraft.Decided"/>, a hand-written shortlist
+    /// record would open with no radio checked at all in a two-option group -- a 4.1.2 defect invisible until
+    /// someone opened such a record, which on this store means never until it happens. The ids are still
+    /// OFFERED as values, which is A31 and is a different thing from a decision: pressing one of them is how
+    /// the shortlist gets resolved.
+    /// </remarks>
+    [Fact]
+    public void AShortlistTheFileHoldsLeavesTheDecisionGroupWithARadioChecked()
+    {
+        var draft = RecordDraft.For(Film(), new RecordOverride(Candidates: [807, 808], Runtime: 139));
+
+        Assert.Equal(RecordDraft.MatchDecision.Alone, draft.Decided);
+        Assert.True(draft.LeftAlone);
+        Assert.False(draft.ChoseOwnId);
+        Assert.False(draft.Chose(807));
+
+        // A31: the ids he has already seen are offered as values, so nothing is retyped to decide between them.
+        Assert.Equal([807, 808], draft.Offered);
     }
 
     /// <summary>
@@ -556,9 +698,9 @@ public sealed class FieldDraftTests
         draft.Choose(807);   // the first arrow lands here
         draft.Choose(1893);  // the second
 
-        // Back to the shortlist option empties the id box; pressing the generic id option then offers back
-        // what he typed. Choose(null) alone never refills the id, so the assertion has to follow it with this.
-        draft.Choose(null);
+        // Back to the alone option empties the id box; pressing the generic id option then offers back what
+        // he typed. Decide(Alone) alone never refills the id, so the assertion has to follow it with this.
+        draft.Decide(RecordDraft.MatchDecision.Alone);
         draft.Decide(RecordDraft.MatchDecision.Id);
 
         Assert.Equal("603", draft.TmdbId.Typed);
@@ -589,25 +731,39 @@ public sealed class FieldDraftTests
     }
 
     /// <summary>
-    /// The two Match fields carry no override checkbox, so their "typed but not saved" error cannot tell him
-    /// to tick one. It names the decision option that WOULD save the value, which is the only instruction he
-    /// can carry out: SC 3.3.3 asks the suggestion to be one, not merely to be present.
+    /// The one field a value can be typed into without saving it, and the error that says so without naming
+    /// a control it has not got.
     /// </summary>
+    /// <remarks>
+    /// <b>IT IS ONE FIELD NOW AND IT WAS TWO.</b> The TMDB id and the candidate list were both governed by
+    /// the decision control, so neither could tell him to tick a box, and each named the option that WOULD
+    /// save its value -- SC 3.3.3 asks the suggestion to be one he can carry out, not merely to be present.
+    /// The shortlist went on 2026-12-24 and the id is what is left.
+    /// <para><b>AND THE SEVEN OTHER FIELDS NO LONGER HAVE THAT ERROR AT ALL.</b> Their boxes went with the
+    /// shortlist, so a typed value IS saved and there is nothing to warn about: the state this error
+    /// described -- typed, and not saved, because a control elsewhere says so -- is now reachable on the id
+    /// alone. The "Tick that box" message still exists for the episode screen, whose fields keep their boxes,
+    /// and <c>EpisodeScreenTests</c> is what pins it; this test pins that no field of the RECORD form can
+    /// produce it.</para>
+    /// </remarks>
     [Fact]
-    public void TheMatchFieldsErrorsNameTheDecisionOptionAndNeverACheckboxTheyDoNotHave()
+    public void OnlyTheIdCanHoldAValueItWillNotSaveAndItsErrorNamesTheOptionAndNoCheckbox()
     {
         var draft = RecordDraft.For(Film(), null);
 
         Assert.Equal(FieldDraft.DecideMatchById, draft.TmdbId.GoverningChoice);
-        Assert.Equal(FieldDraft.KeepShortlist, draft.Candidates.GoverningChoice);
+        Assert.Equal([draft.TmdbId], draft.Fields.Where(f => f.GoverningChoice.Length > 0));
 
-        // Every other field still has a box of its own, and still says so.
+        // NO FIELD OF THIS FORM TELLS HIM TO TICK ANYTHING, because none of them has anything to tick: a
+        // typed value is the override, so every one of these is simply saved.
         foreach (var field in draft.Fields.Where(f => f.GoverningChoice.Length == 0))
         {
-            field.Typed = "whatever";
-            Assert.Contains("Tick that box", field.Problem!, StringComparison.Ordinal);
-            Assert.Contains(field.OverrideLabel, field.Problem!, StringComparison.Ordinal);
+            field.Typed = field.Shape == FieldShape.Integer ? "1999" : "whatever";
+            Assert.True(field.Overridden);
+            Assert.Null(field.Problem);
             field.Typed = string.Empty;
+            Assert.False(field.Overridden);
+            Assert.Null(field.Problem);
         }
 
         draft.TmdbId.Typed = "550";
@@ -618,19 +774,12 @@ public sealed class FieldDraftTests
         Assert.Contains(FieldDraft.DecideMatchById, onTheId, StringComparison.Ordinal);
         Assert.Contains(FieldDraft.MatchLegend, onTheId, StringComparison.Ordinal);
 
-        draft.Candidates.Typed = "807, 808";
-        var onTheList = draft.ProblemFor(draft.Candidates);
-        Assert.NotNull(onTheList);
-        Assert.Contains(FieldDraft.KeepShortlist, onTheList, StringComparison.Ordinal);
-        Assert.DoesNotContain("Tick", onTheList, StringComparison.Ordinal);
-
         // The two options are told apart by their first words, which is the whole repair: "Override TMDB id"
-        // and "Override candidate ids" were not.
+        // and "Override candidate ids" were not. With one of the three options retired the pair that is left
+        // still has to pass it -- a group of two whose options open with one word is the original defect in
+        // its smallest form.
         Assert.NotEqual(
-            FieldDraft.DecideMatchById.Split(' ')[0], FieldDraft.KeepShortlist.Split(' ')[0],
-            StringComparer.Ordinal);
-        Assert.NotEqual(
-            FieldDraft.LeaveMatchAlone.Split(' ')[0], FieldDraft.KeepShortlist.Split(' ')[0],
+            FieldDraft.DecideMatchById.Split(' ')[0], FieldDraft.LeaveMatchAlone.Split(' ')[0],
             StringComparer.Ordinal);
 
         // Choosing the option the error names is what clears it, so the instruction is literally true.
@@ -658,9 +807,9 @@ public sealed class FieldDraftTests
         Assert.True(draft.OverridesNothing);
         Assert.Equal(126, draft.Build(126, null).Runtime);
 
-        draft.Runtime.Overridden = true;
         draft.Runtime.Typed = "119";
 
+        Assert.True(draft.Runtime.Overridden);
         Assert.False(draft.OverridesNothing);
         Assert.Equal(119, draft.Build(126, null).Runtime);
         Assert.Null(draft.ProblemFor(draft.Runtime));
@@ -689,8 +838,8 @@ public sealed class FieldDraftTests
 
         // Clearing the one real correction empties the record, so the page removes the entry rather than
         // leaving a line in a committed file that says only what the next build would have said anyway.
-        passed.TmdbId.Overridden = false;
-        passed.TmdbId.Typed = string.Empty;
+        passed.Decide(RecordDraft.MatchDecision.Alone);
+        Assert.Equal(string.Empty, passed.TmdbId.Typed);
         Assert.True(passed.OverridesNothing);
         Assert.Equal(139, passed.Build(139, null).Runtime);
 
@@ -700,8 +849,8 @@ public sealed class FieldDraftTests
         Assert.True(chosen.Runtime.Overridden);
         Assert.Equal("119", chosen.Runtime.Typed);
 
-        chosen.TmdbId.Overridden = false;
-        chosen.TmdbId.Typed = string.Empty;
+        chosen.Decide(RecordDraft.MatchDecision.Alone);
+        Assert.Equal(string.Empty, chosen.TmdbId.Typed);
         Assert.False(chosen.OverridesNothing);
         Assert.Equal(119, chosen.Build(139, null).Runtime);
     }
@@ -720,8 +869,8 @@ public sealed class FieldDraftTests
     {
         var draft = RecordDraft.For(Film(runtime: 139));
 
-        draft.Runtime.Overridden = true;
         draft.Runtime.Typed = "139";
+        Assert.True(draft.Runtime.Overridden);
 
         // The value is still WRITTEN -- it has to be, or the record becomes unplaceable -- and it is still a
         // legal thing to have typed. What it is not is a correction.
@@ -765,19 +914,30 @@ public sealed class FieldDraftTests
         Assert.False(RecordDraft.For(Film(runtime: 119), draft.Build(119, null), rowMinutes: 139).Runtime.Overridden);
     }
 
-    // ============================================================ the value a tick starts from
+    // ============================================================ the value a fill starts from
 
     /// <summary>
-    /// Ticking an override fills an empty box with the value the site shows, so the value he means to change
-    /// is the one he starts from.
+    /// The value the site shows is still each field's own, and still the one its sentence names -- but on the
+    /// record form nothing types it into the box any more.
     /// </summary>
     /// <remarks>
-    /// The directors case is the one that drove it: correcting one name in "A &amp; B &amp; C" meant retyping
-    /// all three, and the separator the file wants is the ampersand the sentence shows -- MoviePipeline splits
-    /// a directors override on it -- so what the fill puts in the box round-trips.
+    /// <b>THIS IS WHAT CHANGE B COST, STATED AS A TEST RATHER THAN LEFT TO BE DISCOVERED.</b> Ticking an
+    /// override used to fill an empty box with the value the site shows, so the value he meant to change was
+    /// the one he started from. The directors case is what drove it: correcting one name in "A &amp; B &amp;
+    /// C" meant retyping all three, and the separator the file wants is the ampersand the sentence shows --
+    /// MoviePipeline splits a directors override on it -- so what the fill put in the box round-tripped. With
+    /// the checkbox gone there is no tick and so no such moment on these seven fields, and the owner retypes
+    /// the list, reading it from the state paragraph beside the box.
+    /// <para><b>PRE-FILLING ON LOAD IS NOT THE REPAIR</b>, and is why this is a cost rather than an
+    /// oversight: a box that opens holding the site's value is a box holding a value, which is now exactly
+    /// what "overridden" means -- every field would read as a correction, <c>OverridesNothing</c> would never
+    /// be true, and every save would write all eight members whether or not he touched them.</para>
+    /// <para>The two things that survive are what this pins: <c>Resolved</c> still holds the value, so the
+    /// sentence beside each box still names it; and the id field still prefills, because its control answers
+    /// for it and the alternative is retyping an id the box was just emptied of by an arrow key.</para>
     /// </remarks>
     [Fact]
-    public void TickingAnOverrideFillsTheBoxWithWhatTheSiteShows()
+    public void TheValueTheSiteShowsIsNamedByEveryFieldAndTypedIntoNoBoxButTheIds()
     {
         // TWO directors, because one would never show the separator, and the separator is the half that has
         // to agree with the file: MoviePipeline splits a directors override on the ampersand.
@@ -786,43 +946,51 @@ public sealed class FieldDraftTests
 
         var draft = RecordDraft.For(Film());
 
-        foreach (var field in draft.Fields) field.Tick(true);
+        Assert.Equal("550", draft.TmdbId.Resolved);
+        Assert.Equal("Fight Club", draft.DisplayTitle.Resolved);
+        Assert.Equal("Fight Club", draft.SortTitle.Resolved);
+        Assert.Equal("1995", draft.Year.Resolved);
+        Assert.Equal("139", draft.Runtime.Resolved);
+        Assert.Equal("David Fincher", draft.Directors.Resolved);
 
-        Assert.Equal("550", draft.TmdbId.Typed);
-        Assert.Equal("Fight Club", draft.DisplayTitle.Typed);
-        Assert.Equal("Fight Club", draft.SortTitle.Typed);
-        Assert.Equal("1995", draft.Year.Typed);
-        Assert.Equal("139", draft.Runtime.Typed);
-        Assert.Equal("David Fincher", draft.Directors.Typed);
-
-        // The shortlist has no resolved value to show: a record either has candidates kept for it, which
-        // pre-fill as themselves, or it has none and there is nothing a tick could put in the box.
-        Assert.Equal("", draft.Candidates.Typed);
-
-        // And the sentence beside each box named the same value all along, which is the half that would
-        // otherwise drift: a sentence saying one value over a box holding another.
+        // The sentence beside each box names the same value, which is the half that would otherwise drift: a
+        // sentence saying one value over a box holding another. It is now the ONLY place he can read it.
         foreach (var field in draft.Fields.Where(f => f.Resolved.Length > 0))
             Assert.Contains(field.Resolved, field.Unset, StringComparison.Ordinal);
+
+        // AND EVERY BOX IS STILL EMPTY. Nothing on this form fills one, so opening a record corrects nothing.
+        Assert.All(draft.Fields, f => Assert.Equal(string.Empty, f.Typed));
+        Assert.True(draft.OverridesNothing);
+
+        // EXCEPT THE ID, whose control fills it: the decision is a radio group, an arrow key empties the box
+        // on the way past, and SC 3.3.7 does not let a traversal cost him the value.
+        draft.Decide(RecordDraft.MatchDecision.Id);
+        Assert.Equal("550", draft.TmdbId.Typed);
     }
 
     /// <summary>
-    /// A field the site shows nothing for ticks to an empty box, which is the state A27's "nothing is entered
-    /// yet" sentence is for.
+    /// A field the site shows nothing for fills to an empty box, which is the state A27's "nothing is entered
+    /// yet" sentence is for -- and that fill belongs to the fields that still have a box to tick.
     /// </summary>
+    /// <remarks>
+    /// Kept against a field built the way EpisodeScreen builds its four, because <c>Tick</c> is still what the
+    /// episode screen's boxes call and the record form's fields no longer reach it. The record form's half of
+    /// this is simpler and is pinned above: its boxes are empty because nothing ever fills them.
+    /// </remarks>
     [Fact]
     public void AFieldWithNothingToShowTicksToAnEmptyBox()
     {
-        var draft = RecordDraft.For(Film() with { Y = null, Dir = [], Ag = "", Own = null });
+        var year = FieldDraft.Integer(
+            "year", "Not overridden. The site shows no year.", IntegerRule.Year, ownBox: true);
+        var directors = FieldDraft.Text("directors", "Not overridden. The site shows no directors.", ownBox: true);
 
-        draft.Year.Tick(true);
-        draft.Directors.Tick(true);
-        draft.AppleGenre.Tick(true);
+        year.Tick(true);
+        directors.Tick(true);
 
-        Assert.Equal("", draft.Year.Typed);
-        Assert.Equal(FieldDraft.NothingEntered, draft.Year.Describe());
-        Assert.Equal("", draft.Directors.Typed);
-        Assert.Equal("Overridden to empty.", draft.Directors.Describe());
-        Assert.Equal("", draft.AppleGenre.Typed);
+        Assert.Equal("", year.Typed);
+        Assert.Equal(FieldDraft.NothingEntered, year.Describe());
+        Assert.Equal("", directors.Typed);
+        Assert.Equal("Overridden to empty.", directors.Describe());
     }
 
     /// <summary>
@@ -832,23 +1000,27 @@ public sealed class FieldDraftTests
     /// The fill is for an empty box only. Replacing his text with the pipeline's on a second tick would throw
     /// away the correction he was in the middle of making, and refilling a box he deliberately emptied would
     /// make "Overridden to empty." -- which is the whole point of A27 for a text field -- unreachable.
+    /// <para>On a field with a box of its own, which since 2026-12-24 means EpisodeScreen's four. The record
+    /// form has no second tick to protect against, and no empty-as-a-value to make unreachable: an empty box
+    /// there is simply not an override.</para>
     /// </remarks>
     [Fact]
     public void TheFillIsForAnEmptyBoxAloneSoHisOwnTextAndHisOwnEmptySurvive()
     {
-        var draft = RecordDraft.For(Film());
+        var title = FieldDraft.Text("episode title", "Not overridden.", resolved: "Fight Club", ownBox: true);
 
-        draft.DisplayTitle.Tick(true);
-        draft.DisplayTitle.Typed = "Fight Club (1999)";
-        draft.DisplayTitle.Tick(false);
-        draft.DisplayTitle.Tick(true);
+        title.Tick(true);
+        title.Typed = "Fight Club (1999)";
+        title.Tick(false);
+        title.Tick(true);
 
-        Assert.Equal("Fight Club (1999)", draft.DisplayTitle.Typed);
+        Assert.Equal("Fight Club (1999)", title.Typed);
 
-        draft.SortTitle.Tick(true);
-        draft.SortTitle.Typed = "";
-        Assert.Equal("Overridden to empty.", draft.SortTitle.Describe());
-        Assert.Equal("", draft.SortTitle.Typed);
+        var sort = FieldDraft.Text("sort title", "Not overridden.", resolved: "Fight Club", ownBox: true);
+        sort.Tick(true);
+        sort.Typed = "";
+        Assert.Equal("Overridden to empty.", sort.Describe());
+        Assert.Equal("", sort.Typed);
     }
 
     /// <summary>
@@ -871,9 +1043,13 @@ public sealed class FieldDraftTests
         var saved = RecordDraft.For(film, new RecordOverride(TmdbId: 807, Runtime: 139));
         Assert.False(saved.Touched);
 
-        var ticked = RecordDraft.For(film);
-        ticked.Year.Tick(true);
-        Assert.True(ticked.Touched);
+        // A PRESS WITH AN EMPTY BOX STILL COUNTS, which is why the override flag stays in the snapshot beside
+        // the typed text: on this field the flag is the decision control's answer and not a reading of the
+        // box, so "Use the TMDB id I enter below" over a record with no id to prefill changes nothing else.
+        var pressed = RecordDraft.For(film with { I = 0 });
+        pressed.Decide(RecordDraft.MatchDecision.Id);
+        Assert.Equal(string.Empty, pressed.TmdbId.Typed);
+        Assert.True(pressed.Touched);
 
         var typed = RecordDraft.For(film);
         typed.DisplayTitle.Typed = "Se7en";
@@ -916,9 +1092,9 @@ public sealed class FieldDraftTests
     /// <remarks>
     /// <b>Why the relation has to be carried deliberately.</b> Each state sentence does four jobs at once --
     /// the value, the state, the relation and the negative -- so showing the bare value keeps the first and
-    /// silently drops the other three. The state is the checkbox's own; the relation is this member and the
-    /// negative is <see cref="FieldDraft.Blank"/>. A single wording is wrong for three of the nine, which is
-    /// why this is per field and not one column heading: the runtime is not shown, it is written.
+    /// silently drops the other three. The state is the box's own content; the relation is this member and
+    /// the negative is <see cref="FieldDraft.Blank"/>. A single wording is wrong for three of the eight,
+    /// which is why this is per field and not one column heading: the runtime is not shown, it is written.
     /// </remarks>
     [Fact]
     public void EveryFieldSaysHowItsValueRelatesToTheRecord()
@@ -935,27 +1111,27 @@ public sealed class FieldDraftTests
         Assert.Equal("The site shows", draft.AppleGenre.Relation);
         Assert.Equal("The site shows", draft.PurchaseInfo.Relation);
 
-        // THE SHORTLIST SPEAKS NO RELATION, IN THIS STATE OR ANY OTHER, and that is the field rather than an
-        // omission: FieldDraft.Candidates takes no resolved value at all, so ShortValue is its Blank word in
-        // every render and the relation is empty alongside it in every render. Until 2026-12-24 this read
-        // "Kept for this record", which the markup spoke in front of "None kept." 100% of the time --
-        // including after the owner had typed a shortlist into the box beside it.
-        Assert.Equal("", draft.Candidates.Relation);
-        Assert.Equal("None kept.", draft.Candidates.ShortValue);
+        // THE FIELD THAT SPOKE NO RELATION IN ANY STATE WAS THE SHORTLIST, and it is gone. It took no
+        // resolved value at all, so ShortValue was its Blank word in every render and the relation was empty
+        // alongside it in every render. Until 2026-12-24 it read "Kept for this record", which the markup
+        // spoke in front of "None kept." 100% of the time -- including after the owner had typed a shortlist
+        // into the box beside it. What is left of that lesson is the structural rule below, which is what
+        // catches the next field built the same way.
 
         // THE RULE, STRUCTURALLY: a field speaks a relation exactly when it has a value for the relation to
         // be about, and never where its Blank word is standing alone. This replaced "no field's relation is
         // blank", which is the assertion that let the blank arm through -- and it still catches what that one
-        // was for, because a tenth field added with a value and no relation fails it just the same.
+        // was for, because a ninth field added with a value and no relation fails it just the same.
         Assert.All(draft.Fields, f => Assert.Equal(f.ShortValue == f.Blank, f.Relation.Length == 0));
 
-        // AND EACH IS WORDING ITS OWN SENTENCE ALREADY USES, which is what stops the nine drifting into nine
-        // paraphrases of one relation, and what makes "take it from the sentence" a rule rather than advice.
+        // AND EACH IS WORDING ITS OWN SENTENCE ALREADY USES, which is what stops the eight drifting into
+        // eight paraphrases of one relation, and what makes "take it from the sentence" a rule rather than
+        // advice.
         //
         // ORDINAL, AND IT USED TO IGNORE CASE. The looseness was there for the shortlist alone, whose
-        // sentence puts the verb in the middle ("are kept for this record") so that only the words matched
-        // and not the capital. The shortlist speaks no relation at all now, so nothing needs the looseness
-        // and every remaining relation is in its own sentence verbatim -- tightened and re-run, not assumed.
+        // sentence put the verb in the middle ("are kept for this record") so that only the words matched
+        // and not the capital. That field is gone, so nothing needs the looseness and every remaining
+        // relation is in its own sentence verbatim -- tightened and re-run, not assumed.
         //
         // OVER BOTH FIXTURES, AND THAT IS THE WHOLE POINT OF THIS LEG. It ran against a matched film alone,
         // which is the one state where it was true -- so it passed in that state and could not fail in the
@@ -1012,10 +1188,11 @@ public sealed class FieldDraftTests
     /// A field the pipeline has nothing for shows a word for that, never an empty cell.
     /// </summary>
     /// <remarks>
-    /// <b>A bare value cannot carry the negative.</b> Five of the nine resolve to nothing in the ordinary
+    /// <b>A bare value cannot carry the negative.</b> Four of the eight resolve to nothing in the ordinary
     /// case, and for directors, Apple genre and purchase information the sentence is the only copy of what
     /// the pipeline decided anywhere on this screen -- so an empty cell would DELETE that, which is a worse
-    /// outcome than the wrap it was meant to fix.
+    /// outcome than the wrap it was meant to fix. It was five of nine while the shortlist was a field, which
+    /// resolved to nothing in EVERY case because it had no resolved value to take.
     /// </remarks>
     [Fact]
     public void AFieldWithNothingToShowHasItsOwnWordForItAndNeverAnEmptyCell()
@@ -1023,9 +1200,8 @@ public sealed class FieldDraftTests
         var draft = Blank();
 
         // Each absence gets the word its own sentence means, because they are not the same absence: a record
-        // with no match, a shortlist that keeps nothing, and a field the site simply shows nothing for.
+        // with no match at all, and a field the site simply shows nothing for.
         Assert.Equal("No match.", draft.TmdbId.ShortValue);
-        Assert.Equal("None kept.", draft.Candidates.ShortValue);
         Assert.Equal("None.", draft.Year.ShortValue);
         Assert.Equal("None.", draft.Directors.ShortValue);
         Assert.Equal("None.", draft.AppleGenre.ShortValue);
@@ -1034,13 +1210,15 @@ public sealed class FieldDraftTests
         Assert.All(draft.Fields, f => Assert.False(string.IsNullOrWhiteSpace(f.Blank)));
         Assert.All(draft.Fields, f => Assert.False(string.IsNullOrWhiteSpace(f.ShortValue)));
 
-        // AND NONE OF IT IS EVER TYPED INTO THE FILE. Tick fills an empty box from Resolved, so a word
-        // written for a reader that had been folded into Resolved instead would be in the box, and the next
-        // Save would write "None." into record-store.json as the owner's own correction.
+        // AND NONE OF IT IS EVER TYPED INTO THE FILE. A word written for a reader that had been folded into
+        // Resolved instead would reach the box through every control that prefills from Resolved, and the
+        // next Save would write "None." into record-store.json as the owner's own correction. Two such
+        // controls remain -- the id option on this form, and Tick on a field that still has a box -- so both
+        // are exercised here rather than only the one this form can reach.
+        draft.Decide(RecordDraft.MatchDecision.Id);
         foreach (var field in draft.Fields) field.Tick(true);
 
         Assert.Equal("", draft.TmdbId.Typed);
-        Assert.Equal("", draft.Candidates.Typed);
         Assert.Equal("", draft.Year.Typed);
         Assert.Equal("", draft.Directors.Typed);
         Assert.DoesNotContain(draft.Fields, f => f.Typed.Contains("None", StringComparison.Ordinal));
@@ -1051,9 +1229,9 @@ public sealed class FieldDraftTests
     /// The runtime is SAVED and not shown, and nothing added beside it says otherwise.
     /// </summary>
     /// <remarks>
-    /// M3: the record's own published runtime is written whether the box is ticked or not -- RecordDraft's
-    /// comment on the field calls a sentence claiming otherwise "a lie about the file" -- so this is the one
-    /// field of the nine whose relation may not be "The site shows". Its sentence contains no such clause to
+    /// M3: the record's own published runtime is written whether the box holds anything or not --
+    /// RecordDraft's comment on the field calls a sentence claiming otherwise "a lie about the file" -- so
+    /// this is the one field of the eight whose relation may not be "The site shows". Its sentence contains no such clause to
     /// take one from, which is the check below.
     /// </remarks>
     [Fact]

@@ -144,16 +144,42 @@ public sealed class EditorSaveTests
         public ValueTask DisposeAsync() => Context.DisposeAsync();
     }
 
-    private static void Tick(IRenderedComponent<RecordEditor> cut, string slug, bool on = true, string key = FightKey) =>
-        cut.Find($"[id='row-{key}-{slug}-override']").Change(on);
-
     /// <summary>
-    /// The Match decision control: one of "alone", "own-id" or "shortlist". It stands in for <see cref="Tick"/>
-    /// on the two Match fields, which carry no override box of their own -- two boxes sharing their first word
-    /// and meaning opposite things is the defect this control exists to make unrepresentable.
+    /// The Match decision control: one of "alone" or "own-id", or "use-807" for a candidate the file offers.
     /// </summary>
+    /// <remarks>
+    /// <b>IT USED TO STAND IN FOR A Tick HELPER, which has gone with the boxes it ticked.</b> Every other
+    /// field is corrected by typing into it now -- <see cref="Fill"/> is the whole of it -- and this control
+    /// remains because the match is a decision about the record rather than a value in a box: two checkboxes
+    /// sharing their first word and meaning opposite things is the defect it exists to make unrepresentable,
+    /// and collapsing it into one checkbox would put half of that defect back.
+    /// </remarks>
     private static void Decide(IRenderedComponent<RecordEditor> cut, string option, string key = FightKey) =>
         cut.Find($"[id='row-{key}-match-{option}']").Change(true);
+
+    /// <summary>
+    /// A store holding a hand-written shortlist for Fight Club, which is the only way a record has one.
+    /// </summary>
+    /// <remarks>
+    /// The form has had no control that writes candidates since 2026-12-24 -- the owner does not keep
+    /// shortlists and said so -- so every test about what a shortlist does to a save has to start from a
+    /// file somebody wrote by hand. That is not a contrivance: <c>RecordStore</c> contemplates hand-written
+    /// entries, the format still accepts the member, and <c>RecordDraft.Build</c> writes the list straight
+    /// back (C1), so this is the state those saves are made in.
+    /// </remarks>
+    private static string ShortlistedFightClub(bool hidden = false) =>
+        RecordStoreReader.Write(RecordStore.Empty with
+        {
+            Films =
+            [
+                new FilmEntry
+                {
+                    IdentityKey = new string('f', 40),
+                    Records = [new RecordOverride(
+                        Candidates: [807, 808], Runtime: 139, PublishedKey: FightKey, Hidden: hidden)],
+                },
+            ],
+        });
 
     /// <summary>Types into one of the form's boxes, the way the browser does.</summary>
     /// <remarks>
@@ -262,7 +288,6 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open(SevenKey);
 
-        Tick(cut, "year", key: SevenKey);
         Fill(cut, "year", "1995", key: SevenKey);
         Press(cut);
 
@@ -280,7 +305,6 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open(SevenKey);
 
-        Tick(cut, "year", key: SevenKey);
         Fill(cut, "year", "1995", key: SevenKey);
         Press(cut);
 
@@ -342,7 +366,6 @@ public sealed class EditorSaveTests
         var year = cut.Find($"[id='row-{FightKey}-year']").GetAttribute("blazor:elementreference");
         var before = page.Focuses.Count;
 
-        Tick(cut, "year");
         Fill(cut, "year", "1500");
         Press(cut);
 
@@ -513,7 +536,6 @@ public sealed class EditorSaveTests
         // The second record is edited into a copy of the first: same id, same runtime, so both publish one key
         // and the next build would drop one of the two films silently.
         Fill(cut, "tmdb-id", "550", key: SevenKey);
-        Tick(cut, "runtime", key: SevenKey);
         Fill(cut, "runtime", "139", key: SevenKey);
         cut.Find("fluent-button.record-save").Click();
 
@@ -616,18 +638,26 @@ public sealed class EditorSaveTests
     }
 
     /// <summary>
-    /// The other half of C5: candidates recorded without a choice are the explicitly undecided state, so the
-    /// row still needs a decision and still says which band it is in.
+    /// The other half of C5: a record whose correction is a shortlist and nothing else has decided no match,
+    /// so the row still needs a decision and still says which band it is in.
     /// </summary>
+    /// <remarks>
+    /// Reached from a hand-written entry since 2026-12-24 -- see <see cref="ShortlistedFightClub"/> -- and
+    /// the save that re-writes it is a bare Save, which is the save C1 is about: it mentions the shortlist
+    /// nowhere and must not drop it.
+    /// </remarks>
     [Fact]
     public async Task ASaveThatRecordsCandidatesOnlyKeepsTheOriginalBadge()
     {
-        await using var page = new Page(movies: [Fight, Seven]);
+        await using var page = new Page(ShortlistedFightClub(), movies: [Fight, Seven]);
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        Decide(cut, "shortlist");
-        Fill(cut, "candidates", "807, 808");
+        // A CORRECTION SOMEWHERE ELSE ON THE FORM, because the save has to actually write: identical bytes
+        // are not written at all, deliberately, so a bare Save here would report "nothing changed" and this
+        // test would be reading the wrong sentence. The shortlist travels through untouched (C1), which is
+        // what keeps the record undecided and the badge where it was.
+        Fill(cut, "display-title", "Se7en");
         Press(cut);
 
         Assert.Equal(
@@ -684,7 +714,6 @@ public sealed class EditorSaveTests
         var cut = page.Open();
 
         // A real change, so this save writes and the refresh costs nothing it has not already spent.
-        Tick(cut, "year");
         Fill(cut, "year", "1999");
         Press(cut);
 
@@ -710,12 +739,13 @@ public sealed class EditorSaveTests
     [Fact]
     public async Task ASaveThatRecordsCandidatesOnlyDoesNotPromiseTheNextBuildWillApplyIt()
     {
-        await using var page = new Page(movies: [Fight, Seven]);
+        await using var page = new Page(ShortlistedFightClub(), movies: [Fight, Seven]);
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        Decide(cut, "shortlist");
-        Fill(cut, "candidates", "807, 808");
+        // The shortlist is in the FILE and the correction is made elsewhere on the form: no control writes
+        // candidates any more, and a save of identical bytes is not written at all.
+        Fill(cut, "display-title", "Se7en");
         Press(cut);
 
         var said = Outcome(cut);
@@ -726,17 +756,19 @@ public sealed class EditorSaveTests
         Assert.Contains(FieldDraft.MatchLegend, said, StringComparison.Ordinal);
         Assert.Contains(FieldDraft.DecideMatchById, said, StringComparison.Ordinal);
 
-        // n5's "the same words" claim, measured in both directions rather than asserted in a comment: one
-        // constant carries the cost, and what he reads before the press is recognizable in what he reads
-        // after the save because it is literally the same string.
+        // THE COST COMES FROM THE CONSTANT, which is what n5's "the same words" claim asserted in a comment
+        // and nothing measured: the two strings had already drifted to "and will not search" against "and it
+        // will not search". The option that carried the other copy went on 2026-12-24, so this constant has
+        // one reader -- and asserting the sentence FROM it is what keeps a reword out of a literal here.
         Assert.Contains(FieldDraft.NoMatchPublished, said, StringComparison.Ordinal);
-        Assert.Contains(FieldDraft.NoMatchPublished, FieldDraft.DecidesNoMatch, StringComparison.Ordinal);
 
-        // It tells him to go and press something that EXISTS. The three labels this sentence used to quote
-        // were all removed or renamed by the decision control, and a sentence naming a gone control is
-        // worse than one naming none.
+        // It tells him to go and press something that EXISTS, which is the whole reason the labels are
+        // constants: the three this sentence used to quote were removed or renamed by the decision control,
+        // and the option that kept a shortlist has since gone too. Both controls it names are rendered.
         Assert.DoesNotContain("Override", said, StringComparison.Ordinal);
         Assert.Contains("will not search", said, StringComparison.Ordinal);
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-own-id']"));
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-use-807']"));
     }
 
     /// <summary>
@@ -846,7 +878,6 @@ public sealed class EditorSaveTests
             fresh.Writes.SetResult(true);
             var cut = fresh.Open();
 
-            Tick(cut, "runtime");
             Fill(cut, "runtime", "119");
             Press(cut);
 
@@ -873,8 +904,10 @@ public sealed class EditorSaveTests
 
             // Reopening shows what was saved (A31), and only because 119 is not what the save would have
             // written for him: the box is ticked for a runtime he chose and clear for one he did not.
+            // The VALUE is the whole of it now: a box holding 119 IS the override, so there is no second
+            // control whose checked state could disagree with it. It was a box and a value until 2026-12-24.
             Assert.Equal("119", cut.Find($"[id='row-{Unplaced.K}-runtime']").GetAttribute("value"));
-            Assert.NotNull(cut.Find($"[id='row-{Unplaced.K}-runtime-override']").GetAttribute("checked"));
+            Assert.Empty(cut.FindAll($"[id='row-{Unplaced.K}-runtime-override']"));
 
             Fill(cut, "runtime", "120", key: Unplaced.K);
             Press(cut);
@@ -954,7 +987,6 @@ public sealed class EditorSaveTests
 
         // A DIFFERENT FIELD, which is the whole of the report: the save that stripped the franchise was a
         // save that never touched it.
-        Tick(cut, "year");
         Fill(cut, "year", "1999");
         Press(cut);
 
@@ -1175,34 +1207,46 @@ public sealed class EditorSaveTests
     }
 
     /// <summary>
-    /// m10's neighbour, and the shortlist half of A31: candidates he entered and saved were offered back as
-    /// radios only after a reload, because the offered list was captured once when the draft was built. After
-    /// a save the draft is rebuilt from the record that was written, so the row shows what the file says.
+    /// m10's neighbour, and the shortlist half of A31: a shortlist the file holds is offered back as radios
+    /// from the record that was WRITTEN, not from the one the page last read, because the offered list was
+    /// captured once when the draft was built.
     /// </summary>
     /// <remarks>
-    /// The decision control itself is always there -- it is how the match is decided at all -- so what this
-    /// asserts is the per-candidate SHORTCUTS appearing, which are the part A31 is about. Asserting the
-    /// fieldset's absence, as this did while the whole control was gated on an already-saved shortlist, would
-    /// now pass for the wrong reason on the first half and fail on the second.
+    /// <b>THE SHORTLIST IS NOW ALWAYS ONE THE FILE ALREADY HELD, which is what this test had to be rebuilt
+    /// around.</b> It used to type candidates into the form and press Save; no control does that since
+    /// 2026-12-24, so the save being made here is a bare one over a hand-written entry -- the save C1 is
+    /// about. What it still has to prove is the same thing: after a save the draft is rebuilt from the
+    /// record that was written, so the shortcuts survive the rebuild rather than vanishing until a reload.
+    /// If Build dropped the list, this is where it would show -- the radios would be there before the press
+    /// and gone after it.
+    /// <para>The decision control itself is always there -- it is how the match is decided at all -- so what
+    /// this asserts is the per-candidate SHORTCUTS, which are the part A31 is about. Asserting the fieldset's
+    /// absence, as this did while the whole control was gated on an already-saved shortlist, would now pass
+    /// for the wrong reason.</para>
     /// </remarks>
     [Fact]
     public async Task CandidatesHeJustSavedAreOfferedAsValuesWithoutWaitingForAReload()
     {
-        await using var page = new Page();
+        await using var page = new Page(ShortlistedFightClub(), movies: [Fight, Seven]);
         page.Writes.SetResult(true);
         var cut = page.Open();
 
         Assert.Single(cut.FindAll("fieldset.record-chooser"));
-        Assert.Empty(cut.FindAll($"[id^='row-{FightKey}-match-use-']"));
+        Assert.Equal(2, cut.FindAll($"[id^='row-{FightKey}-match-use-']").Count);
 
-        Decide(cut, "shortlist");
-        Fill(cut, "candidates", "807, 808");
+        // A real change, so the save writes: identical bytes are deliberately not written, and a bare Save
+        // over this record produces exactly those -- which is itself the C1 round trip, asserted on the
+        // bytes in FieldDraftTests rather than here.
+        Fill(cut, "display-title", "Se7en");
         Press(cut);
 
         Assert.Equal(2, cut.FindAll($"[id^='row-{FightKey}-match-use-']").Count);
         Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-use-807']"));
         Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-use-808']"));
-        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-shortlist']").GetAttribute("checked"));
+
+        // C3: the group still has a radio checked, and it is the one that leaves the match to the build.
+        Assert.NotNull(cut.Find($"[id='row-{FightKey}-match-alone']").GetAttribute("checked"));
+        Assert.Equal([807, 808], Assert.Single(Assert.Single(Parse(Assert.Single(page.Written)).Films).Records).Candidates!);
     }
 
     /// <summary>
@@ -1462,8 +1506,10 @@ public sealed class EditorSaveTests
         var cut = page.Open(rebuilt.K);
 
         // Reopening shows the correction he made, not a clear box (A31).
+        // The VALUE is the whole of it now, as the sibling test above records: a box holding 119 IS the
+        // override, and the box it used to be asserted beside is gone.
         Assert.Equal("119", cut.Find($"[id='row-{rebuilt.K}-runtime']").GetAttribute("value"));
-        Assert.NotNull(cut.Find($"[id='row-{rebuilt.K}-runtime-override']").GetAttribute("checked"));
+        Assert.Empty(cut.FindAll($"[id='row-{rebuilt.K}-runtime-override']"));
 
         Press(cut);
 
@@ -1639,7 +1685,6 @@ public sealed class EditorSaveTests
         await using var page = new Page(store: null, folder: null, runtime: new Lapsed(StoreOf(corrected)));
         var cut = page.Open();
 
-        Tick(cut, "display-title");
         Fill(cut, "display-title", "Fight Club (1999)");
 
         cut.Find("fluent-button.record-folder").Click();
@@ -1766,15 +1811,18 @@ public sealed class EditorSaveTests
     /// hidden flag. The candidates arm wins the first sentence, and the hidden clause is appended to it; drop
     /// the append and the owner is told only about the shortlist while the record is also leaving the catalog.
     /// </summary>
+    /// <remarks>
+    /// The shortlist comes from the file, because nothing on the form writes one; the hide box is pressed,
+    /// because that box is still there and is now the only checkbox on the form.
+    /// </remarks>
     [Fact]
     public async Task ASaveHoldingBothAShortlistAndTheHideFlagSaysBothConsequences()
     {
-        await using var page = new Page(movies: [Fight, Seven]);
+        await using var page = new Page(ShortlistedFightClub(), movies: [Fight, Seven]);
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        Decide(cut, "shortlist");
-        Fill(cut, "candidates", "807, 808");
+        // The hide box IS the change here, so the bytes differ and the save writes.
         cut.Find(".record-hide fluent-checkbox").Change(true);
         Press(cut);
 

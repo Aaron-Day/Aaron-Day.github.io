@@ -9,18 +9,25 @@ namespace MovieLibrary.Web.Editor.Store;
 /// How many states one field can be in, which the type system decides and not the form.
 /// </summary>
 /// <remarks>
-/// A27 asks for three states on every field -- unset, set to empty, set to a value -- and the store's own types
-/// allow three for only five of them. <see cref="Text"/> is the <c>string?</c> case, where <c>""</c> is a value
-/// the reader accepts and so a real third state. <see cref="Integer"/> is <c>int?</c>, which has no empty, so
-/// "overridden to empty" is unreachable and a sentence for it would describe a state that cannot happen.
-/// <see cref="Candidates"/> is <c>int[]?</c>, and the reader rejects an empty list outright
-/// (RecordStoreReader.cs:262), so it has two states for the same reason.
+/// <para>A27 asks for three states on every field -- unset, set to empty, set to a value -- and the store's
+/// own types allow three only for the string ones. <see cref="Text"/> is the <c>string?</c> case, where
+/// <c>""</c> is a value the reader accepts and so a real third state. <see cref="Integer"/> is <c>int?</c>,
+/// which has no empty, so "overridden to empty" is unreachable and a sentence for it would describe a state
+/// that cannot happen.</para>
+/// <para><b>THE SHAPE IS NO LONGER THE WHOLE ANSWER, AND THAT IS NEW.</b> Reaching the third state needs a
+/// control that can say "overridden" while the box says nothing, and that is an override checkbox -- which
+/// only the episode screen's fields still carry (<see cref="FieldDraft.HasOwnBox"/>). On the record form a
+/// typed value IS the override, so its text fields have two reachable states and not three. The shape still
+/// decides what the FILE can hold; the control decides what the form can say.</para>
+/// <para>There was a third member for the shortlist, whose <c>int[]?</c> had two states because the reader
+/// rejects an empty list outright. The record form no longer offers a shortlist and nothing else ever
+/// carried one, so the shape went with the field. The store format is unchanged and a hand-written
+/// <c>candidates</c> list is still read, still written back and still refused when it is empty.</para>
 /// </remarks>
 public enum FieldShape
 {
     Text,
     Integer,
-    Candidates,
 }
 
 /// <summary>
@@ -38,10 +45,18 @@ public enum FieldShape
 public sealed record IntegerRule(string NotAWholeNumber, int Least, int Most, string OutOfRange)
 {
     /// <summary>RecordStoreReader.cs:255 -- a TMDB id is positive.</summary>
+    /// <remarks>
+    /// <b>THE SECOND SENTENCE NAMES THE OPTION THAT IS THERE.</b> It read "To say there is no match at all,
+    /// choose a different option under ... instead" while the shortlist was one of those options, because
+    /// that option really did publish the record with no match. The shortlist is gone and no option asserts
+    /// an absent match any more, so the sentence points at the one that remains and says what it actually
+    /// does. Verbatim from the radio's own constant, so a reword cannot leave this naming a label that is
+    /// gone -- which is the failure the decision control was built to end.
+    /// </remarks>
     public static IntegerRule TmdbId { get; } = new(
         "Enter a whole number, for example 550.", 1, int.MaxValue,
-        "Enter a TMDB id of 1 or more. To say there is no match at all, choose a different option under \""
-        + FieldDraft.MatchLegend + "\" instead.");
+        "Enter a TMDB id of 1 or more. To leave the match to the build instead, choose \""
+        + FieldDraft.LeaveMatchAlone + "\" under \"" + FieldDraft.MatchLegend + "\".");
 
     /// <summary>RecordStoreReader.cs:280 -- cinema starts in the 1870s.</summary>
     public static IntegerRule Year { get; } = new(
@@ -59,11 +74,19 @@ public sealed record IntegerRule(string NotAWholeNumber, int Least, int Most, st
 /// that says which state it is in, and the problem with it if there is one. No markup and no ids.
 /// </summary>
 /// <remarks>
-/// <para><b>The three parts of A27 are one object.</b> The checkbox ("the pipeline decides" when it is clear),
-/// the input, and the sentence are a single state, and splitting them across the component is how two of them
-/// end up disagreeing. With CSS off the three states are still distinguishable, because the sentence says which
-/// one it is in words -- never a placeholder (not a value, no contrast guarantee, gone on the first keystroke)
-/// and never <c>opacity</c> or a muted class (opacity turns axe's color-contrast INCOMPLETE).</para>
+/// <para><b>The parts of A27 are one object.</b> The input, the sentence that says which state the field is in,
+/// and -- on a field that still has one -- the override checkbox are a single state, and splitting them across
+/// the component is how two of them end up disagreeing. With CSS off the states are still distinguishable,
+/// because the sentence says which one it is in words -- never a placeholder (not a value, no contrast
+/// guarantee, gone on the first keystroke) and never <c>opacity</c> or a muted class (opacity turns axe's
+/// color-contrast INCOMPLETE).</para>
+/// <para><b>THERE ARE THREE KINDS OF FIELD IN HERE, AND WHAT TELLS THEM APART IS WHICH CONTROL SAYS
+/// "OVERRIDDEN".</b> The episode screen's fields each carry a checkbox of their own and are overridden while
+/// it is ticked, which is what <see cref="HasOwnBox"/> says and what <see cref="Tick"/> writes. The record
+/// form's fields carry no box: having something in them IS the override, so clearing the box removes it, and
+/// there is no state in which they are overridden to nothing. The record form's TMDB id is neither -- the
+/// decision control asserts it, which <see cref="GoverningChoice"/> says. <see cref="Overridden"/> is the one
+/// reading of all three, and every other member of this type goes through it.</para>
 /// <para><b>The unset sentence names the resolved value and is handed in</b> (M5). "The pipeline decides" says
 /// nothing about what it decided, and directors, Apple genre and purchase information appear nowhere else on
 /// this screen, so without the value he would be editing three fields blind. The caller composes it from
@@ -103,8 +126,57 @@ public sealed class FieldDraft
     /// <summary>What a number in this field is counted in, included in the overridden sentence, or empty.</summary>
     public string Unit { get; }
 
-    /// <summary>Whether this field overrides the pipeline at all. Clear means the member is omitted.</summary>
-    public bool Overridden { get; set; }
+    /// <summary>
+    /// Whether this field overrides the pipeline at all. Clear means the member is omitted.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>DERIVED, AND FROM DIFFERENT THINGS ON DIFFERENT FIELDS.</b> Where a control of this field's
+    /// own asserts the override -- its checkbox (<see cref="HasOwnBox"/>) or the decision control
+    /// (<see cref="GoverningChoice"/>) -- this is that control's answer, held in <see cref="Claimed"/>.
+    /// Where there is no such control, which is every field of the record form but the TMDB id, the typed
+    /// value IS the override: set means overridden and cleared means not, exactly as
+    /// <c>RecordDraft.Franchise</c> has always worked.</para>
+    /// <para><b>TRIMMED, so a box holding nothing but spaces is not an override.</b> The reader and the
+    /// pipeline both read a blank value as absent and <see cref="AsText"/> writes the trimmed string, so a
+    /// box of spaces counted as an override would write <c>""</c> -- a value by this form's reckoning and
+    /// nothing by theirs. The box still HOLDS the spaces: the caret belongs to the owner, which is why
+    /// <see cref="Typed"/> is untrimmed and only this reading of it is not.</para>
+    /// <para><b>WHAT RETIRED WITH THE CHECKBOX, said rather than left to be discovered.</b> A ticked box over
+    /// an empty one wrote <c>""</c> and the reader accepts that, so the pair could publish a field as
+    /// deliberately blank -- "the site shows no directors" as an assertion rather than as an omission. The
+    /// owner was asked on 2026-12-24 whether he ever wanted that and answered that he only ever sets values,
+    /// so the record form no longer has a way to say it. The episode screen still does, because its fields
+    /// still have boxes. The capability is the checkbox's, not the shape's.</para>
+    /// </remarks>
+    public bool Overridden => HasOwnBox || GoverningChoice.Length > 0
+        ? Claimed
+        : Typed.Trim().Length > 0;
+
+    /// <summary>
+    /// Whether this field carries an override checkbox of its own, which is then the whole of what says it is
+    /// overridden.
+    /// </summary>
+    /// <remarks>
+    /// <b>TRUE FOR THE EPISODE SCREEN'S FIELDS AND FOR NOTHING ELSE.</b> The record form's seven plain fields
+    /// had boxes until 2026-12-24 and the owner asked for them to go -- a populated field means overridden --
+    /// so they are built without one and this is false for them. A field built with <c>ownBox: true</c>
+    /// promises a box in the markup: without one, <see cref="Overridden"/> would wait for a control that is
+    /// not on the screen and the field would silently save nothing. <c>EpisodeScreenTests</c> is what holds
+    /// that promise for the screen that makes it.
+    /// </remarks>
+    public bool HasOwnBox { get; private init; }
+
+    /// <summary>
+    /// What the control that asserts this override currently says: <see cref="Tick"/> writes it for a field
+    /// with a box, <c>RecordDraft.Decide</c> and <c>RecordDraft.Choose</c> write it for the governed one.
+    /// </summary>
+    /// <remarks>
+    /// <b>NOT READ AT ALL on a field whose typed value is its override</b>, which is why it is internal: the
+    /// three kinds of field are this assembly's business, and a public setter that did nothing on seven
+    /// fields out of eight would read as a working control to everyone after us. <see cref="Overridden"/> is
+    /// the only reading of it anything has.
+    /// </remarks>
+    internal bool Claimed { get; set; }
 
     /// <summary>Exactly what is in the box, untrimmed: the caret belongs to the owner and not to this type.</summary>
     public string Typed { get; set; } = string.Empty;
@@ -112,7 +184,14 @@ public sealed class FieldDraft
     /// <summary>Whether the field has been left at least once, which is half of m7's condition.</summary>
     public bool Left { get; set; }
 
-    /// <summary>A27's checkbox label. "Override" first, so a reader hears what the box does before which field.</summary>
+    /// <summary>
+    /// A27's checkbox label. "Override" first, so a reader hears what the box does before which field.
+    /// </summary>
+    /// <remarks>
+    /// Rendered only where a box is, which since 2026-12-24 is the episode screen alone. <see cref="Problem"/>
+    /// quotes it in the one message that tells him to tick one, and that message is reachable only on a field
+    /// that <see cref="HasOwnBox"/>: an error naming a control the screen has not got is worse than no error.
+    /// </remarks>
     public string OverrideLabel => $"Override {Name}";
 
     /// <summary>
@@ -138,58 +217,56 @@ public sealed class FieldDraft
     /// points at them, from here, so a reworded option cannot leave an error naming a label that is gone.
     /// </summary>
     /// <remarks>
-    /// THE FIRST WORDS ARE LOAD-BEARING and a test holds them apart. "Override TMDB id" and "Override
+    /// <para>THE FIRST WORDS ARE LOAD-BEARING and a test holds them apart. "Override TMDB id" and "Override
     /// candidate ids" -- the two checkboxes these replace -- shared theirs, sat one above the other and meant
     /// opposite things, which is how the owner came to tick one meaning the other. "Use" is shared on purpose
     /// by <see cref="DecideMatchById"/> and the per-candidate "Use 807" options, because those really are the
-    /// same kind of thing: both decide the match by an id.
+    /// same kind of thing: both decide the match by an id.</para>
+    /// <para><b>THERE WAS A THIRD OPTION until 2026-12-24</b>, "Keep a shortlist, and publish no match". The
+    /// owner does not keep shortlists -- he finds the closest match and corrects the fields around it -- so
+    /// the option is gone and the group is these two plus whatever ids a hand-written entry still offers.
+    /// Losing it changes nothing about WHY this is a radio group: the two checkboxes are still the defect,
+    /// and a pair of checkboxes is still what a two-option group must never be collapsed back into.</para>
     /// </remarks>
     internal const string LeaveMatchAlone = "Leave it to the build";
 
     /// <inheritdoc cref="LeaveMatchAlone"/>
     internal const string DecideMatchById = "Use the TMDB id I enter below";
 
-    /// <inheritdoc cref="LeaveMatchAlone"/>
-    internal const string KeepShortlist = "Keep a shortlist, and publish no match";
-
     /// <summary>
-    /// What choosing <see cref="LeaveMatchAlone"/> COSTS and what it does to the two fields, said before the
+    /// What choosing <see cref="LeaveMatchAlone"/> COSTS and what it does to the field below, said before the
     /// press. The only option that takes text away, and the only one whose request cost is said nowhere else.
     /// </summary>
     /// <remarks>
-    /// <para><see cref="KeepShortlist"/> gets no description of its own on purpose: the paragraph directly
-    /// beneath it is visible in reading order, met once there by any reader and skippable by any reader.
-    /// Ninety words on a radio would be re-read on every arrival in a group where the key that would cut the
-    /// speech off is also the key that changes the selection. It is on NO described-by at all since the Fluent
-    /// conversion -- the candidates box is a <c>FluentTextInput</c> and carries none -- which
-    /// <c>RecordFormTests</c> asserts on purpose, so SC 3.3.2 is met for that radio by the visible paragraph
-    /// alone and halving it would remove half of the only channel the criterion is met through.</para>
     /// <para><b>"comes back if you return TO THE OPTION THAT SAVES IT" keeps its antecedent.</b> This is a
     /// promise about recovering typed data, and truncated to "comes back if you return" it does not say return
     /// WHERE: to the option, to the row, or to the form.</para>
-    /// <para><b>THE SEARCH CLAUSE IS BACK IN THE VISIBLE HALF, AND THE RESTATED ONE IS GONE RATHER THAN
-    /// MOVED.</b> The whole first sentence -- "The next build matches this record however it would have, and
-    /// searches for a match if it needs to." -- went into the disclosure at the foot of the form on one
-    /// stated ground: that it restates the radio's own accessible name. That holds for "matches this record
-    /// however it would have", which "Leave it to the build" does say again. It does NOT hold for the search,
-    /// which is a different fact and says the build may spend a TMDB request on this record. Nothing in the
-    /// name carries that and nothing else on the screen said it -- while the option beside it states in
-    /// VISIBLE text that it "spends no TMDB request searching for what you have already seen"
-    /// (<see cref="DecidesNoMatch"/>). So the two options' costs were stated asymmetrically and the one that
-    /// costs a request was the one that had gone quiet, on a project where the TMDB budget is the owner's
-    /// own. The cost is said here again, in fourteen words of the density win; the clause the NAME carries
-    /// was deleted instead of moved back, and since it was the whole of this option's disclosure row, that
-    /// row went with it. So this is the only control on the form whose description was SPLIT and whose moved
-    /// half then went away rather than landing in the disclosure -- <see cref="KeepShortlist"/> has a visible
-    /// description and no row of its own either, but that description was never split.</para>
+    /// <para><b>"THE BOX BELOW" IS ONE BOX AND USED TO BE TWO.</b> The shortlist's own box went with its
+    /// option, so the id field is the whole of what a press of this option empties. The sentence counts
+    /// because <c>SetAside</c> is what it is a promise about, and that method now keeps one string.</para>
+    /// <para><b>THE SEARCH CLAUSE IS IN THE VISIBLE HALF, AND THE RESTATED ONE IS GONE RATHER THAN MOVED.</b>
+    /// The whole first sentence -- "The next build matches this record however it would have, and searches
+    /// for a match if it needs to." -- went into the disclosure at the foot of the form on one stated ground:
+    /// that it restates the radio's own accessible name. That holds for "matches this record however it would
+    /// have", which "Leave it to the build" does say again. It does NOT hold for the search, which is a
+    /// different fact and says the build may spend a TMDB request on this record, on a project where the TMDB
+    /// budget is the owner's own. Nothing in the name carries that and nothing else on the screen says it, so
+    /// it is said here, in fourteen words of the density win; the clause the NAME carries was deleted instead
+    /// of moved back, and since it was the whole of this option's disclosure row, that row went with it.
+    /// (The argument used to rest on a comparison as well: the shortlist option stated its own zero request
+    /// cost in visible text, so the two options' costs were stated asymmetrically. That option is gone, so
+    /// what is left is the plain reason -- this is where the cost is said, because it is said nowhere.)</para>
+    /// <para>So this is the only control on the form whose description was SPLIT and whose moved half then
+    /// went away rather than landing in the disclosure, and now the only one with a visible description at
+    /// all: the shortlist had the other one.</para>
     /// </remarks>
     internal const string AloneCost =
-        "The next build searches for a match for this record if it needs to. Anything typed into the two "
-        + "boxes below is set aside, and comes back if you return to the option that saves it.";
+        "The next build searches for a match for this record if it needs to. Anything typed into the box "
+        + "below is set aside, and comes back if you return to the option that saves it.";
 
     /// <summary>
     /// What the site shows for this field with no correction in it, as text, ready to be typed over. Empty
-    /// where the site shows nothing, and empty for a shortlist, which has no resolved value to show.
+    /// where the site shows nothing.
     /// </summary>
     /// <remarks>
     /// The same value the <see cref="Unset"/> sentence quotes, which is what
@@ -215,14 +292,15 @@ public sealed class FieldDraft
     /// there is not. The wording was lifted from the FIRST arm only, and spoken unconditionally in front of
     /// <see cref="ShortValue"/> it produced "The site uses TMDB id No match." on an unmatched record -- the
     /// worklist's commonest row, since an absent match is why a record is on the worklist at all -- whose
-    /// first four words assert the opposite of the thing the row exists for. It also produced "Kept for this
-    /// record None kept." on the shortlist in EVERY render, because <see cref="Candidates"/> takes no
-    /// resolved value and so never leaves this arm, and "The site shows None." on the Apple genre and the
-    /// purchase information wherever the catalog has neither.
-    /// So the relation is absent in that arm and the blank word stands alone: "No match.", "None kept." and
-    /// "None." are each already a sentence, which is why <see cref="Blank"/> was written in sentences. The
-    /// blank case still SPEAKS -- silence there would be the worse defect, and it is why this is an empty
-    /// relation rather than an empty paragraph.</para>
+    /// first four words assert the opposite of the thing the row exists for. It also produced "The site shows
+    /// None." on the Apple genre and the purchase information wherever the catalog has neither, and "Kept for
+    /// this record None kept." in every render of the shortlist, which took no resolved value at all and so
+    /// never left this arm -- that field is gone now, and it is the only one of the three cases that went with
+    /// it.
+    /// So the relation is absent in that arm and the blank word stands alone: "No match." and "None." are each
+    /// already a sentence, which is why <see cref="Blank"/> was written in sentences. The blank case still
+    /// SPEAKS -- silence there would be the worse defect, and it is why this is an empty relation rather than
+    /// an empty paragraph.</para>
     /// <para><b>ONE MEMBER AND NOT TWO.</b> A stored wording beside a spoken one would leave the markup a
     /// choice between them, and rendering the wrong one is the whole of what this arm exists to prevent. The
     /// wording is therefore private and this is the only reading of it anything has.</para>
@@ -244,13 +322,15 @@ public sealed class FieldDraft
     /// This field's own word for having no value at all, which is never <see cref="string.Empty"/>.
     /// </summary>
     /// <remarks>
-    /// <para><b>Because a bare value cannot carry the negative.</b> Five of the nine fields resolve to
-    /// nothing in the ordinary case -- a shortlist always, a TMDB id wherever there is no match, and
-    /// directors, Apple genre and purchase information wherever the catalog has none -- and for those last
-    /// three the <see cref="Unset"/> sentence is the only copy of that fact anywhere on the screen. An empty
-    /// cell beside the box would delete "shows no directors" rather than shorten it.</para>
+    /// <para><b>Because a bare value cannot carry the negative.</b> Four of the record form's eight fields
+    /// resolve to nothing in the ordinary case -- a TMDB id wherever there is no match, and directors, Apple
+    /// genre and purchase information wherever the catalog has none -- and for those last three the
+    /// <see cref="Unset"/> sentence is the only copy of that fact anywhere on the screen. An empty cell beside
+    /// the box would delete "shows no directors" rather than shorten it. (It was five of nine while the
+    /// shortlist was a field: it resolved to nothing always, because it had no resolved value to take.)</para>
     /// <para><see cref="NoValue"/> for most of them, and its own word where the sentence means something
-    /// more particular: a record with no match and a shortlist keeping nothing are different absences.</para>
+    /// more particular: a record with no TMDB match at all and a field the site simply shows nothing for are
+    /// different absences, and after the shortlist's removal the TMDB id is the one field that says so.</para>
     /// <para>New rather than folded into <see cref="Resolved"/> for <see cref="Relation"/>'s reason -- Tick
     /// would type "None." into the box and the next Save would write it.</para>
     /// </remarks>
@@ -273,23 +353,34 @@ public sealed class FieldDraft
     /// </summary>
     private const string NoValue = "None.";
 
+    /// <param name="ownBox">
+    /// Whether this field carries an override checkbox of its own: see <see cref="HasOwnBox"/>. True for the
+    /// episode screen's fields and for nothing else, and a promise that the markup really renders one.
+    /// </param>
     public static FieldDraft Text(
         string name, string unset, string? saved = null, string? label = null, string resolved = "",
-        string relation = "", string blank = NoValue)
+        string relation = "", string blank = NoValue, bool ownBox = false)
     {
         var field = new FieldDraft(name, label, FieldShape.Text, unset, string.Empty, null)
         {
             Resolved = resolved,
             RelationWording = relation,
             Blank = blank,
+            HasOwnBox = ownBox,
         };
-        if (saved is not null) { field.Overridden = true; field.Typed = saved; }
+
+        // CLAIMED AS WELL AS TYPED, and the two answer for different fields. A field with a box opens ticked,
+        // which is the only way a saved "" shows as the override it is; a field without one is overridden by
+        // holding the value, and this flag is never read for it.
+        if (saved is not null) { field.Claimed = true; field.Typed = saved; }
         return field;
     }
 
+    /// <inheritdoc cref="Text"/>
     public static FieldDraft Integer(
         string name, string unset, IntegerRule rule, int? saved = null, string unit = "", string? label = null,
-        int? resolved = null, string governedBy = "", string relation = "", string blank = NoValue)
+        int? resolved = null, string governedBy = "", string relation = "", string blank = NoValue,
+        bool ownBox = false)
     {
         var field = new FieldDraft(name, label, FieldShape.Integer, unset, unit, rule)
         {
@@ -297,23 +388,10 @@ public sealed class FieldDraft
             GoverningChoice = governedBy,
             RelationWording = relation,
             Blank = blank,
+            HasOwnBox = ownBox,
         };
 
-        if (saved is { } value) { field.Overridden = true; field.Typed = Spell(value); }
-        return field;
-    }
-
-    public static FieldDraft Candidates(
-        string name, string unset, int[]? saved = null, string? label = null, string governedBy = "",
-        string relation = "", string blank = NoValue)
-    {
-        var field = new FieldDraft(name, label, FieldShape.Candidates, unset, string.Empty, null)
-        {
-            GoverningChoice = governedBy,
-            RelationWording = relation,
-            Blank = blank,
-        };
-        if (saved is { Length: > 0 }) { field.Overridden = true; field.Typed = Join(saved); }
+        if (saved is { } value) { field.Claimed = true; field.Typed = Spell(value); }
         return field;
     }
 
@@ -336,10 +414,18 @@ public sealed class FieldDraft
     /// says this. That is the honest answer -- an entry that changes nothing is a line in a committed file
     /// that says nothing -- and it is why the fill is the resolved value rather than a guess at one.
     /// </para>
+    /// <para>
+    /// <b>THE EPISODE SCREEN IS THE ONLY CALLER NOW.</b> The record form's seven plain fields had boxes until
+    /// 2026-12-24 and this was their handler; they are overridden by holding a value instead, so there is no
+    /// box to tick and nothing to prefill from -- a correction to one name in a directors list is retyped from
+    /// the value the state paragraph shows beside the box. Calling this on a field with no box of its own
+    /// writes <see cref="Claimed"/>, which such a field never reads, so it would do nothing at all: that is
+    /// what <see cref="HasOwnBox"/> is for, and why it is a promise about the markup.
+    /// </para>
     /// </remarks>
     public void Tick(bool on)
     {
-        Overridden = on;
+        Claimed = on;
         if (on && Typed.Length == 0) Typed = Resolved;
     }
 
@@ -349,15 +435,19 @@ public sealed class FieldDraft
     /// The string this field writes, or null when it writes nothing. Empty is a VALUE and not an omission: it is
     /// the whole point of A27, and the reader accepts it.
     /// </summary>
+    /// <remarks>
+    /// <b>WHICH FIELDS CAN STILL WRITE THE EMPTY VALUE IS NOT THIS MEMBER'S QUESTION.</b> It writes whatever
+    /// the trimmed box holds for an overridden text field, and <c>""</c> is a legal thing for it to hold --
+    /// the reader accepts the member and the build reads it as an assertion that the field has no content.
+    /// What changed on 2026-12-24 is which fields can BE overridden with an empty box: only one that
+    /// <see cref="HasOwnBox"/>, because on every other field the typed value is the override and clearing it
+    /// clears that. See <see cref="Overridden"/> for the owner's answer that authorised it.
+    /// </remarks>
     public string? AsText => Shape == FieldShape.Text && Overridden ? Typed.Trim() : null;
 
     /// <summary>The number this field writes, or null when it writes nothing or what is typed is unusable.</summary>
     public int? AsNumber =>
         Shape == FieldShape.Integer && Overridden && Read() is { } number ? number : null;
-
-    /// <summary>The ids this field writes, or null. Never an empty array: the reader refuses one.</summary>
-    public int[]? AsList =>
-        Shape == FieldShape.Candidates && Overridden && ReadList() is { Length: > 0 } ids ? ids : null;
 
     // ============================================================ the sentence and the problem
 
@@ -387,18 +477,18 @@ public sealed class FieldDraft
         {
             // Trimmed, because the value really written is trimmed: a sentence quoting the untrimmed text
             // would describe something the file will not hold.
+            //
+            // THE EMPTY ARM IS REACHABLE ONLY ON A FIELD WITH A BOX, which since 2026-12-24 is the episode
+            // screen's. A box of spaces on a field whose value IS its override is not an override at all, so
+            // that field never enters this method at all and returns its Unset sentence above instead.
             FieldShape.Text => Typed.Trim().Length == 0
                 ? "Overridden to empty."
                 : $"Overridden to \"{Typed.Trim()}\".",
 
             // The value is quoted back as typed when it cannot be read as a number. The sentence says what the
             // field holds and the error beside it says what is wrong with it, so neither repeats the other.
-            FieldShape.Integer => Read() is { } number
+            _ => Read() is { } number
                 ? $"Overridden to {Spell(number)}{Unit}."
-                : $"Overridden to \"{Typed.Trim()}\".",
-
-            _ => ReadList() is { Length: > 0 } ids
-                ? $"Overridden to candidates {Join(ids)}."
                 : $"Overridden to \"{Typed.Trim()}\".",
         };
     }
@@ -416,16 +506,22 @@ public sealed class FieldDraft
         {
             // Typed into, override clear. The value would be dropped at save with nothing said, which is the
             // silent loss A57 forbids -- so it is a field error he can act on, in both directions.
+            //
+            // ONLY TWO KINDS OF FIELD CAN REACH THE SECOND LINE, and the record form's plain seven are
+            // neither: a value typed into one of those IS its override, so !Overridden means the box is
+            // blank and the branch has already returned null. What is left is a field with a checkbox of its
+            // own, which the episode screen still has, and the Match field, whose choice is made elsewhere --
+            // so the message names whichever control he can actually act on, and never one he has not got.
             if (!Overridden)
             {
                 if (Typed.Trim().Length == 0) return null;
 
-                if (GoverningChoice.Length == 0)
+                if (HasOwnBox)
                     return $"This value is not saved while \"{OverrideLabel}\" is clear. Tick that box to "
                            + "save it, or clear this field.";
 
-                // The two Match fields have no box to tick, so the suggestion names the choice that saves
-                // them -- SC 3.3.3 asks the suggestion to be one he can carry out. Worded differently from
+                // The Match field has no box to tick, so the suggestion names the choice that saves it --
+                // SC 3.3.3 asks the suggestion to be one he can carry out. Worded differently from
                 // GovernedSentence, which says the same fact permanently: a reader whose described-by list
                 // holds both must not hear one sentence twice, and this one ends in a next step.
                 return $"\"{GoverningChoice}\" is not the choice under \"{MatchLegend}\", so this value "
@@ -435,45 +531,32 @@ public sealed class FieldDraft
             if (Shape == FieldShape.Text) return null;
             if (Typed.Length == 0) return NothingEntered;
 
-            if (Shape == FieldShape.Integer)
-            {
-                if (Read() is not { } number) return rule.NotAWholeNumber;
-                return number < rule.Least || number > rule.Most ? rule.OutOfRange : null;
-            }
-
-            if (ReadList() is not { } ids) return ListShape;
-            if (ids.Length == 0) return ListShape;
-            if (ids.Any(id => id <= 0)) return "Every candidate id is 1 or more. Remove the one that is not.";
-
-            // The reader would refuse a repeat anyway (RecordStoreReader.cs:269). Saying so in the field is
-            // kinder than saying it at save, and it is the same rule rather than a second idea of the rule.
-            var repeated = ids.GroupBy(id => id).FirstOrDefault(g => g.Count() > 1);
-            return repeated is null
-                ? null
-                : $"Candidate {Spell(repeated.Key)} is listed twice. Each id appears once; remove the repeat.";
+            if (Read() is not { } number) return rule.NotAWholeNumber;
+            return number < rule.Least || number > rule.Most ? rule.OutOfRange : null;
         }
     }
 
-    /// <summary>m4's format instruction doubles as the error: the format he needs is the same either way.</summary>
-    internal const string ListShape = "Separate ids with commas, for example 807, 808.";
-
     /// <summary>
-    /// What a shortlist costs the next build, in ONE place. Quoted by the warning before the press
-    /// (<see cref="DecidesNoMatch"/>) and by the outcome after the save (<c>RecordEditor.Written</c>), so
-    /// what he reads beforehand and what he reads afterwards really are the same words and one is
-    /// recognizable as the other's confirmation (n5).
+    /// What a shortlist costs the next build, in ONE place. Quoted by the outcome after the save
+    /// (<c>RecordEditor.Written</c>), and asserted from this constant rather than retyped there.
     /// </summary>
     /// <remarks>
-    /// n5's claim was made in a comment and measured nowhere, and the two sentences had already drifted: one
-    /// said "and will not search for one", the other "and it will not search for one". One constant and one
-    /// assertion in each file is what makes the claim true rather than asserted.
+    /// <para>n5's claim was made in a comment and measured nowhere, and the two sentences had already drifted:
+    /// one said "and will not search for one", the other "and it will not search for one". One constant and
+    /// one assertion in each file is what makes the claim true rather than asserted.</para>
+    /// <para><b>IT HAS ONE READER NOW, AND KEEPING IT IS STILL THE POINT.</b> The before-the-press half was
+    /// the shortlist option's own description, which went with the option on 2026-12-24, so the two sentences
+    /// this constant held together are one sentence. What it still prevents is that sentence drifting from
+    /// what the build does: the save can STILL report a shortlist, because a hand-written entry may hold one
+    /// and the form writes it back untouched, and <c>EditorSaveTests</c> reads the reported sentence against
+    /// this constant rather than against a literal of its own.</para>
     /// </remarks>
     internal const string NoMatchPublished =
         "the next build will publish this record with no TMDB match, and will not search for one";
 
     /// <summary>
     /// Which choice saves this field's value, said permanently rather than only as an error (SC 3.3.2).
-    /// Empty for every field that still has an override box of its own.
+    /// Empty for every field the decision control does not govern, which is every field but the TMDB id.
     /// </summary>
     /// <remarks>
     /// <para><b>The checkbox used to BE this sentence.</b> It sat above the caption, it was always rendered,
@@ -485,41 +568,17 @@ public sealed class FieldDraft
     /// </para>
     /// <para>Deliberately shorter than and worded differently from <see cref="Problem"/>'s version of the
     /// same fact: a reader whose described-by list holds both must not hear one sentence twice.</para>
+    /// <para><b>AND THE SEVEN FIELDS THAT ALSO LOST THEIR BOXES GET NOTHING LIKE IT, which is a ruling and
+    /// not an oversight.</b> This sentence exists because the TMDB id really does have a precondition the
+    /// screen would otherwise not state: type into that box while the decision control points elsewhere and
+    /// the value is not saved. The record form's other fields have no precondition left -- a typed value
+    /// always saves -- so there is no hidden gate to instruct about, which is precisely why
+    /// <c>RecordDraft.Franchise</c> has never needed an instruction either. A sentence invented for them
+    /// would be a claim on the screen with nothing behind it.</para>
     /// </remarks>
     public string GovernedSentence => GoverningChoice.Length == 0
         ? ""
         : $"Saved only while \"{GoverningChoice}\" is the choice under \"{MatchLegend}\".";
-
-    /// <summary>
-    /// What choosing <see cref="KeepShortlist"/> DOES, said BEFORE the press. SC 3.3.2, Level A.
-    /// </summary>
-    /// <remarks>
-    /// <para><b>Its own id, not one of the two that exist.</b> Not the state sentence, which stops saying this
-    /// the moment the shortlist is chosen -- <see cref="Describe"/> switches to "Overridden to candidates ..."
-    /// -- so the warning would vanish exactly when he is about to save; and that paragraph has one job and is
-    /// the FIRST a reader meets in the field (A27, M5). This clause read "it is ids[0] with one job" until
-    /// 2026-12-24, when the last ids[0] in the editor stopped existing: aria-describedby came off every Fluent
-    /// box, so "first" means first in document order now and not first in a list. Not
-    /// <see cref="ListShape"/> either, because that doubles as this field's ERROR, and a consequence
-    /// delivered as an error is the wrong shape (A42).</para>
-    /// <para><b>"publish this record with no TMDB match" is deliberately the clause the outcome sentence uses
-    /// too</b> (RecordEditor.Written, n5), so what he reads before the press and what he reads after the save
-    /// are the same words and one is recognizable as the other's confirmation. It names the id option
-    /// verbatim, from the same constant the radio's label is rendered from, rather than positionally -- "the
-    /// option above" survives no reordering -- and carries neither band literal (M13).</para>
-    /// <para><b>Found by use, not by review.</b> The owner ticked the shortlist's override box meaning the id's
-    /// -- the two sat one above the other and shared their first word -- on his first real correction, in about
-    /// ninety seconds. Everything that followed was a valid save. This sentence was the first half of the
-    /// answer and survived the second: the two boxes are gone and the choice is one radio group now, so the
-    /// pair cannot be confused for each other, but a reader still deserves to know what the choice COSTS
-    /// before making it, and nothing about a radio group says "and will not search for one".</para>
-    /// </remarks>
-    internal const string DecidesNoMatch =
-        "A shortlist is not a decision: " + NoMatchPublished + ". It is for a record you have looked up and "
-        + "found more than one believable id for and do not want to decide between now: the build writes the "
-        + "shortlist into its review notes to come back to, and spends no TMDB request searching for what "
-        + $"you have already seen. To decide the match instead, choose \"{DecideMatchById}\" under "
-        + $"\"{MatchLegend}\".";
 
     // NumberStyles.Integer allows surrounding space and a leading sign and nothing else, which is what is
     // wanted: " 550 " is 550 because ids get pasted out of a browser's address bar, while "1.5", "12a" and "-"
@@ -529,23 +588,7 @@ public sealed class FieldDraft
     private int? Read() =>
         int.TryParse(Typed, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;
 
-    private int[]? ReadList()
-    {
-        var parts = Typed.Split(',');
-        var ids = new int[parts.Length];
-
-        for (var i = 0; i < parts.Length; i++)
-        {
-            if (!int.TryParse(parts[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)) return null;
-            ids[i] = id;
-        }
-
-        return ids;
-    }
-
     private static string Spell(int value) => value.ToString(CultureInfo.InvariantCulture);
-
-    private static string Join(IEnumerable<int> ids) => string.Join(", ", ids.Select(Spell));
 }
 
 /// <summary>One of the owner's own extra fields: a name, a value, and an id that outlives both.</summary>
@@ -589,9 +632,10 @@ public sealed class ExtraRow(int id)
 }
 
 /// <summary>
-/// One record being corrected: the nine typed fields, the two members that are NOT fields
-/// (<see cref="Hidden"/> and <see cref="Franchise"/>), the owner's extra rows, and the one place that turns
-/// all of it back into a <see cref="RecordOverride"/>.
+/// One record being corrected: the eight typed fields, the two members that are NOT fields
+/// (<see cref="Hidden"/> and <see cref="Franchise"/>), the shortlist it carries without offering
+/// (<see cref="Offered"/>), the owner's extra rows, and the one place that turns all of it back into a
+/// <see cref="RecordOverride"/>.
 /// </summary>
 /// <remarks>
 /// <para><b>It is held by the page and not by the form</b> (M11). Worklist closes the open row on every debounced
@@ -627,12 +671,6 @@ public sealed class RecordDraft
             IntegerRule.TmdbId, saved?.TmdbId, resolved: movie.I == 0 ? null : movie.I,
             governedBy: FieldDraft.DecideMatchById,
             relation: "The site uses TMDB id", blank: "No match.");
-
-        Candidates = FieldDraft.Candidates(
-            "candidate ids",
-            "Not overridden. No candidate ids are kept for this record.",
-            saved?.Candidates, label: "Candidate TMDB ids", governedBy: FieldDraft.KeepShortlist,
-            relation: "Kept for this record", blank: "None kept.");
 
         DisplayTitle = FieldDraft.Text(
             "display title", $"Not overridden. The site shows \"{movie.T}\".", titles?.Display,
@@ -697,6 +735,9 @@ public sealed class RecordDraft
             saved?.PurchaseInfo, resolved: string.IsNullOrWhiteSpace(movie.Own) ? "" : movie.Own,
             relation: "The site shows");
 
+        // THE SHORTLIST, READ BACK AND NEVER ASKED FOR. The form has no control for one since 2026-12-24, so
+        // this is both halves at once: the ids A31 offers as values, and the list Build writes back unchanged
+        // (C1). Order preserved, because the file is committed and read in a diff (m10).
         Offered = saved?.Candidates is { Length: > 0 } offered ? [.. offered] : [];
 
         // The entry's own order, because the file is committed and read in a diff (m10), and copied out
@@ -705,7 +746,7 @@ public sealed class RecordDraft
             foreach (var pair in extra)
                 Extras.Add(new ExtraRow(nextId++) { Name = pair.Key, Value = pair.Value });
 
-        Fields = [TmdbId, Candidates, DisplayTitle, SortTitle, Year, Runtime, Directors, AppleGenre, PurchaseInfo];
+        Fields = [TmdbId, DisplayTitle, SortTitle, Year, Runtime, Directors, AppleGenre, PurchaseInfo];
 
         // NOT a FieldDraft, and carried here BEFORE any control exists for it. Every other member of this
         // class holds TEXT that may be unparsable, which is what a FieldDraft is for; a flag has no
@@ -729,15 +770,15 @@ public sealed class RecordDraft
     private readonly string loaded;
 
     /// <summary>
-    /// Whether anything in this draft differs from what it was built with: a box ticked or cleared, a
-    /// character typed, a candidate chosen, an extras row added, removed or filled in.
+    /// Whether anything in this draft differs from what it was built with: a character typed, an option
+    /// pressed, a candidate chosen, an extras row added, removed or filled in.
     /// </summary>
     /// <remarks>
     /// <b>Compared rather than flagged, and that is the whole reason it is trustworthy.</b> A flag set from the
     /// form's own handlers is only ever as complete as the list of handlers someone remembered to touch, and
-    /// <see cref="Choose"/> alone writes four properties across two fields. What this answers is used to
-    /// decide whether the page may REBUILD the drafts behind an open row, so a path it failed to notice would
-    /// throw away typing that was never on a screen anywhere else.
+    /// <see cref="Choose"/> alone writes two properties on the id field while clearing the chooser's held
+    /// details. What this answers is used to decide whether the page may REBUILD the drafts behind an open row,
+    /// so a path it failed to notice would throw away typing that was never on a screen anywhere else.
     /// <para>
     /// <see cref="FieldDraft.Left"/> is deliberately not in it: being left is where an error is allowed to
     /// appear, not a change to what would be written.
@@ -749,6 +790,12 @@ public sealed class RecordDraft
     /// Every value a save would read, in one string. The separators are control characters so no name or
     /// typed value can spell one and make two different drafts look alike.
     /// </summary>
+    /// <remarks>
+    /// The override flag is still in it beside the typed text, and it is not redundant: for seven of the
+    /// eight fields it is a reading of that text, but for the TMDB id it is the decision control's own answer,
+    /// so pressing "Use the TMDB id I enter below" over an empty box changes this string and nothing else
+    /// would notice.
+    /// </remarks>
     private string Snapshot() => string.Join(
         '\u001f',
         Fields.Select(f => (f.Overridden ? "1" : "0") + f.Typed)
@@ -826,7 +873,6 @@ public sealed class RecordDraft
     public string Franchise { get; set; } = string.Empty;
 
     public FieldDraft TmdbId { get; }
-    public FieldDraft Candidates { get; }
     public FieldDraft DisplayTitle { get; }
     public FieldDraft SortTitle { get; }
     public FieldDraft Year { get; }
@@ -835,12 +881,27 @@ public sealed class RecordDraft
     public FieldDraft AppleGenre { get; }
     public FieldDraft PurchaseInfo { get; }
 
-    /// <summary>The nine fields in the order they are rendered, which is the order A43 looks for the first error in.</summary>
+    /// <summary>The eight fields in the order they are rendered, which is the order A43 looks for the first error in.</summary>
     public IReadOnlyList<FieldDraft> Fields { get; }
 
     public List<ExtraRow> Extras { get; } = [];
 
-    /// <summary>The candidate ids already in the store, which A31 offers as values rather than asking him to retype.</summary>
+    /// <summary>
+    /// The candidate ids the file already holds for this record: A31 offers them as values rather than asking
+    /// him to retype one, and <see cref="Build"/> writes them back where he decides no id.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>ONE MEMBER FOR BOTH JOBS, because they are one fact.</b> The form has no control that can
+    /// write a shortlist since 2026-12-24 -- the owner does not keep them -- so the only way a record has one
+    /// is that somebody wrote it into <c>record-store.json</c> by hand. That list is what the per-candidate
+    /// radios offer and it is what a save must not quietly drop (C1). A second copy of it would be a second
+    /// thing to keep in step.</para>
+    /// <para><b>IT IS NOT PART OF THE DECISION (C3).</b> <see cref="Decided"/> reads the id field alone, so a
+    /// record holding candidates opens with "Leave it to the build" checked rather than with no radio checked
+    /// at all, which in a two-option group would be a 4.1.2 defect nobody would meet until they opened such a
+    /// record. What these ids ARE part of is <see cref="IsOffered"/>, which only decides whether a value needs
+    /// setting aside -- a different question from which option is chosen.</para>
+    /// </remarks>
     public IReadOnlyList<int> Offered { get; }
 
     /// <summary>
@@ -905,25 +966,25 @@ public sealed class RecordDraft
     // ============================================================ the problems
 
     /// <summary>
-    /// What is wrong with one field. The field's own rule, plus the one rule that belongs to no single field.
+    /// What is wrong with one field, which for every field this form renders is that field's own rule.
     /// </summary>
     /// <remarks>
-    /// The decision control makes the id/candidates exclusion structural -- <see cref="Decide"/> writes both
-    /// booleans on every press and no field carries its own toggle -- so the pair is no longer reachable by
-    /// pressing things. It is still reachable in memory, and the reader refuses it
-    /// (RecordStoreReader.cs:250); refusing it here as well makes it a field error with a described message
-    /// and a focus move, rather than an operation-level sentence about a record he cannot see. The message
-    /// names the decision control, which is the only thing that can now resolve it, and
-    /// <see cref="Decided"/> reports null in this state precisely so that every option in that control is a
-    /// live press.
+    /// <para><b>IT HELD ONE RULE THAT BELONGED TO NO SINGLE FIELD, and that rule went with the shortlist.</b>
+    /// A record may not assert a TMDB id and a candidate list at once -- they mean opposite things, an id is a
+    /// decision and candidates are the absence of one -- and the reader refuses the pair
+    /// (RecordStoreReader.cs:478). While this form had a candidates field the pair was representable in
+    /// memory, so refusing it here made it a field error with a message and a focus move rather than an
+    /// operation-level sentence about a record he cannot see. The form has no candidates field now, and
+    /// <see cref="Build"/> writes the shortlist it carries ONLY where no id is written, so the pair cannot be
+    /// built at all and there is nothing left for this method to refuse.</para>
+    /// <para>It stays as the one place the markup asks about a field's problem, rather than the markup asking
+    /// the field directly: that is where a record-level rule would go if one ever came back, and the form's
+    /// error paragraph, <see cref="AnyProblem"/> and <see cref="ShowProblem(FieldDraft)"/> all read through
+    /// it.</para>
     /// </remarks>
     public string? ProblemFor(FieldDraft field)
     {
         ArgumentNullException.ThrowIfNull(field);
-
-        if (ReferenceEquals(field, Candidates) && Candidates.Overridden && TmdbId.Overridden)
-            return "A TMDB id is set as well, and the two mean opposite things: an id is a decision, candidates "
-                   + $"are the absence of one. Choose one option under \"{FieldDraft.MatchLegend}\".";
 
         return field.Problem;
     }
@@ -1014,66 +1075,59 @@ public sealed class RecordDraft
     /// </remarks>
     public bool ChoseOwnId => Decided == MatchDecision.Id && !Offered.Any(Chose);
 
-    /// <summary>Whether the shortlist option is the radio that is checked.</summary>
-    public bool Undecided => Decided == MatchDecision.Shortlist;
-
     /// <summary>Whether the build is left to match this record itself, which is the untouched state.</summary>
     public bool LeftAlone => Decided == MatchDecision.Alone;
 
     // ============================================================ the match decision
 
     /// <summary>
-    /// What the owner has decided about the match. ONE choice and not two booleans, which is the whole point:
-    /// <see cref="MatchDecision.Id"/> and <see cref="MatchDecision.Shortlist"/> mean opposite things -- an id
-    /// is a decision, a shortlist is the absence of one -- and an enum cannot hold both.
+    /// What the owner has decided about the match. ONE choice and not a set of booleans, which is the whole
+    /// point: the options mean mutually exclusive things and an enum cannot hold two of them.
     /// </summary>
+    /// <remarks>
+    /// There was a third member, <c>Shortlist</c>, for the option that kept a list of ids and decided nothing.
+    /// It meant the opposite of <see cref="Id"/> -- an id is a decision, a shortlist is the absence of one --
+    /// and keeping that exclusion out of the owner's head was this enum's first job. The option is gone and so
+    /// is the member; what remains is still a choice and still not a checkbox, for the reason the option
+    /// constants' own remarks give.
+    /// </remarks>
     public enum MatchDecision
     {
-        /// <summary>Neither field overridden: the build matches this record however it would have.</summary>
+        /// <summary>The id field not overridden: the build matches this record however it would have.</summary>
         Alone,
 
         /// <summary>The id decides the match.</summary>
         Id,
-
-        /// <summary>A shortlist is kept and nothing is decided.</summary>
-        Shortlist,
     }
 
     /// <summary>
-    /// The decision the two Match fields currently express, derived from their two <c>Overridden</c> booleans
-    /// and stored nowhere, so there is no third piece of state to drift. Every radio's checked state in the
-    /// decision control is a reading of this one property.
+    /// The decision the Match field currently expresses, derived from its <c>Overridden</c> reading and stored
+    /// nowhere, so there is no second piece of state to drift. Every radio's checked state in the decision
+    /// control is a reading of this one property.
     /// </summary>
     /// <remarks>
-    /// <para>Both-overridden has no member, and <see cref="Decide"/> is what makes it unreachable from the UI.
-    /// It remains representable in MEMORY -- a caller can still set either <c>Overridden</c> directly -- so
-    /// <see cref="ProblemFor"/> keeps refusing the pair and <c>RecordStoreReader</c> keeps refusing it on the
-    /// way in.</para>
-    /// <para><b>NULL for the pair, and that is not a detail.</b> Null leaves every radio in the group
-    /// unchecked, so every one of them is a change event and ANY of the three presses clears the state. Were
-    /// this to report the pair as <see cref="MatchDecision.Id"/> instead, that radio would already be checked,
-    /// pressing it would fire nothing, and the field error telling him to choose an option would name the one
-    /// control that cannot act -- an error with no way out of it. An unchecked group is also the honest
-    /// reading: no ONE of these three is what the draft says.</para>
+    /// <para><b>NOT NULLABLE ANY MORE, AND THAT IS THE SHORTLIST'S DOING.</b> This used to report null for the
+    /// one state no press could reach -- both Match fields overridden at once -- because null leaves every
+    /// radio in the group unchecked, which made every one of them a live press that could clear the state.
+    /// With one governed field there is no pair to be in, so the property is total and the group always has
+    /// exactly one radio checked. A nullable reading would now be a state nothing can produce, offered to
+    /// markup that would render an unchecked two-option group for it.</para>
+    /// <para><b>A SHORTLIST THE FILE HOLDS IS NOT CONSULTED HERE (C3), deliberately.</b>
+    /// <see cref="Offered"/> carries one through a save untouched, and if that list reached this property a
+    /// hand-written shortlist record would open with no radio checked at all -- a 4.1.2 defect in a group of
+    /// two, invisible until somebody opened such a record. The pass-through is data; this is the decision.</para>
     /// </remarks>
-    public MatchDecision? Decided =>
-        TmdbId.Overridden && Candidates.Overridden ? null
-        : TmdbId.Overridden ? MatchDecision.Id
-        : Candidates.Overridden ? MatchDecision.Shortlist
-        : MatchDecision.Alone;
+    public MatchDecision Decided => TmdbId.Overridden ? MatchDecision.Id : MatchDecision.Alone;
 
     /// <summary>
-    /// Make a decision. Writes BOTH booleans every time, so no sequence of presses can leave the pair set --
-    /// which is what moves the id/candidates exclusion out of the owner's head and into the type.
+    /// Make a decision. Writes the id field's claim every time, so the control and the field cannot disagree
+    /// about which option is checked.
     /// </summary>
     /// <remarks>
-    /// The text is cleared off whichever field stops being overridden, for the reason
-    /// <see cref="Choose"/> gives: a value sitting in a field whose override is clear is a value that would
-    /// not be saved, which this type reports as a field error -- and it would be an error he did not make.
-    /// Choosing <see cref="MatchDecision.Shortlist"/> fills the shortlist from <see cref="Offered"/> when
-    /// there is one to fill it from, which is <see cref="Choose"/>'s behaviour and A31's "never re-ask";
-    /// with nothing offered it leaves the field empty for him to type, and the field's own NothingEntered
-    /// error then asks for it.
+    /// The text is cleared off the field when it stops being overridden, for the reason <see cref="Choose"/>
+    /// gives: a value sitting in a field the decision control does not save is a value that would be dropped,
+    /// which this type reports as a field error -- and it would be an error he did not make. What it is set
+    /// aside into first is <see cref="SetAside"/>'s business.
     /// </remarks>
     public void Decide(MatchDecision decision)
     {
@@ -1085,9 +1139,7 @@ public sealed class RecordDraft
                 var candidateOwnsIt = Offered.Any(Chose);
 
                 SetAside();
-                TmdbId.Overridden = true;
-                Candidates.Overridden = false;
-                Candidates.Typed = string.Empty;
+                TmdbId.Claimed = true;
 
                 // THE PRESS HAS TO CHANGE THE MODEL, or the browser's own check move stands with nothing
                 // behind it. Pressing this option while "Use 807" is the checked radio would otherwise set
@@ -1096,26 +1148,19 @@ public sealed class RecordDraft
                 // A reader hears the announcement for one option and a later re-read reports another.
                 //
                 // AND NOT OTHERWISE. A box already holding an id of his own means this option is already the
-                // checked one, so its press fires nothing and this line is unreachable -- except in the
-                // both-overridden state, where no radio is checked and every one of them does fire. Writing
+                // checked one, so its press fires nothing and this line is unreachable. Writing
                 // unconditionally would overwrite that id with a prefill, which is the loss SetAside exists
-                // to prevent, in the one state that cannot be escaped any other way.
+                // to prevent.
                 if (candidateOwnsIt || TmdbId.Typed.Trim().Length == 0)
                     TmdbId.Typed = AnIdForTheGenericOption();
 
                 return;
 
-            case MatchDecision.Shortlist:
-                Choose(null);
-                return;
-
             default:
                 Details = null;   // no id is chosen any more, so nothing is held for one
                 SetAside();
-                TmdbId.Overridden = false;
+                TmdbId.Claimed = false;
                 TmdbId.Typed = string.Empty;
-                Candidates.Overridden = false;
-                Candidates.Typed = string.Empty;
                 return;
         }
     }
@@ -1123,22 +1168,25 @@ public sealed class RecordDraft
     // ============================================================ what a press must not destroy
 
     private string setAsideId = "";
-    private string setAsideShortlist = "";
 
     /// <summary>
-    /// Keeps what is in the two Match boxes before a press empties one of them.
+    /// Keeps what is in the Match box before a press empties it.
     /// </summary>
     /// <remarks>
     /// <para><b>SC 3.3.7 Redundant Entry, and it is arrow keys that make it bite.</b> A radio group selects
     /// as it traverses, so a keyboard reader who arrows down the options to READ them runs every handler on
-    /// the way past -- and <see cref="MatchDecision.Alone"/> empties both boxes. Arrowing back is not an
-    /// undo: <see cref="Choose"/> refills the shortlist from <see cref="Offered"/>, which on a record's
-    /// first correction is empty, so a shortlist he had just typed would be gone with nothing to recover it
+    /// the way past -- and <see cref="MatchDecision.Alone"/> empties the box. Arrowing back is not an undo
+    /// unless the text was kept: an id he had just typed would otherwise be gone with nothing to recover it
     /// from. The override checkbox this control replaces never did that -- see <see cref="FieldDraft.Tick"/>,
     /// whose remarks make leaving the text alone load-bearing.</para>
-    /// <para><b>Not a third piece of decision state.</b> <see cref="Decided"/> still derives from the two
-    /// booleans and nothing reads these two strings to decide anything; they hold text so it can be offered
-    /// back, which is why <c>Touched</c> -- a snapshot of Overridden and Typed -- is unaffected by them.</para>
+    /// <para><b>Not a second piece of decision state.</b> <see cref="Decided"/> derives from the id field
+    /// alone and nothing reads this string to decide anything; it holds text so it can be offered back, which
+    /// is why <c>Touched</c> -- a snapshot of Overridden and Typed -- is unaffected by it.</para>
+    /// <para>It was two strings while the shortlist existed, and the shortlist's half was the one with teeth:
+    /// <see cref="Choose"/> refilled that box from <see cref="Offered"/>, which on a record's first correction
+    /// is empty, so arrowing past the option really did lose a list he had typed. The id's half has a weaker
+    /// fallback that is not nothing -- the value the site already shows -- and this is what gives it priority
+    /// over that.</para>
     /// </remarks>
     private void SetAside()
     {
@@ -1147,7 +1195,6 @@ public sealed class RecordDraft
         // entered would be replaced by an 807 the group can hand back for free. IsOffered answers for both
         // kinds of radio, the saved candidates in Offered and the search results in Found.
         if (TmdbId.Typed.Trim().Length > 0 && !IsOffered(TmdbId.Typed)) setAsideId = TmdbId.Typed;
-        if (Candidates.Typed.Trim().Length > 0) setAsideShortlist = Candidates.Typed;
     }
 
     /// <summary>
@@ -1174,40 +1221,27 @@ public sealed class RecordDraft
         && (Offered.Contains(id) || Found.Contains(id));
 
     /// <summary>
-    /// A31's chooser: null keeps the whole shortlist, an id decides. It writes the two fields rather than
-    /// adding a third piece of state, so the exclusion is structural and the checked radio is the announcement.
+    /// A31's chooser: an id decides the match, and the radio that carries it is the announcement. It writes
+    /// the id field rather than adding a second piece of state, so the checked radio and the value cannot
+    /// disagree.
     /// </summary>
     /// <remarks>
-    /// Both boxes are cleared of their text as well as their tick, because a value left behind in a field whose
-    /// override is clear is a value that would not be saved -- which this type reports as a field error, and
-    /// which would be an error he did not make.
+    /// <para>It takes an <c>int</c> and not an <c>int?</c> now. Null used to mean "keep the whole shortlist",
+    /// which was the one call that wrote the OTHER field; with no shortlist to keep there is nothing for a
+    /// null to mean, and an arm that cannot be reached is an arm a reader has to work out the deadness of.
+    /// Leaving the match to the build is <see cref="Decide"/> with <see cref="MatchDecision.Alone"/>, which
+    /// is what it always was.</para>
+    /// <para>The id is set aside first, because this is reachable by arrowing across the per-candidate radios
+    /// and a value overwritten on the way past is the redundant entry SC 3.3.7 forbids.</para>
     /// </remarks>
-    public void Choose(int? id)
+    public void Choose(int id)
     {
-        // Both arms, before SetAside runs: a choose that fails midway must not leave the previous film's
-        // payload behind.
+        // Before SetAside runs: a choose that fails midway must not leave the previous film's payload behind.
         Details = null;
         SetAside();
 
-        if (id is { } chosen)
-        {
-            TmdbId.Overridden = true;
-            TmdbId.Typed = Spell(chosen);
-            Candidates.Overridden = false;
-            Candidates.Typed = string.Empty;
-            return;
-        }
-
-        TmdbId.Overridden = false;
-        TmdbId.Typed = string.Empty;
-        Candidates.Overridden = true;
-
-        // WHAT HE TYPED BEFORE A PRESS TOOK IT AWAY COMES FIRST, and the offered ids only stand in when
-        // there is nothing to give back. The other order would overwrite a shortlist he had edited by hand
-        // with the one the file already held, every time he passed this option with an arrow key.
-        Candidates.Typed = setAsideShortlist.Trim().Length > 0
-            ? setAsideShortlist
-            : string.Join(", ", Offered.Select(Spell));
+        TmdbId.Claimed = true;
+        TmdbId.Typed = Spell(id);
     }
 
     // ============================================================ what gets written
@@ -1236,7 +1270,21 @@ public sealed class RecordDraft
     /// </param>
     public RecordOverride Build(int publishedMinutes, string? publishedKey) => new(
         TmdbId: TmdbId.AsNumber,
-        Candidates: Candidates.AsList,
+
+        // C1. THE FORM CANNOT WRITE A SHORTLIST AND MUST NOT DELETE ONE. No control on it has produced
+        // candidates since 2026-12-24, but the format still holds them and the owner hand-edits the file, so
+        // the list this draft was built with is written straight back: taking the field away without this line
+        // would have written null here on every save, and any record already holding candidates would have
+        // lost them the next time he corrected something else about it, with nothing said anywhere.
+        //
+        // AND IT GIVES WAY TO AN ID, which is not a loss but the decision itself. The reader refuses a record
+        // that sets both (RecordStoreReader.cs:478) -- they mean opposite things, an id is a decision and
+        // candidates are the absence of one -- so a shortlist written beside an asserted id would make the
+        // save throw where he cannot see it. Choosing one of the ids a shortlist offers IS resolving that
+        // shortlist, which is what the old control did when it cleared the field, and what the save's own
+        // outcome sentence tells him to do.
+        Candidates: TmdbId.AsNumber is null && Offered.Count > 0 ? [.. Offered] : null,
+
         Runtime: Runtime.AsNumber ?? publishedMinutes,
         Titles: DisplayTitle.AsText is null && SortTitle.AsText is null
             ? null

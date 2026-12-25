@@ -435,11 +435,21 @@
         // used to quote "Override candidate ids", "Candidate TMDB ids" and "Override TMDB id" -- three
         // labels, all three of which 3.2 removed or renamed. A sentence telling him to go and press
         // something that no longer exists is worse than one that says nothing, and this is the sentence he
-        // repeated back as his account of what he had done.
+        // repeated back as his account of what he had done. It is also why the two things this arm tells him
+        // to press are still there: the per-candidate radios and "Use the TMDB id I enter below" are the
+        // whole of the decision control now, and the shortlist option it used to offer beside them is gone.
         //
-        // AND THE COST CLAUSE COMES FROM THE CONSTANT TOO. n5 claimed in a comment that this sentence and
-        // FieldDraft.DecidesNoMatch use "the same words", and nothing measured it: they had already drifted
-        // to "and will not search" against "and it will not search". One constant, asserted in both files.
+        // AND THE COST CLAUSE COMES FROM THE CONSTANT TOO. n5 claimed in a comment that this sentence and the
+        // form's own shortlist description used "the same words", and nothing measured it: they had already
+        // drifted to "and will not search" against "and it will not search". That description went with the
+        // option on 2026-12-24, so FieldDraft.NoMatchPublished has one reader left -- this line -- and the
+        // constant stays because EditorSaveTests asserts this sentence from it rather than from a literal.
+        //
+        // HOW A RECORD STILL REACHES THIS ARM, now that no control on the form writes candidates: somebody
+        // hand-wrote them into record-store.json, and RecordDraft.Build writes that list back untouched on
+        // every save that asserts no id (C1). So this is the sentence for a save that corrected something
+        // else about such a record and left its shortlist standing -- which is exactly the state the final
+        // clause asks him to resolve.
         //
         // A hidden record with a shortlist says BOTH: the candidates arm is a different consequence and
         // wins the first sentence, and the hidden consequence is appended so neither is lost.

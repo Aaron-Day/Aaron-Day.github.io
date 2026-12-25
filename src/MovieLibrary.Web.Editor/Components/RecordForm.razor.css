@@ -12,10 +12,11 @@
    with their reasons rather than referenced, because a scoped sheet cannot reference another.
 
    AN UNSET FIELD IS NEVER SHOWN BY FADING IT. opacity turns the contrast scan INCOMPLETE, which is
-   configured as a hard failure in this project. WHICH STATE A FIELD IS IN is the override box's own checked
-   state -- it used to be the sentence under the field, and that sentence now carries the value the site
-   holds instead. Both halves are real text: the box is a real checkbox with real words, and the paragraph is
-   --dim, a measured token on an opaque measured surface. Nothing anywhere here is a fade.
+   configured as a hard failure in this project. WHICH STATE A FIELD IS IN is the field's own box: an empty
+   box is no correction and anything typed into it IS the correction. It was the override checkbox's checked
+   state until 2026-12-24, and the sentence under the field before that; the sentence now carries the value
+   the site holds instead. Everything involved is real text: the typed value is in the input, and the
+   sentence is --dim, a measured token on an opaque measured surface. Nothing anywhere here is a fade.
 
    AN ERROR IS CARRIED BY ITS PROSE AND NOT BY A COLOR. The message is --txt at weight 600: a tint would be
    information conveyed by color, and no token is measured for an error color on --panel, so there is
@@ -42,7 +43,8 @@ legend { float: none; width: auto; margin: 0 0 .5rem; padding: 0;
 
 .record-form { display: flex; flex-direction: column; min-width: 0; }
 
-/* ONE COLUMN, always: the checkbox, the caption, the input and its sentences stack. */
+/* ONE COLUMN, always: the caption, the input and its sentences stack. There was an override checkbox at the
+   head of each of these until 2026-12-24, and the stack is unchanged by its removal. */
 .record-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; margin: 0 0 1rem; }
 
 /* The LABEL is the target and carries the token; the box inside it is 1.5rem. What that is in px, and which

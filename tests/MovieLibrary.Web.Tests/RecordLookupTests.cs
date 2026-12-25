@@ -391,6 +391,11 @@ public sealed class RecordLookupTests
     /// payload for a film he is no longer pointing at. The generic option lives in RecordForm, not here, so
     /// this exercises the draft method that option calls.
     /// </summary>
+    /// <remarks>
+    /// It used to call <c>Choose(null)</c>, which was the shortlist option. That option went on 2026-12-24
+    /// and <c>Choose</c> takes an <c>int</c> now, so the clearing press is <c>Decide(Alone)</c> -- the same
+    /// press it always was for a reader who never kept a shortlist, and still the one that drops the payload.
+    /// </remarks>
     [Fact]
     public async Task ClearingTheChoiceClearsTheHeldPayload()
     {
@@ -401,7 +406,7 @@ public sealed class RecordLookupTests
         Choose(cut, 0);
         cut.WaitForAssertion(() => Assert.NotNull(h.Draft.Details));
 
-        h.Draft.Choose(null);
+        h.Draft.Decide(RecordDraft.MatchDecision.Alone);
 
         Assert.Null(h.Draft.Details);
     }

@@ -1075,16 +1075,27 @@
 
         var form = new EpisodeForm
         {
-            Title = FieldDraft.Text("episode title", Unset(episode.T), current?.Title, resolved: episode.T),
-            Air = FieldDraft.Text("air date", Unset(episode.Air), current?.Air, resolved: episode.Air ?? ""),
+            // ownBox ON ALL FOUR, which is what keeps this screen's override checkboxes working. A FieldDraft
+            // is overridden by whatever control claims it, and without this flag that control is the typed
+            // value itself -- the record form's rule since 2026-12-24, where the boxes were taken away because
+            // the owner asked for a populated field to mean overridden. The boxes ARE still here, and they are
+            // this screen's whole account of the three states A27 asks for: a ticked box over an empty one
+            // writes "" and is how an episode's overview is published as deliberately blank, which no typed
+            // value can say. Take a box out of the markup and the flag goes with it; leave the flag off a box
+            // that is in the markup and the box becomes decorative, ticking nothing and saving nothing.
+            Title = FieldDraft.Text(
+                "episode title", Unset(episode.T), current?.Title, resolved: episode.T, ownBox: true),
+            Air = FieldDraft.Text(
+                "air date", Unset(episode.Air), current?.Air, resolved: episode.Air ?? "", ownBox: true),
             Runtime = FieldDraft.Integer(
                 "runtime",
                 episode.Rt is { } minutes
                     ? $"Not overridden. The site shows {Spell(minutes)} minutes."
                     : "Not overridden. The site shows no runtime.",
                 IntegerRule.Runtime, current?.Runtime, unit: " minutes", label: "Runtime in minutes",
-                resolved: episode.Rt),
-            Overview = FieldDraft.Text("overview", Unset(episode.Ov), current?.Overview, resolved: episode.Ov ?? ""),
+                resolved: episode.Rt, ownBox: true),
+            Overview = FieldDraft.Text(
+                "overview", Unset(episode.Ov), current?.Overview, resolved: episode.Ov ?? "", ownBox: true),
         };
 
         if (current?.Extra is { } extra)

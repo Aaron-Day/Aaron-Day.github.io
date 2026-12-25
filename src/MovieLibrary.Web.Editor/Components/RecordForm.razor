@@ -1,10 +1,11 @@
-@* THE FORM INSIDE THE OPEN ROW: nine override fields, one plain field, the owner's own extra rows, and the
-   save. The plain one is the franchise, and the comment beside it says why it is the only one.
+@* THE FORM INSIDE THE OPEN ROW: eight override fields, one plain field, the owner's own extra rows, and the
+   save. The plain one is the franchise, and the comment beside it says why it was the only one -- and what
+   still makes it different now that none of the eight carries a checkbox either.
 
    NO form ELEMENT, no EditForm, no validation summary. A bare form with no submit handler turns Enter in any
    text field into a native GET submit, which reloads the whole WebAssembly app and loses every unsaved edit.
    A validation summary is an error summary at the top of the form, which this project's rules forbid outright
-   for an eleven-field form inside a list row -- nine override fields, the franchise and the hide box -- because
+   for a ten-field form inside a list row -- eight override fields, the franchise and the hide box -- because
    it forces a second journey back down. Every button therefore carries an explicit type of button, because the
    HTML default is submit, and every error renders inside its own field's container, directly under the box it
    is about.
@@ -16,36 +17,42 @@
    FacetPanel.razor is the house precedent, for the no-form and no-summary SHAPE and nothing more: it renders
    no error of its own, so it was never a precedent for how one is associated.
 
-   THE OVERRIDE TRIPLE is the hardest thing on this page: a checkbox, the input, and a paragraph naming the
-   value the site holds. WHICH STATE THE FIELD IS IN IS THE BOX'S OWN CHECKED STATE and is no longer said in
-   that paragraph -- it used to be, and the sentence that used to stand here said so. With CSS off the three
-   states are still told apart, by the box and the input between them rather than by the paragraph: a clear
-   box is not overridden, a ticked box with text in it is overridden to that text, and a ticked box with an
-   empty one is overridden to nothing -- which for a text field is a value he chose and not an omission, and
-   for an integer or the shortlist is an error this form states in words. The box being ticked is the whole
-   of what says the field is overridden at all.
+   THE OVERRIDE PAIR is the hardest thing on this page: the input, and a paragraph naming the value the site
+   holds. IT WAS A TRIPLE until 2026-12-24, when the owner asked whether the overrides could be automatic
+   where the field is populated instead of carrying a separate checkbox. They can, and they are: having
+   something in the box IS the override now, and clearing the box removes it. With CSS off the two states are
+   told apart by the input itself -- an empty box is not overridden, a box with text in it is overridden to
+   that text -- so nothing beside the box has to carry the state, which is what the checkbox used to do.
+   A box holding nothing but spaces is not an override either, because the value written is the trimmed one.
+   WHAT THE CHECKBOX COULD SAY AND A BOX CANNOT is "overridden to nothing". A ticked box over an empty one
+   wrote "", the reader accepts that member, and the build reads it as an assertion that the field HAS no
+   content -- a different instruction from leaving the field out. The owner was asked on 2026-12-24 whether
+   there was ever a field he wanted published as deliberately blank and answered that he only ever sets
+   values, so that capability retired with the control. EpisodeScreen's fields still carry boxes and can
+   still say it; see FieldDraft.HasOwnBox, which is the one thing that tells the two kinds of field apart.
    THE WORDS "Overridden to empty." ARE NOT ON THIS SCREEN, and this paragraph quoted them until 2026-12-24
    as though the editable view rendered them. They are a FieldDraft.Describe() string -- and only for a TEXT
    field, because an integer with an empty box reads "Overridden, but no value is entered yet." instead --
    and Describe() is rendered ONLY in the @if (!Editable) branch at the top of this file, which is the
-   read-only view. A reader who went looking for that text in the editable form would not find it. What the
-   editable form renders in that state is a ticked box, an empty input, and a state paragraph saying what the
-   SITE holds, which is a different fact from the one he has just typed.
-   That substitution is sound ONLY while the box stays in the same tile as the input, with its words, before
-   it -- see the state paragraph's own comment below, and do not move the box out without putting the state
-   back in words.
+   read-only view. These eight fields cannot reach the state it describes any more, so not even that view
+   will show it for one of them.
    Never a placeholder showing the pipeline's value (a placeholder is not a value, has no
    contrast guarantee, and vanishes on the first keystroke), and never a fade: opacity turns the
    contrast scan INCOMPLETE, which is a build break here.
    THAT PARAGRAPH NAMES THE RESOLVED VALUE IN EVERY STATE, and not only in the unset one as it did before,
    because the directors, the Apple genre and the purchase
    information appear nowhere else on this screen -- the row's own toggle reads the band, the title, the year
-   and the runtime and nothing more. Showing it while the box is ticked is the other half of the owner's own
-   question, which was how to see both values at once: the box holds his, the paragraph holds the site's.
+   and the runtime and nothing more. Showing it while the box holds a value of his own is the other half of
+   the owner's own question, which was how to see both values at once: the box holds his, the paragraph holds
+   the site's.
+   AND IT IS NOW WHERE HE RETYPES FROM, which is the one thing the checkbox did that nothing replaces.
+   Ticking a box filled an empty one with the site's value (FieldDraft.Tick), so correcting a single name in
+   a directors list started from the list. There is no tick and so no such moment: the value is in the
+   paragraph beside the box and has to be read from there.
 
-   THE RUNTIME IS WRITTEN WHETHER THE BOX IS TICKED OR NOT, and nothing beside it claims the pipeline
-   decides: its relation is "Saved as" and never "The site shows", which is the one prefix in the nine that
-   had to be taken from its own sentence rather than from the other eight.
+   THE RUNTIME IS WRITTEN WHETHER THE BOX HOLDS ANYTHING OR NOT, and nothing beside it claims the pipeline
+   decides: its relation is "Saved as" and never "The site shows", which is the one prefix in the eight that
+   had to be taken from its own sentence rather than from the other seven.
    WHAT THE EDITABLE VIEW NO LONGER CARRIES, said rather than left to be discovered: the rest of that
    sentence -- "so this record can still be found after the next build" -- FOLLOWS the value, and Relation
    is a prefix, so the split above cannot carry it. It is still in FieldDraft.Unset, so it is still the whole
@@ -58,7 +65,8 @@
 
    NOTHING IS MADE INERT. An input that cannot be edited would be readonly and never disabled or merely
    aria-disabled -- disabled drops focus if the element has it, and aria-disabled on a text input does not stop
-   typing, so it would lie. But readonly has no effect on a checkbox, so a read-only version of THIS form
+   typing, so it would lie. But readonly has no effect on a checkbox, and this form still has one -- the hide
+   box, which since the override boxes went is the only one on it -- so a read-only version of THIS form still
    cannot be built at all: where nothing is editable the panel renders no inputs and no Save control, the
    sentences stay as prose, and one sentence says why. There is nothing to make inert and no fake affordance.
 
@@ -116,7 +124,7 @@
                    this wrapper is why: the grid cannot go on the fieldset itself, whose box the platform
                    builds around the legend, and it must not reach the decision group above, which is a group of its
                    own and wants the whole width. Every sentence a field carries stays exactly where it was
-                   and stays visible -- what changes is that eleven fields' worth of them no longer run in one
+                   and stays visible -- what changes is that ten fields' worth of them no longer run in one
                    very long column, with the Save control and whichever field he opened the row for below
                    the fold. app.css owns no rule for this; the sheet beside this file does, and the
                    measurement that settled it is recorded there and not repeated here. *@
@@ -125,37 +133,48 @@
                     @* THE MATCH IS ONE DECISION, SO IT IS ONE RADIO GROUP, and it renders ALWAYS -- that is
                        3.2. It used to render only once a shortlist had ALREADY been saved, so on a record's
                        first correction the two override checkboxes were the only way to decide the match,
-                       and those two boxes are what the owner got wrong. Three booleans' worth of state in
-                       two independent checkboxes let a SEQUENCE of presses reach a pair that means nothing;
-                       RecordDraft.Decide writes both of them on every press, so the pair is not reachable by
-                       pressing things at all.
+                       and those two boxes are what the owner got wrong: they sat one above the other, shared
+                       their first word and meant opposite things, so a SEQUENCE of presses could reach a
+                       pair that means nothing and he ticked one meaning the other.
 
-                       NOT A ROW OF BUTTONS. Choosing may not move focus (A32), so with buttons focus would
-                       stay where it was while both fields' values and both override boxes changed with
+                       IT IS STILL A FIELDSET AND A LEGEND AND A RADIO GROUP WITH TWO OPTIONS IN IT, AND IT
+                       MUST NOT BE COLLAPSED INTO A CHECKBOX. The shortlist option went on 2026-12-24 -- the
+                       owner does not keep shortlists -- so one governed field and two options are what is
+                       left, and a single checkbox would express the same two states in fewer pixels. A
+                       checkbox PAIR is what caused the original defect, and the fieldset and the legend are
+                       what make this decision legible AS a decision rather than as a setting on a field: a
+                       reader entering the group is told what is being decided before being offered the
+                       answers. The accessibility lead ruled on exactly this when the option was removed.
+
+                       NOT A ROW OF BUTTONS EITHER. Choosing may not move focus (A32), so with buttons focus
+                       would stay where it was while the id field's value and its override changed with
                        nothing to announce them -- and no live region exists in this file to fix that with
                        (A48). A radio's checked state IS the announcement. It announces the SETTING he
                        changed, though, and never the consequences, which is why the one option whose
-                       consequence is said nowhere else carries a description and why the two fields render
+                       consequence is said nowhere else carries a description and why the field renders
                        after this group: the next tab stop is the id field, and he arrives at it after the
                        press rather than before it.
                        WHAT A PRESS NO LONGER REWRITES is the state paragraph. It used to: the paragraph was
                        Describe(), which reads Overridden and Typed, and Decide writes both. It is now the
                        relation and ShortValue, which come from Resolved and Blank and are fixed at
-                       construction -- so the two paragraphs read the same before and after any choice, and
-                       what the press really changes is the two boxes, the two values in them and whichever
-                       error that makes appear. The conclusion above is unaffected: those are still changes
-                       with nothing to announce them, which is what rules the buttons out.
+                       construction -- so the paragraph reads the same before and after any choice, and what
+                       the press really changes is the box, the value in it and whichever error that makes
+                       appear. The conclusion above is unaffected: those are still changes with nothing to
+                       announce them, which is what rules the buttons out.
 
                        ONE GROUP, ONE NAME, FLAT. The per-candidate shortcuts are the id decision with the
                        value filled in, so they share this group's name and sit beside it. A nested fieldset
-                       around them would announce a group of three while the platform went on counting "3 of
-                       5" from the name, and a reader would hear the two disagree.
+                       around them would announce a group of its own while the platform went on counting "3
+                       of 4" from the name, and a reader would hear the two disagree. They render only for a
+                       record whose entry already lists candidates, which the form itself cannot write any
+                       more -- so in practice only for one somebody hand-wrote. Pressing one is how such a
+                       shortlist gets resolved, and the save's own outcome sentence says so.
 
-                       IT COMES FIRST, above the two fields it governs. The id option names the field it
-                       takes its value from as the one BELOW, which is only true in this order; below the
-                       fields it would point back UP, which is the return journey this form refuses for its
-                       errors. And the decision is what the fields mean: choosing clears or fills them, so a
-                       reader travelling forward meets the cause before the effect. *@
+                       IT COMES FIRST, above the field it governs. The id option names the field it takes its
+                       value from as the one BELOW, which is only true in this order; below the field it
+                       would point back UP, which is the return journey this form refuses for its errors. And
+                       the decision is what the field means: choosing clears or fills it, so a reader
+                       travelling forward meets the cause before the effect. *@
                     <fieldset class="record-chooser">
                         <legend>@FieldDraft.MatchLegend</legend>
                         <div class="record-options">
@@ -168,9 +187,10 @@
                             </label>
 
                             @* THE ONE OPTION WHOSE EFFECT IS SAID NOWHERE ELSE, so it is the one option with a
-                               description. It takes text out of both boxes and sets it aside, and neither
-                               field's own sentence can say that: both of them sit below this group and are
-                               read on arrival, which is after the press. *@
+                               description -- and since the shortlist's description went with the shortlist,
+                               the only described control in this group at all. It takes text out of the id
+                               box and sets it aside, and that field's own sentence cannot say so: it sits
+                               below this group and is read on arrival, which is after the press. *@
                             <p id="@IdFor("match", "alone-cost")" class="record-field-format">
                                 @FieldDraft.AloneCost
                             </p>
@@ -184,7 +204,14 @@
 
                             @* A31: the ids he has already seen are offered as VALUES rather than asked for
                                again. Each is the id decision carrying that id, which is why they share this
-                               group's name and not one of their own -- two groups would be two decisions. *@
+                               group's name and not one of their own -- two groups would be two decisions.
+
+                               WHERE THEY COME FROM NOW. RecordDraft.Offered is read straight out of the
+                               entry's "candidates" list, and the form has no control that writes one, so
+                               these radios appear only for a record somebody hand-wrote a shortlist into.
+                               They are not a leftover: that list is also what the save writes back untouched
+                               (C1), and these are the one way the owner can turn it into a decision -- which
+                               is exactly what RecordEditor.Written tells him to do after such a save. *@
                             @foreach (var offered in Draft.Offered)
                             {
                                 var candidate = offered;
@@ -195,45 +222,11 @@
                                     Use @Spell(candidate)
                                 </label>
                             }
-
-                            <label>
-                                <input type="radio" id="@IdFor("match", "shortlist")" name="@IdFor("match")"
-                                       checked="@Draft.Undecided"
-                                       @onchange="() => Draft.Decide(RecordDraft.MatchDecision.Shortlist)" />
-                                @FieldDraft.KeepShortlist
-                            </label>
-
-                            @* WHAT THE SHORTLIST COSTS, SAID BEFORE THE PRESS (SC 3.3.2), immediately after
-                               the option it is about -- inside this list and not after it, so that it stays
-                               under that option if another is ever added below.
-
-                               NOT ON THAT RADIO'S DESCRIBED-BY, which was always deliberate: it is ninety
-                               words, and a reader arrowing through the options would hear all of them every
-                               time the selection passed over this one, in a group where the key that would
-                               cut the speech off is the key that changes the selection.
-
-                               AND SINCE THE FLUENT CONVERSION, NOT ON ANYTHING ELSE'S EITHER. This
-                               paragraph used to stay in the candidates input's described-by list, which is
-                               where a reader in forms mode met it -- after the choice and before the save.
-                               That box is a FluentTextInput now and carries no aria-describedby at all, by
-                               the owner's decision and for the reason written beside the inputs, so this is
-                               visible text and nothing more.
-                               SC 3.3.2 IS STILL MET, and not by a technicality: it asks for instructions to
-                               be PROVIDED where content requires input, not for them to be programmatically
-                               associated. Association is 1.3.1 and 4.1.2, and neither is claimed for this
-                               paragraph -- it was not claimed for the radio before this change either.
-                               DO NOT "RESTORE" THE REFERENCE. RecordFormTests asserts its absence on
-                               purpose. On the candidates box it would go back onto a host that cannot carry
-                               it -- fluent-text-input gives its host no role and keeps the real input
-                               behind a shadow boundary -- and on the radio it is the ninety words above. *@
-                            <p id="@IdFor("candidates", "decides")" class="record-field-format">
-                                @FieldDraft.DecidesNoMatch
-                            </p>
                         </div>
                     </fieldset>
 
-                    @* THE LOOKUP COMES AFTER THE CHOOSER AND BEFORE THE TWO FIELDS, cause before effect: a
-                       film picked here is the id decision with its value filled in, and the id field stays
+                    @* THE LOOKUP COMES AFTER THE CHOOSER AND BEFORE THE FIELD, cause before effect: a film
+                       picked here is the id decision with its value filled in, and the id field stays
                        below, where the chooser's own comment requires it. The panel is its own component
                        and its own scoped sheet, and it never calls the page's polite region. *@
                     <RecordLookup Row="Row" Draft="Draft" DetailsHeld="NoteDetails" />
@@ -243,46 +236,34 @@
                 @foreach (var (slug, field) in group.Fields)
                 {
                     <div class="record-field">
-                        @* A wrapping label needs no for attribute, and the checkbox's words are not the
-                           input's: two controls sharing one accessible name is not navigable.
+                        @* AN OVERRIDE CHECKBOX STOOD HERE ON EVERY FIELD BUT THE MATCH ONES, AND IT IS GONE.
+                           The owner asked whether the override could be automatic where the field is
+                           populated instead of carrying a box of its own; it can, so a non-blank input IS
+                           the override and clearing it removes the override. FieldDraft.Overridden reads
+                           the text for these fields and nothing has to be kept in step with it. What that
+                           costs, and the owner's answer to the question it turned on, is in this file's
+                           header comment and in FieldDraft.Overridden's remarks.
 
-                           THE WRAPPING LABEL SURVIVED THE MOVE TO FLUENT, AND IT IS WHY THIS BOX KEEPS
-                           EVERYTHING THE TEXT INPUT BELOW LOST. fluent-checkbox sets
-                           elementInternals.role = "checkbox" on the HOST and declares formAssociated, so
-                           the host IS the control: it is labelable, label.control resolves to it, and the
-                           name is a real label association rather than an aria-label -- which SC 2.5.3
-                           needs here, because Problem quotes OverrideLabel verbatim. Its shadow root is
-                           two indicator slots over no inner input and carries no delegatesFocus, so
-                           nothing about this control sits behind a shadow boundary. Read off the 5.1.0
-                           bundle, not assumed. Fluent's own docs agree: "Don't use the Field's label with
-                           Checkbox. Use the Checkbox's label instead." -- so no Label parameter here, and
-                           no FluentField around it.
+                           NOTHING REPLACES IT ON THESE SEVEN FIELDS, and that is a ruling rather than an
+                           omission. The box's other job was an INSTRUCTION under SC 3.3.2: it said, before
+                           he typed, that the input saves nothing until the box is ticked. That precondition
+                           no longer exists -- typing IS saving now -- so there is nothing left to warn
+                           about, and a sentence invented to fill the gap would describe a rule the form no
+                           longer has. Do not add one. If a field here ever gains an unstated precondition
+                           again, it needs a sentence of its own, not this one back.
 
-                           NOT RENDERED FOR THE TWO MATCH FIELDS, which is the whole of 3.2: their two boxes
-                           said "Override TMDB id" and "Override candidate ids", sat one above the other,
-                           shared their first word and meant opposite things -- an id is a decision, a
-                           shortlist is the absence of one. The owner ticked the wrong one on his first real
-                           correction and every step after it was a valid save. The decision is one radio
-                           group above instead, and FieldDraft.GoverningChoice is how each of those two
-                           fields knows to name that group in its own error rather than a box it has not
-                           got. *@
-                        @if (field.GoverningChoice.Length == 0)
+                           THE TMDB ID KEEPS ITS SENTENCE, because its precondition survived: it is governed
+                           by the radio group above, it saves nothing until that group says so, and the
+                           input alone cannot say which option is chosen. The two Match checkboxes are what
+                           the owner got wrong in the first place -- "Override TMDB id" and "Override
+                           candidate ids", one above the other, sharing their first word and meaning
+                           opposite things -- and FieldDraft.GoverningChoice is how that field knows to name
+                           the group in its own error rather than a box it has not got.
+
+                           WHERE THE BOX WAS, so a sighted reader coming back to a governed field finds its
+                           shape unchanged; the other seven start at the caption now. *@
+                        @if (field.GoverningChoice.Length > 0)
                         {
-                            <label class="record-toggle">
-                                <FluentCheckbox id="@IdFor(slug, "override")" Value="@field.Overridden"
-                                                ValueChanged="@(on => Toggle(field, on))" />
-                                @field.OverrideLabel
-                            </label>
-                        }
-                        else
-                        {
-                            @* WHAT STANDS IN THE BOX'S PLACE. The checkbox WAS an instruction: always
-                               rendered, above the caption, naming the field. Without this the input saves
-                               nothing until a choice is made and nothing on screen or in its description
-                               says so -- the only string that does is its error, which he reaches by typing
-                               and then leaving the field, so the instruction would arrive after the mistake
-                               (SC 3.3.2). It is also where the box was, so the field's shape is unchanged
-                               for a sighted reader coming back to it. *@
                             <p id="@IdFor(slug, "governed")" class="record-field-format">
                                 @field.GovernedSentence
                             </p>
@@ -383,29 +364,28 @@
                            for these fields any more -- aria-describedby came off every Fluent box, as the
                            paragraph beside the input says -- so what is left is a reader BROWSING to the
                            paragraph, which is the channel the owner accepted.) The relation is
-                           PER FIELD and never a column heading: three of the nine relate differently, and
-                           the runtime's is "Saved as" because that runtime is written whether the box is
-                           ticked or not and a heading claiming the site shows it would be a lie about the
+                           PER FIELD and never a column heading: three of the eight relate differently, and
+                           the runtime's is "Saved as" because that runtime is written whether the box holds
+                           anything or not and a heading claiming the site shows it would be a lie about the
                            file.
-                           THE OTHER TWO JOBS DID NOT VANISH. The state is the checkbox's own checked state,
-                           which is only true because the box is still in this tile, with its words, before
-                           the input; the negative is FieldDraft.Blank, a real word ("None.", "No match.",
-                           "None kept.") and never an empty cell, because five of the nine resolve to
-                           nothing in the ordinary case and for three of those this is the only copy of
-                           "shows no directors" on the screen.
+                           THE OTHER TWO JOBS DID NOT VANISH. The state is the input's own content: empty
+                           is not overridden and anything else is overridden to that, which is what the
+                           checkbox in this tile used to say and is now readable from the box itself. The
+                           negative is FieldDraft.Blank, a real word ("None.", "No match.") and never an
+                           empty cell, because four of the eight resolve to nothing in the ordinary case and
+                           for three of those this is the only copy of "shows no directors" on the screen.
                            THE PARAGRAPH IS UNCONDITIONAL AND THE CLIPPED SPAN IS NOT, and the difference is
                            the whole of what this block has to get right. ShortValue is never empty, so the
                            paragraph holds non-whitespace text in EVERY render -- an empty paragraph under a
                            field would say nothing to the reader who browses to it, which is now the only
                            reader it has; and nothing about it is conditioned on the typed text, which is the
                            property placeholders are refused for -- a description that vanishes on the first
-                           keystroke. Ticking the box, typing into it and emptying it change neither half.
+                           keystroke. Typing into the box and emptying it change neither half.
                            THE SPAN IS OMITTED WHERE THERE IS NO RELATION TO SPEAK, which is where ShortValue
                            is the field's Blank word. FieldDraft.Relation is empty in exactly that arm and
                            the reason is in its own remarks: the relation was lifted from the arm of the
                            sentence that HAS a value, so joined to the blank word it read "The site uses TMDB
-                           id No match." on an unmatched record and "Kept for this record None kept." on the
-                           shortlist in every render. The blank word is already a sentence on its own, so
+                           id No match." on an unmatched record in every render. The blank word is already a sentence on its own, so
                            what a reader hears in that arm is "No match." and nothing in front of it. The
                            condition is on Relation and NEVER on field.Typed: it is a property of what the
                            pipeline holds, which no keystroke can move.
@@ -422,16 +402,6 @@
                             @if (field.Relation.Length > 0)
                             {<span class="visually-hidden">@(field.Relation + " ")</span>}@field.ShortValue
                         </p>
-
-                        @if (field.Shape == FieldShape.Candidates)
-                        {
-                            @* The format BEFORE the attempt, in a third described-by id. What the shortlist
-                               DECIDES is a fourth, and it is rendered up in the decision group, beside the
-                               option it is about -- this field is where the ids are typed, not where the
-                               choice is made. It stays in this input's described-by list all the same: he
-                               comes here to type them, which is after the choice and before the save. *@
-                            <p id="@IdFor(slug, "format")" class="record-field-format">@FieldDraft.ListShape</p>
-                        }
 
                         @* A40 asks for the error immediately after its input, and A27's state paragraph sits
                            between the two. That is unavoidable and deliberate: the state paragraph is this
@@ -452,27 +422,33 @@
                 @if (group.Plain)
                 {
                     @* THE FORM'S ONE PLAIN FIELD, AND IT IS PLAIN BECAUSE THERE IS NOTHING TO OVERRIDE.
-                       Every other field above is the triple: a checkbox, the input, and a sentence naming
-                       which value governs. That shape exists because the pipeline supplies a value and the
-                       owner's replaces it. TMDB supplies NO franchise -- it has belongs_to_collection,
-                       which the owner considered and DECLINED as the source, because a collection is TMDB's
-                       grouping and this is his. So there is nothing on the other side of an override: the
-                       checkbox would offer a choice between a value and nothing that the empty box already
-                       expresses, and the sentence would have nothing true to say about THIS film, only
-                       about the schema. Set means set, empty means empty, and a box holding nothing but
-                       spaces is written as absent -- the store reader and the pipeline both read a blank
-                       one that way, and this form has to agree with them.
+                       Every field above pairs an input with a sentence naming the value the site holds, and
+                       the governed one adds a second sentence naming the control that decides it. That
+                       shape exists because the pipeline supplies a value and the owner's replaces it. TMDB
+                       supplies NO franchise -- it has belongs_to_collection, which the owner considered and
+                       DECLINED as the source, because a collection is TMDB's grouping and this is his. So
+                       there is nothing on the other side of an override, and this field is the one input on
+                       the form with NO PARAGRAPH BESIDE IT AT ALL: a state sentence would have nothing true
+                       to say about THIS film, only about the schema. Set means set, empty means empty, and
+                       a box holding nothing but spaces is written as absent -- the store reader and the
+                       pipeline both read a blank one that way, and this form has to agree with them.
 
-                       DO NOT TIDY THE ASYMMETRY AWAY. Being the only plain field in a form of triples is
-                       the accurate shape and not an oversight, and a checkbox and a sentence put back here
-                       would be a control and a claim with nothing behind either. RecordFormTests'
+                       WHAT STOPPED TELLING IT APART ON 2026-12-24 was the missing checkbox. Until then
+                       every other field carried one and this was the only field without; now none of them
+                       does, and an empty box means the same thing here as it does there -- no override. The
+                       asymmetry that is left is the paragraph, which is the one that was always load-bearing:
+                       the other eight have a value on the other side to name and this has none.
+
+                       DO NOT TIDY IT AWAY. A sentence put back here would be a claim with nothing behind
+                       it, and a checkbox would be a control that re-introduces for one field a state the
+                       other eight no longer have. RecordFormTests'
                        TheFranchiseIsAPlainLabelledInputWithNoOverrideBoxAndNoGovernedSentence is what fails
-                       when one comes back.
+                       when either comes back.
 
                        NO described-by, because there is no state paragraph to point at and no error this
                        field can be in: an empty list is an attribute pointing at nothing. It is text, like
                        the franchise itself, so no inputmode -- the integer fields' rule is untouched.
-                       WHICH IS ALSO WHY THIS FIELD PAID NOTHING FOR THE MOVE TO FLUENT: the nine above gave
+                       WHICH IS ALSO WHY THIS FIELD PAID NOTHING FOR THE MOVE TO FLUENT: the eight above gave
                        up a description that cannot cross a shadow boundary, and this one never had one. *@
                     <div class="record-field">
                         <FluentTextInput id="@IdFor("franchise")" Label="@FranchiseLabel" Immediate="true"
@@ -507,7 +483,7 @@
                     <div class="record-field">
                         @* THE ERROR PARAGRAPH IS STILL HERE AND IS STILL THIS ROW'S OWN, and the input
                            neither names it nor flags itself invalid, for the reason written against the
-                           nine fields above: nothing written on a fluent-text-input host reaches the input
+                           eight fields above: nothing written on a fluent-text-input host reaches the input
                            in its shadow root, so a description never arrives and aria-invalid is not even a
                            property this element has. The id stays, because the paragraph is still the thing
                            a reader reads. *@
@@ -553,10 +529,22 @@
            permanent sentence the box names itself as described by; that sentence is deliberately not in
            SaveDescribedBy, which would read it on every Save focus even where nothing is hidden. *@
         <div class="record-hide">
-            @* THIS BOX KEEPS ITS aria-describedby AND THE NINE ABOVE DO NOT, and the difference is measured
-               rather than inconsistent: fluent-checkbox puts role="checkbox" on the host, so an attribute
-               written here lands ON the control and the consequence is still read when it takes focus.
-               fluent-text-input puts its real input in a shadow root and gives the host no role at all. *@
+            @* THIS BOX KEEPS ITS aria-describedby AND THE EIGHT TEXT BOXES ABOVE DO NOT, and the difference
+               is measured rather than inconsistent: fluent-checkbox puts role="checkbox" on the host, so an
+               attribute written here lands ON the control and the consequence is still read when it takes
+               focus. fluent-text-input puts its real input in a shadow root and gives the host no role at
+               all.
+
+               AND IT IS NOW THE ONLY CHECKBOX ON THIS FORM, so what was measured about the element is
+               recorded here rather than beside a field: a wrapping label needs no for attribute, because
+               fluent-checkbox declares formAssociated as well as setting the role, so the host IS the
+               control -- it is labelable, label.control resolves to it, and the words beside it are a real
+               label association rather than an aria-label. Its shadow root is two indicator slots over no
+               inner input and carries no delegatesFocus, so nothing about this control sits behind a shadow
+               boundary. Read off the 5.1.0 bundle, not assumed. Fluent's own docs agree: "Don't use the
+               Field's label with Checkbox. Use the Checkbox's label instead." -- so no Label parameter here,
+               and no FluentField around it. The seven override boxes this paragraph used to be about went
+               on 2026-12-24; EpisodeScreen still renders boxes of its own and the same facts hold there. *@
             @* AND IT NOW CARRIES AN ID, which the native box it replaced did not need. FluentCheckbox wraps
                itself in a fluent-field, and a fluent-field with no id on its control invents one: measured
                as id="f555c5ee" in bUnit, a fresh value every render. An id of this form's own naming is
@@ -617,7 +605,7 @@
            described-by lists exactly as before; these are in nothing's.
 
            ONE DISCLOSURE AND NOT FOUR. Four summaries scattered through the form are four new focusable
-           controls interleaved with eleven fields, a radio group, the extras rows and two buttons -- tab stops
+           controls interleaved with ten fields, a radio group, the extras rows and two buttons -- tab stops
            put straight back into the track this phase decongested, in a form whose documented problem was that
            the Save control and whichever field he opened the row for were below the fold. And one of the four
            could not be local at all: the option's paragraph lives inside .record-options, where a <details>
@@ -728,8 +716,9 @@
     internal const string HiddenConsequenceDetail = "Scores, favourites and list memberships are kept.";
 
     /// <summary>
-    /// The franchise input's visible caption, which is its accessible name. One label and nothing else: this
-    /// field has no checkbox whose words it would have to be told apart from.
+    /// The franchise input's visible caption, which is its accessible name. One label and nothing else, as
+    /// on every input of this form since the override boxes went: there is no second control here whose words
+    /// it would have to be told apart from.
     /// </summary>
     /// <remarks>
     /// A CONSTANT BECAUSE THE TESTS NAME IT, and because the read-only view's line below has to carry the
@@ -932,7 +921,7 @@
     /// <param name="Plain">
     /// Whether this group also renders the franchise, which is not a <see cref="FieldDraft"/> and so cannot
     /// travel in <paramref name="Fields"/>. A flag for the same reason <paramref name="Chooser"/> is one: the
-    /// group is a list of triples and this is not a triple.
+    /// group is a list of input-and-sentence pairs and this is neither.
     /// </param>
     private sealed record Group(
         string Legend, (string Slug, FieldDraft Field)[] Fields, bool Chooser = false, bool Plain = false);
@@ -943,7 +932,9 @@
     /// </summary>
     private Group[] Groups =>
     [
-        new("Match", [("tmdb-id", Draft.TmdbId), ("candidates", Draft.Candidates)], Chooser: true),
+        // ONE FIELD IN IT SINCE THE SHORTLIST WENT, and still a named group with a legend of its own: the
+        // chooser it carries is the record's match decision, which is not a property of the id box.
+        new("Match", [("tmdb-id", Draft.TmdbId)], Chooser: true),
         new("Titles", [("display-title", Draft.DisplayTitle), ("sort-title", Draft.SortTitle)]),
         // THE FRANCHISE IS A FACT ABOUT THE FILM, beside the year, the runtime and the directors, and
         // deliberately not in "Titles", which is about what a film is CALLED: a franchise is not a name this
@@ -1011,11 +1002,11 @@
     /// </summary>
     /// <remarks>
     /// <b>THIS IS THE ONE DESCRIBED-BY LIST THE FORM STILL BUILDS, and that is a measurement and not an
-    /// inconsistency.</b> There used to be a second, <c>DescribedBy(slug, field)</c>, for the nine fields'
+    /// inconsistency.</b> There used to be a second, <c>DescribedBy(slug, field)</c>, for the eight fields'
     /// state, governing, format and error paragraphs. <c>fluent-button</c> sets
     /// its <c>elementInternals</c> role set to button on its host, so an attribute written on it is on the control;
     /// <c>fluent-text-input</c> sets no role at all and keeps the real input behind a shadow boundary, so
-    /// the same attribute there reaches nothing. The nine inputs' descriptions are therefore visible text
+    /// the same attribute there reaches nothing. The eight inputs' descriptions are therefore visible text
     /// only -- see the comment beside them, which says exactly what was lost and what the "fix" costs.
     /// </remarks>
     private string SaveDescribedBy =>
@@ -1096,20 +1087,22 @@
 
     // ============================================================ the edits
 
-    // The fill on the way in is the field's own (FieldDraft.Tick), so the page's tests and the form's see one
-    // behavior: ticking a box puts the value the site shows in it, ready to be typed over.
-    // A bool AND NOT A ChangeEventArgs, because FluentCheckbox is an InputBase<bool>: it has already parsed
-    // the state, so `e.Value is true` would be re-reading a boxed value this no longer receives.
-    private static void Toggle(FieldDraft field, bool on) => field.Tick(on);
-
+    // THE OVERRIDE TOGGLE WAS HERE. It called FieldDraft.Tick, which both claimed the field and filled an
+    // empty box with the value the site shows. Both halves went with the checkboxes on 2026-12-24: typing is
+    // what claims a field now, and nothing fills a box for him, so the value he means to change is read off
+    // the state paragraph rather than typed over in place. Tick itself is still live -- EpisodeScreen's
+    // fields keep their boxes and their fill -- so do not delete it while chasing this.
+    //
     // A string AND NOT A ChangeEventArgs: FluentTextInput is an InputBase<string>, so the value arrives
     // parsed. Null still becomes empty -- an input cleared to nothing must read as a typed empty value and
     // never as a null the parser would later refuse.
     private static void Type(FieldDraft field, string? typed) => field.Typed = typed ?? "";
 
     /// <summary>
-    /// The franchise box's only handler, and a plain assignment. There is no override box to tick first, no
-    /// shape to parse and so no error it can be in: <c>RecordDraft.Build</c> is where it is trimmed.
+    /// The franchise box's only handler, and a plain assignment. There is no shape to parse and so no error
+    /// it can be in: <c>RecordDraft.Build</c> is where it is trimmed. It was the one handler of this kind
+    /// until 2026-12-24, when every other text box on the form became a plain assignment too -- what is
+    /// still different is that nothing on the other side of this one has a value to name.
     /// </summary>
     private void TypeFranchise(string? typed) => Draft.Franchise = typed ?? "";
 
@@ -1118,8 +1111,8 @@
     private static void Value(ExtraRow row, string? typed) => row.Value = typed ?? "";
 
     // Errors appear when a field is LEFT, and on Save, and never per keystroke: an invalid flag flipping on
-    // every character re-announces the field as he types, and a freshly ticked override would announce an
-    // error he has not made yet. Marking a field on blur neither saves nor moves focus, so nothing here is a
+    // every character re-announces the field as he types, and a half-typed year would announce an error he
+    // has not finished making. Marking a field on blur neither saves nor moves focus, so nothing here is a
     // change of context.
     private static void Leave(FieldDraft field) => field.Left = true;
 
@@ -1200,7 +1193,7 @@
 
     /// <summary>
     /// Moves focus to the first field that is wrong, in render order, whose error is then read as its
-    /// description. No summary at the top: for an eleven-field form inside a list row that forces a second
+    /// description. No summary at the top: for a ten-field form inside a list row that forces a second
     /// journey back down.
     /// </summary>
     public async Task<bool> FocusFirstProblemAsync()
