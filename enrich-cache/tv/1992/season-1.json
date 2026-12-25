@@ -1,0 +1,136 @@
+{
+  "fetchedUtc": "2026-12-25T15:22:04.9724095+00:00",
+  "season": {
+    "season_number": 1,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "Beyond the Farthest Star",
+        "overview": "Stardate: 5521.3\n\nIn orbit around a dead star, the Enterprise comes across a huge starship inhabited by a parasitic life form that threatens the entire ship.",
+        "air_date": "1973-09-08",
+        "runtime": 24,
+        "still_path": "/dQibE5mizZNGL1qXb79F5zhmKDo.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Yesteryear",
+        "overview": "Stardate: 5373.4\n\nSpock travels back in time to prevent his death as a young Vulcan.",
+        "air_date": "1973-09-15",
+        "runtime": 24,
+        "still_path": "/lBaxrzcQQaTx43oqBWDIDkxpNW5.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "One of Our Planets Is Missing",
+        "overview": "Stardate: 5371.3\n\nThe crew of the Enterprise races to find a way to stop a cloud from destroying inhabited planets.",
+        "air_date": "1973-09-22",
+        "runtime": 24,
+        "still_path": "/paEw3P3ybMgW9IpFxOUJXto32RB.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "The Lorelei Signal",
+        "overview": "Stardate: 5483.7\n\nFemale crew members must take over the Enterprise when the men are incapacitated by a race of sirens.",
+        "air_date": "1973-09-29",
+        "runtime": 24,
+        "still_path": "/zp3bjqKkP26n4E23QJQNvOyrBVq.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "More Tribbles, More Troubles",
+        "overview": "Stardate: 5392.4\n\nCyrano Jones introduces tribbles that cannot reproduce.",
+        "air_date": "1973-10-06",
+        "runtime": 24,
+        "still_path": "/rQfQmaeezO2IEo8vgsVV9hOUE2k.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "The Survivor",
+        "overview": "Stardate: 5143.3\n\nThe Enterprise finds a long-lost explorer.",
+        "air_date": "1973-10-13",
+        "runtime": 24,
+        "still_path": "/u1SXuOUIL17zKXJS0v5Q8zqzqvQ.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "The Infinite Vulcan",
+        "overview": "Stardate: 5554.4\n\nA race of plant people, and their master, have a plan to force peace onto the galaxy.",
+        "air_date": "1973-10-20",
+        "runtime": 24,
+        "still_path": "/A7sZDzuKK0zvj57F0DUU1xGfuuy.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "The Magicks of Megas-tu",
+        "overview": "Stardate: 1254.4\n\nAt the center of the galaxy, the Enterprise discovers a race of powerful aliens.",
+        "air_date": "1973-10-27",
+        "runtime": 24,
+        "still_path": "/zqg0m310rS2USDRlUUU2YBW12nm.jpg"
+      },
+      {
+        "episode_number": 9,
+        "name": "Once Upon a Planet",
+        "overview": "Stardate: 5591.2\n\nKirk returns to the \u0022shore leave\u0022 planet, but it\u0027s not as peaceful as it was when they last saw it.",
+        "air_date": "1973-11-03",
+        "runtime": 24,
+        "still_path": "/k5F96bT0KdRfTnElVQn5DVEbVm8.jpg"
+      },
+      {
+        "episode_number": 10,
+        "name": "Mudd\u0027s Passion",
+        "overview": "Stardate: 4978.5\n\nSpace con artist Harry Mudd returns, selling a fake love potion.",
+        "air_date": "1973-11-10",
+        "runtime": 24,
+        "still_path": "/4YGz8rZ5an3ES9w6FjoYE2L4GwR.jpg"
+      },
+      {
+        "episode_number": 11,
+        "name": "The Terratin Incident",
+        "overview": "Stardate: 5577.3\n\nThe Enterprise crew begins to shrink after radiation exposure.",
+        "air_date": "1973-11-17",
+        "runtime": 24,
+        "still_path": "/esuSWbXo0RHmPYGTfo1sMcQuDM3.jpg"
+      },
+      {
+        "episode_number": 12,
+        "name": "The Time Trap",
+        "overview": "Stardate: 5267.6\n\nThe Enterprise crew must work with Klingons to escape from a pocket universe.",
+        "air_date": "1973-11-24",
+        "runtime": 24,
+        "still_path": "/sTEnZNtMrAoijLf5FnTWin9WAIO.jpg"
+      },
+      {
+        "episode_number": 13,
+        "name": "The Ambergris Element",
+        "overview": "Stardate: 5499.9\n\nWhile exploring the planet Argo, Kirk and Spock are turned into water breathers.",
+        "air_date": "1973-12-01",
+        "runtime": 24,
+        "still_path": "/fkARxf5CRmMtYQE8rK39kqdEdlf.jpg"
+      },
+      {
+        "episode_number": 14,
+        "name": "The Slaver Weapon",
+        "overview": "Stardate: 4187.3\n\nSpock, Sulu, and Uhura discover a time capsule from an ancient and technologically advanced race. However, it draws some unwanted attention.",
+        "air_date": "1973-12-15",
+        "runtime": 24,
+        "still_path": "/sIU0sxroS8LX5if3Yobucpme3B4.jpg"
+      },
+      {
+        "episode_number": 15,
+        "name": "The Eye of the Beholder",
+        "overview": "Stardate: 5501.2\n\nTelepathic aliens put Kirk, Spock and McCoy in a zoo.",
+        "air_date": "1974-01-05",
+        "runtime": 24,
+        "still_path": "/oLKwTOPxqYT7DbftlSzGUoinrgF.jpg"
+      },
+      {
+        "episode_number": 16,
+        "name": "The Jihad",
+        "overview": "Stardate: 5683.1\n\nKirk and Spock are recruited for a heist to recover a stolen relic, which if not recovered could spark an galactic jihad.",
+        "air_date": "1974-01-12",
+        "runtime": 24,
+        "still_path": "/wGRJY0b5EnNFBsNv6AIbQLGlYAf.jpg"
+      }
+    ]
+  }
+}

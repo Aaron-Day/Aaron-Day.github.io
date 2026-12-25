@@ -1,0 +1,56 @@
+{
+  "fetchedUtc": "2026-12-25T15:22:04.9724095+00:00",
+  "season": {
+    "season_number": 2,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "The Pirates of Orion",
+        "overview": "Stardate: 6334.1\n\nWith Spock stricken down by a fatal disease, the Enterprise must track down the drug that can cure him before it is too late.",
+        "air_date": "1974-09-07",
+        "runtime": 24,
+        "still_path": "/rybBdIldd0XRi98M9RRWHlj5Ewk.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Bem",
+        "overview": "Stardate: 7403.6\n\nThe Enterprise crew is joined by a unpredictable alien called Ari bn Bem, an independent observer from the planet Pandro.",
+        "air_date": "1974-09-14",
+        "runtime": 24,
+        "still_path": "/mWds2pMGIm5kOQxrT8TiOzLNOTi.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "The Practical Joker",
+        "overview": "Stardate: 3183.3\n\nThe computer of the Enterprise gains partial sentience and starts playing practical jokes on the crew.",
+        "air_date": "1974-09-21",
+        "runtime": 24,
+        "still_path": "/nWTHNPnUOI4NQV8ncFc7FhntTDe.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "Albatross",
+        "overview": "Stardate: 5275.6\n\nDr. McCoy is arrested and held responsible for causing a plague that ravaged the planet Dramia II, where he performed a mass-innoculation 19 years earlier.",
+        "air_date": "1974-09-28",
+        "runtime": 24,
+        "still_path": "/cwyW2oH6JL1TNfASbRA4bZol3kS.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "How Sharper Than a Serpent\u0027s Tooth",
+        "overview": "Stardate: 6063.4\n\nThe Enterprise runs into a being that once visited Earth and influenced the Mayan culture.",
+        "air_date": "1974-10-05",
+        "runtime": 24,
+        "still_path": "/1XtVTYJJQP3GrNqOixBuBF7RuyN.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "The Counter-Clock Incident",
+        "overview": "Stardate: 6770.3\n\nWith Commodore Robert April (the first commander of the Enterprise) on board, Kirk pursues a ship plunging into a supernova, and enters a universe where time runs backwards.",
+        "air_date": "1974-10-12",
+        "runtime": 24,
+        "still_path": "/4u3gH6PjmgtQ3ctokVRHiP74Av4.jpg"
+      }
+    ]
+  }
+}

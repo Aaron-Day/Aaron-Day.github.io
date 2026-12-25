@@ -1,0 +1,15 @@
+{
+  "fetchedUtc": "2026-12-25T15:22:04.9724095+00:00",
+  "series": {
+    "id": 1992,
+    "name": "Star Trek",
+    "overview": "The animated adventures of Captain Kirk, Mr. Spock and the crew of the Starship Enterprise.",
+    "poster_path": "/kvWG0bsLVQt23gZO6DI1mPosLxZ.jpg",
+    "first_air_date": "1973-09-08",
+    "in_production": false,
+    "number_of_seasons": 2
+  },
+  "certification": {
+    "value": "TV-Y7"
+  }
+}
