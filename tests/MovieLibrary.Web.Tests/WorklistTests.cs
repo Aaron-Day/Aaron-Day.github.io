@@ -549,9 +549,29 @@ public sealed class WorklistTests
     {
         var rules = Rules(Css()).ToList();
 
-        var checkbox = Assert.Single(rules, r => r.Selector.Contains("fluent-checkbox", StringComparison.Ordinal));
+        // TWO RULES NOW NAME fluent-checkbox, so each is found by what it CARRIES rather than by being the
+        // only one -- the same filtering the --fontSizeBase Single() below uses, and for the same reason.
+        var checkbox = Assert.Single(
+            rules,
+            r => r.Selector.Contains("fluent-checkbox", StringComparison.Ordinal)
+                 && !r.Selector.Contains(":state(", StringComparison.Ordinal));
         Assert.Matches(@"width\s*:\s*1\.5rem", checkbox.Body);
         Assert.Matches(@"height\s*:\s*1\.5rem", checkbox.Body);
+
+        // AND THE SIZE MUST NOT TRAVEL WITH A :state() SELECTOR. An engine that does not understand
+        // :state() drops the whole rule the selector sits in. Folding the checked fill into the rule above
+        // -- as :not(:state(checked)), which is the tidier-looking way to write it -- would take 1.5rem
+        // with it on such an engine and reopen the SC 2.5.8 floor that rule's own block calls the thing
+        // nothing may go below. This is the assertion that keeps the two apart.
+        Assert.DoesNotContain(":state(", checkbox.Selector, StringComparison.Ordinal);
+
+        // THE CHECKED FILL. Without it the tick Fluent draws is #242424 on --panel2, 1.07 to 1, and the
+        // owner cannot see that a box he has ticked is ticked -- SC 1.4.11 Non-text Contrast, Level AA.
+        // The tick itself needs no declaration: on --accent it measures 9.52 to 1.
+        var checkedBox = Assert.Single(
+            rules, r => r.Selector.Contains("fluent-checkbox:state(checked)", StringComparison.Ordinal));
+        Assert.Matches(@"background-color\s*:\s*var\(--accent\)", checkedBox.Body);
+        Assert.Matches(@"border-color\s*:\s*var\(--accent\)", checkedBox.Body);
 
         // The token reset is on the form's own div, which is why it needs no ::deep: a custom property
         // inherits straight through a shadow boundary, and that is the only thing that does.

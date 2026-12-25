@@ -436,6 +436,42 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    AND IT SCALES, which Fluent's own box does not: 21 / 24 / 48 at root 14 / 16 / 32px. */
 .record-form ::deep fluent-checkbox { width: 1.5rem; height: 1.5rem; background-color: var(--panel2); }
 
+/* AND THE CHECKED BOX HAS TO SAY SO. This rule is the whole of a bug the owner reported on 2026-12-24 as
+   "the checkboxes don't work, they all show unchecked and I can't check them regardless of how many times
+   I select them". THEY WORKED. Measured on the live /editor, on one record, three ways: a click on the box,
+   a click on the label's words, and Space with the host focused each set checked and fired EXACTLY ONE
+   change event, and the field's input was seeded each time. There is no double-toggle and never was; that
+   hypothesis was raised in review and died on the measurement.
+   WHAT HE WAS ACTUALLY SEEING: nothing, because the checked state painted nothing. Fluent draws a checked
+   box as a BRIGHT fill with a DELIBERATELY DARK tick on it --
+     :host(:state(checked)) { background-color: var(--colorCompoundBrandBackground) }
+     .checked-indicator     { color: var(--colorNeutralForegroundInverted) }  -- which resolves to #242424
+   and the rule ABOVE sets background-color on the host from the DOCUMENT. Per CSS Scoping an outer-tree
+   declaration beats a shadow :host rule whatever the specificity, so --panel2 won in EVERY state and the
+   tick rendered 12x16 at opacity 1, visibility visible, in #242424 on #1a1e28: 1.07 to 1. SC 1.4.11
+   Non-text Contrast, Level AA. The only thing that changed on check was the border hue, which reads as a
+   hover hint. axe has no automated non-text-contrast rule, so the editor scan's zero violations was never
+   going to catch this and did not.
+   WHY --accent AND NOT FLUENT'S BLUE: this form's native radios already carry accent-color: var(--accent)
+   at the top of this sheet, so a chosen radio here is ALREADY a gold disc with a dark mark. Gold is this
+   form's existing vocabulary for "this one is selected" and matching it is SC 3.2.4 Consistent
+   Identification; Fluent's blue would make two selection controls on one form answer the same question in
+   two colours. Measured, and these reproduce three readings already recorded in this sheet:
+     tick #242424 on --accent   9.52 to 1   -- the tick needs no rule of its own, it already contrasts
+     --accent box on --panel   11.09 to 1   -- the boundary, well past the 3 to 1 this criterion asks
+   WHY IT IS ITS OWN RULE AND MUST STAY ITS OWN RULE: an engine that does not understand :state() drops the
+   WHOLE rule it appears in. Folded into the rule above -- as :not(:state(checked)), which is the tidier-
+   looking way to write this -- such an engine would drop the 1.5rem box with it and reopen the SC 2.5.8
+   floor that rule's own block calls the thing nothing may go below. Separate, the worst case is that the
+   fill is missed and the size survives. WorklistTests pins that the size rule carries no :state().
+   AND ONE SELECTOR, NOT TWO: both fluent-checkbox:state(checked) and [checked] were measured matching from
+   the document in the Edge that runs the gate. Only :state() is written, because it is the state Fluent
+   declares and styles itself; a second selector kept "to be safe" would be a dead chain reading as a live
+   one, which is the defect this file condemns by name further up. */
+.record-form ::deep fluent-checkbox:state(checked) {
+  background-color: var(--accent); border-color: var(--accent);
+}
+
 /* ONLY WHAT IS THIS FORM'S OWN. The look -- the --touch box, the transparent fill, the 2px --line-strong
    boundary -- is app.css's one base rule, which names fluent-button beside button for exactly this reason;
    a copy here would be the sixth copy StyleContractTests exists to refuse. Measured on /editor before that
