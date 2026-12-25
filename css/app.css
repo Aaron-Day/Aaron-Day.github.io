@@ -289,11 +289,21 @@ body { background: var(--bg); color: var(--txt); }
 a { color: var(--accent2); text-decoration: underline; }
 
 /* One focus ring for everything, on the token palette. It is a bare `:focus-visible` at (0,1,0) and does
-   not defend itself by weight. What keeps it the ring is structure: it is the only global focus rule; the
-   scoped component overrides set `outline-offset` and never `outline`, so they move the ring without
-   replacing it; and the only two outline suppressions in the app are `button:focus:not(:focus-visible)` in
-   the base section above, which removes the ring for mouse focus only, and `#main-content:focus` just
-   below, which says why.
+   not defend itself by weight. What keeps it the ring is structure: it is the only global focus rule; a
+   scoped component override of any control THIS RULE REACHES sets `outline-offset` and never `outline`, so
+   it moves the ring without replacing it; and the only two outline suppressions in the app are
+   `button:focus:not(:focus-visible)` in the base section above, which removes the ring for mouse focus
+   only, and `#main-content:focus` just below, which says why.
+   THE ONE EXCEPTION, AND THE WORDS "THIS RULE REACHES" ARE WHAT CARRY IT. A custom element that delegates
+   focus takes the focus into its own shadow root, so the host never matches `:focus-visible` and this rule
+   -- a document rule -- cannot cross the boundary to the thing that does. No ring arrives, so there is
+   nothing for an `outline-offset` to move and no way for a scoped sheet to obey the sentence above. Such a
+   control's own sheet therefore declares `outline` itself, in these same tokens at this same 3px and 2px,
+   and what it does is DELIVER this ring rather than replace it: the reader sees one ring in one colour, as
+   before. There is exactly one today, on `fluent-text-input` in the editor's RecordForm.razor.css, where
+   the reasoning and the measurement sit beside the rule. Nothing else may declare `outline`: a control this
+   rule can reach that paints its own is a second ring, which is the thing the structure above exists to
+   prevent.
    THIS RULE MUST STAY BELOW THE BASE SECTION. It ties on weight with `[type=search]`, which sets
    `outline-offset: -2px`, and beats it only because it comes later. Move it above that line and a focused
    search input draws its ring 2px inward instead of 2px outward, and nothing in the cascade will say so.
@@ -328,8 +338,28 @@ a, button, input, select { touch-action: manipulation; }
    `button[b-xxxxx]`, which is (0,1,1) and outranks .tile-fav at (0,1,0) -- the heart would grow a border
    and a 44px box on every property it does not set for itself. Here the selector is (0,0,1): it loses to
    every component rule, which is what a base look must do.
-   The stars are untouched: RatingChoice is radio inputs inside labels, with no button to reach. */
-button {
+   The stars are untouched: RatingChoice is radio inputs inside labels, with no button to reach.
+   AND fluent-button JOINS THE SAME RULE rather than taking a copy, which is the whole point of the rule.
+   A fluent-button is a custom element, so `button` does not match it and every button converted to Fluent
+   silently loses this look: measured on /editor before the selector was widened, 32px tall with a painted
+   #292929 background and a 1px edge, against this rule's --touch box, transparent fill and 2px boundary.
+   A document rule reaches a custom element's HOST even though it cannot reach inside its shadow root, and
+   a document rule outranks the shadow sheet's own :host styles whatever their specificity, so this is
+   enough ON ITS OWN, AND THERE IS NOTHING LEFT FOR A ::part RULE TO CORRECT. This sentence used to end "what
+   it cannot reach -- the box Fluent paints inside the host -- is corrected in the component's own sheet,
+   through ::part, beside the reading that proves it", and no such rule exists anywhere in the tree: the
+   clause was copied from the text-input case, where the painted box really is a shadow child. Read off the
+   5.1.0 bundle instead of reasoned about: fluent-button's shadow styles are written entirely against :host
+   -- a base `:host { min-height: 32px; min-width: 96px; background-color; color; border; padding }` and a
+   :host(...) variant per appearance and state -- so the HOST is the painted box, and the only element in its
+   shadow tree is a `.content` wrapper that carries no part at all. Widening this selector really was the
+   whole of the fix, exactly as the measurement two lines above records.
+   RecordFormTests.TheScopedStylesheetCarriesTheRulesItCannotInherit pins both halves of that -- the look is
+   not duplicated in the editor's sheet and there is no fluent-button ::part rule in it -- so a reader who
+   believed the old clause and went looking for the missing correction would have added one and failed it.
+   The editor is the only page rendering Fluent today and it is Debug-only, so on the published site this
+   selector matches nothing and changes nothing. */
+button, fluent-button {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: var(--touch); min-height: var(--touch);
     padding: 0 1rem;
@@ -340,7 +370,7 @@ button {
 /* Hover only where a pointer can hover, for the reason the :active rule above gives: on a touch screen a
    bare :hover sticks after the tap and the button stays lit until something else is tapped. */
 @media (hover: hover) {
-    button:hover { border-color: var(--accent); }
+    button:hover, fluent-button:hover { border-color: var(--accent); }
 }
 
 /* A focused control must not sit under the fixed error bar: SC 2.4.11 Focus Not Obscured (Minimum),
