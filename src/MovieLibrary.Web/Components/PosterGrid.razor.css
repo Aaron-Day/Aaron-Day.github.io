@@ -2,9 +2,29 @@
    require two columns -- one column is the canonical Reflow outcome and is fully conformant. The
    two-column floor at the narrowest width is a HOUSE RULE about density, and the two halves are reported
    separately so a later reader can tell which is which.
-   auto-fill with a rem minimum needs no media query and scales to a dense wall on a desktop. The explicit
-   two-column rule below 22.5rem stops a third cramped column appearing on a 360px phone with a narrow
-   gutter, and joins cleanly to the minmax(7rem, 1fr) rule above it.
+   auto-fill with a rem minimum needs no media query and scales to a dense wall on a desktop, and it is now
+   the ONLY column rule here: the query at the foot of this file carries the narrow gutter and declares no
+   track at all.
+   IT USED TO CARRY repeat(2, 1fr), on the stated ground that it "stops a third cramped column appearing on
+   a 360px phone with a narrow gutter". MEASURED 2026-12-25 in real Chromium, that ground is FALSE. At 361px -- one pixel past the query, where none of it applies and the base rule governs alone --
+   the template resolves to two tracks of 158.8px in a 329.6px grid. A third track first fits at a 392px
+   viewport, which resolves to three of 112px in a 360px grid. Below 392px the base rule gives two columns
+   unaided, so the declaration was never doing the job it claimed and the house rule never depended on it.
+   WHY REMOVING IT IS A FIX AND NOT A TIDY-UP. `1fr` as a track size means minmax(auto, 1fr), and that auto
+   MINIMUM floors the track at its item's min-content contribution -- so two tracks can add up to more than
+   the container and push the grid past it. minmax(7rem, 1fr) has a FIXED minimum and structurally cannot.
+   That one declaration was the only auto track minimum anywhere on the wall.
+   A MEDIA QUERY CANNOT SEE A TEXT-SIZE CHANGE, which is the half that made it matter. A query's rem
+   resolves against the INITIAL font size and never an author-set root, so 22.5rem is 360px whatever the
+   reader chooses, and a count hard-wired inside it stays at two however large the text grows. A
+   DECLARATION's rem does resolve against the root: 7rem is 112px at a 16px root and 224px at a 32px one,
+   where a 256px grid then gives a single column. One column is the canonical Reflow outcome and fully
+   conformant, so that is the right answer at that size rather than a regression.
+   NOT A CONFORMANCE FIX, AND THE DISTINCTION IS LOAD-BEARING. TextOverrideTests has already measured and
+   ruled that 200% text at 320 CSS px is nobody's requirement: Reflow's 320px is derived from 1280px at 400%
+   at the DEFAULT text size, SC 1.4.4 is the author's own presentation size doubled, and asking for both at
+   once is about 800% effective zoom. Nothing in this file may be cited as SC 1.4.4 or SC 1.4.10 for that
+   combination, and this change is robustness rather than remedy.
    THERE IS NO align-items: start HERE ANY MORE, AND ITS REMOVAL IS THE POINT. It used to say that a tile
    whose title wraps to three lines must not stretch its row-mates, so tiles in a row were deliberately
    NOT the same height. The owner asked on 2026-12-24 for the caption facts to line up across a row --
@@ -34,7 +54,11 @@
    and here it would take the list's own structure with it. Subgridding through it costs one extra level
    and keeps the semantics intact. */
 .grid > li { grid-row: span 6; display: grid; grid-template-rows: subgrid; row-gap: .25rem; }
-@media (max-width: 22.5rem) { .grid { grid-template-columns: repeat(2, 1fr); gap: .5rem; } }
+/* THE NARROW QUERY CARRIES A GUTTER AND MUST NEVER CARRY A COLUMN COUNT AGAIN -- see the head of this file
+   for the measurement that retired the one it had. StyleContractTests asserts both halves: that this query
+   still exists, and that it declares no grid-template-columns. The query itself cannot be tidied away
+   either, because NoStylesheetChangesWhatContentExistsWithTheOrientation names it and counts it. */
+@media (max-width: 22.5rem) { .grid { gap: .5rem; } }
 
 /* THE COUNT, THE SIZE PICKER AND THE PAGER READ AS ONE TOOLBAR OVER THE WALL. space-between pushes the
    pager to the far edge of the results column and leaves the picker between the two, which is where a

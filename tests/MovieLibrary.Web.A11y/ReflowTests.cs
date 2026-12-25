@@ -91,10 +91,19 @@ public class ReflowTests(BrowserGate gate, ITestOutputHelper output)
     /// criterion: one column is the canonical Reflow outcome and is fully conformant.
     /// </summary>
     /// <remarks>
-    /// This is where PosterGrid's arithmetic gets checked for real. minmax(7rem, 1fr) with auto-fill would
-    /// put a third cramped column on a narrow phone, so an explicit two-column rule takes over below
-    /// 22.5rem; the join between the two was checked twice on paper, and the DOM-level tests cannot see
-    /// either number because neither is in the markup.
+    /// This is where PosterGrid's arithmetic gets checked for real, and the two columns it asserts are now
+    /// the BASE rule's: auto-fill with minmax(7rem, 1fr) resolves to two tracks of 140px in a 288px grid at
+    /// this width, because three would need 352px.
+    /// <para>
+    /// This remark used to say that auto-fill "would put a third cramped column on a narrow phone", which
+    /// was the stated reason an explicit repeat(2, 1fr) took over below 22.5rem. MEASURED 2026-12-25, that
+    /// was false: the base rule gives two columns at 361px unaided -- one pixel past the query, where none
+    /// of it applies -- and a third track first fits at a 392px viewport. The declaration was removed and
+    /// PosterGrid.razor.css carries the whole reading; the query remains and carries the narrow gutter.
+    /// This test is what stops the removal from costing the density house rule, which is why it asserts a
+    /// count rather than a declaration.
+    /// </para>
+    /// The DOM-level tests still cannot see any of these numbers, because none of them is in the markup.
     /// </remarks>
     [BrowserFact]
     public async Task TheGridFallsToTwoColumnsAtTheNarrowestWidth()

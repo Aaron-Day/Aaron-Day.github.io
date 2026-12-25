@@ -1453,8 +1453,18 @@ public class StyleContractTests
     /// Two halves, and which is which matters. SC 1.4.10 Reflow requires the content to be presentable at
     /// 320 CSS px with no two-dimensional scrolling; it does NOT require two columns -- one column is the
     /// canonical Reflow outcome and is fully conformant. The two-column floor is a HOUSE RULE about
-    /// density. The breakpoint also has to join cleanly to the auto-fill rule, or a third cramped column
-    /// appears on a 360px phone.
+    /// density -- and since 2026-12-25 the base auto-fill rule is what delivers it, not a hard count.
+    /// <para>
+    /// This remark used to end "the breakpoint also has to join cleanly to the auto-fill rule, or a third
+    /// cramped column appears on a 360px phone", and the rule below pinned repeat(2, 1fr) inside the query
+    /// on that basis. MEASURED 2026-12-25, the premise was false: auto-fill gives two columns at 361px
+    /// unaided and a third track first fits at 392px, so the declaration was pinning something that was
+    /// never needed -- and `1fr` meaning minmax(auto, 1fr) made it the only auto track minimum on the wall.
+    /// PosterGrid.razor.css records the readings. What is pinned now is the SHAPE that replaced it: the
+    /// query still exists and still carries the narrow gutter, and it declares no track. The absence is the
+    /// half worth pinning, because it is what stops the count coming back.
+    /// </para>
+    /// The COUNT is asserted where a count can be observed, in ReflowTests' browser pass.
     /// </remarks>
     [Fact]
     public void TheNarrowestWidthGetsTwoColumnsWhichIsAHouseRuleAndNotReflow()
@@ -1462,7 +1472,9 @@ public class StyleContractTests
         var css = WithoutComments(GridCss);
 
         Assert.Matches(@"\.grid\s*\{[^}]*grid-template-columns\s*:\s*repeat\(auto-fill,\s*minmax\(7rem,\s*1fr\)\)", css);
-        Assert.Matches(@"@media \(max-width:\s*22\.5rem\)\s*\{\s*\.grid\s*\{[^}]*repeat\(2,\s*1fr\)", css);
+        Assert.Matches(@"@media \(max-width:\s*22\.5rem\)\s*\{\s*\.grid\s*\{[^}]*gap\s*:\s*\.5rem", css);
+        Assert.DoesNotMatch(
+            @"@media \(max-width:\s*22\.5rem\)\s*\{\s*\.grid\s*\{[^}]*grid-template-columns", css);
     }
 
     [Fact]

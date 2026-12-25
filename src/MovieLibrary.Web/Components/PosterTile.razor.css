@@ -184,18 +184,47 @@
    inconsistently by screen readers -- silent at most punctuation levels, "dot" at others -- and putting it
    in a ::before does not help, because generated content is exposed to the accessibility tree.
 
-   WRAPPING IS ALLOWED ON THE ROW AND FORBIDDEN INSIDE A TOKEN. At 320px the grid is two fixed columns of
-   roughly 140px (PosterGrid.razor.css), and at 200% text a nowrap ROW would push its right edge past the
-   viewport -- SC 1.4.10 Reflow, which ReflowTests checks per element and not only on the document. So the
-   row wraps between items while "1h 50m" and "8.4/10" each stay whole. No clamp, no text-overflow and no
-   overflow: hidden here for the same reason the title has none, and StyleContractTests asserts all three
-   are absent from this file. .tile-title's min-height reserves two lines; this row simply grows the tile,
-   which is why the grid sets align-items: start. */
+   WRAPPING IS ALLOWED ON THE ROW AND FORBIDDEN INSIDE A QUANTITY. At 320px the grid is two columns of 140px
+   in a 288px grid, MEASURED 2026-12-25 -- they come from the base auto-fill rule and are no longer a fixed
+   count, which PosterGrid.razor.css records in full. A nowrap ROW would push its right edge past the
+   viewport, so the row wraps between items while "1h 50m", "8.4/10" and "Your 8/10" each stay whole: each
+   is ONE quantity, and the gap above is the only separator in the DOM, so a quantity broken across two
+   lines reads as two facts.
+   TWO FACTS ARE PHRASES RATHER THAN QUANTITIES AND ARE EXEMPTED BELOW -- the certification and the episode
+   count. FilmDetail.razor.css already ruled exactly this for the certification and is pinned on it.
+   No clamp, no text-overflow and no overflow: hidden here for the same reason the title has none, and
+   StyleContractTests asserts all three are absent from this file. .tile-title's min-height reserves two
+   lines; this row simply grows the tile, and the wall's equal-height rows absorb that -- the grid DOES NOT
+   set align-items: start any more, which was removed on 2026-12-24 when the owner asked for the caption
+   facts to line up across a row. */
 .tile-meta {
   display: flex; flex-wrap: wrap; gap: 0 .5rem;
   color: var(--dim); font-size: .85rem; line-height: 1.5;
 }
 .tile-meta > span { white-space: nowrap; }
+
+/* THE TWO CAPTION FACTS THAT ARE PHRASES, BREAKING AS FilmDetail'S CERTIFICATION ALREADY DOES.
+   `.film-byline > .film-cert { white-space: normal; overflow-wrap: anywhere; }` has been in
+   FilmDetail.razor.css since the certification shipped, pinned by StyleContractTests'
+   TheCertificationIsTheOneBylineFactAllowedToWrap, which records the measurement behind it: held nowrap,
+   "Not Rated For Theatrical Exhibition" pushed that document to 614px against a 375px viewport at 200%
+   text. The tile's caption never received the same ruling, and this is it -- the same fact, the same
+   mechanism, the same shape of fix.
+   WHY THESE TWO AND NOT THE OTHERS. "Rated PG-13" is a label and its value, which is why FilmDetail stacks
+   them; "155 of 1,035 episodes" is a sentence about a count. Either reads correctly broken across two
+   lines, where "1h 50m" does not.
+   THE EPISODE FACT IS WHY THIS IS WORTH DOING RATHER THAN MERELY CONSISTENT. MEASURED 2026-12-25 on /tv at
+   320x256 with the default root -- the viewport SC 1.4.10 Reflow actually binds at -- the longest published
+   episode fact, "155 of 1,035 episodes", renders 130.7px inside a 140px track: 9.3px of slack, and nothing
+   on that wall overflows anything. The library's longest went from 19 characters to 20 on 2026-12-25 when
+   Mighty Morphin Power Rangers was pointed at TMDB's 1,035-episode umbrella, and a four-figure OWNED count
+   would add a separator and two more digits. Held nowrap that lands past the track; allowed to break it
+   cannot.
+   SELECTED BY CLASS AND NOT BY :not(), DELIBERATELY. StyleContractTests pins `.tile-meta > span` with its
+   body byte-for-byte, so nothing may be inserted between `span` and its brace; this rule wins on
+   specificity instead, (0,3,0) against (0,2,1) once the scope attribute is counted. */
+.tile-meta > .tile-cert,
+.tile-meta > .tile-episodes { white-space: normal; overflow-wrap: anywhere; }
 
 /* THE OWNER'S OWN SCORE, AND THE FIRST CAPTION FACT WITH A RULE OF ITS OWN. Every other fact is dressed by
    .tile-meta > span alone; this one is gold because he asked for his rating to be the number on the tile and
