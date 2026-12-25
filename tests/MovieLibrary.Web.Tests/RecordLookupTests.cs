@@ -1085,4 +1085,296 @@ public sealed class RecordLookupTests
         cut.WaitForAssertion(() => Assert.Equal(RecordLookup.NoQuery, Result(cut)));
         Assert.Empty(cut.FindAll("fieldset.record-lookup-results"));
     }
+
+    // ---- The disclosure: the INPUTS collapse and the reports never do ----
+
+    private const string Inputs = "details.record-lookup-inputs";
+
+    private static IElement Disclosure(IRenderedComponent<RecordLookup> cut) => cut.Find(Inputs);
+
+    private static bool IsOpen(IRenderedComponent<RecordLookup> cut) => Disclosure(cut).HasAttribute("open");
+
+    /// <summary>
+    /// Stands in for the event the BROWSER raises for an <c>open</c> the component itself just wrote, which
+    /// bUnit does not raise because it patches markup and runs no details element.
+    /// </summary>
+    /// <remarks>
+    /// MEASURED IN CHROMIUM 156 (the engine behind the Edge the browser gate drives), on a page holding one
+    /// details element, counting toggle events after each write:
+    /// <c>setAttribute("open", "")</c> on a closed element fires exactly ONE toggle; the same call again,
+    /// with the attribute already there, fires NONE; <c>removeAttribute("open")</c> fires one when it
+    /// removes something and none when the attribute was already absent; and <c>el.open = true</c> fires one.
+    /// So Blazor's attribute patch raises a toggle whenever it really changes the attribute -- which is why
+    /// the component accounts for one at the moment it opens the panel, and only then. Firing it here is what
+    /// makes the sequences below the browser's own and not bUnit's.
+    /// </remarks>
+    private static void TheBrowsersOwnToggle(IRenderedComponent<RecordLookup> cut) => Disclosure(cut).Toggle();
+
+    /// <summary>
+    /// The shape of the panel: one disclosure immediately after the legend, holding every control, with the
+    /// two report containers and the results group as siblings AFTER it.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Why not the obvious shape.</b> Wrapping the whole panel is unsafe. A search is asynchronous
+    /// and the limiter gives him ten seconds to walk away mid-flight, so he can press Search, collapse the
+    /// panel, and have the render that follows aim <see cref="EditorFocus.IfUnmovedFrom"/> at a node inside a
+    /// CLOSED details. The guard refuses that move, and the SUCCESS arm has no fallback -- <c>Raise</c> fires
+    /// only when the outcome was a failure -- so a search that worked would report on no channel at all.</para>
+    /// <para><b>And the results group is outside for a second reason.</b> Closed with the radios inside it,
+    /// <see cref="RecordDraft.Found"/> would hold ids that no REACHABLE radio holds, which is the prefill
+    /// corruption that property's own remarks describe: he types 807 and the box comes back 603, saved as an
+    /// override at full confidence. Hidden-but-in-DOM is a state that invariant was never written for.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheInputsAreInADisclosureAfterTheLegendAndTheReportsAreSiblingsAfterIt()
+    {
+        await using var h = new Harness(held: true);
+        var cut = h.Render();
+
+        var panel = cut.Find("fieldset.record-lookup");
+
+        // The exact children of the group, in order: its name, the collapsed inputs, then the two containers
+        // the focus architecture reports through. A wrapping element around the whole panel fails here.
+        Assert.Equal(["legend", "details", "p", "p"], panel.Children.Select(c => c.LocalName));
+        Assert.Same(panel.QuerySelector("legend"), Disclosure(cut).PreviousElementSibling);
+        Assert.Equal("record-lookup-wait", panel.Children[2].ClassName);
+        Assert.Equal("record-lookup-result", panel.Children[3].ClassName);
+
+        // Every control is behind it, including the two the held state renders.
+        foreach (var control in new[]
+                 {
+                     "button.record-lookup-forget", "p.record-lookup-held",
+                     $"[id='{Id("lookup-query")}']", "button.record-lookup-search",
+                 })
+            Assert.NotNull(cut.Find(control).Closest(Inputs));
+
+        Search(cut);
+        WaitForRadios(cut, 2);
+
+        // The radios arrive OUTSIDE it, as the group's last child.
+        Assert.Equal(["legend", "details", "p", "p", "fieldset"], panel.Children.Select(c => c.LocalName));
+        Assert.Null(cut.Find("fieldset.record-lookup-results").Closest("details"));
+    }
+
+    /// <summary>
+    /// Closed when the row opens, and the platform widget is the whole of it: no ARIA, no key handler and
+    /// no <c>aria-controls</c>, exactly as the form's own disclosure and the editor's are written.
+    /// </summary>
+    [Fact]
+    public async Task TheDisclosureStartsClosedAndCarriesNoAriaOfItsOwn()
+    {
+        await using var h = new Harness();
+        var cut = h.Render();
+        var disclosure = Disclosure(cut);
+
+        Assert.False(disclosure.HasAttribute("open"));
+
+        var summary = Assert.Single(disclosure.QuerySelectorAll("summary"));
+        Assert.Same(disclosure.FirstElementChild, summary);
+        Assert.False(string.IsNullOrWhiteSpace(summary.TextContent));
+
+        foreach (var aria in new[] { "role", "aria-expanded", "aria-controls", "aria-label", "aria-labelledby" })
+        {
+            Assert.False(disclosure.HasAttribute(aria), "The disclosure carries " + aria + ".");
+            Assert.False(summary.HasAttribute(aria), "Its summary carries " + aria + ".");
+        }
+    }
+
+    /// <summary>
+    /// The group keeps its own name and the summary says what is inside it, which are two different things.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="FieldDraft.MatchLegend"/> states the rule this follows: a reader entering the group hears
+    /// both, and two nested groups called the same thing name neither. The legend is the half that stays,
+    /// because <c>fieldset.record-lookup</c> still holds the two report containers and the results group
+    /// after the inputs collapse -- and because every fieldset this form renders is held to having a legend.
+    /// </remarks>
+    [Fact]
+    public async Task TheSummarySaysWhatIsInsideItAndRepeatsNoWordOfTheLegend()
+    {
+        await using var h = new Harness();
+        var cut = h.Render();
+
+        Assert.Equal(RecordLookup.LegendText, cut.Find("fieldset.record-lookup > legend").TextContent.Trim());
+        Assert.Equal(RecordLookup.InputsSummary, cut.Find($"{Inputs} > summary").TextContent.Trim());
+
+        foreach (var word in RecordLookup.LegendText.Split(' ').Where(w => w.Length > 2))
+            Assert.DoesNotContain(word, RecordLookup.InputsSummary, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// His own toggle is written back into the field that drives <c>open</c>.
+    /// </summary>
+    /// <remarks>
+    /// WITHOUT THIS THE PANEL STOPS OPENING ITSELF, silently and permanently. Blazor emits no DOM edit for an
+    /// attribute whose bound value has not changed, so a user who collapsed a panel the field still reads
+    /// <c>true</c> for leaves every later "open on a report" writing <c>true</c> over <c>true</c> and
+    /// changing nothing. The first collapse would be the last.
+    /// </remarks>
+    [Fact]
+    public async Task HisOwnToggleIsWrittenBackIntoTheFieldThatDrivesOpen()
+    {
+        await using var h = new Harness();
+        var cut = h.Render();
+
+        Disclosure(cut).Toggle();
+        Assert.True(IsOpen(cut));
+
+        Disclosure(cut).Toggle();
+        Assert.False(IsOpen(cut));
+
+        Disclosure(cut).Toggle();
+        Assert.True(IsOpen(cut));
+    }
+
+    /// <summary>
+    /// The report that cannot be heard any other way: a 401 arrives asynchronously, takes the held token
+    /// away and aims its focus move at the token field, which is inside the disclosure.
+    /// </summary>
+    /// <remarks>
+    /// Without the force the panel is still closed when that move lands, so the guard refuses it and
+    /// <c>Raise</c> speaks "Paste the v4 read access token again" while pointing at a control he cannot see
+    /// -- the defect the form's folder button already has a ruling against.
+    /// </remarks>
+    [Fact]
+    public async Task AnAsyncRefusalOpensThePanelItsFieldIsInside()
+    {
+        await using var h = new Harness(() => new HttpResponseMessage(HttpStatusCode.Unauthorized), held: true);
+        var cut = h.Render();
+
+        Assert.False(IsOpen(cut));
+
+        Search(cut);
+
+        cut.WaitForAssertion(() => Assert.True(IsOpen(cut)));
+        Assert.NotNull(cut.Find($"[id='{Id("lookup-token")}']").Closest(Inputs));
+        Assert.StartsWith("TMDB refused this token.", cut.Find($"[id='{Id("lookup-token-error")}']").TextContent);
+    }
+
+    /// <summary>
+    /// The other three targets that live inside the disclosure force it open too, so the four are uniform.
+    /// </summary>
+    /// <remarks>
+    /// <b>Three of the four cannot arise from a closed panel in a browser</b> -- Accept and Forget are
+    /// presses on buttons that are themselves inside it -- and that is exactly why they are pinned here
+    /// rather than left to reasoning: what makes the four uniform is that they share one helper, and a
+    /// handler moved off it would still pass every other test in this file. bUnit dispatches an event to a
+    /// node a browser would not let him reach, which is what makes the press below expressible at all.
+    /// </remarks>
+    [Fact]
+    public async Task AcceptAndForgetOpenThePanelTheirOwnSentencesAreInside()
+    {
+        await using var h = new Harness();
+        var cut = h.Render();
+
+        // Refused: Target.Token, the field's own error.
+        PasteAndAccept(cut, "8f3a2b1c4d5e6f708192a3b4c5d6e7f8");
+        Assert.True(IsOpen(cut));
+
+        // Accepted: Target.Held, the sentence that replaces the field.
+        TheBrowsersOwnToggle(cut);
+        Disclosure(cut).Toggle();
+        Assert.False(IsOpen(cut));
+        PasteAndAccept(cut, Bearer);
+        Assert.True(IsOpen(cut));
+        Assert.NotNull(cut.Find("p.record-lookup-held").Closest(Inputs));
+
+        // Forgotten: Target.Forgotten, the sentence that says so.
+        TheBrowsersOwnToggle(cut);
+        Disclosure(cut).Toggle();
+        Assert.False(IsOpen(cut));
+        cut.Find("button.record-lookup-forget").Click();
+        Assert.True(IsOpen(cut));
+        Assert.NotNull(cut.Find("p.record-lookup-forgotten").Closest(Inputs));
+    }
+
+    /// <summary>
+    /// The toggle the component's OWN open causes is not read as his press, and exactly one is accounted for.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Without this the panel oscillates and never settles.</b> The browser raises a toggle for the
+    /// <c>open</c> Blazor's patch adds (measured -- see <see cref="TheBrowsersOwnToggle"/>), so a handler that
+    /// only flipped would answer the open it caused by closing the panel, answer that close by opening it, and
+    /// go round for ever, with focus sitting on a field that disappears under it.</para>
+    /// <para><b>And exactly one, which is the other half.</b> A write that does not change the attribute
+    /// raises nothing, so accounting for a toggle that is never coming would swallow HIS next press -- the
+    /// same "stops opening itself" failure from the other end. The second press below is what pins that: the
+    /// panel really does close when he asks it to, after it opened itself.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheToggleTheComponentsOwnOpenCausesIsNotReadAsHisPress()
+    {
+        await using var h = new Harness();
+        var cut = h.Render();
+
+        PasteAndAccept(cut, "8f3a2b1c4d5e6f708192a3b4c5d6e7f8");
+        Assert.True(IsOpen(cut));
+
+        TheBrowsersOwnToggle(cut);
+        Assert.True(IsOpen(cut));
+
+        // A SECOND report while it is ALREADY open changes no attribute, so no toggle follows it and none may
+        // be accounted for. One that was would swallow his press below instead, and the panel would stop
+        // answering him from here on.
+        PasteAndAccept(cut, "8f3a2b1c4d5e6f708192a3b4c5d6e7f8");
+        Assert.True(IsOpen(cut));
+
+        Disclosure(cut).Toggle();
+        Assert.False(IsOpen(cut));
+    }
+
+    // ---- The scoped stylesheet, read from the file ----
+    //
+    // WHAT BINDS THIS SHEET IS A SHORT LIST, and the summary's own row is on none of it. WebRoot.Files
+    // enumerates under the WEB project, so the whole-project style contracts never see this file;
+    // WorklistTests carries the editor-wide target-size, viewport, motion and hover floors, and its
+    // target-size floor asks only that `min-height: var(--touch)` appear SOMEWHERE across the editor's
+    // sheets, which the text-input rule here already satisfies. So the declaration that gives the
+    // disclosure's row its height is bound by nothing but the assertion below: delete it and every other
+    // test in this repository stays green while the row shrinks to one line of text.
+
+    /// <summary>The sheet with its prose removed, so a comment cannot satisfy or break a rule about a rule.</summary>
+    private static string Stylesheet() =>
+        System.Text.RegularExpressions.Regex.Replace(
+            File.ReadAllText(WebRoot.EditorFiles("RecordLookup.razor.css").Single()),
+            @"/\*.*?\*/", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+
+    /// <summary>
+    /// The summary's row clears the touch floor on both axes, is pressed through <c>:active</c>, and takes
+    /// the one global focus ring rather than painting its own.
+    /// </summary>
+    /// <remarks>
+    /// <para>The padding is copied VERBATIM from <c>.record-help > summary</c>, whose own block records the
+    /// measurement: it makes up whatever the 1.5rem text box leaves short of <c>--touch</c>, and the floor
+    /// takes over at a large root, where the text alone is already taller and the row only ever grows. The
+    /// assertion is on the literal because the unit is the part that bites -- an <c>em</c> here would be read
+    /// against this element's own font size, which is the thing a root change scales.</para>
+    /// <para>The inline axis needs no declaration and so has none to assert: a summary is a block-level box
+    /// and spans the group's width. What IS asserted is that nothing in this sheet sets a width on it.</para>
+    /// <para><b>No outline, and that is a claim about the whole file.</b> A native summary written in this
+    /// component's own markup carries the scope attribute and matches <c>:focus-visible</c>, so app.css's one
+    /// global ring reaches it for free. The exception that file names is for shadow-delegating custom
+    /// elements, which cannot be reached by a document rule at all, and it must not be widened to an element
+    /// that does not need it.</para>
+    /// </remarks>
+    [Fact]
+    public void TheSummarysRowMeetsTheTouchFloorIsPressedByActiveAndPaintsNoRingOfItsOwn()
+    {
+        var css = Stylesheet();
+
+        Assert.Matches(
+            @"\.record-lookup-inputs > summary\s*\{[^}]*padding-block:\s*"
+            + @"max\(\.25rem, calc\(\(var\(--touch\) - 1\.5rem\) / 2\)\)", css);
+        Assert.DoesNotMatch(@"summary[^{}]*\{[^}]*(?<!min-)width\s*:", css);
+
+        // Pressed feedback, because app.css's base section makes the tap highlight transparent.
+        Assert.Matches(@"\.record-lookup-inputs > summary:active\s*\{[^}]*background-color:\s*var\(--line\)", css);
+
+        // AND NEVER :hover. The hover block at the foot of this sheet holds exactly one rule, and
+        // WorklistTests strips `@media (hover: hover)` with a pattern that allows exactly one rule inside, so
+        // a second one there leaves a :hover it then reports as unguarded.
+        Assert.DoesNotContain("summary:hover", css, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("outline", css, StringComparison.Ordinal);
+    }
 }

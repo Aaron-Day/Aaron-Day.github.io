@@ -30,48 +30,71 @@
 <fieldset class="record-lookup">
     <legend>@LegendText</legend>
 
-    @if (Tokens.Held)
-    {
-        <p class="record-lookup-held" tabindex="-1" @ref="heldBox">@HeldSentence</p>
-        <button type="button" class="record-lookup-forget" @onclick="Forget">@ForgetName</button>
-    }
-    else
-    {
-        @if (forgotten)
+    @* THE INPUTS COLLAPSE AND THE REPORTS NEVER DO, and that asymmetry is the whole design of this element.
+       Everything behind the summary does nothing at all until he pastes a TMDB token, which is why it is
+       closed when the row opens; the two containers below it are the only channel this panel reports on.
+
+       WRAPPING THE WHOLE PANEL WOULD BREAK THE REPORTING. A search is asynchronous and the limiter gives him
+       ten seconds to walk away mid-flight, so he can press Search, collapse this, and have the render that
+       follows aim IfUnmovedFrom at a node inside a closed details. The guard refuses that move, and on the
+       SUCCESS arm there is no fallback -- Raise fires only for a failure -- so a search that worked would
+       report on no channel at all. fieldset.record-lookup-results stays outside for a second reason: closed
+       with the radios in it, Draft.Found would name ids that no REACHABLE radio holds, which is the prefill
+       corruption its own remarks describe.
+
+       SO WHAT IS INSIDE IS EXACTLY THE FOUR FOCUS TARGETS THAT FORCE IT OPEN -- Token, TokenRefused, Held and
+       Forgotten -- and what is outside is the two that do not, Wait and Result. The legend stays and names
+       the group, because the group still holds those two and the results after this closes; the summary says
+       what is in here instead of repeating it, for the reason FieldDraft.MatchLegend states.
+
+       NO ARIA AND NO KEY HANDLER: nothing on the page changes when it opens, so the platform widget is the
+       whole control, exactly as this form's other disclosure and the editor's are written. *@
+    <details class="record-lookup-inputs" open="@panelOpen" @ontoggle="Toggled">
+        <summary>@InputsSummary</summary>
+
+        @if (Tokens.Held)
         {
-            <p class="record-lookup-forgotten" tabindex="-1" @ref="forgottenBox">@ForgottenSentence</p>
+            <p class="record-lookup-held" tabindex="-1" @ref="heldBox">@HeldSentence</p>
+            <button type="button" class="record-lookup-forget" @onclick="Forget">@ForgetName</button>
+        }
+        else
+        {
+            @if (forgotten)
+            {
+                <p class="record-lookup-forgotten" tabindex="-1" @ref="forgottenBox">@ForgottenSentence</p>
+            }
+
+            <div class="record-lookup-field">
+                <label for="@IdFor("lookup-token")">@TokenLabel</label>
+                <input id="@IdFor("lookup-token")" type="text" class="record-lookup-token"
+                       value="@tokenText" @oninput="TokenEdited" @onkeydown="TokenKey"
+                       autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off"
+                       data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"
+                       aria-invalid="@(tokenInvalid ? "true" : null)"
+                       aria-describedby="@TokenDescribedBy" @ref="tokenInput" />
+                <p id="@IdFor("lookup-token", "format")" class="record-field-format">@TokenFormat</p>
+                <p id="@IdFor("lookup-token", "memory")" class="record-field-format">@TokenMemory</p>
+                @if (tokenProblem is { } problem)
+                {
+                    <p id="@IdFor("lookup-token", "error")" class="record-lookup-error">@problem</p>
+                }
+            </div>
+
+            <button type="button" class="record-lookup-accept" @onclick="Accept">@AcceptName</button>
         }
 
         <div class="record-lookup-field">
-            <label for="@IdFor("lookup-token")">@TokenLabel</label>
-            <input id="@IdFor("lookup-token")" type="text" class="record-lookup-token"
-                   value="@tokenText" @oninput="TokenEdited" @onkeydown="TokenKey"
-                   autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off"
-                   data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"
-                   aria-invalid="@(tokenInvalid ? "true" : null)"
-                   aria-describedby="@TokenDescribedBy" @ref="tokenInput" />
-            <p id="@IdFor("lookup-token", "format")" class="record-field-format">@TokenFormat</p>
-            <p id="@IdFor("lookup-token", "memory")" class="record-field-format">@TokenMemory</p>
-            @if (tokenProblem is { } problem)
-            {
-                <p id="@IdFor("lookup-token", "error")" class="record-lookup-error">@problem</p>
-            }
+            <label for="@IdFor("lookup-query")">@QueryLabel</label>
+            <input id="@IdFor("lookup-query")" type="text" class="record-lookup-query"
+                   value="@query" @oninput="e => query = e.Value as string ?? string.Empty" @onkeydown="QueryKey"
+                   autocomplete="off" enterkeyhint="search" @ref="queryInput" />
         </div>
 
-        <button type="button" class="record-lookup-accept" @onclick="Accept">@AcceptName</button>
-    }
-
-    <div class="record-lookup-field">
-        <label for="@IdFor("lookup-query")">@QueryLabel</label>
-        <input id="@IdFor("lookup-query")" type="text" class="record-lookup-query"
-               value="@query" @oninput="e => query = e.Value as string ?? string.Empty" @onkeydown="QueryKey"
-               autocomplete="off" enterkeyhint="search" @ref="queryInput" />
-    </div>
-
-    @* aria-disabled from a string and never disabled: disabling the focused control drops focus to the body,
-       which is the Save control's own documented idiom here. The click is ignored in C#. *@
-    <button type="button" class="record-lookup-search"
-            aria-disabled="@(searching ? "true" : null)" @onclick="SearchPressed">@SearchName</button>
+        @* aria-disabled from a string and never disabled: disabling the focused control drops focus to the body,
+           which is the Save control's own documented idiom here. The click is ignored in C#. *@
+        <button type="button" class="record-lookup-search"
+                aria-disabled="@(searching ? "true" : null)" @onclick="SearchPressed">@SearchName</button>
+    </details>
 
     <p class="record-lookup-wait" tabindex="-1" @ref="waitBox">@waitText</p>
     <p class="record-lookup-result" tabindex="-1" @ref="resultBox">@resultText</p>
@@ -108,6 +131,25 @@
 
 @code {
     internal const string LegendText = "Look up on TMDB";
+
+    /// <summary>
+    /// The disclosure's own name, which says what is behind it rather than repeating the legend above it.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>The legend is the half that stays, and that was not a free choice.</b>
+    /// <see cref="FieldDraft.MatchLegend"/> states the rule -- a reader entering the group hears both, and two
+    /// nested groups called the same thing name neither -- and leaves which one goes to whoever applies it.
+    /// Here the group outlives the disclosure: <c>fieldset.record-lookup</c> still holds the wait container,
+    /// the result container and the results group after the inputs collapse, so a nameless group is what
+    /// dropping the legend would leave. RecordFormTests holds every fieldset this form renders to having a
+    /// legend, which is the same ruling written as a test.</para>
+    /// <para><b>A LITERAL AND NEVER COMPUTED, and never a count.</b> What is in here varies -- the token field
+    /// and Accept in one state, the held sentence and Forget in the other -- so a summary built from its
+    /// contents would change its words under a reader who had learnt them, which is the ruling
+    /// <see cref="RecordForm.BehindTheScenesSummary"/> already carries for the form's own disclosure.</para>
+    /// </remarks>
+    internal const string InputsSummary = "The token and the title to search with";
+
     internal const string TokenLabel = "TMDB read access token";
     internal const string TokenFormat = "The long v4 token that starts eyJ, from your TMDB account's API settings.";
     internal const string TokenMemory =
@@ -241,6 +283,35 @@
     private CancellationTokenSource? search;
     private bool disposed;
 
+    /// <summary>
+    /// Whether the inputs are showing. CLOSED when the row opens: nothing behind the summary does anything
+    /// until he pastes a token, and the panel was a fifth of the form's height while it sat there open.
+    /// </summary>
+    /// <remarks>
+    /// <b>FALSE TO START, AND ONLY <see cref="FocusInsideThePanel"/> MAY MAKE IT TRUE.</b> That is not tidiness:
+    /// an open written any other way spins the browser. Measured on the live editor with this field
+    /// initialised to true -- the first render adds the attribute, the browser raises a toggle for it,
+    /// <see cref="Toggled"/> reads that as his press and closes the panel, the close raises another, and the
+    /// panel flipped 4,205 times in 1.4 seconds and never settled. Starting false emits no attribute at all,
+    /// so there is nothing for the first render to raise, and every later open goes through the one method
+    /// that accounts for the toggle it causes.
+    /// </remarks>
+    private bool panelOpen;
+
+    /// <summary>
+    /// A toggle the component's own open is about to cause, which must not be read as his press.
+    /// </summary>
+    /// <remarks>
+    /// Measured in Chromium 156, the engine behind the Edge the browser gate drives: adding the <c>open</c>
+    /// attribute to a closed details fires exactly ONE toggle event, removing it fires one, and a write that
+    /// leaves the attribute as it was fires NONE. Blazor's attribute patch is such a write, so
+    /// <see cref="Toggled"/> would otherwise answer the open this component caused by closing the panel,
+    /// answer that close by opening it, and never settle -- with focus sitting on a field that vanishes under
+    /// it. Hence one toggle accounted for here, and only where the attribute really changes: setting it where
+    /// it is already true raises nothing, and a flag set there would swallow his next press instead.
+    /// </remarks>
+    private bool ownToggle;
+
     private ElementReference heldBox;
     private ElementReference forgottenBox;
     private ElementReference tokenInput;
@@ -261,6 +332,51 @@
 
     /// <summary>SEEDED ONCE, when the row opens, and never again: a reseed on render would overwrite what he typed.</summary>
     protected override void OnInitialized() => query = Row.Movie.T;
+
+    /// <summary>
+    /// Aims the next report at a node INSIDE the disclosure, and opens the disclosure so that node is there
+    /// to be reached.
+    /// </summary>
+    /// <remarks>
+    /// <b>One helper for all four such targets, so the pair cannot come apart.</b> Setting the target and
+    /// opening the panel in two places would let a later handler set one without the other, and the half that
+    /// goes missing is silent: <see cref="Target.TokenRefused"/> arrives from an async 401 and aims at the
+    /// token field, so with the panel still closed the guard refuses its move and <see cref="Raise"/> then
+    /// speaks "Paste the v4 read access token again" while pointing at a control he cannot see. That is the
+    /// defect the form's folder button already has a ruling against. <see cref="Target.Wait"/> and
+    /// <see cref="Target.Result"/> are the two outside it and are set directly, because their containers are
+    /// deliberately not in here.
+    /// </remarks>
+    private void FocusInsideThePanel(Target target)
+    {
+        focus = target;
+
+        // Only where it really changes: see ownToggle for what a write that changes nothing raises.
+        if (panelOpen) return;
+
+        panelOpen = true;
+        ownToggle = true;
+    }
+
+    /// <summary>
+    /// Writes his own toggle back into <see cref="panelOpen"/>.
+    /// </summary>
+    /// <remarks>
+    /// WITHOUT THIS THE PANEL STOPS OPENING ITSELF, silently and for the rest of the row's life. Blazor emits
+    /// no DOM edit for an attribute whose bound value has not changed, so a collapse the field never heard
+    /// about leaves every later <see cref="FocusInsideThePanel"/> writing true over true and changing
+    /// nothing. The first collapse would be the last.
+    /// </remarks>
+    private void Toggled()
+    {
+        if (ownToggle)
+        {
+            ownToggle = false;
+            return;
+        }
+
+        panelOpen = !panelOpen;
+    }
 
     private static string Describe(LookupResult film)
     {
@@ -284,7 +400,8 @@
                 tokenText = string.Empty;
                 tokenProblem = null;
                 tokenInvalid = false;
-                focus = Target.Held;   // its own sentence says what happened; the field he pressed is gone
+                // Its own sentence says what happened; the field he pressed is gone.
+                FocusInsideThePanel(Target.Held);
                 break;
 
             // His own press, refused: the error is reached through the field's description, so focus goes
@@ -292,13 +409,13 @@
             case TokenVerdict.Empty:
                 tokenProblem = EmptyToken;
                 tokenInvalid = true;
-                focus = Target.Token;
+                FocusInsideThePanel(Target.Token);
                 break;
 
             default:
                 tokenProblem = NotBearer;
                 tokenInvalid = true;
-                focus = Target.Token;
+                FocusInsideThePanel(Target.Token);
                 break;
         }
     }
@@ -310,7 +427,8 @@
         tokenProblem = null;
         tokenInvalid = false;
         forgotten = true;
-        focus = Target.Forgotten;   // the sentence that says it is forgotten; the field is one Tab away
+        // The sentence that says it is forgotten; the field is one Tab away.
+        FocusInsideThePanel(Target.Forgotten);
     }
 
     private void TokenEdited(ChangeEventArgs e)
@@ -508,7 +626,7 @@
                 tokenInvalid = true;
                 forgotten = false;
                 failure = true;
-                focus = Target.TokenRefused;
+                FocusInsideThePanel(Target.TokenRefused);
                 break;
 
             default:

@@ -15,6 +15,42 @@ legend { float: none; width: auto; margin: 0 0 .5rem; padding: 0;
 
 .record-lookup > legend { padding: 0 .25rem; }
 
+/* THE DISCLOSURE THE INPUTS SIT BEHIND. min-width as every other box in this sheet carries it: it changes
+   nothing today, because the fieldset around this one is a plain block and not a flex or grid container, and
+   it is here so that this element is not the one that refuses to shrink below its content the day an ancestor
+   becomes one. The half-rem is the gap between the collapsed row and the two report containers that follow
+   it, which are the same half-rem apart from each other.
+
+   NO ::deep ON ANY OF THE THREE RULES HERE, and that is a statement about which elements carry the scope
+   attribute rather than a matter of style. The build rewrites every selector in this file to carry the
+   component's b- attribute, and it puts that attribute on the markup THIS component renders -- so a details
+   and a summary written here do carry it and these selectors resolve. The editor's Fluent rules need ::deep
+   because a custom element carries no b- attribute at all, and a rule written without it there compiles to a
+   selector that matches nothing while reading perfectly. */
+.record-lookup-inputs { min-width: 0; margin: 0 0 .5rem; }
+
+/* COPIED VERBATIM FROM .record-help > summary in RecordForm.razor.css, which records the measurement in full:
+   the padding makes up whatever the 1.5rem text box leaves short of --touch, and the floor takes over at a
+   large root, where the text alone is already taller and the row only ever grows. In rem and never em,
+   because an em here would be read against this element's own font size and the font size is what the root
+   scales. The inline axis needs no declaration: a summary is a block-level box and spans the group's whole
+   width, which at the narrowest viewport this project supports is far wider than the token.
+
+   NO outline, here or anywhere in this file. A native summary written in this component's markup carries the
+   b- attribute and matches :focus-visible, so it takes app.css's one global ring for free; the exception that
+   file names is for shadow-delegating custom elements only, and widening it is what this rule's absence
+   refuses. */
+.record-lookup-inputs > summary {
+  padding-block: max(.25rem, calc((var(--touch) - 1.5rem) / 2));
+  font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
+}
+
+/* app.css's base section makes the tap highlight transparent, so a pressed summary needs its own :active,
+   exactly as both existing disclosures do. NOT :hover: the hover block at the foot of this sheet holds one
+   rule, and WorklistTests strips `@media (hover: hover)` with a pattern that allows exactly one rule inside,
+   so a second one there leaves a :hover it then reports as unguarded. */
+.record-lookup-inputs > summary:active { background-color: var(--line); }
+
 .record-lookup-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; margin: 0 0 1rem; }
 
 /* THE TOKEN IS MASKED BY THE SHEET AND THE FIELD STAYS type=text. A password-typed field makes the browser's

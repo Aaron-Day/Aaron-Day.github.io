@@ -53,8 +53,10 @@ namespace MovieLibrary.Web.A11y;
 /// <b>The TMDB lookup panel: what this reaches and what it cannot.</b> The lookup rows run with NO TMDB
 /// request, because a search spends the owner's metered budget and a token cannot go in CI. They reach the
 /// token field (mask, describedby order, refusal), the focus targets that need no answer (result, held,
-/// forgotten, token) and the real <c>focusIfUnmoved</c> helper's acceptance of the guard's selectors.
-/// <b>NOT reached, and covered by bUnit alone: the results list, the wait container's focus move, and every
+/// forgotten, token), the disclosure its inputs sit behind (collapsed on arrival, opened and closed by his own
+/// press) and the real <c>focusIfUnmoved</c> helper's acceptance of the guard's selectors.
+/// <b>NOT reached, and covered by bUnit alone: the results list, the wait container's focus move, the
+/// write-back of his toggle into the field <c>open</c> is bound to, and every
 /// failure that needs a TMDB response (401, 429, unreachable, unreadable).</b> No axe scan and no screen
 /// reader has ever seen the results markup. A green gate is therefore NOT full coverage of the panel; closing
 /// the gap would need an injected fake client in the shipped editor, which has been considered and declined.
@@ -92,7 +94,7 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         "label",                         // the search box, the sort, every text box, radio and checkbox
         "select-name",                   // the sort
         "listitem",                      // the rows, which are li in a ul that declares role list
-        "summary-name",                  // the editor's one disclosure, which answers where the control is
+        "summary-name",                  // the editor's help disclosure, and the lookup panel's once a row is open
         "form-field-multiple-labels",    // the form's fields, which carry described-by sentences beside them
         "aria-valid-attr-value",         // every aria-controls, aria-labelledby and aria-describedby target
     ];
@@ -396,13 +398,22 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
 
     private const string LookupForgotten = "p.record-lookup-forgotten";
 
+    /// <summary>The disclosure the panel's inputs sit behind, closed when the row opens.</summary>
+    private const string LookupInputs = "details.record-lookup-inputs";
+
+    private const string LookupSummary = "details.record-lookup-inputs > summary";
+
+    /// <summary>Whether the disclosure is open, read from the element and not from the attribute's presence.</summary>
+    private const string IsOpen = "d => d.open";
+
     /// <summary>A v3-shaped key: 32 hex characters, which <c>TmdbAuth.Detect</c> refuses in C# with no request.</summary>
     private const string V3Shaped = "0123456789abcdef0123456789abcdef";
 
     /// <summary>A v4-shaped string. Never sent: every row below that holds it searches with an EMPTY title.</summary>
     private const string V4Shaped = "eyJhbGciOiJIUzI1NiJ9.not-a-real-token.not-a-real-signature";
 
-    private async Task<PageSession> LookupOpenAsync()
+    /// <summary>The editor with one record open and the lookup panel on screen, still collapsed.</summary>
+    private async Task<PageSession> RecordOpenAsync()
     {
         var session = await EditorAsync();
         await WorklistIsOnScreenAsync(session);
@@ -415,6 +426,26 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         await NarrowToOneTitleAsync(session);
         await session.Page.Locator(RowButton).First.ClickAsync();
         await session.Page.Locator(Form).WaitForAsync(new LocatorWaitForOptions { Timeout = EditorTimeout });
+        await session.Page.Locator(LookupInputs).WaitForAsync(new LocatorWaitForOptions { Timeout = EditorTimeout });
+        return session;
+    }
+
+    /// <summary>
+    /// The same, with the disclosure opened the way he opens it.
+    /// </summary>
+    /// <remarks>
+    /// <b>THE PANEL'S INPUTS ARE BEHIND A DISCLOSURE AND IT IS CLOSED WHEN THE ROW OPENS</b>, so every row
+    /// below has to open it before it waits for anything inside: a wait for a control in a closed details
+    /// times out at <see cref="EditorTimeout"/> and would take all four lookup rows with it. The press is the
+    /// real one -- the summary, never an <c>open</c> written from script -- so the panel's own
+    /// <c>ontoggle</c> write-back is on the path every row here takes, and so is the browser's handling of a
+    /// widget this project leaves entirely to the platform.
+    /// </remarks>
+    private async Task<PageSession> LookupOpenAsync()
+    {
+        var session = await RecordOpenAsync();
+
+        await session.Page.Locator(LookupSummary).ClickAsync();
         await session.Page.Locator(LookupToken).WaitForAsync(new LocatorWaitForOptions { Timeout = EditorTimeout });
         return session;
     }
@@ -447,10 +478,69 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         }
     }
 
+    /// <summary>
+    /// The inputs are collapsed when the row opens, and his press is what opens and closes them.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>No other row here can say this</b>, because every one of them opens the disclosure before it
+    /// measures anything: a regression to "open by default" would pass all four of them in silence, and the
+    /// whole point of the change is the height the collapsed state saves. So this row opens a record and
+    /// measures nothing else first.</para>
+    /// <para>The four controls are in the DOM and HIDDEN, which is how a closed details hides its contents --
+    /// out of the tab order and out of the accessibility tree, which is also why the record-state scan above
+    /// no longer covers them and why one scan below is taken with the panel open.</para>
+    /// <para><b>What this cannot reach.</b> That <c>ontoggle</c> writes his toggle back into the component's
+    /// own field is NOT observable from here. Blazor emits no DOM edit for a bound value that has not
+    /// changed, so a panel whose field disagrees with the DOM looks identical in the browser until something
+    /// tries to FORCE it open -- and the only force that can arrive while it is closed is an async 401, which
+    /// needs a real TMDB answer and so cannot be driven in this gate at all. <c>RecordLookupTests</c> pins it.
+    /// </para>
+    /// </remarks>
+    [EditorScan]
+    public async Task TheLookupInputsAreCollapsedWhenTheRowOpensAndHisPressOpensThem()
+    {
+        await using var session = await RecordOpenAsync();
+        var page = session.Page;
+
+        Assert.False(await page.Locator(LookupInputs).EvaluateAsync<bool>(IsOpen),
+            "The lookup panel's inputs were already open when the record opened. Closed is the default the "
+            + "ruling asks for: the panel does nothing until a TMDB token is pasted, and open it was the "
+            + "largest single item in the form.");
+
+        Assert.True(await page.Locator(LookupSummary).IsVisibleAsync(),
+            "The disclosure rendered with no summary on screen, so there is nothing to open it with.");
+
+        foreach (var control in new[] { LookupToken, LookupAccept, LookupQuery, LookupSearch })
+            Assert.False(await page.Locator(control).IsVisibleAsync(),
+                $"{control} is visible while the disclosure is closed, so it is still a tab stop and still in "
+                + "the accessibility tree. A closed details hides everything but its summary.");
+
+        output.WriteLine($"collapsed: summary \"{(await page.Locator(LookupSummary).InnerTextAsync()).Trim()}\"");
+
+        await page.Locator(LookupSummary).ClickAsync();
+        await page.Locator(LookupToken).WaitForAsync(new LocatorWaitForOptions { Timeout = EditorTimeout });
+        Assert.True(await page.Locator(LookupInputs).EvaluateAsync<bool>(IsOpen));
+
+        // AND IT CLOSES AGAIN UNDER A SECOND PRESS. The component writes that toggle back into the field
+        // `open` is bound to, and a field left reading true while the DOM closed would make the very next
+        // render reopen the panel under him -- which is what this wait would then see.
+        await page.Locator(LookupSummary).ClickAsync();
+        await page.Locator(LookupToken).WaitForAsync(
+            new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = EditorTimeout });
+        Assert.False(await page.Locator(LookupInputs).EvaluateAsync<bool>(IsOpen));
+    }
+
     /// <remarks>
     /// The mask, the not-held state and the describedby chain, in real Edge. The mask is the decision that
     /// fails silently and dangerously: an unhonoured <c>-webkit-text-security</c> leaves the token on screen
     /// while the owner believes it hidden.
+    /// <para>
+    /// <b>AND THIS IS THE SCAN TAKEN WITH THE DISCLOSURE OPEN.</b> A closed details is hidden from axe, so
+    /// without one row scanning the panel OPEN the editor's two open-record scans would silently stop
+    /// covering this markup -- the token field's <c>aria-describedby</c> chain included, which is the one
+    /// working programmatic description chain in the whole editor and is asserted a few lines above. The
+    /// assertion is what stops this becoming a clean scan of a collapsed panel.
+    /// </para>
     /// </remarks>
     [EditorScan]
     public async Task TheTokenFieldIsMaskedDescribedInOrderAndTheNotHeldStateIsClean()
@@ -472,6 +562,10 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         Assert.StartsWith("The long v4 token", chain[0].Text);
         Assert.StartsWith("Held in this browser tab's memory only", chain[1].Text);
         Assert.Null(await session.Page.Locator(LookupToken).GetAttributeAsync("aria-invalid"));
+
+        Assert.True(await session.Page.Locator(LookupInputs).EvaluateAsync<bool>(IsOpen),
+            "The lookup panel's disclosure was closed when this state was scanned, so axe saw its summary and "
+            + "nothing else. This is the only scan in the project that covers the panel's inputs at all.");
 
         var scan = await AxeScan.OfAsync(session.Page, StatePrefix + "lookup, token not held", output);
         scan.MustBeClean(Applicable);
