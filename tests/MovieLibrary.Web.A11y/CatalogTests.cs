@@ -178,13 +178,19 @@ public class CatalogTests
         Assert.False(string.IsNullOrWhiteSpace(subject.Ov), "no overview, so the Overview section is absent");
         Assert.False(string.IsNullOrWhiteSpace(subject.Col), "no collection row in the Details list");
         Assert.False(string.IsNullOrWhiteSpace(subject.Own), "no purchase row in the Details list");
-        Assert.False(string.IsNullOrWhiteSpace(subject.Rel), "no release date, so the Released row is absent");
+        Assert.False(string.IsNullOrWhiteSpace(subject.Rel),
+            "no release date, so the byline falls back to the bare year and its date branch goes unscanned");
         Assert.NotEmpty(subject.Dir);
         Assert.NotEmpty(subject.G);
 
-        // AND THE ROW CANNOT CONTRADICT THE BYLINE ABOVE IT. The pipeline takes Y from the first four
-        // characters of the release date, so a fixture whose two disagreed would put a shape on screen that
-        // no build produces -- and would do it in the one state every film page scan is taken from.
+        // AND THE TWO CANNOT CONTRADICT EACH OTHER. There is no Released row any more -- the date moved
+        // into the byline on 2026-12-24 and the row went with it -- so this no longer guards a row against
+        // the line above it. What it still guards is the FIXTURE's faithfulness: the pipeline takes Y from
+        // the first four characters of the release date, so a fixture whose two disagreed would put a shape
+        // on screen that no build produces, in the one state every film page scan is taken from. It matters
+        // more now, not less: the byline shows the date when Rel is present and the bare year only when it
+        // is absent, and a fixture holding a mismatched pair would make those two branches look
+        // interchangeable when the whole point is that one of them means an overridden year.
         Assert.Equal(subject.Y?.ToString(System.Globalization.CultureInfo.InvariantCulture), subject.Rel?[..4]);
 
         // The cast list, and the three branches a browser can tell apart: a portrait, the placeholder that

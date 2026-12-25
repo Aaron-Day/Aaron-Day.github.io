@@ -493,7 +493,7 @@ public class FilmDetailTests : BunitContext
     /// </para>
     /// </remarks>
     [Fact]
-    public void TheReleasedRowCarriesTheStoredDateAndSitsAfterContentRating()
+    public void TheFullDateLeadsTheBylineAndThereIsNoReleasedRow()
     {
         var cut = RenderSe7enWith("\"rel\":\"1995-09-22\"");
 
@@ -501,16 +501,39 @@ public class FilmDetailTests : BunitContext
             [("Director", "David Fincher"),
              ("Genres", "Thriller"),
              ("Content rating", "Not checked yet"),
-             ("Released", "1995-09-22"),
              ("Category in the library", "Thriller"),
              ("Collection", "The Se7en Collection"),
              ("Bought as part of", "New Line 3-Film Collection"),
              ("Match", "Matched, 95%")],
             Facts(cut, 0));
 
-        // The byline's year and the row cannot disagree, and this is the page saying so with both on screen.
-        Assert.Contains("1995", Text(cut));
-        Assert.Equal("1995", Facts(cut, 0).Single(f => f.Term == "Released").Value[..4]);
+        // THE DATE IS THE BYLINE'S FIRST FACT AND THE PAGE STATES IT ONCE. It used to be here as a year
+        // and again below as a row, which the markup apologised for in a comment; the owner asked for the
+        // full date at the top and the row removed, so there is nothing left to disagree with.
+        Assert.Equal("1995-09-22", cut.FindAll(".film-byline > span").First().TextContent.Trim());
+        Assert.DoesNotContain("Released", Facts(cut, 0).Select(f => f.Term));
+        Assert.DoesNotContain("1995-09-22", Facts(cut, 0).Select(f => f.Value));
+    }
+
+    /// <summary>
+    /// A film whose year the owner overrode shows that year, and never a date.
+    /// </summary>
+    /// <remarks>
+    /// THE GRINCH, AND THE REASON THE BYLINE HAS A FALLBACK AT ALL. The owner's Ultimate Edition is
+    /// published as 2018 while TMDB's record for that id is 1966-12-18, an edition he does not own.
+    /// MoviePipeline writes no Rel at all in that case -- the rule lives there and NOT in the markup,
+    /// because nothing in the record says where Y came from and comparing Y to the date's first four
+    /// characters would be a different rule that also fired on a year from the sheet's hint. So the page
+    /// simply shows the year when there is no date, and this pins that it shows the OWNER'S year.
+    /// </remarks>
+    [Fact]
+    public void AnOverriddenYearShowsAsAYearBecauseThePipelinePublishesNoDate()
+    {
+        var cut = RenderSe7enWith("\"y\":2018,\"rel\":null");
+
+        var facts = cut.FindAll(".film-byline > span").Select(x => x.TextContent.Trim()).ToArray();
+        Assert.Equal("2018", facts[0]);
+        Assert.DoesNotContain(facts, f => f.Contains('-'));
     }
 
     /// <remarks>
@@ -552,10 +575,10 @@ public class FilmDetailTests : BunitContext
     /// </para>
     /// </remarks>
     [Theory]
-    [InlineData("\"rel\":\"1988-06-10\"", true)]
+    [InlineData("\"rel\":\"1988-06-10\"", false)]
+    [InlineData("\"own\":\"A Box Set\"", true)]
     [InlineData("", false)]
-    public void TheDeployedBuildDrawsTheDetailsSectionWhenTheReleaseDateIsTheOnlyFactLeft(
-        string members, bool drawn)
+    public void TheReleaseDateAloneDrawsNoDetailsSectionNowThatItIsInTheByline(string members, bool drawn)
     {
         var cut = RenderUnlistedWith(members, localOnly: false);
 
@@ -564,18 +587,26 @@ public class FilmDetailTests : BunitContext
 
         Assert.True(lists == (drawn ? 1 : 0) && headings == lists,
             $"{headings} Details heading(s) over {lists} facts list(s). " + (drawn
-                ? "A film whose ONLY remaining fact in the deployed build is its release date must still "
-                + "render the section: the release date belongs in the section guard at the top of the list "
-                + "as well as in the row, and without it the heading and the fact are dropped together with "
-                + "nothing looking wrong."
-                : "A film with no fact the deployed build draws must render no section at all, which is "
-                + "what stops the other row of this theory passing on a page that always draws one."));
+                ? "A film holding a fact the deployed build DOES draw must render the section. This arm is "
+                + "what stops the others passing on a page that has stopped drawing the section at all."
+                : "A film with no fact the deployed build draws must render NO section. The release date "
+                + "is no longer one of them -- it moved into the byline -- so a clause left behind for it "
+                + "in the guard would hold the heading open over an empty list."));
+
+        // AND THE DATE IS NOT LOST WITH THE ROW. This is the other half of the same worry: the old test
+        // guarded against dropping the heading and the fact together, and the answer now is that the
+        // section goes while the fact stays, one line higher up the page.
+        if (members.Contains("rel", StringComparison.Ordinal))
+            Assert.Equal(
+                "1988-06-10", cut.FindAll(".film-byline > span").First().TextContent.Trim());
 
         if (!drawn) return;
 
-        // EXACTLY one row, and it is the release date: a heading over an empty list is the other half of
-        // the same defect, and a count alone cannot tell the two apart.
-        Assert.Equal([("Released", "1988-06-10")], Facts(cut, 0));
+        // EXACTLY one row, and it is the purchase line: a heading over an empty list is the other half of
+        // the same defect, and a count alone cannot tell the two apart. The row this used to name was
+        // Released, which no longer exists -- the arm that still draws the section had to become a fact
+        // the deployed build actually renders.
+        Assert.Equal([("Bought as part of", "A Box Set")], Facts(cut, 0));
     }
 
     /// <summary>Everything the page says, flattened, for an assertion about a word being absent.</summary>
@@ -599,11 +630,20 @@ public class FilmDetailTests : BunitContext
     [InlineData("R")]
     [InlineData("NR")]
     [InlineData("nc-17")]
-    public void ARatedFilmStatesItsContentRatingAsTheBareToken(string token)
+    public void ARatedFilmStatesItsCertificationInTheBylineAndDrawsNoRowForIt(string token)
     {
         var cut = RenderSe7enWith($"\"cert\":\"{token}\",\"certChecked\":true");
 
-        Assert.Equal(token, ContentRatingValue(cut));
+        // IT CARRIES THE WORD "Rated". The byline is a line of unlabelled facts, so a bare "R" between a
+        // runtime and a score would have nothing to say what it measures -- the dt that used to do that
+        // job went with the row. The token itself is passed through verbatim, lower case and all.
+        Assert.Contains(
+            "Rated " + token,
+            cut.FindAll(".film-byline > span").Select(x => x.TextContent.Trim()));
+
+        // AND THE ROW IS GONE FOR A FILM THAT HAS ONE. Only "not checked yet" still draws a row; leaving
+        // the token in both places would state the same fact twice on one page.
+        Assert.DoesNotContain("Content rating", Facts(cut, 0).Select(f => f.Term));
     }
 
     /// <remarks>
@@ -691,8 +731,12 @@ public class FilmDetailTests : BunitContext
     /// state carries no class, no live region and nothing but its words: a state carried by styling alone
     /// would be colour-only, and a row that appears with the page must not be announced.
     /// </remarks>
+    // BOTH CASES ARE NOW THE NEVER-CHECKED STATE, because that is the only state this row still draws:
+    // a real token moved to the byline on 2026-12-24. The first case reaches it by saying nothing at all
+    // and the second by a stored false, which are the two ways a lookup can be absent -- so the pair
+    // still covers what it covered, the row's structure, rather than one case silently drawing nothing.
     [Theory]
-    [InlineData("\"cert\":\"PG-13\",\"certChecked\":true")]
+    [InlineData("\"cert\":null")]
     [InlineData("\"certChecked\":false")]
     public void TheRowIsOneWrapperHoldingItsTermAndValueWithNothingStyledOrAnnounced(string members)
     {
@@ -839,7 +883,13 @@ public class FilmDetailTests : BunitContext
         var line = cut.Find(".film-state > :first-child");
         Assert.Equal("P", line.TagName);
         Assert.Equal("film-franchise", line.ClassName);
-        Assert.Equal("Seven Sins", line.TextContent.Trim());
+
+        // THE WORD IS REAL TEXT, NOT A STYLE. It reads "Franchise Seven Sins" with no colon, and the
+        // label is its own span so the weight that picks it out is the only thing the span does -- a
+        // reader who cannot see the weight still hears the word, which is why it is not a ::before.
+        Assert.Equal("Franchise Seven Sins", line.TextContent.Trim());
+        Assert.Equal("Franchise", line.QuerySelector(".film-franchise-name")!.TextContent.Trim());
+        Assert.DoesNotContain(":", line.TextContent);
         Assert.Equal("film-byline", line.NextElementSibling!.ClassName);
         Assert.Equal(
             new[] { "1995", "1h 50m", "8.4/10" },

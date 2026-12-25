@@ -92,8 +92,12 @@ public class LocalOnlyFieldsTests : BunitContext
     [InlineData("""
         "i":0,"g":[18],"dir":[],"mc":0,"certChecked":true
         """, "Genres")]
+    // THE RATING ROW IS REACHED BY A LOOKUP THAT NEVER HAPPENED, not by a token. A token draws no row
+    // at all since 2026-12-24 -- it is a byline fact now -- so this case says certChecked false with a
+    // real id, which is the one rating state the Details list still renders. Written with a token, this
+    // arm would assert that a row the page no longer draws keeps the section open.
     [InlineData("""
-        "i":5,"g":[],"dir":[],"mc":0.95,"cert":"R","certChecked":true
+        "i":5,"g":[],"dir":[],"mc":0.95,"certChecked":false
         """, "Content rating")]
     [InlineData("""
         "i":0,"g":[],"dir":[],"mc":0,"certChecked":true,"own":"A Set"

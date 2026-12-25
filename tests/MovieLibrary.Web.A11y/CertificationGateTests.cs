@@ -33,7 +33,12 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
 
     // ---- the film page, in every state ------------------------------------------------------------------
 
-    /// <summary>A film index and the text its Content rating row must have, or null for "no such row".</summary>
+    /// <summary>
+    /// A film index and the certification the page must state, WHEREVER the film page now carries it, or
+    /// null for "this film states none at all". A token is a byline fact as of 2026-12-24 and draws no
+    /// row; only "not checked yet" is still a row. <see cref="AssertFilmCertificationAsync"/> knows which
+    /// is which, so these rows did not have to learn it.
+    /// </summary>
     public static TheoryData<int, string?, string> FilmStates => new()
     {
         { 0, "R", "a fetched token" },
@@ -51,7 +56,7 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
         await session.GotoAsync("/movies/" + Harness.Catalog.KeyAt(index));
         await session.SettledAsync();
 
-        await AssertRowAsync(session, row, why);
+        await AssertFilmCertificationAsync(session, row, why);
 
         var scan = await AxeScan.OfAsync(session.Page, $"film {index} ({why})", output);
         scan.MustBeClean(["skip-link", "listitem"]);
@@ -78,6 +83,43 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
 
         var scan = await AxeScan.OfAsync(session.Page, $"series {slug} ({why})", output);
         scan.MustBeClean(["skip-link", "listitem"]);
+    }
+
+    /// <summary>
+    /// What a FILM page must say about its certification, which is two different places since 2026-12-24.
+    /// </summary>
+    /// <remarks>
+    /// A real token is a byline fact reading "Rated R", because the byline is a line of unlabelled facts
+    /// and a bare token there would have nothing to say what it measures. "Not checked yet" stays a
+    /// Details row: it is a statement about the catalogue rather than a fact about the film, and it needs
+    /// the dt to be intelligible. The two must never both appear -- that would state one fact twice --
+    /// so each branch asserts the absence of the other. THE SERIES PAGE IS UNCHANGED and still uses
+    /// <see cref="AssertRowAsync"/>; this helper is the film page's alone.
+    /// </remarks>
+    private static async Task AssertFilmCertificationAsync(PageSession session, string? expected, string why)
+    {
+        var rows = session.Page.Locator("dl.facts dt")
+            .Filter(new LocatorFilterOptions { HasTextString = "Content rating" });
+        var bylineCert = session.Page.Locator(".film-byline > span")
+            .Filter(new LocatorFilterOptions { HasTextString = "Rated " });
+
+        if (expected is null)
+        {
+            Assert.Equal(0, await rows.CountAsync());
+            Assert.Equal(0, await bylineCert.CountAsync());
+            return;
+        }
+
+        if (expected == "Not checked yet")
+        {
+            await AssertRowAsync(session, expected, why);
+            Assert.Equal(0, await bylineCert.CountAsync());
+            return;
+        }
+
+        Assert.Equal(0, await rows.CountAsync());
+        Assert.Equal(1, await bylineCert.CountAsync());
+        Assert.Equal("Rated " + expected, (await bylineCert.First.InnerTextAsync()).Trim());
     }
 
     private static async Task AssertRowAsync(PageSession session, string? row, string why)
@@ -207,7 +249,12 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
 
     // ---- B6: a long token at the narrow widths ----------------------------------------------------------
 
-    /// <summary>The long-token film's detail page, which is where an unbounded Content rating value would show.</summary>
+    /// <summary>
+    /// The long-token film's detail page, which is where an unbounded certification would show. It is a
+    /// BYLINE fact now, and that is a harder place for it than the row it came from: the row's dd could
+    /// wrap freely, while .film-byline's spans are white-space: nowrap, so a long token is one unbreakable
+    /// box. This is the test that says so.
+    /// </summary>
     [BrowserTheory]
     [InlineData(320, 256, "SC 1.4.10 Reflow's normative viewport")]
     [InlineData(320, 812, "the narrowest phone in portrait")]
@@ -218,7 +265,7 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
         await session.GotoAsync("/movies/" + Harness.Catalog.KeyAt(3));
         await session.SettledAsync();
 
-        await AssertRowAsync(session, Harness.Catalog.LongToken, "long token");
+        await AssertFilmCertificationAsync(session, Harness.Catalog.LongToken, "long token");
         await AssertNoOverflowAsync(session, $"film detail, long token, {width}x{height} ({why})");
     }
 

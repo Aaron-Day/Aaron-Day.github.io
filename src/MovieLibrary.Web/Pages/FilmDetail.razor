@@ -48,7 +48,16 @@
            measurement. Not a heading, for the reason the tagline is not one. *@
         @if (!string.IsNullOrWhiteSpace(byline.Fr))
         {
-            <p class="film-franchise">@byline.Fr</p>
+            @* THE WORD "Franchise" IS VISIBLE AND IS NOT A dt. The owner asked for it on 2026-12-24
+               because a bare proper noun under a title does not say what it is -- "Aladdin" under
+               "Aladdin" reads as a repeat rather than as the set the film belongs to. The form is the
+               editor's own, at RecordForm.razor:82: a bold term, a space, the value, NO COLON. A colon
+               here would be punctuation doing a label's job in a paragraph that is not a list.
+               THE TILE DELIBERATELY STAYS BARE (PosterTile.razor:62-65) AND IS NOT AN OVERSIGHT: there
+               the franchise sits inside the link, so the word would be read into the accessible name of
+               each of sixty links. Here the paragraph is outside the heading and costs one reading of
+               one word on one page. Do not "fix" the tile to match this. *@
+            <p class="film-franchise"><span class="film-franchise-name">Franchise</span> @byline.Fr</p>
         }
 
         @* The same two strings the tile renders, from the same helper, and the gap between them is a flex
@@ -57,7 +66,20 @@
            tile's is: Vote is 0d on every unmatched record, and "0.0/10" would state as a fact that a film
            nobody looked up scored zero. *@
         <p class="film-byline">
-            @if (byline.Y is { } year)
+            @* THE FULL DATE WHERE THE YEAR USED TO BE, and the year only when there is no date. Y IS the
+               date's first four characters (MovieRecord.Rel says so and names the single read both come
+               from), so this is never both and the two can never disagree.
+               THE FALLBACK IS NOT A DUPLICATE OF THE DATE: Rel is null in three situations, and one of
+               them is a film whose YEAR THE OWNER OVERRODE. That is the Grinch, published as 2018 while
+               TMDB's record is 1966-12-18 for an edition he does not own. The override is enforced in the
+               pipeline and NOT here, so this markup never has to ask which case it is in -- and must not
+               try: comparing Y against the date's first four characters is a DIFFERENT rule that would
+               also suppress a year that legitimately came from the sheet's hint. *@
+            @if (byline.Rel is { Length: > 0 } released)
+            {
+                <span>@released</span>
+            }
+            else if (byline.Y is { } year)
             {
                 <span>@year</span>
             }
@@ -65,6 +87,19 @@
             @if (byline.Vote > 0d)
             {
                 <span>@FilmText.Rating(byline.Vote)</span>
+            }
+            @* THE CERTIFICATION SAYS "Rated PG-13" AND NOT "PG-13", and the word is load-bearing rather
+               than decorative. This row is unlabelled facts in a line; a bare "R" between a runtime and a
+               score has nothing to say what it measures, which is SC 1.3.1 Info and Relationships. The
+               Details row it came from had a dt to do that job and this has none.
+               THE BLANK TEST IS IsNullOrWhiteSpace BECAUSE FilmText.ContentRating'S IS: a whitespace
+               token counts as no token there, and if it counted as one here the byline would read
+               "Rated " with nothing after it. Two places asking the same question must ask it the same
+               way. "Not checked yet" never reaches this line -- it stays a Details row, because it is a
+               statement about the catalogue and not a fact about the film. *@
+            @if (!string.IsNullOrWhiteSpace(byline.Cert))
+            {
+                <span class="film-cert">@FilmText.Certification(byline.Cert)</span>
             }
         </p>
     }
@@ -293,29 +328,44 @@
        director and no purchase line in the sheet, and no sort title the owner typed, has none: without the
        guard that is a Details heading over an empty list. The condition names every row the deployed build
        can draw, so a row added below is added here too. The owner's Directors column makes "no director in
-       the sheet" an ordinary case and not a hypothetical, so a film whose only remaining fact is its release
-       date is reachable: with Released added below and NOT added here, the deployed build would drop the
-       fact with the heading, no test failing and the page looking healthy.
+       the sheet" an ordinary case and not a hypothetical, so such a film is reachable rather than
+       hypothetical, and a clause left here for a row that no longer exists would draw the heading over an
+       empty list just as surely as a missing one drops a row.
 
-       EACH CLAUSE HERE IS THE ROW'S OWN CONDITION, SPELLED THE SAME WAY. Released is the clearest case --
-       f.Rel is { Length: > 0 } in both places, character for character -- because two conditions that
-       merely AGREE are two things to keep agreeing.
+       RELEASED USED TO BE NAMED HERE AND IS NOT ANY MORE. The row moved into the byline on 2026-12-24 at
+       the owner's request -- the full date where the year used to be -- so f.Rel no longer draws anything
+       inside this list and a clause for it would hold the heading open on a film whose only remaining fact
+       is now rendered somewhere else entirely.
+
+       EACH CLAUSE HERE IS THE ROW'S OWN CONDITION, SPELLED THE SAME WAY, because two conditions that merely
+       AGREE are two things to keep agreeing. Content rating is the case that needs watching: the row draws
+       ONLY the "not checked yet" state now, since a real token goes to the byline, so the clause is
+       awaitingLookup and NOT contentRating is not null. The looser test would be true for every film that
+       HAS a certification -- all of which now draw nothing here -- and a film carrying only a certification
+       would get the heading over an empty list.
 
        THE SORT TITLE'S CLAUSE REJECTS A BLANK AND THE OTHERS DO NOT, and that asymmetry is deliberate.
-       f.Own and f.Rel reach this page already normalized -- MoviePipeline writes null for a blank purchase
-       line, and Rel comes from TMDB -- so { Length: > 0 } is the whole of what either needs. f.Srt is the one
+       f.Own reaches this page already normalized -- MoviePipeline writes null for a blank purchase line --
+       so { Length: > 0 } is the whole of what it needs. (This paragraph used to say the same of f.Rel; that
+       clause has gone from the guard with the Released row, and the byline that now carries the date keeps
+       the same presence test for the same reason.) f.Srt is the one
        string here that a HUMAN types, in the record store's titles.sort, and the franchise paragraph at the
        top of this file guards exactly that hazard with IsNullOrWhiteSpace and is tested against a blank. The
        pipeline cannot produce SrtOwn true with a blank Srt today (MoviePipeline.Apply trims the override and
        writes null for both together), so this is defensive; hand-edited published JSON is the shape it is
-       defending against, and a "Sorts as" heading over an empty dd is the same defect the paragraph above
-       describes for Released. The two rows this branch added now read the same way as each other rather than
-       differing one screen apart. *@
+       defending against, and a "Sorts as" heading over an empty dd is the same defect this guard exists to
+       prevent. *@
     var genres = GenreNames(f);
     var contentRating = FilmText.ContentRating(f.Cert, f.CertChecked, f.I);
 
-    if (LocalOnly.Shown || f.Dir is { Length: > 0 } || genres.Length > 0 || contentRating is not null
-        || f.Own is { Length: > 0 } || f.Rel is { Length: > 0 }
+    @* ONE DECISION, ASKED ONCE. FilmText.ContentRating already resolves the three states -- a token, the
+       words for a matched title nobody has looked up, and null -- so the page asks IT which state this is
+       instead of re-deriving the state from Cert, CertChecked and I and owning a second copy of the rule.
+       Ordinal because this is an identity test against a constant, not text being compared for meaning. *@
+    var awaitingLookup = string.Equals(contentRating, FilmText.NotCheckedYet, StringComparison.Ordinal);
+
+    if (LocalOnly.Shown || f.Dir is { Length: > 0 } || genres.Length > 0 || awaitingLookup
+        || f.Own is { Length: > 0 }
         || (f.SrtOwn is true && !string.IsNullOrWhiteSpace(f.Srt)))
     {
         <div class="page-section">
@@ -343,49 +393,34 @@
                    The dt is "Content rating" everywhere (filter, legend, this row): there are three different quantities about one
                    title. The dd is the bare token, verbatim, and no class and no live region on any of its states:
                    the words carry "Not checked yet", never styling alone. *@
-                @if (contentRating is not null)
+                @* WHAT IS LEFT OF THIS ROW IS THE STATE THAT IS NOT A FACT ABOUT THE FILM. A real token
+                   moved to the byline on 2026-12-24 as "Rated PG-13"; what stays is "Not checked yet",
+                   which is a statement about the catalogue -- nobody has asked TMDB about this title --
+                   and cannot go in a line of unlabelled facts, where it would read as "not checked what?"
+                   with no dt to answer. The owner chose to keep it rather than lose the distinction his
+                   2026-12-22 decision exists for: TMDB carrying nothing is not the same as nobody having
+                   looked, and this row is the only place in the UI where the two look different.
+                   IT DISAPPEARS ON ITS OWN. Every title the backfill reaches stops being awaitingLookup,
+                   so this is a row that empties the library out over time rather than one to remove. *@
+                @if (awaitingLookup)
                 {
                     <div>
                         <dt>Content rating</dt>
-                        <dd>@contentRating</dd>
+                        <dd>@FilmText.NotCheckedYet</dd>
                     </div>
                 }
 
-                @* RELEASED, AND IT IS A PLAIN PRESENCE TEST BECAUSE THE PIPELINE ALREADY DID THE THINKING.
-                   MovieRecord.Rel is null unless the catalogue holds a release date for the subject of THIS
-                   page, which is what makes this row the same shape as every other guarded one.
-
-                   A FILM WHOSE YEAR IS OVERRIDDEN CARRIES NO Rel AND SO GETS NO ROW. The owner decided that
-                   on 2026-12-22: his override says TMDB matched the wrong edition, so TMDB's release date
-                   belongs to a different artefact. MoviePipeline withholds it, because the published record
-                   keeps no note of where Y came from and this page therefore CANNOT tell an overridden year
-                   from a derived one. RECONSTRUCTING THE RULE HERE IS FORBIDDEN -- comparing f.Y against the
-                   first four characters of this string is a DIFFERENT rule wearing the same clothes, and it
-                   would also suppress the row for any film whose year legitimately came from the sheet's
-                   year hint. Nothing here, and nothing in the markup, says that a date was withheld.
-
-                   THE YEAR IS NOW ON THE PAGE TWICE, in the byline above and in this date, and the owner
-                   accepted that. They cannot disagree: Y is written from the same read of release_date as
-                   Rel and IS its first four characters (MovieRecord.Rel).
-
-                   THE DATE IS BARE AND IT IS "2015-04-27", not "27 April 2015", which is the owner's
-                   2026-12-22 decision for every surface -- ShowText.AirDate carries the argument and the
-                   cost he accepted. NO <time datetime> WRAPPER, for the reason stated there. "Released" is
-                   the dt, so the dd needs no words of its own; that is NOT licence to strip "Rated" or
-                   "/10" from FilmText, whose tokens sit in a row of unlabelled caption facts with no term
-                   beside them.
-
-                   AFTER Content rating AND BEFORE the library's own fields, which is the slot the series
-                   page gives "First aired" (ShowDetail.razor). A reader who has learned one page has learned
-                   the other: SC 3.2.4 Consistent Identification. *@
-                @if (f.Rel is { Length: > 0 } released)
-                {
-                    <div>
-                        <dt>Released</dt>
-                        <dd>@released</dd>
-                    </div>
-                }
-
+                @* THERE IS NO "Released" ROW HERE ANY MORE. The owner asked on 2026-12-24 for the full
+                   date at the top of the page instead of the year, and for it to come out of this list;
+                   it is now the byline's first fact. Y is the date's first four characters, so the page
+                   states the release once rather than twice -- which also retires the duplication the
+                   comment that stood here used to apologise for.
+                   A CONSISTENCY POINT LEFT OPEN DELIBERATELY, recorded rather than quietly fixed: the row
+                   sat in the slot the series page gives "First aired" (ShowDetail.razor), and that page
+                   is untouched. A film now states its date in the byline while a series states it in its
+                   list, so SC 3.2.4 Consistent Identification is worth a look across the two -- but the
+                   fix for that is a decision about the SERIES page, not something to settle by quietly
+                   putting a row back here that the owner asked to remove. *@
                 @if (LocalOnly.Shown && f.Ag is { Length: > 0 } appleGenre)
                 {
                     <div>

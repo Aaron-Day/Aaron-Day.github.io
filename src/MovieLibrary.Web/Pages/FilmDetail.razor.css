@@ -11,8 +11,19 @@
 
 /* THE BYLINE. A flex row, so the gap IS the separator and there is no character in the DOM: a middot is
    read inconsistently by screen readers and ::before content is exposed to the accessibility tree all the
-   same. It wraps between items and never inside one, so at 320px and 200% text "1h 50m" stays whole and
-   the row grows downwards instead of pushing past the viewport -- SC 1.4.10 Reflow, Level AA.
+   same. It wraps between items and, for every item but one, never inside
+   one: at 320px and 200% text "1h 50m" stays whole and the row grows downwards instead of pushing past
+   the viewport -- SC 1.4.10 Reflow, Level AA. Breaking "1h 50m" across lines would be nonsense, which is
+   what nowrap is for.
+   THE CERTIFICATION IS THE EXCEPTION, AND IT IS THIS RULE KEEPING ITS OWN PROMISE RATHER THAN BREAKING
+   IT. Every other fact here is a handful of characters. A certification is a TMDB string and TMDB's
+   longest are whole phrases -- the browser gate carries "Not Rated For Theatrical Exhibition" for exactly
+   this purpose. Held nowrap, that is one unbreakable box: MEASURED at 375px with 200% text it pushed the
+   document to 614px against a 375px viewport, which is the failure the sentence above says this rule
+   exists to prevent. A phrase that wraps between its words is still perfectly readable, so the exception
+   costs nothing a reader would notice while nowrap on it costs the criterion.
+   overflow-wrap: anywhere is the floor under that: a certification that is one long WORD has no space to
+   wrap at, and without it the same overflow returns in a shape the gate's token does not have.
    (0,2,0) against app.css's `.film-state p` at (0,1,1), so these win on specificity rather than on load
    order, which is what lets the byline be a flex row inside a container whose paragraph rule sets a
    flex-basis for a block of prose. */
@@ -21,6 +32,7 @@
   color: var(--dim); line-height: 1.5;
 }
 .film-byline > span { white-space: nowrap; }
+.film-byline > .film-cert { white-space: normal; overflow-wrap: anywhere; }
 
 /* THE FRANCHISE, above the byline and in the tile's quiet pair. flex-basis: 100% and max-width: none are
    what keep it on a line of its own: both paragraphs are items of the wrapping flex row, and under app.css's
@@ -29,6 +41,14 @@
   flex-basis: 100%; max-width: none;
   color: var(--dim); font-size: .85rem;
 }
+
+/* THE LABEL IS BOLD AND NOTHING ELSE -- no colour of its own, no size of its own. It sits inside the
+   paragraph above and inherits that paragraph's --dim and .85rem, so the word and the name it labels are
+   one quiet line with the term picked out, which is the form RecordForm.razor:82 already uses. Giving the
+   label --txt would make the WORD louder than the franchise it names, and the weight alone is enough to
+   separate them. Weight is not the only cue either: the word is real text in the accessible name of the
+   paragraph, so nothing here depends on seeing the boldness. */
+.film-franchise-name { font-weight: 600; }
 
 /* THE BACKDROP. height: auto is load-bearing for the reason PosterTile.razor.css sets out at length: the
    markup's height="720" is a presentational hint that pins the used height, and aspect-ratio only resolves

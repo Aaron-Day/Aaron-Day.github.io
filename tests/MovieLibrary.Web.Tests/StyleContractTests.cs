@@ -1277,6 +1277,35 @@ public class StyleContractTests
     /// in a publish-and-scan cycle that nobody runs before tidying a line that looks redundant.
     /// </para>
     /// </remarks>
+    /// <summary>
+    /// Every byline fact is held on one line except the certification, which may wrap.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// NOWRAP ON THE CERTIFICATION IS A REFLOW FAILURE, MEASURED. The byline holds each fact whole so
+    /// that "1h 50m" never breaks across lines, which is right for a handful of characters. A
+    /// certification is a TMDB string and the longest are whole phrases; held nowrap, the gate's
+    /// "Not Rated For Theatrical Exhibition" pushed the document to 614px against a 375px viewport at
+    /// 200% text. SC 1.4.10 Reflow, Level AA -- the criterion the nowrap rule itself cites.
+    /// </para>
+    /// <para>
+    /// THE BROWSER GATE ALREADY CATCHES THIS, in CertificationGateTests, and that is the test that found
+    /// it. This one exists because that one costs a Release publish and a browser scan, which is not what
+    /// anyone runs before deleting a line that looks like an inconsistency. Both legs are asserted: the
+    /// general nowrap must stay, or every fact starts breaking, and the exception must stay with it.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheCertificationIsTheOneBylineFactAllowedToWrap()
+    {
+        var film = WithoutComments(
+            Stylesheets().Single(x => x.Path.EndsWith("FilmDetail.razor.css", StringComparison.Ordinal)).Text);
+
+        Assert.Matches(@"\.film-byline\s*>\s*span\s*\{[^}]*white-space\s*:\s*nowrap", film);
+        Assert.Matches(@"\.film-byline\s*>\s*\.film-cert\s*\{[^}]*white-space\s*:\s*normal", film);
+        Assert.Matches(@"\.film-byline\s*>\s*\.film-cert\s*\{[^}]*overflow-wrap\s*:\s*anywhere", film);
+    }
+
     [Fact]
     public void ThePosterIsPlacedInTheFirstTrackAndNotStretchedToIt()
     {
