@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "films": [
     {
       "identityKey": "01c8f4d61aaba5e41bdfcd2776ee5906b73959c6",
@@ -3741,9 +3741,10 @@
           "tmdbId": 15969,
           "runtime": 69,
           "titles": {
-            "sort": "Aladdin 1994"
+            "sort": ""
           },
-          "publishedKey": "15969-69"
+          "publishedKey": "15969-69",
+          "franchise": "Aladdin"
         }
       ]
     },
@@ -4927,9 +4928,10 @@
         {
           "runtime": 84,
           "titles": {
-            "sort": "Airplane 1982"
+            "sort": ""
           },
-          "publishedKey": "2665-84"
+          "publishedKey": "2665-84",
+          "franchise": "Airplane"
         }
       ]
     },
@@ -4944,9 +4946,10 @@
         {
           "runtime": 87,
           "titles": {
-            "sort": "Airplane 1980"
+            "sort": ""
           },
-          "publishedKey": "813-87"
+          "publishedKey": "813-87",
+          "franchise": "Airplane"
         }
       ]
     },
@@ -4961,9 +4964,10 @@
         {
           "runtime": 129,
           "titles": {
-            "sort": "Aladdin 2019"
+            "sort": ""
           },
-          "publishedKey": "420817-129"
+          "publishedKey": "420817-129",
+          "franchise": "Aladdin"
         }
       ]
     },
@@ -4978,9 +4982,10 @@
         {
           "runtime": 91,
           "titles": {
-            "sort": "Aladdin 1992"
+            "sort": ""
           },
-          "publishedKey": "812-91"
+          "publishedKey": "812-91",
+          "franchise": "Aladdin"
         }
       ]
     },
@@ -4995,9 +5000,10 @@
         {
           "runtime": 81,
           "titles": {
-            "sort": "Aladdin 1996"
+            "sort": ""
           },
-          "publishedKey": "11238-81"
+          "publishedKey": "11238-81",
+          "franchise": "Aladdin"
         }
       ]
     },
@@ -13040,5 +13046,24 @@
       ]
     }
   ],
-  "series": []
+  "series": [
+    {
+      "identityKey": "846da764502ad5c06fda00928310167da58e3813",
+      "sheet": { "title": "Mighty Morphin Power Rangers" },
+      "note": "TMDB folded every Power Rangers series into one umbrella show, 2328, where Mighty Morphin is seasons 1 to 3 -- 60 + 52 + 43 = 155 episodes, exactly what is owned. The search match was 303470, 'Mighty Morphin' Power Rangers Re-Ignition', a 2023 reboot with one season and 60 episodes, so 155 owned episodes were being measured against the wrong show. Checked 2026-12-25.",
+      "record": { "tmdbId": 2328 }
+    },
+    {
+      "identityKey": "36e8754085006ff3e260fda10ce57ace9440dd1c",
+      "sheet": { "title": "Power Rangers: Zeo" },
+      "note": "335215 now 404s: TMDB merged it into the umbrella show 2328, where Zeo is season 4 with 50 episodes, exactly what is owned. Turbo and In Space already point at 2328. The cost is that Zeo's page gains the umbrella's other seasons as empty disclosures, which is what those two already show and what the owner chose to leave alone on 2026-12-21. Checked 2026-12-25.",
+      "record": { "tmdbId": 2328 }
+    },
+    {
+      "identityKey": "df02e43555b2a2af6f24bac53518f9012dcbd519",
+      "sheet": { "title": "Star Trek: Animated" },
+      "note": "257216 now 404s. The 1973 animated series is 1992: two seasons, 22 episodes, which is exactly what is owned, against the 22 of 26 in one season the dead id was reporting. Checked 2026-12-25.",
+      "record": { "tmdbId": 1992 }
+    }
+  ]
 }
