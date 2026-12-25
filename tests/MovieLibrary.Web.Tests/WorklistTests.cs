@@ -549,12 +549,15 @@ public sealed class WorklistTests
     /// </summary>
     /// <remarks>
     /// <para>
-    /// THIS RULE IS WORTH 240px OF FORM HEIGHT and nothing else in the suite would notice it going.
-    /// FluentField defaults its class to <c>my-3-o</c>, 12 above and 12 below each of the ten text
-    /// boxes. Measured on the live editor, the form stood 2422 at 1024x768 with a 16px root, of which
-    /// 758 was margin and padding; this one class was 240 of that. Delete the declaration and the form
-    /// silently regrows by a tenth, with every test still green -- which is the whole reason this
-    /// exists, the same reason the size overrides above it do.
+    /// THIS RULE IS WORTH 216px OF FORM HEIGHT and nothing else in the suite would notice it going.
+    /// FluentField defaults its class to <c>my-3-o</c>, 12 above and 12 below each of the nine text
+    /// boxes. Re-read on the live editor on 2026-12-25, after the override checkboxes retired and the
+    /// editor's token was scoped to 24: the form stands 1433 at 1024x768 with a 16px root, of which 522
+    /// is margin and padding, and this one class is 216 of that. Delete the declaration and the form
+    /// silently regrows by about a seventh, with every test still green -- which is the whole reason
+    /// this exists, the same reason the size overrides above it do. The first reading, the one the rule
+    /// was originally measured against, was 2422 with 758 of margin and padding and 240 from this
+    /// class, taken when the form still had ten text boxes and eight checkbox fields.
     /// </para>
     /// <para>
     /// THE SECOND LEG IS THE ONE THAT IS EASY TO BREAK BY ACCIDENT. Zeroing the inside-tile margin is

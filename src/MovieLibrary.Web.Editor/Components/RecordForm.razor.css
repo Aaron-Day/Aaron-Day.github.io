@@ -421,11 +421,15 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
 .record-form ::deep fluent-text-input::part(control) { font-size: max(16px, 1rem); color: var(--txt); }
 
 /* FLUENT'S OWN FIELD SPACING, TURNED OFF. THE BIGGEST SINGLE CAUSE OF THE FORM'S HEIGHT.
-   Measured on the live Debug editor, one record open at 1024x768 with a 16px root: the form stands
-   2422 tall, and 758 of that -- 31% -- is margin and padding. One class accounts for 240 of it.
-   FluentField defaults its own class to `my-3-o`, which is 12 above and 12 below every box; ten boxes
-   carry it (the text fields; the eight checkbox fields do not, probed on the rendered form). Zeroing
-   it gives the whole 240 back, and the owner's complaint was the scrolling.
+   Measured on the live Debug editor, one record open at 1024x768 with a 16px root, RE-READ 2026-12-25
+   after the override checkboxes retired and the editor's --touch was scoped to 24: the form stands
+   1433 tall -- 1361 at 1280x800 -- and 522 of that, 36%, is margin and padding. One class accounts for
+   216 of it. FluentField defaults its own class to `my-3-o`, which is 12 above and 12 below every box;
+   the NINE text boxes carry it and the ONE checkbox field does not, both counted on the rendered form.
+   Zeroing it gives the whole 216 back, and the owner's complaint was the scrolling.
+   THE EARLIER READING, kept because the rule was first measured against it: 2422 tall, 758 of it (31%)
+   margin and padding, 240 from this class -- taken when the form still had ten text boxes and eight
+   checkbox fields. The class is worth less now only because there are fewer boxes to carry it.
 
    IT ALSO FIXES A GROUPING AMBIGUITY RATHER THAN MAKING ONE. Margins do not collapse in a flex column,
    so each tile used to read: checkbox label, 12 + the .25rem gap, box, 12 + the gap, state sentence --
@@ -486,14 +490,20 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
 /* AN ACCEPTED FAILURE, RECORDED RATHER THAN HIDDEN.
    WHAT IS BROKEN: at a 14px root this box measures 21x21 -- read off the rendered element, with the
    painted indicator inside it at 19.4x19.4 -- so it does not reach 24x24.
-   WHICH CRITERION AND WHICH LEVEL: SC 2.5.8 Target Size (Minimum) is Level AA and asks 24x24. This
-   project's --touch is forty-four, which is SC 2.5.5 Target Size (Enhanced) at Level AAA and a house goal.
+   WHICH CRITERION AND WHICH LEVEL: SC 2.5.8 Target Size (Minimum) is Level AA and asks 24x24. The
+   PUBLIC site's --touch is forty-four, which is SC 2.5.5 Target Size (Enhanced) at Level AAA and the
+   house goal. THE EDITOR'S OWN --touch WAS SCOPED TO 24 on 2026-12-25 at the owner's request, so in
+   here that AAA goal is given up by decision and AA is the whole of what is left to hold.
    WHY IT IS NOT MET BY THE BOX: Fluent's own checkbox is 16x16 and moves with nothing, so 1.5rem is
    already a correction, and 1.5rem is 21px for a reader whose root is 14px. Nothing in Fluent offers a
    larger box: Size is an enum of three and its largest is still absolute.
-   WHAT MEETS IT INSTEAD: the wrapping LABEL, measured at 465.1x44.0 at root 14px and 879.2x48.0 at 32px.
-   The label is the target -- clicking its words toggles the box -- so the target is the full --touch box
-   even where the box inside it is 21.
+   WHAT MEETS IT INSTEAD: the wrapping LABEL, RE-MEASURED 2026-12-25 in real Edge at 951.2x24.0 at root
+   14px, 943.2x24.0 at 16px and 879.2x48.0 at 32px. The label is the target -- clicking its words toggles
+   the box -- so the target is the full --touch box even where the box inside it is 21.
+   AND IT NOW PASSES WITH NO SLACK WHATEVER at root 14px: 24.0 against a requirement of 24. Before the
+   editor's token was scoped this label stood at 44.0 and carried twenty to spare. Nothing may shave a
+   pixel off it, and nothing may lower the editor's token again: either one takes AA with it, silently,
+   because the box inside is 21 and cannot meet the criterion on its own.
    WHO DECIDED AND WHEN: the owner, reaffirmed on 2026-12-24, asked for the full switch to Fluent
    "including the checkboxes and things that break AA recommendations".
    THAT THIS IS NOT A NEW BREAK: the native box this replaced was 1.5rem too, 21px at the same root, and
