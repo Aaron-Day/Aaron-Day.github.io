@@ -300,12 +300,14 @@
     private string Noun => Items.Count == 1 ? NounSingular : NounPlural;
 
     /// <remarks>
-    /// Capitalised with <c>ToUpperInvariant</c> and not <c>ToUpper</c>: CI runs under the invariant
-    /// culture while this machine runs en-US, and a culture-sensitive upper-casing of a first letter is
-    /// exactly the kind of difference that passes here and fails there.
+    /// Capitalised with <c>ToUpperInvariant</c> and not <c>ToUpper</c>. The risk is NOT en-US against the
+    /// invariant culture -- those agree on an ordinary first letter, and an earlier draft of this comment
+    /// claimed otherwise. It is the READER'S OWN browser culture: in tr-TR, "i" upper-cases to "İ" and not
+    /// to "I", so a noun beginning with i would be labelled one way in Turkey and another way everywhere
+    /// else, from the same build. Invariant casing is the same for every reader.
     /// <para>
     /// Indexing <c>[0]</c> is safe because the guard in <c>OnParametersSetAsync</c> has already rejected
-    /// an empty or whitespace plural, on the line below the one that rejects a page size under 1.
+    /// an empty or whitespace plural, immediately after the page-size guard.
     /// </para>
     /// </remarks>
     private string PickerLabel =>

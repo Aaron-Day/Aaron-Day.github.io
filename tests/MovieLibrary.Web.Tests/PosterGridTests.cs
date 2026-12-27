@@ -978,13 +978,25 @@ public class PosterGridTests : BunitContext
         Assert.NotNull(cut.Find("nav[aria-label='Pagination, below the games']"));
     }
 
-    /// <summary>The singular is its own parameter, so a noun whose plural is not "+s" still reads right.</summary>
+    /// <summary>
+    /// The singular and the plural are separate parameters, so a noun whose plural is NOT the singular
+    /// plus "s" reads right at both ends.
+    /// </summary>
+    /// <remarks>
+    /// <b>"series" for both is the point of this test, not a curiosity.</b> With a regular pair an
+    /// implementation that ignored <c>NounPlural</c> and rendered <c>NounSingular + "s"</c> would pass
+    /// every test this task added -- a review found exactly that gap here. "series" + "s" is "seriess",
+    /// so this fails against that implementation. The pair is also real rather than invented: Lists.razor
+    /// renders Count(f.Series, "series", "series") for the same reason.
+    /// </remarks>
     [Fact]
-    public void TheSingularNounIsUsedForOneItem()
+    public void ANounWhosePluralIsNotTheSingularPlusSReadsRightAtBothEnds()
     {
-        var cut = RenderGrid(1, nounSingular: "game", nounPlural: "games");
+        Assert.Equal("Showing 1–1 of 1 series.",
+            Count(RenderGrid(1, nounSingular: "series", nounPlural: "series")));
 
-        Assert.Equal("Showing 1–1 of 1 game.", Count(cut));
+        Assert.Equal("Showing 1–5 of 5 series.",
+            Count(RenderGrid(5, nounSingular: "series", nounPlural: "series")));
     }
 
     /// <summary>
@@ -994,8 +1006,8 @@ public class PosterGridTests : BunitContext
     /// <remarks>
     /// <c>ThrowsAny</c> and a <c>ParamName</c> check, copying
     /// <see cref="APageSizeBelowOneIsRejectedRatherThanDividingOrLying"/> above: the guard
-    /// this pins sits on the line below that one's, and asserting the same way means a reader comparing
-    /// the two is comparing the subjects rather than the assertion styles.
+    /// this pins sits immediately after the page-size guard, and asserting the same way means a reader
+    /// comparing the two is comparing the subjects rather than the assertion styles.
     /// </remarks>
     [Theory]
     [InlineData("", "games", "NounSingular")]
