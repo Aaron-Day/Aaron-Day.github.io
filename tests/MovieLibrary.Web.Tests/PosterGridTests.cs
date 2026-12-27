@@ -62,6 +62,14 @@ public class PosterGridTests : BunitContext
         /// </summary>
         [Parameter] public bool OwnsSize { get; set; }
 
+        /// <summary>
+        /// The nouns, or null to pass neither -- which is what every test written before the parameter
+        /// existed does, so those tests render the grid exactly as it shipped.
+        /// </summary>
+        [Parameter] public string? NounSingular { get; set; }
+
+        [Parameter] public string? NounPlural { get; set; }
+
         public List<int> Raised { get; } = [];
 
         public List<int> RaisedSizes { get; } = [];
@@ -93,7 +101,17 @@ public class PosterGridTests : BunitContext
                     EventCallback.Factory.Create<int>(this, OnPageSizeChanged));
             }
 
-            builder.AddFilmTile(6);
+            if (NounSingular is not null)
+            {
+                builder.AddComponentParameter(6, nameof(PosterGrid<MovieRecord>.NounSingular), NounSingular);
+            }
+
+            if (NounPlural is not null)
+            {
+                builder.AddComponentParameter(7, nameof(PosterGrid<MovieRecord>.NounPlural), NounPlural);
+            }
+
+            builder.AddFilmTile(8);
             builder.CloseComponent();
         }
 
@@ -120,13 +138,16 @@ public class PosterGridTests : BunitContext
     }
 
     private IRenderedComponent<GridHost> RenderGrid(
-        int films, int page = 1, int pageSize = 60, bool adopt = true, bool ownsSize = false) =>
+        int films, int page = 1, int pageSize = 60, bool adopt = true, bool ownsSize = false,
+        string? nounSingular = null, string? nounPlural = null) =>
         Render<GridHost>(p => p
             .Add(x => x.Items, Films(films))
             .Add(x => x.StartPage, page)
             .Add(x => x.PageSize, pageSize)
             .Add(x => x.Adopt, adopt)
-            .Add(x => x.OwnsSize, ownsSize));
+            .Add(x => x.OwnsSize, ownsSize)
+            .Add(x => x.NounSingular, nounSingular)
+            .Add(x => x.NounPlural, nounPlural));
 
     /// <summary>
     /// The two pagers, by the NAME each landmark carries, because that is the thing that distinguishes
@@ -926,5 +947,66 @@ public class PosterGridTests : BunitContext
         clock.Advance(TimeSpan.FromHours(1));
 
         Assert.EndsWith((films + 60) + " titles.", Spoken().StatusText);
+    }
+
+    // ============================================================ the noun
+
+    /// <summary>
+    /// Every reader-facing place the noun appears moves together: the count sentence, the picker's label
+    /// and BOTH pager landmark names.
+    /// </summary>
+    /// <remarks>
+    /// The landmark names are in here because they are the two most likely to be forgotten -- they are
+    /// the only ones not visible on screen, and a reader who navigates by landmark is the only one who
+    /// meets them. A grid that said "308 games" in its sentence and "Pagination, above the titles" in its
+    /// landmark would pass every other test in this file.
+    /// </remarks>
+    /// <remarks>
+    /// <b>The separator is an EN DASH (U+2013), not a hyphen</b>, and a single item renders "1–1" rather
+    /// than "1": <c>RangeSentence</c> takes the separator as a parameter and the visible call passes
+    /// <c>EnDash</c> while the spoken one passes " to ". Typing a hyphen here fails with a diff that looks
+    /// identical in most terminals.
+    /// </remarks>
+    [Fact]
+    public void TheGridSaysTheNounItWasGiven()
+    {
+        var cut = RenderGrid(308, ownsSize: true, nounSingular: "game", nounPlural: "games");
+
+        Assert.Equal("Showing 1–60 of 308 games.", Count(cut));
+        Assert.Equal("Games per page", cut.Find("label[for='page-size']").TextContent);
+        Assert.NotNull(cut.Find("nav[aria-label='Pagination, above the games']"));
+        Assert.NotNull(cut.Find("nav[aria-label='Pagination, below the games']"));
+    }
+
+    /// <summary>The singular is its own parameter, so a noun whose plural is not "+s" still reads right.</summary>
+    [Fact]
+    public void TheSingularNounIsUsedForOneItem()
+    {
+        var cut = RenderGrid(1, nounSingular: "game", nounPlural: "games");
+
+        Assert.Equal("Showing 1–1 of 1 game.", Count(cut));
+    }
+
+    /// <summary>
+    /// An empty noun throws rather than rendering " per page" over a nameless control and naming both
+    /// landmarks "Pagination, above the ".
+    /// </summary>
+    /// <remarks>
+    /// <c>ThrowsAny</c> and a <c>ParamName</c> check, copying
+    /// <see cref="APageSizeBelowOneIsRejectedRatherThanDividingOrLying"/> above: the guard
+    /// this pins sits on the line below that one's, and asserting the same way means a reader comparing
+    /// the two is comparing the subjects rather than the assertion styles.
+    /// </remarks>
+    [Theory]
+    [InlineData("", "games", "NounSingular")]
+    [InlineData("   ", "games", "NounSingular")]
+    [InlineData("game", "", "NounPlural")]
+    [InlineData("game", "   ", "NounPlural")]
+    public void AnEmptyNounIsRejected(string singular, string plural, string expected)
+    {
+        var thrown = Assert.ThrowsAny<ArgumentException>(
+            () => RenderGrid(10, nounSingular: singular, nounPlural: plural));
+
+        Assert.Equal(expected, thrown.ParamName);
     }
 }

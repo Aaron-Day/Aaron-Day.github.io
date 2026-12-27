@@ -48,7 +48,7 @@
         @if (PageSizeChanged.HasDelegate)
         {
             <div class="page-size">
-                <label for="page-size">Titles per page</label>
+                <label for="page-size">@PickerLabel</label>
                 <select id="page-size" value="@PageSize" @onchange="OnSizeChosen">
                     @foreach (var size in Paging.Sizes)
                     {
@@ -103,10 +103,10 @@
 
     /// <summary>Where a pager is, which is the only thing that differs between the two of them.</summary>
     /// <remarks>
-    /// The words are in the NAME the reader hears -- "Pagination, above the titles" -- and not only in a
-    /// class, because the name is what distinguishes the two landmarks in a landmark list. "the titles" and
-    /// not "the grid" or "the list": the reader is looking at titles, and the sentence beside it counts
-    /// them in the same noun.
+    /// The words are in the NAME the reader hears -- "Pagination, above the titles" by default -- and not
+    /// only in a class, because the name is what distinguishes the two landmarks in a landmark list. It
+    /// ends in <see cref="NounPlural"/> and not "the grid" or "the list": the reader is looking at those
+    /// things, and the sentence beside it counts them in the same noun.
     /// </remarks>
     private const string Above = "above";
 
@@ -118,7 +118,7 @@
     /// a way nothing on screen shows.
     /// </summary>
     private RenderFragment Pager(string where) =>
-        @<nav class="pager" aria-label="Pagination, @where the titles">
+        @<nav class="pager" aria-label="Pagination, @where the @NounPlural">
             <button type="button" aria-disabled="@AtFirstPage" @onclick="() => Go(CurrentPage - 1)">Previous</button>
             <span>@PageLabelFor(CurrentPage)</span>
             <button type="button" aria-disabled="@AtLastPage" @onclick="() => Go(CurrentPage + 1)">Next</button>
@@ -135,11 +135,20 @@
     /// clamp, the announcement, the two bound buttons that are never really disabled, and the stale-callback
     /// guard. The series list needs all of it and none of it is about films, so the type went out rather
     /// than the logic being written twice. What stayed concrete is everything a READER meets: the landmark,
-    /// role="list", the sentence and its noun, which must be the same on both pages by SC 3.2.4.
+    /// role="list" and the shape of the sentence, which must be the same on every page by SC 3.2.4.
     /// <para>
-    /// The noun is still "title", and still not a parameter. A series is a title as much as a film is, so
-    /// both pages say "1,456 titles" and "122 titles" in the same words, and a parameter would be an
-    /// invitation for one page to start saying something else.
+    /// <b>The noun IS a parameter now, and the paragraph that used to argue against one was right for two
+    /// walls and wrong for three.</b> A series is a title as much as a film is, so those two pages both
+    /// say "titles" by taking the default and nothing about them changed. A board game is not: a grid of
+    /// boxes under "308 titles" promises something the page is not showing (SC 2.4.6) while making one
+    /// word mean two things across walls (SC 3.2.4). The old fear -- "an invitation for one page to start
+    /// saying something else" -- is answered by the defaults rather than by the absence of a parameter:
+    /// a wall says something else only by asking to, and the two that shipped do not ask.
+    /// </para>
+    /// <para>
+    /// FOUR places carry it and they move together: the count sentence, the picker's label and BOTH pager
+    /// landmark names. The landmarks are the ones to remember -- they are invisible on screen, so a grid
+    /// that said "games" in its sentence and "titles" in its landmark would look perfect and read wrong.
     /// </para>
     /// </remarks>
     [Parameter, EditorRequired] public required RenderFragment<TItem> ChildContent { get; set; }
@@ -206,6 +215,18 @@
     /// reader never chose.
     /// </remarks>
     [Parameter] public EventCallback<int> PageSizeChanged { get; set; }
+
+    /// <summary>
+    /// What one item is called, for the sentence that shows a single result. Defaults to the word both
+    /// shipped walls use.
+    /// </summary>
+    [Parameter] public string NounSingular { get; set; } = "title";
+
+    /// <summary>
+    /// What many items are called. Drives the count sentence, the picker's label and both landmark names,
+    /// so they cannot drift apart.
+    /// </summary>
+    [Parameter] public string NounPlural { get; set; } = "titles";
 
     /// <summary>
     /// The out-of-range <see cref="Page"/> whose correction has already been raised, so the raise happens
@@ -276,7 +297,19 @@
     /// which is what stops them drifting, and Task 8 filtering down to a single title makes the visible
     /// singular real.
     /// </remarks>
-    private string Noun => Items.Count == 1 ? "title" : "titles";
+    private string Noun => Items.Count == 1 ? NounSingular : NounPlural;
+
+    /// <remarks>
+    /// Capitalised with <c>ToUpperInvariant</c> and not <c>ToUpper</c>: CI runs under the invariant
+    /// culture while this machine runs en-US, and a culture-sensitive upper-casing of a first letter is
+    /// exactly the kind of difference that passes here and fails there.
+    /// <para>
+    /// Indexing <c>[0]</c> is safe because the guard in <c>OnParametersSetAsync</c> has already rejected
+    /// an empty or whitespace plural, on the line below the one that rejects a page size under 1.
+    /// </para>
+    /// </remarks>
+    private string PickerLabel =>
+        char.ToUpperInvariant(NounPlural[0]) + NounPlural[1..] + " per page";
 
     private int FirstShownOn(int page) => Items.Count == 0 ? 0 : (page - 1) * PageSize + 1;
 
@@ -319,6 +352,8 @@
     protected override async Task OnParametersSetAsync()
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(PageSize, 1);
+        ArgumentException.ThrowIfNullOrWhiteSpace(NounSingular);
+        ArgumentException.ThrowIfNullOrWhiteSpace(NounPlural);
 
         // THE SIZE CHANGING IS SAID ONCE, HERE, and not from the picker's own handler. The reader has just
         // changed how much of the list is on screen: the range sentence and both page labels are different,
