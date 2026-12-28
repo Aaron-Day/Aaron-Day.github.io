@@ -55,7 +55,7 @@ public class GameFacetPanelTests : BunitContext
             ["Players", "Playtime", "Minimum age", "Mechanics", "Categories"],
             cut.FindAll("details.facet-group > summary").Select(s => s.TextContent.Trim()));
         Assert.All(cut.FindAll("details"), d => Assert.False(d.HasAttribute("open")));
-        Assert.Empty(cut.FindAll("input[type=radio]"));
+        Assert.Empty(cut.FindAll("fieldset.facet-match input"));
         Assert.Equal("Search games", cut.Find("label[for=q]").TextContent.Trim());
     }
 
@@ -169,7 +169,7 @@ public class GameFacetPanelTests : BunitContext
     public void TheMatchRadiosAreDrawnAtTwoSelectionsAndStay()
     {
         var cut = Panel(Mechanics("Common One"));
-        Assert.Empty(cut.FindAll("input[type=radio]"));
+        Assert.Empty(cut.FindAll("fieldset.facet-match input"));
 
         cut.Render(p => p.Add(x => x.State, Mechanics("Common One", "Common Two")));
         Assert.Equal(2, cut.FindAll("input[name=mechmatch]").Count);

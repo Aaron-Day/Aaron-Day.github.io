@@ -11,6 +11,9 @@ public readonly record struct GameTag(string Name, int Games);
 /// <summary>Every mechanic and category the collection holds, each list in name order.</summary>
 public sealed record GameVocabulary(IReadOnlyList<GameTag> Mechanics, IReadOnlyList<GameTag> Categories);
 
+/// <summary>One tile on the games wall, and the expansions disclosed under it.</summary>
+public sealed record GameGroup(GameRecord Game, IReadOnlyList<GameRecord> Expansions);
+
 /// <summary>What the games wall shows for a filter: the pure half of its panel.</summary>
 public static class GameFilter
 {
@@ -68,11 +71,59 @@ public static class GameFilter
 
     /// <summary>The games that pass every facet, in the state's order. Never mutates the input.</summary>
     /// <remarks>
-    /// <see cref="GameFilterState.View"/> is not read: both views show the same records, and nesting them is
-    /// the page's job. Search is a case-insensitive substring of the name alone.
+    /// <see cref="GameFilterState.View"/> is not read: both views show the same records, and
+    /// <see cref="Arrange"/> nests them. Search is a case-insensitive substring of the name alone.
     /// </remarks>
     public static IReadOnlyList<GameRecord> Apply(IReadOnlyList<GameRecord> games, GameFilterState state) =>
         [.. Order(games.Where(g => Matches(g, state)), state.Sort)];
+
+    /// <summary>The wall's tiles, in the order given, with each record on exactly one of them.</summary>
+    /// <remarks>
+    /// <para>
+    /// <b>Both views show the same records.</b> Grouped, an expansion goes under its base game only where
+    /// that game is among <paramref name="shown"/>. Otherwise it is a tile of its own: nobody held that game,
+    /// or the filter left it out. So a filter that only an expansion passes shows the expansion, and never
+    /// brings back a base game that did not pass.
+    /// </para>
+    /// <para>
+    /// <b>The handle is typed by hand in the editor</b>, so it may name nothing, name another expansion or go
+    /// round in a circle. The published data cannot currently reach any of the three. A chain goes under the
+    /// game at its top. A record whose chain goes round has no top and is a tile of its own.
+    /// </para>
+    /// </remarks>
+    public static IReadOnlyList<GameGroup> Arrange(IReadOnlyList<GameRecord> shown, GameView view)
+    {
+        if (view != GameView.Grouped) return [.. shown.Select(g => new GameGroup(g, []))];
+
+        var held = shown.ToDictionary(g => g.Handle, StringComparer.Ordinal);
+        var placed = shown.Select(g => (Game: g, Under: TopOf(g, held))).ToList();
+        var nested = placed.Where(p => p.Under != p.Game.Handle).ToLookup(p => p.Under, p => p.Game);
+
+        return
+        [
+            .. placed.Where(p => p.Under == p.Game.Handle)
+                .Select(p => new GameGroup(p.Game, [.. nested[p.Game.Handle]])),
+        ];
+    }
+
+    /// <summary>
+    /// The handle of the game whose tile <paramref name="game"/> belongs on: its own where it has no base
+    /// game in <paramref name="held"/>, or where following the handles comes back to one already passed.
+    /// </summary>
+    private static string TopOf(GameRecord game, Dictionary<string, GameRecord> held)
+    {
+        var passed = new HashSet<string>(StringComparer.Ordinal) { game.Handle };
+        var top = game;
+
+        while (top.ExpandsHandle is { } next && held.TryGetValue(next, out var above))
+        {
+            if (!passed.Add(above.Handle)) return game.Handle;
+
+            top = above;
+        }
+
+        return top.Handle;
+    }
 
     public static bool Matches(GameRecord game, GameFilterState state) =>
         (state.Query.Length == 0 || game.Name.Contains(state.Query, StringComparison.OrdinalIgnoreCase))

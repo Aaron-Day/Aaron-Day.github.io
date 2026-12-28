@@ -19,3 +19,25 @@
     column-gap: var(--seam, 1.5rem);
   }
 }
+
+/* THE EXPANSIONS UNDER A TILE, in the seventh track PosterGrid.razor.css adds. min-width: 0 and the
+   wrapping keep a long name inside the column rather than widening it (SC 1.4.10, SC 1.4.12). */
+.expansions { grid-row: 7; min-width: 0; overflow-wrap: anywhere; }
+
+/* The group summaries' own target and press. */
+.expansions > summary {
+  min-height: var(--touch);
+  padding-block: max(.25rem, calc((var(--touch) - 1.5rem) / 2));
+  font-size: .85rem; font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
+}
+
+.expansions > summary:active { background-color: var(--line); }
+
+@media (hover: hover) {
+  .expansions > summary:hover { color: var(--accent); }
+}
+
+/* One column, the width of the tile above. Each row is a tile's six tracks, as on the wall. */
+.expansions > ul { display: grid; gap: .75rem; margin: .25rem 0 0; padding: 0; list-style: none; }
+
+.expansions > ul > li { display: grid; grid-template-rows: repeat(6, auto); row-gap: .25rem; min-width: 0; }

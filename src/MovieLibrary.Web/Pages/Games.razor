@@ -115,18 +115,30 @@
            sentence, the size picker's label and BOTH pager landmark names, so the wall says "games" in all
            four places rather than counting "titles" two lines under a heading that says Games. The grid's
            own default is "title"/"titles", which is right for neither this wall nor a reader who met it. *@
-        <PosterGrid TItem="GameRecord" Items="shown" KeyOf="PublishedHandle"
+        <PosterGrid TItem="GameGroup" Items="shown" KeyOf="PublishedHandle"
                     Page="page" PageChanged="OnPageChanged"
-                    PageSize="size" PageSizeChanged="OnSizeChanged" Context="game"
+                    PageSize="size" PageSizeChanged="OnSizeChanged" Context="tile"
                     NounSingular="game" NounPlural="games">
-            @* TitleKind.Game and the HANDLE. A game has no TMDB id, so 0 is passed rather than left to the
-               default: there is nothing a moved handle could be recovered by. *@
-            <PosterTile Tile="TileView.ForGame(game, Preferences.RatingOf(TitleKind.Game, game.Handle))">
-                <ActionSlot>
-                    <FavoriteButton Kind="TitleKind.Game" Key="@game.Handle" TmdbId="0" Title="@game.Name"
-                                    Year="game.YearPublished" Refused="OnStorageRefused" />
-                </ActionSlot>
-            </PosterTile>
+            @GameTile(tile.Game)
+
+            @* THE EXPANSIONS, in the grouped view. A SIBLING of the tile and never inside it, which holds the
+               body and the star alone. The browser's own disclosure, closed, so it needs no ARIA.
+
+               NO HEADING PER GROUP. A heading round each summary would put them all in the rotor's heading
+               list, and each would read as an empty section while closed. Each group already has its bounds
+               from the wall's list item, and the tile above the summary names the base game. *@
+            @if (tile.Expansions.Count > 0)
+            {
+                <details class="expansions">
+                    <summary>@ExpansionsSummary(tile)</summary>
+                    <ul role="list">
+                        @foreach (var expansion in tile.Expansions)
+                        {
+                            <li @key="expansion.Handle">@GameTile(expansion)</li>
+                        }
+                    </ul>
+                </details>
+            }
         </PosterGrid>
     }
         </div>
@@ -173,7 +185,7 @@
     // The address is the page's state, read the router's way. Every one is a STRING so that a value the
     // router cannot convert is junk to ignore and not an unhandled exception; QueryState does the parsing.
     //
-    // EVERY GAMES KEY IS DECLARED, including the view, which has no control yet. A key left out is read as
+    // EVERY GAMES KEY IS DECLARED. A key left out is read as
     // nothing and then REMOVED by the next write, because QueryState.ParametersFor spells every key it
     // knows and writes a default as absent -- so a shared link's player count would survive exactly until
     // the reader touched the sort. The films and series keys are deliberately NOT declared, which is that
@@ -203,6 +215,24 @@
 
     /// <summary>How many tiles a page holds, from the address. A string for the same reason as the rest.</summary>
     [SupplyParameterFromQuery(Name = QueryState.SizeKey)] public string? SizeParam { get; set; }
+
+    /// <summary>One game's tile and star, on the wall or under its base game.</summary>
+    /// <remarks>
+    /// <c>TitleKind.Game</c> and the HANDLE. A game has no TMDB id, so 0 is passed rather than left to the
+    /// default: there is nothing a moved handle could be recovered by.
+    /// </remarks>
+    private RenderFragment GameTile(GameRecord game) =>
+        @<PosterTile Tile="TileView.ForGame(game, Preferences.RatingOf(TitleKind.Game, game.Handle))">
+            <ActionSlot>
+                <FavoriteButton Kind="TitleKind.Game" Key="@game.Handle" TmdbId="0" Title="@game.Name"
+                                Year="game.YearPublished" Refused="OnStorageRefused" />
+            </ActionSlot>
+        </PosterTile>;
+
+    /// <summary>What a closed group says: how many, and of which game, so it means something read alone.</summary>
+    private static string ExpansionsSummary(GameGroup group) => group.Expansions.Count == 1
+        ? $"1 expansion for {group.Game.Name}"
+        : $"{group.Expansions.Count} expansions for {group.Game.Name}";
 
     private ElementReference heading;
     private ElementReference stateContainer;
@@ -246,16 +276,13 @@
     /// </remarks>
     private GameFilterState filter = GameFilterState.Unfiltered;
 
-    /// <summary>The games that pass the filter, in order. EXACTLY what the grid is handed.</summary>
+    /// <summary>The wall's tiles for the filter in force, in order. EXACTLY what the grid is handed.</summary>
     /// <remarks>
     /// <b>One list for the grid and for every count this page states</b>, which is the whole of
-    /// <see cref="CountSentence"/> being honest. <c>GameFilter.Apply</c> does not read
-    /// <c>GameFilterState.View</c> -- both views match the same records and nesting them is a page's job --
-    /// so a count built from the filter rather than from this field would be right today and wrong the day
-    /// the grouped view puts only the top-level games on the wall. Whatever that view hands the grid, it
-    /// has to hand this field, and the count follows it.
+    /// <see cref="CountSentence"/> being honest. Grouped, the expansions under a base game are not tiles, so
+    /// the number of games that pass the filter is larger than the number on the wall and is stated nowhere.
     /// </remarks>
-    private IReadOnlyList<GameRecord> shown = [];
+    private IReadOnlyList<GameGroup> shown = [];
 
     /// <summary>Every mechanic and category the collection holds, for <see cref="Effective"/>.</summary>
     private GameVocabulary vocabulary = new([], []);
@@ -272,7 +299,7 @@
     private string? syncedWith;
 
     /// <summary>The handle the editor writes, which is also what the image path is built from.</summary>
-    private static string PublishedHandle(GameRecord game) => game.Handle;
+    private static string PublishedHandle(GameGroup tile) => tile.Game.Handle;
 
     /// <summary>The library holds games, so there is something to order and a wall to page.</summary>
     private bool ShowFilters => games.State == CatalogState.Ready && games.Value.Count > 0;
@@ -314,10 +341,13 @@
     /// <summary>
     /// What is said when the page first reaches Ready: the same words that are on screen, unless the
     /// address arrived with a filter already in it, when the library's total is not what the reader is
-    /// looking at and the count of what they are looking at is.
+    /// looking at and the count of what they are looking at is. The grouped view is the same case with no
+    /// filter at all: its tiles are fewer than the library's games.
     /// </summary>
     private string OpeningSentence =>
-        ShowFilters && Effective.IsFiltering ? CountSentence(shown.Count) : Sentence;
+        ShowFilters && (Effective.IsFiltering || Effective.View == GameView.Grouped)
+            ? CountSentence(shown.Count)
+            : Sentence;
 
     /// <summary>
     /// How many games the wall is showing, in words. Singular, plural and zero each have their own form:
@@ -391,7 +421,8 @@
         Refilter();
     }
 
-    private void Refilter() => shown = GameFilter.Apply(games.Value, Effective);
+    private void Refilter() =>
+        shown = GameFilter.Arrange(GameFilter.Apply(games.Value, Effective), Effective.View);
 
     /// <remarks>
     /// Every announcement and every focus move, after the render that carries the new state. The movies
@@ -691,7 +722,7 @@
         StateHasChanged();
     }
 
-    /// <summary>A facet or the sort changed. Whatever is in the search box goes with it.</summary>
+    /// <summary>A facet, the view or the sort changed. Whatever is in the search box goes with it.</summary>
     /// <remarks>
     /// The panel is handed <see cref="Effective"/>, so what it raises has lost the names no game carries.
     /// They are put back: the address holds them, and a press on some other control must not quietly delete

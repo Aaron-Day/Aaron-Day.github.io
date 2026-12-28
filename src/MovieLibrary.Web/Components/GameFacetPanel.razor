@@ -97,6 +97,18 @@
                       (name, on) => State.WithCategory(name, on), mode => State with { CategoriesMode = mode }))
     }
 
+    @* Not a facet: it removes nothing. It is in the panel and the filter state because it changes how many
+       tiles the wall counts. Drawn always, and the legend visible, as no summary repeats it. *@
+    <fieldset class="facet-view">
+        <legend>Show expansions</legend>
+        <div class="options">
+            <label><input type="radio" name="view" checked="@(State.View == GameView.Tiles)"
+                          @onchange="() => Raise(State with { View = GameView.Tiles })" /> As their own tiles</label>
+            <label><input type="radio" name="view" checked="@(State.View == GameView.Grouped)"
+                          @onchange="() => Raise(State with { View = GameView.Grouped })" /> Under the game they expand</label>
+        </div>
+    </fieldset>
+
     <div class="facet-sort">
         <label for="sort">Sort by</label>
         <select id="sort" value="@QueryState.SortToken(State.Sort)" @onchange="OnSort">
@@ -242,7 +254,7 @@
     /// <summary>Every keystroke in the search box, with the whole text. The page debounces and trims.</summary>
     [Parameter] public EventCallback<string> QueryInput { get; set; }
 
-    /// <summary>A facet or the sort changed. Carries the whole next state.</summary>
+    /// <summary>A facet, the view or the sort changed. Carries the whole next state.</summary>
     [Parameter] public EventCallback<GameFilterState> StateChanged { get; set; }
 
     private Task OnQueryInput(ChangeEventArgs e) => QueryInput.InvokeAsync(e.Value as string ?? string.Empty);

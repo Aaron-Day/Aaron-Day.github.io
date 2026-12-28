@@ -54,6 +54,11 @@
    and here it would take the list's own structure with it. Subgridding through it costs one extra level
    and keeps the semantics intact. */
 .grid > li { grid-row: span 6; display: grid; grid-template-rows: subgrid; row-gap: .25rem; }
+
+/* A SEVENTH TRACK, only on a wall with a disclosure under some tile: the games wall's expansions. EVERY li
+   takes it, or the rows of the wall would stop lining up. The tile keeps the first six, so the facts still
+   align across a row, and opening a disclosure grows only the track beneath them. */
+.grid:has(> li > details) > li { grid-row: span 7; }
 /* THE NARROW QUERY CARRIES A GUTTER AND MUST NEVER CARRY A COLUMN COUNT AGAIN -- see the head of this file
    for the measurement that retired the one it had. StyleContractTests asserts both halves: that this query
    still exists, and that it declares no grid-template-columns. The query itself cannot be tidied away

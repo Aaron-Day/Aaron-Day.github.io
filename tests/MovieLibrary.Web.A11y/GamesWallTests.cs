@@ -186,7 +186,8 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
 
     /// <summary>One tile's caption as laid out, with the box of its list item and of its caption's row.</summary>
     private sealed record Caption(double Top, double Bottom, double RowTop, double RowHeight, double Content,
-                                  double Line, string Players, double PlayersUnbroken, double Column, int Lines);
+                                  double Line, string Players, double PlayersUnbroken, double Column, int Lines,
+                                  int PlayersLines);
 
     /// <summary>Every tile's caption, in the grid's order.</summary>
     private const string Captions = """
@@ -205,7 +206,11 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
           })).size;
           const players = meta.querySelector(".tile-players");
           let unbroken = 0;
+          let playersLines = 0;
           if (players) {
+            const range = document.createRange();
+            range.selectNodeContents(players);
+            playersLines = new Set([...range.getClientRects()].map(r => Math.round(r.top))).size;
             const copy = players.cloneNode(true);
             copy.style.position = "absolute";
             copy.style.whiteSpace = "nowrap";
@@ -215,7 +220,7 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
           }
           return [item.top, item.bottom, row.top, row.height, content,
                   parseFloat(getComputedStyle(meta).lineHeight), players ? players.textContent : "",
-                  unbroken, item.width, lines].join("|");
+                  unbroken, item.width, lines, playersLines].join("|");
         })
         """;
 
@@ -223,7 +228,7 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
     {
         var p = line.Split('|');
         double N(int i) => double.Parse(p[i], System.Globalization.CultureInfo.InvariantCulture);
-        return new Caption(N(0), N(1), N(2), N(3), N(4), N(5), p[6], N(7), N(8), (int)N(9));
+        return new Caption(N(0), N(1), N(2), N(3), N(4), N(5), p[6], N(7), N(8), (int)N(9), (int)N(10));
     }
 
     /// <summary>
@@ -238,10 +243,9 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
     /// </para>
     /// <para>
     /// No order of the wall brings these games to the first page, so the address narrows to eight or more
-    /// players, which holds them. The three are given scores of the reader's own, which replace the community
-    /// rating: the players phrase is then the one fact on those tiles wide enough to break, so their height is
-    /// about it and nothing else. Text spacing is what makes it wider than the column; at the default spacing
-    /// it fits on one line.
+    /// players, which holds them. What is read is the line count of the players fact alone, so neither how many
+    /// games have no ceiling nor what else is in their captions changes the answer. Text spacing is what makes
+    /// the phrase wider than the column; at the default spacing it fits on one line.
     /// </para>
     /// </remarks>
     [BrowserFact]
@@ -250,9 +254,6 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
         const int threeNarrowColumns = 392;
 
         await using var session = await gate.OpenAsync(threeNarrowColumns, 844);
-        await session.SeedSavedStateAsync(
-            "{\"v\":1,\"games\":{\"martian-dice-game\":{\"rate\":10},\"set\":{\"rate\":10},"
-            + "\"zombie-dice\":{\"rate\":10}}}");
         await session.GotoAsync("/games?players=8");
 
         // Fewer than a full page of games play at eight, so there is no tile count to wait for.
@@ -272,11 +273,9 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
             "This case needs a game with no player ceiling on the page, whose phrase is wider than its column "
             + $"unbroken. It found {unbounded.Count}, so it can no longer tell a wrapping fact from a nowrap one.");
 
-        // Three facts, one of them on two lines.
-        Assert.All(unbounded, c => Assert.True(c.Lines == 4,
-            $"\"{c.Players}\" is {c.PlayersUnbroken}px in a {c.Column}px column, and its caption is "
-            + $"{c.Lines} lines rather than the four it takes with that fact broken. SC 1.4.12 Text Spacing, "
-            + "Level AA."));
+        Assert.All(unbounded, c => Assert.True(c.PlayersLines == 2,
+            $"\"{c.Players}\" is {c.PlayersUnbroken}px in a {c.Column}px column and is drawn on "
+            + $"{c.PlayersLines} line(s) rather than broken over two. SC 1.4.12 Text Spacing, Level AA."));
 
         foreach (var row in captions.GroupBy(c => Math.Round(c.Top)))
         {

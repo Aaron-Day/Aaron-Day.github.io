@@ -15,9 +15,9 @@
    now form a context of its own -- isolation: isolate, so its focus ring is not painted under its own
    disc -- and that changes nothing out here, because a stacking context contains paint order rather than
    exporting it. */
-.tile { position: relative; grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; }
-/* grid-row: 1 / -1 and subgrid are the MIDDLE LINK of the chain. The li spans six of the wall's row
-   tracks; this passes all six straight through to .tile-body and the badge, so neither of them is
+.tile { position: relative; grid-row: 1 / span 6; display: grid; grid-template-rows: subgrid; }
+/* grid-row: 1 / span 6 and subgrid are the MIDDLE LINK of the chain. The li spans at least six of the
+   wall's row tracks, and a seventh where the wall has a disclosure under a tile; this passes the first six straight through to .tile-body and the badge, so neither of them is
    measured against this tile alone. position: relative keeps the meaning the paragraph above gives it --
    the favourite button is position: absolute and needs a containing block -- and it is unaffected by the
    display change, since an absolutely positioned child of a grid container is out of flow and never
