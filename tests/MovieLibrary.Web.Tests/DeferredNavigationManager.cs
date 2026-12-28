@@ -15,7 +15,7 @@ namespace MovieLibrary.Web.Tests;
 /// the page writing the address and the router reporting it, and in that gap <c>Uri</c> still holds the OLD address.
 /// Every test that ran against the synchronous manager was therefore blind to both halves of the one interleaving
 /// that matters for typing: the page has moved on, the late echo describes where it WAS, and anything that builds an
-/// address from <c>Uri</c> in the meantime (<c>QueryState.WriteView</c> names only the page and size and inherits the rest)
+/// address from <c>Uri</c> in the meantime (<c>QueryState.WritePaging</c> names only the page and size and inherits the rest)
 /// builds it from a base that has not caught up.
 /// </para>
 /// <para>

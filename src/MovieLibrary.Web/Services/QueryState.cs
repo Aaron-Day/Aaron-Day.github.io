@@ -7,9 +7,9 @@ using MovieLibrary.Web.Models;
 namespace MovieLibrary.Web.Services;
 
 /// <summary>
-/// The movies page's address, in both directions: what the visitor's choices write into the query string, and
-/// what a query string says they chose. ONE place for the parameter names and for every token's spelling, so
-/// that the writer and the reader cannot drift apart.
+/// The address of the films, series and games walls, in both directions: what the visitor's choices write
+/// into the query string, and what a query string says they chose. ONE place for the parameter names and for
+/// every token's spelling, so that the writer and the reader cannot drift apart.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -464,7 +464,7 @@ public sealed class QueryState(NavigationManager nav)
     /// page would adopt it between the two renders. A page press writes the size too: the reader may be on a
     /// remembered size the address does not name yet, and a page alone is read as the default size.
     /// </remarks>
-    public void WriteView(int page, int size) =>
+    public void WritePaging(int page, int size) =>
         Replace(new Dictionary<string, object?>
         {
             [PageKey] = page > 1 ? page : null,

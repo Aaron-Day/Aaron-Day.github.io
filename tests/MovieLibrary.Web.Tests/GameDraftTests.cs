@@ -53,7 +53,7 @@ public class GameDraftTests
 
         Assert.True(draft.TryBuild(Held(), out var game, out _));
 
-        // The public game page doubles this for display. Storing 8.2 here would put every new game on a
+        // The public site doubles this for display. Storing 8.2 here would put every new game on a
         // different scale from the 290 that already carry one, and nothing would say so.
         Assert.Equal(4.1, game!.AverageRating);
     }

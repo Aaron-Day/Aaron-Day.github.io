@@ -723,7 +723,7 @@
         if (!awaitingGridCorrection) Stop(announceTimer);
         syncedWith = QueryState.Canonical(filter, page, size);
         // The size goes with the page: a page number with no size beside it is read as the default size.
-        Address.WriteView(value, size);
+        Address.WritePaging(value, size);
     }
 
     /// <summary>Adopts the size the reader picked, and the page that keeps him where he was.</summary>
@@ -732,7 +732,7 @@
     /// screen, because asking for bigger pages is not asking to start again at the top of a 1,456-title
     /// wall. The page is computed BEFORE the size is adopted: it is an answer about the old pair.
     /// <para>
-    /// ONE write, carrying both numbers, for the reason <c>QueryState.WriteView</c> records. The count
+    /// ONE write, carrying both numbers, for the reason <c>QueryState.WritePaging</c> records. The count
     /// timer is left alone, unlike a page press: a size change does not narrow the list, so a count armed
     /// by a facet a moment ago is still about something the reader did and is still true. The grid says
     /// what changed here (see its <c>OnParametersSetAsync</c>), so this page says nothing.
@@ -743,7 +743,7 @@
         page = Paging.PageHolding(page, size, value);
         size = value;
         syncedWith = QueryState.Canonical(filter, page, size);
-        Address.WriteView(page, size);
+        Address.WritePaging(page, size);
 
         // Remembered for the next visit, and saved after the address write: a storage round trip must not
         // sit between the reader's choice and the page it lands them on.

@@ -15,8 +15,11 @@ public sealed record GameVocabulary(IReadOnlyList<GameTag> Mechanics, IReadOnlyL
 public static class GameFilter
 {
     /// <summary>
-    /// The category that says what a record is rather than what it is about. It is not offered and not
-    /// matched as a category: <see cref="GameView"/> is the control for expansions.
+    /// The category that says what a record is rather than what it is about. <see cref="VocabularyOf"/>
+    /// leaves it out and <see cref="QueryState.ReadGames"/> strips it from an incoming address, so the panel
+    /// never offers it and a link cannot carry it in. <see cref="Matches"/> and <see cref="Apply"/> are
+    /// indifferent: a state that holds it is filtered by it like any other category. The control for
+    /// expansions is <see cref="GameView"/>.
     /// </summary>
     public const string ExpansionCategory = "Expansion";
 

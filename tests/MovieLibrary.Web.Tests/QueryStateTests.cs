@@ -293,11 +293,11 @@ public class QueryStateTests : BunitContext
         var (query, nav) = Writer("/movies?q=lynch&page=3");
         var before = nav.History.Count;
 
-        query.WriteView(7, 20);
+        query.WritePaging(7, 20);
         Assert.Equal("movies?q=lynch&page=7&size=20", Relative(nav));
 
         // Back to the default: the parameter goes, rather than being written as size=60.
-        query.WriteView(1, Paging.DefaultSize);
+        query.WritePaging(1, Paging.DefaultSize);
         Assert.Equal("movies?q=lynch", Relative(nav));
 
         Assert.Equal(before, nav.History.Count);   // replaced, never pushed: two of them would be two entries
@@ -392,7 +392,7 @@ public class QueryStateTests : BunitContext
         var before = nav.History.Count;
 
         query.WriteFilters(FilterState.Default with { Query = "a" });
-        query.WriteView(3, Paging.DefaultSize);
+        query.WritePaging(3, Paging.DefaultSize);
 
         // A replace takes the place of the entry on top, so the history is exactly as long as it was; a push
         // would have made it two longer. The top entry is the replacing one.
@@ -419,10 +419,10 @@ public class QueryStateTests : BunitContext
         query.WriteFilters(FilterState.Default with { Query = "new" });
         Assert.Equal("movies?q=new", Relative(nav));
 
-        query.WriteView(5, Paging.DefaultSize);
+        query.WritePaging(5, Paging.DefaultSize);
         Assert.Equal("movies?q=new&page=5", Relative(nav));
 
-        query.WriteView(1, Paging.DefaultSize);
+        query.WritePaging(1, Paging.DefaultSize);
         Assert.Equal("movies?q=new", Relative(nav));
     }
 

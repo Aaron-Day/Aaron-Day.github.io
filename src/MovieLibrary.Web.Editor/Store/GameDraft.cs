@@ -107,7 +107,8 @@ public sealed class GameField(string slug, string label, GameInput input, string
 /// no player count. Both complexity scales genuinely start at 1.00, so a stored 0 would read as the easiest
 /// game in the collection rather than as one nobody has scored.</para>
 /// <para><b>The rating is entered and stored on the 1 to 5 scale it was collected on.</b> The rescale for
-/// display belongs to the public game page. A form that stored a doubled figure would put every new game on a
+/// display belongs to the public site, in <c>GameFilter.OutOfTen</c>, which its Community order sorts on as
+/// well as whatever prints the figure. A form that stored a doubled figure would put every new game on a
 /// different scale from the 290 that already carry one, and nothing would say so. A 0 is refused: it was the
 /// source's word for no rating and is not a score, and the public site reads a stored 0 as no rating at
 /// all.</para>
@@ -157,7 +158,7 @@ public sealed class GameDraft
 
     private readonly GameField rating = new(
         "rating", "Average rating", GameInput.Fraction,
-        "On the 1 to 5 scale it was collected on, so 4.1 means four point one out of five. The game page "
+        "On the 1 to 5 scale it was collected on, so 4.1 means four point one out of five. The public site "
         + "doubles it for display. Leave it empty rather than typing 0 if nobody has rated it.");
 
     private readonly GameField learning = new(
@@ -656,7 +657,7 @@ public sealed class GameDraft
     }
 
     private const string RatingScale =
-        "It is kept on the 1 to 5 scale it was collected on, which the game page doubles for display: a 0 is "
+        "It is kept on the 1 to 5 scale it was collected on, which the public site doubles for display: a 0 is "
         + "not a score on it, and a figure above 5 would put this game on a different scale from the 290 that "
         + "already carry one. Correct it to that scale, or leave the box empty if nobody has rated it.";
 

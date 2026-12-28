@@ -87,8 +87,14 @@ public enum GameView
 /// it would be silent.
 /// </para>
 /// <para>
-/// Every list is sorted and distinct, and the query trimmed, which is what lets two states be compared by
-/// their canonical text. Record equality compares the lists by reference; do not use it for that.
+/// <c>QueryState.ReadGames</c> trims the query and leaves every list sorted and distinct. Each <c>With</c>
+/// method does the same for the one list it changes, and <see cref="Within"/> only removes. The constructor
+/// and a <c>with</c> expression keep what they are given, and there is no <c>WithQuery</c>: whoever sets
+/// the query that way trims it, because it is matched as held.
+/// </para>
+/// <para>
+/// Two states are compared by their canonical text, which writes the lists in the order held, so build them
+/// by those routes. Record equality compares the lists by reference; do not use it for that.
 /// </para>
 /// </remarks>
 public sealed record GameFilterState

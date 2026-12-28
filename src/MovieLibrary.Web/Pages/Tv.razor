@@ -634,7 +634,7 @@
         page = value;
         syncedWith = QueryState.Canonical(filter, page, size);
         // The size goes with the page: a page number with no size beside it is read as the default size.
-        Address.WriteView(value, size);
+        Address.WritePaging(value, size);
     }
 
     /// <summary>Adopts the size the reader picked, and the page that keeps him where he was.</summary>
@@ -649,7 +649,7 @@
         page = Paging.PageHolding(page, size, value);
         size = value;
         syncedWith = QueryState.Canonical(filter, page, size);
-        Address.WriteView(page, size);
+        Address.WritePaging(page, size);
 
         // Remembered for the next visit, and saved after the address write: a storage round trip must not
         // sit between the reader's choice and the page it lands them on.
