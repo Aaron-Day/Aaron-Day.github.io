@@ -52,10 +52,19 @@ jobs:
       - name: Test the markup contracts
         run: dotnet test tests/MovieLibrary.Web.Tests --nologo --verbosity normal
 
-      # COMPILED HERE AND NOWHERE ELSE IN CI. The games import tool is run by hand, no test project references
-      # it and neither workflow builds the solution, so without this step a changed signature in
-      # MovieLibrary.Core, or a new warning, would break it unnoticed. It is built and never run. Here and not
-      # in main.yml, because that job holds the secret and should build the least it can.
+      # COMPILED BEFORE A MERGE RATHER THAN AFTER ONE, and that is now the whole of what this step buys.
+      # tests/MovieLibrary.Core.Tests references the games import tool, so main.yml's
+      # `dotnet test tests/MovieLibrary.Core.Tests -c Release` already builds it in Release under the
+      # repository-wide TreatWarningsAsErrors. But that workflow has no pull_request trigger and this one has
+      # no push trigger, so on the commits a review actually looks at, this step is the only thing that
+      # compiles the tool: drop it and a changed signature in MovieLibrary.Core, or a new warning, would first
+      # surface in the PRIVILEGED job after the merge, with the deploy queued behind it. It is built and never
+      # run.
+      # THE NOTE THAT USED TO SIT HERE IS WHY THE STEP READS AS A DUPLICATE. It said the tool was referenced by
+      # no test project and built by neither workflow, and that the step was here and not in main.yml because
+      # that job holds the secret and should build the least it can. Both halves were true when they were
+      # written; the commit that gave the tool a test project falsified them, and the placement now rests on
+      # the trigger difference above and not on keeping work away from the secret.
       - name: Build the games import tool
         run: dotnet build tools/MovieLibrary.GamesImport -c Release --nologo
 
