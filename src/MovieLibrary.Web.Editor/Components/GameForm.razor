@@ -1,0 +1,338 @@
+@using MovieLibrary.Core.Games
+
+@* THE GAMES AUTHORING FORM: native elements only, and that is a measurement rather than a preference.
+   Fluent is on this page's project and is deliberately not used here. FluentField's ForId lands on the
+   WRAPPER DIV Fluent puts round the child content, so a label's `for` resolves to an element that cannot be
+   labelled and the box inside it has no accessible name at all -- FluentFieldContractTests pins that very
+   shape. fluent-text-input puts its real input in a shadow root, gives the host no role, and carries no
+   aria-invalid in the 5.1.0 bundle, so neither half of what this form owes a reader can be attached to it.
+   EpisodeScreen.razor is the pattern this file follows: native label, native input, a hint and an error in
+   the field's own container, both reached from the input's own described-by list.
+
+   THIS FORM AUTHORS, IT DOES NOT OVERRIDE, and nothing here grows a state sentence. RecordForm's eight
+   fields each carry one because each corrects an upstream TMDB value and a reader has to be told which of
+   three states the field is in. A board game has no upstream anything: the scrape is dead, there is no
+   pipeline and nothing to re-fetch. The model is RecordForm's FRANCHISE field, the one field on that form
+   with no paragraph beside it -- set means set, empty means empty -- and this is eighteen of them. An
+   implementer reading RecordForm and inventing a state sentence for a field with no upstream value would be
+   describing a state that cannot happen; GameFormTests forbids it by name.
+
+   NO <form> AND NO EditForm. A bare form with no submit handler turns Enter into a native GET that reloads
+   the whole WebAssembly app and loses every unsaved edit, so every button is type="button" and the save is
+   a click handler.
+
+   NO LIVE REGION OF ANY KIND IN THIS FILE, and no status or alert role. Every outcome is reported by moving
+   focus to the one stable container at the foot of the form, whose own text IS the message. The assertive
+   arm belongs to the page and is raised only where that move did not happen. *@
+
+<div class="game-form">
+    @foreach (var legend in GameDraft.Groups)
+    {
+        @* A NAMED fieldset and legend per kind of fact, and the GRID IS ON THE WRAPPER DIV INSIDE IT and
+           never on the fieldset itself: a fieldset's own box is not a grid container in every engine, and
+           display: grid on a fieldset has dropped its legend out of the flow before now. A GROUP OF ONE IS
+           NOT A GROUP, which is why the description and the base game are rendered below rather than in
+           this loop: a fieldset round a single control is a group a reader enters to find nothing. *@
+        <fieldset>
+            <legend>@legend</legend>
+
+            <div class="game-fields">
+                @foreach (var field in Draft.Group(legend))
+                {
+                    @Box(field, legend == GameDraft.Players ? PlayerCountsId : null)
+                }
+            </div>
+
+            @if (legend == GameDraft.Players)
+            {
+                @* WHAT THE TWO BOXES ABOVE WILL BE SAVED AS, in the described-by list of both of them and in
+                   no live region: a described-by target is re-read when the box takes focus and is never
+                   announced as it changes, which is what keeps this off the per-keystroke channel the
+                   ruling forbids. It is in the fieldset and outside the grid, so it is a sentence under the
+                   pair rather than a third cell beside them. *@
+                <p id="@PlayerCountsId" class="game-derived">@Draft.PlayerCountsSentence</p>
+            }
+        </fieldset>
+    }
+
+    @Box(Draft.DescriptionField, null)
+    @Box(Draft.Expands, null)
+
+    <div class="game-save-area">
+        @if (ApiSupported)
+        {
+            @* Focus comes back to this button whichever way the folder prompt ended, and the granted state
+               is this button's own description, so the arrival speaks it and speaks it once. *@
+            <button type="button" class="game-folder" aria-describedby="@GrantId"
+                    @onclick="() => ChooseFolder.InvokeAsync()"
+                    @ref="Slot(FolderId).Element">@FolderButtonName</button>
+        }
+
+        <p id="@GrantId" class="game-grant">@GrantSentence</p>
+
+        @if (ApiSupported)
+        {
+            @* aria-disabled from a string and NEVER the disabled attribute: disabling the focused element
+               blurs it and drops focus to the body. The click still arrives and is ignored in code. The
+               control keeps its boundary in that state, because with a transparent background the border is
+               its only edge. *@
+            <button type="button" class="game-save" aria-disabled="@(Available ? null : "true")"
+                    aria-describedby="@GrantId" @onclick="() => Save.InvokeAsync()">@SaveName</button>
+        }
+    </div>
+
+    @* ONE STABLE CONTAINER, rendered in every state including the empty one and never swapped for a
+       different node: replacing it would destroy the node a screen reader's virtual cursor may be sitting
+       on. It carries tabindex of minus one so that every outcome, success and refusal alike, is reported by
+       moving focus onto it -- which puts the message out of SC 4.1.3's scope instead of relying on a live
+       region being honoured. *@
+    <p class="game-outcome" tabindex="-1" @ref="outcome">@Outcome</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GameDraft Draft { get; set; } = default!;
+
+    /// <summary>The published collection, for the base-game list and for the novel-value notices.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<GameRecord> Collection { get; set; } = [];
+
+    /// <summary>Every handle already taken, which is what makes a new one refusable.</summary>
+    [Parameter, EditorRequired] public IReadOnlySet<string> Held { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+
+    [Parameter] public bool ApiSupported { get; set; }
+
+    [Parameter] public string? FolderName { get; set; }
+
+    [Parameter] public string? RenewableFolder { get; set; }
+
+    [Parameter] public bool Saving { get; set; }
+
+    /// <summary>What the last save said, or empty. The container above is rendered either way.</summary>
+    [Parameter] public string Outcome { get; set; } = "";
+
+    [Parameter] public EventCallback Save { get; set; }
+
+    [Parameter] public EventCallback ChooseFolder { get; set; }
+
+    internal const string ChooseFolderName = "Choose the repository folder";
+
+    internal static string RenewFolderName(string folder) => $"Allow saving to {folder} again";
+
+    internal const string SaveName = "Add this game to the library";
+
+    internal const string NoFolderSentence =
+        "No folder chosen yet. Choose the folder that holds MovieLibrary.slnx before saving: the game is "
+        + "written straight into the catalogue file the site fetches, and there is nowhere to write it until "
+        + "the browser has been given that folder.";
+
+    /// <summary>
+    /// The one state in which this form offers no save at all, with the reason and the way out.
+    /// </summary>
+    /// <remarks>
+    /// <b>There is no download fallback here, and that is not an omission.</b> A save writes
+    /// <c>games.json</c> back whole, in place, keeping a copy of what was there; a file arriving in the
+    /// downloads folder would have to be moved over the real one by hand, with no copy kept, and a wrong
+    /// move would lose the whole collection rather than one correction. A control that cannot do the thing
+    /// its name says is worse than no control, so there is none and this sentence stands where it would be.
+    /// </remarks>
+    internal const string NoApiSentence =
+        "This browser cannot be given a folder to write to, so a game cannot be added from it. Open the "
+        + "editor in Chrome or Edge to add one. Nothing typed here is saved anywhere in the meantime.";
+
+    internal static string RenewableFolderSentence(string folder) =>
+        $"{folder} is remembered in this browser, but the permission is not: it has to be allowed again once "
+        + "per visit. The button beside this sentence asks for that.";
+
+    internal const string SavingSentence = "Saving. The button is unavailable until it answers.";
+
+    private string GrantSentence => !ApiSupported
+        ? NoApiSentence
+        : Saving ? SavingSentence
+        : FolderName is { } folder ? $"Saving to: {folder}"
+        : RenewableFolder is { } remembered ? RenewableFolderSentence(remembered)
+        : NoFolderSentence;
+
+    private string FolderButtonName =>
+        FolderName is null && RenewableFolder is { } folder ? RenewFolderName(folder) : ChooseFolderName;
+
+    /// <summary>Whether a press of Save could do anything at all.</summary>
+    private bool Available => ApiSupported && !Saving && FolderName is not null;
+
+    private const string PlayerCountsId = "game-player-counts";
+
+    private const string GrantId = "game-grant";
+
+    private const string FolderId = "game-folder";
+
+    private ElementReference outcome;
+
+    private readonly Dictionary<string, RefSlot> slots = new(StringComparer.Ordinal);
+
+    private sealed class RefSlot { public ElementReference Element; }
+
+    private RefSlot Slot(string id)
+    {
+        if (!slots.TryGetValue(id, out var slot)) slots[id] = slot = new RefSlot();
+
+        return slot;
+    }
+
+    /// <summary>This field's element id, which is also the stem of its hint, notice and error ids.</summary>
+    internal static string IdFor(GameField field) => "game-" + field.Slug;
+
+    /// <summary>
+    /// One described-by list from the ids that are actually rendered, or null where none is.
+    /// </summary>
+    /// <remarks>
+    /// THE ORDER IS THE ORDER THE PARAGRAPHS ARE RENDERED IN: the hint first, because it is permanent and is
+    /// what the field wants said every time it takes focus; then the derived sentence, where there is one;
+    /// then a notice; then the error, which is a visitor. The error is in the list ONLY while it is rendered
+    /// -- an always-rendered empty paragraph is a resolve target with no text in it.
+    /// </remarks>
+    private static string? Describes(params string?[] ids) =>
+        string.Join(" ", ids.Where(id => id is not null)) is { Length: > 0 } list ? list : null;
+
+    /// <summary>
+    /// The games ordered by name for the base-game list, labelled so that two games with one name are still
+    /// told apart, and never including the record being authored.
+    /// </summary>
+    /// <remarks>
+    /// <b>Ordered case-insensitively and NOT by culture.</b> A culture-sensitive sort puts the list in one
+    /// order on this machine and another on a machine with a different culture, and this project already
+    /// runs its build under the invariant culture; a plain ordinal sort would file every lower-case name
+    /// after every upper-case one, which is not an order anyone reading a list of titles would recognise.
+    /// <para>
+    /// Native type-ahead on a select matches a PREFIX of the option's text, which is why the name comes
+    /// first and the handle second: typing "clank" arrives at the Clank! games. That prefix-only behaviour is
+    /// exactly what rules a select out for the mechanics and categories boxes, and is harmless here, because
+    /// what the owner knows is the base game's own title.
+    /// </para>
+    /// </remarks>
+    private IEnumerable<GameRecord> Others =>
+        Collection
+            .Where(g => !string.Equals(g.Handle, Draft.Handle.Trim(), StringComparison.Ordinal))
+            .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(g => g.Handle, StringComparer.Ordinal);
+
+    internal static string OptionName(GameRecord game) => $"{game.Name} ({game.Handle})";
+
+    /// <summary>How tall a text area starts. Values to a line need room for several; prose needs more.</summary>
+    private static int Rows(GameField field) => field.Input == GameInput.Prose ? 6 : 4;
+
+    private void Type(GameField field, ChangeEventArgs e) => field.Typed = e.Value as string ?? "";
+
+    private static void Leave(GameField field) => field.Left = true;
+
+    /// <summary>Moves focus to the outcome container, whose own text is the report.</summary>
+    /// <remarks>
+    /// The answer is READ by the page: the assertive arm is raised only where the move did not happen, since
+    /// raising both speaks one sentence twice, once as the contents of what focus landed on and again when
+    /// the region interrupts with the same words.
+    /// </remarks>
+    public Task<bool> FocusOutcomeAsync() => EditorFocus.Outright(outcome);
+
+    /// <summary>A54. Back to the button that opened the folder prompt, whichever way it ended.</summary>
+    public Task<bool> FocusFolderAsync() => EditorFocus.Outright(Slot(FolderId).Element);
+
+    /// <summary>
+    /// Moves focus to the first field that is wrong, in render order, which is the order the refusals come
+    /// back in. NO ERROR SUMMARY: a summary is a second place the same errors are stated, and the arrival
+    /// puts the reader on the box to correct with that box's own error below it and in its description.
+    /// </summary>
+    public async Task<bool> FocusFirstProblemAsync()
+    {
+        foreach (var field in Draft.Fields)
+            if (Draft.ProblemFor(field, Held) is not null)
+                return await EditorFocus.Outright(Slot(IdFor(field)).Element);
+
+        return false;
+    }
+
+    /// <summary>
+    /// One field: its label, its control, its hint, any notice and any error, in that order and in its own
+    /// container. Written once, so that every one of the eighteen carries the same chain.
+    /// </summary>
+    private RenderFragment Box(GameField field, string? alsoDescribes)
+    {
+        var fieldId = IdFor(field);
+        var problem = Draft.Show(field) ? Draft.ProblemFor(field, Held) : null;
+        var notice = Draft.Show(field) ? Draft.NoticeFor(field, Collection) : null;
+        var described = Describes(
+            field.Hint.Length > 0 ? fieldId + "-hint" : null,
+            alsoDescribes,
+            notice is null ? null : fieldId + "-notice",
+            problem is null ? null : fieldId + "-error");
+
+        return @<div class="game-field">
+        <label for="@fieldId">@field.Label</label>
+
+        @if (field.Input is GameInput.Lines or GameInput.Prose)
+        {
+            @* value and not child content: a text area's child text is its DEFAULT value, so once the owner
+               has typed, a re-render of the child node changes nothing the browser shows. Blazor writes
+               `value` on a text area as the DOM property, which is the one that holds. *@
+            <textarea id="@fieldId" rows="@Rows(field)" value="@field.Typed" autocomplete="off"
+                      aria-invalid="@(problem is null ? null : "true")"
+                      aria-describedby="@described"
+                      @oninput="e => Type(field, e)" @onblur="() => Leave(field)"
+                      @ref="Slot(fieldId).Element"></textarea>
+        }
+        else if (field.Input is GameInput.Choice)
+        {
+            @* A CLOSED LIST, because a base game is a foreign key: it is either a handle the collection holds
+               or nothing at all. The contrast with the two text areas above is the whole justification -- a
+               mechanic must be able to be one the collection has never seen, so a closed list is wrong
+               there; a base game must be one it has, so a closed list is right here. Same form, opposite
+               controls, and the data is why.
+               THE FIRST OPTION IS A SENTENCE AND NEVER AN EMPTY ONE: 231 of the 308 records are not
+               expansions, so this is the ordinary answer and has to read as one. Changing it moves no focus
+               and submits nothing. *@
+            <select id="@fieldId" autocomplete="off"
+                    aria-invalid="@(problem is null ? null : "true")"
+                    aria-describedby="@described"
+                    @onchange="e => Type(field, e)" @onblur="() => Leave(field)"
+                    @ref="Slot(fieldId).Element">
+                <option value="" selected="@(field.Typed.Length == 0)">@GameDraft.NotAnExpansion</option>
+                @foreach (var other in Others)
+                {
+                    <option value="@other.Handle" selected="@(string.Equals(other.Handle, field.Typed, StringComparison.Ordinal))">@OptionName(other)</option>
+                }
+            </select>
+        }
+        else
+        {
+            @* type="text" with an inputmode and NEVER type="number": a spin button's arrows are under the
+               target floor and adjacent to each other, the scroll wheel changes the value with nothing said,
+               and it announces as "spin button". Nothing carries pattern, min, max, step, maxlength or
+               required either -- each turns on native constraint validation, whose bubble is a second error
+               channel with no described-by link of its own. The validation is in C#.
+               autocomplete="off" on every one: SC 1.3.5 is about fields that ask for something about THE
+               USER, and these describe a board game, so there is no token to supply. *@
+            <input id="@fieldId" type="text" value="@field.Typed"
+                   inputmode="@field.Mode" autocomplete="off"
+                   aria-invalid="@(problem is null ? null : "true")"
+                   aria-describedby="@described"
+                   @oninput="e => Type(field, e)" @onblur="() => Leave(field)"
+                   @ref="Slot(fieldId).Element" />
+        }
+
+        @if (field.Hint.Length > 0)
+        {
+            <p id="@(fieldId + "-hint")" class="game-hint">@field.Hint</p>
+        }
+
+        @if (notice is not null)
+        {
+            <p id="@(fieldId + "-notice")" class="game-notice">@notice</p>
+        }
+
+        @* THE ERROR AFTER THE CONTROL AND AFTER THE HINT, which is the order EpisodeScreen settled on: the
+           hint is the field's permanent description and the error is a visitor, so putting the error first
+           would move the one element that is always there. It is inside this field's own container and is
+           reached from the control's own described-by list. Shown on blur or on Save, never per keystroke. *@
+        @if (problem is not null)
+        {
+            <p id="@(fieldId + "-error")" class="game-error">@problem</p>
+        }
+    </div>;
+    }
+}

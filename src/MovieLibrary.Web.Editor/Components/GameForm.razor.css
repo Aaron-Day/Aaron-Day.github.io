@@ -1,0 +1,119 @@
+/* The games authoring form. Layout and boundaries only: the button look belongs to the base `button` rule in
+   the site's own stylesheet and is declared there once, so nothing here restyles a button.
+
+   NO MOTION of any kind, nothing revealed by a pointer alone, and nothing pinned to the viewport. A control
+   the owner can reach with a keyboard is a control that is always there to reach. NO opacity and no muted
+   class anywhere either: opacity turns axe's colour-contrast check INCOMPLETE, which is a scan that stops
+   answering rather than a scan that passes.
+
+   THE TARGET FLOOR IS READ AND NEVER WRITTEN. var(--touch) is declared on this page's wrapper, in
+   GameEditor.razor.css, which also records what the figure is and what was traded for it. */
+
+.game-form {
+    margin: 1.5rem 0 0;
+}
+
+/* min-width on every fieldset: a fieldset's own min-width is min-content, which stops a grid track inside it
+   from shrinking and overflows its column. */
+.game-form fieldset {
+    min-width: 0;
+    margin: 1rem 0;
+    padding: .75rem;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+}
+
+.game-form legend {
+    float: none;
+    width: auto;
+    padding: 0 .35rem;
+    font-weight: 600;
+}
+
+/* auto-fit, so two or three fields sit side by side where there is room and stack where there is not, with no
+   breakpoint at all. The min() keeps a narrow column from overflowing its own track.
+   ON A WRAPPER DIV INSIDE THE FIELDSET AND NEVER ON THE FIELDSET ITSELF: a fieldset is not a reliable grid
+   container, and display: grid on one has dropped its legend out of the flow before now. */
+.game-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: .75rem;
+}
+
+.game-field {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+/* The two fields rendered outside a group, because a group of one is not a group, need the margin a fieldset
+   would have given them. */
+.game-form > .game-field {
+    margin: 1rem 0;
+}
+
+.game-form label {
+    font-weight: 600;
+}
+
+/* 16px at least, because a smaller font makes a mobile browser zoom the page on focus, and a boundary strong
+   enough to be seen: --line is for decoration and never for the edge of a control (SC 1.4.11). */
+.game-form input[type="text"],
+.game-form textarea,
+.game-form select {
+    min-height: var(--touch);
+    padding: .4rem .5rem;
+    font: inherit;
+    font-size: max(16px, 1rem);
+    color: var(--txt);
+    background: var(--panel);
+    border: 2px solid var(--line-strong);
+}
+
+/* A text area the owner can make taller, and only taller: resize in one axis, because a wider box would
+   escape its grid track and scroll the document sideways at narrow widths (SC 1.4.10 Reflow). */
+.game-form textarea {
+    resize: vertical;
+}
+
+/* Measure, so a sentence the owner has to read is not a line he loses his place in. In ch so it scales with
+   the text itself, and in rem for the spacing so a reader's larger text only makes the block taller, which
+   SC 1.4.12 Text Spacing cannot clip.
+
+   THE ERROR AND THE NOTICE SHARE THIS RULE AND THE ERROR ADDS A WEIGHT BELOW. Neither depends on a colour to
+   be read as what it is: the hint above them is --dim and both of these inherit --txt, so the reader who
+   cannot tell the two colours apart still has the position, the wording and, for the error, the weight. */
+.game-hint,
+.game-derived,
+.game-notice,
+.game-error,
+.game-outcome,
+.game-grant {
+    max-width: 80ch;
+    line-height: 1.5;
+    margin: .25rem 0 0;
+}
+
+/* A description, which is what the hint is, reads quieter than the value it describes. The error and the
+   notice deliberately do NOT take this token. */
+.game-hint {
+    color: var(--dim);
+}
+
+.game-error {
+    font-weight: 600;
+}
+
+.game-save-area {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .5rem;
+    margin: 1.5rem 0 0;
+}
+
+/* The outcome paragraph is rendered in every state, the empty one included, so it must not reserve a line
+   while it is empty: a gap under the form would otherwise say something is there when nothing is. */
+.game-outcome:empty {
+    margin: 0;
+}

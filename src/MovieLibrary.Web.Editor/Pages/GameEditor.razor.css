@@ -1,0 +1,23 @@
+/* THE EDITOR'S TARGET SIZE, DECLARED AGAIN HERE, AND THE REPETITION IS NOT A COPY-THE-VALUE DEFECT.
+   Blazor compiles a component sheet's selectors with the attribute of the component that WROTE the markup,
+   so RecordEditor.razor.css's `.editor-scope { --touch: 24px; }` becomes `.editor-scope[b-recordeditor]` and
+   matches nothing on this page, whatever class this page's wrapper carries. A custom property inherits to
+   every descendant once it is declared, through child components and through a shadow boundary, but it has to
+   be declared on an element this sheet can reach first. Without this rule the games form would inherit
+   app.css's `:root --touch`, which is the published site's value -- the one the editor gave up -- and a form
+   with eighteen fields in it would be laid out to a floor nothing on this page aims at.
+
+   THE SAME TRADE RecordEditor.razor.css records in full, restated in one line so that a reader of this file
+   is not left to guess which way it went:
+     KEPT: SC 2.5.8 Target Size (Minimum), Level AA, which asks 24x24. Every target on this page that reads
+       the token keeps a floor of exactly 24 CSS px, which is the criterion met and not exceeded.
+     GIVEN UP: SC 2.5.5 Target Size (Enhanced), Level AAA, the forty-four this project gives every standalone
+       control on the public site. The editor alone stops aiming at it, because it is Debug-only, is never
+       served to a visitor, and its one reader asked for the height.
+     NOT A STARTING POINT: nothing on this page may go below 24, and no sheet may write the figure itself.
+       Every rule beside this one reads var(--touch), which is what WorklistTests holds them to.
+
+   A DECLARATION AND NOT A LAYOUT. Everything else on this page is a site element the site's own stylesheet
+   already styles -- the heading, .catalog-state and .try-again -- which is why this file holds one rule. The
+   form's own layout is in GameForm.razor.css, scoped to the component that writes that markup. */
+.editor-scope { --touch: 24px; }

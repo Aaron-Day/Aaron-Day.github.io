@@ -296,6 +296,29 @@ public class RouteAnnouncerTests : BunitContext
         // xunit, which the container refuses. Disposed here, asynchronously, so the refusal never arises.
         await DisposeAsync();
     }
+
+    /// <summary>
+    /// The twin of the rule above for the games page, which is the editor's second Debug-only address. A new
+    /// route with no entry in that private table is announced as "Page not found" on a page that exists, and
+    /// nothing else in either suite would notice.
+    /// </summary>
+    [Fact]
+    public async Task TheGameEditorIsAnnouncedByTheNameOfItsHeadingCharacterForCharacter()
+    {
+        var cut = RenderAt("/zzz");
+
+        nav.NavigateTo("/editor/games");
+        Settle();
+
+        cut.WaitForAssertion(() => Assert.Equal(MovieLibrary.Web.Editor.Pages.GameEditor.Heading, RouteText(cut)));
+        Assert.Equal("Game editor", RouteText(cut));
+
+        // And the deeper address is not swallowed by the editor's own: the two are told apart, so arriving at
+        // the games page never announces the record editor's name.
+        Assert.NotEqual(MovieLibrary.Web.Editor.Pages.RecordEditor.Heading, RouteText(cut));
+
+        await DisposeAsync();
+    }
 #endif
 
     [Fact]

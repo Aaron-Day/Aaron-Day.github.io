@@ -63,6 +63,11 @@
         // announcing a name for an address the router answers with its not-found page would be a lie. The
         // string is RecordEditor.Heading, character for character.
         "editor" => "Record editor",
+
+        // The local game editor, a second Debug-only address. The string is GameEditor.Heading, character for
+        // character: a new route with no entry here is announced as "Page not found" on a page that exists,
+        // which is silent in every test but the twin of the record editor's in RouteAnnouncerTests.
+        "editor/games" => "Game editor",
 #endif
         _ => "Page not found",   // the router renders its not-found page for every address that matches no route
     };
