@@ -128,6 +128,15 @@
    cumulative layout shift changes. Do not delete them, and do not delete this. */
 .tile img, .poster-placeholder { width: 100%; height: auto; aspect-ratio: 2 / 3; border-radius: 6px; }
 
+/* A BOARD GAME'S BOX IS NOT A 2:3 POSTER, so its tile reserves a square and fits the art whole inside it.
+   The thumbnails carry no baked-in padding, deliberately: an alpha channel would have forced PNG on what are
+   photographs, and a solid pad colour can only be right in one of the site's two themes. contain leaves the
+   empty bands transparent, so the page shows through in either.
+   height: auto is repeated here for the reason the rule above gives: without it the height attribute pins
+   the box and aspect-ratio does nothing. The placeholder is named too, so a game with no image does not get
+   a poster-shaped one. Two classes, so this outranks the rule above on specificity and not on order. */
+.tile img.box-art, .tile .poster-placeholder.box-art { height: auto; aspect-ratio: 1 / 1; object-fit: contain; }
+
 /* THE SAME EDGE THE PLACEHOLDER ALREADY HAD, for the same reason and with the same token. A poster whose
    own artwork is dark - and a great many are - dissolved into --bg at its border and the wall read as
    floating scraps rather than a grid of cards. var(--line) is 1.37:1 there and app.css records it as
@@ -190,8 +199,9 @@
    viewport, so the row wraps between items while "1h 50m", "8.4/10" and "Your 8/10" each stay whole: each
    is ONE quantity, and the gap above is the only separator in the DOM, so a quantity broken across two
    lines reads as two facts.
-   TWO FACTS ARE PHRASES RATHER THAN QUANTITIES AND ARE EXEMPTED BELOW -- the certification and the episode
-   count. FilmDetail.razor.css already ruled exactly this for the certification and is pinned on it.
+   SOME FACTS ARE PHRASES RATHER THAN QUANTITIES AND ARE EXEMPTED BELOW -- the certification, the episode
+   count and a board game's three. FilmDetail.razor.css already ruled exactly this for the certification and
+   is pinned on it.
    No clamp, no text-overflow and no overflow: hidden here for the same reason the title has none, and
    StyleContractTests asserts all three are absent from this file. .tile-title's min-height reserves two
    lines; this row simply grows the tile, and the wall's equal-height rows absorb that -- the grid DOES NOT
@@ -203,14 +213,14 @@
 }
 .tile-meta > span { white-space: nowrap; }
 
-/* THE TWO CAPTION FACTS THAT ARE PHRASES, BREAKING AS FilmDetail'S CERTIFICATION ALREADY DOES.
+/* THE CAPTION FACTS THAT ARE PHRASES, BREAKING AS FilmDetail'S CERTIFICATION ALREADY DOES.
    `.film-byline > .film-cert { white-space: normal; overflow-wrap: anywhere; }` has been in
    FilmDetail.razor.css since the certification shipped, pinned by StyleContractTests'
    TheCertificationIsTheOneBylineFactAllowedToWrap, which records the measurement behind it: held nowrap,
    "Not Rated For Theatrical Exhibition" pushed that document to 614px against a 375px viewport at 200%
    text. The tile's caption never received the same ruling, and this is it -- the same fact, the same
    mechanism, the same shape of fix.
-   WHY THESE TWO AND NOT THE OTHERS. "Rated PG-13" is a label and its value, which is why FilmDetail stacks
+   WHY PHRASES AND NOT QUANTITIES. "Rated PG-13" is a label and its value, which is why FilmDetail stacks
    them; "155 of 1,035 episodes" is a sentence about a count. Either reads correctly broken across two
    lines, where "1h 50m" does not.
    THE EPISODE FACT IS WHY THIS IS WORTH DOING RATHER THAN MERELY CONSISTENT. MEASURED 2026-12-25 on /tv at
@@ -225,6 +235,13 @@
    specificity instead, (0,3,0) against (0,2,1) once the scope attribute is counted. */
 .tile-meta > .tile-cert,
 .tile-meta > .tile-episodes { white-space: normal; overflow-wrap: anywhere; }
+
+/* A BOARD GAME'S THREE, which are phrases too. MEASURED in Edge at .85rem and a 16px root,
+   "Community 10.0/10" is 118px wide, and the wall's column can be as narrow as 7rem, which is 112px. Text
+   spacing overrides widen all three further. Held nowrap they would run past the track. */
+.tile-meta > .tile-players,
+.tile-meta > .tile-playtime,
+.tile-meta > .tile-community-rating { white-space: normal; overflow-wrap: anywhere; }
 
 /* THE OWNER'S OWN SCORE, AND THE FIRST CAPTION FACT WITH A RULE OF ITS OWN. Every other fact is dressed by
    .tile-meta > span alone; this one is gold because he asked for his rating to be the number on the tile and

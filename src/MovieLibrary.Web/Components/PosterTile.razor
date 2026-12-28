@@ -1,6 +1,7 @@
 @inject LocalOnlyFields LocalOnly
 
-@* One title -- a film or a series -- as a poster and visible text. Rendered inside PosterGrid's list item;
+@* One title -- a film, a series or a board game -- as a poster and visible text. Rendered inside
+   PosterGrid's list item;
    it is not itself the <li>, so this component stays renderable on its own and the list semantics stay
    with the grid.
 
@@ -42,17 +43,18 @@
            an empty src can render broken-image chrome and some browsers expose the URL as text, so the
            no-poster case is a CSS box with no img in it at all.
 
-           width and height are the intrinsic size of a w342 poster. They reserve the box before the TMDB
-           CDN answers, which matters most under magnification, and EveryImgHasExplicitWidthAndHeight
+           width and height reserve the box before the image arrives: 342x513, the intrinsic size of a w342
+           poster, or 342x342 for a square tile, whose art is fitted inside that box by the stylesheet. That
+           matters most under magnification, and EveryImgHasExplicitWidthAndHeight
            requires them rather than preferring them. *@
         @if (Tile.Poster is { Length: > 0 } poster)
         {
-            <img src="@($"https://image.tmdb.org/t/p/w342{poster}")" alt=""
-                 width="342" height="513" loading="lazy" decoding="async" />
+            <img class="@ShapeClass" src="@poster" alt=""
+                 width="342" height="@(Tile.Shape == TileShape.Square ? 342 : 513)" loading="lazy" decoding="async" />
         }
         else
         {
-            <span class="poster-placeholder" aria-hidden="true"></span>
+            <span class="@("poster-placeholder " + ShapeClass)" aria-hidden="true"></span>
         }
 
         @* Truncation is CSS only, and there is none of it: the full title is in the DOM and on the screen.
@@ -131,6 +133,9 @@
     /// occupies -- a sibling of <c>.tile-body</c> -- is fixed now rather than negotiated later.
     /// </summary>
     [Parameter] public RenderFragment? ActionSlot { get; set; }
+
+    /// <summary>The class that squares a board game's art box. Null, so no attribute, for a poster.</summary>
+    private string? ShapeClass => Tile.Shape == TileShape.Square ? "box-art" : null;
 
     /// <summary>
     /// The variant class for a band that carries a badge: the band's own name in lower case, so

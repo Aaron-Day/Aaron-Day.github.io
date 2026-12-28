@@ -1,5 +1,6 @@
 using MovieLibrary.Core.Matching;
 using MovieLibrary.Core.Models;
+using MovieLibrary.Web.Services;
 
 namespace MovieLibrary.Web.Models;
 
@@ -22,6 +23,16 @@ namespace MovieLibrary.Web.Models;
 /// </para>
 /// </remarks>
 public readonly record struct TileFact(string Class, string Text);
+
+/// <summary>The shape of the artwork a tile holds, which decides the box reserved for it.</summary>
+public enum TileShape
+{
+    /// <summary>A 2:3 poster, for a film or a series.</summary>
+    Poster,
+
+    /// <summary>A square box, for a board game, whose art is fitted whole inside it.</summary>
+    Square,
+}
 
 /// <summary>
 /// Everything <see cref="Components.PosterTile"/> draws, with nothing in it that knows what a film is.
@@ -54,6 +65,14 @@ public readonly record struct TileFact(string Class, string Text);
 public sealed record TileView(
     string Href, string? Poster, string Title, string? Franchise, int? Year, TileFact[] Meta, Confidence Band)
 {
+    private const string TmdbPoster = "https://image.tmdb.org/t/p/w342";
+
+    /// <summary>A film or series poster unless the mapping says otherwise.</summary>
+    /// <remarks><see cref="Poster"/> is the image's whole address, or null for none.</remarks>
+    public TileShape Shape { get; init; }
+
+    private static string? PosterAddress(string? path) => path is { Length: > 0 } ? TmdbPoster + path : null;
+
     /// <summary>A film's tile.</summary>
     /// <remarks>
     /// <para>
@@ -149,7 +168,8 @@ public sealed record TileView(
 
         var franchise = string.IsNullOrWhiteSpace(film.Fr) ? null : film.Fr;
 
-        return new("movies/" + film.K, film.P, film.T, franchise, film.Y, [.. facts], ConfidenceBand.Of(film));
+        return new("movies/" + film.K, PosterAddress(film.P), film.T, franchise, film.Y, [.. facts],
+                   ConfidenceBand.Of(film));
     }
 
     /// <summary>A series' tile, from the index row rather than its full record.</summary>
@@ -210,7 +230,42 @@ public sealed record TileView(
         // episodes beside it, and an absent one is no fact rather than a token.
         if (!string.IsNullOrWhiteSpace(show.Cert)) facts.Add(new("tile-cert", FilmText.Certification(show.Cert)));
 
-        return new("tv/" + show.Slug, show.P, show.T, Franchise: null, show.FirstYear, [.. facts],
+        return new("tv/" + show.Slug, PosterAddress(show.P), show.T, Franchise: null, show.FirstYear, [.. facts],
                    ConfidenceBand.Of(show));
+    }
+
+    /// <summary>A board game's tile: players, playtime and one rating, each absent when the record has none.</summary>
+    /// <remarks>
+    /// <para>
+    /// The rating is <see cref="GameFilter.OutOfTen"/>'s, the number the Community order sorts on, and is
+    /// never the stored 1 to 5 average. That helper returns null for an unrated game, so no rating fact is
+    /// rendered. <paramref name="own"/> replaces it, guarded on presence as <see cref="ForFilm"/>'s is, so
+    /// the tile never carries more than three facts.
+    /// </para>
+    /// <para>
+    /// The image is the committed thumbnail named by the handle. <see cref="GameRecord.ImageUrl"/> records
+    /// where it came from and is never rendered. A game has no franchise and no match confidence, so it
+    /// carries no badge.
+    /// </para>
+    /// </remarks>
+    public static TileView ForGame(GameRecord game, int? own)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+
+        var facts = new List<TileFact>(3);
+
+        if (GameText.Players(game.PlayerCounts) is { } players) facts.Add(new("tile-players", players));
+
+        if (GameText.Playtime(game.MaxPlaytime) is { } playtime) facts.Add(new("tile-playtime", playtime));
+
+        if (own is { } score) facts.Add(new("tile-own-rating", FilmText.OwnRating(score)));
+        else if (GameFilter.OutOfTen(game) is { } community)
+            facts.Add(new("tile-community-rating", GameText.CommunityRating(community)));
+
+        return new("games/" + game.Handle, $"img/games/{game.Handle}.webp", game.Name, Franchise: null,
+                   game.YearPublished, [.. facts], Confidence.Confident)
+        {
+            Shape = TileShape.Square,
+        };
     }
 }
