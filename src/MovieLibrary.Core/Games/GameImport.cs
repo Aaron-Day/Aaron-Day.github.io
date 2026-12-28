@@ -8,10 +8,12 @@ namespace MovieLibrary.Core.Games;
 /// Turns the 2023 scrape into <see cref="GameRecord"/>s.
 /// </summary>
 /// <remarks>
-/// <b>This runs by hand, once, and its output is committed.</b> No build step calls it. The source it reads
-/// is a dead site's export -- boardgameatlas.com is gone and BGG's API refuses anonymous reads -- so there is
-/// nothing to re-fetch and nothing to reconcile against. The editor is the only writer of the file this
-/// produces from then on.
+/// <b>This runs by hand, and its output is committed.</b> No build step calls it. The source it reads is a
+/// dead site's export -- boardgameatlas.com is gone and BGG's API refuses anonymous reads -- so there is
+/// nothing to re-fetch and nothing to reconcile against. Today the console tool that calls this is the only
+/// thing that writes the published file. The plan is for the editor to write it too, which it does not yet;
+/// anything entered there would be unknown to this class, so the tool refuses to overwrite an existing file
+/// unless told to.
 ///
 /// <b>Normalising the sentinels is this class's real job.</b> The scrape wrote 0 for a missing rating, year,
 /// age, playtime and complexity score, and for both player bounds of a booster or expansion pack, which has
@@ -19,6 +21,12 @@ namespace MovieLibrary.Core.Games;
 /// genuinely begin at 1.00 and ratings at 1.67, so a 0 left in place reads as a very low score rather than as
 /// silence -- which is the whole difference between a page drawing a row and a page drawing none. Convert
 /// once here, and nothing downstream needs to know a sentinel ever existed.
+///
+/// <b>A replacement character in a description is dropped, not guessed at.</b> U+FFFD marks where the source
+/// had already lost a character, so what it stood for is gone by definition, and publishing it draws a black
+/// diamond on the page. The two real ones each follow a brand name and were probably trademark signs, but the
+/// source uses both the registered and the unregistered sign, and putting the wrong legal symbol on somebody
+/// else's brand is worse than putting none.
 /// </remarks>
 public static class GameImport
 {
@@ -48,7 +56,7 @@ public static class GameImport
         MinPlaytime: Present(g.MinPlaytime),
         MaxPlaytime: Present(g.MaxPlaytime),
         MinAge: Present(g.MinAge),
-        Description: Said(g.Description),
+        Description: Said(g.Description?.Replace("\uFFFD", "")),
         AverageRating: Scored(g.AverageRating),
         AverageLearningComplexity: Scored(g.AverageLearningComplexity),
         AverageStrategyComplexity: Scored(g.AverageStrategyComplexity),

@@ -52,6 +52,13 @@ jobs:
       - name: Test the markup contracts
         run: dotnet test tests/MovieLibrary.Web.Tests --nologo --verbosity normal
 
+      # COMPILED HERE AND NOWHERE ELSE IN CI. The games import tool is run by hand, no test project references
+      # it and neither workflow builds the solution, so without this step a changed signature in
+      # MovieLibrary.Core, or a new warning, would break it unnoticed. It is built and never run. Here and not
+      # in main.yml, because that job holds the secret and should build the least it can.
+      - name: Build the games import tool
+        run: dotnet build tools/MovieLibrary.GamesImport -c Release --nologo
+
       # The artifact under test has to be the artifact that gets deployed, so the 404 copy and the .nojekyll
       # touch are here as well as in main.yml. Without the copy, release/wwwroot differs from the deployed
       # site in precisely the file that governs an unmatched address - and an unmatched address is one of the

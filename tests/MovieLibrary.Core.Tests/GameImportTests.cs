@@ -167,6 +167,26 @@ public class GameImportTests
         Assert.Null(game.Description);
     }
 
+    private static string? PublishedDescription(string sourceDescription) =>
+        Assert.Single(GameImport.From(WithField(
+            OneRealRecord,
+            "\"Description\":\"\"",
+            $"\"Description\":\"{sourceDescription}\""))).Description;
+
+    [Fact]
+    public void AReplacementCharacterIsDroppedFromADescription()
+    {
+        var published = PublishedDescription("For Star Trek\uFFFD fans, a classic\uFFFD-again.");
+
+        Assert.Equal("For Star Trek fans, a classic-again.", published);
+    }
+
+    [Fact]
+    public void ADescriptionOfNothingButReplacementCharactersBecomesNull()
+    {
+        Assert.Null(PublishedDescription("\uFFFD \uFFFD"));
+    }
+
     [Fact]
     public void AZeroRatingIsAbsenceToo()
     {

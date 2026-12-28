@@ -1,9 +1,10 @@
 <Project>
 
-  <!-- EVERY PROJECT IN THIS REPOSITORY. All six project files set these same four properties, and six copies
-       of a setting are six chances for one to drift: a project that quietly lost TreatWarningsAsErrors would
-       keep building, and the warning it then tolerated is the kind nobody reads. One copy cannot disagree
-       with itself. A project may still override any of these locally, which is what makes this safe to add.
+  <!-- EVERY PROJECT IN THIS REPOSITORY. Each project file used to set these same four properties for
+       itself, and every copy of a setting is another chance for one to drift: a project that quietly lost
+       TreatWarningsAsErrors would keep building, and the warning it then tolerated is the kind nobody reads.
+       One copy cannot disagree with itself. A project may still override any of these locally, which is what
+       makes this safe to add.
 
        WHAT MUST NEVER GO IN HERE is a PackageReference or a ProjectReference. This file reaches
        MovieLibrary.Core, Core is the only project the browser payload references, and a package added here
