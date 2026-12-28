@@ -38,21 +38,25 @@ public class ExpansionLinksTests
     public void AnExpansionWhoseBaseGameIsNotHeldStaysParentless()
     {
         var games = ExpansionLinks.Applied([
+            Game("Pandemic", "pandemic"),
             Game("Smash Up: The Bigger Geekier Box", "smash-up-bigger-geekier-box-expansion", "Expansion"),
         ]);
 
         // It must remain a top-level tile. Hiding it loses a record the owner holds.
-        Assert.Null(Assert.Single(games).ExpandsHandle);
+        var box = games.Single(g => g.Handle == "smash-up-bigger-geekier-box-expansion");
+        Assert.Null(box.ExpandsHandle);
     }
 
     [Fact]
-    public void AnExpansionIsNeverItsOwnParent()
+    public void ARecordSharingTheExpansionsWholeNameIsNotItsParent()
     {
+        // Only Handle is unique, so two records may share a Name.
         var games = ExpansionLinks.Applied([
-            Game("Carcassonne", "carcassonne", "Expansion"),
+            Game("Carcassonne", "carcassonne"),
+            Game("Carcassonne", "carcassonne-exp", "Expansion"),
         ]);
 
-        Assert.Null(Assert.Single(games).ExpandsHandle);
+        Assert.Null(games.Single(g => g.Handle == "carcassonne-exp").ExpandsHandle);
     }
 
     [Fact]
@@ -100,10 +104,34 @@ public class ExpansionLinksTests
     }
 
     [Fact]
+    public void AHandLinkAppliesToARecordNotCategorisedAsAnExpansion()
+    {
+        var games = ExpansionLinks.Applied([
+            Game("Wingspan", "wingspan"),
+            Game("Wingspan: European Expansion", "wingspan-european-expansion"),
+        ]);
+
+        Assert.Equal("wingspan", games.Single(g => g.Handle == "wingspan-european-expansion").ExpandsHandle);
+    }
+
+    [Fact]
+    public void AHandLinkedRecordDoesNotBecomeAnothersParent()
+    {
+        var games = ExpansionLinks.Applied([
+            Game("Wingspan", "wingspan"),
+            Game("Wingspan: European Expansion", "wingspan-european-expansion"),
+            Game("Wingspan: European Expansion Promos", "wingspan-promos", "Expansion"),
+        ]);
+
+        Assert.Equal("wingspan", games.Single(g => g.Handle == "wingspan-promos").ExpandsHandle);
+    }
+
+    [Fact]
     public void AHandLinkIsDroppedWhenTheParentItNamesIsNotHeld()
     {
-        // Guards against a hand link surviving a record the owner later removes, which would
-        // point a tile at a game that is not there.
+        // Stops a hand link being written when its parent is not in the collection. It does not police a
+        // link already on a record: Applied leaves any non-null ExpandsHandle alone, so a parent removed
+        // after the link was committed leaves it dangling through every re-run.
         var games = ExpansionLinks.Applied([
             Game("Clank!: Sunken Treasures", "clank-sunken-treasures-expansion", "Expansion"),
         ]);
