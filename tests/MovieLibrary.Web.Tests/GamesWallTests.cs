@@ -76,6 +76,59 @@ public class GamesWallTests : BunitContext
     private static AngleSharp.Dom.IElement Sort(IRenderedComponent<MovieLibrary.Web.App> cut) =>
         cut.Find(".games-sort select");
 
+    [Fact]
+    public void EveryTileCarriesAStarNamedForItsGame()
+    {
+        var open = Render(games: Bulk(3));
+
+        Assert.Equal(
+            ["Favorite, Game 001, 2001", "Favorite, Game 002, 2002", "Favorite, Game 003, 2003"],
+            open.Cut.FindAll("ul.grid .tile-fav").Select(b => b.TextContent.Trim()));
+    }
+
+    /// <remarks>The handle and the kind: saved anywhere else, a reload would not find it pressed.</remarks>
+    [Fact]
+    public void AStarIsSavedAmongTheGamesUnderTheHandle()
+    {
+        var open = Render(games: Bulk(2));
+
+        open.Cut.Find("ul.grid .tile-fav").Click();
+
+        using var saved = System.Text.Json.JsonDocument.Parse(Storage.Json!);
+        var games = saved.RootElement.GetProperty("games");
+
+        Assert.Equal("game-001", Assert.Single(games.EnumerateObject()).Name);
+        Assert.Equal(0, games.GetProperty("game-001").GetProperty("i").GetInt32());
+        Assert.True(games.GetProperty("game-001").GetProperty("fav").GetBoolean());
+        Assert.Empty(saved.RootElement.GetProperty("series").EnumerateObject());
+    }
+
+    [Fact]
+    public void ASavedStarAndScoreAreOnTheTileFromTheStart()
+    {
+        var open = Render(
+            games: Bulk(2), stored: @"{""v"":1,""games"":{""game-002"":{""fav"":true,""rate"":8}}}");
+
+        Assert.Equal(
+            ["false", "true"], open.Cut.FindAll("ul.grid .tile-fav").Select(b => b.GetAttribute("aria-pressed")));
+        Assert.Equal("Your 8/10", Assert.Single(open.Cut.FindAll("ul.grid .tile-own-rating")).TextContent);
+        Assert.Single(open.Cut.FindAll("ul.grid .tile-community-rating"));
+    }
+
+    [Fact]
+    public void ARefusedStarSaysSo()
+    {
+        var open = Render(games: Bulk(1));
+        Storage.Refuse = true;
+
+        open.Cut.Find("ul.grid .tile-fav").Click();
+
+        Assert.Contains(
+            MovieLibrary.Web.Components.FavoriteButton.CouldNotSave,
+            open.Cut.FindAll(".games-state p").Select(p => p.TextContent.Trim()));
+        Assert.Equal("false", open.Cut.Find("ul.grid .tile-fav").GetAttribute("aria-pressed"));
+    }
+
     /// <summary>Game 001 to N as a games.json, so a wall with a pager on it can exist.</summary>
     private static string Bulk(int count) => System.Text.Json.JsonSerializer.Serialize(
         Enumerable.Range(1, count).Select(n => new

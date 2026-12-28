@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace MovieLibrary.Web.Models;
@@ -22,7 +23,8 @@ namespace MovieLibrary.Web.Models;
 /// TMDB id and the sheet's runtime, so it MOVES -- Apple re-encodes a file and the runtime shifts a minute,
 /// or the title is edited and the match lands on the same id by a different route. Without the id beside it,
 /// every favorite on that title would silently become a favorite of nothing, and nothing on screen would
-/// say so. 0 means there is no fallback: an unmatched record, whose key is a content hash.
+/// say so. 0 means there is no fallback: an unmatched record, whose key is a content hash, or a board game,
+/// which has no TMDB id at all.
 /// </para>
 /// </remarks>
 public sealed record TitlePreference(
@@ -63,8 +65,8 @@ public sealed record TitleList(
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Two maps and not one.</b> A film is keyed by its published key (<c>RecordKey</c>) and a series by its
-/// slug, and the two spaces are not disjoint -- nothing stops a slug reading like a key. One map would make
+/// <b>A map per kind and not one.</b> A film is keyed by its published key (<c>RecordKey</c>), a series by its
+/// slug and a board game by its handle, and those spaces are not disjoint -- nothing stops a slug reading like a key. One map would make
 /// a collision between them silent, and the collision would move a favorite from a film to a series.
 /// </para>
 /// <para>
@@ -107,6 +109,25 @@ public sealed class PreferenceDocument
     /// </remarks>
     [JsonPropertyName("episodes")]
     public Dictionary<string, TitlePreference> Episodes { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>One entry per board game that has any state, keyed by its <c>Handle</c>.</summary>
+    /// <remarks>
+    /// <b><see cref="CurrentVersion"/> does not move for this either</b>, for <see cref="Episodes"/>'s reason:
+    /// a document written without it reads as holding no games. A build from before this member ignores it,
+    /// so an import there brings no games and reports none, and its next write leaves them out.
+    /// </remarks>
+    [JsonPropertyName("games")]
+    public Dictionary<string, TitlePreference> Games { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Every member of the document this build has no property for, held so that it is written back.
+    /// </summary>
+    /// <remarks>
+    /// A later build can add a map without moving <see cref="CurrentVersion"/>, as two have been. Without this,
+    /// the first edit made here would write the document back without it.
+    /// </remarks>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unrecognized { get; set; }
 
     /// <summary>
     /// How many titles the reader last chose to see on a wall, or null if they have never chosen.

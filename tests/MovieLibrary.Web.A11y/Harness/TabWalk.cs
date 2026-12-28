@@ -56,10 +56,10 @@ internal static class TabWalk
     /// <para>
     /// <b>This number is the shell's PLUS the movies wall's own toolbar, so the games wall sits far below
     /// it.</b> That wall draws the skip link, the brand, the nav, its own sort, the size picker and the two
-    /// pagers, and it has no panel at all; its tiles are ONE stop each rather than
-    /// <see cref="ControlsPerTile"/>, because a game has no favorite button -- there is no TitleKind its
-    /// state could be saved under. The ceiling therefore already holds for it, which is why the games wall
-    /// needed no term of its own here.
+    /// pagers, and it has no panel at all: 12 stops, and <see cref="StopsFromAFullPageOfTiles"/> from its
+    /// tiles, which carry a favorite button as the other walls' do. That is 132, under the ceiling, so the
+    /// games wall needs no term of its own here. Its tiles went from one stop each to
+    /// <see cref="ControlsPerTile"/> on 28 December 2026, when a game got the star, and no constant moved.
     /// </para>
     /// <para>
     /// <b>The confidence group is a stop in a local build only</b> (<c>LocalOnlyFields</c>), and the gate
@@ -90,9 +90,9 @@ internal static class TabWalk
     /// <remarks>
     /// <b>Multiplied by the page size below, which is why it is a named constant and not a 2 in a sum.</b> A
     /// third control on a tile - a watched mark, a rating - is sixty more stops, and the only honest way for
-    /// the next person to add one is to change this number in the same commit. The star is IN FLOW after the
-    /// body and not painted over the poster, so it really is a stop of its own in the grid's own order rather
-    /// than an overlay the walk might skip.
+    /// the next person to add one is to change this number in the same commit. The star is painted over the
+    /// poster (<c>position: absolute</c>), and it is still a stop of its own: tab order is DOM order, where
+    /// it follows the tile's link, and taking a control out of flow removes it from neither.
     /// </remarks>
     public const int ControlsPerTile = 2;
 

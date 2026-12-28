@@ -3,6 +3,7 @@ using Bunit;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Web.Components;
 using MovieLibrary.Web.Models;
+using MovieLibrary.Web.Services;
 
 namespace MovieLibrary.Web.Tests;
 
@@ -157,6 +158,25 @@ public class GameTileTests : BunitContext
             .Add(x => x.ActionSlot, "<button type=\"button\">Favorite</button>"));
 
         Assert.Equal(2, MarkupRules.InteractiveElements(MarkupRules.Parse(cut.Markup)).Count());
+    }
+
+    /// <remarks>The wall's own component in the slot: the star is a sibling of the link and never inside it.</remarks>
+    [Fact]
+    public void AStarredGameTileHoldsOnlyItsBodyAndTheControl()
+    {
+        this.AddPreferences();
+        var game = Game();
+
+        var cut = Render<PosterTile>(p => p
+            .Add(x => x.Tile, TileView.ForGame(game, own: null))
+            .Add<FavoriteButton>(x => x.ActionSlot, star => star
+                .Add(c => c.Kind, TitleKind.Game)
+                .Add(c => c.Key, game.Handle)
+                .Add(c => c.TmdbId, 0)
+                .Add(c => c.Title, game.Name)
+                .Add(c => c.Year, game.YearPublished)));
+
+        Assert.Equal(["tile-body", "tile-fav"], cut.FindAll(".tile > *").Select(e => e.ClassList[0]));
     }
 
     [Fact]

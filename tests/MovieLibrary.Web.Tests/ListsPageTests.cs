@@ -731,7 +731,7 @@ public class ListsPageTests : BunitContext
         Choose(cut, AFileToRead);
         await CheckAsync(cut);
 
-        Assert.Equal("This file holds 2 movies, 1 series, 0 episodes and 1 list. Press one of the two buttons "
+        Assert.Equal("This file holds 2 movies, 1 series, 0 episodes, 0 games and 1 list. Press one of the two buttons "
             + "below, or choose a different file.", Outcome(cut));
 
         Assert.Equal(
@@ -759,7 +759,7 @@ public class ListsPageTests : BunitContext
         Choose(cut, "{\"v\":1,\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":11}}}");
         await CheckAsync(cut);
 
-        Assert.Equal("This file holds 1 movie, 0 series, 0 episodes and 0 lists. 1 score in it is not on the 0 to 10 "
+        Assert.Equal("This file holds 1 movie, 0 series, 0 episodes, 0 games and 0 lists. 1 score in it is not on the 0 to 10 "
             + "scale and will be left out. Press one of the two buttons below, or choose a different file.",
             Outcome(cut));
     }
@@ -837,7 +837,7 @@ public class ListsPageTests : BunitContext
         await CheckAsync(cut);
         await AnswerAsync(cut, replace: false);
 
-        Assert.Equal("Done. The file's 2 movies, 1 series and 0 episodes are now on this device, with 1 new list.",
+        Assert.Equal("Done. The file's 2 movies, 1 series, 0 episodes and 0 games are now on this device, with 1 new list.",
             Outcome(cut));
 
         // Both lists, and the film is in both of them: the one that was here and the one that arrived.
@@ -860,7 +860,7 @@ public class ListsPageTests : BunitContext
         await CheckAsync(cut);
         await AnswerAsync(cut, replace: true);
 
-        Assert.Equal("Done. This device now holds 2 movies, 1 series, 0 episodes and 1 list, and no other favorites, scores or lists.",
+        Assert.Equal("Done. This device now holds 2 movies, 1 series, 0 episodes, 0 games and 1 list, and no other favorites, scores or lists.",
             Outcome(cut));
 
         Assert.Equal(["Imported"], Store.Lists.Select(l => l.Name));
@@ -1046,12 +1046,12 @@ public class ListsPageTests : BunitContext
         Choose(cut, AFileOfTwoEpisodes);
         await CheckAsync(cut);
 
-        Assert.Equal("This file holds 0 movies, 0 series, 2 episodes and 1 list. Press one of the two "
+        Assert.Equal("This file holds 0 movies, 0 series, 2 episodes, 0 games and 1 list. Press one of the two "
             + "buttons below, or choose a different file.", Outcome(cut));
 
         await AnswerAsync(cut, replace: false);
 
-        Assert.Equal("Done. The file's 0 movies, 0 series and 2 episodes are now on this device, with "
+        Assert.Equal("Done. The file's 0 movies, 0 series, 2 episodes and 0 games are now on this device, with "
             + "1 new list.", Outcome(cut));
     }
 

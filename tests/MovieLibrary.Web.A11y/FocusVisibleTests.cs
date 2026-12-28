@@ -249,6 +249,9 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
         // over a control whose width is the page's.
         { Site.ShowUrl, 320, 812, false, false },
         { Site.ShowUrl, 1280, 1024, false, false },
+        // THE GAMES WALL, for its sixty stars and its sort, at both widths.
+        { "/games", 320, 812, false, false },
+        { "/games", 1280, 1024, false, false },
         { "/", 1280, 1024, true, false },
         { "/", 1280, 1024, false, true },
     };
@@ -267,8 +270,8 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
 
         if (failed)
             await session.StateSentenceAsync(PageSession.CouldNotLoad);
-        else if (await session.Page.Locator(".catalog-state, .tv-state").CountAsync() > 0)
-            await session.GridAsync();   // both tile walls page at Catalog.PageSize
+        else if (await session.Page.Locator(".catalog-state, .tv-state, .games-state").CountAsync() > 0)
+            await session.GridAsync();   // all three tile walls page at Catalog.PageSize
         else if (await session.Page.Locator(".film-state, .show-state").CountAsync() > 0)
             await session.SubjectAsync();   // a record page: wait for the subject, never for a grid
 
@@ -408,7 +411,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
         // The failed arm renders no grid at all, so it is excluded rather than left to fail for the wrong
         // reason. CatalogTests counts the tiles in the gate's own fixture, so an absence here is a broken
         // walk and not a wall without tiles.
-        if (address == "/" && !failed)
+        if (address is "/" or "/games" && !failed)
             Assert.Contains(seen, s => s.Contains("tile-fav", StringComparison.Ordinal));
 
         // Rule T1. Six stops is the floor on every one of these cases: the skip link, the brand link, the

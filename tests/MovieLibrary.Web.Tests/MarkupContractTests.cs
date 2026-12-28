@@ -903,11 +903,10 @@ public class MarkupContractTests
 
         // AND THE GAMES WALL IS NOT AMONG THEM, which is a statement about the page as it ships rather than
         // a hole in this loop: that wall draws no facet panel at all yet, so it has no search box, no match
-        // confidence radios and no Favorites only box to assert -- and a games tile has no favorite control
-        // either, because there is no TitleKind a game's marks could be saved under. What it DOES have is
-        // the sort, in the same position under the same label, and that is asserted below. Written as an
-        // equality in both directions: a panel appearing here without this loop learning about it fails,
-        // and so does the sort going missing.
+        // confidence radios and no Favorites only box to assert. What it DOES have is the sort, in the same
+        // position under the same label, and a favorite control on every one of its tiles, and both are
+        // asserted below. Written in both directions: a panel appearing here without this loop learning
+        // about it fails, and so does the sort or a star going missing.
         var gamesWalls = ready.Where(s => s.Root.QuerySelector(".games-state") is not null).ToList();
         Assert.Single(gamesWalls);
 
@@ -919,7 +918,9 @@ public class MarkupContractTests
             Assert.DoesNotContain(interactive, e => e.Id == "q");
             Assert.DoesNotContain(interactive, e => e.GetAttribute("name") == "conf");
             Assert.Null(scope.Root.QuerySelector("label.facet-fav input"));
-            Assert.Null(scope.Root.QuerySelector(".tile .tile-fav"));
+            var stars = scope.Root.QuerySelectorAll(".tile .tile-fav");
+            Assert.Equal(scope.Root.QuerySelectorAll(".tile").Length, stars.Length);
+            Assert.All(stars, s => Assert.Contains(s, interactive));
 
             Assert.Equal(
                 new[]

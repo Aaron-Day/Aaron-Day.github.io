@@ -19,12 +19,10 @@
    mechanic has to narrow this wall whether or not a checkbox for it is on screen yet, and because the next
    write must not throw the rest of it away.
 
-   NO FAVOURITE AND NO SCORE OF HIS OWN ON A GAMES TILE, and that is a gap rather than a decision. Both
-   would have to be saved under a TitleKind, PreferenceStore.Map has an arm per kind and there is no Game
-   arm -- it throws for anything else, deliberately -- so there is no key space a star or a score could be
-   written to or read from. TileView.ForGame already takes his score and is handed null below. Closing this
-   means a fourth map in the saved document, which is the owner's own file and his import format, and that
-   is not something a wall can do on the side.
+   A GAMES TILE CARRIES THE STAR AND HIS SCORE as the other two walls' do, saved under TitleKind.Game by the
+   game's handle. There is no favorites facet to filter by yet: the star shipped ahead of it by choice. And
+   no control on the site SETS a game's score yet, so one reaches this wall only from an imported file. A
+   game's own page is where that control and a second star belong, both under TitleKind.Game.
 
    The PageTitle and the h1 are in the first render and outside every state branch: FocusOnNavigate fires
    once after the first render and never retries, and games.json arrives long after that. *@
@@ -54,9 +52,9 @@
     <p>@Sentence</p>
 
     @* The same sentence in the same place as the other two walls', from the same constant. On those walls
-       a star is what learns the browser refused; here the page size picker is the only thing that writes
-       anything at all, and FavoriteButton.CouldNotSave names the page size among what is stored per
-       browser, so one cause still gets one sentence rather than a paraphrase of it. *@
+       a star is what learns the browser refused; here a star or the page size picker can, and
+       FavoriteButton.CouldNotSave names both among what is stored per browser, so one cause still gets one
+       sentence rather than a paraphrase of it. *@
     @if (storageRefused)
     {
         <p>@FavoriteButton.CouldNotSave</p>
@@ -142,14 +140,14 @@
                     Page="page" PageChanged="OnPageChanged"
                     PageSize="size" PageSizeChanged="OnSizeChanged" Context="game"
                     NounSingular="game" NounPlural="games">
-            @* NULL FOR HIS OWN SCORE, and the file comment at the top says why: there is no TitleKind a
-               game's saved state could live under, so there is nothing to look up. It is passed
-               explicitly rather than left to a default so that the day a kind exists, the one place
-               that has to change is visible here. The tile then shows the community rating, which is
-               the fact his score would have replaced.
-
-               AND NO ActionSlot, for the same reason: a FavoriteButton needs a Kind to save under. *@
-            <PosterTile Tile="TileView.ForGame(game, null)" />
+            @* TitleKind.Game and the HANDLE. A game has no TMDB id, so 0 is passed rather than left to the
+               default: there is nothing a moved handle could be recovered by. *@
+            <PosterTile Tile="TileView.ForGame(game, Preferences.RatingOf(TitleKind.Game, game.Handle))">
+                <ActionSlot>
+                    <FavoriteButton Kind="TitleKind.Game" Key="@game.Handle" TmdbId="0" Title="@game.Name"
+                                    Year="game.YearPublished" Refused="OnStorageRefused" />
+                </ActionSlot>
+            </PosterTile>
         </PosterGrid>
     }
 }
@@ -353,13 +351,12 @@
     };
 
     /// <remarks>
-    /// BEFORE THE FIRST RENDER, and that is the whole point of <c>LoadNow</c>. On this wall the one thing
-    /// it buys is the remembered page size: <see cref="AdoptAddress"/> reads it just below and again only
-    /// when the address changes, so a host that cannot read synchronously opens on the default size. False
-    /// means this runtime cannot read synchronously (bUnit's cannot), not that the browser holds nothing,
-    /// and <c>OnInitializedAsync</c>'s awaited read is the fallback for everything that is looked up on
-    /// every render. The other two walls also read sixty pressed states out of it here, which this wall has
-    /// nothing to read -- see the note at the top of the file.
+    /// BEFORE THE FIRST RENDER, and that is the whole point of <c>LoadNow</c>. It buys sixty pressed states,
+    /// which may not flip after the first paint, and the remembered page size: <see cref="AdoptAddress"/>
+    /// reads that just below and again only when the address changes, so a host that cannot read
+    /// synchronously opens on the default size. False means this runtime cannot read synchronously (bUnit's
+    /// cannot), not that the browser holds nothing, and <c>OnInitializedAsync</c>'s awaited read is the
+    /// fallback for everything that is looked up on every render.
     /// </remarks>
     protected override void OnInitialized()
     {
@@ -762,7 +759,7 @@
         QueryState.Canonical(state with { Sort = GameSort.Name }, 1);
 
     /// <summary>
-    /// The browser refused to save the page size. Says so once, in both channels, and never takes it back.
+    /// The browser refused to save a star or the page size. Says so once, in both channels, and never takes it back.
     /// The movies page's own handler carries the reasoning.
     /// </summary>
     private void OnStorageRefused()

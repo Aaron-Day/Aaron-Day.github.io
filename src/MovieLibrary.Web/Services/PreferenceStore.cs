@@ -3,7 +3,7 @@ using MovieLibrary.Web.Models;
 
 namespace MovieLibrary.Web.Services;
 
-/// <summary>Which of the three key spaces a title lives in. See <see cref="PreferenceDocument"/>.</summary>
+/// <summary>Which of the four key spaces a title lives in. See <see cref="PreferenceDocument"/>.</summary>
 public enum TitleKind
 {
     Film,
@@ -16,6 +16,12 @@ public enum TitleKind
     /// and one map would let a collision move a favourite from one title to another in silence.
     /// </summary>
     Episode,
+
+    /// <summary>
+    /// One board game, keyed by its <c>Handle</c>: a fourth map for the same reason, since a handle reads
+    /// like a series slug and the two may collide.
+    /// </summary>
+    Game,
 }
 
 /// <summary>Whether an import happened at all, and if not, why -- in the terms the page has to say.</summary>
@@ -38,7 +44,7 @@ public enum ImportOutcome
 /// is the one number that means something went wrong in a file he may want to look at.
 /// </remarks>
 public readonly record struct ImportReport(
-    ImportOutcome Outcome, int Films = 0, int Series = 0, int Episodes = 0, int Lists = 0,
+    ImportOutcome Outcome, int Films = 0, int Series = 0, int Episodes = 0, int Games = 0, int Lists = 0,
     int DroppedRatings = 0);
 
 /// <summary>How a list edit went, in the terms a page has to tell the owner about.</summary>
@@ -184,7 +190,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     public bool IsInList(TitleKind kind, string key, string listId) =>
         For(kind, key).ListIds.Contains(listId, StringComparer.Ordinal);
 
-    /// <summary>How many titles are in one list, films and series together.</summary>
+    /// <summary>How many titles are in one list, of every kind together.</summary>
     /// <remarks>
     /// <b>For the deleting confirmation, and that is why it counts both halves.</b> SC 3.3.4 Error
     /// Prevention asks that an action which destroys data be reversible, checked, or CONFIRMED -- and a
@@ -193,7 +199,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// made by mistake. Deleting a list takes every title out of it (<see cref="DeleteListAsync"/>), so the
     /// count is the size of what he is about to lose.
     /// <para>
-    /// A WALK of both maps rather than a counter kept on the list. Membership is stored on the title, which
+    /// A WALK of every map rather than a counter kept on the list. Membership is stored on the title, which
     /// is what makes "which lists is this in" cheap on a record page; the reverse question is asked once,
     /// on one page, about a document of a few thousand entries at most, so it is counted when it is asked.
     /// A cached count would be a second answer that could disagree with the first.
@@ -213,7 +219,8 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
         return document.Films.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal))
              + document.Series.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal))
-             + document.Episodes.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal));
+             + document.Episodes.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal))
+             + document.Games.Values.Count(e => e.ListIds.Contains(listId, StringComparer.Ordinal));
     }
 
     /// <summary>
@@ -254,6 +261,12 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// episode's own address answers a slot the library does not carry with the not-found state
     /// <see cref="EpisodeCode"/>'s remarks exist for.
     /// </para>
+    /// <para>
+    /// <b>GAMES ARE NOT COUNTED HERE.</b> No page puts a game into a list, so a games membership can only
+    /// come from a hand-edited import file, and there is no published-games key set to ask it against. Such a
+    /// membership is in <see cref="CountIn"/>'s total and not in this one. The day a control adds a game to a
+    /// list, this method takes the games' handles in the same change.
+    /// </para>
     /// <para>A key with no pipe in it is counted for nobody; <see cref="EpisodeCode.SeriesOf"/> owns that
     /// reading and says why.</para>
     /// <para>The caller passes the published keys because this type knows nothing about the catalog and must
@@ -282,8 +295,9 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         TitleKind.Film => document.Films,
         TitleKind.Series => document.Series,
         TitleKind.Episode => document.Episodes,
+        TitleKind.Game => document.Games,
 
-        // Unreachable while TitleKind has three members, and a throw rather than a default map because the
+        // Unreachable while TitleKind has four members, and a throw rather than a default map because the
         // default would be SOMEBODY's state written into the wrong one.
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a kind of title this store holds."),
     };
@@ -446,7 +460,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         // entry AS IT WAS. An entry that was dropped for being empty is restored by the same record.
         var touched = new List<(Dictionary<string, TitlePreference> Map, string Key, TitlePreference Before)>();
 
-        foreach (var map in new[] { document.Films, document.Series, document.Episodes })
+        foreach (var map in new[] { document.Films, document.Series, document.Episodes, document.Games })
         {
             foreach (var (key, entry) in map.ToList())
             {
@@ -525,6 +539,8 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         // is a series slug and a slot: the slug half moves with its series and is recovered there, and the
         // slot half is TMDB's own numbering, which this app has no record of ever having renumbered. A
         // recovery pass over episodes would therefore have nothing to match on and could only guess.
+        // GAMES ARE EXCLUDED FOR THE SAME SHAPE OF REASON: a game's key is its handle and it carries no TMDB
+        // id at all, so a moved handle has nothing to be matched on.
         foreach (var kind in new[] { TitleKind.Film, TitleKind.Series })
         {
             var map = Map(kind);
@@ -618,17 +634,19 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
             return new ImportReport(
                 ImportOutcome.Done, incoming.Films.Count, incoming.Series.Count, incoming.Episodes.Count,
-                incoming.Lists.Count, dropped);
+                incoming.Games.Count, incoming.Lists.Count, dropped);
         }
 
         var lists = MergeLists(incoming.Lists);
         var films = MergeTitles(document.Films, incoming.Films, lists);
         var series = MergeTitles(document.Series, incoming.Series, lists);
         var episodes = MergeTitles(document.Episodes, incoming.Episodes, lists);
+        var games = MergeTitles(document.Games, incoming.Games, lists);
+        KeepUnrecognized(incoming);
 
         await SaveOrUndoAsync(() => document = Parse(before) ?? new PreferenceDocument());
 
-        return new ImportReport(ImportOutcome.Done, films, series, episodes, lists.Added, dropped);
+        return new ImportReport(ImportOutcome.Done, films, series, episodes, games, lists.Added, dropped);
     }
 
     /// <summary>
@@ -661,7 +679,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
         return new ImportReport(
             ImportOutcome.Done, incoming.Films.Count, incoming.Series.Count, incoming.Episodes.Count,
-            incoming.Lists.Count, dropped);
+            incoming.Games.Count, incoming.Lists.Count, dropped);
     }
 
     /// <summary>
@@ -671,13 +689,13 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// <b>Every map the document holds, because the file is hand-editable and the walk is the only thing
     /// standing between a typed number and the store.</b> A map left out of this walk keeps whatever the file
     /// said and reports nothing: an episode rated 99 would survive the import, be counted as imported, and
-    /// then be rendered by a page that trusts the range. Adding a fourth map means adding it here.
+    /// then be rendered by a page that trusts the range. Adding another map means adding it here.
     /// </remarks>
     private static int Sanitise(PreferenceDocument incoming)
     {
         var dropped = 0;
 
-        foreach (var map in new[] { incoming.Films, incoming.Series, incoming.Episodes })
+        foreach (var map in new[] { incoming.Films, incoming.Series, incoming.Episodes, incoming.Games })
         {
             foreach (var (key, entry) in map.ToList())
             {
@@ -695,6 +713,35 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         }
 
         return dropped;
+    }
+
+    /// <summary>
+    /// A merge's half of <see cref="PreferenceDocument.Unrecognized"/>: a member only the file has is taken
+    /// whole, and where both sides hold an object under one name, the entries only the file has are added.
+    /// </summary>
+    /// <remarks>
+    /// This build does not know what those members mean, so it cannot apply <see cref="ImportMode.Merge"/>'s
+    /// rules inside an entry: where both sides hold the same one, the one already here stays.
+    /// </remarks>
+    private void KeepUnrecognized(PreferenceDocument incoming)
+    {
+        foreach (var (name, theirs) in incoming.Unrecognized ?? [])
+        {
+            var mine = document.Unrecognized ??= [];
+
+            if (!mine.TryGetValue(name, out var here))
+            {
+                mine[name] = theirs;
+                continue;
+            }
+
+            if (here.ValueKind != JsonValueKind.Object || theirs.ValueKind != JsonValueKind.Object) continue;
+
+            var union = theirs.EnumerateObject().ToDictionary(p => p.Name, p => p.Value, StringComparer.Ordinal);
+            foreach (var entry in here.EnumerateObject()) union[entry.Name] = entry.Value;
+
+            mine[name] = JsonSerializer.SerializeToElement(union, Format);
+        }
     }
 
     private TitleList? Named(string name) =>
