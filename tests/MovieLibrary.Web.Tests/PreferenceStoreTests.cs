@@ -43,6 +43,53 @@ public class PreferenceStoreTests
         return (store, storage);
     }
 
+    /// <summary>The chosen size survives a reload, and an untouched document reports none.</summary>
+    [Fact]
+    public async Task ThePageSizeRoundTrips()
+    {
+        var (store, storage) = await LoadedAsync();
+
+        Assert.Null(store.PageSize);
+
+        await store.SetPageSizeAsync(100);
+
+        Assert.Equal(100, store.PageSize);
+        Assert.Contains("\"size\":100", storage.Json, StringComparison.Ordinal);
+
+        var (reloaded, _) = await LoadedAsync(storage.Json);
+
+        Assert.Equal(100, reloaded.PageSize);
+    }
+
+    /// <summary>
+    /// An older document with no size key loads, reports no size, and does NOT get its version bumped.
+    /// </summary>
+    /// <remarks>
+    /// An added member is simply absent from a document written before it, which is the precedent this
+    /// file already records for not moving CurrentVersion. The assertion is here so that a later reader
+    /// who bumps the version has to delete a test that says why not.
+    /// </remarks>
+    [Fact]
+    public async Task ADocumentWrittenBeforeTheSizeExistedStillLoads()
+    {
+        var (store, _) = await LoadedAsync(@"{""v"":1,""lists"":[],""films"":{}}");
+
+        Assert.True(store.Loaded);
+        Assert.Null(store.PageSize);
+        Assert.Equal(1, PreferenceDocument.CurrentVersion);
+    }
+
+    [Fact]
+    public async Task ARefusedSizeIsNotKept()
+    {
+        var (store, storage) = await LoadedAsync(@"{""v"":1,""size"":20}");
+        storage.Refuse = true;
+
+        await Assert.ThrowsAsync<PreferenceStorageException>(() => store.SetPageSizeAsync(100));
+
+        Assert.Equal(20, store.PageSize);
+    }
+
     [Fact]
     public async Task ABrowserWithNothingSavedAnswersEveryQuestionWithNothing()
     {

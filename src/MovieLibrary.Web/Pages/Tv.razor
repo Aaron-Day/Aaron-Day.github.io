@@ -628,7 +628,8 @@
     {
         page = value;
         syncedWith = QueryState.Canonical(filter, page, size);
-        Address.WritePage(value);
+        // The size goes with the page: a page number with no size beside it is read as the default size.
+        Address.WriteView(value, size);
     }
 
     /// <summary>Adopts the size the reader picked, and the page that keeps him where he was.</summary>
@@ -638,12 +639,23 @@
     /// computed before the size is adopted because it is an answer about the old pair, and both numbers go
     /// out in ONE write. No count is owed: a size change does not change which series match.
     /// </remarks>
-    private void OnSizeChanged(int value)
+    private async Task OnSizeChanged(int value)
     {
         page = Paging.PageHolding(page, size, value);
         size = value;
         syncedWith = QueryState.Canonical(filter, page, size);
         Address.WriteView(page, size);
+
+        // Remembered for the next visit, and saved after the address write: a storage round trip must not
+        // sit between the reader's choice and the page it lands them on.
+        try
+        {
+            await Preferences.SetPageSizeAsync(value);
+        }
+        catch (PreferenceStorageException)
+        {
+            OnStorageRefused();
+        }
     }
 
     /// <summary>
@@ -662,10 +674,11 @@
         var fromAddress = QueryState.Read(LocalOnly, Q, Conf, null, Decade, Cert, SortParam, FavParam, ListParam,
             Unfiltered);
         var addressPage = QueryState.ReadPage(PageParam);
-        var addressSize = QueryState.ReadSize(SizeParam);
+        var addressSize = QueryState.ReadSize(SizeParam, PageParam, null);
 
         // The size is in the signature, so an address differing only in its size is adopted rather than
         // dropped as this page's own echo. See Movies.AdoptAddress.
+        // The remembered size stays out of the signature, which describes the address alone. See Movies.AdoptAddress.
         var signature = QueryState.Canonical(fromAddress, addressPage, addressSize);
         if (signature == syncedWith) return;
 
@@ -674,7 +687,7 @@
         syncedWith = signature;
         filter = fromAddress;
         page = addressPage;
-        size = addressSize;
+        size = QueryState.ReadSize(SizeParam, PageParam, Preferences.PageSize);
 
         // A search typed against the state this replaces is dropped: it was meant for a list that is no
         // longer on screen. The filter timer needs no stopping for that -- it applies whatever the box

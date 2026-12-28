@@ -107,4 +107,22 @@ public sealed class PreferenceDocument
     /// </remarks>
     [JsonPropertyName("episodes")]
     public Dictionary<string, TitlePreference> Episodes { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// How many titles the reader last chose to see on a wall, or null if they have never chosen.
+    /// </summary>
+    /// <remarks>
+    /// <b>Null is not the default size, and the difference is load-bearing.</b> Null means "never chose",
+    /// which is what lets the address take precedence without ambiguity; a stored 60 means they chose 60.
+    /// <para>
+    /// ONE value for every wall, not one per wall. A reader who wants to see more at a time wants that
+    /// everywhere, and a per-wall member would mean the same choice made three times.
+    /// </para>
+    /// <para>
+    /// <b>CurrentVersion does NOT move for this.</b> An added member is simply absent from a document
+    /// written before it, and absent reads as null, which is exactly the "never chose" state.
+    /// </para>
+    /// </remarks>
+    [JsonPropertyName("size")]
+    public int? PageSize { get; set; }
 }

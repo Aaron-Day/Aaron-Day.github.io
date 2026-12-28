@@ -178,17 +178,34 @@ public sealed class QueryState(NavigationManager nav)
     public static int ReadPage(string? page) => TryNumber(page, out var number) ? number : 1;
 
     /// <summary>
-    /// The page size an address asks for. Anything that is not one of the sizes the picker offers is the
-    /// default.
+    /// The size the page should use: the address's if it named one, otherwise the reader's stored choice,
+    /// otherwise the wall's default.
     /// </summary>
     /// <remarks>
     /// <b>Offered and not merely positive.</b> <c>?size=7</c> would page a 1,456-title library into 208
     /// pages and the picker would show a size that is not one of its options -- a control that cannot say
-    /// what the page is doing. <c>?size=5000</c> would decode every poster at once. Junk means no choice,
-    /// which is the rule every value in this class follows.
+    /// what the page is doing. <c>?size=5000</c> would decode every poster at once.
+    /// <para>
+    /// <b>A stored size applies only when the address names NEITHER a size nor a page.</b>
+    /// <see cref="ParametersFor"/> drops a default instead of writing it, so a reader on the default
+    /// sends a link with no size token -- which makes an explicit default and an unspecified size the
+    /// same absence. A <c>page</c> is only meaningful in the size it was measured in, so a page token
+    /// with no size token means the DEFAULT size: otherwise a shared <c>?page=3</c> would land a
+    /// recipient holding 100 on a different hundred records than the sender was reading, with nothing on
+    /// screen saying so.
+    /// </para>
+    /// <para>
+    /// A token that is present but empty or unoffered counts as the address having spoken, and gets the
+    /// default rather than the stored size: "?size=" is a mangled address, not a silent one.
+    /// </para>
     /// </remarks>
-    public static int ReadSize(string? size) =>
-        TryNumber(size, out var number) && Paging.IsOffered(number) ? number : Paging.DefaultSize;
+    public static int ReadSize(string? size, string? page, int? stored)
+    {
+        if (TryNumber(size, out var number) && Paging.IsOffered(number)) return number;
+        if (size is not null || page is not null) return Paging.DefaultSize;
+
+        return stored is { } chosen && Paging.IsOffered(chosen) ? chosen : Paging.DefaultSize;
+    }
 
     /// <summary>
     /// The order a token names, or the wall's default where it names none the wall offers.
@@ -275,18 +292,14 @@ public sealed class QueryState(NavigationManager nav)
     public void WriteFilters(FilterState state, int size = Paging.DefaultSize) =>
         Replace(ParametersFor(state, 1, size));
 
-    /// <summary>Writes the page alone and leaves every other parameter exactly as it is.</summary>
-    public void WritePage(int page) =>
-        Replace(new Dictionary<string, object?> { [PageKey] = page > 1 ? page : null });
-
     /// <summary>
-    /// Writes a new page size and the page that goes with it, in ONE navigation.
+    /// Writes the page and the size it is measured in, in ONE navigation, leaving every other parameter as it is.
     /// </summary>
     /// <remarks>
     /// <b>One write and not two, because the pair is one event.</b> Two writes would put an address on the
     /// history stack describing a state the reader never chose -- the new size at the old page -- and the
-    /// page would adopt it between the two renders. The page is <see cref="Paging.PageHolding"/>'s answer:
-    /// the title that was first on screen stays on screen.
+    /// page would adopt it between the two renders. A page press writes the size too: the reader may be on a
+    /// remembered size the address does not name yet, and a page alone is read as the default size.
     /// </remarks>
     public void WriteView(int page, int size) =>
         Replace(new Dictionary<string, object?>

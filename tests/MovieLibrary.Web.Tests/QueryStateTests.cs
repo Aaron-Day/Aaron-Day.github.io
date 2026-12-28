@@ -239,7 +239,7 @@ public class QueryStateTests : BunitContext
     [InlineData("99999999999999", 60)]
     public void TheSizeIsReadOnlyWhereThePickerOffersIt(string? asked, int expected)
     {
-        Assert.Equal(expected, QueryState.ReadSize(asked));
+        Assert.Equal(expected, QueryState.ReadSize(asked, null, null));
     }
 
     /// <remarks>
@@ -392,7 +392,7 @@ public class QueryStateTests : BunitContext
         var before = nav.History.Count;
 
         query.WriteFilters(FilterState.Default with { Query = "a" });
-        query.WritePage(3);
+        query.WriteView(3, Paging.DefaultSize);
 
         // A replace takes the place of the entry on top, so the history is exactly as long as it was; a push
         // would have made it two longer. The top entry is the replacing one.
@@ -419,10 +419,10 @@ public class QueryStateTests : BunitContext
         query.WriteFilters(FilterState.Default with { Query = "new" });
         Assert.Equal("movies?q=new", Relative(nav));
 
-        query.WritePage(5);
+        query.WriteView(5, Paging.DefaultSize);
         Assert.Equal("movies?q=new&page=5", Relative(nav));
 
-        query.WritePage(1);
+        query.WriteView(1, Paging.DefaultSize);
         Assert.Equal("movies?q=new", Relative(nav));
     }
 
@@ -677,4 +677,36 @@ public class QueryStateTests : BunitContext
         Assert.Equal(
             ["G", "R", "NC-17"],
             (string[])QueryState.ParametersFor(FilterState.Default with { Ratings = ["NC-17", "G", "R"] })[QueryState.CertKey]!);
+
+    /// <summary>
+    /// Where the size comes from when the address, the stored preference, or both have something to say.
+    /// </summary>
+    /// <remarks>
+    /// <b>The row that matters is "page present, size absent".</b> ParametersFor drops a default rather
+    /// than writing it, so a reader on 60 shares a link with no size token at all -- which makes an
+    /// explicit 60 and an unspecified size the same five characters. If storage won whenever the token
+    /// was missing, a recipient holding 100 would open a shared ?page=3 on a different hundred records
+    /// than the sender was looking at, and nothing on either screen would say so.
+    /// <para>
+    /// An EMPTY token counts as the address having spoken, not as absence: "?size=" is a truncated
+    /// address rather than a silent one, and a reader who has mangled a link is better served by the
+    /// default than by a size they set on another visit.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    // token, page, stored, expected
+    [InlineData("100", null, null, 100)]   // the address says so
+    [InlineData("100", "3", 24, 100)]      // the address wins over everything
+    [InlineData("20", null, 100, 20)]      // the address wins over a stored size the wall does offer
+    [InlineData(null, null, 100, 100)]     // nothing in the address: storage supplies it
+    [InlineData(null, "3", 100, 60)]       // a page without a size means the DEFAULT size
+    [InlineData("", null, 100, 60)]        // an empty token is the address speaking
+    [InlineData("7", null, 100, 60)]       // a size the wall does not offer is the address speaking
+    [InlineData(null, null, 7, 60)]        // a stored size the wall no longer offers
+    [InlineData(null, null, null, 60)]     // nothing anywhere
+    public void TheStoredSizeAppliesOnlyWhenTheAddressNamesNeitherSizeNorPage(
+        string? size, string? page, int? stored, int expected)
+    {
+        Assert.Equal(expected, QueryState.ReadSize(size, page, stored));
+    }
 }

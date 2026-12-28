@@ -126,6 +126,9 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// <summary>The owner's lists, in the order he made them.</summary>
     public IReadOnlyList<TitleList> Lists => document.Lists;
 
+    /// <summary>The reader's chosen page size, or null if they have never chosen one.</summary>
+    public int? PageSize => document.PageSize;
+
     /// <summary>
     /// Reads what this browser holds. Once: a second call is a no-op, so a page that loads on navigation
     /// cannot throw away an edit made since.
@@ -357,6 +360,22 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
             throw;
         }
+    }
+
+    /// <summary>
+    /// Remembers the reader's chosen page size.
+    /// </summary>
+    /// <remarks>
+    /// A refused write leaves the STORED size as the browser has it while the reader's current view keeps
+    /// the size they just chose: the view shows what they asked for, and the page says it was not
+    /// remembered.
+    /// </remarks>
+    public Task SetPageSizeAsync(int size)
+    {
+        var previous = document.PageSize;
+        document.PageSize = size;
+
+        return SaveOrUndoAsync(() => document.PageSize = previous);
     }
 
     /// <summary>

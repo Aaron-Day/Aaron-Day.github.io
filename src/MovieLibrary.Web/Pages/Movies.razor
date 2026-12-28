@@ -714,7 +714,8 @@
         page = value;
         if (!awaitingGridCorrection) Stop(announceTimer);
         syncedWith = QueryState.Canonical(filter, page, size);
-        Address.WritePage(value);
+        // The size goes with the page: a page number with no size beside it is read as the default size.
+        Address.WriteView(value, size);
     }
 
     /// <summary>Adopts the size the reader picked, and the page that keeps him where he was.</summary>
@@ -729,12 +730,23 @@
     /// what changed here (see its <c>OnParametersSetAsync</c>), so this page says nothing.
     /// </para>
     /// </remarks>
-    private void OnSizeChanged(int value)
+    private async Task OnSizeChanged(int value)
     {
         page = Paging.PageHolding(page, size, value);
         size = value;
         syncedWith = QueryState.Canonical(filter, page, size);
         Address.WriteView(page, size);
+
+        // Remembered for the next visit, and saved after the address write: a storage round trip must not
+        // sit between the reader's choice and the page it lands them on.
+        try
+        {
+            await Preferences.SetPageSizeAsync(value);
+        }
+        catch (PreferenceStorageException)
+        {
+            OnStorageRefused();
+        }
     }
 
     // ============================================================ the filter
@@ -765,11 +777,15 @@
         var fromAddress = QueryState.Read(LocalOnly, Q, Conf, Genre, Decade, Cert, SortParam, FavParam, ListParam,
             Unfiltered);
         var addressPage = QueryState.ReadPage(PageParam);
-        var addressSize = QueryState.ReadSize(SizeParam);
+        var addressSize = QueryState.ReadSize(SizeParam, PageParam, null);
 
         // THE SIZE IS PART OF THE SIGNATURE, which is what makes a change of it alone adoptable: without it
         // an address differing from this page's state only in its size would compare equal to what was last
         // written and be dropped as this page's own echo, leaving the grid on a size the address denies.
+        // THE SIGNATURE DESCRIBES THE ADDRESS AND THE REMEMBERED SIZE STAYS OUT OF IT. A default size is left out
+        // of what this page writes, so reading its own bare address back through storage would answer with the
+        // remembered size, look like a link followed, and change the size under the reader -- on going back to
+        // page one of a shared link, or after a save the browser refused.
         var signature = QueryState.Canonical(fromAddress, addressPage, addressSize);
         if (signature == syncedWith) return;
 
@@ -778,7 +794,7 @@
         syncedWith = signature;
         filter = fromAddress;
         page = addressPage;
-        size = addressSize;
+        size = QueryState.ReadSize(SizeParam, PageParam, Preferences.PageSize);
         awaitingGridCorrection = true;
 
         // A search typed against the state this replaces is dropped: it was meant for a list that is no longer
