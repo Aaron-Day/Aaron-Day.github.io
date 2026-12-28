@@ -59,6 +59,41 @@ public sealed class QueryState(NavigationManager nav)
 
     public const string ListKey = "list";
 
+    // ---- The games wall's keys. The three walls share one address space, so each of these is a word no
+    // film or series key uses: a key meaning two things would let a link copied between walls narrow
+    // silently. q, sort, page and size are shared because they mean the same on all three, and the games
+    // sort TOKENS differ (see GameSort). fav and list are not games keys: that wall has neither control.
+
+    /// <summary>A player count, repeated. The plural noun the control asks about.</summary>
+    public const string PlayersKey = "players";
+
+    /// <summary>A playtime band, repeated. Not "runtime", which is a film's and is a sort token.</summary>
+    public const string PlaytimeKey = "playtime";
+
+    /// <summary>A suggested-age band, repeated. Not "cert": an age is not a certification.</summary>
+    public const string AgeKey = "age";
+
+    /// <summary>A mechanic by name, repeated.</summary>
+    public const string MechanicKey = "mechanic";
+
+    /// <summary>
+    /// A category by name, repeated. Not "genre": that key carries TMDB's numeric ids.
+    /// </summary>
+    public const string CategoryKey = "category";
+
+    /// <summary>"any" where a game need carry only one of the ticked mechanics. Absent means all.</summary>
+    public const string MechanicsMatchKey = "mechmatch";
+
+    /// <summary>The same for categories.</summary>
+    public const string CategoriesMatchKey = "catmatch";
+
+    /// <summary>"grouped" where expansions stand under their game. Absent means their own tiles.</summary>
+    public const string ViewKey = "view";
+
+    internal const string AnyMatch = "any";
+
+    internal const string GroupedView = "grouped";
+
     /// <summary>
     /// The spelling of the favorites facet in a <c>fav</c> parameter.
     /// </summary>
@@ -235,6 +270,121 @@ public sealed class QueryState(NavigationManager nav)
     private static bool TryNumber(string? text, out int number) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number) && number > 0;
 
+    // ================================================================ reading: games
+
+    /// <summary>The games filter an address asks for. Total, like <see cref="Read"/>.</summary>
+    /// <remarks>
+    /// A mechanic or category is taken as written; <see cref="GameFilterState.Within"/> drops one no game
+    /// carries, which this class cannot know.
+    /// </remarks>
+    public static GameFilterState ReadGames(
+        string? q, string[]? players, string[]? playtime, string[]? age, string[]? mechanic, string[]? category,
+        string? mechmatch, string? catmatch, string? view, string? sort) =>
+        new()
+        {
+            Query = (q ?? string.Empty).Trim(),
+            Players =
+            [
+                .. (players ?? []).Select(v => TryNumber(v, out var n) ? n : 0)
+                    .Where(n => n is > 0 and <= GameFilterState.MostPlayersOffered)
+                    .Distinct().Order(),
+            ],
+            Playtimes = ReadTokens<PlaytimeBand>(playtime, PlaytimeToken),
+            Ages = ReadTokens<AgeBand>(age, AgeToken),
+            Mechanics = ReadNames(mechanic),
+            Categories = [.. ReadNames(category).Where(c => c != GameFilter.ExpansionCategory)],
+            MechanicsMode = ReadMatch(mechmatch),
+            CategoriesMode = ReadMatch(catmatch),
+            View = string.Equals(view, GroupedView, StringComparison.OrdinalIgnoreCase)
+                ? GameView.Grouped
+                : GameView.Tiles,
+            Sort = ReadGameSort(sort),
+        };
+
+    /// <summary>The games order a token names, or <see cref="GameSort.Name"/>.</summary>
+    public static GameSort ReadGameSort(string? sort)
+    {
+        foreach (var order in Enum.GetValues<GameSort>())
+            if (string.Equals(SortToken(order), sort, StringComparison.OrdinalIgnoreCase)) return order;
+
+        return GameSort.Name;
+    }
+
+    /// <summary>The spelling of a games sort in the address and in the select's option values.</summary>
+    public static string SortToken(GameSort sort) => sort.ToString().ToLowerInvariant();
+
+    /// <summary>The spelling of a playtime band in the address.</summary>
+    public static string PlaytimeToken(PlaytimeBand band) => band switch
+    {
+        PlaytimeBand.UpTo30 => "upto30",
+        PlaytimeBand.From31To60 => "31-60",
+        PlaytimeBand.From61To120 => "61-120",
+        PlaytimeBand.Over120 => "over120",
+        _ => throw new ArgumentOutOfRangeException(nameof(band), band, null),
+    };
+
+    /// <summary>The spelling of an age band in the address.</summary>
+    public static string AgeToken(AgeBand band) => band switch
+    {
+        AgeBand.UpTo8 => "upto8",
+        AgeBand.From9To12 => "9-12",
+        AgeBand.From13To14 => "13-14",
+        AgeBand.Over14 => "over14",
+        _ => throw new ArgumentOutOfRangeException(nameof(band), band, null),
+    };
+
+    private static T[] ReadTokens<T>(string[]? values, Func<T, string> token) where T : struct, Enum =>
+    [
+        .. Enum.GetValues<T>()
+            .Where(band => (values ?? []).Contains(token(band), StringComparer.OrdinalIgnoreCase)),
+    ];
+
+    private static string[] ReadNames(string[]? values) =>
+    [
+        .. (values ?? []).Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim())
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal),
+    ];
+
+    private static MatchMode ReadMatch(string? value) =>
+        string.Equals(value, AnyMatch, StringComparison.OrdinalIgnoreCase) ? MatchMode.Any : MatchMode.All;
+
+    // ================================================================ writing: games
+
+    /// <summary>The games wall's <see cref="ParametersFor(FilterState, int, int)"/>.</summary>
+    public static IReadOnlyDictionary<string, object?> ParametersFor(
+        GameFilterState state, int page = 1, int size = Paging.DefaultSize) =>
+        new Dictionary<string, object?>
+        {
+            [QueryKey] = string.IsNullOrWhiteSpace(state.Query) ? null : state.Query.Trim(),
+            [PlayersKey] = state.Players.Select(n => n.ToString(CultureInfo.InvariantCulture)).ToArray(),
+            [PlaytimeKey] = state.Playtimes.Select(PlaytimeToken).ToArray(),
+            [AgeKey] = state.Ages.Select(AgeToken).ToArray(),
+            [MechanicKey] = state.Mechanics.ToArray(),
+            [CategoryKey] = state.Categories.ToArray(),
+            [MechanicsMatchKey] = state.MechanicsMode == MatchMode.Any ? AnyMatch : null,
+            [CategoriesMatchKey] = state.CategoriesMode == MatchMode.Any ? AnyMatch : null,
+            [ViewKey] = state.View == GameView.Grouped ? GroupedView : null,
+            [SortKey] = state.Sort == GameSort.Name ? null : SortToken(state.Sort),
+            [PageKey] = page > 1 ? page : null,
+            [SizeKey] = size == Paging.DefaultSize ? null : size,
+
+            // The other walls', written as absent so that a write from here removes them.
+            [ConfidenceKey] = null,
+            [GenreKey] = null,
+            [DecadeKey] = null,
+            [CertKey] = null,
+            [FavoriteKey] = null,
+            [ListKey] = null,
+        };
+
+    /// <summary>The games wall's <see cref="Canonical(FilterState, int, int)"/>.</summary>
+    public static string Canonical(GameFilterState state, int page, int size = Paging.DefaultSize) =>
+        Joined(ParametersFor(state, page, size));
+
+    /// <summary>The games wall's <see cref="WriteFilters(FilterState, int)"/>.</summary>
+    public void WriteFilters(GameFilterState state, int size = Paging.DefaultSize) =>
+        Replace(ParametersFor(state, 1, size));
+
     // ================================================================ writing
 
     /// <summary>
@@ -264,6 +414,16 @@ public sealed class QueryState(NavigationManager nav)
             [ListKey] = state.ListId,
             [PageKey] = page > 1 ? page : null,
             [SizeKey] = size == Paging.DefaultSize ? null : size,
+
+            // The games wall's, written as absent so that a write from here removes them.
+            [PlayersKey] = null,
+            [PlaytimeKey] = null,
+            [AgeKey] = null,
+            [MechanicKey] = null,
+            [CategoryKey] = null,
+            [MechanicsMatchKey] = null,
+            [CategoriesMatchKey] = null,
+            [ViewKey] = null,
         };
 
     /// <summary>
@@ -272,7 +432,10 @@ public sealed class QueryState(NavigationManager nav)
     /// this, to tell the echo of its own navigation from the visitor following a link.
     /// </summary>
     public static string Canonical(FilterState state, int page, int size = Paging.DefaultSize) =>
-        string.Join('&', ParametersFor(state, page, size).Select(p => p.Value switch
+        Joined(ParametersFor(state, page, size));
+
+    private static string Joined(IReadOnlyDictionary<string, object?> parameters) =>
+        string.Join('&', parameters.Select(p => p.Value switch
         {
             null => null,
             Array { Length: 0 } => null,

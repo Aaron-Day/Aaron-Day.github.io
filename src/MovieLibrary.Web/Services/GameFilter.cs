@@ -1,0 +1,141 @@
+using System.Globalization;
+using MovieLibrary.Core.Models;
+using MovieLibrary.Web.Models;
+
+namespace MovieLibrary.Web.Services;
+
+/// <summary>One mechanic or category, and how many games carry it.</summary>
+public readonly record struct GameTag(string Name, int Games);
+
+/// <summary>Every mechanic and category the collection holds, each list in name order.</summary>
+public sealed record GameVocabulary(IReadOnlyList<GameTag> Mechanics, IReadOnlyList<GameTag> Categories);
+
+/// <summary>What the games wall shows for a filter: the pure half of its panel.</summary>
+public static class GameFilter
+{
+    /// <summary>
+    /// The category that says what a record is rather than what it is about. It is not offered and not
+    /// matched as a category: <see cref="GameView"/> is the control for expansions.
+    /// </summary>
+    public const string ExpansionCategory = "Expansion";
+
+    /// <summary>A mechanic carried by this many games or more is listed in the panel, the rest behind it.</summary>
+    /// <remarks>
+    /// MEASURED over the published 308 on 2026-12-28: 116 mechanics, 17 at 18 or more. The lowest of those
+    /// is 18 and the highest of the rest 17, so no two equal counts are parted.
+    /// </remarks>
+    public const int CommonMechanicFloor = 18;
+
+    /// <summary>The same cut for categories.</summary>
+    /// <remarks>
+    /// MEASURED with <see cref="ExpansionCategory"/> excluded: 76 categories, 18 at 9 or more, and the
+    /// highest of the rest 8.
+    /// </remarks>
+    public const int CommonCategoryFloor = 9;
+
+    private static readonly StringComparer Names = StringComparer.InvariantCultureIgnoreCase;
+
+    /// <summary>
+    /// The community rating out of ten, to one decimal place, or null for a game nobody rated.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>THE ONE PLACE the rating is rescaled.</b> <see cref="GameRecord.AverageRating"/> is a 1 to 5
+    /// average and is shown doubled. Every page that prints it takes this number and formats it "0.0"; none
+    /// multiplies. It lives here and not at a render site because the Community order sorts on it too.
+    /// </para>
+    /// <para>
+    /// <b>Rounded here, so the order is the order of what is printed.</b> Two games that both read 7.4 stand
+    /// in name order, not in the order of decimals no page shows. MEASURED: the 290 rated games fall on 46
+    /// printed values. The rounding is the formatter's own, so it cannot differ from the caption at a
+    /// midpoint.
+    /// </para>
+    /// <para>
+    /// <b>The guard is on presence.</b> 18 games have no rating, and null is not nought: they print nothing
+    /// and sort after every rated game.
+    /// </para>
+    /// </remarks>
+    public static double? OutOfTen(GameRecord game) =>
+        game.AverageRating is { } stored
+            ? double.Parse((stored * 2).ToString("0.0", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture)
+            : null;
+
+    /// <summary>The games that pass every facet, in the state's order. Never mutates the input.</summary>
+    /// <remarks>
+    /// <see cref="GameFilterState.View"/> is not read: both views show the same records, and nesting them is
+    /// the page's job. Search is a case-insensitive substring of the name alone.
+    /// </remarks>
+    public static IReadOnlyList<GameRecord> Apply(IReadOnlyList<GameRecord> games, GameFilterState state) =>
+        [.. Order(games.Where(g => Matches(g, state)), state.Sort)];
+
+    public static bool Matches(GameRecord game, GameFilterState state) =>
+        (state.Query.Length == 0 || game.Name.Contains(state.Query, StringComparison.OrdinalIgnoreCase))
+        && (state.Players.Count == 0 || state.Players.Any(n => PlaysAt(game, n)))
+        && (state.Playtimes.Count == 0
+            || (PlaytimeBandOf(game) is { } playtime && state.Playtimes.Contains(playtime)))
+        && (state.Ages.Count == 0 || (AgeBandOf(game) is { } age && state.Ages.Contains(age)))
+        && Carries(game.Mechanics, state.Mechanics, state.MechanicsMode)
+        && Carries(game.Categories, state.Categories, state.CategoriesMode);
+
+    /// <summary>
+    /// Read from the published list and never from the two bounds, so a game with no list answers no count.
+    /// </summary>
+    private static bool PlaysAt(GameRecord game, int count) =>
+        count >= GameFilterState.MostPlayersOffered
+            ? game.PlayerCounts.Any(c => c >= count)
+            : game.PlayerCounts.Contains(count);
+
+    public static PlaytimeBand? PlaytimeBandOf(GameRecord game) => game.MaxPlaytime switch
+    {
+        null => null,
+        <= 30 => PlaytimeBand.UpTo30,
+        <= 60 => PlaytimeBand.From31To60,
+        <= 120 => PlaytimeBand.From61To120,
+        _ => PlaytimeBand.Over120,
+    };
+
+    public static AgeBand? AgeBandOf(GameRecord game) => game.MinAge switch
+    {
+        null => null,
+        <= 8 => AgeBand.UpTo8,
+        <= 12 => AgeBand.From9To12,
+        <= 14 => AgeBand.From13To14,
+        _ => AgeBand.Over14,
+    };
+
+    private static bool Carries(string[] held, IReadOnlyList<string> wanted, MatchMode mode)
+    {
+        if (wanted.Count == 0) return true;
+
+        bool Held(string name) => held.Contains(name, StringComparer.Ordinal);
+
+        return mode == MatchMode.Any ? wanted.Any(Held) : wanted.All(Held);
+    }
+
+    private static IEnumerable<GameRecord> Order(IEnumerable<GameRecord> games, GameSort sort)
+    {
+        // Absent is below every value in each descending order, so it lands at the end.
+        var ordered = sort switch
+        {
+            GameSort.Community => games.OrderByDescending(g => OutOfTen(g) ?? double.MinValue),
+            GameSort.Playtime => games.OrderByDescending(g => g.MaxPlaytime ?? int.MinValue),
+            GameSort.Published => games.OrderByDescending(g => g.YearPublished ?? int.MinValue),
+            _ => games.OrderBy(g => g.Name, Names),
+        };
+
+        return ordered.ThenBy(g => g.Name, Names).ThenBy(g => g.Handle, StringComparer.Ordinal);
+    }
+
+    /// <summary>What the panel can offer, with how many games carry each.</summary>
+    public static GameVocabulary VocabularyOf(IReadOnlyList<GameRecord> games) => new(
+        Tally(games.Select(g => g.Mechanics)),
+        Tally(games.Select(g => g.Categories.Where(c => c != ExpansionCategory))));
+
+    private static IReadOnlyList<GameTag> Tally(IEnumerable<IEnumerable<string>> perGame) =>
+    [
+        .. perGame.SelectMany(held => held.Distinct(StringComparer.Ordinal))
+            .GroupBy(name => name, StringComparer.Ordinal)
+            .Select(g => new GameTag(g.Key, g.Count()))
+            .OrderBy(t => t.Name, Names).ThenBy(t => t.Name, StringComparer.Ordinal),
+    ];
+}
