@@ -85,7 +85,7 @@ public class PageSizeMemoryTests : BunitContext
     {
         var cut = Open("/movies", 100);
 
-        cut.FindAll("nav[aria-label='Pagination, above the titles'] button")
+        cut.FindAll("nav[aria-label='Pagination, above the movies'] button")
             .Single(b => b.TextContent.Trim() == "Next")
             .Click();
 
@@ -100,7 +100,7 @@ public class PageSizeMemoryTests : BunitContext
     {
         var cut = Open("/movies?page=2", 100);
 
-        cut.FindAll("nav[aria-label='Pagination, above the titles'] button")
+        cut.FindAll("nav[aria-label='Pagination, above the movies'] button")
             .Single(b => b.TextContent.Trim() == "Previous")
             .Click();
 

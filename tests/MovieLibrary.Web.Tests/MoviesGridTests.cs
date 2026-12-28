@@ -38,7 +38,7 @@ public class MoviesGridTests : BunitContext
     /// that renders both from one fragment.
     /// </summary>
     private static AngleSharp.Dom.IElement Next(IRenderedComponent<MovieLibrary.Web.App> cut) =>
-        cut.FindAll("nav[aria-label='Pagination, above the titles'] button")
+        cut.FindAll("nav[aria-label='Pagination, above the movies'] button")
             .Single(b => b.TextContent.Trim() == "Next");
 
     [Theory]
@@ -112,7 +112,7 @@ public class MoviesGridTests : BunitContext
         clock.Advance(TimeSpan.FromHours(1));
 
         cut.WaitForAssertion(() =>
-            Assert.Equal("Page 2 of 2. Showing 61 to 61 of 61 titles.",
+            Assert.Equal("Page 2 of 2. Showing 61 to 61 of 61 movies.",
                          cut.Find("#status-announcer").TextContent));
 
         // One channel, not three. A page change is not a failure, so the alert region stays empty; and the
@@ -161,7 +161,7 @@ public class MoviesGridTests : BunitContext
     /// <remarks>
     /// ONE NUMBER, ONE GROUPING, read off the page as a visitor sees it. Movies.razor built its Ready
     /// sentence with CultureInfo.InvariantCulture while PosterGrid's head follows the browser, so a de-DE
-    /// visitor read "The library holds 1,456 movies." two lines above "Showing 1-60 of 1.456 titles." The
+    /// visitor read "The library holds 1,456 movies." two lines above "Showing 1-60 of 1.456 movies." The
     /// brief's M6 ruled that taking the culture from the browser is correct behavior rather than a bug,
     /// and acceptance criterion 11 requires 1.456 under de-DE with a test behind it, so the invariant half
     /// was the half to drop.
@@ -174,8 +174,8 @@ public class MoviesGridTests : BunitContext
     /// </para>
     /// </remarks>
     [Theory]
-    [InlineData("en-US", "The library holds 1,456 movies.", "Showing 1–60 of 1,456 titles.")]
-    [InlineData("de-DE", "The library holds 1.456 movies.", "Showing 1–60 of 1.456 titles.")]
+    [InlineData("en-US", "The library holds 1,456 movies.", "Showing 1–60 of 1,456 movies.")]
+    [InlineData("de-DE", "The library holds 1.456 movies.", "Showing 1–60 of 1.456 movies.")]
     public void TheSentenceAndTheGridHeadGroupTheSameNumberTheSameWay(
         string culture, string sentence, string head)
     {
@@ -185,6 +185,15 @@ public class MoviesGridTests : BunitContext
 
         Assert.Equal(sentence, cut.Find(".catalog-state p").TextContent.Trim());
         Assert.Equal(head, cut.Find("p.count").TextContent.Trim());
+    }
+
+    /// <remarks>The singular has its own parameter, and only a wall of one reaches it.</remarks>
+    [Fact]
+    public void AWallOfOneCountsOneMovie()
+    {
+        var (cut, _) = RenderWith(1);
+
+        Assert.Equal("Showing 1–1 of 1 movie.", cut.Find("p.count").TextContent.Trim());
     }
 
     /// <remarks>

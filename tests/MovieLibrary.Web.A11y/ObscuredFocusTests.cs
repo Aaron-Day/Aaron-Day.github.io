@@ -92,7 +92,7 @@ public class ObscuredFocusTests(BrowserGate gate, ITestOutputHelper output)
 
         // Rule T1, and the floor that matters most here: a hit test over an empty walk is precisely the
         // trivially-passing assertion this project keeps catching. Every booted movies page offers the skip
-        // link, the brand link, at least one nav link, the "Titles per page" picker and FOUR pager buttons -- two
+        // link, the brand link, at least one nav link, the "Movies per page" picker and FOUR pager buttons -- two
         // pagers, above the tiles and below them; the revealed bar adds Reload and Dismiss, which are the
         // two stops that only exist in the state under test.
         Assert.True(stops.Count >= (barUp ? 9 : 7),

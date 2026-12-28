@@ -672,7 +672,7 @@ public class MoviesFilterTests : BunitContext
     /// now; that the one below does the same thing is PosterGridTests' claim, over the component that
     /// renders both from one fragment.
     /// </summary>
-    private const string AbovePager = "nav[aria-label='Pagination, above the titles']";
+    private const string AbovePager = "nav[aria-label='Pagination, above the movies']";
 
     private static string PageLabel(IRenderedComponent<MovieLibrary.Web.App> cut) =>
         cut.Find(AbovePager + " span").TextContent.Trim();
@@ -710,7 +710,7 @@ public class MoviesFilterTests : BunitContext
 
         Settle(open);
         open.Cut.WaitForAssertion(() =>
-            Assert.Equal("Page 3 of 3. Showing 121 to 130 of 130 titles.", Status(open)));
+            Assert.Equal("Page 3 of 3. Showing 121 to 130 of 130 movies.", Status(open)));
     }
 
     [Fact]
@@ -734,7 +734,7 @@ public class MoviesFilterTests : BunitContext
         open.Clock.Advance(TimeSpan.FromMilliseconds(Movies.FilterDebounceMs));
 
         open.Cut.WaitForAssertion(() => Assert.Equal(10, Titles(open.Cut).Length));
-        Assert.Equal("Showing 1–10 of 10 titles.", open.Cut.Find("p.count").TextContent.Trim());
+        Assert.Equal("Showing 1–10 of 10 movies.", open.Cut.Find("p.count").TextContent.Trim());
         Assert.DoesNotContain("page=", open.Nav.Uri);
     }
 
@@ -786,7 +786,7 @@ public class MoviesFilterTests : BunitContext
         var open = Render(Bulk(130));
 
         Assert.Equal("60", Picker(open.Cut).GetAttribute("value"));
-        Assert.Equal("Titles per page", open.Cut.Find("label[for=page-size]").TextContent.Trim());
+        Assert.Equal("Movies per page", open.Cut.Find("label[for=page-size]").TextContent.Trim());
     }
 
     /// <remarks>
@@ -1075,7 +1075,7 @@ public class MoviesFilterTests : BunitContext
         await Step(open, 1000);
 
         open.Cut.WaitForAssertion(() =>
-            Assert.Equal("Page 2 of 3. Showing 61 to 120 of 130 titles.", Status(open)));
+            Assert.Equal("Page 2 of 3. Showing 61 to 120 of 130 movies.", Status(open)));
         Assert.DoesNotContain(said, s => s.Contains("titles match", StringComparison.Ordinal));
         Assert.Single(said, s => s.Length > 0);
     }
@@ -1102,8 +1102,8 @@ public class MoviesFilterTests : BunitContext
 
     /// <remarks>R-L, and one number in one block of text: the same grouping as the grid's head under it.</remarks>
     [Theory]
-    [InlineData("en-US", "1,456 titles match.", "Showing 1–60 of 1,456 titles.")]
-    [InlineData("de-DE", "1.456 titles match.", "Showing 1–60 of 1.456 titles.")]
+    [InlineData("en-US", "1,456 titles match.", "Showing 1–60 of 1,456 movies.")]
+    [InlineData("de-DE", "1.456 titles match.", "Showing 1–60 of 1.456 movies.")]
     public void TheCountFollowsTheBrowsersCultureLikeTheGridHeadBeneathIt(string culture, string spoken, string head)
     {
         using var scope = new CultureScope(culture);

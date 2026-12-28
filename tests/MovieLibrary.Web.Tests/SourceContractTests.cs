@@ -601,6 +601,10 @@ public class SourceContractTests
     /// and the tag has children, which is why the pattern no longer ends at "/&gt;". Those attributes are
     /// what NOT having a second copy of 200 lines of paging logic costs.
     /// </para>
+    /// <para>
+    /// The two nouns are here because each wall names what it holds: see the remarks on the grid's
+    /// ChildContent parameter.
+    /// </para>
     /// </remarks>
     [Fact]
     public void TheFilmsPageHandsTheGridItsListItsPageItsSizeItsCallbacksAndATileButNeverANumber()
@@ -612,7 +616,11 @@ public class SourceContractTests
         var attributes = Regex.Matches(tag.Value, @"\b(?<name>[A-Z][A-Za-z]*)=""").Select(m => m.Groups["name"].Value);
 
         Assert.Equal(
-            new[] { "Context", "Items", "KeyOf", "Page", "PageChanged", "PageSize", "PageSizeChanged", "TItem" },
+            new[]
+            {
+                "Context", "Items", "KeyOf", "NounPlural", "NounSingular", "Page", "PageChanged", "PageSize",
+                "PageSizeChanged", "TItem",
+            },
             attributes.OrderBy(a => a, StringComparer.Ordinal));
 
         // The size it hands over is a field and never a figure. ANY digit in the tag fails this, which is

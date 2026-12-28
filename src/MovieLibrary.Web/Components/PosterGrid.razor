@@ -137,13 +137,18 @@
     /// than the logic being written twice. What stayed concrete is everything a READER meets: the landmark,
     /// role="list" and the shape of the sentence, which must be the same on every page by SC 3.2.4.
     /// <para>
-    /// <b>The noun IS a parameter now, and the paragraph that used to argue against one was right for two
-    /// walls and wrong for three.</b> A series is a title as much as a film is, so those two pages both
-    /// say "titles" by taking the default and nothing about them changed. A board game is not: a grid of
-    /// boxes under "308 titles" promises something the page is not showing (SC 2.4.6) while making one
-    /// word mean two things across walls (SC 3.2.4). The old fear -- "an invitation for one page to start
-    /// saying something else" -- is answered by the defaults rather than by the absence of a parameter:
-    /// a wall says something else only by asking to, and the two that shipped do not ask.
+    /// <b>EACH WALL NAMES WHAT IT HOLDS.</b> The movies wall passes "movie" and "movies" and the series
+    /// wall passes "series" twice. This replaces an earlier ruling that both take the default, a series
+    /// being a title as much as a film is. That is true and it did not help the reader: the movies wall had
+    /// its heading say "Movies" and its own sentence count movies, two lines above a grid counting
+    /// "titles" -- two nouns for one thing in one column. So do not put "titles" back on either wall as a
+    /// tidy-up. The same control in the same words with the wall's own noun is still one function
+    /// identified one way (SC 3.2.4), and the noun says what is actually listed (SC 2.4.6).
+    /// </para>
+    /// <para>
+    /// <b>The default, "title" and "titles", is for a grid whose items have no narrower name</b>: a wall
+    /// that mixes kinds, or a caller that has not said. It is the word that is true of anything here, and
+    /// not the word either shipped wall should use.
     /// </para>
     /// <para>
     /// FOUR places carry it and they move together: the count sentence, the picker's label and BOTH pager
@@ -217,8 +222,8 @@
     [Parameter] public EventCallback<int> PageSizeChanged { get; set; }
 
     /// <summary>
-    /// What one item is called, for the sentence that shows a single result. Defaults to the word both
-    /// shipped walls use.
+    /// What one item is called, for the sentence that shows a single result. Every wall that holds one kind
+    /// of thing passes its own: see the remarks on <see cref="ChildContent"/> for what the default is for.
     /// </summary>
     [Parameter] public string NounSingular { get; set; } = "title";
 

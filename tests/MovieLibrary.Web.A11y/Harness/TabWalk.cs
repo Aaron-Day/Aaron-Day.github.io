@@ -36,7 +36,7 @@ internal static class TabWalk
     /// <summary>
     /// Stops that are there whatever the catalog holds, with the error bar up: the skip link, the brand,
     /// the nav's THREE links (Movies, TV, Lists), the search box, "Favorites only", the confidence group,
-    /// Year unknown, the sort, the "Titles per page" picker, the two pagers' two buttons EACH, and the error
+    /// Year unknown, the sort, the page size picker, the two pagers' two buttons EACH, and the error
     /// bar's two.
     /// </summary>
     /// <remarks>

@@ -35,9 +35,9 @@ public sealed class PageSession : IAsyncDisposable
     /// that ever regresses.
     /// </para>
     /// </remarks>
-    public const string AbovePager = "nav[aria-label='Pagination, above the titles']";
+    public const string AbovePager = "nav[aria-label='Pagination, above the movies']";
 
-    public const string BelowPager = "nav[aria-label='Pagination, below the titles']";
+    public const string BelowPager = "nav[aria-label='Pagination, below the movies']";
 
     /// <summary>The size picker the walls offer, which is in the pager's own toolbar above the tiles.</summary>
     public const string SizePicker = "#page-size";

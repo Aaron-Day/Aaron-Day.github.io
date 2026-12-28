@@ -194,7 +194,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
 
         await session.AnnouncedAsync("status-announcer", string.Format(
             spoken,
-            "Page 2 of {0:N0}. Showing {1:N0} to {2:N0} of {3:N0} titles.",
+            "Page 2 of {0:N0}. Showing {1:N0} to {2:N0} of {3:N0} movies.",
             Catalog.Pages, Catalog.PageSize + 1, Catalog.PageSize * 2, Catalog.Records));
 
         await ExpectPagerAsync(session, previousAtBound: false, nextAtBound: false);
@@ -232,7 +232,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         // does not resolve, however right the markup looks. The locator is then used to drive the control,
         // so the test cannot pass against a select a reader could not name.
         var picker = session.Page.GetByRole(
-            AriaRole.Combobox, new PageGetByRoleOptions { Name = "Titles per page" });
+            AriaRole.Combobox, new PageGetByRoleOptions { Name = "Movies per page" });
 
         var asked = Chosen.ToString(CultureInfo.InvariantCulture);
         Assert.Equal([asked], await picker.SelectOptionAsync(asked));
@@ -248,7 +248,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
         // state above explains at length.
         var spoken = CultureInfo.GetCultureInfo("en-US");
         await session.AnnouncedAsync("status-announcer", string.Format(
-            spoken, "Page 1 of {0:N0}. Showing 1 to {1:N0} of {2:N0} titles.",
+            spoken, "Page 1 of {0:N0}. Showing 1 to {1:N0} of {2:N0} movies.",
             PagesAt(Chosen), Chosen, Catalog.Records));
 
         await ExpectPagerAsync(session, previousAtBound: true, nextAtBound: false);

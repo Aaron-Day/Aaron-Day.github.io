@@ -25,10 +25,10 @@ One page, "Movies", at `/` and `/movies`. From top to bottom:
 3. A filter panel, one landmark of type *search*: a search box ("Search titles and directors"), a "Favorites
    only" checkbox, a "List" menu (only once you have made a list on the Lists page), "Match confidence" (three
    radio buttons), three collapsible groups "Genre", "Decade" and "Content rating", and a "Sort by" menu.
-4. A line such as "Showing 1-60 of 1,456 titles.", a "Titles per page" menu (20, 40, 60 or 100; the site
+4. A line such as "Showing 1-60 of 1,456 movies.", a "Movies per page" menu (20, 40, 60 or 100; the site
    remembers your choice, so set it to 60 for these passes), a pager with Previous, "Page 1 of 25" and Next,
    the grid of movie tiles, and the same pager again underneath. The two pagers are navigation landmarks named
-   "Pagination, above the titles" and "Pagination, below the titles".
+   "Pagination, above the movies" and "Pagination, below the movies".
 5. A red error bar fixed to the bottom of the window, hidden unless the app crashes.
 
 A tile shows a poster, a title, sometimes a franchise name, a year and facts such as the running time, a score
@@ -68,15 +68,15 @@ you read what was said instead of listening.)
    "Movies" or "Page not found" is spoken once. Nothing is announced on the very first load.
    *If it fails:* note whether nothing, or two announcements, were spoken.
 2. **Landmarks.** Press `D` to cycle landmarks, then `H` for headings.
-   *Correct:* Main navigation, a search landmark, and two Pagination navigations, one "above the titles" and one
-   "below the titles". A heading "Movies".
+   *Correct:* Main navigation, a search landmark, and two Pagination navigations, one "above the movies" and one
+   "below the movies". A heading "Movies".
 3. **Grid traversal.** From the upper Pagination navigation, press `Down arrow` through the list.
    *Correct:* NVDA says "list with 60 items", then for each tile a link (the title, then any franchise, year and
    facts), for a B or C movie the badge words, and a toggle button "Favorite, title, year", "not pressed".
    *If it fails:* anything that reads a file name, a button with no title in its name or no pressed state, or a
    tile run together with its neighbour.
 4. **Reported totals.** Read the line above the pager, then press Next.
-   *Correct:* "Page 2 of 25. Showing 61 to 120 of 1,456 titles." is spoken once, and the visible text matches in
+   *Correct:* "Page 2 of 25. Showing 61 to 120 of 1,456 movies." is spoken once, and the visible text matches in
    meaning.
 5. **Filter count.** Tab to the Genre group, press `Space` to open it, tick one genre, then stop typing and
    wait about two seconds.

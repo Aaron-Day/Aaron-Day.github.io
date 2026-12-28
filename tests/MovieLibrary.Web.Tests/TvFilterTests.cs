@@ -110,7 +110,7 @@ public class TvFilterTests : BunitContext
     /// now; that the one below does the same thing is PosterGridTests' claim, over the component that
     /// renders both from one fragment.
     /// </summary>
-    private const string AbovePager = "nav[aria-label='Pagination, above the titles']";
+    private const string AbovePager = "nav[aria-label='Pagination, above the series']";
 
     private static void Next(IRenderedComponent<MovieLibrary.Web.App> cut) =>
         cut.FindAll(AbovePager + " button").Single(b => b.TextContent.Trim() == "Next").Click();
@@ -535,7 +535,22 @@ public class TvFilterTests : BunitContext
         var open = Render(shows: Bulk(70));
 
         Assert.Equal("60", Picker(open.Cut).GetAttribute("value"));
-        Assert.Equal("Titles per page", open.Cut.Find("label[for=page-size]").TextContent.Trim());
+        Assert.Equal("Series per page", open.Cut.Find("label[for=page-size]").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// The wall names what it holds in the three places beside the picker: the count sentence and both
+    /// landmarks. A grid left on its default would say "titles" here.
+    /// </remarks>
+    [Fact]
+    public void TheGridCountsSeriesAndNamesBothPagersForThem()
+    {
+        var open = Render(shows: Bulk(70));
+
+        Assert.Equal("Showing 1–60 of 70 series.", open.Cut.Find("p.count").TextContent.Trim());
+        Assert.Equal(
+            ["Pagination, above the series", "Pagination, below the series"],
+            open.Cut.FindAll("nav.pager").Select(n => n.GetAttribute("aria-label")));
     }
 
     [Fact]

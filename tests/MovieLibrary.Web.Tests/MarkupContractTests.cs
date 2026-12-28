@@ -791,7 +791,7 @@ public class MarkupContractTests
         // more per wall, which is the same reason the record pages' floor is measured on a first visit.
         //
         // AND THEN THE PAGING CONTROLS, which is THREE more on each of the same three wall scopes and
-        // nothing anywhere else: the "Titles per page" picker, and the Previous and Next of the second
+        // nothing anywhere else: the page size picker, and the Previous and Next of the second
         // pager -- the one under the tiles, which the owner asked for because the pager above is no use to
         // a reader who has just read to the end of sixty of them. 162 to 171, measured: three scopes times
         // three controls, which is the arithmetic the number agrees with rather than the reason for it.
