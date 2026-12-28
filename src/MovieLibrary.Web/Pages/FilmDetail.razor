@@ -515,26 +515,26 @@
     /// than two literals that happen to match today.
     /// </summary>
     internal const string CouldNotLoad =
-        "This film could not be loaded. Check your connection and try again.";
+        "This movie could not be loaded. Check your connection and try again.";
 
     /// <summary>
     /// What a key with no film behind it says, and it says the ADDRESS is wrong rather than the library.
     /// A deep link to a film the owner has since removed, or a key mistyped in a bookmark, is not a fetch
     /// that failed, so it offers no Try again: no number of retries will resolve it.
     /// </summary>
-    internal const string NoSuchFilm = "No film in the library has this address.";
+    internal const string NoSuchFilm = "No movie in the library has this address.";
 
     /// <summary>The visible loading copy, with the ellipsis CHARACTER rather than three full stops.</summary>
-    internal const string LoadingVisible = "Loading film…";
+    internal const string LoadingVisible = "Loading movie…";
 
     /// <summary>
-    /// The heading in each state, and each one is a claim the page can stand behind. "Film not found" is
-    /// about this address; "Film unavailable" is about the fetch and deliberately does not say the film
+    /// The heading in each state, and each one is a claim the page can stand behind. "Movie not found" is
+    /// about this address; "Movie unavailable" is about the fetch and deliberately does not say the film
     /// does not exist, because a failed fetch knows nothing at all about that.
     /// </summary>
-    internal const string NotFoundHeading = "Film not found";
+    internal const string NotFoundHeading = "Movie not found";
 
-    internal const string UnavailableHeading = "Film unavailable";
+    internal const string UnavailableHeading = "Movie unavailable";
 
     /// <summary>
     /// The published key, from the route. A string, so a key the router cannot convert is junk to look up
@@ -723,7 +723,7 @@
         switch (films.State)
         {
             case CatalogState.Loading:
-                // Nothing is said. The heading itself reads "Loading film", and FocusOnNavigate has just put
+                // Nothing is said. The heading itself reads "Loading movie", and FocusOnNavigate has just put
                 // focus on it, so a screen reader has already spoken those words -- rule R3 forbids announcing
                 // the text of whatever focus has just moved to. The flag is what the Ready arm needs.
                 wasLoading = true;
@@ -778,7 +778,7 @@
                 // every arrival from a tile on the movies page, the common case -- this page is Ready on its
                 // FIRST render, so FocusOnNavigate lands on a heading that already holds the film's name and a
                 // reader hears it from the focus move. Announcing as well would be the same words twice for one
-                // event. On a cold deep link the heading said "Loading film" when focus landed, nothing has
+                // event. On a cold deep link the heading said "Loading movie" when focus landed, nothing has
                 // said the film's name since, and this is the only channel that will.
                 // Status and not Alert: an arrival is not a failure, and the polite region never interrupts.
                 if (!named && wasLoading)
@@ -852,7 +852,7 @@
         films = result;
 
         // Only a film earns the focus move: it is the heading's new text that reports the success, and
-        // "Film not found" is this address being wrong rather than the retry working.
+        // "Movie not found" is this address being wrong rather than the retry working.
         focusHeadingAfterRetry = result is { State: CatalogState.Ready, Value: not null };
     }
 

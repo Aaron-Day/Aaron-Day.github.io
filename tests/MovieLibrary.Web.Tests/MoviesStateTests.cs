@@ -134,7 +134,7 @@ public class MoviesStateTests : BunitContext
 
         Assert.Equal(Movies.CouldNotLoad, Sentence(cut));
         Assert.Equal(
-            "The film library could not be loaded. Check your connection and try again.",
+            "The movie library could not be loaded. Check your connection and try again.",
             Movies.CouldNotLoad);
 
         var button = Assert.Single(TryAgain(cut));

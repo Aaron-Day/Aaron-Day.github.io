@@ -426,7 +426,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// </summary>
     /// <remarks>
     /// The silence is the contract, not an omission. FocusOnNavigate has just put focus on the h1, which in
-    /// this state reads "Loading film…", so a reader has already heard those words; publishing them to
+    /// this state reads "Loading movie…", so a reader has already heard those words; publishing them to
     /// #status-announcer as well would be the same sentence twice for one event. The movies page announces its
     /// own loading state because its heading says "Movies" and not "Loading movies", which is why these two
     /// pages differ here and why both are worth a scan.

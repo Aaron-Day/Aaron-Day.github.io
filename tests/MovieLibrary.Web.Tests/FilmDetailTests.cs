@@ -142,7 +142,7 @@ public class FilmDetailTests : BunitContext
     {
         var (cut, _) = RenderFilm("/movies/" + MissingKey);
 
-        // Ready with no film. "Film unavailable" would blame the fetch for an address that is simply wrong,
+        // Ready with no film. "Movie unavailable" would blame the fetch for an address that is simply wrong,
         // and "Se7en" would be a page naming a film it is not showing.
         Assert.Equal(FilmDetail.NotFoundHeading, Heading(cut));
         Assert.Equal(FilmDetail.NoSuchFilm, Sentence(cut));
@@ -156,7 +156,7 @@ public class FilmDetailTests : BunitContext
     /// </remarks>
     [Theory]
     [InlineData(AnnouncerTestExtensions.FilmAddress, "Se7en - Aaron's library")]
-    [InlineData("/movies/" + MissingKey, "Film not found - Aaron's library")]
+    [InlineData("/movies/" + MissingKey, "Movie not found - Aaron's library")]
     public void TheDocumentTitleIsTheHeadingAndTheSiteName(string address, string expected)
     {
         // The services first and the HeadOutlet second: bUnit seals its provider the moment anything is
@@ -1098,7 +1098,7 @@ public class FilmDetailTests : BunitContext
     /// <remarks>
     /// THE NAME IS SAID ONLY WHERE A READER HAS NOT ALREADY HEARD IT, and these two tests are the pair that
     /// makes that condition falsifiable. On a COLD arrival the fetch is genuinely in flight, a render
-    /// commits while the heading still reads "Loading film", FocusOnNavigate has already landed on it, and
+    /// commits while the heading still reads "Loading movie", FocusOnNavigate has already landed on it, and
     /// the polite region is the only channel that will ever name the film.
     /// </remarks>
     [Fact]
