@@ -1,0 +1,82 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using MovieLibrary.Core.Models;
+
+namespace MovieLibrary.Core.Games;
+
+/// <summary>
+/// Turns the 2023 scrape into <see cref="GameRecord"/>s.
+/// </summary>
+/// <remarks>
+/// <b>This runs by hand, once, and its output is committed.</b> No build step calls it. The source it reads
+/// is a dead site's export -- boardgameatlas.com is gone and BGG's API refuses anonymous reads -- so there is
+/// nothing to re-fetch and nothing to reconcile against. The editor is the only writer of the file this
+/// produces from then on.
+///
+/// <b>Normalising the sentinels is this class's real job.</b> The scrape wrote 0 for a missing rating, year,
+/// age, playtime and complexity score, and -1 for a missing "best player count". Both complexity scales
+/// genuinely begin at 1.00 and ratings at 1.67, so a 0 left in place reads as a very low score rather than as
+/// silence -- which is the whole difference between a page drawing a row and a page drawing none. Convert
+/// once here, and nothing downstream needs to know a sentinel ever existed.
+/// </remarks>
+public static class GameImport
+{
+    private static readonly JsonSerializerOptions Read = new(JsonSerializerDefaults.Web);
+
+    public static IReadOnlyList<GameRecord> From(string sourceJson)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceJson);
+
+        var source = JsonSerializer.Deserialize<Envelope>(sourceJson, Read)
+            ?? throw new InvalidDataException("The games source did not parse as JSON.");
+
+        if (source.Games is null)
+            throw new InvalidDataException("The games source carried no \"Games\" array.");
+
+        return [.. source.Games.Select(Convert)];
+    }
+
+    private static GameRecord Convert(Scraped g) => new(
+        Name: g.Name ?? throw new InvalidDataException("A source record carried no Name."),
+        Handle: g.Handle ?? throw new InvalidDataException($"'{g.Name}' carried no Handle to address it by."),
+        ImageUrl: g.ImageUrl ?? string.Empty,
+        YearPublished: Present(g.YearPublished),
+        MinPlayers: Present(g.MinPlayers),
+        MaxPlayers: Present(g.MaxPlayers),
+        PlayerCounts: g.PlayerCounts ?? [],
+        MinPlaytime: Present(g.MinPlaytime),
+        MaxPlaytime: Present(g.MaxPlaytime),
+        MinAge: Present(g.MinAge),
+        Description: Said(g.Description),
+        AverageRating: Scored(g.AverageRating),
+        AverageLearningComplexity: Scored(g.AverageLearningComplexity),
+        AverageStrategyComplexity: Scored(g.AverageStrategyComplexity),
+        Mechanics: g.Mechanics ?? [],
+        Categories: g.Categories ?? [],
+        RulesUrl: Said(g.RulesUrl),
+        OfficialUrl: Said(g.OfficialUrl));
+
+    /// <summary>Zero is the scrape's "no number", for a field whose real values are all positive.</summary>
+    private static int? Present(int value) => value > 0 ? value : null;
+
+    /// <summary>Zero is the scrape's "nobody scored it", for scales that start at 1.00.</summary>
+    private static double? Scored(double value) => value > 0 ? value : null;
+
+    private static string? Said(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
+
+    private sealed record Envelope(
+        [property: JsonPropertyName("Games")] IReadOnlyList<Scraped>? Games);
+
+    /// <summary>
+    /// The source's own shape. The nine fields this plan drops are simply absent from it: a field with no
+    /// property here is a field that cannot reach the published file by accident.
+    /// </summary>
+    private sealed record Scraped(
+        string? Name, string? Handle, string? ImageUrl, int YearPublished,
+        int MinPlayers, int MaxPlayers, int[]? PlayerCounts,
+        int MinPlaytime, int MaxPlaytime, int MinAge,
+        string? Description, double AverageRating,
+        double AverageLearningComplexity, double AverageStrategyComplexity,
+        string[]? Mechanics, string[]? Categories,
+        string? RulesUrl, string? OfficialUrl);
+}
