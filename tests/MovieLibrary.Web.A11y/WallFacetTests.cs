@@ -106,7 +106,7 @@ public class WallFacetTests(BrowserGate gate, ITestOutputHelper output)
 
         // The rules this state has to have had a subject for: the panel's own controls still carry their
         // names and their targets with the wall gone, and the one button left is "Clear all filters".
-        var scan = await AxeScan.OfAsync(session.Page, "the films wall, Favorites only and nothing to show", output);
+        var scan = await AxeScan.OfAsync(session.Page, "the movies wall, Favorites only and nothing to show", output);
         scan.MustBeClean(["button-name", "label", "target-size", "listitem"]);
     }
 

@@ -10,7 +10,7 @@
 @inject IStatusRegion Region
 @inject IJSRuntime Js
 
-<PageTitle>@Heading - Film and TV library</PageTitle>
+<PageTitle>@Heading - Aaron's library</PageTitle>
 
 @* FLUENT'S STYLESHEET, LINKED FROM THIS PAGE AND NEVER FROM src/MovieLibrary.Web/wwwroot/index.html. That
    file is static, carries no configuration condition and no #if, and ships to every visitor of the published
@@ -846,7 +846,7 @@
     /// <remarks>
     /// A47. Delivered text never expires: the region is a scoped singleton behind a layout that survives
     /// navigation, so a handled save failure stays readable in browse mode for the rest of the session -- on
-    /// the Films page, beside a successful retry, and after this page has gone. Worklist clears its own polite
+    /// the Movies page, beside a successful retry, and after this page has gone. Worklist clears its own polite
     /// statement on dispose and Movies.razor clears both of its own; this is the same obligation.
     /// </remarks>
     private bool alerted;

@@ -9,18 +9,18 @@
 @inject IJSRuntime Js
 @inject PreferenceStore Preferences
 
-@* The films page. Task 6 replaces the body of the Ready state with the tile grid and KEEPS these states.
+@* The movies page. Task 6 replaces the body of the Ready state with the tile grid and KEEPS these states.
 
    The PageTitle and the h1 are in the first render and outside every state branch: FocusOnNavigate fires
    once after the first render and never retries, and movies.json arrives long after that. *@
-<PageTitle>Films - Film and TV library</PageTitle>
+<PageTitle>Movies - Aaron's library</PageTitle>
 
 @* tabindex="-1" is not for FocusOnNavigate, which adds it itself: focusBySelector reads
    `if (!element.hasAttribute('tabindex')) { element.tabIndex = -1 }` before focusing. It is for
    ElementReference.FocusAsync(), which does NOT add it and on an element that cannot take focus fails
    silently -- no exception, no moved focus, no failing test. The successful-retry transition below depends
    on this attribute, so it is a feature dependency here and not a conformance claim. *@
-<h1 tabindex="-1" @ref="heading">Films</h1>
+<h1 tabindex="-1" @ref="heading">Movies</h1>
 
 @* ONE stable container, not three sibling branches that swap nodes: replacing the node would destroy the
    node a screen reader's virtual cursor may be sitting on. The paragraph is the same element in every
@@ -125,7 +125,7 @@
                movies.json publishes no rating of his -- so the tile could not learn it from what it is
                handed, and giving the tile the store to look it up with is the one thing that comment
                forbids. The lookup belongs here, under the same published KEY the star is saved under.
-               TitleKind.Film and not Series: this is the films wall. *@
+               TitleKind.Film and not Series: this is the movies wall. *@
             <PosterTile Tile="TileView.ForFilm(film, Preferences.RatingOf(TitleKind.Film, film.K))">
                 <ActionSlot>
                     <FavoriteButton Kind="TitleKind.Film" Key="@film.K" TmdbId="film.I"
@@ -158,13 +158,13 @@
     /// </remarks>
     private static string PublishedKey(MovieRecord film) => film.K;
 
-    internal const string LoadingVisible = "Loading films…";
+    internal const string LoadingVisible = "Loading movies…";
 
     /// <summary>
     /// The spoken loading copy. It differs from the visible one in punctuation only, which is deliberate and
     /// is not drift: an ellipsis is noise read aloud.
     /// </summary>
-    internal const string LoadingSpoken = "Loading films";
+    internal const string LoadingSpoken = "Loading movies";
 
     /// <summary>
     /// A successful fetch of nothing gets its own sentence. It must never reach Task 8's "No titles match
@@ -289,7 +289,7 @@
     // ---- the filter. The ADDRESS is the state; these are the page's working copy of it, adopted eagerly so a
     // choice shows at once and reconciled against what the router hands back (see AdoptAddress).
 
-    /// <summary>This wall with nothing chosen: the one place the films wall states its default order
+    /// <summary>This wall with nothing chosen: the one place the movies wall states its default order
     /// and that it offers the franchise order.</summary>
     private static readonly FilterState Unfiltered =
         FilterState.Unfiltered(SortOrder.Franchise, offersFranchiseOrder: true);
@@ -361,7 +361,7 @@
     /// <remarks>
     /// THE TOTAL FOLLOWS THE BROWSER'S CULTURE, and that is the ruling rather than an oversight. This call
     /// passed CultureInfo.InvariantCulture while PosterGrid's head does not, so a de-DE visitor read "The
-    /// library holds 1,456 films." two lines above "Showing 1-60 of 1.456 titles." -- one number, two
+    /// library holds 1,456 movies." two lines above "Showing 1-60 of 1.456 titles." -- one number, two
     /// groupings, in one block of text. The brief's M6 already decided that Blazor WebAssembly taking its
     /// culture from the browser is correct behavior and not a bug to stamp out, and acceptance criterion
     /// 11 requires 1.456 under de-DE with a test behind it, so making the grid invariant would have
@@ -377,8 +377,8 @@
         _ => films.Value.Count switch
         {
             0 => EmptyLibrary,
-            1 => "The library holds 1 film.",
-            var n => $"The library holds {n.ToString("N0")} films.",
+            1 => "The library holds 1 movie.",
+            var n => $"The library holds {n.ToString("N0")} movies.",
         },
     };
 
@@ -489,7 +489,7 @@
             case CatalogState.Failed:
                 // R7: this page armed the polite region with the loading line, so this page clears it. The
                 // failure is carried by the focus move or the alert below, and a region still saying
-                // "Loading films" beside a page that says the library could not be loaded is a stale statement.
+                // "Loading movies" beside a page that says the library could not be loaded is a stale statement.
                 // Idempotent over an already-empty region.
                 Announcer.Status("");
 
@@ -532,7 +532,7 @@
 
             case CatalogState.Ready:
                 // Criterion 7, the third transition, and the order is the point. Focus first: landing on the
-                // h1 announces "Films, heading level 1", which does not tell the user the retry worked, and
+                // h1 announces "Movies, heading level 1", which does not tell the user the retry worked, and
                 // R3 forbids announcing the text of whatever focus has just moved to. The count therefore
                 // follows as its own statement rather than being read off the heading.
                 if (focusHeadingAfterRetry)
@@ -565,9 +565,9 @@
                         //
                         // AND THE REGION IS CLEARED, for the reason the Failed branch above clears it: this
                         // page armed it with the loading line, this is the one Ready path that puts nothing
-                        // in its place, and "Loading films" left sitting beside a wall that says he has no
+                        // in its place, and "Loading movies" left sitting beside a wall that says he has no
                         // favorites is a statement that is no longer true. MEASURED in the browser gate --
-                        // arriving at /?fav=only on an unstarred library left "Loading films" in the region.
+                        // arriving at /?fav=only on an unstarred library left "Loading movies" in the region.
                         if (movedToEmpty)
                         {
                             Stop(announceTimer);
@@ -889,7 +889,7 @@
 
     /// <remarks>
     /// R7: clear what this page set, and raise nothing new. Both calls are cancellations -- they take effect
-    /// at once and speak nothing. Without them "The library holds 1,456 films." sits in #status-announcer,
+    /// at once and speak nothing. Without them "The library holds 1,456 movies." sits in #status-announcer,
     /// readable in browse mode, long after the films are gone, because the announcer is a scoped singleton
     /// and MainLayout survives navigation; and a message still waiting out its settle delay would be
     /// delivered on the page the user has just arrived at.

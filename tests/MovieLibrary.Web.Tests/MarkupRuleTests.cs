@@ -83,7 +83,7 @@ public class MarkupRuleTests
     [InlineData("Films", "does not end with")]
     public void TheTitleRuleCatchesATitleThatDoesNotNameTheSite(string title, string mentions) =>
         Assert.Contains(mentions,
-            string.Join(" ", MarkupRules.TitleDescribesTheRouteItself(title, "Film and TV library")),
+            string.Join(" ", MarkupRules.TitleDescribesTheRouteItself(title, "Aaron's library")),
             StringComparison.OrdinalIgnoreCase);
 
     [Fact]
@@ -91,14 +91,14 @@ public class MarkupRuleTests
     {
         // This is the case a presence check cannot see, and the reason the rule is not a presence check:
         // index.html has a static title, so a page that forgets PageTitle still HAS one.
-        var violations = MarkupRules.TitleDescribesTheRouteItself("Film and TV library", "Film and TV library");
+        var violations = MarkupRules.TitleDescribesTheRouteItself("Aaron's library", "Aaron's library");
 
         Assert.Contains(violations, v => v.Contains("sets no PageTitle of its own", StringComparison.Ordinal));
     }
 
     [Fact]
     public void TheTitleRuleAllowsARouteThatNamesItselfAndTheSite() =>
-        Allows(MarkupRules.TitleDescribesTheRouteItself("Films - Film and TV library", "Film and TV library"));
+        Allows(MarkupRules.TitleDescribesTheRouteItself("Movies - Aaron's library", "Aaron's library"));
 
     // ------------------------------------------------------------------ images
 

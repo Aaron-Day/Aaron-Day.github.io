@@ -13,7 +13,7 @@ namespace MovieLibrary.Web.A11y;
 /// <remarks>
 /// <para>
 /// A plain load with the live regions empty and the error bar display: none is ONE state.
-/// Tasks 5 and 6 gave the films page three of its own and filled the third with sixty tiles and a pager, and the
+/// Tasks 5 and 6 gave the movies page three of its own and filled the third with sixty tiles and a pager, and the
 /// film page brings three more - loading, failed, and an address no record answers - so there are now twelve
 /// states worth scanning, and each entry below says what it is the only place to catch. A film that LOADED is
 /// not among them: that one is an arrival state and RouteScanTests scans it at /movies/{key}.
@@ -350,7 +350,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
 
         await session.Page.Locator("main a[href=\"movies\"]").ClickAsync();
         await session.GridAsync();
-        await session.AnnouncedAsync("route-announcer", "Films");
+        await session.AnnouncedAsync("route-announcer", "Movies");
 
         var scan = await AxeScan.OfAsync(session.Page, "after a client-side navigation", output);
         scan.MustBeClean(Booted);
@@ -427,8 +427,8 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// <remarks>
     /// The silence is the contract, not an omission. FocusOnNavigate has just put focus on the h1, which in
     /// this state reads "Loading film…", so a reader has already heard those words; publishing them to
-    /// #status-announcer as well would be the same sentence twice for one event. The films page announces its
-    /// own loading state because its heading says "Films" and not "Loading films", which is why these two
+    /// #status-announcer as well would be the same sentence twice for one event. The movies page announces its
+    /// own loading state because its heading says "Movies" and not "Loading movies", which is why these two
     /// pages differ here and why both are worth a scan.
     /// </remarks>
     [BrowserFact]
@@ -450,7 +450,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
 
     /// <summary>
     /// State 11: a film that could not be loaded. The film page's Try again button, and its failure focus
-    /// move onto its own state container - a different element with a different class from the films page's,
+    /// move onto its own state container - a different element with a different class from the movies page's,
     /// so neither scan covers the other.
     /// </summary>
     [BrowserFact]
@@ -473,7 +473,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
             + "alert is only the fallback, so losing the move means the failure is reported by the less "
             + "reliable route.");
 
-        // Mutually exclusive, exactly as on the films page: the move happened, so nothing is alerted.
+        // Mutually exclusive, exactly as on the movies page: the move happened, so nothing is alerted.
         Assert.Equal(string.Empty, await session.Page.Locator("#alert-region").InnerTextAsync());
 
         var scan = await AxeScan.OfAsync(session.Page, "a film that failed, focus on the state container", output);
@@ -502,7 +502,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
 
     /// <summary>
     /// State 13: the series LIST with its index fetch failed. A different container, a different sentence
-    /// and a different Try again from the films page's, and until the harness could intercept shows.json
+    /// and a different Try again from the movies page's, and until the harness could intercept shows.json
     /// there was no way to reach this state in a browser at all.
     /// </summary>
     [BrowserFact]
@@ -575,7 +575,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
 
     /// <summary>
     /// State 16: the episode page's failure, with focus left on its own state container - a fifth element
-    /// with a fifth class, so none of the FOUR scans above covers it: the films list (State 2), a film
+    /// with a fifth class, so none of the FOUR scans above covers it: the movies list (State 2), a film
     /// (State 11), the series list (State 13) and a series (State 15) each cover only their own. The
     /// episode page was the one record page with no browser-level proof that the move reaches a real
     /// element.

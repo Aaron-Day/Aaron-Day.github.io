@@ -56,7 +56,7 @@ public class CatalogWriterTests : IDisposable
     /// always been derived -- one leading English article dropped, or whatever <c>titles.sort</c> in the
     /// record store says -- and used to be written only into <c>tv/{slug}.json</c>, which the wall never
     /// opens. Without it in <c>shows.json</c> the series wall would file "The Bureau" under T while the
-    /// films wall files "The Empire Strikes Back" under E: one library sorting two ways. Null stays
+    /// movies wall files "The Empire Strikes Back" under E: one library sorting two ways. Null stays
     /// absent, so the rows whose sort title IS their display title carry no such field.
     /// </remarks>
     [Fact]

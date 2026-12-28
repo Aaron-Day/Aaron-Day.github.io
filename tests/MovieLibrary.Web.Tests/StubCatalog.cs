@@ -173,7 +173,7 @@ internal sealed class StubCatalog : HttpMessageHandler
         throw ex;
     };
 
-    /// <summary>Never answers, which is what a page sitting on "Loading films..." is waiting for.</summary>
+    /// <summary>Never answers, which is what a page sitting on "Loading movies..." is waiting for.</summary>
     public static Func<Task<HttpResponseMessage>> NeverAnswers() =>
         () => new TaskCompletionSource<HttpResponseMessage>().Task;
 

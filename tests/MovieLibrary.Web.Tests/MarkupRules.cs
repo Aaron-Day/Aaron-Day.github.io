@@ -413,11 +413,11 @@ internal static class MarkupRules
 
     // ---------------------------------------------------------------- the document title
 
-    public const string TitleSuffix = " - Film and TV library";
+    public const string TitleSuffix = " - Aaron's library";
 
     /// <summary>
     /// SC 2.4.2 Page Titled, Level A. Deliberately not a presence check: index.html carries a static
-    /// &lt;title&gt;Film and TV library&lt;/title&gt;, so a page that forgets PageTitle entirely still has
+    /// &lt;title&gt;Aaron's library&lt;/title&gt;, so a page that forgets PageTitle entirely still has
     /// a title and a presence check goes green over a page that does not describe itself at all.
     /// </summary>
     public static IReadOnlyList<string> TitleDescribesTheRouteItself(string title, string hostPageTitle)

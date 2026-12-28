@@ -16,7 +16,7 @@ namespace MovieLibrary.Web.Tests;
 /// nothing". MarkupContractTests cannot reach it, by design -- its scopes are the addresses the SITE serves,
 /// AppUnderTest reflects over the web assembly alone, and splicing "/editor" in would break the identity
 /// that file asserts between its address set and its scope count -- "addresses + 3" route scopes and
-/// "addresses + 4" in all, the four extras being the films page's failed state, a film page with a real
+/// "addresses + 4" in all, the four extras being the movies page's failed state, a film page with a real
 /// film in it, a series page with a real series in it and the host page -- as well as the two skip guards,
 /// which are claims about the web app's markup and stay true. (That identity read "addresses + 2" here
 /// while two of those extras did not exist; it is spelled out rather than quoted so the next reader checks

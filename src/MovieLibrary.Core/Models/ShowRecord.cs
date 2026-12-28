@@ -80,7 +80,7 @@ public sealed record ShowRecord(
 /// exactly as it does for a film -- one leading English article stripped, or whatever
 /// <c>titles.sort</c> in the record store says -- and wrote it only into <c>tv/{slug}.json</c>, which
 /// the wall never reads. Without it here the series wall would file "The X-Files" under T while the
-/// films wall files "The Empire Strikes Back" under E, which is one library sorting two ways in two
+/// movies wall files "The Empire Strikes Back" under E, which is one library sorting two ways in two
 /// places. Null unless the sort title differs from the display title, so the great majority of rows
 /// still carry no such field at all.
 /// </para>

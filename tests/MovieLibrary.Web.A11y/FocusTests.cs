@@ -53,7 +53,7 @@ public class FocusTests(BrowserGate gate, ITestOutputHelper output)
             + " rather than on the new page's h1. FocusOnNavigate's selector is \"#app h1\"; both pages "
             + "declare tabindex=\"-1\" on their heading so that the move can land.");
 
-        Assert.Equal("Films", await session.Page.Locator("#app h1").InnerTextAsync());
+        Assert.Equal("Movies", await session.Page.Locator("#app h1").InnerTextAsync());
     }
 
     /// <summary>
@@ -99,7 +99,7 @@ public class FocusTests(BrowserGate gate, ITestOutputHelper output)
     /// <b>MEASURED, and worth knowing: on arrival the skip link is not reachable by a forward Tab at all.</b>
     /// FocusOnNavigate has already moved focus to the h1, which is INSIDE main, and blurring it does not move
     /// the sequential focus navigation starting point - so the next Tab goes to the first control after the
-    /// heading, which on the films page is the pager's Previous button. That is not a defect: a reader who
+    /// heading, which on the movies page is the pager's Previous button. That is not a defect: a reader who
     /// lands on the h1 is already past the blocks the link exists to skip. But it does mean the only honest
     /// way to test the link is to walk focus back out of the document first, which is the state a reader is
     /// in after tabbing from the browser's own UI into the page - the case the link is really for.

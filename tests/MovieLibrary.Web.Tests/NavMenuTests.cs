@@ -28,7 +28,7 @@ public class NavMenuTests : BunitContext
         // there instead of silently passing here.
         var links = cut.FindAll("#nav-links a");
 
-        Assert.Equal(new[] { "Films", "TV", "Lists" }, links.Select(a => a.TextContent.Trim()));
+        Assert.Equal(new[] { "Movies", "TV", "Lists" }, links.Select(a => a.TextContent.Trim()));
         Assert.Equal(new[] { "movies", "tv", "lists" }, links.Select(a => a.GetAttribute("href")));
     }
 
@@ -66,13 +66,36 @@ public class NavMenuTests : BunitContext
         }
     }
 
+    /// <summary>
+    /// The wall's nav label, its heading and its spoken route name are one word, and that word is
+    /// "Movies". SC 2.4.4 Link Purpose and SC 3.2.4 Consistent Identification both want the link and the
+    /// page it leads to to say the same thing.
+    /// </summary>
+    /// <remarks>
+    /// The label and the h1 are asserted here; <c>RouteAnnouncerTests</c> holds the spoken name to the h1.
+    /// They live in three files -- NavMenu's Items, Movies.razor's h1 and RouteAnnouncer's PageNameFor --
+    /// and nothing but tests holds them together.
+    /// </remarks>
+    [Fact]
+    public void TheMoviesWallIsCalledMoviesEverywhereAReaderMeetsIt()
+    {
+        Assert.Equal("Movies", NavMenu.Items[0].Label);
+        Assert.Equal("movies", NavMenu.Items[0].Href);
+
+        using var page = new BunitContext();
+        page.JSInterop.Mode = JSRuntimeMode.Loose;
+        page.AddAnnouncer();
+
+        Assert.Equal("Movies", page.RenderAppAt("/movies").Find("h1").TextContent.Trim());
+    }
+
     [Fact]
     public void TheBrandLinksToTheRoot()
     {
         var cut = Render<NavMenu>();
 
         var brand = cut.Find("a.brand");
-        Assert.Equal("Film and TV library", brand.TextContent.Trim());
+        Assert.Equal("Aaron's library", brand.TextContent.Trim());
         Assert.Equal("", brand.GetAttribute("href"));   // "" resolves to the base, "/", not to a page called anything
     }
 
@@ -106,7 +129,7 @@ public class NavMenuTests : BunitContext
     [InlineData("/movies/")]
     [InlineData("/Movies")]   // the router is case-insensitive, so the nav has to be
     [InlineData("/MOVIES?genre=Drama")]
-    public void FilmsIsCurrentOnEveryAddressThatServesTheFilmsPage(string path)
+    public void MoviesIsCurrentOnEveryAddressThatServesTheMoviesPage(string path)
     {
         // "/" and "/movies" are one page. NavLink cannot express "either path", so the menu computes it.
         Services.GetRequiredService<NavigationManager>().NavigateTo(path);
@@ -121,8 +144,8 @@ public class NavMenuTests : BunitContext
     [InlineData("/zzz")]
     [InlineData("/not-found")]
     [InlineData("/moviesx")]
-    [InlineData("/movies/123")]   // no detail route exists in Part A, so it is not the Films page
-    public void FilmsIsNotCurrentElsewhere(string path)
+    [InlineData("/movies/123")]   // no detail route exists in Part A, so it is not the Movies page
+    public void MoviesIsNotCurrentElsewhere(string path)
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo(path);
         var cut = Render<NavMenu>();

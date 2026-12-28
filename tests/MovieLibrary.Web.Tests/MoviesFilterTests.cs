@@ -11,7 +11,7 @@ using MovieLibrary.Web.Services;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// The films page with its filters, in the real app at /movies, under the real router and layout. The pure
+/// The movies page with its filters, in the real app at /movies, under the real router and layout. The pure
 /// filtering is CatalogFilterTests, the address contract is QueryStateTests and the controls are
 /// FacetPanelTests; this file is the WIRING: that a choice reaches the list, the address and the announcer, in
 /// the right order and on the right clock, and that the address reaches the list the other way.
@@ -117,7 +117,7 @@ public class MoviesFilterTests : BunitContext
             new[] { "h1", "div.catalog-state", "search.facets", "p.count", "nav.pager", "ul.grid", "nav.pager" },
             order);
         Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel" }, Titles(open.Cut));
-        Assert.Equal("The library holds 8 films.", open.Cut.Find(".catalog-state p").TextContent.Trim());
+        Assert.Equal("The library holds 8 movies.", open.Cut.Find(".catalog-state p").TextContent.Trim());
     }
 
     [Theory]
@@ -203,7 +203,7 @@ public class MoviesFilterTests : BunitContext
 
     /// <remarks>
     /// The whole loop through the page: written, reported back by the router, adopted. An address that left
-    /// Title out would be read as the films wall's default and the select would snap back.
+    /// Title out would be read as the movies wall's default and the select would snap back.
     /// </remarks>
     [Fact]
     public void ChoosingTitleOnTheFilmsWallStaysChosenAfterTheAddressComesBack()
@@ -766,7 +766,7 @@ public class MoviesFilterTests : BunitContext
 
         // Silent: the only thing ever said is the opening count, never a page the visitor did not ask for.
         Settle(open);
-        Assert.Equal("The library holds 130 films.", Spoken().StatusText);
+        Assert.Equal("The library holds 130 movies.", Spoken().StatusText);
     }
 
     // ================================================================ how many to a page
@@ -881,7 +881,7 @@ public class MoviesFilterTests : BunitContext
     private void Opened(Open open)
     {
         Settle(open);
-        open.Cut.WaitForAssertion(() => Assert.Equal("The library holds 8 films.", Status(open)));
+        open.Cut.WaitForAssertion(() => Assert.Equal("The library holds 8 movies.", Status(open)));
     }
 
     /// <remarks>
@@ -925,7 +925,7 @@ public class MoviesFilterTests : BunitContext
         // Filtered at once, then silent until the announce debounce AND the settle delay behind it have passed...
         Assert.Equal(new[] { "Delta", "Foxtrot" }, Titles(open.Cut));
         await Step(open, Movies.AnnounceDebounceMs - 1);
-        Assert.Equal("The library holds 8 films.", Spoken().StatusText);
+        Assert.Equal("The library holds 8 movies.", Spoken().StatusText);
 
         // ...then one polite statement.
         await Step(open, 1 + (int)Announcer.SettleDelay.TotalMilliseconds);
@@ -972,7 +972,7 @@ public class MoviesFilterTests : BunitContext
 
         // 750 ms after the FIRST change, and plenty for its settle delay: still the opening sentence.
         await Step(open, Movies.AnnounceDebounceMs - 300 + (int)Announcer.SettleDelay.TotalMilliseconds + 10);
-        Assert.Equal("The library holds 8 films.", Spoken().StatusText);
+        Assert.Equal("The library holds 8 movies.", Spoken().StatusText);
 
         await Step(open, 300);
         open.Cut.WaitForAssertion(() => Assert.Equal("5 titles match.", Status(open)));
@@ -1126,7 +1126,7 @@ public class MoviesFilterTests : BunitContext
         open.Cut.Find("#sort").Change("year");
         Settle(open);
 
-        Assert.Equal("The library holds 8 films.", Status(open));
+        Assert.Equal("The library holds 8 movies.", Status(open));
     }
 
     [Theory]
@@ -1141,7 +1141,7 @@ public class MoviesFilterTests : BunitContext
         open.Nav.NavigateTo(link);
         Settle(open);
 
-        Assert.Equal("The library holds 8 films.", Spoken().StatusText);
+        Assert.Equal("The library holds 8 movies.", Spoken().StatusText);
     }
 
     [Fact]
@@ -1151,7 +1151,7 @@ public class MoviesFilterTests : BunitContext
         Settle(open);
 
         Assert.Equal("2 titles match.", Status(open));
-        Assert.Equal("The library holds 8 films.", open.Cut.Find(".catalog-state p").TextContent.Trim());
+        Assert.Equal("The library holds 8 movies.", open.Cut.Find(".catalog-state p").TextContent.Trim());
     }
 
     [Fact]
@@ -1396,7 +1396,7 @@ public class MoviesFilterTests : BunitContext
         this.AddAnnouncer(CatalogOutcome.NeverCompletes);
         var cut = this.RenderAppAt("/movies?conf=unmatched&q=x");
 
-        Assert.Equal("Films", cut.Find("h1").TextContent.Trim());
+        Assert.Equal("Movies", cut.Find("h1").TextContent.Trim());
         Assert.Single(cut.FindAll("h1"));
     }
 
@@ -1609,7 +1609,7 @@ public class MoviesFilterTests : BunitContext
     /// </summary>
     /// <remarks>
     /// <b>MEASURED IN THE BROWSER GATE, which is where this was found:</b> arriving at <c>/?fav=only</c> on
-    /// an unstarred library left <c>#status-announcer</c> saying "Loading films" -- a page that had finished
+    /// an unstarred library left <c>#status-announcer</c> saying "Loading movies" -- a page that had finished
     /// loading, beside a sentence saying he has no favorites, with a region still claiming it was loading.
     /// <para>
     /// This is the ONE Ready path that puts nothing in the region's place: everywhere else the opening

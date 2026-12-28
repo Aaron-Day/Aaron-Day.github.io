@@ -58,7 +58,7 @@ public class OrientationTests(BrowserGate gate, ITestOutputHelper output)
 
         Assert.True(landscapeText.Length > 80,
             $"main#main-content holds {landscapeText.Length} characters of text in landscape, which is too "
-            + "little to be the films page. The comparison below would pass over an effectively empty "
+            + "little to be the movies page. The comparison below would pass over an effectively empty "
             + $"page. Text: \"{landscapeText}\"");
 
         await session.Page.SetViewportSizeAsync(ShortSide, LongSide);

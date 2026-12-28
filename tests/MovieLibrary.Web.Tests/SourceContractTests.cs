@@ -544,7 +544,7 @@ public class SourceContractTests
     {
         // The same hole as the announcer's, for the same reason: every bUnit test registers its own
         // CatalogService through AnnouncerTestExtensions.AddAnnouncer, so a missing line here would pass all
-        // 315 tests and then fail at boot with a DI error on the first page render -- the films page, which is
+        // 315 tests and then fail at boot with a DI error on the first page render -- the movies page, which is
         // "/" . Anchored for the same reason too: an unanchored pattern matches the line commented out, which is
         // exactly how a registration gets lost. Proven below against the commented form.
         // CatalogServiceTests.TheRegistrationShapeProgramUsesResolves is the other half: that this line, with
@@ -625,7 +625,7 @@ public class SourceContractTests
     {
         // The same hole as the announcer's and the catalog's: every bUnit test registers its own clock and
         // its own QueryState through AnnouncerTestExtensions.AddAnnouncerAndCatalog, so a missing line here would
-        // pass the whole suite and then fail at boot with a DI error on the first render of the films page --
+        // pass the whole suite and then fail at boot with a DI error on the first render of the movies page --
         // which is "/". Anchored, and proven below against the commented form.
         const string clock = @"(?m)^[ \t]*builder\.Services\.AddSingleton\(TimeProvider\.System\);";
         const string query = @"(?m)^[ \t]*builder\.Services\.AddScoped<QueryState>\(\);";
@@ -727,7 +727,7 @@ public class SourceContractTests
     /// <remarks>
     /// SC 4.1.3 Status Messages, Level AA, and rule R2. The rule R2 cited a test that did not exist: the
     /// assertive scan above looks only for an alert role and an assertive aria-live, and LiveRegionTests
-    /// renders MainLayout with a STUB body, so a status role on the films page's visible loading paragraph
+    /// renders MainLayout with a STUB body, so a status role on the movies page's visible loading paragraph
     /// passed all 295 tests before this. That is the likeliest violation by far, because it looks helpful: it
     /// would be a second utterance for the same words, from a region the announcer does not own, and on a
     /// repeated message the two would race in an order nobody controls.

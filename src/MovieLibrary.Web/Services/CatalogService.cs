@@ -180,7 +180,7 @@ public sealed class CatalogService(HttpClient http)
             if (value is not null) return new(CatalogState.Ready, value);
 
             // A null value means a literal JSON `null` body, which is a broken or half-deployed catalog and
-            // NOT an empty library. Reporting it Ready would show "0 films" and let a grid render "No titles
+            // NOT an empty library. Reporting it Ready would show "0 movies" and let a grid render "No titles
             // match these filters." over a broken deployment -- word for word the false statement this type
             // exists to prevent. A genuinely empty ARRAY still arrives as Ready, with no records in it, and the
             // page has its own sentence for that. A 204 was measured NOT to reach here: the empty body throws
@@ -192,7 +192,7 @@ public sealed class CatalogService(HttpClient http)
         {
             // Broadly, and then reported by kind. Every escape from here reaches OnInitializedAsync, the runtime
             // reveals #blazor-error-ui with its own role="alert" -- a SECOND assertive source for a fetch
-            // failure, which this project's rules forbid -- and the page then sits on "Loading films..." for
+            // failure, which this project's rules forbid -- and the page then sits on "Loading movies..." for
             // ever with no Try again button. So nothing escapes; what differs is whether it is also logged.
             if (!IsAFetchFailure(ex)) Report(path, ex.GetType().Name + ": " + ex.Message);
 

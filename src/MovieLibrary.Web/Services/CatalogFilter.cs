@@ -5,7 +5,7 @@ using MovieLibrary.Web.Models;
 
 namespace MovieLibrary.Web.Services;
 
-/// <summary>What the films page shows for a filter: the pure half of the facet panel, with no component in it.</summary>
+/// <summary>What the movies page shows for a filter: the pure half of the facet panel, with no component in it.</summary>
 public static class CatalogFilter
 {
     /// <summary>
@@ -75,7 +75,7 @@ public static class CatalogFilter
     /// 2026-12-01: the argument was that <c>shows.json</c> is written in the order his sheet puts the
     /// series in and that a page which re-sorted would disagree with the file for no reason a reader
     /// could see. What that argument actually supports is a DEFAULT, not the absence of a control -- the
-    /// films wall is written from its own sheet in the same way and has always offered sort -- and the
+    /// movies wall is written from its own sheet in the same way and has always offered sort -- and the
     /// cost of the omission was that crossing from one wall to the other took the search box away.
     /// </para>
     /// <para>
@@ -86,14 +86,14 @@ public static class CatalogFilter
     /// the panel gives by never offering the control.
     /// </para>
     /// <para>
-    /// <b>SEARCH READS THE TITLE ALONE</b>, where the films wall also reads every director, because
+    /// <b>SEARCH READS THE TITLE ALONE</b>, where the movies wall also reads every director, because
     /// <see cref="ShowSummary"/> has no directors to read. The label above the box says so rather than
     /// leaving a visitor to discover it: "Search titles" on this wall, "Search titles and directors" on
     /// the other.
     /// </para>
     /// <para>
     /// <b>THE BAND IS <see cref="ConfidenceBand.Of(ShowSummary)"/></b> and is never recomputed from
-    /// <c>Mc</c> here, for the same reason the films wall gives: that method reads the id before the
+    /// <c>Mc</c> here, for the same reason the movies wall gives: that method reads the id before the
     /// score, because an unmatched row carries <c>Mc: 0</c> whatever its best candidate scored.
     /// </para>
     /// </remarks>
@@ -183,19 +183,19 @@ public static class CatalogFilter
     /// <b><see cref="SortOrder.Runtime"/> IS THE ONE MEMBER THAT CANNOT MEAN WHAT IT MEANS ON THE OTHER
     /// WALL.</b> A series has no runtime -- <see cref="ShowSummary"/> carries seasons and episodes and no
     /// minutes at all -- so "Longest first" is ordered here by TOTAL EPISODES, and the series wall's
-    /// select says "Episodes, most first" where the films wall says "Runtime, longest first". The option
+    /// select says "Episodes, most first" where the movies wall says "Runtime, longest first". The option
     /// keeps its place among the orders both walls offer, under the same control: what changes is the word,
     /// because the word is the only honest part. There are no minutes to sort a series by, and dropping the
     /// option would leave this wall with no order by size at all. The two selects are not the same length in
-    /// any case: the films wall alone offers the franchise order.
+    /// any case: the movies wall alone offers the franchise order.
     /// <para>
     /// EVERY ORDER HERE TIE-BREAKS ON THE SORT TITLE AND THEN THE SLUG, so two series that differ only in the
-    /// thing being sorted by never swap places between renders. The films wall does the same with its record
+    /// thing being sorted by never swap places between renders. The movies wall does the same with its record
     /// key in its year, runtime and rating orders; its franchise and title orders put a release date before
     /// the key, which no order here does.
     /// </para>
     /// <para>
-    /// <b><see cref="SortOrder.Rating"/> IS HIS OWN SCORE ALONE HERE</b>, where the films wall falls back to
+    /// <b><see cref="SortOrder.Rating"/> IS HIS OWN SCORE ALONE HERE</b>, where the movies wall falls back to
     /// TMDB's vote for a film he has not scored.
     /// </para>
     /// </remarks>
@@ -217,7 +217,7 @@ public static class CatalogFilter
 
     /// <summary>
     /// The title a film files under: its sort title when it has one that is not blank, its display title when
-    /// it does not. THE ONE PLACE the films wall decides that, so no two of its orders can drift into two
+    /// it does not. THE ONE PLACE the movies wall decides that, so no two of its orders can drift into two
     /// different title orders.
     /// </summary>
     /// <remarks>
@@ -235,7 +235,7 @@ public static class CatalogFilter
 
     /// <summary>
     /// Where a series files: its sort title when it has one, its display title when it does not. Unlike a
-    /// film's, a blank sort title is not skipped here. The films wall skips one because of the owner's words
+    /// film's, a blank sort title is not skipped here. The movies wall skips one because of the owner's words
     /// for that wall, "use the first non-whitespace/non-empty/non-null field". This wall keeps the plain
     /// fallback, and no blank reaches either wall today: the pipeline drops a blank sort override, and the
     /// published catalog holds no blank sort title.

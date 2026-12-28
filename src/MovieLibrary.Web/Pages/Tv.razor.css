@@ -1,4 +1,4 @@
-/* THE SERIES WALL'S TWO-COLUMN LAYOUT, which is the films wall's, declaration for declaration. It is a
+/* THE SERIES WALL'S TWO-COLUMN LAYOUT, which is the movies wall's, declaration for declaration. It is a
    near-copy on purpose: the two walls hold the same panel and the same grid, and the owner asked on
    2026-12-01 that they stop looking like two designs. Movies.razor.css carries the reasoning at full
    length and is the file to read; what follows is why each line has to be HERE as well, because Blazor
@@ -9,7 +9,7 @@
    tiles -- and in a BLOCK container the panel gets a definite width, so the search box's `width: 100%`
    resolved against it. Moving to a grid is what creates the hazard: a grid item's automatic minimum size
    is its MIN-CONTENT width, and a bare <input>'s intrinsic width is its default size of about 20
-   characters. Measured on the films wall at 375x812 with `html { font-size: 32px }` -- which is what
+   characters. Measured on the movies wall at 375x812 with `html { font-size: 32px }` -- which is what
    TextOverrideTests injects -- the track, the panel, the results column and all 60 tiles came out 439px
    wide inside a 311px container: SC 1.4.4 Resize Text, Level AA, and the CI gate caught it.
 
@@ -19,7 +19,7 @@
 
    THE BREAKPOINT IS 64rem AND MUST NOT BE 48rem. 48rem is exactly 768px, and 768x1024 is the viewport
    ReflowTests and TextOverrideTests both measure at, in one case with the SC 1.4.12 Text Spacing
-   overrides applied. 64rem clears it with room, and it is the films wall's number: one library, one
+   overrides applied. 64rem clears it with room, and it is the movies wall's number: one library, one
    width at which the second column appears.
 
    align-items: start so the panel is as tall as its own content rather than the height of 60 tiles.

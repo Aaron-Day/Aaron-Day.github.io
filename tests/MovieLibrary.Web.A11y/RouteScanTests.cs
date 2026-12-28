@@ -9,11 +9,11 @@ namespace MovieLibrary.Web.A11y;
 /// <remarks>
 /// <para>
 /// TEN ADDRESSES OVER SEVEN PAGE TYPES, counted against the tree on 2026-12-22. Nine route templates are
-/// read from <c>RouteAttribute</c> over <c>MovieLibrary.Web</c> - "/" and "/movies" (the films wall),
+/// read from <c>RouteAttribute</c> over <c>MovieLibrary.Web</c> - "/" and "/movies" (the movies wall),
 /// "/tv" (the series wall), "/movies/{Key}", "/tv/{Slug}", "/tv/{Slug}/{Code}",
 /// "/tv/{Slug}/unknown/{Row}", "/lists" and "/not-found" - with every parameter filled from the gate's own
 /// catalog, and the tenth is "/zzz", which matches no route and so reaches the not-found page by the
-/// router's own NotFoundPage path rather than by its route. The seven components behind them are the films
+/// router's own NotFoundPage path rather than by its route. The seven components behind them are the movies
 /// wall, the series wall, one film, one series, one episode (both of its routes), the lists page and the
 /// not-found page. Adding a page extends this scan; nothing here needs editing for that, which is why the
 /// figures above are dated -- they were "five addresses over three page types" when the series side and the
@@ -42,7 +42,7 @@ public class RouteScanTests(BrowserGate gate, ITestOutputHelper output)
 
         Assert.True(addresses.Count >= 10,
             "The route scan found " + addresses.Count + " address(es). The site serves at least ten: \"/\" and "
-            + "\"/movies\" (both the films wall), \"/tv\" (the series wall), one film, one series, one "
+            + "\"/movies\" (both the movies wall), \"/tv\" (the series wall), one film, one series, one "
             + "episode by its slot, one unplaced row, \"/lists\", \"/not-found\", and an unmatched address. "
             + "Fewer means the reflection over RouteAttribute stopped finding pages, and every scan below "
             + "would pass vacuously. The floor was 5 until 2026-12-22 and had been satisfiable by less than "
@@ -88,8 +88,8 @@ public class RouteScanTests(BrowserGate gate, ITestOutputHelper output)
 
         // Rule T1 from the applicability side, per address. Every booted page has the skip link and the
         // nav's li elements; link-in-text-block has a subject only where a link sits inside a block
-        // of prose, which in Part A is the not-found page's "Back to the library" and nothing on the films
-        // page. Measured, not assumed. Naming it per address means the day the films page gains an in-prose
+        // of prose, which in Part A is the not-found page's "Back to the library" and nothing on the movies
+        // page. Measured, not assumed. Naming it per address means the day the movies page gains an in-prose
         // link this scan starts covering it, and the day the not-found page loses its link this scan says
         // so instead of quietly covering one criterion less than it reads as covering.
         scan.MustBeClean(InProse(address)

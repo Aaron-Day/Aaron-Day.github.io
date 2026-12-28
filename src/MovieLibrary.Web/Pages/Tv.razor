@@ -8,7 +8,7 @@
 @inject IJSRuntime Js
 @inject PreferenceStore Preferences
 
-@* The series list. The same wall as the films page, over shows.json rather than movies.json, with the
+@* The series list. The same wall as the movies page, over shows.json rather than movies.json, with the
    same panel and the same controls on it: his stars and his lists, and the catalog's search, match
    confidence, decade, content rating and sort beside them. Match confidence is drawn in a local build
    only, on both walls (LocalOnlyFields). Genre is the only one this wall never has, and shows.json is the
@@ -16,7 +16,7 @@
 
    The PageTitle and the h1 are in the first render and outside every state branch: FocusOnNavigate fires
    once after the first render and never retries, and shows.json arrives long after that. *@
-<PageTitle>TV - Film and TV library</PageTitle>
+<PageTitle>TV - Aaron's library</PageTitle>
 
 @* "TV" and not "TV series" or "Television": SC 2.4.6 wants a heading that describes the content, and
    SC 2.4.4 and SC 3.2.4 want the nav link that leads here to say the same thing. NavMenu holds the link's
@@ -40,7 +40,7 @@
 <div class="tv-state" tabindex="-1" @ref="stateContainer">
     <p>@Sentence</p>
 
-    @* The same sentence in the same place as the films page's, for the same reason and from the same
+    @* The same sentence in the same place as the movies page's, for the same reason and from the same
        constant: a browser refusing to keep a favorite is a fact about this device, not about one series.
        See Movies.razor and FavoriteButton.CouldNotSave. *@
     @if (storageRefused)
@@ -62,12 +62,12 @@
    IT SORTS NOW, AND THE DEFAULT ORDER CHANGED WITH IT. This page used to show shows.json in the order
    the owner's sheet put the series in and called that the ruling; he overturned it on 2026-12-01, and
    the wall now opens in TITLE order -- by the sort title, so "The Bureau" files under B as "The Empire
-   Strikes Back" files under E on the films wall. CatalogFilter.ApplyToShows carries the argument.
+   Strikes Back" files under E on the movies wall. CatalogFilter.ApplyToShows carries the argument.
 
    A METHOD GROUP AND NOT A LAMBDA for KeyOf, for the reason Movies.razor records: a lambda would put a >
    inside an attribute value, and SourceContractTests reads this tag with a regex that stops at the first
    one. It also says in one place what identifies a series, which is the slug the build wrote. *@
-@* THE SAME PANEL THE FILMS WALL DRAWS, WITH THE SAME CONTROLS IN IT. GENRE IS THE ONE EXCEPTION, and
+@* THE SAME PANEL THE MOVIES WALL DRAWS, WITH THE SAME CONTROLS IN IT. GENRE IS THE ONE EXCEPTION, and
    it is the data rather than a choice: a ShowSummary carries one aggregate genre STRING and not the id
    list the checkboxes match on, so this page passes no genres and the panel draws no group.
 
@@ -76,9 +76,9 @@
    follows, the words are the same, the sort orders both walls offer come in the same order, and they are
    spelled by the same address tokens. There is no director in shows.json, so the box says "Search
    titles". A series has no runtime, so that slot orders by total episodes and says so. The rating option
-   says "Your rating, highest first" where the films wall says "Rating, highest first", because the two
-   orders differ: this wall ranks by his score alone, and the films wall falls back to TMDB's vote for a
-   film he has not scored. And the franchise order is offered on the films wall alone, so this select has
+   says "Your rating, highest first" where the movies wall says "Rating, highest first", because the two
+   orders differ: this wall ranks by his score alone, and the movies wall falls back to TMDB's vote for a
+   film he has not scored. And the franchise order is offered on the movies wall alone, so this select has
    one option fewer and each shared option sits one place higher in it than there.
 
    Not offered over an empty library -- there is nothing to filter, and the sentence above has already
@@ -87,7 +87,7 @@
    PAGE SIZE IS NOT PASSED. The grid's default is 60, which makes three pages of the measured 122 series,
    and a second copy of the number here would be one edit away from disagreeing with the first.
 
-   THE TWO-COLUMN WRAPPER, AND BOTH DIVS EARN THEIR PLACE, exactly as on the films wall. The outer one is
+   THE TWO-COLUMN WRAPPER, AND BOTH DIVS EARN THEIR PLACE, exactly as on the movies wall. The outer one is
    the grid. The inner one exists because PosterGrid renders TWO roots (.grid-head and ul.grid), so
    without it auto-placement would put the head in the second column and the tiles back in the first --
    the tile wall under the panel with its own pager beside it, which is DOM order and visual order
@@ -113,7 +113,7 @@
                     RatingSortLabel="Your rating, highest first"
                     QueryInput="OnQueryInput" StateChanged="OnFacetChanged" />
 
-        @* Zero results is TEXT and never an empty grid, exactly as on the films wall: the grid's whole
+        @* Zero results is TEXT and never an empty grid, exactly as on the movies wall: the grid's whole
            head -- count, pager and tiles -- is gated on having series, so filtering to nothing removes
            the pager from the DOM and a pager button that held focus takes it with it. This paragraph is
            where focus goes when that happens, and tabindex="-1" is a feature dependency: the focus call
@@ -136,15 +136,15 @@
                         Page="page" PageChanged="OnPageChanged"
                         PageSize="size" PageSizeChanged="OnSizeChanged" Context="show">
                 @* The star, in the slot PosterTile has had since Task 7, and the same component the
-                   films wall uses -- which is what makes the control identical on both walls (SC 3.2.4
+                   movies wall uses -- which is what makes the control identical on both walls (SC 3.2.4
                    Consistent Identification) rather than merely similar. A series is keyed by its SLUG,
                    which is what the build wrote and what the show page reads.
 
-                   HIS OWN SCORE IS PASSED IN BESIDE IT, for the reason the films wall's own note gives in
+                   HIS OWN SCORE IS PASSED IN BESIDE IT, for the reason the movies wall's own note gives in
                    full: it is not published, so the tile cannot learn it, and the tile takes no store.
-                   TitleKind.Series and the SLUG. The films wall's TitleKind.Film is the slip that would
+                   TitleKind.Series and the SLUG. The movies wall's TitleKind.Film is the slip that would
                    compile here and read an entry that is never there: RatingOf takes a bare enum and a bare
-                   string, so nothing ties either argument to this wall. The films wall's published KEY is
+                   string, so nothing ties either argument to this wall. The movies wall's published KEY is
                    NOT that slip -- ShowSummary carries no such member at all, so writing it here is a
                    compile error and not a silent one. *@
                 <PosterTile Tile="TileView.ForShow(show, Preferences.RatingOf(TitleKind.Series, show.Slug))">
@@ -206,7 +206,7 @@
     /// one deliberate press. A keystroke is not: with a search box the filter applies every
     /// <see cref="FilterDebounceMs"/>, the announcer's own settle delay is 100ms -- shorter than that --
     /// so a sentence would be delivered per applied letter and the reader would be interrupted all the
-    /// way through the word. The films wall's pair of debounces is the answer and this is it.
+    /// way through the word. The movies wall's pair of debounces is the answer and this is it.
     /// <para>
     /// THE COUNT ONLY. The grid announces its own page changes through the same region, so a page
     /// sentence from here as well would be two statements racing for one region.
@@ -258,7 +258,7 @@
     // "5 series match." once rather than a stream of interruptions per keystroke. The gap is the point,
     // and it is NOT redundant with the announcer's own settle delay, which is 100ms -- shorter than the
     // filter debounce, so a page that spoke on every applied keystroke really would deliver one
-    // interruption per letter. The two numbers are the films wall's, because the control is.
+    // interruption per letter. The two numbers are the movies wall's, because the control is.
     internal const int FilterDebounceMs = 150;
     internal const int AnnounceDebounceMs = 750;
 
@@ -272,7 +272,7 @@
     /// <para>
     /// <b><c>genre</c> IS THE ONE KEY NOT DECLARED HERE, and that is the point rather than an omission.</b>
     /// This wall has no genre control -- see the panel in the markup -- so a <c>?genre=18</c> arriving
-    /// from a link copied off the films wall is read as nothing (<see cref="AdoptAddress"/> hands
+    /// from a link copied off the movies wall is read as nothing (<see cref="AdoptAddress"/> hands
     /// <c>null</c> in its place) and is REMOVED by the next write, because <c>QueryState.ParametersFor</c>
     /// spells every key it knows and writes a default as absent. A filter the reader can neither see nor
     /// untick must never narrow the wall.
@@ -319,7 +319,7 @@
 
     /// <summary>The decades some series began in, and whether any has no first year at all.</summary>
     /// <remarks>
-    /// Built once the index is Ready, like the films wall's own, and handed to the panel so that a decade
+    /// Built once the index is Ready, like the movies wall's own, and handed to the panel so that a decade
     /// nobody is in is not offered a checkbox. <c>Effective</c> is what then drops a decade that arrived
     /// in the address anyway.
     /// </remarks>
@@ -394,7 +394,7 @@
     private void Refilter() => shown = CatalogFilter.ApplyToShows(shows.Value, Effective, Preferences);
 
     /// <summary>Builds what the panel offers from the index, and filters it for the first time.</summary>
-    /// <remarks>The films wall's <c>IndexCatalog</c>, less the genres this wall has none of.</remarks>
+    /// <remarks>The movies wall's <c>IndexCatalog</c>, less the genres this wall has none of.</remarks>
     private void IndexSeries()
     {
         decadeOptions = CatalogFilter.DecadesOfShows(shows.Value);
@@ -408,7 +408,7 @@
     private bool ShowTryAgain => shows.State == CatalogState.Failed || retrying;
 
     /// <remarks>
-    /// "series" is its own plural, so unlike the films page this has no singular form to get wrong -- and
+    /// "series" is its own plural, so unlike the movies page this has no singular form to get wrong -- and
     /// the count is culture-formatted for the same reason that one's is.
     /// </remarks>
     private string Sentence => shows.State switch
@@ -435,14 +435,14 @@
     /// </remarks>
     /// <remarks>
     /// BEFORE THE FIRST RENDER, so the wall's stars are right on its first paint rather than flipping
-    /// after it. The films page's own <c>OnInitialized</c> carries the argument in full.
+    /// after it. The movies page's own <c>OnInitialized</c> carries the argument in full.
     /// </remarks>
     protected override void OnInitialized()
     {
         Preferences.LoadNow();
 
         // Before the first render, so the wall the reader first sees is the filtered one rather than the
-        // whole library for a frame. The films page's own OnInitialized carries the argument in full.
+        // whole library for a frame. The movies page's own OnInitialized carries the argument in full.
         AdoptAddress();
     }
 
@@ -472,7 +472,7 @@
     /// about. It stays true now this wall has the catalog's facets on it: SC 4.1.3 Status Messages is
     /// about a change the reader is not otherwise told of, and an address that ARRIVES filtered has
     /// changed nothing -- the grid's own head says how many are showing, in text, on the first paint.
-    /// What a facet changes afterwards is spoken, from the timer, which is the films wall's mechanism and
+    /// What a facet changes afterwards is spoken, from the timer, which is the movies wall's mechanism and
     /// now this one's.
     /// </remarks>
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -620,7 +620,7 @@
     /// <para>
     /// The number is adopted EXACTLY as given. The grid builds its announcement from it, and a page that
     /// clamped, ignored or overrode it would have the grid state a page the reader is not on. It IS now
-    /// written to the address, as the films page writes its own: this route gained query state with the
+    /// written to the address, as the movies page writes its own: this route gained query state with the
     /// owner's facets, and a page of series he can link to or reload onto is the rest of that.
     /// </para>
     /// </remarks>
@@ -633,7 +633,7 @@
 
     /// <summary>Adopts the size the reader picked, and the page that keeps him where he was.</summary>
     /// <remarks>
-    /// The films wall's own handler, for the reasons recorded there: the page comes from
+    /// The movies wall's own handler, for the reasons recorded there: the page comes from
     /// <see cref="Paging.PageHolding"/> so the title that was first on screen stays on screen, it is
     /// computed before the size is adopted because it is an answer about the old pair, and both numbers go
     /// out in ONE write. No count is owed: a size change does not change which series match.
@@ -650,7 +650,7 @@
     /// Takes the address as the state, unless it is only the echo of a state this page wrote itself.
     /// </summary>
     /// <remarks>
-    /// The same mechanism the films page uses and for the same reason: the router calls back with the
+    /// The same mechanism the movies page uses and for the same reason: the router calls back with the
     /// address for EVERY navigation, including the ones this page started, and adopting its own echo would
     /// fight the reader's next press. A mismatch is a link followed or the Back button, and then the
     /// address wins outright.
@@ -701,7 +701,7 @@
     /// series with nothing saying why. The sort comes through here too although it removes nothing, for
     /// the same reason.
     /// <para>
-    /// <b>A RE-SORT IS NOT WORTH A COUNT, and this is the guard the films wall has always had.</b>
+    /// <b>A RE-SORT IS NOT WORTH A COUNT, and this is the guard the movies wall has always had.</b>
     /// Changing the order removes nothing, the number is unchanged, and the select announces its own new
     /// value -- so "122 series match." after it would speak over the reader's own control to tell him
     /// something that did not happen. <see cref="Selection"/> is what tells the two apart.
@@ -727,7 +727,7 @@
     /// Clears every filter, KEEPS THE ORDER, and puts focus on the first control in the panel.
     /// </summary>
     /// <remarks>
-    /// <b>The sort is carried through, exactly as the films wall carries it.</b> The button says
+    /// <b>The sort is carried through, exactly as the movies wall carries it.</b> The button says
     /// "filters", <c>FilterState.IsFiltering</c> deliberately does not count the sort, and two
     /// identically-named buttons doing different amounts on two otherwise-identical walls is SC 3.2.4
     /// Consistent Identification failing where a reader would certainly meet it. This page used to pass
@@ -762,7 +762,7 @@
 
     /// <summary>The narrowing part of a state, so a re-sort is not read as a change of which series show.</summary>
     /// <remarks>
-    /// The films page's own <c>Selection</c> is this expression, and a second spelling of "what narrows
+    /// The movies page's own <c>Selection</c> is this expression, and a second spelling of "what narrows
     /// the list" is the thing that drifts. It was written this way before this wall had a sort to drop;
     /// <see cref="Apply"/> is what finally reads it.
     /// </remarks>
@@ -771,7 +771,7 @@
 
     /// <summary>
     /// A tile's star could not be saved. Says so once, in both channels, and never takes it back. The
-    /// films page's own handler carries the reasoning.
+    /// movies page's own handler carries the reasoning.
     /// </summary>
     private void OnStorageRefused()
     {

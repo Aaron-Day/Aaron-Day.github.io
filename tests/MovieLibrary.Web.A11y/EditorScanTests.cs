@@ -233,7 +233,7 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
     /// 150 ms -- which a loaded machine does not promise. A fill is one input event, so there is exactly one
     /// apply and exactly one announcement, and the polite region going from empty to a sentence is the
     /// moment the last scheduled work in the component has run. Nothing then mutates under axe. What real
-    /// keystrokes do to focus and the caret is <c>SearchBoxTests</c>' subject, on the films page's box, and
+    /// keystrokes do to focus and the caret is <c>SearchBoxTests</c>' subject, on the movies page's box, and
     /// is not what this class is measuring.
     /// </para>
     /// </remarks>
@@ -421,7 +421,7 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         await WorklistIsOnScreenAsync(session);
 
         var elements = await session.Page.EvaluateAsync<int>("() => document.querySelectorAll('*').length");
-        output.WriteLine($"page holds {elements} elements (the films route shows about 940, and this route far fewer; a "
+        output.WriteLine($"page holds {elements} elements (the movies route shows about 940, and this route far fewer; a "
                          + "boot-failure shell about 36)");
 
         await ShowEveryRecordAsync(session);

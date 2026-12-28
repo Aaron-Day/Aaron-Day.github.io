@@ -3,10 +3,10 @@ using MovieLibrary.Core.Matching;
 
 namespace MovieLibrary.Web.Models;
 
-/// <summary>How the films page orders what the filters leave. Every value has its own direction.</summary>
+/// <summary>How the movies page orders what the filters leave. Every value has its own direction.</summary>
 public enum SortOrder
 {
-    /// <summary>The films wall's default: it stands the films of a franchise together, oldest first.</summary>
+    /// <summary>The movies wall's default: it stands the films of a franchise together, oldest first.</summary>
     /// <remarks>
     /// <para>
     /// A film files under the franchise the owner typed for it, else its sort title, else its title: the
@@ -25,8 +25,8 @@ public enum SortOrder
     /// <summary>A to Z. The series wall's default, and offered on both walls.</summary>
     /// <remarks>
     /// A title files under its sort title where it has one, else its title. The walls differ over a sort
-    /// title that is blank: the films wall skips it and files the film under its title, and the series wall
-    /// files the series under the blank itself. On the films wall, films that file under the same words are
+    /// title that is blank: the movies wall skips it and files the film under its title, and the series wall
+    /// files the series under the blank itself. On the movies wall, films that file under the same words are
     /// then ordered by release date, earliest first, and then by record key; the franchise plays no part. On
     /// the series wall there is no date step: the slug settles a tie.
     /// </remarks>
@@ -41,7 +41,7 @@ public enum SortOrder
     /// <summary>Highest rating first. Which rating that is differs between the walls.</summary>
     /// <remarks>
     /// <para>
-    /// <b>On the films wall there are three tiers.</b> A film the owner has scored ranks by his score. A film
+    /// <b>On the movies wall there are three tiers.</b> A film the owner has scored ranks by his score. A film
     /// he has not scored ranks, on the same ten-point scale, by TMDB's vote where that is above zero. A film
     /// with neither comes after all of those. His score replaces the vote outright, so a film he gave 8 sits
     /// below an unscored film TMDB puts at 8.4.
@@ -57,7 +57,7 @@ public enum SortOrder
     /// </para>
     /// <para>
     /// Titles that tie, including those with nothing to rank them by, are ordered by sort title, else title,
-    /// and then by record key on the films wall or slug on the series wall. No release date is consulted.
+    /// and then by record key on the movies wall or slug on the series wall. No release date is consulted.
     /// </para>
     /// </remarks>
     Rating,
@@ -109,10 +109,10 @@ public sealed record FilterState(
     /// Carried by the state so that the reader and the writer of an address cannot be told two different
     /// defaults. A wall states it once, in <see cref="Unfiltered"/>, and every <c>with</c> keeps it.
     /// <para>
-    /// The films wall's default is <see cref="SortOrder.Franchise"/>; the series wall's is
+    /// The movies wall's default is <see cref="SortOrder.Franchise"/>; the series wall's is
     /// <see cref="SortOrder.Title"/>. The value here when none is set is the series wall's, so a films state
     /// built with <c>new</c> that omits this silently behaves as a series state: its address leaves out Title
-    /// and spells out Franchise, and nothing fails at build or run time. The films wall MUST set it, which
+    /// and spells out Franchise, and nothing fails at build or run time. The movies wall MUST set it, which
     /// <see cref="Unfiltered"/> does.
     /// </para>
     /// </remarks>
@@ -204,7 +204,7 @@ public sealed record FilterState(
             YearUnknown = YearUnknown && yearUnknownExists,
 
             // A rating this wall holds nothing in -- the film and series vocabularies are disjoint, so
-            // ?cert=TV-MA on the films wall names a real rating that wall can never match -- and the
+            // ?cert=TV-MA on the movies wall names a real rating that wall can never match -- and the
             // "no rating" bucket when no title was checked and found bare. Neither has a control.
             Ratings = [.. Ratings.Where(knownRatings.Contains)],
             RatingNone = RatingNone && noRatingExists,

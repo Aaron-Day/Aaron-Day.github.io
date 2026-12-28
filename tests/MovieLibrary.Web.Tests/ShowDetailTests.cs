@@ -535,7 +535,7 @@ public class ShowDetailTests : BunitContext
     /// The guard cannot be on the page's own fetch bookkeeping, which is why this is worth a test:
     /// OnParametersSetAsync keeps that level with the address, so by the time the stale retry lands the two
     /// agree. The retry compares against the slug IT was issued for. The episode page carries the same
-    /// guard and <c>EpisodeDetailTests</c> pins it there; the films page needs none, because its retry
+    /// guard and <c>EpisodeDetailTests</c> pins it there; the movies page needs none, because its retry
     /// re-fetches the whole catalog and finds its record from the current route parameter afterwards.
     /// </para>
     /// </remarks>

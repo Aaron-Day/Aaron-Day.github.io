@@ -529,7 +529,7 @@ public class ListsPageTests : BunitContext
         + "\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":7,\"lists\":[\"l1\"]}}}";
 
     /// <summary>The name today's export gets, with the test clock's own date spelled into it.</summary>
-    private const string TodaysFile = "film-and-tv-library-2026-11-04.json";
+    private const string TodaysFile = "aarons-library-2026-11-04.json";
 
     private FakePreferenceFile Files => Services.GetRequiredService<FakePreferenceFile>();
 
@@ -731,7 +731,7 @@ public class ListsPageTests : BunitContext
         Choose(cut, AFileToRead);
         await CheckAsync(cut);
 
-        Assert.Equal("This file holds 2 films, 1 series, 0 episodes and 1 list. Press one of the two buttons "
+        Assert.Equal("This file holds 2 movies, 1 series, 0 episodes and 1 list. Press one of the two buttons "
             + "below, or choose a different file.", Outcome(cut));
 
         Assert.Equal(
@@ -759,7 +759,7 @@ public class ListsPageTests : BunitContext
         Choose(cut, "{\"v\":1,\"films\":{\"807-110\":{\"i\":807,\"fav\":true,\"rate\":11}}}");
         await CheckAsync(cut);
 
-        Assert.Equal("This file holds 1 film, 0 series, 0 episodes and 0 lists. 1 score in it is not on the 0 to 10 "
+        Assert.Equal("This file holds 1 movie, 0 series, 0 episodes and 0 lists. 1 score in it is not on the 0 to 10 "
             + "scale and will be left out. Press one of the two buttons below, or choose a different file.",
             Outcome(cut));
     }
@@ -837,7 +837,7 @@ public class ListsPageTests : BunitContext
         await CheckAsync(cut);
         await AnswerAsync(cut, replace: false);
 
-        Assert.Equal("Done. The file's 2 films, 1 series and 0 episodes are now on this device, with 1 new list.",
+        Assert.Equal("Done. The file's 2 movies, 1 series and 0 episodes are now on this device, with 1 new list.",
             Outcome(cut));
 
         // Both lists, and the film is in both of them: the one that was here and the one that arrived.
@@ -860,7 +860,7 @@ public class ListsPageTests : BunitContext
         await CheckAsync(cut);
         await AnswerAsync(cut, replace: true);
 
-        Assert.Equal("Done. This device now holds 2 films, 1 series, 0 episodes and 1 list, and nothing else.",
+        Assert.Equal("Done. This device now holds 2 movies, 1 series, 0 episodes and 1 list, and nothing else.",
             Outcome(cut));
 
         Assert.Equal(["Imported"], Store.Lists.Select(l => l.Name));
@@ -902,7 +902,7 @@ public class ListsPageTests : BunitContext
         await AnswerAsync(cut, replace: false);
         await CheckAsync(cut);
 
-        Assert.StartsWith("This file holds 2 films", Outcome(cut), StringComparison.Ordinal);
+        Assert.StartsWith("This file holds 2 movies", Outcome(cut), StringComparison.Ordinal);
         Assert.Equal(2, Answers(cut).Count);
     }
 
@@ -1046,12 +1046,12 @@ public class ListsPageTests : BunitContext
         Choose(cut, AFileOfTwoEpisodes);
         await CheckAsync(cut);
 
-        Assert.Equal("This file holds 0 films, 0 series, 2 episodes and 1 list. Press one of the two "
+        Assert.Equal("This file holds 0 movies, 0 series, 2 episodes and 1 list. Press one of the two "
             + "buttons below, or choose a different file.", Outcome(cut));
 
         await AnswerAsync(cut, replace: false);
 
-        Assert.Equal("Done. The file's 0 films, 0 series and 2 episodes are now on this device, with "
+        Assert.Equal("Done. The file's 0 movies, 0 series and 2 episodes are now on this device, with "
             + "1 new list.", Outcome(cut));
     }
 

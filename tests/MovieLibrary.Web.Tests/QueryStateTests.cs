@@ -157,7 +157,7 @@ public class QueryStateTests : BunitContext
     }
 
     /// <remarks>
-    /// The regression: a chosen Title that the writer omits is read back as the films wall's default, and the
+    /// The regression: a chosen Title that the writer omits is read back as the movies wall's default, and the
     /// select snaps away from what the reader picked.
     /// </remarks>
     [Fact]
@@ -503,7 +503,7 @@ public class QueryStateTests : BunitContext
 
     /// <remarks>
     /// <b>The series wall reads these two and NOTHING else.</b> An address that arrives at /tv carrying the
-    /// films wall's parameters -- a link copied across, or a hand-typed guess -- asks for facets that wall
+    /// movies wall's parameters -- a link copied across, or a hand-typed guess -- asks for facets that wall
     /// has no control for, and a filter the reader can neither see nor untick must not narrow the list.
     /// </remarks>
     [Fact]

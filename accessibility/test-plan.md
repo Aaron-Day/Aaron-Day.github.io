@@ -1,4 +1,4 @@
-# Accessibility test plan: the films page
+# Accessibility test plan: the movies page
 
 This is a checklist for a person with real assistive technology. Nothing in it has been run. Automated tests
 cover markup rules and the browser gate covers axe scans, focus order and reflow; they cannot say what a screen
@@ -13,11 +13,11 @@ three-film demo: several of the problems below only show up with a full page of 
 
 ### What the page is
 
-One page, "Films", at `/` and `/movies`. From top to bottom:
+One page, "Movies", at `/` and `/movies`. From top to bottom:
 
 1. A skip link ("Skip to main content"), invisible until it takes focus, then the site nav (brand link, a Menu
    button on narrow screens, the nav links).
-2. The heading "Films" and a sentence stating how many films the library holds.
+2. The heading "Movies" and a sentence stating how many movies the library holds.
 3. A filter panel, one landmark of type *search*: a search box, "Match confidence" (three radio buttons), two
    collapsible groups "Genre" and "Decade", and a "Sort by" menu.
 4. A line such as "Showing 1-60 of 1,456 titles.", then a "Pagination" navigation with Previous, "Page 1 of
@@ -54,12 +54,12 @@ Run it twice, once in each browser. Start NVDA, then open the page. (NVDA's Spee
 you read what was said instead of listening.)
 
 1. **Route announcement.** Open the page fresh, then use the nav to go to a page that does not exist (type a bad
-   address) and back to Films with the nav link.
+   address) and back to Movies with the nav link.
    *Correct:* after each navigation focus lands on the page's main heading and the heading is read, and
-   "Films" or "Page not found" is spoken once. Nothing is announced on the very first load.
+   "Movies" or "Page not found" is spoken once. Nothing is announced on the very first load.
    *If it fails:* note whether nothing, or two announcements, were spoken.
 2. **Landmarks.** Press `D` to cycle landmarks, then `H` for headings.
-   *Correct:* Main navigation, a search landmark, Pagination navigation. A heading "Films".
+   *Correct:* Main navigation, a search landmark, Pagination navigation. A heading "Movies".
 3. **Grid traversal.** From the Pagination navigation, press `Down arrow` through the list.
    *Correct:* NVDA says "list with 60 items", then each tile as plain text: the title, the year, and for a
    B or C film the badge words. There is no "link" or "button" on a tile.
@@ -93,7 +93,7 @@ VoiceOver on in Settings, Accessibility.
 1. **Swipe through the grid.** Swipe right from the heading through the filter panel and the pager into the
    tiles. *Correct:* every control is reached in order; each tile is read as title, year, badge. A closed
    group is one swipe stop; double-tap opens it and VoiceOver says "expanded".
-2. **Rotor, Headings.** Turn the rotor to Headings. *Correct:* a "Films" heading is listed.
+2. **Rotor, Headings.** Turn the rotor to Headings. *Correct:* a "Movies" heading is listed.
 3. **Rotor, Links.** *Correct:* the nav links and the brand are listed; **no** tile is listed as a link.
 4. **Filter count.** Tick a genre and wait. *Correct:* the count sentence is spoken once.
 5. **Search box.** Double-tap it. *Correct:* the page does not zoom in when the keyboard opens.

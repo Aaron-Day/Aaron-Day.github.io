@@ -16,7 +16,7 @@ namespace MovieLibrary.Web.Services;
 
 // Debug only, whole file inside #if DEBUG: the editor project is referenced in Debug alone, so in a Release
 // build these types would name an assembly that is not there. Both classes delegate, and that is the point:
-// the editor gets the same fetch, the same cached task and the same failure semantics the films page gets,
+// the editor gets the same fetch, the same cached task and the same failure semantics the movies page gets,
 // because it is literally the same service instance, and the same polite region the shell already owns.
 
 /// <summary>The editor's view of the published catalog, over the one <see cref="CatalogService"/>.</summary>

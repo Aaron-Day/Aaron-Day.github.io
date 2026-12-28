@@ -9,7 +9,7 @@ namespace MovieLibrary.Web.Tests;
 /// <summary>
 /// The film detail page: its four states, what it renders about a film, and what it says.
 /// <para>
-/// FOUR STATES AND NOT THREE, which is the difference between this page and the films page. Loading, Ready
+/// FOUR STATES AND NOT THREE, which is the difference between this page and the movies page. Loading, Ready
 /// with a film, Ready with NO film, and Failed. The third is the one worth the extra machinery: a key with
 /// no film behind it is a wrong ADDRESS, not a fetch that failed, so it offers no Try again -- no number of
 /// retries will resolve it -- and a page that could not tell the two apart would show a reader a button
@@ -118,7 +118,7 @@ public class FilmDetailTests : BunitContext
 
     /// <remarks>
     /// The heading and the title are in the first render and outside every state branch, which is the same
-    /// claim <c>MoviesStateTests</c> makes for the films page and for the same two reasons: FocusOnNavigate
+    /// claim <c>MoviesStateTests</c> makes for the movies page and for the same two reasons: FocusOnNavigate
     /// fires once after the first render and never retries, and the browser gate's boot signal is
     /// "#app main#main-content h1". A heading that appeared only once the film arrived would cost both.
     /// The tabindex is a feature dependency, not a conformance claim: <c>FocusAsync()</c> does not add it and
@@ -155,8 +155,8 @@ public class FilmDetailTests : BunitContext
     /// tab saying one thing and a page saying another.
     /// </remarks>
     [Theory]
-    [InlineData(AnnouncerTestExtensions.FilmAddress, "Se7en - Film and TV library")]
-    [InlineData("/movies/" + MissingKey, "Film not found - Film and TV library")]
+    [InlineData(AnnouncerTestExtensions.FilmAddress, "Se7en - Aaron's library")]
+    [InlineData("/movies/" + MissingKey, "Film not found - Aaron's library")]
     public void TheDocumentTitleIsTheHeadingAndTheSiteName(string address, string expected)
     {
         // The services first and the HeadOutlet second: bUnit seals its provider the moment anything is
@@ -1048,7 +1048,7 @@ public class FilmDetailTests : BunitContext
     /// <remarks>
     /// The keepers are the shared list, not a copy: a page that kept its own would hand focus to a reader on
     /// one route and refuse it on the next with nothing on screen to say which was the odd one.
-    /// <c>MoviesFilterTests</c> pins the same pair reaching the same helper from the films page.
+    /// <c>MoviesFilterTests</c> pins the same pair reaching the same helper from the movies page.
     /// </remarks>
     [Fact]
     public void TheFocusMoveAsksTheSharedKeeperListAndNotACopyOfIt()
@@ -1142,7 +1142,7 @@ public class FilmDetailTests : BunitContext
     }
 
     /// <remarks>
-    /// The other half, and the common case: arriving from a tile on the films page, where the catalog is
+    /// The other half, and the common case: arriving from a tile on the movies page, where the catalog is
     /// already in memory. The page is Ready on its FIRST render, so FocusOnNavigate lands on a heading that
     /// already holds the film's name and a reader hears it from the focus move. Announcing as well would be
     /// the same words twice for one event -- rule R3, which forbids announcing the text of whatever focus
@@ -1269,7 +1269,7 @@ public class FilmDetailTests : BunitContext
         clock.Advance(Announcer.SettleDelay);
 
         Assert.Equal("", Spoken().AlertText);
-        Assert.Equal("Films", Spoken().RouteText);
+        Assert.Equal("Movies", Spoken().RouteText);
         Assert.DoesNotContain("Se7en", Spoken().StatusText, StringComparison.Ordinal);
     }
 }

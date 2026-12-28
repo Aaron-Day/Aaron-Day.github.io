@@ -19,7 +19,7 @@ public class LocalOnlyFieldsTests : BunitContext
         return this.RenderAppAt(address);
     }
 
-    /// <summary>The films page over a catalog of exactly one film, spelled by the test.</summary>
+    /// <summary>The movies page over a catalog of exactly one film, spelled by the test.</summary>
     private IRenderedComponent<MovieLibrary.Web.App> OneFilm(string members, bool shown)
     {
         var json = """[{"k":"one","t":"One Film","rt":101,"ag":"","vote":0,"cast":[],""" + members + "}]";

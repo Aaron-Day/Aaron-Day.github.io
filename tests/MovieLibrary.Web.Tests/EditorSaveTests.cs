@@ -1063,7 +1063,7 @@ public sealed class EditorSaveTests
 
     /// <summary>
     /// The other half of A47. Worklist clears its own polite statement on dispose and this page cleared
-    /// nothing, so a handled save failure was readable in browse mode on the Films page for the rest of the
+    /// nothing, so a handled save failure was readable in browse mode on the Movies page for the rest of the
     /// session -- and a retry that succeeded left it standing beside the success.
     /// </summary>
     [Fact]

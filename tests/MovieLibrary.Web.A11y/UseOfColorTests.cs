@@ -133,9 +133,9 @@ public class UseOfColorTests(BrowserGate gate, ITestOutputHelper output)
 
         var gold = session.Page.Locator(".tile-own-rating:visible");
         var showing = await gold.CountAsync();
-        output.WriteLine($"=== {showing} visible .tile-own-rating element(s) on the films wall ===");
+        output.WriteLine($"=== {showing} visible .tile-own-rating element(s) on the movies wall ===");
 
-        var scan = await AxeScan.OfAsync(session.Page, "a films wall carrying the owner's own score", output);
+        var scan = await AxeScan.OfAsync(session.Page, "a movies wall carrying the owner's own score", output);
         var measured = scan.SubjectsOf("color-contrast");
 
         foreach (var subject in measured.Where(s => s.Contains("tile-own-rating", StringComparison.Ordinal)))
@@ -148,7 +148,7 @@ public class UseOfColorTests(BrowserGate gate, ITestOutputHelper output)
         if (Gate.BaseUrl is null)
         {
             Assert.True(showing > 0,
-                "No .tile-own-rating is on screen on the films wall, so this scan would not have measured the "
+                "No .tile-own-rating is on screen on the movies wall, so this scan would not have measured the "
                 + "owner's own score at all -- and the comments in FilmText.OwnRating and PosterTileTests "
                 + "that cite color-contrast on the gold would be citing a reading that never happened again. "
                 + "Catalog.RatedPreferences seeds a score on every third film and PageSession.SeedSavedStateAsync "

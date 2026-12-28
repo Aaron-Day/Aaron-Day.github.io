@@ -670,7 +670,7 @@ internal static class Catalog
     /// is a browser-local preference, so this is seeded into <c>localStorage</c> instead of written into the
     /// served site, and that is the whole difference between the two subjects.
     /// <para>
-    /// <b>Every third record and not just the first, because WHICH records land on wall page 1 is the films
+    /// <b>Every third record and not just the first, because WHICH records land on wall page 1 is the movies
     /// wall's decision and not this harness's.</b> The wall's default order is the franchise order; a seeding
     /// that named page 1's records would be a second copy of that ordering, and it would go quietly wrong the
     /// day the order changed. Any 60 consecutive records contain twenty of these whatever the order, so the
@@ -736,7 +736,7 @@ internal static class Catalog
 
         // A FRANCHISE ON EVERY THIRD RECORD, so that the tile's franchise line is on screen for the gate to
         // measure. ReflowTests fails if the page it reads has none. The name is the title with a word after
-        // it, which is deliberate: the films wall files a film under its franchise where it has one, and a
+        // it, which is deliberate: the movies wall files a film under its franchise where it has one, and a
         // name that begins with the title leaves every film where its title would have put it. On the long
         // title shapes the name is long enough to wrap in a narrow column.
         for (var n = 1; n < count; n += 3) records[n] = records[n] with { Fr = records[n].T + " Saga" };
@@ -878,7 +878,7 @@ internal static class Catalog
     /// <para>
     /// <b>A STRESS CASE, AND ITS WALL OVERFLOW IS NOT A LIVE DEFECT ON THE EVIDENCE WE HAVE.</b> At 35
     /// characters it makes a tile's caption wider than a narrow column (<c>.tile-meta &gt; span</c> is
-    /// <c>white-space: nowrap</c>), and a wall carrying it scrolls horizontally at 320px. Measured on the films
+    /// <c>white-space: nowrap</c>), and a wall carrying it scrolls horizontally at 320px. Measured on the movies
     /// wall with prefixes of this very token, the first length that scrolls is 17 characters at 320px wide and 24
     /// characters at 375px wide (<c>CertificationGateTests.ReportWhereTheCaptionStartsToWidenTheWall</c>).
     /// </para>
@@ -891,7 +891,7 @@ internal static class Catalog
     /// </para>
     /// <para>
     /// <b>IT IS ON ONE FILM, AND THAT FILM IS NOT ON ANY SCANNED WALL PAGE</b> (index 3 is outside the
-    /// "A Rather Longer" family that fills the first page, and the scans reach only pages 1, 2 and the last of the films wall, and page 1 of the series wall),
+    /// "A Rather Longer" family that fills the first page, and the scans reach only pages 1, 2 and the last of the movies wall, and page 1 of the series wall),
     /// so no standing wall scan carries it. <see cref="LongTokenCatalogJson"/> and
     /// <see cref="LongTokenShowsJson"/> serve a token to the report-only tests, and this film exercises the DETAIL
     /// page, which does reflow.
@@ -904,7 +904,7 @@ internal static class Catalog
     /// <b>RECORD ORDER, WHICH THE WALL NEVER SHOWS.</b> The wall shows these fixtures in title order -- its
     /// default is the franchise order, but every franchise here begins with its own film's title -- and "An Unlisted Fixture Film"
     /// sorts straight after the 291-title "A Rather Longer" family, so it falls on wall page 5, not the last page.
-    /// The arrival scan and the Next-button scans visit pages 1, 2 and the last of the films wall
+    /// The arrival scan and the Next-button scans visit pages 1, 2 and the last of the movies wall
     /// (<c>DomStateTests</c>), so none of them shows it. (No build the gate scans draws a badge: LocalOnlyFields.) The tile is reached by
     /// <c>CertificationGateTests.TheUnmatchedFilmsTileIsCleanAndCarriesNoCertificationFact</c>, which searches for
     /// it, and its detail page by the film-state theory.

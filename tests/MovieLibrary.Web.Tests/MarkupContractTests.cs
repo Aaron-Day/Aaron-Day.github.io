@@ -68,7 +68,7 @@ public class MarkupContractTests
     /// page as "addresses + 3" and "addresses + 4" and so cannot go stale when an address is added.
     /// </para>
     /// <para>
-    /// THE FIRST IS THE FILMS PAGE WITH A FAILED CATALOG FETCH. Since Task 5 the app's markup
+    /// THE FIRST IS THE MOVIES PAGE WITH A FAILED CATALOG FETCH. Since Task 5 the app's markup
     /// depends on a fetch outcome, and the Try again button exists in no other render -- so without this
     /// scope every rule below would be checking a control that only ever appears in the one state nothing
     /// looks at. The loading state adds no element these rules can fail on, so it has no scope of its own.
@@ -207,7 +207,7 @@ public class MarkupContractTests
     public void TheContractsRunOverEveryAddressTheSiteServes()
     {
         TheRouteSetIsWhatItShouldBe();
-        // The addresses, plus the films page's failed state, a film page with a real film in it and a
+        // The addresses, plus the movies page's failed state, a film page with a real film in it and a
         // series page with a real series in it, plus the host page.
         Assert.Equal(AppUnderTest.Addresses().Count + 3, RouteOnlyScopes().Count);
         Assert.Equal(AppUnderTest.Addresses().Count + 4, EveryScope().Count);
@@ -308,7 +308,7 @@ public class MarkupContractTests
 
     /// <remarks>
     /// SC 2.4.2 Page Titled, Level A. Deliberately NOT a presence check. index.html carries a static
-    /// &lt;title&gt;Film and TV library&lt;/title&gt;, so a page that forgets PageTitle entirely still has
+    /// &lt;title&gt;Aaron's library&lt;/title&gt;, so a page that forgets PageTitle entirely still has
     /// a title and a presence check goes green over a route that never describes itself. This asserts the
     /// title is non-empty, names the site, and is not the bare host-page title.
     /// It does not subsume PageTests.NotFoundSetsTheDocumentTitle or
@@ -630,8 +630,8 @@ public class MarkupContractTests
     }
 
     /// <remarks>
-    /// WHETHER THE CONTRACTS ABOVE ACTUALLY SEE THE FILMS PAGE, measured rather than assumed. Every rule in
-    /// this class renders the app through <c>AnnouncerTestExtensions.AddAnnouncer</c>, so whether the films
+    /// WHETHER THE CONTRACTS ABOVE ACTUALLY SEE THE MOVIES PAGE, measured rather than assumed. Every rule in
+    /// this class renders the app through <c>AnnouncerTestExtensions.AddAnnouncer</c>, so whether the movies
     /// page reaches READY inside these scopes depends entirely on what that helper registers. If it ever
     /// stops producing a catalog, every route scope renders the FAILED state instead, no tile and no pager
     /// appears anywhere, <c>EveryImgHasAnAltAttributeEvenIfEmpty</c> falls back to its one subject -- the
@@ -640,7 +640,7 @@ public class MarkupContractTests
     /// so.
     /// <para>
     /// MEASURED, before and after this task. The Ready scopes did reach Ready: Task 5's CatalogOutcome
-    /// machinery works. But the stub catalog carried no poster path on any film, so the films page
+    /// machinery works. But the stub catalog carried no poster path on any film, so the movies page
     /// emitted no image at all and the img contracts' subject count really was 1 for the whole app. One
     /// poster on one of the fixture films took it to 3, and the films without one keep the placeholder
     /// branch in the same scopes. The accessible-name and nested-widget contracts went from 25 subjects to
@@ -689,7 +689,7 @@ public class MarkupContractTests
         var ready = RouteOnlyScopes().Where(s => s.Root.QuerySelector("ul.grid") is not null).ToList();
 
         // Three, and exactly three: "/" and "/movies" are both Movies.razor, and "/tv" is the series wall.
-        // The failed scope is the films page with a FAILED fetch and must have no grid in it at all -- if it
+        // The failed scope is the movies page with a FAILED fetch and must have no grid in it at all -- if it
         // did, the grid would be rendering over a fetch that produced nothing.
         //
         // IT WAS TWO, AND THAT IS WHAT THIS NUMBER IS FOR. AddAnnouncer scripted movies.json and meta.json
@@ -784,7 +784,7 @@ public class MarkupContractTests
         // than an omission -- they exist only after a file has been read, which no scope here does.
         //
         // AND THEN THE FACETS THAT ARE ABOUT HIM, which is one control on each of the three WALL scopes
-        // and nothing anywhere else: "Favorites only", on the films wall and now on the series wall too.
+        // and nothing anywhere else: "Favorites only", on the movies wall and now on the series wall too.
         // 159 to 162. The LIST picker is not in it, and that is these scopes rather than the panel: the
         // fixture document holds no list, and a select whose only option is "Any list" is a control whose
         // every use is a no-op, so the panel does not draw one. A scope with a list in it would count one
@@ -800,7 +800,7 @@ public class MarkupContractTests
         // one scope and nothing anywhere else: the search box, three confidence radios, the closed Decade
         // summary, four decade boxes -- three decades the fixture's four series are in, plus Year unknown
         // for the one with no first year -- and the sort. The owner ruled on 2026-12-01 that this wall
-        // offers what the films wall offers; it had his two facets alone before. The GENRE group is the
+        // offers what the movies wall offers; it had his two facets alone before. The GENRE group is the
         // one thing it did not gain, and that is shows.json rather than a choice: a ShowSummary carries
         // one aggregate genre string, not the id list the boxes match on, so the page passes no genres.
         //
@@ -867,7 +867,7 @@ public class MarkupContractTests
             + "links.");
 
         // And the filter controls are NAMED in the subject set, not just counted: a floor survives one
-        // control being swapped for another, and the panel is the first thing a refactor of the films page
+        // control being swapped for another, and the panel is the first thing a refactor of the movies page
         // would reshuffle.
         //
         // EVERY WALL, NOT THE FILMS SCOPES ALONE, and that is the change of 2026-12-01. This loop used
@@ -892,7 +892,7 @@ public class MarkupContractTests
             Assert.NotNull(star);
             Assert.Equal("Favorites only", MarkupRules.AccessibleName(star));
 
-            // THE SORT IS THE ONE CONTROL WHOSE OPTIONS DIFFER, and they differ by KIND of wall: the films
+            // THE SORT IS THE ONE CONTROL WHOSE OPTIONS DIFFER, and they differ by KIND of wall: the movies
             // walls offer franchise first and then the four shared slots, the series wall the four alone.
             // A select reordered on one wall would read the same to anyone who only compared the names.
             var options = scope.Root.QuerySelectorAll("#sort option")
@@ -908,10 +908,10 @@ public class MarkupContractTests
         // shows.json is why: it carries no genre id. The sort select's options differ too, as asserted
         // above, but that is inside a control every wall has. SC 3.2.4 Consistent Identification is why
         // the search box, the sort, the match confidence radios and the star are asserted of all three
-        // walls alike. The films walls are found by that page's own state container, which is what tells
+        // walls alike. The movies walls are found by that page's own state container, which is what tells
         // the two kinds of wall apart in a scope list; the assertion is written as an equality so that a
         // genre group appearing on the series wall fails here just as loudly as one disappearing from the
-        // films wall.
+        // movies wall.
         var filmWalls = walls.Where(s => s.Root.QuerySelector(".catalog-state") is not null).ToList();
         Assert.Equal(2, filmWalls.Count);
 

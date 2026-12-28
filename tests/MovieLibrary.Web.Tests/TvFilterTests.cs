@@ -16,7 +16,7 @@ namespace MovieLibrary.Web.Tests;
 /// the address and the announcer, and that an address reaches the wall the other way.
 /// </summary>
 /// <remarks>
-/// <b>Deliberately a near-copy of the films wall's own file, and that is the point.</b> SC 3.2.4 Consistent
+/// <b>Deliberately a near-copy of the movies wall's own file, and that is the point.</b> SC 3.2.4 Consistent
 /// Identification is a claim about two pages at once, so the contracts that make it true are asserted twice
 /// -- once per wall -- rather than once over whichever component they happen to share today.
 /// </remarks>
@@ -32,7 +32,7 @@ public class TvFilterTests : BunitContext
     /// </summary>
     /// <remarks>
     /// <b>It used to be the document's own order, and the change is the owner's.</b> He ruled on
-    /// 2026-12-01 that this wall sorts as the films wall does, so the default is title order by the SORT
+    /// 2026-12-01 that this wall sorts as the movies wall does, so the default is title order by the SORT
     /// title -- and the document happens to list these four in very nearly the reverse of it, which is
     /// why every assertion over the whole wall moved. None of these four carries a <c>srt</c>, so "The
     /// Bureau" files under T here; on the real catalog it files under B, which
@@ -154,7 +154,7 @@ public class TvFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>The films wall's controls less the genre group, with this wall's own words and sort options.</b>
+    /// <b>The movies wall's controls less the genre group, with this wall's own words and sort options.</b>
     /// This used to be his two facets alone; the owner ruled on 2026-12-01 that the search, the match
     /// confidence, the decade and the sort belong here too. Genre does not, and shows.json is the reason
     /// rather than a choice: a <c>ShowSummary</c> carries one aggregate genre STRING, not the id list the
@@ -191,7 +191,7 @@ public class TvFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// An address copied from the films wall, or typed. This wall offers no franchise order, so the select
+    /// An address copied from the movies wall, or typed. This wall offers no franchise order, so the select
     /// must go on naming the order the wall is in rather than showing nothing.
     /// </remarks>
     [Fact]
@@ -327,9 +327,9 @@ public class TvFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>The title and nothing else.</b> The films wall searches a director's name too; shows.json
-    /// carries none, which is why the label on this wall reads "Search titles" and not the films wall's
-    /// words. The debounce is the films wall's, from the same pair of constants.
+    /// <b>The title and nothing else.</b> The movies wall searches a director's name too; shows.json
+    /// carries none, which is why the label on this wall reads "Search titles" and not the movies wall's
+    /// words. The debounce is the movies wall's, from the same pair of constants.
     /// </remarks>
     [Fact]
     public void TypingNarrowsTheWallAfterTheFilterDebounceAndNotBefore()
@@ -382,8 +382,8 @@ public class TvFilterTests : BunitContext
             Titles(open.Cut)));
         Assert.Equal("tv?sort=year", Relative(open));
 
-        // THE SLOT THE FILMS WALL CALLS Runtime, which on a series is its total episode count: 9, 5, 3, 0.
-        // The ADDRESS TOKEN is the films wall's, deliberately -- it names the slot, not the unit.
+        // THE SLOT THE MOVIES WALL CALLS Runtime, which on a series is its total episode count: 9, 5, 3, 0.
+        // The ADDRESS TOKEN is the movies wall's, deliberately -- it names the slot, not the unit.
         open.Cut.Find("#sort").Change("runtime");
         open.Cut.WaitForAssertion(() => Assert.Equal(
             new[] { "The Bureau", "A Doubtful Series", "An Unlisted Series", "A Bare Series" },
@@ -416,7 +416,7 @@ public class TvFilterTests : BunitContext
     /// <remarks>
     /// <b>A RE-SORT REMOVES NOTHING, so there is nothing to report.</b> The select announces its own new
     /// value as the reader changes it, and "4 series match." a settle delay later would speak over that
-    /// to state a number which did not change. The films wall has always had this guard; this wall gained
+    /// to state a number which did not change. The movies wall has always had this guard; this wall gained
     /// it with the control. <c>Selection</c> is what tells a re-sort from a narrowing.
     /// </remarks>
     [Fact]
@@ -433,7 +433,7 @@ public class TvFilterTests : BunitContext
 
     /// <remarks>
     /// <b>"Clear all filters" CLEARS FILTERS, and the order is not one.</b> <c>FilterState.IsFiltering</c>
-    /// deliberately does not count the sort, the button says "filters", and the films wall's own handler
+    /// deliberately does not count the sort, the button says "filters", and the movies wall's own handler
     /// carries the order through -- so two identically-named buttons doing different amounts on two
     /// otherwise-identical walls would be SC 3.2.4 Consistent Identification failing where a reader would
     /// certainly meet it. The box is emptied with the rest, or focus would return to a search box still
@@ -486,7 +486,7 @@ public class TvFilterTests : BunitContext
 
     /// <remarks>
     /// <b><c>genre</c> IS THE ONLY PARAMETER THIS WALL STILL IGNORES, and it is REMOVED by the next
-    /// write.</b> A link copied off the films wall asks for a facet this wall has no control for, and a
+    /// write.</b> A link copied off the movies wall asks for a facet this wall has no control for, and a
     /// filter the reader can neither see nor untick must not narrow the list. The removal is the second
     /// half: leaving <c>?genre=18</c> in the address of a wall that ignores it is an address that lies.
     /// <para>
@@ -525,7 +525,7 @@ public class TvFilterTests : BunitContext
     // ================================================================ how many to a page
 
     /// <remarks>
-    /// <b>SC 3.2.4 Consistent Identification, asserted on this wall as well as on the films wall</b>, which
+    /// <b>SC 3.2.4 Consistent Identification, asserted on this wall as well as on the movies wall</b>, which
     /// is what this file is for: the same control, the same name, the same address parameter. A reader who
     /// learns the picker on one wall has learned it on both.
     /// </remarks>
@@ -550,7 +550,7 @@ public class TvFilterTests : BunitContext
 
     /// <remarks>
     /// Page 2 at sixty starts at series 61, and so does page 4 at twenty: the title the reader was looking
-    /// at is still on screen. One write, carrying both numbers. See the films wall for why.
+    /// at is still on screen. One write, carrying both numbers. See the movies wall for why.
     /// </remarks>
     [Fact]
     public void ChoosingASizeWritesBothNumbersAndKeepsThePlace()
@@ -602,7 +602,7 @@ public class TvFilterTests : BunitContext
     /// </summary>
     /// <remarks>
     /// <b>MEASURED IN THE BROWSER GATE, which is where this was found:</b> arriving at <c>/?fav=only</c> on
-    /// an unstarred library left <c>#status-announcer</c> saying "Loading films" -- a page that had finished
+    /// an unstarred library left <c>#status-announcer</c> saying "Loading movies" -- a page that had finished
     /// loading, beside a sentence saying he has no favorites, with a region still claiming it was loading.
     /// <para>
     /// This is the ONE Ready path that puts nothing in the region's place: everywhere else the count
@@ -697,7 +697,7 @@ public class TvFilterTests : BunitContext
 
     /// <remarks>
     /// The button is removed by the very change it makes, so focus would fall to the body: it goes to the
-    /// panel's first control, which is the search box, on this wall as on the films wall.
+    /// panel's first control, which is the search box, on this wall as on the movies wall.
     /// </remarks>
     [Fact]
     public async Task ClearAllFiltersClearsEveryFacetAndTakesFocusToTheSearchBox()
@@ -766,7 +766,7 @@ public class TvFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>The page the reader is on is in the address now, as it is on the films wall.</b> This route
+    /// <b>The page the reader is on is in the address now, as it is on the movies wall.</b> This route
     /// gained query state with his facets, and a page of series he can link to or reload onto is the rest
     /// of that: without it, a reader on page 2 who refreshed was silently returned to page 1.
     /// </remarks>
@@ -868,7 +868,7 @@ public class TvFilterTests : BunitContext
 
     /// <remarks>
     /// The series wall's own vocabulary, in the TV scale order, with the bucket last; no film rating and
-    /// no genre. A page that handed the panel the films list, or nothing, fails here.
+    /// no genre. A page that handed the panel the movies list, or nothing, fails here.
     /// </remarks>
     [Fact]
     public void TheSeriesWallOffersItsOwnRatingsAndTheAbsentBucket() =>

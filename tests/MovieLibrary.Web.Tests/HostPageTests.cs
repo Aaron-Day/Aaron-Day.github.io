@@ -13,7 +13,7 @@ public class HostPageTests
     [Fact]
     public void TheDocumentHasARealTitle()
     {
-        Assert.Equal("Film and TV library", Doc.Title);
+        Assert.Equal("Aaron's library", Doc.Title);
     }
 
     [Fact]

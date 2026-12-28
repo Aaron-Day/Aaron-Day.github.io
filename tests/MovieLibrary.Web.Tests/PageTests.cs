@@ -21,7 +21,7 @@ namespace MovieLibrary.Web.Tests;
 /// </summary>
 public class PageTests : BunitContext
 {
-    // The films page has needed a CatalogService since Task 5, and NotFound needs the announcer through
+    // The movies page has needed a CatalogService since Task 5, and NotFound needs the announcer through
     // its layout, so both registrations come from the one helper that owns them.
     public PageTests()
     {
@@ -36,7 +36,7 @@ public class PageTests : BunitContext
         Render<NotFound>();
 
         head.WaitForAssertion(() =>
-            Assert.Equal("Page not found - Film and TV library", head.Find("title").TextContent));
+            Assert.Equal("Page not found - Aaron's library", head.Find("title").TextContent));
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class PageTests : BunitContext
         Render<Movies>();
 
         head.WaitForAssertion(() =>
-            Assert.Equal("Films - Film and TV library", head.Find("title").TextContent));
+            Assert.Equal("Movies - Aaron's library", head.Find("title").TextContent));
     }
 
     [Fact]

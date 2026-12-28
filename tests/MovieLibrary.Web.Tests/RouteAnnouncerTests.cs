@@ -57,7 +57,7 @@ public class RouteAnnouncerTests : BunitContext
         nav.NavigateTo("/movies");
         Settle();
 
-        cut.WaitForAssertion(() => Assert.Equal("Films", RouteText(cut)));
+        cut.WaitForAssertion(() => Assert.Equal("Movies", RouteText(cut)));
     }
 
     [Fact]
@@ -115,14 +115,14 @@ public class RouteAnnouncerTests : BunitContext
         nav.NavigateTo("/movies");
         Settle();
 
-        cut.WaitForAssertion(() => Assert.Equal("Films", RouteText(cut)));
+        cut.WaitForAssertion(() => Assert.Equal("Movies", RouteText(cut)));
     }
 
     [Fact]
     public void MovingToAnotherPageCommitsTheRegionEmptyBeforeTheNewName()
     {
         // The old name said "even though the text is the same as before", which this does not test: the text
-        // immediately before the final leg is "Page not found" and the new text is "Films", so Contains(empty)
+        // immediately before the final leg is "Page not found" and the new text is "Movies", so Contains(empty)
         // holds for any change at all. What it does prove is that the region is committed EMPTY in a render of
         // its own before the new name, which is the gap a reader needs. Identical-consecutive coverage belongs
         // at Announcer level, where ARepeatedMessageIsClearedFirst... has it; do not try to recreate it here.
@@ -131,14 +131,14 @@ public class RouteAnnouncerTests : BunitContext
         cut.OnMarkupUpdated += (_, _) => committed.Add(RouteText(cut));
 
         nav.NavigateTo("/movies"); Settle();
-        cut.WaitForAssertion(() => Assert.Equal("Films", RouteText(cut)));
+        cut.WaitForAssertion(() => Assert.Equal("Movies", RouteText(cut)));
         nav.NavigateTo("/zzz"); Settle();
         cut.WaitForAssertion(() => Assert.Equal("Page not found", RouteText(cut)));
         committed.Clear();
         nav.NavigateTo("/movies"); Settle();
-        cut.WaitForAssertion(() => Assert.Equal("Films", RouteText(cut)));
+        cut.WaitForAssertion(() => Assert.Equal("Movies", RouteText(cut)));
 
-        Assert.Contains(string.Empty, committed);   // cleared between, never Films straight over Films
+        Assert.Contains(string.Empty, committed);   // cleared between, never Movies straight over Movies
     }
 
     // The walk itself lives in AppUnderTest so that MarkupContractTests drives its contracts from the same
@@ -187,7 +187,7 @@ public class RouteAnnouncerTests : BunitContext
     /// <remarks>
     /// The positive control for the branch above, and the reason the branch is not just "skip the hard
     /// one": arriving on a film page must CLEAR the name of the page the reader came from. Without the
-    /// clear, #route-announcer would still read "Films" while a film page was loading -- stale in browse
+    /// clear, #route-announcer would still read "Movies" while a film page was loading -- stale in browse
     /// mode, and the one state where a reader is most likely to go looking for where they are.
     /// </remarks>
     [Fact]
@@ -197,7 +197,7 @@ public class RouteAnnouncerTests : BunitContext
 
         nav.NavigateTo("/movies");
         Settle();
-        cut.WaitForAssertion(() => Assert.Equal("Films", RouteText(cut)));
+        cut.WaitForAssertion(() => Assert.Equal("Movies", RouteText(cut)));
 
         nav.NavigateTo(AnnouncerTestExtensions.FilmAddress);
         Settle();
@@ -207,13 +207,13 @@ public class RouteAnnouncerTests : BunitContext
         // its way through.
         nav.NavigateTo("/movies");
         Settle();
-        cut.WaitForAssertion(() => Assert.Equal("Films", RouteText(cut)));
+        cut.WaitForAssertion(() => Assert.Equal("Movies", RouteText(cut)));
     }
 
     /// <remarks>
     /// One film's address replaced by another's is a page change the announcer must still notice, even
     /// though both are the same route template and both clear the region. It is the same shape as the two
-    /// addresses of the films page, from the other side: if PagePath ever stopped including the key, this
+    /// addresses of the movies page, from the other side: if PagePath ever stopped including the key, this
     /// would be a filter change and the second film would be announced as nothing at all -- which is also
     /// what would happen if the detail page itself stopped resetting on a new key.
     /// </remarks>
@@ -253,7 +253,7 @@ public class RouteAnnouncerTests : BunitContext
         Assert.Equal(string.Empty, RouteText(cut));
 
         Settle();
-        cut.WaitForAssertion(() => Assert.Equal("Films", RouteText(cut)));
+        cut.WaitForAssertion(() => Assert.Equal("Movies", RouteText(cut)));
     }
 
     [Fact]
@@ -270,7 +270,7 @@ public class RouteAnnouncerTests : BunitContext
         Assert.Equal(string.Empty, RouteText(cut));
 
         Settle();
-        cut.WaitForAssertion(() => Assert.Equal("Films", RouteText(cut)));
+        cut.WaitForAssertion(() => Assert.Equal("Movies", RouteText(cut)));
     }
 
 #if DEBUG

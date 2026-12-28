@@ -25,7 +25,7 @@ public interface IPreferenceFile
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The module is imported LAZILY and at most once.</b> Nothing on the films wall or either record page
+/// <b>The module is imported LAZILY and at most once.</b> Nothing on the movies wall or either record page
 /// needs it, so importing it at startup would cost every visitor a request for a file only the lists page
 /// uses -- and the import is awaited, which the first render of a page must not be. The same shape the
 /// editor's <c>LocalDirectory</c> uses, and for the same reasons it records there.

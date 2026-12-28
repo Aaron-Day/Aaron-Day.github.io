@@ -51,7 +51,7 @@ public class AppRoutingTests : BunitContext
         var nav = Services.GetRequiredService<NavigationManager>();
         var cut = RenderAt("/");
 
-        Assert.Equal("Films", cut.Find("h1").TextContent.Trim());
+        Assert.Equal("Movies", cut.Find("h1").TextContent.Trim());
         Assert.EndsWith("/", nav.Uri);
     }
 

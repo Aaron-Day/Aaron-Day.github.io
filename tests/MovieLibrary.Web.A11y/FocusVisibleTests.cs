@@ -412,7 +412,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             Assert.Contains(seen, s => s.Contains("tile-fav", StringComparison.Ordinal));
 
         // Rule T1. Four stops is the floor on every one of these cases: the skip link, the brand link, one
-        // nav link, and then at least one more - the pager's two buttons on the films page, the
+        // nav link, and then at least one more - the pager's two buttons on the movies page, the
         // in-prose link on the not-found page, Try again on the failed one. A walk that stopped early
         // would leave the loop asserting nothing while reading as though it had covered the page.
         Assert.True(seen.Count >= 4,

@@ -37,7 +37,7 @@ public class FacetPanelTests : BunitContext
     /// The lists this browser holds. EMPTY BY DEFAULT, which is what the owner sees until he makes one and
     /// the state in which the picker is not drawn at all.
     /// </param>
-    /// <param name="searchLabel">Left null to exercise the component's own default, which is the films wall's.</param>
+    /// <param name="searchLabel">Left null to exercise the component's own default, which is the movies wall's.</param>
     /// <param name="runtimeSortLabel">The same, and the same reason.</param>
     private IRenderedComponent<FacetPanel> Panel(
         FilterState? state = null, string typedQuery = "", IReadOnlyList<GenreOption>? genres = null,
@@ -63,7 +63,7 @@ public class FacetPanelTests : BunitContext
             if (ratingSortLabel is not null) p.Add(x => x.RatingSortLabel, ratingSortLabel);
         });
 
-    /// <summary>The films wall with nothing chosen, as Movies.razor states it.</summary>
+    /// <summary>The movies wall with nothing chosen, as Movies.razor states it.</summary>
     private static readonly FilterState Films =
         FilterState.Unfiltered(SortOrder.Franchise, offersFranchiseOrder: true);
 
@@ -327,7 +327,7 @@ public class FacetPanelTests : BunitContext
         Assert.Equal("Sort by", MarkupRules.AccessibleName(Root(cut).QuerySelector("#sort")!));
         Assert.False(cut.Find("#sort").HasAttribute("multiple"));
 
-        // The films wall's words, in the order they are offered: its own default first.
+        // The movies wall's words, in the order they are offered: its own default first.
         var options = cut.FindAll("#sort option").Select(o => (o.GetAttribute("value")!, o.TextContent.Trim()));
         Assert.Equal(
             new[]
@@ -342,7 +342,7 @@ public class FacetPanelTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>"Your rating" IS HIS OWN SCORE'S NAME, and the films wall's option may not borrow it.</b> The
+    /// <b>"Your rating" IS HIS OWN SCORE'S NAME, and the movies wall's option may not borrow it.</b> The
     /// rating control's legend uses the phrase for that one quantity, and the content rating group is
     /// named around it. The series wall's option keeps it.
     /// </remarks>
@@ -353,12 +353,12 @@ public class FacetPanelTests : BunitContext
 
         Assert.False(
             option.Contains("Your rating", StringComparison.OrdinalIgnoreCase),
-            $"The films wall's sort option reads \"{option}\", which collides with \"Your rating\": " +
+            $"The movies wall's sort option reads \"{option}\", which collides with \"Your rating\": " +
             "that phrase names the owner's own score and nothing else.");
     }
 
     /// <remarks>
-    /// <b>The option follows the wall's own statement and not its default order.</b> A films wall that
+    /// <b>The option follows the wall's own statement and not its default order.</b> A movies wall that
     /// opened in title order would still offer it.
     /// </remarks>
     [Theory]
@@ -764,7 +764,7 @@ public class FacetPanelTests : BunitContext
     /// <remarks>
     /// <b>What differs between the walls, over the two renderings.</b> The search label, because there is
     /// no director in shows.json; the runtime option, because a series has no runtime; the rating option;
-    /// and the franchise option, which the films wall alone offers. The options both walls share are
+    /// and the franchise option, which the movies wall alone offers. The options both walls share are
     /// offered in the same order, which the franchise one, being first, does not disturb.
     /// </remarks>
     [Fact]
@@ -814,11 +814,11 @@ public class FacetPanelTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>EXACTLY ONE TAB STOP FEWER THAN THE FILMS WALL, and it is the closed genre disclosure.</b>
+    /// <b>EXACTLY ONE TAB STOP FEWER THAN THE MOVIES WALL, and it is the closed genre disclosure.</b>
     /// Measured: six stops with a list -- the search box, Favorites only, the list, the confidence group
-    /// (one stop, as a radio group is), the closed Decade summary and the sort -- against the films
+    /// (one stop, as a radio group is), the closed Decade summary and the sort -- against the movies
     /// wall's seven. Written as the RELATIONSHIP rather than as two constants, because what matters is
-    /// that the series wall costs nothing the films wall does not; the keyboard route past the panel used
+    /// that the series wall costs nothing the movies wall does not; the keyboard route past the panel used
     /// to be one stop here and seven there, which is the difference the owner asked to be rid of.
     /// </remarks>
     [Fact]
@@ -842,13 +842,13 @@ public class FacetPanelTests : BunitContext
         Assert.Empty(MarkupRules.NoFocusableWidgetIsNestedInsideAnother(root));
         Assert.Empty(MarkupRules.EveryIdReferenceResolves(root));
 
-        // label[for] on q, list and sort -- the same three the films wall has, which is what says each of
+        // label[for] on q, list and sort -- the same three the movies wall has, which is what says each of
         // those selects and the box is reached by a VISIBLE label rather than by an aria-label.
         Assert.Equal(3, MarkupRules.FailableIdReferences(root).Count);
     }
 
     /// <remarks>
-    /// And with the list picker on the FILMS wall the id references are three, which is what says the
+    /// And with the list picker on the MOVIES wall the id references are three, which is what says the
     /// select is reached by a visible <c>label for</c> like the search box and the sort rather than by an
     /// aria-label nobody can see.
     /// </remarks>

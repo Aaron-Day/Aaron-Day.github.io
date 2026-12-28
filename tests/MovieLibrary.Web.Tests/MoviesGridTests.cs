@@ -54,7 +54,7 @@ public class MoviesGridTests : BunitContext
         Assert.Empty(cut.FindAll("p.count"));
 
         // And the heading and the state container are untouched in both: they sit outside every branch.
-        Assert.Equal("Films", cut.Find("h1").TextContent.Trim());
+        Assert.Equal("Movies", cut.Find("h1").TextContent.Trim());
         Assert.Single(cut.FindAll(".catalog-state p"));
     }
 
@@ -72,7 +72,7 @@ public class MoviesGridTests : BunitContext
         Assert.Single(cut.FindAll("h1"));
         Assert.Single(cut.FindAll(".catalog-state"));
         Assert.Single(cut.FindAll(".catalog-state p"));
-        Assert.Equal("The library holds 61 films.", cut.Find(".catalog-state p").TextContent.Trim());
+        Assert.Equal("The library holds 61 movies.", cut.Find(".catalog-state p").TextContent.Trim());
     }
 
     /// <remarks>
@@ -106,7 +106,7 @@ public class MoviesGridTests : BunitContext
 
         // Flush the count the page announces on reaching Ready, so what is read below is this task's.
         clock.Advance(TimeSpan.FromHours(1));
-        Assert.Equal("The library holds 61 films.", cut.Find("#status-announcer").TextContent);
+        Assert.Equal("The library holds 61 movies.", cut.Find("#status-announcer").TextContent);
 
         Next(cut).Click();
         clock.Advance(TimeSpan.FromHours(1));
@@ -161,7 +161,7 @@ public class MoviesGridTests : BunitContext
     /// <remarks>
     /// ONE NUMBER, ONE GROUPING, read off the page as a visitor sees it. Movies.razor built its Ready
     /// sentence with CultureInfo.InvariantCulture while PosterGrid's head follows the browser, so a de-DE
-    /// visitor read "The library holds 1,456 films." two lines above "Showing 1-60 of 1.456 titles." The
+    /// visitor read "The library holds 1,456 movies." two lines above "Showing 1-60 of 1.456 titles." The
     /// brief's M6 ruled that taking the culture from the browser is correct behavior rather than a bug,
     /// and acceptance criterion 11 requires 1.456 under de-DE with a test behind it, so the invariant half
     /// was the half to drop.
@@ -174,8 +174,8 @@ public class MoviesGridTests : BunitContext
     /// </para>
     /// </remarks>
     [Theory]
-    [InlineData("en-US", "The library holds 1,456 films.", "Showing 1–60 of 1,456 titles.")]
-    [InlineData("de-DE", "The library holds 1.456 films.", "Showing 1–60 of 1.456 titles.")]
+    [InlineData("en-US", "The library holds 1,456 movies.", "Showing 1–60 of 1,456 titles.")]
+    [InlineData("de-DE", "The library holds 1.456 movies.", "Showing 1–60 of 1.456 titles.")]
     public void TheSentenceAndTheGridHeadGroupTheSameNumberTheSameWay(
         string culture, string sentence, string head)
     {

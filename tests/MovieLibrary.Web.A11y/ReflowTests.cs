@@ -59,7 +59,7 @@ public class ReflowTests(BrowserGate gate, ITestOutputHelper output)
             Assert.True(franchises > 0,
                 $"No .tile-franchise is on screen at {width}x{height}, so this reflow check would not have "
                 + "measured the franchise line at all. Catalog.Build sets the franchises; check that some "
-                + "still file on the first page of the films wall.");
+                + "still file on the first page of the movies wall.");
         }
         else
         {

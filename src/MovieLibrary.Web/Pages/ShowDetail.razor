@@ -12,7 +12,7 @@
    "Additional information" say the same thing about a series as about a film, and a reader who has learned
    one page has learned this one. SC 3.2.3 Consistent Navigation and SC 3.2.4 Consistent Identification.
    "Seasons" is the only heading here that has no counterpart, because a film has no seasons. *@
-<PageTitle>@Heading - Film and TV library</PageTitle>
+<PageTitle>@Heading - Aaron's library</PageTitle>
 
 @* tabindex="-1" for ElementReference.FocusAsync(), which -- unlike FocusOnNavigate's helper -- does not add
    the attribute and fails silently without it. Not a conformance claim; a feature dependency. *@
@@ -694,7 +694,7 @@
     /// </para>
     /// </remarks>
     /// <remarks>
-    /// BEFORE THE FIRST RENDER, so the star and the score are right on the first paint. The films page's
+    /// BEFORE THE FIRST RENDER, so the star and the score are right on the first paint. The movies page's
     /// own <c>OnInitialized</c> carries the argument in full.
     /// </remarks>
     protected override void OnInitialized() => Preferences.LoadNow();
@@ -716,7 +716,7 @@
         // moves from one series to another, and delivered text never expires, so a list chip's "Removed
         // from Christmas." would otherwise be read in browse mode under the next series' heading. A
         // cancellation, not a message -- it speaks nothing -- and it runs before the Loading arm arms its own
-        // line. The films page does the same on a new key.
+        // line. The movies page does the same on a new key.
         Announcer.Status("");
         failureReported = false;
         movedFocusToFailure = false;
@@ -804,7 +804,7 @@
     }
 
     /// <summary>
-    /// A mark could not be saved. Says so once, in both channels, and never takes it back. The films
+    /// A mark could not be saved. Says so once, in both channels, and never takes it back. The movies
     /// page's own handler carries the reasoning in full.
     /// </summary>
     private void OnStorageRefused()
@@ -855,7 +855,7 @@
         // renders no links of its own -- and CatalogService caches tv/{slug}.json per slug, so the new
         // address's fetch can finish first. Without this the stale retry writes the old series over the new
         // one and the page shows one series under another's address. The episode page carries the same
-        // guard, for the same reason and against the same cache; the films page does not need one, because
+        // guard, for the same reason and against the same cache; the movies page does not need one, because
         // its retry re-fetches the whole catalog and its record is found from the current route parameter
         // afterwards. `retrying` is cleared on the way out so the new address keeps a working Try again.
         var result = await Catalog.GetShowAsync(retried ?? string.Empty);

@@ -192,7 +192,7 @@ summary { display: list-item; cursor: pointer; }
     --accent: #f5c518;
     --accent2: #4da3ff;
     --fav: #ef4444;  /* the favorite heart, and the only red in this palette. A NEW COLOR TOKEN IS AGAINST
-                        THIS FILE'S OWN DOCTRINE -- the films-page block below says "NO NEW COLOR TOKEN" and
+                        THIS FILE'S OWN DOCTRINE -- the movies-page block below says "NO NEW COLOR TOKEN" and
                         means it -- so the exception is argued here rather than assumed. No existing token is
                         a plausible color for a favorite: --accent is the rating yellow, --accent2 is the
                         link blue, and both already carry a meaning this would collide with. MEASURED:
@@ -603,7 +603,7 @@ body {
    this file with its comments stripped, so Task 6's tile hovers cannot land unguarded. */
 
 /* ===========================================================================
-   The films page's loading, empty and failed states
+   The movies page's loading, empty and failed states
    ---------------------------------------------------------------------------
    NO NEW COLOR TOKEN. The sentence is --txt (16.16:1 on --bg) and the
    button's boundary is --line-strong (3.89:1 on --bg), which is the token this
@@ -633,7 +633,7 @@ body {
    only to messages that do NOT receive focus.
    Wraps at 320px: the sentence claims its own line through its flex-basis and
    the button drops below it. SC 1.4.10 Reflow, Level AA. */
-/* EVERY STATE CONTAINER, through one rule. .catalog-state is the films list's, .film-state is one film's,
+/* EVERY STATE CONTAINER, through one rule. .catalog-state is the movies list's, .film-state is one film's,
    .tv-state is the series list's, .show-state is one series' and .episode-state is one episode's, and they
    are one thing in five pages: a stable flex row holding a sentence and sometimes a Try again control,
    focused programmatically on a failure. The class names differ only so the browser gate can tell which

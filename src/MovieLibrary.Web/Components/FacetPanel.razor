@@ -186,7 +186,7 @@
        "CONTENT RATING" ON BOTH WALLS, and not "Rating": the catalog carries the owner's own score and
        TMDB's vote as well, so three different numbers are in play and one of them already took "Your
        rating" for this reason. Not "MPAA rating" either -- SC 3.2.4 Consistent Identification, and the
-       films wall also answers at "/", so a reader can meet this vocabulary with no other wall to compare
+       movies wall also answers at "/", so a reader can meet this vocabulary with no other wall to compare
        it against. Differing OPTIONS under one name doing one job is already ruled fine here.
 
        "NO CONTENT RATING ON TMDB" AND NEVER "NOT RATED". Those are certification values. A title TMDB
@@ -242,7 +242,7 @@
 
             @* THE WORDS CHANGE BETWEEN THE WALLS here too. "Your rating" is the name of his own score, which
                the rating control's legend uses and the content rating group above is named around, so only
-               the series wall's option says it, where his score is all that ranks. The films wall's says
+               the series wall's option says it, where his score is all that ranks. The movies wall's says
                "Rating" because it falls back to TMDB's vote for a film he has not scored. SortOrder.Rating's
                own remarks say what sorts last on each wall. *@
             <option value="@QueryState.SortToken(SortOrder.Rating)">@RatingSortLabel</option>
@@ -287,7 +287,7 @@
 
     /// <summary>What the search box is called, which is the fields it actually searches.</summary>
     /// <remarks>
-    /// <b>The default is the films wall's, because that is the wall with directors in it.</b>
+    /// <b>The default is the movies wall's, because that is the wall with directors in it.</b>
     /// <c>CatalogFilter.Apply</c> matches a film's title OR a director's name, and <c>ApplyToShows</c>
     /// matches the title alone -- shows.json carries no director -- so the series wall passes "Search
     /// titles". A label naming a field the filter does not read fails SC 2.4.6 Headings and Labels in the
@@ -306,7 +306,7 @@
     /// </remarks>
     [Parameter] public string RuntimeSortLabel { get; set; } = "Runtime, longest first";
 
-    /// <summary>The words on the <see cref="SortOrder.Rating"/> option. The default is the films wall's.</summary>
+    /// <summary>The words on the <see cref="SortOrder.Rating"/> option. The default is the movies wall's.</summary>
     /// <remarks>See the option itself for why only the series wall says "Your rating".</remarks>
     [Parameter] public string RatingSortLabel { get; set; } = "Rating, highest first";
 

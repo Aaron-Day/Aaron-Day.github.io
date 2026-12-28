@@ -787,7 +787,7 @@ public class CatalogFilterTests
     /// <remarks>
     /// <b>TITLE ORDER AND NOT THE FILE'S OWN, which is the change the owner asked for on 2026-12-01 and
     /// the one visible consequence of it.</b> This wall used to show shows.json in the order his sheet
-    /// put the series in. It now defaults to the same A-to-Z the films wall has always defaulted to,
+    /// put the series in. It now defaults to the same A-to-Z the movies wall has always defaulted to,
     /// because the two walls answering the same question differently was the complaint. The fixture is
     /// deliberately not in title order, so this assertion fails if the sort is ever dropped again.
     /// <para>
@@ -802,7 +802,7 @@ public class CatalogFilterTests
             await SeriesTitlesAsync(FilterState.Default));
 
     /// <remarks>
-    /// The series wall does not skip a blank sort title as the films wall does: the series files under the
+    /// The series wall does not skip a blank sort title as the movies wall does: the series files under the
     /// blank, which puts it first where its title would put it last.
     /// </remarks>
     [Fact]
@@ -844,7 +844,7 @@ public class CatalogFilterTests
             await SeriesTitlesAsync(FilterState.Default with { ListId = Rewatch }));
 
     /// <remarks>
-    /// <b>THE TITLE ALONE, because a series has no directors to search.</b> The films wall reads the
+    /// <b>THE TITLE ALONE, because a series has no directors to search.</b> The movies wall reads the
     /// title and every director from one box labelled "Search titles and directors"; this wall's box
     /// says "Search titles" because that is all there is to read.
     /// </remarks>
@@ -857,7 +857,7 @@ public class CatalogFilterTests
     /// <remarks>
     /// <b>GENRE IS IGNORED HERE AND THAT IS THE DATA, NOT AN OVERSIGHT.</b> A series carries one
     /// aggregate genre string rather than the id list the checkboxes match on, so the panel never offers
-    /// the control -- and an address copied from the films wall, which CAN carry genre ids, must
+    /// the control -- and an address copied from the movies wall, which CAN carry genre ids, must
     /// therefore filter nothing rather than empty the wall with no way to untick it.
     /// </remarks>
     [Fact]
@@ -898,7 +898,7 @@ public class CatalogFilterTests
 
     /// <remarks>
     /// <b><see cref="SortOrder.Runtime"/> IS EPISODES HERE.</b> A series has no runtime, so the member
-    /// the films wall spends on "Runtime, longest first" is spent on total episodes, and the select says
+    /// the movies wall spends on "Runtime, longest first" is spent on total episodes, and the select says
     /// so. The fixture's four counts are four different numbers precisely so this cannot pass by
     /// accident against the title order.
     /// </remarks>
@@ -910,7 +910,7 @@ public class CatalogFilterTests
 
     /// <remarks>
     /// His own score, highest first, with everything unscored after all of it and in title order inside
-    /// that tail -- the same ruling the films wall records, keyed by the slug a series is marked under.
+    /// that tail -- the same ruling the movies wall records, keyed by the slug a series is marked under.
     /// </remarks>
     [Fact]
     public async Task TheSeriesWallOrdersByHisOwnScoreWithTheUnscoredAfterIt()

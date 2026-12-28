@@ -10,9 +10,9 @@ using MovieLibrary.Web.Services;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// Which state a contract wants the films page in. Without this every one of the 320 contracts would render
+/// Which state a contract wants the movies page in. Without this every one of the 320 contracts would render
 /// whichever single state the stub happened to produce, and Task 6's grid contracts would be proving things
-/// about "Loading films...".
+/// about "Loading movies...".
 /// </summary>
 // Public, not internal: xunit theory data crosses the public surface, and a [Theory] method taking an
 // internal enum will not compile.
@@ -40,7 +40,7 @@ internal static class AnnouncerTestExtensions
     /// </para>
     /// <para>
     /// <b>The poster asymmetry.</b> Se7en carries a <c>p</c> and the other two do not. With no <c>p</c> on
-    /// any film the films page emits no image at all: the img contracts' subject count stays at 1 --
+    /// any film the movies page emits no image at all: the img contracts' subject count stays at 1 --
     /// index.html's TMDB logo -- and they read as covering 60 posters while covering none of them. With one
     /// poster and two without, both tile branches are in every Ready scope.
     /// <c>TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup</c> is what fails if the poster is ever
@@ -124,7 +124,7 @@ internal static class AnnouncerTestExtensions
     /// <summary>
     /// Registers the announcer the way Program.cs does (one instance for the session) but on a clock the test
     /// owns, and the catalog the way Program.cs does but against a stub handler. Returns the clock.
-    /// Anything that renders MainLayout or App needs this, and since Task 5 anything that renders the films
+    /// Anything that renders MainLayout or App needs this, and since Task 5 anything that renders the movies
     /// page needs the catalog too -- which is why both live here and nowhere else: a second private copy of
     /// either means a new service has to be registered in two places.
     /// </summary>
@@ -166,7 +166,7 @@ internal static class AnnouncerTestExtensions
         context.Services.AddSingleton(clock);
         context.Services.AddSingleton(new Announcer(clock));
 
-        // The SAME clock for the films page's debounce timers, registered as the abstract TimeProvider because
+        // The SAME clock for the movies page's debounce timers, registered as the abstract TimeProvider because
         // that is what the page injects. One clock for the announcer and the page is what lets a test step the
         // filter debounce, the announce debounce and the settle delay as one timeline instead of three.
         context.Services.AddSingleton<TimeProvider>(clock);
@@ -196,7 +196,7 @@ internal static class AnnouncerTestExtensions
         context.Services.AddScoped(_ => client);
         context.Services.AddScoped<CatalogService>();
 
-        // The films page writes its filter into the address through this, and Program.cs registers it the same way.
+        // The movies page writes its filter into the address through this, and Program.cs registers it the same way.
         context.Services.AddScoped<QueryState>();
 
         // The owner's local-only fields, as a local build has them. A test about the deployed site calls
@@ -277,7 +277,7 @@ internal static class AnnouncerTestExtensions
     /// tile's badge and a band absent from here is a badge absent from every Ready scope. The uncertain row
     /// carries a real id with <c>mc</c> 0.55; the unmatched row carries id 0.</item>
     /// <item><b>One poster between four rows</b>, so both of <c>PosterTile</c>'s art branches are reached
-    /// on the series wall as well as on the films wall.</item>
+    /// on the series wall as well as on the movies wall.</item>
     /// <item><b>The unmatched row has no <c>firstYear</c></b>, which is the degraded shape the real library
     /// has: it is also one of the rows whose <c>seasonCount</c> is 0 while it still owns episodes, because
     /// everything it owns sits in the unplaced bucket.</item>

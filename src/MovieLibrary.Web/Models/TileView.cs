@@ -202,7 +202,7 @@ public sealed record TileView(
             facts.Add(new("tile-episodes", ShowText.Episodes(show.OwnedEpisodes, show.TotalEpisodes)));
 
         // PRESENCE, for the reason ForFilm's own note gives in full, and an ADDITION rather than a
-        // substitution: there is no series vote to replace. The position is the films wall's -- the fact
+        // substitution: there is no series vote to replace. The position is the movies wall's -- the fact
         // immediately before the certification -- so the score sits in the same place on both walls.
         if (own is { } score) facts.Add(new("tile-own-rating", FilmText.OwnRating(score)));
 

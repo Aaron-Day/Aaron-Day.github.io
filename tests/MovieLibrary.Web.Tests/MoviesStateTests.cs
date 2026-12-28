@@ -11,7 +11,7 @@ using MovieLibrary.Web.Services;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// The films page's three states, and the twelve things Task 5 promised about them.
+/// The movies page's three states, and the twelve things Task 5 promised about them.
 /// <para>
 /// Rendered through <c>App</c>, like the rest of this suite: the live regions, the landmarks and the nav
 /// all live in MainLayout, and the announcer's text can only be read where that layout is mounted.
@@ -85,7 +85,7 @@ public class MoviesStateTests : BunitContext
         var (cut, _) = RenderWith(outcome);
 
         var h1 = cut.Find("h1");
-        Assert.Equal("Films", h1.TextContent.Trim());
+        Assert.Equal("Movies", h1.TextContent.Trim());
         Assert.Equal("-1", h1.GetAttribute("tabindex"));
     }
 
@@ -113,7 +113,7 @@ public class MoviesStateTests : BunitContext
         this.RenderAppAt("/movies");
 
         head.WaitForAssertion(() =>
-            Assert.Equal("Films - Film and TV library", head.Find("title").TextContent));
+            Assert.Equal("Movies - Aaron's library", head.Find("title").TextContent));
     }
 
     // ============================================================ the three sentences, verbatim
@@ -123,7 +123,7 @@ public class MoviesStateTests : BunitContext
     {
         var (cut, _) = RenderWith(CatalogOutcome.NeverCompletes);
 
-        Assert.Equal("Loading films…", Sentence(cut));
+        Assert.Equal("Loading movies…", Sentence(cut));
         Assert.Empty(TryAgain(cut));
     }
 
@@ -147,7 +147,7 @@ public class MoviesStateTests : BunitContext
     {
         var (cut, _) = RenderWith(CatalogOutcome.Ready);
 
-        Assert.Equal("The library holds 3 films.", Sentence(cut));
+        Assert.Equal("The library holds 3 movies.", Sentence(cut));
         Assert.Empty(TryAgain(cut));
     }
 
@@ -157,7 +157,7 @@ public class MoviesStateTests : BunitContext
         var (cut, _, _) = RenderScripted(StubCatalog.Json(
             """[{"i":807,"k":"807-110","t":"Se7en","rt":110,"g":[],"ag":"Thriller","vote":8.4,"dir":[],"cast":[],"mc":0.95}]"""));
 
-        Assert.Equal("The library holds 1 film.", Sentence(cut));
+        Assert.Equal("The library holds 1 movie.", Sentence(cut));
     }
 
     /// <remarks>
@@ -186,7 +186,7 @@ public class MoviesStateTests : BunitContext
 
         clock.Advance(Announcer.SettleDelay);
 
-        Assert.Equal("Loading films", Spoken().StatusText);
+        Assert.Equal("Loading movies", Spoken().StatusText);
         Assert.Equal("", Spoken().AlertText);
     }
 
@@ -202,11 +202,11 @@ public class MoviesStateTests : BunitContext
     {
         var (cut, clock) = RenderWith(CatalogOutcome.Ready);
 
-        Assert.Equal("The library holds 3 films.", Sentence(cut));
+        Assert.Equal("The library holds 3 movies.", Sentence(cut));
 
         clock.Advance(Announcer.SettleDelay);
 
-        Assert.Equal("The library holds 3 films.", Spoken().StatusText);
+        Assert.Equal("The library holds 3 movies.", Spoken().StatusText);
         Assert.DoesNotContain("Loading", Spoken().StatusText, StringComparison.Ordinal);
     }
 
@@ -220,12 +220,12 @@ public class MoviesStateTests : BunitContext
     {
         var (cut, clock) = RenderWith(CatalogOutcome.NeverCompletes);
         clock.Advance(Announcer.SettleDelay);
-        Assert.Equal("Loading films", Spoken().StatusText);
+        Assert.Equal("Loading movies", Spoken().StatusText);
 
         cut.FindComponent<Movies>().Render();
         cut.FindComponent<Movies>().Render();
 
-        Assert.Equal("Loading films", Spoken().StatusText);
+        Assert.Equal("Loading movies", Spoken().StatusText);
     }
 
     // ============================================================ criterion 9: no count while loading or failed
@@ -312,12 +312,12 @@ public class MoviesStateTests : BunitContext
     {
         var (cut, clock) = RenderWith(CatalogOutcome.Ready);
         clock.Advance(Announcer.SettleDelay);
-        Assert.Equal("The library holds 3 films.", Spoken().StatusText);
+        Assert.Equal("The library holds 3 movies.", Spoken().StatusText);
 
         cut.FindComponent<Movies>().Render();
         cut.FindComponent<Movies>().Render();
 
-        Assert.Equal("The library holds 3 films.", Spoken().StatusText);
+        Assert.Equal("The library holds 3 movies.", Spoken().StatusText);
     }
 
     /// <remarks>
@@ -484,7 +484,7 @@ public class MoviesStateTests : BunitContext
 
         await cut.Find("button.try-again").ClickAsync(new MouseEventArgs());
 
-        Assert.Equal("The library holds 3 films.", Sentence(cut));
+        Assert.Equal("The library holds 3 movies.", Sentence(cut));
         Assert.Empty(TryAgain(cut));
         JSInterop.VerifyFocusAsyncInvoke();
     }
@@ -534,7 +534,7 @@ public class MoviesStateTests : BunitContext
         gate.Open();
         await click;
 
-        Assert.Equal("The library holds 3 films.", Sentence(cut));
+        Assert.Equal("The library holds 3 movies.", Sentence(cut));
     }
 
     /// <remarks>
@@ -636,7 +636,7 @@ public class MoviesStateTests : BunitContext
 
     /// <remarks>
     /// Criterion 11 and R7. Both calls are cancellations: they take effect at once and speak nothing.
-    /// Without them "The library holds 3 films." sits in the status region, readable in browse mode, long
+    /// Without them "The library holds 3 movies." sits in the status region, readable in browse mode, long
     /// after the films are gone -- the announcer is a scoped singleton and MainLayout outlives the page.
     /// </remarks>
     [Fact]
@@ -644,7 +644,7 @@ public class MoviesStateTests : BunitContext
     {
         var (_, clock) = RenderWith(CatalogOutcome.Ready);
         clock.Advance(Announcer.SettleDelay);
-        Assert.Equal("The library holds 3 films.", Spoken().StatusText);
+        Assert.Equal("The library holds 3 movies.", Spoken().StatusText);
 
         await DisposeComponentsAsync();
 
@@ -773,9 +773,9 @@ public class MoviesStateTests : BunitContext
 
         // The retry succeeded, the page says so, and the count is still announced: the broken focus call cost
         // the user their place on the page and nothing else.
-        Assert.Equal("The library holds 3 films.", Sentence(cut));
+        Assert.Equal("The library holds 3 movies.", Sentence(cut));
         clock.Advance(Announcer.SettleDelay);
-        Assert.Equal("The library holds 3 films.", Spoken().StatusText);
+        Assert.Equal("The library holds 3 movies.", Spoken().StatusText);
     }
 
     // ============================================================ M11: the strings themselves
@@ -990,7 +990,7 @@ public class MoviesStateTests : BunitContext
         // when it stops being true -- but they are reached by different states: the fetch failing, and the
         // fetch succeeding onto a wall the filters leave bare, where focus moves to the paragraph and the
         // count is deliberately not spoken. That Ready path is the only one that would otherwise leave
-        // "Loading films" standing beside a sentence saying he has no favorites.
+        // "Loading movies" standing beside a sentence saying he has no favorites.
         Assert.Equal(2, AnnouncerCalls(after).Count(c => c == "Announcer.Status(\"\")"));
 
         // Task 8 adds ONE more place that speaks: the count after a filter change. It is not a second way to
@@ -1038,7 +1038,7 @@ public class MoviesStateTests : BunitContext
 
     /// <remarks>
     /// Criterion 7's ordering, third transition. Focus first, then the count: landing on the h1 announces
-    /// "Films, heading level 1", which does not tell the user the retry worked, and R3 forbids announcing the
+    /// "Movies, heading level 1", which does not tell the user the retry worked, and R3 forbids announcing the
     /// text of whatever focus has just moved to. So the count follows as its own statement.
     /// </remarks>
     [Fact]
@@ -1052,7 +1052,7 @@ public class MoviesStateTests : BunitContext
         Assert.True(focus >= 0 && count >= 0, "both calls have to be present for their order to mean anything");
         Assert.True(focus < count,
             "The count is announced before focus moves to the heading. A reader then speaks the count, the "
-            + "focus move interrupts it, and the user is told \"Films, heading level 1\" instead.");
+            + "focus move interrupts it, and the user is told \"Movies, heading level 1\" instead.");
     }
 
     /// <summary>Every <c>Announcer.X(arg)</c> call in some source text, in the order they appear.</summary>

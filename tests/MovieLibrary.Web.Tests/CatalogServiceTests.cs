@@ -11,7 +11,7 @@ namespace MovieLibrary.Web.Tests;
 /// What <c>CatalogService</c> has to guarantee for Tasks 6 to 8, which never fetch.
 /// <para>
 /// Every assertion here is about the OUTCOME or the number of requests, never about timing. The two that matter
-/// most are the ones whose absence would make the films page state something false: a body that is not a
+/// most are the ones whose absence would make the movies page state something false: a body that is not a
 /// catalog must not come back Ready, and a failure must not be cached, or Try again is a button that cannot
 /// help.
 /// </para>
@@ -425,7 +425,7 @@ public class CatalogServiceTests : IDisposable
     /// airport Wi-Fi interstitial, a carrier proxy, or an in-app browser. Had it propagated it would escape
     /// OnInitializedAsync, the runtime would reveal #blazor-error-ui with its own role="alert" -- a second
     /// assertive source for a fetch failure, which this project's rules forbid -- and the page would sit on
-    /// "Loading films..." for ever with no Try again button.
+    /// "Loading movies..." for ever with no Try again button.
     /// <para>
     /// MEASURED, and not what the brief said. It said GetFromJsonAsync throws NotSupportedException for a
     /// content type that is not JSON. On this stack (.NET 10, System.Net.Http.Json) it does not look at the
@@ -486,7 +486,7 @@ public class CatalogServiceTests : IDisposable
 
     /// <remarks>
     /// C1, and the half the brief's premise got right. A literal JSON <c>null</c> body deserializes to a null
-    /// value, which is a broken or half-deployed catalog and not an empty library. Ready would show "0 films",
+    /// value, which is a broken or half-deployed catalog and not an empty library. Ready would show "0 movies",
     /// and Task 8 would then render "No titles match these filters." over a broken deployment -- word for word
     /// the false statement this whole task exists to prevent. It is logged, because a half-deployed catalog is
     /// the owner's bug to see rather than a network condition to hide from him.

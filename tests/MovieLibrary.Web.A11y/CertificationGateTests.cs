@@ -169,7 +169,7 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
 
     /// <summary>
     /// The computed ACCESSIBLE NAME of a certified tile's link, read from the browser's own accessibility tree,
-    /// has a word break between every pair of facts -- on the films wall AND on the series wall.
+    /// has a word break between every pair of facts -- on the movies wall AND on the series wall.
     /// </summary>
     /// <remarks>
     /// <b>If this fails, it is a finding, and the repair is NOT to put a separator in the DOM.</b> The comment
@@ -293,7 +293,7 @@ public class CertificationGateTests(BrowserGate gate, ITestOutputHelper output)
     /// <b>THE CAUSE IS NAMED, AND THE THRESHOLD IS MEASURED.</b> <c>PosterTile.razor.css</c> gives
     /// <c>.tile-meta &gt; span</c> <c>white-space: nowrap</c>, so a caption fact is one unbreakable line, and a fact
     /// wider than the column widens its grid track. <see cref="ReportWhereTheCaptionStartsToWidenTheWall"/> found
-    /// the first overflow at 17 characters at 320px wide and 24 at 375px, on the films wall.
+    /// the first overflow at 17 characters at 320px wide and 24 at 375px, on the movies wall.
     /// </para>
     /// <para>
     /// <b>WHETHER THAT IS REACHABLE DEPENDS ON AN UNVERIFIED ASSUMPTION.</b> The measurement assumes a ceiling of

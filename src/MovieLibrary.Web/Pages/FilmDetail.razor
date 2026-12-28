@@ -17,7 +17,7 @@
    No live region of any kind in here: no alert role, no status role, no log role, and no live-region
    attribute. (Spelled in words, because SourceContractTests matches these files for the literal markers and a
    comment quoting one fails exactly as the attribute would.) The announcer in MainLayout owns every region. *@
-<PageTitle>@Heading - Film and TV library</PageTitle>
+<PageTitle>@Heading - Aaron's library</PageTitle>
 
 @* tabindex="-1" for ElementReference.FocusAsync(), which -- unlike FocusOnNavigate's helper -- does not add
    the attribute and fails silently without it. Not a conformance claim; a feature dependency. *@
@@ -30,10 +30,10 @@
    sentence; the fourth is the film's own byline -- year, runtime, rating -- which is what a detail page puts
    under its title anyway. So this is not an empty element kept alive for the sake of a rule.
 
-   .film-state AND NOT .catalog-state. The browser gate keys its settle wait off the films page's container
+   .film-state AND NOT .catalog-state. The browser gate keys its settle wait off the movies page's container
    ("if .catalog-state is present, wait for the tile grid"), so reusing that class would have every scan of
    this page wait for a grid that never comes. PageSession.SettledAsync knows all FIVE state-container
-   names, not just these two: one film, the films list, the series list, one series and one episode. It was
+   names, not just these two: one film, the movies list, the series list, one series and one episode. It was
    RouteScanTests.SettledAsync with two names in it when this was written, and both halves of that pointer
    have since changed. *@
 @* The sentence a refused save puts here is the SAME constant the walls use, for the same reason: the
@@ -666,7 +666,7 @@
     /// </remarks>
     /// <remarks>
     /// BEFORE THE FIRST RENDER, so the star and the score are right on the first paint rather than
-    /// changing state after it with nothing the reader did behind it. The films page's own
+    /// changing state after it with nothing the reader did behind it. The movies page's own
     /// <c>OnInitialized</c> carries the argument in full.
     /// </remarks>
     protected override void OnInitialized() => Preferences.LoadNow();
@@ -775,7 +775,7 @@
 
                 // THE NAME, ONCE, AND ONLY WHERE THE READER HAS NOT ALREADY HEARD IT. wasLoading is the whole
                 // guard and it is not a micro-optimization: when the catalog is already in memory -- which is
-                // every arrival from a tile on the films page, the common case -- this page is Ready on its
+                // every arrival from a tile on the movies page, the common case -- this page is Ready on its
                 // FIRST render, so FocusOnNavigate lands on a heading that already holds the film's name and a
                 // reader hears it from the focus move. Announcing as well would be the same words twice for one
                 // event. On a cold deep link the heading said "Loading film" when focus landed, nothing has
@@ -801,7 +801,7 @@
     /// </para>
     /// </remarks>
     /// <summary>
-    /// A mark could not be saved. Says so once, in both channels, and never takes it back. The films
+    /// A mark could not be saved. Says so once, in both channels, and never takes it back. The movies
     /// page's own handler carries the reasoning in full.
     /// </summary>
     private void OnStorageRefused()

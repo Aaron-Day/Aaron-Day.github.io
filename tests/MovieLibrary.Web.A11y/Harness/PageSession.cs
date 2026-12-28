@@ -5,7 +5,7 @@ using MovieLibrary.Web.Services;
 namespace MovieLibrary.Web.A11y.Harness;
 
 /// <summary>
-/// One browser context and one page, plus the drivers that put the films page into each of its states.
+/// One browser context and one page, plus the drivers that put the movies page into each of its states.
 /// </summary>
 /// <remarks>
 /// <b>Every wait is on a known selector or a known string, and never on a fixed sleep.</b> A gate that slept
@@ -54,7 +54,7 @@ public sealed class PageSession : IAsyncDisposable
     /// <see cref="CatalogPattern"/>, which is movies.json alone -- so there was no way to put the series
     /// list or a series' own page into its loading or failed state from here, and neither state was ever
     /// scanned in a browser although both render a container, a sentence and a Try again button of their
-    /// own. A pattern that covered every data file instead would have been worse: the films page's own
+    /// own. A pattern that covered every data file instead would have been worse: the movies page's own
     /// failure scans assert the exact number of catalog requests, and a wildcard would have counted the
     /// series documents into them.
     /// </remarks>
@@ -91,7 +91,7 @@ public sealed class PageSession : IAsyncDisposable
 
     public static string LoadingSpoken => Movies.LoadingSpoken;
 
-    /// <summary>The film page's own sentences. Different strings from the films page's, and deliberately so:
+    /// <summary>The film page's own sentences. Different strings from the movies page's, and deliberately so:
     /// the gate tells the two pages apart by the words on screen as well as by the container's class.</summary>
     public static string FilmCouldNotLoad => FilmDetail.CouldNotLoad;
 
@@ -258,13 +258,13 @@ public sealed class PageSession : IAsyncDisposable
 
     /// <summary>
     /// Waits for the address this session loaded to have finished becoming whatever it becomes, so the scan cannot run against a
-    /// page in transition. On the films page and the series list that means a full page of tiles, on a film
+    /// page in transition. On the movies page and the series list that means a full page of tiles, on a film
     /// page the Details list; everywhere else the heading is the end of it.
     /// </summary>
     /// <remarks>
     /// <b>The pages WITHOUT a tile wall are asked about FIRST, and the order is the whole point.</b> All
     /// five pages render a state container with a state paragraph in it, and the five class names -
-    /// <c>.catalog-state</c> for the films list, <c>.film-state</c> for one film, <c>.tv-state</c> for the
+    /// <c>.catalog-state</c> for the movies list, <c>.film-state</c> for one film, <c>.tv-state</c> for the
     /// series list, <c>.show-state</c> for one series and <c>.episode-state</c> for one episode - exist
     /// only so that this can tell them apart; they share every styling rule in app.css. A detail page
     /// reaching a tile-grid arm would wait for a grid that is never coming and fail the gate on a
@@ -272,7 +272,7 @@ public sealed class PageSession : IAsyncDisposable
     /// series" and none of the page rendered: a green scan over a page that was not there, which is the
     /// failure this method exists to prevent and the one nothing else would report.
     /// <para>
-    /// The series list waits on the same tile count as the films page. Both page at
+    /// The series list waits on the same tile count as the movies page. Both page at
     /// <see cref="Catalog.PageSize"/> and the gate's catalog carries more than that of each, so a full
     /// page is the settled state on either route; <c>CatalogTests</c> pins both fixtures above that
     /// number, so this cannot start waiting for tiles that will never arrive.

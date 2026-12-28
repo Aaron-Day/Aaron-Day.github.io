@@ -12,11 +12,11 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddScoped<Announcer>();
 
-// The clock the films page's two debounce timers run on. The announcer takes it too, which changes nothing: it was
+// The clock the movies page's two debounce timers run on. The announcer takes it too, which changes nothing: it was
 // already defaulting to this very instance. Registered so that a test can hand the page a clock it owns.
 builder.Services.AddSingleton(TimeProvider.System);
 
-// The one place the films page writes its filter into the address. A service rather than code in the page because
+// The one place the movies page writes its filter into the address. A service rather than code in the page because
 // SourceContractTests forbids a navigation call in any hand-written .razor.
 builder.Services.AddScoped<QueryState>();
 

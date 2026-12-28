@@ -84,7 +84,7 @@ internal static class FilmText
     /// page rather than a wall -- every other scan starts with empty storage. <c>color-contrast</c> therefore
     /// had no subject of this kind, and this paragraph cited a browser that had never looked. It has now:
     /// <c>UseOfColorTests.AWallScanRendersTheOwnersOwnScoreAndColorContrastMeasuresTheGold</c> seeds a score
-    /// on every third film, asserts a visible <c>.tile-own-rating</c> on the films wall, and asserts that
+    /// on every third film, asserts a visible <c>.tile-own-rating</c> on the movies wall, and asserts that
     /// <c>color-contrast</c> was evaluated against THAT ELEMENT rather than merely having some subject
     /// somewhere on the page. The 11.92:1 is still app.css's own arithmetic and not a number axe prints; what
     /// the gate adds is that axe computed the ratio against the real rendered background and neither violated

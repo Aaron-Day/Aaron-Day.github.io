@@ -121,7 +121,7 @@ public class ContentRatingGroupTests(BrowserGate gate, ITestOutputHelper output)
             Assert.Equal(expected, await session.Page.Locator("ul.grid .tile-cert").Filter(new LocatorFilterOptions { HasTextString = "Rated R" }).CountAsync());
         }
 
-        var scan = await AxeScan.OfAsync(session.Page, $"the films wall at {address}", output);
+        var scan = await AxeScan.OfAsync(session.Page, $"the movies wall at {address}", output);
         scan.MustBeClean(Applicable);
     }
 

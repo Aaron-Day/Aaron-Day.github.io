@@ -659,7 +659,7 @@ public class PosterTileTests : BunitContext
     /// is correct arithmetic, recomputed and recorded in app.css's token header, but <c>color-contrast</c>
     /// had no subject of this kind to read it off.
     /// <c>UseOfColorTests.AWallScanRendersTheOwnersOwnScoreAndColorContrastMeasuresTheGold</c> now seeds a
-    /// score on every third film, asserts a visible <c>.tile-own-rating</c> on the films wall, and asserts
+    /// score on every third film, asserts a visible <c>.tile-own-rating</c> on the movies wall, and asserts
     /// that <c>color-contrast</c> was evaluated against that very element -- not merely that the rule had
     /// some subject, which on a page of text the first heading already satisfies. The franchise had such a
     /// subject check from the start (<c>ReflowTests</c>); the one new element with a colour of its own did

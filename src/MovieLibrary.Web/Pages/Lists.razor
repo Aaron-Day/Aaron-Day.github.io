@@ -20,7 +20,7 @@
 
    The PageTitle and the h1 are outside every branch: FocusOnNavigate fires once after the first render
    and never retries, and this page's own read of storage can land after it. *@
-<PageTitle>Lists - Film and TV library</PageTitle>
+<PageTitle>Lists - Aaron's library</PageTitle>
 
 @* "Lists", the same word as the nav link that leads here (SC 2.4.4, SC 3.2.4). NavMenu holds the link's
    word and MarkupContractTests pins the two against each other, so the pair cannot drift.
@@ -321,7 +321,7 @@
     /// </remarks>
     internal static string AlreadyCalled(string name) =>
         $"You already have a list called {name}. Each list needs its own name, because the name is how a "
-        + "film or a series says which of your lists it is in.";
+        + "movie or a series says which of your lists it is in.";
 
     /// <summary>What was just done, for the announcer. Said once, after the write.</summary>
     internal static string Made(string name) => $"{name} made.";
@@ -406,7 +406,7 @@
     /// sentence on screen and the name of the saved file two different strings.
     /// </remarks>
     internal string FileName => string.Create(
-        CultureInfo.InvariantCulture, $"film-and-tv-library-{Clock.GetLocalNow():yyyy-MM-dd}.json");
+        CultureInfo.InvariantCulture, $"aarons-library-{Clock.GetLocalNow():yyyy-MM-dd}.json");
 
     /// <summary>The export button's description: what the file is called.</summary>
     internal string ExportNote => ExportNoteFor(FileName);
@@ -452,18 +452,19 @@
     /// <b>Every count is named at every number, nought included.</b> This is the sentence the owner checks a
     /// file by, and a kind left out of it at zero reads exactly like a kind this build does not count: he
     /// exported forty episode scores from the other device and the sentence said nothing either way. Printing
-    /// "0 episodes" is also what the sentence already does for the other two -- a film-only file reads "1
-    /// film, 0 series, 0 episodes and 0 lists" -- so a kind that came and went would be the one irregular
+    /// "0 episodes" is also what the sentence already does for the other two -- a movie-only file reads "1
+    /// movie, 0 series, 0 episodes and 0 lists" -- so a kind that came and went would be the one irregular
     /// thing in it, and a reader who had learned the shape would have to count the nouns on every read to
     /// know which number was which.
     /// <para>
     /// The three title kinds first and in the document's own order, the lists last, exactly as
-    /// <see cref="ImportReport"/> declares them: the report, this sentence and the file all say films,
-    /// series, episodes.
+    /// <see cref="ImportReport"/> declares them. The first is "movies" here, the reader's word, while the
+    /// report's property and the file's key still say films in code. That difference is deliberate: the
+    /// file's key is what sits in every reader's browser, so do not "align" this sentence back to it.
     /// </para>
     /// </remarks>
     private static string Holds(ImportReport f) =>
-        $"{Count(f.Films, "film", "films")}, {Count(f.Series, "series", "series")}, "
+        $"{Count(f.Films, "movie", "movies")}, {Count(f.Series, "series", "series")}, "
         + $"{Count(f.Episodes, "episode", "episodes")} and {Count(f.Lists, "list", "lists")}";
 
     /// <summary>
@@ -486,7 +487,7 @@
 
     /// <summary>What a merge did. The three title counts are the FILE's, the lists are the new ones.</summary>
     internal static string Added(ImportReport f) =>
-        $"Done. The file's {Count(f.Films, "film", "films")}, {Count(f.Series, "series", "series")} and "
+        $"Done. The file's {Count(f.Films, "movie", "movies")}, {Count(f.Series, "series", "series")} and "
         + $"{Count(f.Episodes, "episode", "episodes")} are now on this device, with "
         + $"{Count(f.Lists, "new list", "new lists")}.";
 
@@ -610,7 +611,7 @@
     {
         await Preferences.LoadAsync();
 
-        // Both files together, as the films wall starts them. Partial success is the failed state: a
+        // Both files together, as the movies wall starts them. Partial success is the failed state: a
         // published subset is not a usable count.
         var moviesRequest = Catalog.GetMoviesAsync();
         var showsRequest = Catalog.GetShowsAsync();

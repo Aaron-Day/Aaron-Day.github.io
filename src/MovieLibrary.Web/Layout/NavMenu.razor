@@ -2,7 +2,12 @@
 @inject NavigationManager Navigation
 
 <nav aria-label="Main">
-    <a class="brand" href="">Film and TV library</a>
+    @* The wordmark is a HOME link, not a nav item, which is why it carries no aria-current even on "/".
+       href="" resolves to "/", which is the Movies page, so a reader standing on "/" meets two links to
+       where they are and only one of them says "current page". That is correct -- a wordmark is not a
+       navigation item and announcing it as the current page would make two controls claim one state --
+       and it is written down here because it reads like an inconsistency the moment anyone looks. *@
+    <a class="brand" href="">Aaron's library</a>
 
     <ul class="nav-links" id="nav-links" role="list">
         @foreach (var item in Items)
@@ -17,7 +22,7 @@
     // One entry per nav link. Paths lists every base-relative address that shows that link's page, because
     // NavLink can only match a single href and "/" and "/movies" are the same page. Part B adds a link by
     // adding an entry here, and a second address for an existing page by adding to its Paths. Matching is
-    // case-insensitive, like the router: "/Movies" is the Films page too.
+    // case-insensitive, like the router: "/Movies" is the Movies page too.
     internal sealed record NavItem(string Label, string Href, string[] Paths);
 
     // INTERNAL, so that MarkupContractTests can read the labels and pin each against the h1 of the page it
@@ -26,7 +31,7 @@
     // "Television" there would have been a green build.
     internal static readonly NavItem[] Items =
     {
-        new("Films", "movies", new[] { "", "movies" }),
+        new("Movies", "movies", new[] { "", "movies" }),
         new("TV", "tv", new[] { "tv" }),
         new("Lists", "lists", new[] { "lists" }),
     };

@@ -665,8 +665,8 @@ public class EpisodeDetailTests : BunitContext
     /// saying another.
     /// </remarks>
     [Theory]
-    [InlineData(Pilot, "Pilot - Film and TV library")]
-    [InlineData("/tv/the-bureau/s9e9", "Episode not found - Film and TV library")]
+    [InlineData(Pilot, "Pilot - Aaron's library")]
+    [InlineData("/tv/the-bureau/s9e9", "Episode not found - Aaron's library")]
     public void TheDocumentTitleIsTheHeadingAndTheSiteName(string address, string expected)
     {
         // The services first and the HeadOutlet second: bUnit seals its provider the moment anything is
@@ -735,7 +735,7 @@ public class EpisodeDetailTests : BunitContext
 
     /// <remarks>
     /// The tab, which is the surface a reader never sees change and is the one most easily left behind: a
-    /// title of " - Film and TV library" names nothing at all and fails SC 2.4.2 Page Titled.
+    /// title of " - Aaron's library" names nothing at all and fails SC 2.4.2 Page Titled.
     /// </remarks>
     [Fact]
     public void TheDocumentTitleCarriesTheFallbackToo()
@@ -750,7 +750,7 @@ public class EpisodeDetailTests : BunitContext
 
         Assert.NotNull(this.RenderAppAt("/tv/" + AnnouncerTestExtensions.ShowSlug + "/s1e4"));
         head.WaitForAssertion(
-            () => Assert.Equal("Episode 4 - Film and TV library", head.Find("title").TextContent));
+            () => Assert.Equal("Episode 4 - Aaron's library", head.Find("title").TextContent));
     }
 
     // ============================================================ the trust condition, and the bucket
