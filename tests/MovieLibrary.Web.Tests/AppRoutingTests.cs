@@ -76,9 +76,9 @@ public class AppRoutingTests : BunitContext
 
     private const string FocusBySelector = "Blazor._internal.domWrapper.focusBySelector";
 
-    // The nav's "return focus to the Menu button" rule rests on this: FocusOnNavigate does not fire when the
-    // target is the page already showing. If a framework change ever makes it fire, or a Part B route splits
-    // one nav item across two page types, these fail instead of the focus rule quietly misfiring.
+    // FocusOnNavigate does not fire when the target is the page already showing, and nothing else moves focus,
+    // so it stays where the reader put it. If a framework change ever makes it fire, or a Part B route splits
+    // one nav item across two page types, these fail instead of focus quietly jumping.
     [Fact]
     public void NavigatingBetweenTheTwoAddressesOfTheFilmsPageDoesNotRefocusTheHeading()
     {

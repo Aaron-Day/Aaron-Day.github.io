@@ -33,20 +33,22 @@ namespace MovieLibrary.Web.A11y.Harness;
 internal static class TabWalk
 {
     /// <summary>
-    /// Stops that are there whatever the catalog holds, with the error bar up: the skip link, the brand, the
-    /// Menu button and the drawer's THREE links (Films, TV, Lists), the search box, "Favorites only", the
-    /// confidence group, Year unknown, the sort, the "Titles per page" picker, the two pagers' two buttons
-    /// EACH, and the error bar's two.
+    /// Stops that are there whatever the catalog holds, with the error bar up: the skip link, the brand,
+    /// the nav's THREE links (Films, TV, Lists), the search box, "Favorites only", the confidence group,
+    /// Year unknown, the sort, the "Titles per page" picker, the two pagers' two buttons EACH, and the error
+    /// bar's two.
     /// </summary>
     /// <remarks>
     /// <b>It moves when the nav, the panel or the grid's own toolbar does, which is why all three are
-    /// listed.</b> The Lists page added a third link and this number was 11 while the drawer had two; the
+    /// listed.</b> The Lists page added a third link and this number was 11 while the nav had two; the
     /// favorites facet added a checkbox and made it 13; the size picker and the second pager made it 16 --
-    /// one select, and two more buttons for the pager now under the tiles. Every time, the spare below
+    /// one select, and two more buttons for the pager now under the tiles; removing the Menu button took it
+    /// from 16 to 15. Every time, the spare below
     /// would have absorbed it silently, which is exactly how a bound comes to be fitted to the page as it
-    /// was rather than as it is. At 320px the drawer is
-    /// <c>display: none</c> while collapsed and its links are not stops at all (NavDrawerTests pins that),
-    /// so this is the count at a width where the drawer is laid out.
+    /// was rather than as it is.
+    /// <b>There is no drawer any more</b> (removed 26 December 2026), so the nav's links are stops at
+    /// every width and this count no longer depends on one. It went from 16 to 15 when the Menu button
+    /// went; NavLayoutTests pins that the links stay reachable at 320px without it.
     /// <para>
     /// <b>The confidence group is a stop in a local build only</b> (<c>LocalOnlyFields</c>), and the gate
     /// publishes Release, so the page it walks has one stop fewer than this counts. It stays in the number
@@ -59,7 +61,7 @@ internal static class TabWalk
     /// fitted to a page the gate cannot reach. The owner's own browser has one more stop here than this.
     /// </para>
     /// </remarks>
-    public const int ShellStops = 16;
+    public const int ShellStops = 15;
 
     /// <summary>The length of TMDB's movie genre list. A library cannot carry more genres than TMDB names.</summary>
     public const int GenresInTmdb = 19;

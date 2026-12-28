@@ -18,7 +18,7 @@ namespace MovieLibrary.Web.Tests;
 /// that differ in nothing else that matters.
 /// </para>
 /// <para>
-/// Rendered through <c>App</c>, like the rest of this suite: the live regions, the landmarks and the drawer
+/// Rendered through <c>App</c>, like the rest of this suite: the live regions, the landmarks and the nav
 /// live in MainLayout, so a page rendered on its own would be missing most of what it is judged against.
 /// </para>
 /// <para>

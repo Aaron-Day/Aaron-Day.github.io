@@ -9,10 +9,14 @@ nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: spac
     display: inline-flex; align-items: center; min-height: var(--touch);
     font-size: 1.0625rem; font-weight: 600; letter-spacing: .01em;
 }
-.nav-toggle { border-radius: .375rem; }
-.nav-toggle-icon { width: 1.5rem; height: 1.5rem; }
-.nav-links { flex-basis: 100%; margin: 0; padding: 0; list-style: none; }
-.nav-links.collapsed { display: none; }
+/* FLEX AT EVERY WIDTH, and the 48rem query below only changes the basis and the gap. Below 48rem this ul
+   is full-width by flex-basis, and WITHOUT display: flex here its items are block list items that stack
+   one per row -- a row of nav per link on a phone. The drawer used to hide them instead, so the stack
+   was never visible; it would be now. NavLayoutTests pins rows < items at 320px for exactly this. */
+.nav-links {
+    display: flex; flex-wrap: wrap; gap: 0 .25rem;
+    flex-basis: 100%; margin: 0; padding: 0; list-style: none;
+}
 .nav-links ::deep a { display: flex; align-items: center; min-width: var(--touch); min-height: var(--touch); padding: 0 .75rem; }
 .nav-links ::deep a.active { border-bottom: 3px solid var(--accent); font-weight: 600; }
 /* No hover underline rule here. app.css's `a { text-decoration: underline }` underlines these links
@@ -20,6 +24,5 @@ nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: spac
    no-op - and worse, it was the declaration the review cited as evidence that someone had assumed
    nav links were not underlined. Removed rather than left as a misleading signal. */
 @media (min-width: 48rem) {
-    .nav-toggle { display: none; }
-    .nav-links, .nav-links.collapsed { display: flex; flex-basis: auto; gap: 1rem; }
+    .nav-links { flex-basis: auto; gap: 1rem; }
 }

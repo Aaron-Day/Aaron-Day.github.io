@@ -95,7 +95,7 @@
         // would not fix iOS anyway, because it is the same live-region API failing for the same reason.
         //
         // WHY IT IS GUARDED. The move must not steal focus from a user who has moved it themselves -- someone
-        // who opened the nav drawer while the catalog was still downloading. There is no way to read
+        // who moved to a nav link while the catalog was still downloading. There is no way to read
         // document.activeElement from Blazor: ElementReference.FocusAsync() focuses unconditionally. So the
         // whole decision is made here, in one call, and the return value tells the caller whether the move
         // happened so it can leave its "already moved" flag alone if it did not.

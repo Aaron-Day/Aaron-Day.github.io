@@ -87,7 +87,7 @@ public class RouteScanTests(BrowserGate gate, ITestOutputHelper output)
         var scan = await AxeScan.OfAsync(session.Page, $"booted at {address}", output);
 
         // Rule T1 from the applicability side, per address. Every booted page has the skip link and the
-        // nav drawer's li elements; link-in-text-block has a subject only where a link sits inside a block
+        // nav's li elements; link-in-text-block has a subject only where a link sits inside a block
         // of prose, which in Part A is the not-found page's "Back to the library" and nothing on the films
         // page. Measured, not assumed. Naming it per address means the day the films page gains an in-prose
         // link this scan starts covering it, and the day the not-found page loses its link this scan says

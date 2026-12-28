@@ -733,7 +733,7 @@
                 // THE FOCUS MOVE IS THE PRIMARY CHANNEL and it runs FIRST, because a screen reader reads the
                 // contents of a focused unnamed tabindex="-1" container and this container's whole text IS the
                 // failure sentence. A move that happens therefore already says it, in the words on screen.
-                // The flag is set only when the move actually happened, so a reader who had the nav drawer open
+                // The flag is set only when the move actually happened, so a reader who had moved focus elsewhere
                 // when the fetch failed is not denied the move for ever.
                 var movedOnThisPass = false;
                 if (!movedFocusToFailure && !movingFocus)

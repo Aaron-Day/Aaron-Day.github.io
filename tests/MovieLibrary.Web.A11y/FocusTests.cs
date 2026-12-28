@@ -14,13 +14,11 @@ namespace MovieLibrary.Web.A11y;
 /// CHOSEN, so that nobody later "fixes" either same-type case into a focus jump it should not make.
 /// </para>
 /// <para>
-/// <b>Why one test became three.</b> FocusOnNavigate compares RouteData.PageType and fires only when the page
-/// type changes, and Movies.razor answers both "/" and "/movies" - so navigating between those two moves no
-/// focus, correctly. But NavMenu DOES move focus in exactly that case: same page, drawer open, link activated,
-/// focus back to the Menu button. A single test asserting "same-type navigation does not move focus"
-/// therefore passes at 1280px and fails at 320px - the same test, opposite results by viewport. It only
-/// passes unconditionally if it navigates by pushState, which is to say by never testing the path a user
-/// takes.
+/// <b>One same-type test, and it was briefly three.</b> FocusOnNavigate compares RouteData.PageType and fires
+/// only when the page type changes, and Movies.razor answers both "/" and "/movies" - so navigating between
+/// those two moves no focus, correctly. The split existed only because the nav drawer had an open state, a
+/// closed state and a focus-return path back to its button, giving opposite results by viewport. The drawer
+/// was removed on 26 December 2026, so it is one test again.
 /// </para>
 /// </remarks>
 [Collection(BrowserCollection.Name)]
@@ -59,61 +57,18 @@ public class FocusTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Same page type, drawer open: closing the drawer takes the activated link out of the tab order, so
-    /// NavMenu puts focus back on the Menu button rather than letting it fall to the document body.
+    /// Same page type: focus stays exactly where the user put it, on the link they activated.
     /// </summary>
     /// <remarks>
-    /// This is the case that makes a single "same-type navigation moves nothing" test impossible. The drawer
-    /// only exists below 48rem, which is why the viewport is 320px and not a parameter.
+    /// The link list is always laid out, and FocusOnNavigate does not fire. Nothing moves, and that is
+    /// correct: a navigation that changes no page has no new place to send a reader.
     /// </remarks>
     [BrowserFact]
-    public async Task SameTypeNavigationFromTheDrawerReturnsFocusToTheMenuButton()
-    {
-        await using var session = await gate.OpenAsync(320, 812);
-        await session.GotoAsync("/");
-        await session.GridAsync();
-
-        var toggle = session.Page.Locator("button.nav-toggle");
-        await toggle.ClickAsync();
-        Assert.Equal("true", await toggle.GetAttributeAsync("aria-expanded"));
-
-        await session.Page.Locator("ul#nav-links a[href=\"movies\"]").ClickAsync();
-        await session.Page.WaitForURLAsync("**/movies");
-
-        // The drawer closes on navigation, which is display: none on the list the activated link lives in.
-        // That is the removal from the tab order NavMenu's focus move exists to repair, so waiting for it is
-        // waiting for the state under test rather than for the focus call.
-        await session.Page.WaitForFunctionAsync(
-            "() => document.querySelector(\"button.nav-toggle\")?.getAttribute(\"aria-expanded\") === \"false\"");
-
-        var onTheToggle = await session.Page.EvaluateAsync<bool>(
-            "() => document.activeElement === document.querySelector(\"button.nav-toggle\")");
-
-        Assert.True(onTheToggle,
-            "Following a drawer link to the page already showing left focus at "
-            + await session.FocusedDescriptionAsync() + ". FocusOnNavigate does not fire - the page type did "
-            + "not change - and closing the drawer removes the activated link from the tab order, so without "
-            + "NavMenu's own move focus drops to the document body and the next Tab restarts above the skip "
-            + "link.");
-    }
-
-    /// <summary>
-    /// Same page type, no drawer: focus stays exactly where the user put it, on the link they activated.
-    /// </summary>
-    /// <remarks>
-    /// At 1280px the Menu button is display: none and the link list is always laid out, so NavMenu's guard -
-    /// which needs the drawer to have been OPEN - does not fire, and neither does FocusOnNavigate. Nothing
-    /// moves, and that is correct: a navigation that changes no page has no new place to send a reader.
-    /// </remarks>
-    [BrowserFact]
-    public async Task SameTypeNavigationWithTheDrawerClosedLeavesFocusWhereItWas()
+    public async Task SameTypeNavigationLeavesFocusWhereItWas()
     {
         await using var session = await gate.OpenAsync(1280, 1024);
         await session.GotoAsync("/");
         await session.GridAsync();
-
-        Assert.Equal("none",
-            await session.Page.EvaluateAsync<string>(Scripts.DisplayOfSelector, "button.nav-toggle"));
 
         var link = session.Page.Locator("ul#nav-links a[href=\"movies\"]");
         await link.ClickAsync();
@@ -124,7 +79,7 @@ public class FocusTests(BrowserGate gate, ITestOutputHelper output)
             "() => document.activeElement === document.querySelector(\"ul#nav-links a[href='movies']\")");
 
         Assert.True(onTheLink,
-            "A same-type navigation with no drawer moved focus to " + await session.FocusedDescriptionAsync()
+            "A same-type navigation moved focus to " + await session.FocusedDescriptionAsync()
             + ". It must move nothing: the page did not change, so there is nowhere new to send a reader, and "
             + "a jump to the h1 here would be a focus move the user did not ask for. Pinned deliberately.");
     }

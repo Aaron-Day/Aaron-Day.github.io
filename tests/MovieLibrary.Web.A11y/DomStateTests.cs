@@ -12,7 +12,7 @@ namespace MovieLibrary.Web.A11y;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A plain load with the drawer closed, the live regions empty and the error bar display: none is ONE state.
+/// A plain load with the live regions empty and the error bar display: none is ONE state.
 /// Tasks 5 and 6 gave the films page three of its own and filled the third with sixty tiles and a pager, and the
 /// film page brings three more - loading, failed, and an address no record answers - so there are now twelve
 /// states worth scanning, and each entry below says what it is the only place to catch. A film that LOADED is
@@ -30,7 +30,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
 {
     /// <summary>
     /// The rules every state below has a subject for beyond AxeScan's own always-applicable set: the skip
-    /// link, which only a booted page has, and the nav drawer's own li elements. Rule T1 from the
+    /// link, which only a booted page has, and the nav's own li elements. Rule T1 from the
     /// applicability side - a rule that went inapplicable stops covering anything while the scan stays
     /// green. The boot-failure shell has neither and so names neither.
     /// </summary>
@@ -147,7 +147,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// <summary>
     /// State 4: Ready, page 1. The grid - ul.grid[role=list] with sixty li - the count sentence, and the
     /// pager with Previous at a bound and Next live. The first state in this project's history with sixty of
-    /// anything, and the first with target-size subjects that are not the nav toggle.
+    /// anything, and the first with target-size subjects well beyond the shell's own.
     /// </summary>
     [BrowserFact]
     public async Task ReadyPageOneIsClean()
@@ -292,24 +292,29 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// State 7: the drawer open at 320px. aria-expanded="true" and a visible list of links: genuinely
-    /// different markup, and the only state where the drawer's own links are in the layout at all.
+    /// State 7: Ready at 320px, with the nav's links wrapped onto a row of their own below the brand.
     /// </summary>
+    /// <remarks>
+    /// <b>This is the suite's only axe scan at 320px</b>, the narrowest width the project supports; every
+    /// other scan runs at the gate's default 1280x1024. It is not redundant with state 4, which sees the
+    /// same content in the wide layout.
+    /// </remarks>
     [BrowserFact]
-    public async Task TheDrawerOpenAt320IsClean()
+    public async Task ReadyWithTheNavWrappedAt320IsClean()
     {
         await using var session = await gate.OpenAsync(320, 812);
         await session.GotoAsync("/");
         await session.GridAsync();
 
-        var toggle = session.Page.Locator("button.nav-toggle");
-        Assert.Equal("false", await toggle.GetAttributeAsync("aria-expanded"));
+        var wrapped = await session.Page.EvaluateAsync<bool>(
+            "() => document.querySelector(\"#nav-links\").getBoundingClientRect().top"
+            + " >= document.querySelector(\"nav .brand\").getBoundingClientRect().bottom");
 
-        await toggle.ClickAsync();
-        Assert.Equal("true", await toggle.GetAttributeAsync("aria-expanded"));
-        await session.Page.Locator("ul#nav-links a").First.WaitForAsync();
+        Assert.True(wrapped,
+            "The nav links are not on a row below the brand at 320px, so this is not the wrapped layout "
+            + "and the scan would be of something else.");
 
-        var scan = await AxeScan.OfAsync(session.Page, "drawer open at 320x812", output);
+        var scan = await AxeScan.OfAsync(session.Page, "ready, nav wrapped at 320x812", output);
         scan.MustBeClean(Booted);
     }
 
@@ -754,8 +759,8 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// State 20: a record page with the add-to-a-list panel OPEN. The second disclosure in the app, after
-    /// the nav drawer, and a DOM state axe has never seen: a named group holding a visible label, a text
+    /// State 20: a record page with the add-to-a-list panel OPEN. A disclosure, and a
+    /// DOM state axe has never seen: a named group holding a visible label, a text
     /// box and a button, none of which is on screen while the panel is closed.
     /// </summary>
     /// <remarks>

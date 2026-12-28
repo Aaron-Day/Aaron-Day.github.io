@@ -47,7 +47,7 @@ internal static class AppUnderTest
 
     /// <summary>
     /// Renders the real app at an address, through the real router and the real layout -- the house pattern,
-    /// because a routable component rendered on its own contains almost nothing: the skip link, the drawer,
+    /// because a routable component rendered on its own contains almost nothing: the skip link, the nav,
     /// the landmarks, the live regions and the real aria-controls all live in MainLayout and NavMenu.
     /// </summary>
     public static IRenderedComponent<MovieLibrary.Web.App> RenderAppAt(this BunitContext context, string address)

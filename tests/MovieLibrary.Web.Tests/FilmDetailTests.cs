@@ -16,7 +16,7 @@ namespace MovieLibrary.Web.Tests;
 /// that cannot help.
 /// </para>
 /// <para>
-/// Rendered through <c>App</c>, like the rest of this suite: the live regions, the landmarks and the drawer
+/// Rendered through <c>App</c>, like the rest of this suite: the live regions, the landmarks and the nav
 /// all live in MainLayout, and the announcer's text can only be read where that layout is mounted.
 /// </para>
 /// <para>

@@ -75,7 +75,7 @@ internal static class PageFocus
     /// </para>
     /// <para>
     /// A repair: the reader's own action destroyed the focused element (the retry that succeeded, a
-    /// confirmation dismissed, the drawer closed), so focus would otherwise drop to <c>&lt;body&gt;</c>.
+    /// confirmation dismissed), so focus would otherwise drop to <c>&lt;body&gt;</c>.
     /// Here the guard is a race and not a refusal: at call time <c>activeElement</c> is either the destroyed
     /// control or <c>&lt;body&gt;</c>, which is a keeper, depending on render interleaving, and Safari, which
     /// never focuses a clicked button, resolves it differently again. "The control that had focus no longer

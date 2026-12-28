@@ -9,7 +9,7 @@ namespace MovieLibrary.Web.Tests;
 /// real app, at every address a visitor can reach, and to the host page.
 /// <para>
 /// Rendered through <c>App</c>, not component by component. A routable component on its own contains
-/// almost nothing -- the skip link, the drawer, the landmarks, the live regions and the real aria-controls
+/// almost nothing -- the skip link, the nav, the landmarks, the live regions and the real aria-controls
 /// all live in MainLayout and NavMenu -- and that is the difference between five contracts with something
 /// to check and two. index.html is scanned as well, because it holds the TMDB logo, the Dismiss
 /// button, the Reload control and the static title, and until now no contract touched any of it.
@@ -623,7 +623,7 @@ public class MarkupContractTests
 
         Subjects(s => MarkupRules.ElementsWithARole(s).Count, EveryScope(),
             "element carrying a role attribute",
-            "The nav drawer, the pager and the list chips all declare one, so none at all means the scopes "
+            "The nav list, the pager and the list chips all declare one, so none at all means the scopes "
             + "are not rendering the app.");
 
         NoViolations(MarkupRules.EveryRoleIsARealRole, EveryScope(),
@@ -845,6 +845,13 @@ public class MarkupContractTests
         // there for the whole of the series branch -- nine link subjects could have gone missing with this
         // test green -- which is what a floor costs when it is not raised in the commit that moves it.
 
+        //
+        // AND THEN THE NAV DRAWER WENT, taking its Menu button: THIRTEEN fewer, one on each of the thirteen
+        // route scopes and nothing on the host page, which never had it. 207 to 194, MEASURED on 2026-12-28
+        // both ways, with the button still in place and without it, by raising the floor absurdly high.
+        // The 207 is nine above the 198 this floor stood at: a rise nobody recorded when it happened, and
+        // one this number now includes.
+
         // A control on a tile is the first subject these contracts have had sixty copies of in the real
         // library, which is why the name rule above matters more than the count: sixty controls that
         // passed by sharing one name would be this floor met and the page unusable. The rating group is
@@ -852,9 +859,9 @@ public class MarkupContractTests
         // each of those labels now a visually-hidden number beside an aria-hidden star rather than the
         // visible text it used to be -- and the accessible-name contract is what keeps them from going
         // missing, which on a star is the whole of the name rather than a part of it.
-        Assert.True(controls >= 198,
+        Assert.True(controls >= 194,
             "The accessible-name and nested-widget contracts have " + controls + " subjects across "
-            + EveryScope().Count + " scopes, against the 198 measured on 2026-12-22 over 14 scopes. Fewer "
+            + EveryScope().Count + " scopes, against the 194 measured on 2026-12-28 over 14 scopes. Fewer "
             + "means a scope stopped rendering what it used to -- most likely a page that is no longer "
             + "reaching its Ready state in these scopes, a wall that has stopped putting a favorite control "
             + "on each of its tiles or a Favorites only box on its panel, a record page that has lost its "

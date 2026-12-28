@@ -18,11 +18,11 @@ namespace MovieLibrary.Web.A11y;
 /// </para>
 /// <para>
 /// <b>The second reason, MEASURED: an all-five-points rule rejects correct layout, which is rule T5.</b>
-/// The four corners are taken one pixel inside the bounding rect, and three of this app's controls do not
-/// fill their own rect at the corners. <c>.pager button</c> and <c>.nav-toggle</c> carry a
+/// The four corners are taken one pixel inside the bounding rect, and some of this app's controls do not
+/// fill their own rect at the corners. <c>.pager button</c> carries a
 /// <c>border-radius</c>, so a corner probe lands on the parent; the not-found page's in-prose link is an
 /// inline box spanning two line boxes, so two corners of its rect are in the surrounding paragraph.
-/// Measured tallies on a correct page run 2/5 and 3/5, never 5/5. A gate asserting five would report four
+/// Measured tallies on a correct page run 2/5 and 3/5, never 5/5. A gate asserting five would report
 /// conformant controls as obscured, which is the cry-wolf failure that gets a gate deleted.
 /// </para>
 /// <para>

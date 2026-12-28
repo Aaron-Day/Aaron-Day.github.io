@@ -257,18 +257,16 @@ public class RouteAnnouncerTests : BunitContext
     }
 
     [Fact]
-    public void ActivatingTheNavLinkOfThePageYouAreOnMovesFocusToTheMenuButtonAndTheNameIsStillNotWritten()
+    public void NavigatingBetweenTheTwoAddressesOfOnePageMovesNoFocusAndTheNameIsStillNotWrittenAtOnce()
     {
-        // Same shape as above, for the one navigation FocusOnNavigate does not fire for: NavMenu puts focus back
-        // on the Menu button, and the route text is still empty when that has happened. Asynchrony, not speech
-        // order.
+        // Same shape as above, for the one navigation FocusOnNavigate does not fire for. Nothing else moves
+        // focus either, and the route text is still empty when the navigation call returns.
         var cut = RenderAt("/");
-        cut.Find("button.nav-toggle").Click();
-        cut.Find("#nav-links a").Click();
 
         nav.NavigateTo("/movies");
 
-        cut.WaitForAssertion(() => JSInterop.VerifyFocusAsyncInvoke());
+        Assert.Single(JSInterop.Invocations[FocusBySelector]);
+        JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
         Assert.Equal(string.Empty, RouteText(cut));
 
         Settle();

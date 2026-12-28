@@ -464,8 +464,8 @@ internal static class Scripts
     /// <remarks>
     /// <b>The visually-hidden pattern is exempt, and that carve-out is the reason this needs a comment.</b>
     /// app.css's <c>.visually-hidden</c> is a 1x1 box with <c>overflow: hidden</c> and a clip rect, so
-    /// EVERY element carrying it clips content by design - the skip link, the boot shell's heading, the
-    /// Menu button's label and all three announcer regions. Without the carve-out this reports six clipped
+    /// EVERY element carrying it clips content by design - the skip link, the boot shell's heading and
+    /// all three announcer regions among them. Without the carve-out this reports them as clipped
     /// elements on a correct page and can never go green. Rule T1 then applies to the carve-out in turn,
     /// which is what <see cref="ClippingContainers"/> is for: the caller has to be told how many subjects
     /// survive it rather than assume any did. The carve-out itself is in <see cref="ClipHelpers"/>, and it
@@ -616,7 +616,7 @@ internal static class Scripts
     /// <c>Name</c> joins ALL of an element's classes where <see cref="ClipHelpers"/>'s <c>Describe</c>
     /// takes only the first, and that difference is why there are two rather than one. A control is named
     /// by the class a reader of the failure has to go and find in the stylesheets - <c>.try-again</c>,
-    /// <c>.nav-toggle</c>, <c>.visually-hidden-focusable</c> - while a clipping box is one line in an
+    /// <c>.visually-hidden-focusable</c> - while a clipping box is one line in an
     /// inventory that can run to dozens.
     /// </para>
     /// </remarks>
@@ -656,8 +656,8 @@ internal static class Scripts
     /// This exists to put a floor under <see cref="DecorationBorderedControls"/>, which returns only the
     /// WRONG ones: an empty bad-list reads identically whether every boundary is correct or no control has
     /// a boundary at all, and the second is the trivially-passing shape rule T1 is about. A control whose
-    /// border goes away is a 1.4.11 question in its own right - <c>.try-again</c> and <c>.nav-toggle</c>
-    /// both set <c>background: transparent</c>, so for those two the border is the whole control. It takes
+    /// border goes away is a 1.4.11 question in its own right - <c>.try-again</c>
+    /// sets <c>background: transparent</c>, so for it the border is the whole control. It takes
     /// its subject set from <see cref="ControlHelpers"/>, which is what keeps this floor and the scan it
     /// floors talking about the same controls.
     /// </remarks>
@@ -711,8 +711,8 @@ internal static class Scripts
     /// <para>
     /// The control selector is the one <see cref="Controls"/> uses, so the subject set is the same set
     /// <c>TouchTargetReportTests</c> already puts a floor under. It is the SELECTOR half that the source
-    /// scan in <c>StyleContractTests</c> cannot do: <c>.try-again</c>, <c>.nav-toggle</c> and
-    /// <c>.dismiss</c> are all buttons chosen by class, so no text scan for a control's element name
+    /// scan in <c>StyleContractTests</c> cannot do: <c>.try-again</c> and
+    /// <c>.dismiss</c> are both buttons chosen by class, so no text scan for a control's element name
     /// reaches them, while this reaches every control the page actually renders.
     /// </para>
     /// </remarks>

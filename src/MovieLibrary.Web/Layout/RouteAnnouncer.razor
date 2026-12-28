@@ -5,13 +5,13 @@
 @* Renders nothing. It exists to listen, and to say the page's name when the PAGE changes.
 
    Independent of NavMenu on purpose. Both subscribe to LocationChanged, but they share no state: NavMenu owns the
-   drawer and the focus guard, this owns one string. Sharing a subscription would couple the nav to announcements it
+   current-page mark, this owns one string. Sharing a subscription would couple the nav to announcements it
    has no use for.
 
    What orders the route name against the focus move is not the settle delay and not the handler order. It is the
    single-threaded event loop: the name is written from a timer callback, and a timer callback cannot run until the
-   whole synchronous navigation chain -- both LocationChanged handlers, the router's render, FocusOnNavigate's h1
-   focus and NavMenu's Menu-button focus -- has finished. The focus move therefore lands first however the
+   whole synchronous navigation chain -- both LocationChanged handlers, the router's render and FocusOnNavigate's h1
+   focus -- has finished. The focus move therefore lands first however the
    subscriptions are ordered. (They are ordered Router, then this, then NavMenu, so this handler already runs after
    the router has rendered and asked for focus.) The delay's job is the clear-then-set gap plus some margin; it is
    not load-bearing for ordering, and shortening it would not reorder anything.

@@ -13,7 +13,7 @@ namespace MovieLibrary.Web.Tests;
 /// <summary>
 /// The films page's three states, and the twelve things Task 5 promised about them.
 /// <para>
-/// Rendered through <c>App</c>, like the rest of this suite: the live regions, the landmarks and the drawer
+/// Rendered through <c>App</c>, like the rest of this suite: the live regions, the landmarks and the nav
 /// all live in MainLayout, and the announcer's text can only be read where that layout is mounted.
 /// </para>
 /// <para>
@@ -425,7 +425,7 @@ public class MoviesStateTests : BunitContext
     /// remark on <c>ARetryThatFailsAgainIsSpokenRatherThanMetWithSilence</c> says the same. An earlier pass
     /// through this file wrote "or on &lt;body&gt; in Safari" INTO the refusal clause, which inverted it.
     /// What this cannot prove: that the refusal actually happens, in the browsers where it IS the outcome.
-    /// That is the JavaScript's job and belongs on the device list with a real drawer open.
+    /// That is the JavaScript's job and belongs on the device list with focus really moved elsewhere.
     /// </remarks>
     [Fact]
     public void TheFocusMoveIsOfferedOnlyThePlacesThePageItselfPutFocus()
@@ -454,7 +454,7 @@ public class MoviesStateTests : BunitContext
     }
 
     /// <remarks>
-    /// The other half: a refused move leaves the flag alone, so a user who had the drawer open when the fetch
+    /// The other half: a refused move leaves the flag alone, so a user who had moved focus when the fetch
     /// failed is not denied the move for ever. It is offered again on the next render, and refused again for
     /// as long as their focus is still theirs.
     /// </remarks>

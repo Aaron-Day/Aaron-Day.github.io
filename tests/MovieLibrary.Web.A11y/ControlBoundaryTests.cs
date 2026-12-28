@@ -17,8 +17,8 @@ namespace MovieLibrary.Web.A11y;
 /// <para>
 /// <b>What this adds to the source scan.</b>
 /// <c>StyleContractTests.NoControlsBoundaryIsDrawnInTheDecorationOnlyToken</c> greps the stylesheets, and
-/// its own remarks name what reading a selector cannot see: <c>.try-again</c>, <c>.nav-toggle</c> and
-/// <c>#blazor-error-ui .dismiss</c> are all buttons selected by class, so no scan for a control's element
+/// its own remarks name what reading a selector cannot see: <c>.try-again</c> and
+/// <c>#blazor-error-ui .dismiss</c> are both buttons selected by class, so no scan for a control's element
 /// name reaches them - and the one real regression this project had was exactly that shape, the Try again
 /// button dropped to <c>--line</c> while it carried <c>aria-disabled</c> and
 /// <c>background: transparent</c>, which left it with no boundary a low-vision reader could find for the
@@ -46,13 +46,13 @@ namespace MovieLibrary.Web.A11y;
 public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
 {
     /// <summary>
-    /// The two widths that render different controls, each over the loaded and the failed catalog.
+    /// The two widths that lay the nav out differently, each over the loaded and the failed catalog.
     /// </summary>
     /// <remarks>
-    /// Below 48rem the nav collapses to <c>.nav-toggle</c> and the links are <c>display: none</c>; at or
-    /// above it the toggle is <c>display: none</c> and the links lay out. The failed catalog is what
+    /// Below 48rem the nav's links wrap onto a row under the brand; at or above it they sit beside it. The
+    /// active link's underline is a border, so it is a subject in all four cases. The failed catalog is what
     /// renders <c>.try-again</c>. Across the four cases every control in Part A that carries a border is a
-    /// subject at least once, and the three selected by class - which the source scan cannot see - are
+    /// subject at least once, and the two selected by class - which the source scan cannot see - are
     /// covered here and only here.
     /// </remarks>
     public static TheoryData<int, bool> Cases => new()
@@ -86,8 +86,7 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
         Assert.True(await session.Page.EvaluateAsync<bool>(Scripts.RevealErrorBar));
         await session.Page.Locator("#blazor-error-ui .dismiss").WaitForAsync();
 
-        if (width >= 768)
-            await session.Page.Locator("ul#nav-links a").First.WaitForAsync();
+        await session.Page.Locator("ul#nav-links a").First.WaitForAsync();
 
         var bordered = await session.Page.EvaluateAsync<string[]>(Scripts.BorderedControls);
 
@@ -106,15 +105,14 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
         if (failed)
             Assert.Contains(bordered, c => c.Contains(".try-again", StringComparison.Ordinal));
 
-        if (width < 768)
-            Assert.Contains(bordered, c => c.Contains(".nav-toggle", StringComparison.Ordinal));
+        Assert.Contains(bordered, c => c.StartsWith("a.active", StringComparison.Ordinal));
 
         Assert.True(bordered.Length >= (failed ? 2 : 6),
             $"Only {bordered.Length} visible control(s) paint a border at {width}x812 with the catalog "
             + $"{(failed ? "failed" : "loaded")}. The loaded page has four pager buttons across its two "
             + "pagers, the size picker and Dismiss, and the failed page has Try again and Dismiss -- no "
             + "wall there, so neither pager nor picker. Fewer means either the enumeration broke or "
-            + "a control lost its border - and for .try-again and .nav-toggle, which both set "
+            + "a control lost its border - and for .try-again, which sets "
             + "background: transparent, the border IS the control, so losing it is an SC 1.4.11 failure in "
             + "its own right rather than a broken test. Found: " + string.Join("; ", bordered));
 

@@ -498,7 +498,7 @@
                 // contents of a focused unnamed tabindex="-1" container and this container's whole text IS the
                 // failure sentence. A move that happens therefore already says it, in the words on screen, and
                 // R3 forbids announcing the text of whatever focus has just moved to.
-                // The flag is set only when the move actually happened, so a user who had the drawer open when
+                // The flag is set only when the move actually happened, so a user who had moved focus when
                 // the fetch failed is not denied the move for ever.
                 var movedOnThisPass = false;
                 if (!movedFocusToFailure && !movingFocus)

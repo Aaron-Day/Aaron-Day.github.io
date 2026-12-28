@@ -278,9 +278,9 @@ public class StyleContractTests
     }
 
     [Fact]
-    public void PressFeedbackOutranksTheScopedToggleRuleAndTheErrorBarsIdRule()
+    public void PressFeedbackOutranksAScopedClassRuleAndTheErrorBarsIdRule()
     {
-        // (0,2,1) beats the scoped .nav-toggle rule at (0,2,0); the Dismiss button is set at (1,1,0), so it has its own.
+        // (0,2,1) beats a scoped single-class rule at (0,2,0); the Dismiss button is set at (1,1,0), so it has its own.
         Assert.Matches(@":root :is\(a, button\):active\s*\{\s*background-color\s*:\s*var\(--line\)", AppCss);
         Assert.Matches(@"#blazor-error-ui \.dismiss:active\s*\{\s*background-color\s*:\s*var\(--line\)", AppCss);
         Assert.DoesNotMatch(@"(?m)^a:active, button:active", AppCss);
@@ -335,10 +335,16 @@ public class StyleContractTests
     {
         var css = WebRoot.Read("Layout", "NavMenu.razor.css");
 
-        // max-width: 47.99rem against min-width: 48rem left 0.01rem where the toggle and a visible list both showed.
+        // max-width: 47.99rem against min-width: 48rem left 0.01rem where neither rule applied as intended.
         Assert.DoesNotContain("max-width", css);
         Assert.Contains("@media (min-width: 48rem)", css);
-        Assert.Matches(@"\.nav-links\.collapsed\s*\{\s*display\s*:\s*none", css);
+
+        // Mobile first: the narrow layout is the base rule, outside any query, and no rule at any width
+        // hides any part of the nav. There is no drawer left to open it again.
+        var rules = WithoutComments(css);
+        var basis = rules[..rules.IndexOf("@media", StringComparison.Ordinal)];
+        Assert.Matches(@"\.nav-links\s*\{[^}]*display\s*:\s*flex\s*;\s*flex-wrap\s*:\s*wrap", basis);
+        Assert.DoesNotMatch(@"display\s*:\s*none", rules);
     }
 
     /// <remarks>
@@ -979,7 +985,7 @@ public class StyleContractTests
     /// </para>
     /// <para>
     /// <b>The blind spot, recorded rather than hidden.</b> A text scan can only see the SELECTOR, so a
-    /// control chosen by class - <c>.try-again</c>, <c>.nav-toggle</c>, <c>#blazor-error-ui .dismiss</c> -
+    /// control chosen by class - <c>.try-again</c>, <c>.clear-filters</c>, <c>#blazor-error-ui .dismiss</c> -
     /// is invisible to it unless the rule also carries an interactive state. That is exactly the shape the
     /// one real regression had. The gap is closed in a browser instead, by
     /// <c>MovieLibrary.Web.A11y.ControlBoundaryTests</c>, which reads the computed border of every control
@@ -1126,7 +1132,8 @@ public class StyleContractTests
     /// What reading a selector can and cannot tell. The <c>false</c> rows from <c>.try-again</c> down are
     /// the blind spot, asserted rather than hidden: those three ARE controls, this predicate cannot tell,
     /// and <c>MovieLibrary.Web.A11y.ControlBoundaryTests</c> is what covers them. If a later task teaches
-    /// the predicate to see them, these rows are what to update.
+    /// the predicate to see them, these rows are what to update. <c>.nav-toggle</c> itself went with the nav
+    /// drawer; its row stays as one more class selector the predicate cannot see through.
     /// </summary>
     [Theory]
     [InlineData(".pager button", true)]

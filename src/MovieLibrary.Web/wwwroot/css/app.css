@@ -324,14 +324,14 @@ a { color: var(--accent2); text-decoration: underline; }
    transparent, so a tap would otherwise give no feedback at all - hence :active. */
 a, button, input, select { touch-action: manipulation; }
 
-/* :root and :is() lift this to (0,2,1), above the scoped .nav-toggle rule at (0,2,0). The error bar's Dismiss
+/* :root and :is() lift this to (0,2,1), above a scoped single-class rule at (0,2,0). The error bar's Dismiss
    button is set by an ID selector at (1,1,0), so it gets its own rule below that outranks it. */
 :root :is(a, button):active { background-color: var(--line); }
 #blazor-error-ui .dismiss:active { background-color: var(--line); }
 
 /* THE BUTTON, ONCE. Every button in this app looks like this unless its own component overrides it, and
    the look was written five times before it was written here, across two projects: .try-again and
-   .clear-filters below, .nav-toggle in NavMenu's scoped file, the four-selector block in the Editor
+   .clear-filters below, a since-removed .nav-toggle in NavMenu's file, the four-selector block in the Editor
    project's RecordForm.razor.css and .worklist-close in its Worklist.razor.css. The lists page declared
    none of it and rendered the browser's own buttons, which is what this rule fixes; the copies keep only
    what is theirs, and StyleContractTests scans both projects' stylesheets to refuse a sixth.

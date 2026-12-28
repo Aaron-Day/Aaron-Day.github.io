@@ -1018,31 +1018,28 @@ public class SourceContractTests
     }
 
     /// <summary>
-    /// The skip link and the nav drawer's focus restore go through <c>PageFocus.Outright</c>, never raw and
-    /// never guarded.
+    /// The skip link goes through <c>PageFocus.Outright</c>, never raw and never guarded.
     /// </summary>
     /// <remarks>
     /// Never <c>IfUnmoved</c>: the skip link's reader stands on a control that is not a keeper, so the guard
-    /// would refuse every time (WCAG 2.4.1), and the drawer's restore would be a race on render
-    /// interleaving.
+    /// would refuse every time (WCAG 2.4.1).
     /// <para>
     /// <b>WHAT IS STRIPPED.</b> <see cref="WebRoot.WithoutComments"/> removes <c>@* *@</c> blocks and
-    /// whole-line <c>//</c> and <c>///</c> comments, so the <c>//</c> justification both of these files
-    /// carry inside <c>@code</c> is prose to this scan and may write <c>.FocusAsync(</c> or
+    /// whole-line <c>//</c> and <c>///</c> comments, so the <c>//</c> justification this file
+    /// carries inside <c>@code</c> is prose to this scan and may write <c>.FocusAsync(</c> or
     /// <c>IfUnmoved(</c> with a parenthesis. The stripper was widened to <c>//</c> when the repo-wide raw
     /// call scan (<c>NoRawFocusCallExistsOutsideTheAllowlist</c>) arrived as its caller; a trailing comment after
     /// code is still read as code.
     /// </para>
     /// <para>
     /// Rule T1 is pinned to the call WITH ITS ARGUMENT, because the bare name <c>PageFocus.Outright</c> is
-    /// satisfied by prose: both files' comments name it (<c>MainLayout.razor:35</c>, <c>NavMenu.razor:77</c>).
+    /// satisfied by prose: the file's comments name it (<c>MainLayout.razor:35</c>).
     /// Those comments are stripped now, but a needle that only the call can satisfy does not depend on the
     /// stripper staying wide: delete the call and the non-vacuity check fails, whatever a comment says.
     /// </para>
     /// </remarks>
     [Theory]
     [InlineData("MainLayout.razor", "PageFocus.Outright(mainElement)")]
-    [InlineData("NavMenu.razor", "PageFocus.Outright(toggleButton)")]
     public void TheShellMovesFocusOnlyThroughPageFocusOutright(string file, string call)
     {
         const string pattern = @"\.FocusAsync\(";
@@ -1060,6 +1057,25 @@ public class SourceContractTests
 
         Assert.Empty(Regex.Matches(layout, pattern));
         Assert.DoesNotContain("PageFocus.IfUnmoved(", layout);
+    }
+
+    /// <summary>
+    /// The nav moves no focus at all, by any route. It had one move, the drawer's return to its own button,
+    /// and that went with the drawer; a navigation's focus is FocusOnNavigate's business alone.
+    /// </summary>
+    [Fact]
+    public void TheNavMenuMovesNoFocus()
+    {
+        const string pattern = @"\.FocusAsync\(|PageFocus\.";
+
+        var menu = WebRoot.WithoutComments(WebRoot.Read("Layout", "NavMenu.razor"));
+
+        // Rule T1: the text read really is the menu's code, and the pattern catches both forms of a move.
+        Assert.Contains("Navigation.LocationChanged += OnLocationChanged", menu);
+        Assert.Matches(pattern, "await toggle.FocusAsync();");
+        Assert.Matches(pattern, "await PageFocus.Outright(toggle);");
+
+        Assert.Empty(Regex.Matches(menu, pattern));
     }
 
     /// <summary>

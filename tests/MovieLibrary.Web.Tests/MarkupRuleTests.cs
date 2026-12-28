@@ -361,7 +361,7 @@ public class MarkupRuleTests
     }
 
     [Fact]
-    public void TheIdReferenceRuleResolvesTheRealNavToggleAgainstItsDrawer() =>
+    public void TheIdReferenceRuleResolvesAnExpandedDisclosureAgainstItsList() =>
         Allows(MarkupRules.EveryIdReferenceResolves(Markup(
             "<button type=\"button\" aria-expanded=\"true\" aria-controls=\"nav-links\">Menu</button>"
             + "<ul class=\"nav-links\" id=\"nav-links\" role=\"list\"><li><a href=\"movies\">Films</a></li></ul>")));
@@ -369,8 +369,8 @@ public class MarkupRuleTests
     [Fact]
     public void TheFailableReferenceCountLeavesOutTheOneTheRuleCanNeverFailOn()
     {
-        // The difference the contract's coverage count has to be built on. This markup is NavMenu's shape
-        // on a first render, and it is one id reference the rule is incapable of failing: counting it
+        // The difference the contract's coverage count has to be built on. This markup is a closed
+        // disclosure on a first render, and it is one id reference the rule is incapable of failing: counting it
         // reported the contract as covered over a subject set that was entirely carved out.
         var markup = Markup(
             "<button type=\"button\" aria-expanded=\"false\" aria-controls=\"drawer\">Menu</button>");

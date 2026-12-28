@@ -241,7 +241,7 @@ public class PosterGridTests : BunitContext
     /// Without the list, 60 sibling divs are read as one continuous run -- "Film 1 1990 Film 2 1990..." --
     /// with no item boundaries, no count and no list navigation. role="list" is explicit because WebKit
     /// drops list semantics when list-style is none, and display: grid on the container is the other known
-    /// trigger: this element has both. Task 2 made the same call for the drawer's own list.
+    /// trigger: this element has both. Task 2 made the same call for the nav's own list.
     /// <para>
     /// BOTH NEGATIVES HERE ARE SCOPED TO THE <c>ul</c> ITSELF, which they were not. The label check read
     /// <c>Assert.DoesNotContain("aria-label", list.OuterHtml)</c> over the whole sixty-tile subtree, so
@@ -436,8 +436,7 @@ public class PosterGridTests : BunitContext
 
     /// <remarks>
     /// Rendered from the string "true" and never from a bool: Blazor writes a true bool attribute as
-    /// present-and-empty and omits a false one, and ARIA reads both of those as undefined. The same trap
-    /// the drawer's aria-expanded was written around.
+    /// present-and-empty and omits a false one, and ARIA reads both of those as undefined.
     /// </remarks>
     [Theory]
     [InlineData(1, "true", null)]

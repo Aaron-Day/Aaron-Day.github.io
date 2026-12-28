@@ -638,7 +638,7 @@ internal static class MarkupRules
     /// a positive tabindex. SC 2.4.3 Focus Order asks only that the order preserve meaning, which a
     /// positive tabindex can technically do. It is banned here because it does not scale: a positive value
     /// jumps the element ahead of everything in document order for the whole page, so the next person to
-    /// add a control has to renumber against it, and the drawer, the skip link and the page content each
+    /// add a control has to renumber against it, and the nav, the skip link and the page content each
     /// end up with their own idea of what comes first.
     /// </summary>
     public static IReadOnlyList<string> NoElementHasAPositiveTabIndex(IElement scope) =>
@@ -683,7 +683,7 @@ internal static class MarkupRules
     /// References this rule can actually fail on: everything except axe's collapsed-control carve-out.
     /// <para>
     /// The distinction is what a coverage count has to use, and it is the one this contract got wrong. The
-    /// app's entire id-reference population is NavMenu's aria-controls="nav-links", once per address, on a
+    /// app's entire id-reference population was then NavMenu's aria-controls="nav-links", once per address, on a
     /// toggle whose first render is always aria-expanded="false". <see cref="IdReferences"/> therefore
     /// reports four subjects for a rule that cannot fail on any of them: rename the drawer's id and the
     /// reference dangles with nothing anywhere going red. A subject set that is entirely carved out is not

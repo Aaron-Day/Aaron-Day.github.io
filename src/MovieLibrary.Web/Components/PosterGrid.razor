@@ -63,7 +63,7 @@
 
     @* role="list" is explicit and required. WebKit drops list semantics from a ul whose list-style is
        none, and display: grid on the container is the other known trigger -- this element has both. Task 2
-       already made this call for the drawer's own ul. It is a document-structure role with no keyboard
+       already made this call for the nav's own ul. It is a document-structure role with no keyboard
        contract: all it does is give each tile a boundary and the wall a count, which is what stops a
        reader running 60 tiles together as one sentence. That is also why role="grid" and aria-rowcount
        are NOT here: those are composite-widget semantics and would promise arrow-key navigation that does

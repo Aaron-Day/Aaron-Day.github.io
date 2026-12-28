@@ -272,16 +272,17 @@ public class TextOverrideTests(BrowserGate gate, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The nav control for this viewport is where a pointer can reach it: the toggle below 48rem, the link
-    /// list at or above it.
+    /// Every nav link is where a pointer can reach it, at every width.
     /// </summary>
     /// <remarks>
-    /// Both are asserted to EXIST first, by the absence of the "(no element matches ...)" answer, because a
-    /// hit test against a selector that stopped matching is a pass that means nothing.
+    /// Each link is asserted to EXIST first, by the absence of the "(no element matches ...)" answer,
+    /// because a hit test against a selector that stopped matching is a pass that means nothing. Each link
+    /// is tested and not the list around them: a wrapped list can have a reachable centre and an
+    /// unreachable link.
     /// <para>
     /// <b>There is ONE assertion on the answer, and there used to be two.</b> An
     /// <c>Assert.Equal("ok", operable)</c> stood in front of the message below, so the message could never
-    /// be shown: at 320px with <c>.nav-toggle { display: none }</c> - the whole navigation gone - the
+    /// be shown: with the nav control <c>display: none</c> the
     /// failure read <c>Expected: ok / Actual: display: none</c> and named neither the criterion, nor the
     /// viewport, nor which control. Exactly the inverse of this task's other recorded trap, where a guard
     /// placed in front of an assertion masked it: here the thing in front was not a guard at all, only a
@@ -291,20 +292,18 @@ public class TextOverrideTests(BrowserGate gate, ITestOutputHelper output)
     private async Task AssertTheNavControlIsOperableAsync(
         PageSession session, int width, int height, string criterion)
     {
-        var toggle = await session.Page.EvaluateAsync<string>(Scripts.HitTestableCentre, "button.nav-toggle");
-        var list = await session.Page.EvaluateAsync<string>(Scripts.HitTestableCentre, "ul#nav-links");
+        foreach (var href in new[] { "movies", "tv", "lists" })
+        {
+            var operable = await session.Page.EvaluateAsync<string>(
+                Scripts.HitTestableCentre, $"ul#nav-links a[href=\"{href}\"]");
 
-        Assert.DoesNotContain("no element matches", toggle);
-        Assert.DoesNotContain("no element matches", list);
-        output.WriteLine($"  nav at {width}x{height}: toggle {toggle}, list {list}");
+            Assert.DoesNotContain("no element matches", operable);
+            output.WriteLine($"  nav at {width}x{height}: {href} {operable}");
 
-        var operable = width < 768 ? toggle : list;
-        var which = width < 768 ? "The nav toggle" : "The nav link list";
-
-        Assert.True(operable == "ok",
-            which + $" is not reachable where it is drawn at {width}x{height}, with the {criterion} "
-            + $"override applied: {operable}. {criterion}, Level AA. The drawer is the only way to the "
-            + "nav links below 48rem, so a toggle a pointer cannot land on is the whole navigation gone.");
+            Assert.True(operable == "ok",
+                $"The nav link to \"{href}\" is not reachable where it is drawn at {width}x{height}, with "
+                + $"the {criterion} override applied: {operable}. {criterion}, Level AA.");
+        }
     }
     /// <summary>
     /// The skip link, focused, is where a pointer can reach it - and does not clip its own label.
