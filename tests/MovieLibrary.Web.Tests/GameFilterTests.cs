@@ -32,7 +32,7 @@ public class GameFilterTests
     public void AGameNobodyRatedHasNoRatingAndNotNought() =>
         Assert.Null(GameFilter.OutOfTen(Game("a")));
 
-    /// <remarks>The source scale starts at 1, so a 0 the editor let through is no rating.</remarks>
+    /// <remarks>The source scale starts at 1, so a 0 in a hand-edited file is no rating.</remarks>
     [Fact]
     public void AStoredNoughtIsNoRating() =>
         Assert.Null(GameFilter.OutOfTen(Game("a", rating: 0)));

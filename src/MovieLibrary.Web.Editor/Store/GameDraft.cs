@@ -106,9 +106,11 @@ public sealed class GameField(string slug, string label, GameInput input, string
 /// the scrape wrote 0 for a missing rating, year, age and playtime and for both player bounds of a pack with
 /// no player count. Both complexity scales genuinely start at 1.00, so a stored 0 would read as the easiest
 /// game in the collection rather than as one nobody has scored.</para>
-/// <para><b>The rating is entered and stored on the 0 to 5 scale it was collected on.</b> The rescale for
+/// <para><b>The rating is entered and stored on the 1 to 5 scale it was collected on.</b> The rescale for
 /// display belongs to the public game page. A form that stored a doubled figure would put every new game on a
-/// different scale from the 290 that already carry one, and nothing would say so.</para>
+/// different scale from the 290 that already carry one, and nothing would say so. A 0 is refused: it was the
+/// source's word for no rating and is not a score, and the public site reads a stored 0 as no rating at
+/// all.</para>
 /// </remarks>
 public sealed class GameDraft
 {
@@ -155,8 +157,8 @@ public sealed class GameDraft
 
     private readonly GameField rating = new(
         "rating", "Average rating", GameInput.Fraction,
-        "On the 0 to 5 scale it was collected on, so 4.1 means four point one out of five. The game page "
-        + "doubles it for display. Leave it empty if nobody has rated it.");
+        "On the 1 to 5 scale it was collected on, so 4.1 means four point one out of five. The game page "
+        + "doubles it for display. Leave it empty rather than typing 0 if nobody has rated it.");
 
     private readonly GameField learning = new(
         "learning", "Average learning complexity", GameInput.Fraction,
@@ -428,7 +430,7 @@ public sealed class GameDraft
         if (ReferenceEquals(field, minPlaytime)) return WholeProblem(minPlaytime, 1, 100_000);
         if (ReferenceEquals(field, maxPlaytime)) return WholeProblem(maxPlaytime, 1, 100_000);
         if (ReferenceEquals(field, minAge)) return WholeProblem(minAge, 1, 120);
-        if (ReferenceEquals(field, rating)) return FractionProblem(rating, 0, 5, RatingScale);
+        if (ReferenceEquals(field, rating)) return FractionProblem(rating, 1, 5, RatingScale);
         if (ReferenceEquals(field, learning)) return FractionProblem(learning, 1, 5, ComplexityScale);
         if (ReferenceEquals(field, strategy)) return FractionProblem(strategy, 1, 5, ComplexityScale);
         if (ReferenceEquals(field, mechanics)) return ListProblem(mechanics);
@@ -654,9 +656,9 @@ public sealed class GameDraft
     }
 
     private const string RatingScale =
-        "It is kept on the 0 to 5 scale it was collected on, which the game page doubles for display, so "
-        + "storing a figure above 5 would put this game on a different scale from the 290 that already carry "
-        + "one. Correct it to that scale, or leave the box empty if nobody has rated it.";
+        "It is kept on the 1 to 5 scale it was collected on, which the game page doubles for display: a 0 is "
+        + "not a score on it, and a figure above 5 would put this game on a different scale from the 290 that "
+        + "already carry one. Correct it to that scale, or leave the box empty if nobody has rated it.";
 
     private const string ComplexityScale =
         "The scale starts at 1.00, so 0 would read as the easiest game in the collection rather than as one "

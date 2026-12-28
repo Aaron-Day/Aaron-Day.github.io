@@ -54,7 +54,8 @@ public static class GameFilter
     /// <para>
     /// <b>Nought is no rating.</b> 18 games have none and are null; they print nothing and sort after every
     /// rated game. A stored 0 or less is treated the same way, because the source scale starts at 1. MEASURED:
-    /// no published record holds 0, but the editor accepts one, and a hand-edited file can too.
+    /// no published record holds 0, and the editor's form refuses one; this covers a hand-edited file, which
+    /// the form never sees.
     /// </para>
     /// </remarks>
     public static double? OutOfTen(GameRecord game) =>

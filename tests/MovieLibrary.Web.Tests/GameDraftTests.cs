@@ -46,7 +46,7 @@ public class GameDraftTests
     }
 
     [Fact]
-    public void ARatingIsStoredOnTheZeroToFiveScaleItWasCollectedOn()
+    public void ARatingIsStoredOnTheOneToFiveScaleItWasCollectedOn()
     {
         var draft = Filled();
         draft.AverageRating = "4.1";
@@ -69,7 +69,37 @@ public class GameDraftTests
         Assert.Null(game);
         var said = Assert.Single(refusals);
         Assert.Contains("8.2", said, StringComparison.Ordinal);
-        Assert.Contains("0 to 5", said, StringComparison.Ordinal);
+        Assert.Contains("1 to 5", said, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("0.9")]
+    public void ARatingBelowTheScaleIsRefusedAndTheMessageSaysWhatToDoInstead(string typed)
+    {
+        var draft = Filled();
+        draft.AverageRating = typed;
+
+        Assert.False(draft.TryBuild(Held(), out var game, out var refusals));
+
+        Assert.Null(game);
+        var said = Assert.Single(refusals);
+        Assert.StartsWith($"Average rating reads \"{typed}\"", said, StringComparison.Ordinal);
+        Assert.Contains("between 1 and 5", said, StringComparison.Ordinal);
+        Assert.Contains("leave the box empty", said, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("1", 1.0)]
+    [InlineData("5", 5.0)]
+    public void BothEndsOfTheRatingScaleAreAccepted(string typed, double stored)
+    {
+        var draft = Filled();
+        draft.AverageRating = typed;
+
+        Assert.True(draft.TryBuild(Held(), out var game, out _));
+
+        Assert.Equal(stored, game!.AverageRating);
     }
 
     [Fact]
