@@ -10,4 +10,17 @@
     <ProjectReference Include="..\..\src\MovieLibrary.Core\MovieLibrary.Core.csproj" />
   </ItemGroup>
 
+  <!-- Decodes and re-encodes the box art, reading each file's format from its bytes. It runs on any platform,
+       which System.Drawing.Common does not; the second package is the native library it needs on Linux.
+       Referenced here and nowhere else, so neither reaches the browser.
+
+       SKIASHARP AND NOT IMAGESHARP, so do not swap it without checking both of these. ImageSharp 3.2.1 fails a
+       Release build without a Six Labors licence key, and CI builds this tool in Release. ImageSharp 3.1.12
+       needs no key, but carries four TIFF advisories that NuGet's audit turns into a failed restore.
+       SkiaSharp is MIT and asks for no key. -->
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
+  </ItemGroup>
+
 </Project>

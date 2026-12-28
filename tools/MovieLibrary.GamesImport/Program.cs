@@ -1,4 +1,7 @@
+using System.Text.Json;
 using MovieLibrary.Core.Games;
+using MovieLibrary.Core.Models;
+using MovieLibrary.GamesImport;
 
 // RUN BY HAND. Nothing in the build runs this, and nothing should: by the owner's settled decision the editor
 // is to be the only writer of games.json once the scrape has been imported. It exists so that the 2023 scrape
@@ -6,9 +9,26 @@ using MovieLibrary.Core.Games;
 // GamesFile, all in MovieLibrary.Core.
 const string Overwrite = "--overwrite";
 
+// The second verb: copy the published games' box art into the site. See BoxImages.
+if (args is ["images", var gamesFile, var wwwroot, var downloadDir])
+{
+    var published = JsonSerializer.Deserialize<List<GameRecord>>(File.ReadAllText(gamesFile)) ?? [];
+
+    // A handle becomes a file name, so one that could climb out of the directory is refused.
+    if (published.Any(g => g.Handle.Length == 0 || !g.Handle.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')))
+    {
+        Console.Error.WriteLine("A handle is not a plain slug; nothing was fetched.");
+        return 1;
+    }
+
+    return await BoxImages.RunAsync(
+        [.. published.Select(g => (g.Handle, g.ImageUrl))], wwwroot, downloadDir);
+}
+
 if (args is not [var source, var destination, .. var options] || options is not ([] or [Overwrite]))
 {
     Console.Error.WriteLine($"usage: GamesImport <source-scrape.json> <games.json> [{Overwrite}]");
+    Console.Error.WriteLine("       GamesImport images <games.json> <wwwroot> <download-dir-outside-the-project>");
     return 1;
 }
 
