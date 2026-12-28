@@ -77,8 +77,11 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
 
     internal const string GamesState = StatePrefix + "games form, one box refused";
 
+    internal const string GamesCorrectionState = StatePrefix + "games form, a game open for correction";
+
     /// <summary>Every state this class scans. The floor test reads this rather than a retyped list.</summary>
-    internal static IReadOnlyList<string> States => [WorklistState, RecordState, GamesState];
+    internal static IReadOnlyList<string> States =>
+        [WorklistState, RecordState, GamesState, GamesCorrectionState];
 
     /// <summary>
     /// The rules these two states have subjects for over and above the ones every scan in this project
@@ -103,10 +106,17 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
 
     /// <summary>
     /// The rules the games form has subjects for over and above the ones every scan in this project asserts.
-    /// MEASURED from the scan's own pass list and not copied from the two rows above: this page renders no
-    /// list, no disclosure and no radio, so four of their seven rules have no subject here at all and naming
-    /// one would fail the scan rather than tighten it.
+    /// MEASURED from the scan's own pass list and not copied from the two rows above.
     /// </summary>
+    /// <remarks>
+    /// <b>TWO OF THOSE ROWS' SEVEN ARE LEFT OUT, AND FOR TWO DIFFERENT REASONS.</b> This summary claimed
+    /// four of seven had no subject, and a re-run on 2026-12-28 measured one: <c>summary-name</c>, because
+    /// this page renders no disclosure, and naming it would fail the scan rather than tighten it.
+    /// <c>listitem</c> DOES have a subject on this address -- NavMenu.razor's own navigation list is on
+    /// screen on every editor page -- so it is left out because it is not markup this page writes, and a
+    /// games row naming it would be reading as coverage of a list that belongs to the shell. Measured over
+    /// both games states: 0 violations, 0 incomplete, 48 rules with a subject, target-size among them.
+    /// </remarks>
     private static readonly string[] GamesApplicable =
     [
         "button-name",                   // Choose a folder, and Add this game to the library
@@ -116,7 +126,32 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         "aria-valid-attr-value",         // every aria-describedby target, which is the chain this form builds
     ];
 
+    /// <summary>
+    /// The rules the games form has subjects for with a game OPEN FOR CORRECTION, which is a list of its own
+    /// and not a reuse of the row above. MEASURED from this scan's own pass list.
+    /// </summary>
+    /// <remarks>
+    /// The two games states differ in what is on screen, not only in what is typed: this one adds the
+    /// chooser with a game selected in it, a notice paragraph joining a described-by chain with no refusal
+    /// beside it, and eighteen boxes carrying values rather than placeholders. The row above has a refusal
+    /// and no notice; this one has a notice and no refusal.
+    /// </remarks>
+    private static readonly string[] GamesCorrectionApplicable =
+    [
+        "button-name",                   // Open this game for correction, Choose a folder, Save the correction
+        "label",                         // the chooser, and every one of the eighteen boxes
+        "select-name",                   // the chooser and the base game
+        "form-field-multiple-labels",    // the boxes, which carry a hint and, for the handle, a notice
+        "aria-valid-attr-value",         // every aria-describedby target, the chooser's and the notice's
+    ];
+
     private const string GamesForm = "div.game-form";
+
+    private const string GamesChoice = "select#game-choice";
+
+    private const string GamesOpen = "button.game-open";
+
+    private const string GamesHandleNotice = "p#game-handle-notice";
 
     private const string GamesNameBox = "input#game-name";
 
@@ -770,5 +805,62 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         var targets = scan.SubjectsOf("aria-valid-attr-value");
         Assert.Contains(targets, t => t.Contains("game-handle", StringComparison.Ordinal));
         Assert.Contains(targets, t => t.Contains("game-min-players", StringComparison.Ordinal));
+    }
+
+    /// <remarks>
+    /// <b>Scanned with a game OPEN FOR CORRECTION and its handle changed, which is the state the edit path
+    /// spends its working life in and the one no deployed scan can ever see.</b> It is not the row above with
+    /// different text in the boxes: it adds the chooser with a game selected in it, the eighteen boxes
+    /// carrying real values, a save control whose name is a different sentence, and a NOTICE paragraph that
+    /// joins a described-by chain with no refusal beside it. The row above is the mirror image, a refusal
+    /// with no notice, so neither stands in for the other.
+    /// <para>
+    /// The handle is the box changed, because its notice needs no other field: it says what a changed handle
+    /// costs and is raised by the change alone, so the scan does not depend on the order refusals come back
+    /// in. The game opened is read off the chooser's own first option rather than typed, so this row carries
+    /// no second copy of a record's identity.
+    /// </para>
+    /// </remarks>
+    [EditorScan]
+    public async Task TheGamesFormWithAGameOpenForCorrectionIsClean()
+    {
+        await using var session = await GameEditorAsync();
+
+        await session.Page.Locator(GamesForm)
+            .WaitForAsync(new LocatorWaitForOptions { Timeout = EditorTimeout });
+
+        var handle = await session.Page.Locator($"{GamesChoice} option").Nth(1).GetAttributeAsync("value");
+
+        Assert.False(string.IsNullOrEmpty(handle),
+            "The chooser's first game option carries no handle, so there is nothing for this row to open and "
+            + "the scan would run over the empty form the row above already covers.");
+
+        await session.Page.Locator(GamesChoice).SelectOptionAsync(handle!);
+        await session.Page.Locator(GamesOpen).ClickAsync();
+
+        // The press is what loads, so the wait is on the form holding the record rather than on the chooser.
+        await session.Page.WaitForFunctionAsync(
+            $"() => (document.querySelector(\"{GamesNameBox}\")?.value.length ?? 0) > 0",
+            null, new PageWaitForFunctionOptions { Timeout = EditorTimeout });
+
+        // Typed and then left, which is the only moment a notice appears: never per keystroke.
+        await session.Page.Locator(GamesHandleBox).FillAsync(handle + "-corrected");
+        await session.Page.Locator(GamesNameBox).ClickAsync();
+
+        await session.Page.Locator(GamesHandleNotice)
+            .WaitForAsync(new LocatorWaitForOptions { Timeout = EditorTimeout });
+
+        output.WriteLine("open: " + await session.Page.Locator(StateSentence).InnerTextAsync());
+        output.WriteLine("notice: " + (await session.Page.Locator(GamesHandleNotice).InnerTextAsync()).Trim());
+        output.WriteLine("focus holds " + await session.FocusedDescriptionAsync());
+
+        var scan = await AxeScan.OfAsync(session.Page, GamesCorrectionState, output);
+        scan.MustBeClean(GamesCorrectionApplicable);
+
+        // The chain itself, named element by element, because MustBeClean can only say the rule had SOME
+        // subject and aria-valid-attr-value is satisfied by the first described-by on the page.
+        var targets = scan.SubjectsOf("aria-valid-attr-value");
+        Assert.Contains(targets, t => t.Contains("game-choice", StringComparison.Ordinal));
+        Assert.Contains(targets, t => t.Contains("game-handle", StringComparison.Ordinal));
     }
 }
