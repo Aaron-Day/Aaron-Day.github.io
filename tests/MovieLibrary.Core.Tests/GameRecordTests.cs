@@ -5,8 +5,8 @@ namespace MovieLibrary.Core.Tests;
 
 public class GameRecordTests
 {
-    // Web defaults camel-case the keys; the published keys are the property names, so the policy is switched off.
-    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web) { PropertyNamingPolicy = null };
+    // Plain Web defaults, naming policy and all: the record's own attributes have to carry the keys.
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
     [Fact]
     public void ThePublishedKeysAreThePropertyNamesSoADiffIsLegible()
@@ -18,26 +18,35 @@ public class GameRecordTests
         var json = JsonSerializer.Serialize(game, Web);
 
         // The owner reads this file as a git diff, so the keys are the source's own words.
-        Assert.Contains("\"Name\":\"51st State: Master Set\"", json);
-        Assert.Contains("\"YearPublished\":2016", json);
-        Assert.Contains("\"MaxPlaytime\":90", json);
-        Assert.DoesNotContain("\"N\":", json);
+        string[] keys =
+        [
+            "Name", "Handle", "ImageUrl", "YearPublished", "MinPlayers", "MaxPlayers", "PlayerCounts",
+            "MinPlaytime", "MaxPlaytime", "MinAge", "Description", "AverageRating",
+            "AverageLearningComplexity", "AverageStrategyComplexity", "Mechanics", "Categories", "RulesUrl",
+            "OfficialUrl", "ExpandsHandle"
+        ];
+
+        Assert.All(keys, key => Assert.Contains($"\"{key}\":", json, StringComparison.Ordinal));
+        Assert.DoesNotContain("\"name\":", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"yearPublished\":", json, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AnAbsentScoreRoundTripsAsNullAndNotAsZero()
+    public void AnAbsentNumberRoundTripsAsNullAndNotAsZero()
     {
         var game = new GameRecord(
             "Unscored", "unscored", "https://example.test/b.jpg",
-            null, 2, 4, [2, 3, 4], null, null, null, null, null, null, null, [], [], null, null);
+            null, null, null, [], null, null, null, null, null, null, null, [], [], null, null);
 
         var back = JsonSerializer.Deserialize<GameRecord>(JsonSerializer.Serialize(game, Web), Web);
 
         Assert.NotNull(back);
-        // Zero is a score a reader could believe. Null is the absence the pages check for.
+        // Zero is a value a reader could believe. Null is the absence the pages check for.
         Assert.Null(back.AverageRating);
         Assert.Null(back.AverageLearningComplexity);
         Assert.Null(back.YearPublished);
+        Assert.Null(back.MinPlayers);
+        Assert.Null(back.MaxPlayers);
     }
 
     [Fact]
