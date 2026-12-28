@@ -487,7 +487,7 @@ public class CatalogServiceTests : IDisposable
     /// <remarks>
     /// C1, and the half the brief's premise got right. A literal JSON <c>null</c> body deserializes to a null
     /// value, which is a broken or half-deployed catalog and not an empty library. Ready would show "0 movies",
-    /// and Task 8 would then render "No titles match these filters." over a broken deployment -- word for word
+    /// and Task 8 would then render "No movies match these filters." over a broken deployment -- word for word
     /// the false statement this whole task exists to prevent. It is logged, because a half-deployed catalog is
     /// the owner's bug to see rather than a network condition to hide from him.
     /// </remarks>

@@ -180,7 +180,7 @@ public sealed class CatalogService(HttpClient http)
             if (value is not null) return new(CatalogState.Ready, value);
 
             // A null value means a literal JSON `null` body, which is a broken or half-deployed catalog and
-            // NOT an empty library. Reporting it Ready would show "0 movies" and let a grid render "No titles
+            // NOT an empty library. Reporting it Ready would show "0 movies" and let a grid render "No movies
             // match these filters." over a broken deployment -- word for word the false statement this type
             // exists to prevent. A genuinely empty ARRAY still arrives as Ready, with no records in it, and the
             // page has its own sentence for that. A 204 was measured NOT to reach here: the empty body throws

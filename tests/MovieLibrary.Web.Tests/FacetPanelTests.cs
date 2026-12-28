@@ -81,7 +81,7 @@ public class FacetPanelTests : BunitContext
     /// </remarks>
     private IRenderedComponent<FacetPanel> SeriesPanel(
         IReadOnlyList<TitleList>? lists = null, IReadOnlyList<string>? ratings = null) =>
-        Panel(state: Series, genres: [], lists: lists, searchLabel: "Search titles",
+        Panel(state: Series, genres: [], lists: lists, searchLabel: "Search series",
               runtimeSortLabel: "Episodes, most first", ratings: ratings,
               ratingSortLabel: "Your rating, highest first");
 
@@ -103,8 +103,8 @@ public class FacetPanelTests : BunitContext
         var input = cut.Find("search input#q");
         Assert.Equal("search", input.GetAttribute("type"));
         Assert.Equal("search", input.GetAttribute("enterkeyhint"));
-        Assert.Equal("Search titles and directors", cut.Find("label[for=q]").TextContent.Trim());
-        Assert.Equal("Search titles and directors", MarkupRules.AccessibleName(Root(cut).QuerySelector("#q")!));
+        Assert.Equal("Search movies and directors", cut.Find("label[for=q]").TextContent.Trim());
+        Assert.Equal("Search movies and directors", MarkupRules.AccessibleName(Root(cut).QuerySelector("#q")!));
     }
 
     /// <remarks>A placeholder is not a label: SC 1.3.1 and 3.3.2, and it is gone the moment the visitor types.</remarks>
@@ -773,8 +773,8 @@ public class FacetPanelTests : BunitContext
         var films = Root(Panel(lists: TwoLists));
         var series = Root(SeriesPanel(TwoLists));
 
-        Assert.Equal("Search titles and directors", films.QuerySelector("label[for=q]")!.TextContent.Trim());
-        Assert.Equal("Search titles", series.QuerySelector("label[for=q]")!.TextContent.Trim());
+        Assert.Equal("Search movies and directors", films.QuerySelector("label[for=q]")!.TextContent.Trim());
+        Assert.Equal("Search series", series.QuerySelector("label[for=q]")!.TextContent.Trim());
 
         var filmOptions = films.QuerySelectorAll("#sort option").Select(o => o.TextContent.Trim()).ToArray();
         var seriesOptions = series.QuerySelectorAll("#sort option").Select(o => o.TextContent.Trim()).ToArray();

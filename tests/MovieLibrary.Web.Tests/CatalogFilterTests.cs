@@ -845,8 +845,8 @@ public class CatalogFilterTests
 
     /// <remarks>
     /// <b>THE TITLE ALONE, because a series has no directors to search.</b> The movies wall reads the
-    /// title and every director from one box labelled "Search titles and directors"; this wall's box
-    /// says "Search titles" because that is all there is to read.
+    /// title and every director from one box labelled "Search movies and directors"; this wall's box
+    /// says "Search series" because that is all there is to read.
     /// </remarks>
     [Fact]
     public async Task TheSeriesWallSearchesTheTitleCaseInsensitively() =>

@@ -29,7 +29,7 @@ public enum CatalogState
 /// <b><see cref="State"/> carries what happened; <see cref="Value"/> never does.</b> On a failure the value is a
 /// safe default -- an empty list, <c>CatalogMeta.Empty</c> -- purely so that callers need no null checks. It is
 /// not a statement that the library is empty. That distinction is the whole reason this type exists: with an
-/// empty list standing for a failed fetch, a grid renders "No titles match these filters." over a connection
+/// empty list standing for a failed fetch, a grid renders "No movies match these filters." over a connection
 /// that dropped, which is a page stating something false.
 /// </para>
 /// <para>

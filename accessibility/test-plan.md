@@ -22,7 +22,7 @@ One page, "Movies", at `/` and `/movies`. From top to bottom:
 1. A skip link ("Skip to main content"), invisible until it takes focus, then the site nav: the brand link
    ("Aaron's library") and the three links Movies, TV and Lists, laid out at every width.
 2. The heading "Movies" and a sentence stating how many movies the library holds.
-3. A filter panel, one landmark of type *search*: a search box ("Search titles and directors"), a "Favorites
+3. A filter panel, one landmark of type *search*: a search box ("Search movies and directors"), a "Favorites
    only" checkbox, a "List" menu (only once you have made a list on the Lists page), "Match confidence" (three
    radio buttons), three collapsible groups "Genre", "Decade" and "Content rating", and a "Sort by" menu.
 4. A line such as "Showing 1-60 of 1,456 movies.", a "Movies per page" menu (20, 40, 60 or 100; the site
@@ -80,7 +80,7 @@ you read what was said instead of listening.)
    meaning.
 5. **Filter count.** Tab to the Genre group, press `Space` to open it, tick one genre, then stop typing and
    wait about two seconds.
-   *Correct:* one sentence, such as "212 titles match.", spoken once after you stop. Not one per keystroke and
+   *Correct:* one sentence, such as "212 movies match.", spoken once after you stop. Not one per keystroke and
    not twice. The Genre summary now reads "Genre (1)".
 6. **Unmatched tile name.** Arrow to sample C, then D.
    *Correct:* the link speaks the title, then "Not matched" follows it. Any year or runtime that is absent is

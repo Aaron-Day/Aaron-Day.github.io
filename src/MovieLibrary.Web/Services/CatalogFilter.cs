@@ -88,7 +88,7 @@ public static class CatalogFilter
     /// <para>
     /// <b>SEARCH READS THE TITLE ALONE</b>, where the movies wall also reads every director, because
     /// <see cref="ShowSummary"/> has no directors to read. The label above the box says so rather than
-    /// leaving a visitor to discover it: "Search titles" on this wall, "Search titles and directors" on
+    /// leaving a visitor to discover it: "Search series" on this wall, "Search movies and directors" on
     /// the other.
     /// </para>
     /// <para>

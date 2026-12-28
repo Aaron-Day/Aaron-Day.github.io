@@ -466,6 +466,6 @@ public class ListsPageTests(BrowserGate gate, ITestOutputHelper output)
         await AssertHouseLookAsync(session, "a file checked",
             [.. always, "Rename " + Made, "Delete " + Made,
                 "Add these to what is on this device",
-                "Replace everything on this device with this file"]);
+                "Replace the favorites, scores and lists on this device with this file"]);
     }
 }

@@ -9,7 +9,7 @@ namespace MovieLibrary.Web.Tests;
 /// </summary>
 /// <remarks>
 /// <b>The subject is the DECISION and not the words.</b> A reader who ticks "Favorites only" on a library
-/// he has starred nothing in has not mis-filtered: "No titles match these filters." would send him to
+/// he has starred nothing in has not mis-filtered: "No movies match these filters." would send him to
 /// untick the one thing he did, which is the general sentence being wrong rather than merely vague. These
 /// contracts are therefore about which state gets which sentence, and the three strings are asserted
 /// through the constants so that rewording the copy does not fail a rule about the logic.
@@ -18,19 +18,19 @@ public class FilterTextTests
 {
     [Fact]
     public void NoFilterAtAllIsTheGeneralSentence() =>
-        Assert.Equal(FilterText.NoMatch, FilterText.NothingShown(FilterState.Default));
+        Assert.Equal(FilterText.NoMatch("movies"), FilterText.NothingShown(FilterState.Default, "movies"));
 
     [Fact]
     public void FavoritesOnlyAloneSaysHeHasNotStarredAnything() =>
         Assert.Equal(
             FilterText.NoFavorites,
-            FilterText.NothingShown(FilterState.Default with { FavoritesOnly = true }));
+            FilterText.NothingShown(FilterState.Default with { FavoritesOnly = true }, "movies"));
 
     [Fact]
     public void AListAloneSaysTheListIsEmpty() =>
         Assert.Equal(
             FilterText.EmptyList,
-            FilterText.NothingShown(FilterState.Default with { ListId = "L1" }));
+            FilterText.NothingShown(FilterState.Default with { ListId = "L1" }, "movies"));
 
     /// <remarks>
     /// <b>Both of his facets together is the general sentence.</b> "You have not marked any favorites
@@ -40,8 +40,8 @@ public class FilterTextTests
     [Fact]
     public void BothOfHisFacetsTogetherIsTheGeneralSentence() =>
         Assert.Equal(
-            FilterText.NoMatch,
-            FilterText.NothingShown(FilterState.Default with { FavoritesOnly = true, ListId = "L1" }));
+            FilterText.NoMatch("movies"),
+            FilterText.NothingShown(FilterState.Default with { FavoritesOnly = true, ListId = "L1" }, "movies"));
 
     /// <remarks>
     /// <b>Any catalog facet makes the general sentence the true one</b>, whichever of his own is also on:
@@ -65,7 +65,7 @@ public class FilterTextTests
             FavoritesOnly = true,
         };
 
-        Assert.Equal(FilterText.NoMatch, FilterText.NothingShown(state));
+        Assert.Equal(FilterText.NoMatch("movies"), FilterText.NothingShown(state, "movies"));
     }
 
     /// <remarks>
@@ -76,8 +76,8 @@ public class FilterTextTests
     [Fact]
     public void ATickedRatingOverFavoritesIsTheGeneralSentence() =>
         Assert.Equal(
-            FilterText.NoMatch,
-            FilterText.NothingShown(FilterState.Default with { FavoritesOnly = true, Ratings = ["R"] }));
+            FilterText.NoMatch("movies"),
+            FilterText.NothingShown(FilterState.Default with { FavoritesOnly = true, Ratings = ["R"] }, "movies"));
 
     /// <remarks>
     /// The same for the "No content rating on TMDB" bucket over a list: the list is not empty, so "This
@@ -86,15 +86,15 @@ public class FilterTextTests
     [Fact]
     public void TheNoRatingBucketOverAListIsTheGeneralSentence() =>
         Assert.Equal(
-            FilterText.NoMatch,
-            FilterText.NothingShown(FilterState.Default with { ListId = "L1", RatingNone = true }));
+            FilterText.NoMatch("movies"),
+            FilterText.NothingShown(FilterState.Default with { ListId = "L1", RatingNone = true }, "movies"));
 
     /// <remarks>Year unknown is a decade box and is in the same group, so it is the same answer.</remarks>
     [Fact]
     public void YearUnknownIsACatalogFacetToo() =>
         Assert.Equal(
-            FilterText.NoMatch,
-            FilterText.NothingShown(FilterState.Default with { YearUnknown = true, FavoritesOnly = true }));
+            FilterText.NoMatch("movies"),
+            FilterText.NothingShown(FilterState.Default with { YearUnknown = true, FavoritesOnly = true }, "movies"));
 
     /// <remarks>
     /// A sort narrows nothing, so it cannot change which sentence it is: his own order over his own
@@ -105,11 +105,11 @@ public class FilterTextTests
         Assert.Equal(
             FilterText.NoFavorites,
             FilterText.NothingShown(
-                FilterState.Default with { FavoritesOnly = true, Sort = SortOrder.Rating }));
+                FilterState.Default with { FavoritesOnly = true, Sort = SortOrder.Rating }, "movies"));
 
     [Fact]
     public void NothingShownRefusesNoStateRatherThanAnsweringAboutOne() =>
-        Assert.Throws<ArgumentNullException>(() => FilterText.NothingShown(null!));
+        Assert.Throws<ArgumentNullException>(() => FilterText.NothingShown(null!, "movies"));
 
     /// <remarks>
     /// The three sentences are DIFFERENT sentences. Two that happened to be the same string would make
@@ -117,5 +117,14 @@ public class FilterTextTests
     /// </remarks>
     [Fact]
     public void TheThreeSentencesAreThreeSentences() =>
-        Assert.Equal(3, new[] { FilterText.NoMatch, FilterText.NoFavorites, FilterText.EmptyList }.Distinct().Count());
+        Assert.Equal(3, new[] { FilterText.NoMatch("movies"), FilterText.NoFavorites, FilterText.EmptyList }.Distinct().Count());
+
+    /// <remarks>
+    /// Literals, so the words are pinned once per wall: the general sentence says what the wall counts.
+    /// </remarks>
+    [Theory]
+    [InlineData("movies", "No movies match these filters.")]
+    [InlineData("series", "No series match these filters.")]
+    public void TheGeneralSentenceNamesWhatTheWallCounts(string noun, string expected) =>
+        Assert.Equal(expected, FilterText.NothingShown(FilterState.Default, noun));
 }

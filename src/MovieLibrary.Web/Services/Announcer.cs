@@ -59,7 +59,7 @@ namespace MovieLibrary.Web.Services;
 /// </para>
 /// <list type="number">
 /// <item>
-/// <b>Delivered text never expires.</b> <c>Status("174 titles match.")</c> is still in <c>#status-announcer</c>
+/// <b>Delivered text never expires.</b> <c>Status("174 movies match.")</c> is still in <c>#status-announcer</c>
 /// after the user has left the page, and a handled <see cref="Alert"/> stays in <c>#alert-region</c> for the rest
 /// of the session: the layout survives navigation and this service is a scoped singleton that lives as long as the
 /// app. A caller clears with <c>Status("")</c> or <c>Alert("")</c> when the statement stops being true -- on

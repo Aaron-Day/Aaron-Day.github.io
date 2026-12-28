@@ -290,10 +290,10 @@
     /// <b>The default is the movies wall's, because that is the wall with directors in it.</b>
     /// <c>CatalogFilter.Apply</c> matches a film's title OR a director's name, and <c>ApplyToShows</c>
     /// matches the title alone -- shows.json carries no director -- so the series wall passes "Search
-    /// titles". A label naming a field the filter does not read fails SC 2.4.6 Headings and Labels in the
+    /// series". A label naming a field the filter does not read fails SC 2.4.6 Headings and Labels in the
     /// one direction nothing catches: the control works, and the words promise more than it does.
     /// </remarks>
-    [Parameter] public string SearchLabel { get; set; } = "Search titles and directors";
+    [Parameter] public string SearchLabel { get; set; } = "Search movies and directors";
 
     /// <summary>
     /// The words on the <see cref="SortOrder.Runtime"/> option, which is the one order whose QUANTITY

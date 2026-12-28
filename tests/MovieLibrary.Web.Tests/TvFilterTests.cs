@@ -184,7 +184,7 @@ public class TvFilterTests : BunitContext
 
         // AND THE WORDS THIS WALL CHANGES: the search label, and the sort options it passes its own
         // words for or does not offer at all.
-        Assert.Equal("Search titles", open.Cut.Find("label[for=q]").TextContent.Trim());
+        Assert.Equal("Search series", open.Cut.Find("label[for=q]").TextContent.Trim());
         Assert.Equal(
             ["Title", "Year, newest first", "Episodes, most first", "Your rating, highest first"],
             open.Cut.FindAll("#sort option").Select(o => o.TextContent.Trim()));
@@ -328,7 +328,7 @@ public class TvFilterTests : BunitContext
 
     /// <remarks>
     /// <b>The title and nothing else.</b> The movies wall searches a director's name too; shows.json
-    /// carries none, which is why the label on this wall reads "Search titles" and not the movies wall's
+    /// carries none, which is why the label on this wall reads "Search series" and not the movies wall's
     /// words. The debounce is the movies wall's, from the same pair of constants.
     /// </remarks>
     [Fact]
@@ -777,7 +777,7 @@ public class TvFilterTests : BunitContext
     {
         Assert.Equal(FilterText.NoFavorites, Tv.CountSentence(0, FilterState.Default with { FavoritesOnly = true }));
         Assert.Equal(FilterText.EmptyList, Tv.CountSentence(0, FilterState.Default with { ListId = "L1" }));
-        Assert.Equal(FilterText.NoMatch, Tv.CountSentence(0, FilterState.Default));
+        Assert.Equal(FilterText.NoMatch("series"), Tv.CountSentence(0, FilterState.Default));
     }
 
     /// <remarks>

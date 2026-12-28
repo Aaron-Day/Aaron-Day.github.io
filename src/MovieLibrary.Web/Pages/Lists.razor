@@ -244,8 +244,9 @@
    COUNTS without changing anything, the count goes on screen, and only then do the two buttons exist.
 
    The two are named for what they DO to this device rather than Merge and Replace, which are the
-   pipeline's words and not his: "Add these to what is on this device" and "Replace everything on this
-   device with this file" can each be read once and acted on. *@
+   pipeline's words and not his: "Add these to what is on this device" and "Replace the favorites, scores
+   and lists on this device with this file" can each be read once and acted on. The second names what it
+   replaces because it does not replace everything: the page size stays this browser's own. *@
 <div class="page-section">
     <h2>Read a copy back</h2>
 
@@ -274,7 +275,7 @@
             </button>
 
             <button type="button" class="import-replace" @onclick="() => ApplyAsync(ImportMode.Replace)">
-                Replace everything on this device with this file
+                Replace the favorites, scores and lists on this device with this file
             </button>
         </div>
     }
@@ -492,7 +493,7 @@
         + $"{Count(f.Lists, "new list", "new lists")}.";
 
     internal static string Replaced(ImportReport f) =>
-        $"Done. This device now holds {Holds(f)}, and nothing else.";
+        $"Done. This device now holds {Holds(f)}, and no other favorites, scores or lists.";
 
     internal const string CouldNotSaveTheFile =
         "The file could not be saved. Your browser may have blocked the download.";

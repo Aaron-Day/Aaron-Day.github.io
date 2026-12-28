@@ -75,7 +75,7 @@
    a reader meets one after the other, which is why both are drawn by one panel. Apart from genre and what
    follows, the words are the same, the sort orders both walls offer come in the same order, and they are
    spelled by the same address tokens. There is no director in shows.json, so the box says "Search
-   titles". A series has no runtime, so that slot orders by total episodes and says so. The rating option
+   series". A series has no runtime, so that slot orders by total episodes and says so. The rating option
    says "Your rating, highest first" where the movies wall says "Rating, highest first", because the two
    orders differ: this wall ranks by his score alone, and the movies wall falls back to TMDB's vote for a
    film he has not scored. And the franchise order is offered on the movies wall alone, so this select has
@@ -109,7 +109,7 @@
         <FacetPanel @ref="panel" State="Effective" TypedQuery="@typedQuery" Decades="decadeOptions"
                     HasUnknownYear="anyYearUnknown" Lists="Preferences.Lists"
                     Ratings="ratingOptions" HasNoRating="anyNoRating"
-                    SearchLabel="Search titles" RuntimeSortLabel="Episodes, most first"
+                    SearchLabel="Search series" RuntimeSortLabel="Episodes, most first"
                     RatingSortLabel="Your rating, highest first"
                     QueryInput="OnQueryInput" StateChanged="OnFacetChanged" />
 
@@ -120,13 +120,13 @@
            does not add it and fails silently on an element that cannot take focus.
 
            WHICH SENTENCE IT IS depends on the filter, and FilterText decides: a reader who ticks
-           Favorites only on a library he has starred nothing in has not mis-filtered, and "No titles
+           Favorites only on a library he has starred nothing in has not mis-filtered, and "No series
            match these filters." would send him to untick the one thing he did. *@
         <div class="tv-results">
         @if (shown.Count == 0)
         {
             <div class="no-match">
-                <p tabindex="-1" @ref="emptyMessage">@FilterText.NothingShown(Effective)</p>
+                <p tabindex="-1" @ref="emptyMessage">@FilterText.NothingShown(Effective, CountedPlural)</p>
                 <button type="button" class="clear-filters" @onclick="ClearAll">Clear all filters</button>
             </div>
         }
@@ -178,6 +178,9 @@
     /// </summary>
     internal const string LoadingSpoken = "Loading series";
 
+    /// <summary>What this wall counts, in the plural, for the sentences built outside the grid.</summary>
+    private const string CountedPlural = "series";
+
     /// <summary>The empty-library sentence.</summary>
     internal const string EmptyLibrary = "The library holds no series.";
 
@@ -193,7 +196,7 @@
     /// </remarks>
     internal static string CountSentence(int count, FilterState state) => count switch
     {
-        0 => FilterText.NothingShown(state),
+        0 => FilterText.NothingShown(state, CountedPlural),
         1 => "1 series matches.",
         var n => $"{n.ToString("N0")} series match.",
     };

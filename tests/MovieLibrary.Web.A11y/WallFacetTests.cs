@@ -73,7 +73,7 @@ public class WallFacetTests(BrowserGate gate, ITestOutputHelper output)
     /// make the helper answer no.
     /// </para>
     /// <para>
-    /// And the sentence is the one that is true of this state. "No titles match these filters." would send
+    /// And the sentence is the one that is true of this state. "No movies match these filters." would send
     /// him to untick the only thing he did.
     /// </para>
     /// </remarks>

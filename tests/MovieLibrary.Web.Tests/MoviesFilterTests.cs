@@ -142,7 +142,7 @@ public class MoviesFilterTests : BunitContext
         Assert.Equal("The library is empty.", open.Cut.Find(".catalog-state p").TextContent.Trim());
         Assert.Empty(open.Cut.FindAll("search"));
         Assert.Empty(open.Cut.FindAll(".no-match"));
-        Assert.DoesNotContain("No titles match", open.Cut.Markup);
+        Assert.DoesNotContain("No movies match", open.Cut.Markup);
 
         Settle(open);
         Assert.Equal("The library is empty.", Spoken().StatusText);
@@ -929,7 +929,7 @@ public class MoviesFilterTests : BunitContext
 
         // ...then one polite statement.
         await Step(open, 1 + (int)Announcer.SettleDelay.TotalMilliseconds);
-        open.Cut.WaitForAssertion(() => Assert.Equal("2 titles match.", Status(open)));
+        open.Cut.WaitForAssertion(() => Assert.Equal("2 movies match.", Status(open)));
     }
 
     [Fact]
@@ -948,7 +948,7 @@ public class MoviesFilterTests : BunitContext
 
         Settle(open);
 
-        open.Cut.WaitForAssertion(() => Assert.Equal("1 title matches.", Status(open)));
+        open.Cut.WaitForAssertion(() => Assert.Equal("1 movie matches.", Status(open)));
         Assert.Single(said, s => s.Length > 0);
     }
 
@@ -975,15 +975,15 @@ public class MoviesFilterTests : BunitContext
         Assert.Equal("The library holds 8 movies.", Spoken().StatusText);
 
         await Step(open, 300);
-        open.Cut.WaitForAssertion(() => Assert.Equal("5 titles match.", Status(open)));
+        open.Cut.WaitForAssertion(() => Assert.Equal("5 movies match.", Status(open)));
         Assert.Single(said, s => s.Length > 0);
         Assert.DoesNotContain(said, s => s.StartsWith("3 titles", StringComparison.Ordinal));
     }
 
     [Theory]
-    [InlineData("a", "4 titles match.")]
-    [InlineData("alpha", "1 title matches.")]
-    [InlineData("zzz", "No titles match these filters.")]
+    [InlineData("a", "4 movies match.")]
+    [InlineData("alpha", "1 movie matches.")]
+    [InlineData("zzz", "No movies match these filters.")]
     public void SingularPluralAndZeroEachHaveTheirOwnForm(string query, string expected)
     {
         var open = Render(Eight);
@@ -1013,7 +1013,7 @@ public class MoviesFilterTests : BunitContext
         open.Cut.Find("#q").Input("Film 1");
         Settle(open);
 
-        open.Cut.WaitForAssertion(() => Assert.Equal("31 titles match.", Status(open)));
+        open.Cut.WaitForAssertion(() => Assert.Equal("31 movies match.", Status(open)));
         Assert.DoesNotContain(said, s => s.Contains("Page", StringComparison.Ordinal));
     }
 
@@ -1076,7 +1076,7 @@ public class MoviesFilterTests : BunitContext
 
         open.Cut.WaitForAssertion(() =>
             Assert.Equal("Page 2 of 3. Showing 61 to 120 of 130 movies.", Status(open)));
-        Assert.DoesNotContain(said, s => s.Contains("titles match", StringComparison.Ordinal));
+        Assert.DoesNotContain(said, s => s.Contains("movies match", StringComparison.Ordinal));
         Assert.Single(said, s => s.Length > 0);
     }
 
@@ -1096,14 +1096,14 @@ public class MoviesFilterTests : BunitContext
         open.Nav.NavigateTo("/movies?q=Film%201&page=99");
         Settle(open);
 
-        open.Cut.WaitForAssertion(() => Assert.Equal("31 titles match.", Status(open)));
+        open.Cut.WaitForAssertion(() => Assert.Equal("31 movies match.", Status(open)));
         Assert.Equal(31, Titles(open.Cut).Length);
     }
 
     /// <remarks>R-L, and one number in one block of text: the same grouping as the grid's head under it.</remarks>
     [Theory]
-    [InlineData("en-US", "1,456 titles match.", "Showing 1–60 of 1,456 movies.")]
-    [InlineData("de-DE", "1.456 titles match.", "Showing 1–60 of 1.456 movies.")]
+    [InlineData("en-US", "1,456 movies match.", "Showing 1–60 of 1,456 movies.")]
+    [InlineData("de-DE", "1.456 movies match.", "Showing 1–60 of 1.456 movies.")]
     public void TheCountFollowsTheBrowsersCultureLikeTheGridHeadBeneathIt(string culture, string spoken, string head)
     {
         using var scope = new CultureScope(culture);
@@ -1150,7 +1150,7 @@ public class MoviesFilterTests : BunitContext
         var open = Render(Eight, "/movies?conf=unmatched");
         Settle(open);
 
-        Assert.Equal("2 titles match.", Status(open));
+        Assert.Equal("2 movies match.", Status(open));
         Assert.Equal("The library holds 8 movies.", open.Cut.Find(".catalog-state p").TextContent.Trim());
     }
 
@@ -1163,7 +1163,7 @@ public class MoviesFilterTests : BunitContext
         open.Nav.NavigateTo("/movies?conf=uncertain");
         Settle(open);
 
-        open.Cut.WaitForAssertion(() => Assert.Equal("2 titles match.", Status(open)));
+        open.Cut.WaitForAssertion(() => Assert.Equal("2 movies match.", Status(open)));
     }
 
     /// <remarks>R7: whoever writes a standing statement clears it. A count still waiting out its debounce must not land on the next page.</remarks>
@@ -1208,7 +1208,7 @@ public class MoviesFilterTests : BunitContext
 
         Type(open, "zzz");
 
-        open.Cut.WaitForAssertion(() => Assert.Equal("No titles match these filters.",
+        open.Cut.WaitForAssertion(() => Assert.Equal("No movies match these filters.",
                                                      open.Cut.Find(".no-match p").TextContent.Trim()));
         Assert.Empty(open.Cut.FindAll("ul.grid"));
         Assert.Empty(open.Cut.FindAll("nav.pager"));
@@ -1287,7 +1287,7 @@ public class MoviesFilterTests : BunitContext
     /// </remarks>
     [Theory]
     [InlineData(true, "")]
-    [InlineData(false, "No titles match these filters.")]
+    [InlineData(false, "No movies match these filters.")]
     public void AnAddressThatArrivesAtNothingIsSaidOnceWhicheverWayFocusWent(bool helperMoves, string spoken)
     {
         JSInterop.Setup<bool>(FocusHelper, _ => true).SetResult(helperMoves);
@@ -1369,7 +1369,7 @@ public class MoviesFilterTests : BunitContext
         open.Cut.Find(".no-match button").Click();
         Settle(open);
 
-        open.Cut.WaitForAssertion(() => Assert.Equal("8 titles match.", Status(open)));
+        open.Cut.WaitForAssertion(() => Assert.Equal("8 movies match.", Status(open)));
     }
 
     // ================================================================ what a filter must not disturb
@@ -1640,7 +1640,7 @@ public class MoviesFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// <b>Not "No titles match these filters.", because he has not mis-filtered.</b> A library he has
+    /// <b>Not "No movies match these filters.", because he has not mis-filtered.</b> A library he has
     /// starred nothing in has nothing to find, and the general sentence would send him to untick the only
     /// thing he did. Seen and spoken are the same string, from <c>FilterText</c>.
     /// </remarks>
@@ -1688,7 +1688,7 @@ public class MoviesFilterTests : BunitContext
 
         Type(open, "zzz");
 
-        open.Cut.WaitForAssertion(() => Assert.Equal(FilterText.NoMatch, open.Cut.Find(".no-match p").TextContent.Trim()));
+        open.Cut.WaitForAssertion(() => Assert.Equal(FilterText.NoMatch("movies"), open.Cut.Find(".no-match p").TextContent.Trim()));
     }
 
     /// <remarks>
@@ -1703,7 +1703,7 @@ public class MoviesFilterTests : BunitContext
                      Movies.CountSentence(0, FilterState.Default with { FavoritesOnly = true }));
         Assert.Equal(FilterText.EmptyList,
                      Movies.CountSentence(0, FilterState.Default with { ListId = "L1" }));
-        Assert.Equal(FilterText.NoMatch, Movies.CountSentence(0, FilterState.Default));
+        Assert.Equal(FilterText.NoMatch("movies"), Movies.CountSentence(0, FilterState.Default));
     }
 
     /// <remarks>
@@ -1737,7 +1737,7 @@ public class MoviesFilterTests : BunitContext
         Star(open.Cut).Change(true);
         Settle(open);
 
-        open.Cut.WaitForAssertion(() => Assert.Equal("2 titles match.", Status(open)));
+        open.Cut.WaitForAssertion(() => Assert.Equal("2 movies match.", Status(open)));
     }
 
     // ================================================================ content ratings in the address

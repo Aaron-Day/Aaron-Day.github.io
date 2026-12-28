@@ -735,7 +735,7 @@ public class ListsPageTests : BunitContext
             + "below, or choose a different file.", Outcome(cut));
 
         Assert.Equal(
-            ["Add these to what is on this device", "Replace everything on this device with this file"],
+            ["Add these to what is on this device", "Replace the favorites, scores and lists on this device with this file"],
             Answers(cut));
 
         // Counted, not imported: the device still holds exactly what it held.
@@ -860,7 +860,7 @@ public class ListsPageTests : BunitContext
         await CheckAsync(cut);
         await AnswerAsync(cut, replace: true);
 
-        Assert.Equal("Done. This device now holds 2 movies, 1 series, 0 episodes and 1 list, and nothing else.",
+        Assert.Equal("Done. This device now holds 2 movies, 1 series, 0 episodes and 1 list, and no other favorites, scores or lists.",
             Outcome(cut));
 
         Assert.Equal(["Imported"], Store.Lists.Select(l => l.Name));

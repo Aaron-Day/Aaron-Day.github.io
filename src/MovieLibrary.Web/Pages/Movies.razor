@@ -63,7 +63,7 @@
 
    The panel is not offered over an empty library: there is nothing to filter, and Task 5's own sentence has
    already said so. The same condition keeps the no-match paragraph below from ever being reached by one --
-   "No titles match these filters." over a library with nothing in it would be false twice over.
+   "No movies match these filters." over a library with nothing in it would be false twice over.
 
    PAGE SIZE IS NOT PASSED. The grid's default is 60, which makes 25 pages of the measured 1,456 records, and
    a second copy of the number here would be one edit away from disagreeing with the first. *@
@@ -102,7 +102,7 @@
         @if (shown.Count == 0)
         {
             <div class="no-match">
-                <p tabindex="-1" @ref="emptyMessage">@FilterText.NothingShown(Effective)</p>
+                <p tabindex="-1" @ref="emptyMessage">@FilterText.NothingShown(Effective, CountedPlural)</p>
                 <button type="button" class="clear-filters" @onclick="ClearAll">Clear all filters</button>
         </div>
     }
@@ -168,25 +168,28 @@
     internal const string LoadingSpoken = "Loading movies";
 
     /// <summary>
-    /// A successful fetch of nothing gets its own sentence. It must never reach Task 8's "No titles match
+    /// A successful fetch of nothing gets its own sentence. It must never reach Task 8's "No movies match
     /// these filters.", which would be false: no filter is involved, and nothing is being hidden.
     /// </summary>
     internal const string EmptyLibrary = "The library is empty.";
 
+    /// <summary>What this wall counts, in the plural, for the sentences built outside the grid.</summary>
+    private const string CountedPlural = "movies";
+
     /// <summary>
-    /// What the page says, seen and spoken, when the filters leave nothing. One constant for both copies.
+    /// What the page says, seen and spoken, when the filters leave nothing. One value for both copies.
     /// </summary>
     /// <remarks>
-    /// An ALIAS of <see cref="FilterText.NoMatch"/> and not a second literal: the sentence moved to
+    /// <see cref="FilterText.NoMatch"/> with this wall's noun, and not a second literal: the sentence moved to
     /// <c>FilterText</c> the day the series wall needed it too, and the owner's own facets have two
     /// sentences of their own there. This name stays because the page's count sentence at zero IS this
     /// sentence, and because what is on screen is chosen by <c>FilterText.NothingShown</c>, which answers
     /// this for every state the catalog's facets are in.
     /// </remarks>
-    internal const string NoMatch = FilterText.NoMatch;
+    internal static readonly string NoMatch = FilterText.NoMatch(CountedPlural);
 
     // Filter at ~150ms so the grid feels immediate; announce at ~750ms so a screen reader user hears
-    // "174 titles match." once rather than a stream of interruptions per keystroke. The gap between the two is
+    // "174 movies match." once rather than a stream of interruptions per keystroke. The gap between the two is
     // the point: SC 4.1.3 Status Messages is the criterion a filtering UI most often fails, and the announcer
     // restarts its own settle delay on every call, so a caller that spoke per keystroke would deliver nothing.
     internal const int FilterDebounceMs = 150;
@@ -644,7 +647,7 @@
     /// <remarks>Internal for the same reason as <see cref="ApplyTypedQuery"/>.</remarks>
     internal void AnnounceCount()
     {
-        // An empty library has no filter to report on, and "No titles match" over a library with nothing in it
+        // An empty library has no filter to report on, and "No movies match" over a library with nothing in it
         // would be false: Task 5's sentence says it, once.
         if (disposed || !ShowFilters) return;
 
@@ -653,22 +656,22 @@
     }
 
     /// <summary>
-    /// Singular, plural and zero each have their own form: the obvious literal says "1 titles match." at one.
+    /// Singular, plural and zero each have their own form: the obvious literal says "1 movies match." at one.
     /// The number follows the BROWSER'S culture, exactly as the grid's head does -- one number, one grouping, in
     /// one block of text -- and is never formatted invariantly.
     /// </summary>
     /// <remarks>
     /// <b>The state is here for the zero case alone</b>, and it is what keeps the spoken sentence and the
     /// one on screen the same string: with Favorites only ticked over a library he has starred nothing
-    /// in, the paragraph says so, and an announcement of "No titles match these filters." would be a
+    /// in, the paragraph says so, and an announcement of "No movies match these filters." would be a
     /// second, different and less true answer to the same question. <c>FilterText.NothingShown</c> decides
     /// it once for both.
     /// </remarks>
     internal static string CountSentence(int count, FilterState state) => count switch
     {
-        0 => FilterText.NothingShown(state),
-        1 => "1 title matches.",
-        var n => $"{n.ToString("N0")} titles match.",
+        0 => FilterText.NothingShown(state, CountedPlural),
+        1 => "1 movie matches.",
+        var n => $"{n.ToString("N0")} movies match.",
     };
 
     private static void Stop(ITimer? timer) => timer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -896,7 +899,7 @@
         Refilter();
 
         // Only a change to WHICH films are shown is worth a statement. A re-sort leaves the count where it was,
-        // and the select announces its own new value; "8 titles match." after it would say nothing new.
+        // and the select announces its own new value; "8 movies match." after it would say nothing new.
         if (narrowedDifferently) ScheduleCountAnnouncement();
     }
 

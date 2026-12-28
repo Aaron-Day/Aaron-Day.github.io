@@ -162,7 +162,7 @@ public class MoviesStateTests : BunitContext
 
     /// <remarks>
     /// Criterion 2. A successful fetch of nothing is not a failure and is not a filtered-out grid either. It
-    /// must never reach Task 8's "No titles match these filters.", which would be false twice over: no filter
+    /// must never reach Task 8's "No movies match these filters.", which would be false twice over: no filter
     /// is involved and nothing is being hidden.
     /// </remarks>
     [Fact]
@@ -803,7 +803,7 @@ public class MoviesStateTests : BunitContext
     }
 
     /// <remarks>
-    /// An empty library is not an empty filter result. Task 8 adds "No titles match these filters.", which
+    /// An empty library is not an empty filter result. Task 8 adds "No movies match these filters.", which
     /// would be a false statement here -- no filter is involved and nothing is being hidden.
     /// </remarks>
     [Fact]
