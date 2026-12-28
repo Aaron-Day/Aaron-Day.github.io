@@ -291,7 +291,7 @@ public class TextOverrideTests(BrowserGate gate, ITestOutputHelper output)
     private async Task AssertTheNavControlIsOperableAsync(
         PageSession session, int width, int height, string criterion)
     {
-        foreach (var href in new[] { "movies", "tv", "lists" })
+        foreach (var href in new[] { "movies", "tv", "games", "lists" })
         {
             var operable = await session.Page.EvaluateAsync<string>(
                 Scripts.HitTestableCentre, $"ul#nav-links a[href=\"{href}\"]");

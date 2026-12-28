@@ -29,10 +29,16 @@
     // leads to. SC 2.4.4 Link Purpose and SC 3.2.4 Consistent Identification both want those two to say the
     // same word, and the two were literals in two files with nothing holding them together: "TV" here and
     // "Television" there would have been a green build.
+    // GAMES SITS BETWEEN TV AND LISTS, with the three catalogue walls together and the owner's own page
+    // last: Lists is about what he has marked across all three, so it reads as the thing that follows them
+    // rather than one of them. Four links now, and there is no collapsed state to handle -- the drawer went
+    // on 26 December 2026, so these wrap to a second row at 320px with no mechanism at all (NavLayoutTests
+    // measures that they wrap rather than stack or overflow, at four links as it did at three).
     internal static readonly NavItem[] Items =
     {
         new("Movies", "movies", new[] { "", "movies" }),
         new("TV", "tv", new[] { "tv" }),
+        new("Games", "games", new[] { "games" }),
         new("Lists", "lists", new[] { "lists" }),
     };
 

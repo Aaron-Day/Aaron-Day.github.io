@@ -249,9 +249,12 @@ public class StyleContractTests
         var sheets = WebRoot.FilesWithEditor("*.razor.css").ToList();
         var names = sheets.Select(s => s.Path).ToList();
 
-        Assert.True(sheets.Count >= 19,
-            "This rule found " + sheets.Count + " component stylesheets. There are nineteen: fourteen in the "
-            + "web project and five in the editor. Fewer means WebRoot.FilesWithEditor stopped finding "
+        // RE-MEASURED on 2026-12-28 at twenty-two, one of them Games.razor.css. The breakdown had
+        // drifted too -- it read fourteen web and five editor over a tree holding fifteen and seven --
+        // so the words below were re-counted rather than incremented.
+        Assert.True(sheets.Count >= 22,
+            "This rule found " + sheets.Count + " component stylesheets. There are twenty-two: fifteen in "
+            + "the web project and seven in the editor. Fewer means WebRoot.FilesWithEditor stopped finding "
             + "them, and a rule with no subjects passes over nothing.");
 
         Assert.Contains("Layout/MainLayout.razor.css", names);
@@ -383,9 +386,10 @@ public class StyleContractTests
         // that stopped matching cannot leave this one quietly looping over an empty set.
         var sheets = Stylesheets();
 
-        Assert.True(sheets.Count >= 20,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty: app.css, fourteen scoped "
-            + "component and page sheets in the web project and five in the editor. Fewer means the glob stopped finding them.");
+        // RE-MEASURED on 2026-12-28 at twenty-three, which is the twenty-two scoped sheets plus app.css.
+        Assert.True(sheets.Count >= 23,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-three: app.css, fifteen scoped "
+            + "component and page sheets in the web project and seven in the editor. Fewer means the glob stopped finding them.");
 
         // THE ONE NAMED EXCEPTION, which is the escape the ban's own note promised. A poster tile IS an
         // anchor and must NOT be underlined: sixty underlined titles in a grid read as sixty broken links.
@@ -911,9 +915,10 @@ public class StyleContractTests
     {
         var sheets = Stylesheets();
 
-        Assert.True(sheets.Count >= 20,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty: app.css, fourteen scoped "
-            + "component and page sheets in the web project and five in the editor. Fewer means the glob stopped finding them and a missing suppression could "
+        // RE-MEASURED on 2026-12-28 at twenty-three, which is the twenty-two scoped sheets plus app.css.
+        Assert.True(sheets.Count >= 23,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-three: app.css, fifteen scoped "
+            + "component and page sheets in the web project and seven in the editor. Fewer means the glob stopped finding them and a missing suppression could "
             + "sit in one of the sheets this never read.");
 
         var suppressions = sheets
@@ -1000,9 +1005,10 @@ public class StyleContractTests
     {
         var sheets = Stylesheets();
 
-        Assert.True(sheets.Count >= 20,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty: app.css, fourteen scoped "
-            + "component and page sheets in the web project and five in the editor. Fewer means the glob stopped finding them.");
+        // RE-MEASURED on 2026-12-28 at twenty-three, which is the twenty-two scoped sheets plus app.css.
+        Assert.True(sheets.Count >= 23,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-three: app.css, fifteen scoped "
+            + "component and page sheets in the web project and seven in the editor. Fewer means the glob stopped finding them.");
 
         var borders = sheets
             .SelectMany(sheet => Declarations(WithoutComments(sheet.Text))
@@ -2097,9 +2103,10 @@ public class StyleContractTests
     {
         var sheets = Stylesheets();
 
-        Assert.True(sheets.Count >= 20,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty: app.css, fourteen scoped "
-            + "component and page sheets in the web project and five in the editor. Fewer means the glob "
+        // RE-MEASURED on 2026-12-28 at twenty-three, which is the twenty-two scoped sheets plus app.css.
+        Assert.True(sheets.Count >= 23,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-three: app.css, fifteen scoped "
+            + "component and page sheets in the web project and seven in the editor. Fewer means the glob "
             + "stopped finding them and the inventory below is empty rather than true.");
 
         var revealed = sheets
@@ -2513,7 +2520,8 @@ public class StyleContractTests
     public void AppCssReadsNoBootstrapTokenInADeclaration()
     {
         var sheets = WebRoot.FilesWithEditor("*.razor.css").ToList();
-        Assert.True(sheets.Count >= 19, "Fewer scoped stylesheets than exist were found, so this scan would skip some.");
+        // RE-MEASURED on 2026-12-28 at twenty-two, with the scan above.
+        Assert.True(sheets.Count >= 22, "Fewer scoped stylesheets than exist were found, so this scan would skip some.");
 
         var all = new List<(string Path, string Css)> { ("wwwroot/css/app.css", WithoutComments(AppCss)) };
         all.AddRange(sheets.Select(s => (s.Path, WithoutComments(s.Text))));

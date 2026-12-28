@@ -207,10 +207,14 @@ public sealed class PageSession : IAsyncDisposable
     /// <summary>Waits for the one-sentence state paragraph on the SERIES LIST to hold a sentence.</summary>
     public Task TvSentenceAsync(string sentence) => SentenceAsync(".tv-state p", sentence);
 
+    /// <summary>Waits for the one-sentence state paragraph on the GAMES WALL to hold a sentence.</summary>
+    public Task GamesSentenceAsync(string sentence) => SentenceAsync(".games-state p", sentence);
+
     /// <summary>
-    /// One wait, parameterized by the container, because the FIVE above differ in nothing else:
+    /// One wait, parameterized by the container, because the SIX above differ in nothing else:
     /// <c>StateSentenceAsync</c>, <c>FilmSentenceAsync</c>, <c>ShowSentenceAsync</c>,
-    /// <c>EpisodeSentenceAsync</c> and <c>TvSentenceAsync</c>, one per state container. The THIRD page is
+    /// <c>EpisodeSentenceAsync</c>, <c>TvSentenceAsync</c> and <c>GamesSentenceAsync</c>, one per state
+    /// container. The THIRD page is
     /// what moved this out into a parameter -- each page has a state container of its own so the gate can
     /// tell which page it is looking at, and copies of one Playwright wait are how that design turns into
     /// drift -- and the count said "three" from then on, through the fourth and through the fifth being
@@ -311,6 +315,12 @@ public sealed class PageSession : IAsyncDisposable
         }
 
         if (await Page.Locator(".tv-state").CountAsync() > 0)
+        {
+            await GridAsync();
+            return;
+        }
+
+        if (await Page.Locator(".games-state").CountAsync() > 0)
         {
             await GridAsync();
             return;

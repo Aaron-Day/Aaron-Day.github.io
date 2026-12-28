@@ -143,6 +143,12 @@ internal static class AnnouncerTestExtensions
         stub.Serves(StubCatalog.Meta, MetaResponder(catalog));
         stub.Serves(StubCatalog.Shows, ShowsResponder(catalog));
 
+        // AND THE GAMES, which mirror the outcome for the reason meta does: an unscripted path is swallowed
+        // by CatalogService's broad catch and arrives as an ordinary Failed, so a test rendering /games
+        // without this would have scanned a heading, a sentence and a Try again button -- no sort, no tile,
+        // no pager -- and gone green.
+        stub.Serves(StubCatalog.Games, GamesResponder(catalog));
+
         // The series' own files mirror the outcome too, so there is no state in which the index fails and a
         // series file is quietly healthy.
         foreach (var (slug, _) in SeriesFiles)
@@ -180,6 +186,7 @@ internal static class AnnouncerTestExtensions
         // arrives as an ordinary Failed, so a test rendering /tv without them would have scanned a heading,
         // a sentence and a Try again button -- no tile, no badge, no pager -- and gone green.
         stub.Serves(StubCatalog.Shows, ShowsResponder(CatalogOutcome.Ready));
+        stub.Serves(StubCatalog.Games, GamesResponder(CatalogOutcome.Ready));
         foreach (var (slug, json) in SeriesFiles)
         {
             stub.Serves(StubCatalog.Series(slug), StubCatalog.Json(json));
@@ -405,6 +412,68 @@ internal static class AnnouncerTestExtensions
         {"i":881,"t":"A Bare Series","slug":"a-bare-series","firstYear":2001,"ag":"Drama",
          "ownedEpisodes":0,"totalEpisodes":0,"mc":0.9,"seasons":[]}
         """;
+
+    /// <summary>
+    /// The board games this catalog serves, and every asymmetry in them is a branch -- the same argument
+    /// <see cref="OneFilmPerBand"/> records for the films and <see cref="FourSeries"/> for the series.
+    /// <list type="bullet">
+    /// <item><b>One game carries no <c>AverageRating</c></b>, which is the shape 18 of the published 308
+    /// have: its tile renders NO community fact at all rather than "Community 0.0/10", and a fixture where
+    /// every game were rated would leave that branch unreached in every scope.</item>
+    /// <item><b>One lists a single player count and one lists none.</b> <c>GameText.Players</c> answers
+    /// "1 player" for the first and null for the second, so a games tile with no players fact is in front
+    /// of the contracts as well as one with a range.</item>
+    /// <item><b>One carries no <c>MaxPlaytime</c> and no <c>YearPublished</c></b>, so the playtime fact and
+    /// the tile's year line are each absent somewhere.</item>
+    /// <item><b>One is an expansion</b>, with a real <c>ExpandsHandle</c> and the <c>Expansion</c>
+    /// category, which is the only category <c>GameFilter.VocabularyOf</c> leaves out.</item>
+    /// <item><b>The NAMES are out of sort-title order in this file</b>, and two of them carry a leading
+    /// article, so a wall that printed the file's own order fails rather than passing by luck: the Name
+    /// order is Azul, Azul: An Add-On, The Crew, A Solo Game.</item>
+    /// </list>
+    /// </summary>
+    private const string FourGames =
+        """
+        [{"Name":"The Crew","Handle":"the-crew","ImageUrl":"https://e.test/crew.jpg","YearPublished":2019,
+          "MinPlayers":3,"MaxPlayers":5,"PlayerCounts":[3,4,5],"MinPlaytime":15,"MaxPlaytime":20,"MinAge":10,
+          "Description":"A co-operative trick-taking game.","AverageRating":null,
+          "AverageLearningComplexity":1.2,"AverageStrategyComplexity":2.1,"Mechanics":["Trick-taking"],
+          "Categories":["Card Game"],"RulesUrl":null,"OfficialUrl":null,"ExpandsHandle":null},
+         {"Name":"Azul","Handle":"azul","ImageUrl":"https://e.test/azul.jpg","YearPublished":2017,
+          "MinPlayers":2,"MaxPlayers":4,"PlayerCounts":[2,3,4],"MinPlaytime":30,"MaxPlaytime":45,"MinAge":8,
+          "Description":"<p>Place the tiles.</p>","AverageRating":4.1,"AverageLearningComplexity":1.5,
+          "AverageStrategyComplexity":2.5,"Mechanics":["Tile Placement","Set Collection"],
+          "Categories":["Abstract"],"RulesUrl":null,"OfficialUrl":null,"ExpandsHandle":null},
+         {"Name":"A Solo Game","Handle":"a-solo-game","ImageUrl":"https://e.test/solo.jpg",
+          "YearPublished":null,"MinPlayers":1,"MaxPlayers":1,"PlayerCounts":[1],"MinPlaytime":null,
+          "MaxPlaytime":null,"MinAge":null,"Description":null,"AverageRating":3.0,
+          "AverageLearningComplexity":null,"AverageStrategyComplexity":null,"Mechanics":[],"Categories":[],
+          "RulesUrl":null,"OfficialUrl":null,"ExpandsHandle":null},
+         {"Name":"Azul: An Add-On","Handle":"azul-an-add-on","ImageUrl":"https://e.test/add-on.jpg",
+          "YearPublished":2018,"MinPlayers":null,"MaxPlayers":null,"PlayerCounts":[],"MinPlaytime":30,
+          "MaxPlaytime":45,"MinAge":8,"Description":null,"AverageRating":5.0,
+          "AverageLearningComplexity":null,"AverageStrategyComplexity":null,"Mechanics":["Tile Placement"],
+          "Categories":["Expansion"],"RulesUrl":null,"OfficialUrl":null,"ExpandsHandle":"azul"}]
+        """;
+
+    /// <summary>The games index this catalog serves, for a test that scripts a catalogue of its own.</summary>
+    internal static string GamesJson => FourGames;
+
+    /// <summary>The games.json response for an outcome, so an outcome covers that document too.</summary>
+    public static Func<Task<HttpResponseMessage>> GamesResponder(CatalogOutcome outcome) => outcome switch
+    {
+        CatalogOutcome.Ready => StubCatalog.Json(FourGames),
+        CatalogOutcome.Failed => StubCatalog.Throws(new HttpRequestException("the stub was asked to fail")),
+        CatalogOutcome.NeverCompletes => StubCatalog.NeverAnswers(),
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "no responder for this outcome"),
+    };
+
+    /// <summary>
+    /// The Ready games document, served after a yield, so the games wall renders ONCE WHILE LOADING and
+    /// takes its cold path -- which is the only path that arms the polite region with the loading line.
+    /// </summary>
+    public static Func<Task<HttpResponseMessage>> GamesAfterYielding() =>
+        StubCatalog.JsonAfterYielding(FourGames);
 
     /// <summary>
     /// The films index this catalog serves, for a test that scripts one field onto it. Se7en is matched and

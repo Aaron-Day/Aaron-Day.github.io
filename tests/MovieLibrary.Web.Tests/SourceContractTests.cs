@@ -128,9 +128,12 @@ public class SourceContractTests
         // two is EpisodeDetail.razor; the other predates this task, which is the drift a hand-maintained
         // floor has and the reason the number is measured rather than reasoned from the sentence below it.
         // RE-MEASURED on 2026-12-21 at twenty-four: EpisodeScreen.razor, the editor's episode screen.
-        Assert.True(files.Count >= 24,
-            "This rule found " + files.Count + " components. There are twenty-four hand-written .razor "
-            + "files: eighteen under the web project and six under the editor project. Fewer means "
+        // RE-MEASURED on 2026-12-28 at twenty-seven: Games.razor, the board games wall. The breakdown
+        // in the message had drifted as well -- it read eighteen web and six editor over a tree holding
+        // nineteen and eight -- so the words were re-counted rather than incremented.
+        Assert.True(files.Count >= 27,
+            "This rule found " + files.Count + " components. There are twenty-seven hand-written .razor "
+            + "files: nineteen under the web project and eight under the editor project. Fewer means "
             + "WebRoot.FilesWithEditor stopped finding them, not that the app shrank -- and a rule with no "
             + "subjects passes over nothing.");
 
@@ -497,9 +500,12 @@ public class SourceContractTests
         // stop finding without this rule noticing, which is the one thing it exists to notice.
         // RE-MEASURED on 2026-12-15: twenty-three, one of them EpisodeDetail.razor.
         // RE-MEASURED on 2026-12-21: twenty-four, one of them EpisodeScreen.razor.
-        Assert.True(files.Count >= 24,
-            "This rule found " + files.Count + " components. There are twenty-four hand-written .razor "
-            + "files (eighteen in the web project, six in the editor); fewer means "
+        // RE-MEASURED on 2026-12-28 at twenty-seven: Games.razor, the board games wall. The breakdown
+        // in the message had drifted as well -- it read eighteen web and six editor over a tree holding
+        // nineteen and eight -- so the words were re-counted rather than incremented.
+        Assert.True(files.Count >= 27,
+            "This rule found " + files.Count + " components. There are twenty-seven hand-written .razor "
+            + "files (nineteen in the web project, eight in the editor); fewer means "
             + "WebRoot.FilesWithEditor stopped finding them.");
         Assert.Contains("Layout/MainLayout.razor", files.Select(f => f.Path));
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", files.Select(f => f.Path));
@@ -539,10 +545,13 @@ public class SourceContractTests
         // RE-MEASURED on 2026-12-15 at fifty-eight, of which EpisodeDetail.razor is one.
         // RE-MEASURED on 2026-12-21 at sixty-one: EpisodeScreen.razor and the editor's own .cs files had
         // both grown past this floor, and the number is the tree's, counted rather than carried forward.
-        Assert.True(files.Count >= 61,
-            "This rule found " + files.Count + " files. There are sixty-one hand-written .razor and .cs "
-            + "files across the web and the editor projects: twenty-four .razor (eighteen web, six editor) "
-            + "and thirty-seven .cs (twenty-two web, fifteen editor). Fewer means "
+        // RE-MEASURED on 2026-12-28 at sixty-nine, of which Games.razor is one. The floor had stood at
+        // sixty-one over a tree that already held sixty-eight, so it was counted again from the glob
+        // rather than incremented.
+        Assert.True(files.Count >= 69,
+            "This rule found " + files.Count + " files. There are sixty-nine hand-written .razor and .cs "
+            + "files across the web and the editor projects: twenty-seven .razor (nineteen web, eight "
+            + "editor) and forty-two .cs (twenty-six web, sixteen editor). Fewer means "
             + "WebRoot.FilesWithEditor stopped finding them.");
 
         var paths = files.Select(f => f.Path).ToList();
@@ -707,7 +716,10 @@ public class SourceContractTests
         // RE-MEASURED on 2026-12-15 at fifty-eight, of which EpisodeDetail.razor is one.
         // RE-MEASURED on 2026-12-21 at sixty-one: EpisodeScreen.razor and the editor's own .cs files had
         // both grown past this floor, and the number is the tree's, counted rather than carried forward.
-        Assert.True(files.Count >= 61,
+        // RE-MEASURED on 2026-12-28 at sixty-nine, of which Games.razor is one. The floor had stood at
+        // sixty-one over a tree that already held sixty-eight, so it was counted again from the glob
+        // rather than incremented.
+        Assert.True(files.Count >= 69,
             "This rule walked " + files.Count + " source files for a NavigateTo( caller. Sixty-one were counted "
             + "across the web and editor projects. Fewer means WebRoot.FilesWithEditor stopped finding "
             + "files, and a caller added in the missing ones would never be seen.");
@@ -800,7 +812,9 @@ public class SourceContractTests
         // count above less MainLayout.razor, so the two move together.
         // RE-MEASURED on 2026-12-21 at twenty-three, of which EpisodeScreen.razor is one. Still the .razor
         // count above less MainLayout.razor, so the two keep moving together.
-        Assert.True(failable.Count >= 23,
+        // RE-MEASURED on 2026-12-28 at twenty-six, of which Games.razor is one: still the .razor count
+        // less MainLayout itself.
+        Assert.True(failable.Count >= 26,
             "This rule found " + failable.Count + " components it could fail on, and the floor is every "
             + "hand-written .razor file outside the layout's own MainLayout, in the web project and the "
             + "editor. Fewer means WebRoot.FilesWithEditor stopped finding them, not that the app shrank "
@@ -923,9 +937,10 @@ public class SourceContractTests
         // RE-MEASURED on 2026-12-15 at fifty-nine, of which EpisodeDetail.razor is one.
         // RE-MEASURED on 2026-12-21 at sixty-two, which is the sixty-one above plus index.html. Counted, not
         // carried forward from the floor beside it.
-        Assert.True(files.Count >= 62,
-            $"This rule found {files.Count} hand-written source file(s). There are sixty-two - "
-            + "sixty-one .razor and .cs files across the web and editor projects, plus index.html - so "
+        // RE-MEASURED on 2026-12-28 at seventy, which is the sixty-nine above plus index.html.
+        Assert.True(files.Count >= 70,
+            $"This rule found {files.Count} hand-written source file(s). There are seventy - "
+            + "sixty-nine .razor and .cs files across the web and editor projects, plus index.html - so "
             + "fewer means the glob stopped finding them and the loop below passes over nothing.");
 
         var hits = files
@@ -1189,8 +1204,11 @@ public class SourceContractTests
         // RE-MEASURED on 2026-12-15 at fifty-eight, of which EpisodeDetail.razor is one.
         // RE-MEASURED on 2026-12-21 at sixty-one: EpisodeScreen.razor and the editor's own .cs files had
         // both grown past this floor, and the number is the tree's, counted rather than carried forward.
-        Assert.True(files.Count >= 61,
-            "This rule scanned " + files.Count + " files. There are sixty-one. Fewer than that means "
+        // RE-MEASURED on 2026-12-28 at sixty-nine, of which Games.razor is one. The floor had stood at
+        // sixty-one over a tree that already held sixty-eight, so it was counted again from the glob
+        // rather than incremented.
+        Assert.True(files.Count >= 69,
+            "This rule scanned " + files.Count + " files. There are sixty-nine. Fewer than that means "
             + "WebRoot.FilesWithEditor stopped finding them, not that the app shrank -- and a rule with no "
             + "subjects passes over nothing.");
         foreach (var (path, _, _) in RawFocusCalls) Assert.Contains(path, paths);
@@ -1550,7 +1568,8 @@ public class SourceContractTests
         // T1: the scan read the tree. Fifty-eight files across the two projects, measured on 2026-12-15, and
         // RE-MEASURED at sixty-one on 2026-12-21: the same count the three walks above hold, counted again
         // here rather than taken from one of them.
-        Assert.True(files.Count >= 61, $"This rule read {files.Count} file(s); there are sixty-one.");
+        // RE-MEASURED on 2026-12-28 at sixty-nine, with the three walks above.
+        Assert.True(files.Count >= 69, $"This rule read {files.Count} file(s); there are sixty-nine.");
 
         // T2: and it reads their CONTENT. A rule that matched nothing because every file came back empty would
         // pass silently. Non-empty is the honest check here: anything more specific is a guess about what every
@@ -1640,7 +1659,8 @@ public class SourceContractTests
         // T1: the scan read the tree, and read the files a reader would expect it to have read. Twelve under
         // src/ and tools/, measured on 2026-12-28; named writers asserted by path, so a glob that stopped
         // matching .razor, or a walk that lost tools/, fails here rather than passing over an empty scope.
-        Assert.True(files.Count >= 12, $"This rule read {files.Count} file(s); there are twelve.");
+        // RE-MEASURED on 2026-12-28 at fifteen.
+        Assert.True(files.Count >= 15, $"This rule read {files.Count} file(s); there are fifteen.");
         Assert.All(
             new[]
             {

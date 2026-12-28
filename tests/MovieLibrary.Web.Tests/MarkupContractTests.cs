@@ -152,25 +152,27 @@ public class MarkupContractTests
         // walk that stopped matching -- and behind the exact-array comparison its message was unreachable,
         // because any shortfall failed the equality a line earlier. The equality still follows, and still
         // pins identity and order rather than merely the number.
-        Assert.True(addresses.Count >= 10,
-            "The contracts discovered " + addresses.Count + " addresses. Ten exist: \"/\" and "
-            + "\"/movies\" (both Movies.razor), \"/movies/1\" (FilmDetail.razor), \"/lists\" "
+        Assert.True(addresses.Count >= 11,
+            "The contracts discovered " + addresses.Count + " addresses. Eleven exist: \"/\" and "
+            + "\"/movies\" (both Movies.razor), \"/movies/1\" (FilmDetail.razor), \"/games\" "
+            + "(Games.razor), \"/lists\" "
             + "(Lists.razor), \"/not-found\", \"/tv\" (Tv.razor), \"/tv/1\" (ShowDetail.razor), "
             + "\"/tv/1/1\" and \"/tv/1/unknown/1\" (both EpisodeDetail.razor, which answers two routes "
             + "because an unplaced row cannot be addressed by a slot it does not have), and "
             + "an unmatched URL, which reaches NotFound by the router's NotFoundPage path rather than by "
             + "its route. AddressOf fills every route parameter with \"1\", so the three detail pages are "
             + "scanned in their not-found state here -- their loaded states are covered by their own test "
-            + "files. Fewer than ten means the reflection walk in AppUnderTest stopped finding routes, "
+            + "files. Fewer than eleven means the reflection walk in AppUnderTest stopped finding routes, "
             + "not that the site shrank.");
 
-        // 8 + 2 = 10: the episode page's two routes, measured on 2026-12-15. Ordinal order puts
+        // 8 + 2 = 10 was the episode page's two routes, measured on 2026-12-15; the games wall made it 11
+        // on 2026-12-28. Ordinal order puts
         // "/tv/1/unknown/1" BEFORE "/tv/1/1" because AddressOf fills a parameter AFTER sorting the
         // templates, and "/tv/{Slug}/unknown/{Row}" sorts first ('u' is 0x75, '{' is 0x7B).
         Assert.Equal(
             new[]
             {
-                "/", "/lists", "/movies", "/movies/1", "/not-found", "/tv", "/tv/1",
+                "/", "/games", "/lists", "/movies", "/movies/1", "/not-found", "/tv", "/tv/1",
                 "/tv/1/unknown/1", "/tv/1/1",
                 AppUnderTest.UnmatchedUrl,
             },
@@ -661,7 +663,16 @@ public class MarkupContractTests
     {
         TheRouteSetIsWhatItShouldBe();
 
-        var walls = RouteOnlyScopes().Where(s => s.Root.QuerySelector("ul.grid") is not null).ToList();
+        // THE WALLS OF TITLES, which is not every wall with a grid on it any more. A board game has no
+        // content rating and no certification: TMDB does not rate them, the games catalogue carries no such
+        // field, and a .tile-cert fact on a games tile would be an invention. The games wall is told apart
+        // by its own state container, as the two kinds of title wall are told apart from each other below,
+        // and the count is an equality so that a fourth wall of TITLES appearing fails here rather than
+        // being quietly skipped.
+        var walls = RouteOnlyScopes()
+            .Where(s => s.Root.QuerySelector("ul.grid") is not null)
+            .Where(s => s.Root.QuerySelector(".games-state") is null)
+            .ToList();
         Assert.Equal(3, walls.Count);
 
         foreach (var scope in walls)
@@ -689,15 +700,19 @@ public class MarkupContractTests
 
         var ready = RouteOnlyScopes().Where(s => s.Root.QuerySelector("ul.grid") is not null).ToList();
 
-        // Three, and exactly three: "/" and "/movies" are both Movies.razor, and "/tv" is the series wall.
-        // The failed scope is the movies page with a FAILED fetch and must have no grid in it at all -- if it
-        // did, the grid would be rendering over a fetch that produced nothing.
+        // Four, and exactly four: "/" and "/movies" are both Movies.razor, "/tv" is the series wall and
+        // "/games" is the games wall. The failed scope is the movies page with a FAILED fetch and must have
+        // no grid in it at all -- if it did, the grid would be rendering over a fetch that produced nothing.
         //
         // IT WAS TWO, AND THAT IS WHAT THIS NUMBER IS FOR. AddAnnouncer scripted movies.json and meta.json
         // and nothing else, so the series wall in this scope set rendered its FAILED state -- a heading, a
         // sentence and a Try again button, which every rule in this file is perfectly happy with -- and the
-        // tile, badge and pager contracts read as covering two pages while covering one.
-        Assert.Equal(3, ready.Count);
+        // tile, badge and pager contracts read as covering two pages while covering one. It became three
+        // when shows.json was scripted and four on 2026-12-28, when games.json was: the games wall would
+        // have joined the scope set in exactly that FAILED state otherwise, and the games tile -- whose img
+        // is the only one of the three walls' that every record carries -- would have been in front of none
+        // of the image contracts.
+        Assert.Equal(4, ready.Count);
 
         foreach (var scope in ready)
         {
@@ -726,12 +741,14 @@ public class MarkupContractTests
             .Where(img => img.Closest(".tile") is not null)
             .ToList();
 
-        // One per grid scope: the one fixture film with a poster path on the two films scopes, and the one
-        // fixture series with one on the series wall. Exact rather than a floor: this is the number the img
-        // contracts gained, and it is the number that goes back to zero if either fixture loses its poster
-        // or the tile stops emitting an image. The series PAGE's own poster is not counted -- it is not
-        // inside a .tile -- and the images floor below is what covers it.
-        Assert.Equal(3, posters.Count);
+        // The one fixture film with a poster path on each of the two films scopes, the one fixture series
+        // with one on the series wall, and FOUR on the games wall -- every game, because a games tile's
+        // image path is built from the handle rather than read from a poster field, so there is no games
+        // record that renders the placeholder branch. Exact rather than a floor: this is the number the img
+        // contracts gained, and it is the number that goes back to zero if a fixture loses its poster or the
+        // tile stops emitting an image. The series PAGE's own poster is not counted -- it is not inside a
+        // .tile -- and the images floor below is what covers it.
+        Assert.Equal(7, posters.Count);
 
         var images = EveryScope().Sum(s => MarkupRules.Images(s.Root).Count);
         var controls = EveryScope().Sum(s => MarkupRules.InteractiveElements(s.Root).Count);
@@ -877,8 +894,40 @@ public class MarkupContractTests
         // over all three grid scopes are the claim SC 3.2.4 Consistent Identification makes about pages
         // a reader meets one after the other: the same control, under the same name, on every wall of
         // titles. A floor over the total would have been met by one wall carrying two copies.
-        var walls = ready.Where(s => s.Root.QuerySelector("ul.grid") is not null).ToList();
+        var walls = ready
+            .Where(s => s.Root.QuerySelector("ul.grid") is not null)
+            .Where(s => s.Root.QuerySelector(".games-state") is null)
+            .ToList();
         Assert.Equal(3, walls.Count);
+
+        // AND THE GAMES WALL IS NOT AMONG THEM, which is a statement about the page as it ships rather than
+        // a hole in this loop: that wall draws no facet panel at all yet, so it has no search box, no match
+        // confidence radios and no Favorites only box to assert -- and a games tile has no favorite control
+        // either, because there is no TitleKind a game's marks could be saved under. What it DOES have is
+        // the sort, in the same position under the same label, and that is asserted below. Written as an
+        // equality in both directions: a panel appearing here without this loop learning about it fails,
+        // and so does the sort going missing.
+        var gamesWalls = ready.Where(s => s.Root.QuerySelector(".games-state") is not null).ToList();
+        Assert.Single(gamesWalls);
+
+        foreach (var scope in gamesWalls)
+        {
+            var interactive = MarkupRules.InteractiveElements(scope.Root);
+
+            Assert.Contains(interactive, e => e.Id == "sort");
+            Assert.DoesNotContain(interactive, e => e.Id == "q");
+            Assert.DoesNotContain(interactive, e => e.GetAttribute("name") == "conf");
+            Assert.Null(scope.Root.QuerySelector("label.facet-fav input"));
+            Assert.Null(scope.Root.QuerySelector(".tile .tile-fav"));
+
+            Assert.Equal(
+                new[]
+                {
+                    "Name", "Community rating, highest first", "Playtime, longest first",
+                    "Year published, newest first",
+                },
+                scope.Root.QuerySelectorAll("#sort option").Select(o => o.TextContent.Trim()));
+        }
 
         foreach (var scope in walls)
         {

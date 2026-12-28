@@ -22,14 +22,19 @@ public class NavMenuTests : BunitContext
     {
         var cut = Render<NavMenu>();
 
-        // All three routes exist now. A link to a route that does not exist would be a dead link, which
+        // All four routes exist now. A link to a route that does not exist would be a dead link, which
         // is why this stood at one for as long as /tv did not answer -- and why the labels are pinned
         // against each page's own h1 elsewhere, so a label changed in one place and not the other fails
         // there instead of silently passing here.
+        //
+        // THE ORDER IS ASSERTED AND NOT JUST THE SET: the three catalogue walls come first, in the order
+        // they were built, and Lists last because it is about what he has marked across all of them. A
+        // reader who learns where Games is on one visit finds it in the same place on the next (SC 3.2.3
+        // Consistent Navigation), so a reordering is a change worth failing a build over.
         var links = cut.FindAll("#nav-links a");
 
-        Assert.Equal(new[] { "Movies", "TV", "Lists" }, links.Select(a => a.TextContent.Trim()));
-        Assert.Equal(new[] { "movies", "tv", "lists" }, links.Select(a => a.GetAttribute("href")));
+        Assert.Equal(new[] { "Movies", "TV", "Games", "Lists" }, links.Select(a => a.TextContent.Trim()));
+        Assert.Equal(new[] { "movies", "tv", "games", "lists" }, links.Select(a => a.GetAttribute("href")));
     }
 
     /// <summary>

@@ -43,6 +43,19 @@
         "" or "movies" => "Movies",
         "tv" => "TV",
 
+        // The board games wall. An EXACT arm, like the two above, and there is no collision with the local
+        // game editor's "editor/games": this table matches whole paths and not prefixes, so the two are
+        // different keys rather than one prefix serving both.
+        //
+        // AND THERE IS DELIBERATELY NO "games/" PREFIX ARM BESIDE THE TWO BELOW. A game's own page does not
+        // exist yet, so no route answers "games/anything": the router renders its not-found page there, and
+        // "Page not found" is the TRUE announcement for it. A null arm added in advance would write the
+        // region empty on a page that really is the not-found page -- a page whose name is announced as
+        // nothing -- which is the same defect as announcing a name for an address the router does not serve,
+        // in the other direction. Whatever adds that page adds the arm with it, in the same change, and the
+        // "BOTH prefixes" sentence below becomes three.
+        "games" => "Games",
+
         // The owner's own lists. It names itself from the address, unlike a film or a series: the page is
         // about the set of lists and its heading is the one word, whatever is in them.
         "lists" => "Lists",

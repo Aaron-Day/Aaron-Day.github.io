@@ -1,0 +1,799 @@
+@page "/games"
+@implements IDisposable
+@inject CatalogService Catalog
+@inject Announcer Announcer
+@inject QueryState Address
+@inject TimeProvider Time
+@inject IJSRuntime Js
+@inject PreferenceStore Preferences
+
+@* The board games wall. The movies wall's shape over games.json, and it is a near-copy on purpose: the
+   owner asked that the walls stop looking like separate designs, and every hazard this page can hit is one
+   Movies.razor already met and wrote down. What differs is named where it differs and nowhere else.
+
+   WHAT THIS WALL DOES NOT HAVE YET, said here so a reader does not go looking for it. There is no facet
+   panel: the sort select below is the only control this page draws, and it sits where the panel will go so
+   that adding one moves nothing. The address is read in full all the same -- every games key, not just the
+   sort -- because a link carrying a player count or a mechanic has to narrow this wall whether or not a
+   checkbox for it is on screen yet, and because the next write must not throw the rest of it away.
+
+   NO FAVOURITE AND NO SCORE OF HIS OWN ON A GAMES TILE, and that is a gap rather than a decision. Both
+   would have to be saved under a TitleKind, PreferenceStore.Map has an arm per kind and there is no Game
+   arm -- it throws for anything else, deliberately -- so there is no key space a star or a score could be
+   written to or read from. TileView.ForGame already takes his score and is handed null below. Closing this
+   means a fourth map in the saved document, which is the owner's own file and his import format, and that
+   is not something a wall can do on the side.
+
+   The PageTitle and the h1 are in the first render and outside every state branch: FocusOnNavigate fires
+   once after the first render and never retries, and games.json arrives long after that. *@
+<PageTitle>Games - Aaron's library</PageTitle>
+
+@* "Games" and not "Board games": SC 2.4.6 wants a heading that describes the content and SC 2.4.4 and
+   SC 3.2.4 want the nav link that leads here to say the same thing. NavMenu holds the link's word and
+   NavMenuTests pins the two against each other, so the pair cannot drift.
+
+   tabindex="-1" is not for FocusOnNavigate, which adds it itself. It is for ElementReference.FocusAsync(),
+   which does NOT add it and on an element that cannot take focus fails silently -- no exception, no moved
+   focus, no failing test. The successful-retry transition below depends on this attribute, so it is a
+   feature dependency here and not a conformance claim; the attribute and that caller ship together or
+   neither of them does. *@
+<h1 tabindex="-1" @ref="heading">Games</h1>
+
+@* ONE stable container, not three sibling branches that swap nodes: replacing the node would destroy the
+   node a screen reader's virtual cursor may be sitting on. The paragraph is the same element in every
+   state and only its text changes; the button is the only thing that comes and goes.
+
+   No live region of any kind in here: no alert role, no status role, no log role, and no live-region
+   attribute. (Spelled in words on purpose: SourceContractTests scans these files for the literal markers,
+   and a comment quoting one fails exactly as the attribute would.) The announcer is the only speaking
+   channel, and the deterministic channel for the failure is the focus move, not a region. SC 4.1.3 Status
+   Messages, Level AA, applies only to messages that do NOT receive focus. *@
+<div class="games-state" tabindex="-1" @ref="stateContainer">
+    <p>@Sentence</p>
+
+    @* The same sentence in the same place as the other two walls', from the same constant. On those walls
+       a star is what learns the browser refused; here the page size picker is the only thing that writes
+       anything at all, and FavoriteButton.CouldNotSave names the page size among what is stored per
+       browser, so one cause still gets one sentence rather than a paraphrase of it. *@
+    @if (storageRefused)
+    {
+        <p>@FavoriteButton.CouldNotSave</p>
+    }
+
+    @if (ShowTryAgain)
+    {
+        @* aria-disabled, never the disabled ATTRIBUTE: disabling the focused element blurs it and drops
+           focus to <body>. The click still arrives and is ignored in TryAgain instead. *@
+        <button type="button" class="try-again" aria-disabled="@(retrying ? "true" : null)" @onclick="TryAgain">Try again</button>
+    }
+</div>
+
+@* THE WALL, AND ONLY IN THE READY STATE. It sits BELOW the state container, so the reading order is the
+   heading, then the one-sentence state, then the sort, then the count, then the pager, then the tiles --
+   the other two walls' order, with the sort where their panel puts it.
+
+   Not offered over an empty library: there is nothing to order, and the sentence above has already said so.
+   The same condition keeps the no-match paragraph below from ever being reached by one.
+
+   PAGE SIZE IS PASSED, and it is the reader's own: from the address, or else what this browser remembers
+   (see AdoptAddress). Where neither says anything it is Paging.DefaultSize, 60, which makes six pages of
+   the 308 games published today. *@
+@if (ShowFilters)
+{
+    @* THE SORT, IN THE SLOT THE PANEL WILL TAKE. One control, so no <search> landmark and no fieldset: a
+       landmark round a single select would put "Games" in a landmark list with nothing to search in it,
+       and a group of one is not a group. A plain div, which is invisible to assistive technology.
+
+       SC 3.2.4 Consistent Identification is what fixes the SHAPE: the label is "Sort by" as it is on both
+       other walls, the control is a native select in the same position among the page's controls, and every
+       option reads noun-then-direction as theirs do. The OPTIONS differ, and must: a game has no franchise
+       and no episode count, so none of this wall's orders can spell one of theirs (see GameSort), and the
+       default is Name rather than the films wall's franchise order or the series wall's title order.
+
+       "Community rating" AND NOT "Rating". The films wall's "Rating, highest first" ranks a different
+       quantity -- his own score, falling back to TMDB's vote -- and a bare "Rating" on all three walls
+       would be one phrase standing for two quantities. It is the word the tile's own caption uses. *@
+    <div class="games-sort">
+        <label for="sort">Sort by</label>
+        <select id="sort" value="@QueryState.SortToken(filter.Sort)" @onchange="OnSortChosen" @ref="sortSelect">
+            <option value="@QueryState.SortToken(GameSort.Name)">Name</option>
+            <option value="@QueryState.SortToken(GameSort.Community)">Community rating, highest first</option>
+            <option value="@QueryState.SortToken(GameSort.Playtime)">Playtime, longest first</option>
+            <option value="@QueryState.SortToken(GameSort.Published)">Year published, newest first</option>
+        </select>
+    </div>
+
+    @* Zero results is TEXT and never an empty grid, exactly as on the other two walls: the grid's whole
+       head -- count, pager and tiles -- is gated on having games, so filtering to nothing removes the
+       pager from the DOM and a pager button that held focus takes it with it. This paragraph is where
+       focus goes when that happens, and tabindex="-1" is a feature dependency: the focus call does not
+       add it and fails silently on an element that cannot take focus.
+
+       ONE SENTENCE AND NOT THREE. FilterText decides between its three on the other walls because they
+       offer his favourites and his lists, and a reader who ticks "Favorites only" over a library he has
+       starred nothing in has not mis-filtered. This wall offers neither facet, so the general sentence is
+       the only one its state can ever be, and it is taken by name rather than through a chooser that
+       could only ever return it.
+
+       AND THE BUTTON IS THE ONLY WAY BACK TODAY. Everything that can narrow this wall arrives in the
+       address, so a reader who followed a link to a query that matches nothing has no control on screen
+       holding the thing to untick. *@
+    @if (shown.Count == 0)
+    {
+        <div class="no-match">
+            <p tabindex="-1" @ref="emptyMessage">@NoMatch</p>
+            <button type="button" class="clear-filters" @onclick="ClearAll">Clear all filters</button>
+        </div>
+    }
+    else
+    {
+        @* A METHOD GROUP AND NOT A LAMBDA for KeyOf, for the reason Movies.razor records: a lambda
+           would put a > inside an attribute value, and SourceContractTests reads this tag with a regex
+           that stops at the first one. It also says in one place what identifies a game, which is the
+           handle the editor writes and the image path is built from.
+
+           THE NOUN IS PASSED, in both numbers, as the other two walls pass theirs. It drives the count
+           sentence, the size picker's label and BOTH pager landmark names, so the wall says "games" in all
+           four places rather than counting "titles" two lines under a heading that says Games. The grid's
+           own default is "title"/"titles", which is right for neither this wall nor a reader who met it. *@
+        <PosterGrid TItem="GameRecord" Items="shown" KeyOf="PublishedHandle"
+                    Page="page" PageChanged="OnPageChanged"
+                    PageSize="size" PageSizeChanged="OnSizeChanged" Context="game"
+                    NounSingular="game" NounPlural="games">
+            @* NULL FOR HIS OWN SCORE, and the file comment at the top says why: there is no TitleKind a
+               game's saved state could live under, so there is nothing to look up. It is passed
+               explicitly rather than left to a default so that the day a kind exists, the one place
+               that has to change is visible here. The tile then shows the community rating, which is
+               the fact his score would have replaced.
+
+               AND NO ActionSlot, for the same reason: a FavoriteButton needs a Kind to save under. *@
+            <PosterTile Tile="TileView.ForGame(game, null)" />
+        </PosterGrid>
+    }
+}
+
+@code {
+    /// <summary>
+    /// The failure sentence. ONE constant for the visible paragraph and for the <c>Alert</c>, so the seen
+    /// and the spoken copies cannot drift apart. Internal so a test can assert they are the same string
+    /// rather than two literals that happen to match today.
+    /// </summary>
+    internal const string CouldNotLoad =
+        "The games library could not be loaded. Check your connection and try again.";
+
+    /// <summary>The visible loading copy, with the ellipsis CHARACTER rather than three full stops.</summary>
+    internal const string LoadingVisible = "Loading games…";
+
+    /// <summary>
+    /// The spoken loading copy, without the ellipsis: a screen reader either reads the character aloud or
+    /// swallows it, and neither is what the sentence means.
+    /// </summary>
+    internal const string LoadingSpoken = "Loading games";
+
+    /// <summary>The empty-library sentence. It must never reach <see cref="NoMatch"/>, which would be
+    /// false: no filter is involved and nothing is being hidden.</summary>
+    internal const string EmptyLibrary = "The library holds no games.";
+
+    /// <summary>What this wall counts, in the plural, for the sentences built outside the grid.</summary>
+    private const string CountedPlural = "games";
+
+    /// <summary>
+    /// What the page says, seen and spoken, when the filters leave nothing. One value for both copies.
+    /// </summary>
+    internal static readonly string NoMatch = FilterText.NoMatch(CountedPlural);
+
+    // Announce at ~750ms so a screen reader user hears "17 games match." once rather than a stream of
+    // interruptions. The films wall's pair of debounces is the precedent and this is half of it: the other
+    // half is the filter debounce, which belongs to the search box this wall has not got yet. The announcer
+    // restarts its own settle delay on every call, so a caller that spoke per change would deliver nothing.
+    internal const int AnnounceDebounceMs = 750;
+
+    // The address is the page's state, read the router's way. Every one is a STRING so that a value the
+    // router cannot convert is junk to ignore and not an unhandled exception; QueryState does the parsing.
+    //
+    // EVERY GAMES KEY IS DECLARED, although only the sort has a control on screen. A key left out is read as
+    // nothing and then REMOVED by the next write, because QueryState.ParametersFor spells every key it
+    // knows and writes a default as absent -- so a shared link's player count would survive exactly until
+    // the reader touched the sort. The films and series keys are deliberately NOT declared, which is that
+    // same mechanism used on purpose: a ?genre=18 copied from the movies wall narrows nothing here and is
+    // stripped on the next write.
+    [SupplyParameterFromQuery(Name = QueryState.QueryKey)] public string? Q { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.PlayersKey)] public string[]? Players { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.PlaytimeKey)] public string[]? Playtime { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.AgeKey)] public string[]? Age { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.MechanicKey)] public string[]? Mechanic { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.CategoryKey)] public string[]? Category { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.MechanicsMatchKey)] public string? MechMatch { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.CategoriesMatchKey)] public string? CatMatch { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.ViewKey)] public string? ViewParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.SortKey)] public string? SortParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = QueryState.PageKey)] public string? PageParam { get; set; }
+
+    /// <summary>How many tiles a page holds, from the address. A string for the same reason as the rest.</summary>
+    [SupplyParameterFromQuery(Name = QueryState.SizeKey)] public string? SizeParam { get; set; }
+
+    private ElementReference heading;
+    private ElementReference stateContainer;
+    private ElementReference emptyMessage;
+    private ElementReference sortSelect;
+
+    // Explicitly Loading with an EMPTY list, never default(CatalogResult<>): that default pairs Loading
+    // with a null value, and the first render would throw on Value.Count.
+    private CatalogResult<IReadOnlyList<GameRecord>> games = new(CatalogState.Loading, []);
+
+    private bool disposed;
+    private bool retrying;
+    private bool loadingAnnounced;
+    private bool failureReported;
+    private bool movedFocusToFailure;
+    private bool movingFocus;
+    private bool focusHeadingAfterRetry;
+    private bool countAnnounced;
+
+    /// <summary>True once focus has been dealt with for THIS run of zero results.</summary>
+    private bool emptyHandled;
+
+    /// <summary>
+    /// True once this browser has refused to save a change. Never goes back to false: the cause is the
+    /// device rather than the press. See <c>Movies.OnStorageRefused</c>.
+    /// </summary>
+    private bool storageRefused;
+
+    private int page = 1;
+
+    /// <summary>
+    /// How many tiles a page holds, owned by this page as <see cref="page"/> is and for the same reason:
+    /// it lives in the address, it is read back from there, and the grid is handed it.
+    /// </summary>
+    private int size = Paging.DefaultSize;
+
+    /// <summary>The filter in force, as the address asked for it. The games wall's default is Name.</summary>
+    /// <remarks>
+    /// <c>GameFilterState.Unfiltered</c> carries no <c>DefaultSort</c> member, unlike <c>FilterState</c>:
+    /// these orders belong to this wall alone, so the default is named here and in <see cref="Selection"/>
+    /// rather than travelling on the record for two walls to disagree about.
+    /// </remarks>
+    private GameFilterState filter = GameFilterState.Unfiltered;
+
+    /// <summary>The games that pass the filter, in order. EXACTLY what the grid is handed.</summary>
+    /// <remarks>
+    /// <b>One list for the grid and for every count this page states</b>, which is the whole of
+    /// <see cref="CountSentence"/> being honest. <c>GameFilter.Apply</c> does not read
+    /// <c>GameFilterState.View</c> -- both views match the same records and nesting them is a page's job --
+    /// so a count built from the filter rather than from this field would be right today and wrong the day
+    /// the grouped view puts only the top-level games on the wall. Whatever that view hands the grid, it
+    /// has to hand this field, and the count follows it.
+    /// </remarks>
+    private IReadOnlyList<GameRecord> shown = [];
+
+    /// <summary>Every mechanic and category the collection holds, for <see cref="Effective"/>.</summary>
+    private GameVocabulary vocabulary = new([], []);
+
+    private ITimer? announceTimer;
+
+    /// <summary>The canonical text of the last address this page wrote, to tell its own echo from a link.</summary>
+    private string? syncedWith;
+
+    /// <summary>The handle the editor writes, which is also what the image path is built from.</summary>
+    private static string PublishedHandle(GameRecord game) => game.Handle;
+
+    /// <summary>The library holds games, so there is something to order and a wall to page.</summary>
+    private bool ShowFilters => games.State == CatalogState.Ready && games.Value.Count > 0;
+
+    /// <remarks>Shown while the fetch is in flight too, so a retry that is still running keeps its button.</remarks>
+    private bool ShowTryAgain => games.State == CatalogState.Failed || retrying;
+
+    /// <summary>
+    /// The filter as this wall can show it: a mechanic or category no game carries is dropped.
+    /// </summary>
+    /// <remarks>
+    /// A name can only arrive in the address today, and a filter nothing on screen can untick must not
+    /// narrow the wall. The panel will be the control that unticks it; until then this is the only net
+    /// under a link carrying a mechanic that was renamed out of the collection.
+    /// </remarks>
+    private GameFilterState Effective =>
+        filter.Within(vocabulary.Mechanics.Select(m => m.Name), vocabulary.Categories.Select(c => c.Name));
+
+    /// <summary>
+    /// The one sentence on screen, per state. No count while Loading or Failed: a count is a claim about
+    /// the library, and neither of those states knows anything about the library.
+    /// </summary>
+    /// <remarks>
+    /// The total follows the BROWSER'S culture, exactly as the grid's head does -- one number, one
+    /// grouping, in one block of text. Movies.razor carries that ruling in full.
+    /// </remarks>
+    private string Sentence => games.State switch
+    {
+        CatalogState.Failed => CouldNotLoad,
+        CatalogState.Loading => LoadingVisible,
+        _ => games.Value.Count switch
+        {
+            0 => EmptyLibrary,
+            1 => "The library holds 1 game.",
+            var n => $"The library holds {n.ToString("N0")} games.",
+        },
+    };
+
+    /// <summary>
+    /// What is said when the page first reaches Ready: the same words that are on screen, unless the
+    /// address arrived with a filter already in it, when the library's total is not what the reader is
+    /// looking at and the count of what they are looking at is.
+    /// </summary>
+    private string OpeningSentence =>
+        ShowFilters && Effective.IsFiltering ? CountSentence(shown.Count) : Sentence;
+
+    /// <summary>
+    /// How many games the wall is showing, in words. Singular, plural and zero each have their own form:
+    /// the obvious literal says "1 games match." at one.
+    /// </summary>
+    /// <remarks>
+    /// <b>It takes a COUNT and not a state</b>, which is the one place this differs from the other two
+    /// walls' version. Theirs pass the filter so that the zero case can pick between three sentences about
+    /// his favourites and his lists; this wall offers neither facet, so zero has one answer and it is the
+    /// same string the paragraph on screen shows. The number it is given is <see cref="shown"/>'s, which is
+    /// the list the grid is handed -- see that field for why no other count will do.
+    /// </remarks>
+    internal static string CountSentence(int count) => count switch
+    {
+        0 => NoMatch,
+        1 => "1 game matches.",
+        var n => $"{n.ToString("N0")} games match.",
+    };
+
+    /// <remarks>
+    /// BEFORE THE FIRST RENDER, and that is the whole point of <c>LoadNow</c>. On this wall the one thing
+    /// it buys is the remembered page size: <see cref="AdoptAddress"/> reads it just below and again only
+    /// when the address changes, so a host that cannot read synchronously opens on the default size. False
+    /// means this runtime cannot read synchronously (bUnit's cannot), not that the browser holds nothing,
+    /// and <c>OnInitializedAsync</c>'s awaited read is the fallback for everything that is looked up on
+    /// every render. The other two walls also read sixty pressed states out of it here, which this wall has
+    /// nothing to read -- see the note at the top of the file.
+    /// </remarks>
+    protected override void OnInitialized()
+    {
+        Preferences.LoadNow();
+
+        // Before the first render, so the wall the reader first sees is the filtered one rather than the
+        // whole library for a frame.
+        AdoptAddress();
+    }
+
+    /// <remarks>
+    /// Runs on EVERY set of parameters, which includes the router handing this page back the address it
+    /// just wrote. <see cref="AdoptAddress"/> is where that echo is recognized.
+    /// </remarks>
+    protected override void OnParametersSet() => AdoptAddress();
+
+    /// <remarks>
+    /// Nothing is announced here. A message raised before the first render starts its settle timer while
+    /// the clearing render is still queued, so the real gap becomes "delay minus handler time" and
+    /// collapses on exactly the slow devices the gap exists for. Everything this page says it says from
+    /// <see cref="OnAfterRenderAsync"/>.
+    /// <para>
+    /// The fetch is awaited and never canceled, here or on dispose. The task is shared and cached by the
+    /// service, so canceling it would turn one reader's navigation away into a Failed result for the next
+    /// visit to this page.
+    /// </para>
+    /// </remarks>
+    protected override async Task OnInitializedAsync()
+    {
+        // The fallback for a host where LoadNow could not read synchronously. A no-op when it did, because
+        // LoadAsync reads once. Awaited BEFORE the fetch, so it is in place well before the first Ready render.
+        await Preferences.LoadAsync();
+
+        var result = await Catalog.GetGamesAsync();
+        if (disposed) return;
+
+        games = result;
+        if (result.State == CatalogState.Ready) IndexCatalog();
+    }
+
+    /// <summary>Builds what the wall knows about the collection, and filters it for the first time.</summary>
+    private void IndexCatalog()
+    {
+        vocabulary = GameFilter.VocabularyOf(games.Value);
+        Refilter();
+    }
+
+    private void Refilter() => shown = GameFilter.Apply(games.Value, Effective);
+
+    /// <remarks>
+    /// Every announcement and every focus move, after the render that carries the new state. The movies
+    /// wall's own method carries the reasoning for each arm; what follows is the same order for the same
+    /// reasons, over this wall's sentences.
+    /// </remarks>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+
+        switch (games.State)
+        {
+            case CatalogState.Loading:
+                // Only because the page is STILL loading after a render, and at most once a visit. On a
+                // return visit the catalogue is cached, the task is already complete, ComponentBase
+                // produces no intermediate render and the page is Ready on the first render -- so this
+                // never runs, and nothing is ever said about a page that had already loaded.
+                if (!loadingAnnounced)
+                {
+                    loadingAnnounced = true;
+                    Announcer.Status(LoadingSpoken);
+                }
+
+                break;
+
+            case CatalogState.Failed:
+                // This page armed the polite region with the loading line, so this page clears it. The
+                // failure is carried by the focus move or the alert below, and a region still saying
+                // "Loading games" beside a page that says the library could not be loaded is a stale
+                // statement. Idempotent over an already-empty region.
+                Announcer.Status("");
+
+                // THE FOCUS MOVE IS THE PRIMARY CHANNEL and it runs FIRST, because a screen reader reads
+                // the contents of a focused unnamed tabindex="-1" container and this container's whole text
+                // IS the failure sentence. A move that happens therefore already says it, in the words on
+                // screen, and announcing the text of whatever focus has just moved to is forbidden.
+                var movedOnThisPass = false;
+                if (!movedFocusToFailure && !movingFocus)
+                {
+                    movingFocus = true;
+                    try { movedOnThisPass = movedFocusToFailure = await PageFocus.IfUnmoved(Js, stateContainer); }
+                    finally { movingFocus = false; }
+                }
+
+                // One report for one failure the reader can see, and THE ALERT IS THE FALLBACK -- raised
+                // only where the focus move did not happen. Raising both speaks the sentence twice: once as
+                // the contents of the container focus landed on, and again a settle delay later when the
+                // assertive region interrupts with the identical text. On a FAILED RETRY focus is usually
+                // already on the Try again button, which is not a keeper, so the helper refuses, nothing
+                // moves, and this fires -- which is how a reader who retries and fails again is not met
+                // with silence. movingFocus is in the condition because a render can arrive while the first
+                // pass's focus call is suspended at its await: that pass has not chosen a channel yet.
+                if (!failureReported && !movingFocus)
+                {
+                    failureReported = true;
+                    if (!movedOnThisPass) Announcer.Alert(CouldNotLoad);
+                }
+
+                break;
+
+            case CatalogState.Ready:
+                // The successful retry, and the order is the point. Focus first: landing on the h1
+                // announces "Games, heading level 1", which does not tell the reader the retry worked, and
+                // announcing the text of whatever focus has just moved to is forbidden -- so the count
+                // follows as its own statement rather than being read off the heading.
+                if (focusHeadingAfterRetry)
+                {
+                    focusHeadingAfterRetry = false;
+                    await PageFocus.Outright(heading);
+                }
+
+                // The opening announcement is CLAIMED before any await below, so a render that arrives
+                // while a focus call is suspended cannot make it a second time.
+                var opening = !countAnnounced;
+                countAnnounced = true;
+
+                // Zero results, once per run of them. The grid's whole head is gated on having games, so
+                // filtering to nothing removes the pager, and a pager button that held focus takes it with
+                // it. The move goes through the same guard the failed state uses: it happens only if focus
+                // is nowhere in particular (<body>, which is where a removed button leaves it) or where the
+                // page itself put it.
+                var movedToEmpty = false;
+                if (ShowFilters && shown.Count == 0)
+                {
+                    if (!emptyHandled)
+                    {
+                        emptyHandled = true;
+                        movedToEmpty = await PageFocus.IfUnmoved(Js, emptyMessage);
+
+                        // The paragraph focus landed on is read aloud as it takes focus, so announcing the
+                        // same words as well would be two statements for one event. AND THE REGION IS
+                        // CLEARED: this page armed it with the loading line, this is the one Ready path
+                        // that puts nothing in its place, and a region still saying "Loading games" beside
+                        // a wall that says nothing matches is a statement that is no longer true.
+                        if (movedToEmpty)
+                        {
+                            Stop(announceTimer);
+                            Announcer.Status("");
+                        }
+                    }
+                }
+                else
+                {
+                    emptyHandled = false;
+                }
+
+                if (opening && !movedToEmpty) Announcer.Status(OpeningSentence);
+
+                break;
+        }
+    }
+
+    /// <remarks>
+    /// Nothing auto-retries and nothing auto-dismisses. The failed text is a state, not a toast: a message
+    /// that cleared itself would be a content-set time limit on reading it, SC 2.2.1 Timing Adjustable,
+    /// Level A.
+    /// </remarks>
+    private async Task TryAgain()
+    {
+        // The button carries aria-disabled rather than the disabled attribute, so the click still arrives
+        // while a retry is in flight and has to be ignored here.
+        if (retrying) return;
+
+        // The failure has ended as far as the reader is concerned. A cancellation, not a message -- it
+        // takes effect at once and speaks nothing. The next Alert is raised from OnAfterRenderAsync and
+        // never in this handler: on a device slow enough to flush both mutations in one frame the second
+        // call would see the region already empty, mark the clear observed, and the repeated identical
+        // sentence would reach the DOM as no change at all.
+        Announcer.Alert("");
+
+        retrying = true;
+        failureReported = false;
+        movedFocusToFailure = false;
+        games = new(CatalogState.Loading, games.Value);   // the loading copy, visibly
+
+        var result = await Catalog.GetGamesAsync();
+        if (disposed) return;
+
+        retrying = false;
+        games = result;
+        if (result.State == CatalogState.Ready) IndexCatalog();
+        focusHeadingAfterRetry = result.State == CatalogState.Ready;
+    }
+
+    // ============================================================ saying how many
+
+    /// <summary>The count, once, after the reader has stopped changing things.</summary>
+    /// <remarks>
+    /// THE COUNT ONLY. The grid announces its own page changes through the same region, so a page sentence
+    /// from here as well would be two statements racing for one region and the reader would hear one of
+    /// them, unpredictably.
+    /// <para>
+    /// Armed only after the opening announcement has been made, which says its own sentence.
+    /// </para>
+    /// </remarks>
+    private void ScheduleCountAnnouncement()
+    {
+        if (!countAnnounced) return;
+
+        announceTimer ??= Time.CreateTimer(
+            _ => _ = InvokeAsync(AnnounceCount), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        announceTimer.Change(TimeSpan.FromMilliseconds(AnnounceDebounceMs), Timeout.InfiniteTimeSpan);
+    }
+
+    /// <remarks>
+    /// Internal so a test can run it the way a timer that had ALREADY queued it would after the page is
+    /// gone: disposing the timer stops later firings but not one waiting on the dispatcher.
+    /// </remarks>
+    internal void AnnounceCount()
+    {
+        // An empty library has no filter to report on, and the one-sentence state above has already said
+        // it holds no games.
+        if (disposed || !ShowFilters) return;
+
+        Announcer.Status(CountSentence(shown.Count));
+    }
+
+    private static void Stop(ITimer? timer) => timer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+
+    // ============================================================ the address
+
+    /// <summary>Adopts the page the grid asked for, and says nothing.</summary>
+    /// <remarks>
+    /// The grid announces the change itself: whoever writes a standing statement is whoever clears it, and
+    /// the grid is what clears the region on its own dispose. Announcing here as well would speak the page
+    /// twice -- and would speak it on the FIRST render, because the grid raises this for an out-of-range
+    /// correction as well as for a button press.
+    /// <para>
+    /// The number is adopted EXACTLY as given. The grid builds its announcement from it, and a page that
+    /// clamped, ignored or overrode it would have the grid state a page the reader is not on.
+    /// </para>
+    /// </remarks>
+    private void OnPageChanged(int value)
+    {
+        page = value;
+        syncedWith = QueryState.Canonical(filter, page, size);
+
+        // The size goes with the page: a page number with no size beside it is read as the default size.
+        // WritePaging writes those two parameters and LEAVES THE REST OF THE ADDRESS ALONE, which is what
+        // keeps a shared link's mechanics and player counts on a page press. It does not write a view: a
+        // view change narrows the list and goes through WriteFilters with the rest of the state.
+        Address.WritePaging(value, size);
+    }
+
+    /// <summary>Adopts the size the reader picked, and the page that keeps him where he was.</summary>
+    /// <remarks>
+    /// The movies wall's own handler, for the reasons recorded there: the page comes from
+    /// <see cref="Paging.PageHolding"/> so the game that was first on screen stays on screen, it is
+    /// computed before the size is adopted because it is an answer about the old pair, and both numbers go
+    /// out in ONE write. No count is owed: a size change does not change which games match.
+    /// </remarks>
+    private async Task OnSizeChanged(int value)
+    {
+        page = Paging.PageHolding(page, size, value);
+        size = value;
+        syncedWith = QueryState.Canonical(filter, page, size);
+        Address.WritePaging(page, size);
+
+        // Remembered for the next visit, and saved after the address write: a storage round trip must not
+        // sit between the reader's choice and the page it lands them on.
+        try
+        {
+            await Preferences.SetPageSizeAsync(value);
+        }
+        catch (PreferenceStorageException)
+        {
+            OnStorageRefused();
+        }
+    }
+
+    /// <summary>
+    /// Takes the address as the state, unless it is only the echo of a state this page wrote itself.
+    /// </summary>
+    /// <remarks>
+    /// The same mechanism the other two walls use and for the same reason: the router calls back with the
+    /// address for EVERY navigation, including the ones this page started, and adopting its own echo would
+    /// fight the reader's next press. A mismatch is a link followed or the Back button, and then the
+    /// address wins outright -- which is the half that keeps a shared link's filter alive long enough for
+    /// the next write to carry it out again.
+    /// <para>
+    /// The size is part of the signature, so an address differing only in its size is adopted rather than
+    /// dropped as this page's own echo. The REMEMBERED size stays out of it: the signature describes the
+    /// address, and a default size is left out of what this page writes, so reading its own bare address
+    /// back through storage would answer with the remembered size, look like a link followed, and change
+    /// the size under the reader.
+    /// </para>
+    /// </remarks>
+    private void AdoptAddress()
+    {
+        var fromAddress = QueryState.ReadGames(
+            Q, Players, Playtime, Age, Mechanic, Category, MechMatch, CatMatch, ViewParam, SortParam);
+        var addressPage = QueryState.ReadPage(PageParam);
+        var addressSize = QueryState.ReadSize(SizeParam, PageParam, null);
+
+        var signature = QueryState.Canonical(fromAddress, addressPage, addressSize);
+        if (signature == syncedWith) return;
+
+        var narrowedDifferently = Selection(fromAddress) != Selection(filter);
+
+        syncedWith = signature;
+        filter = fromAddress;
+        page = addressPage;
+        size = QueryState.ReadSize(SizeParam, PageParam, Preferences.PageSize);
+
+        if (games.State != CatalogState.Ready) return;
+
+        Refilter();
+
+        // A count is owed only where WHICH games are shown has changed. Following a link into a filtered
+        // wall is such a change; the echo of this page's own write never reaches here.
+        if (narrowedDifferently) ScheduleCountAnnouncement();
+    }
+
+    /// <summary>The order changed. Everything else the address holds goes with it.</summary>
+    /// <remarks>
+    /// <c>filter</c> and not <see cref="Effective"/>: the raw state is what the address holds, and writing
+    /// the effective one would quietly delete a mechanic the collection does not currently name -- which is
+    /// the movies wall's own rule for a genre the meta has stopped listing.
+    /// </remarks>
+    private void OnSortChosen(ChangeEventArgs e) =>
+        Apply(filter with { Sort = QueryState.ReadGameSort(e.Value as string) });
+
+    /// <summary>
+    /// The one way the filter changes: the new state goes into the address and the wall is refiltered.
+    /// </summary>
+    /// <remarks>
+    /// Back to page 1, because a filter that left the reader on page 3 would show him a different 60 games
+    /// with nothing saying why. The sort comes through here too although it removes nothing, for the same
+    /// reason: re-ordering while on page 3 would otherwise show a different 60 with no sign of it.
+    /// <para>
+    /// <b>A RE-SORT IS NOT WORTH A COUNT.</b> Changing the order removes nothing, the number is unchanged,
+    /// and the select announces its own new value -- so "308 games match." after it would speak over the
+    /// reader's own control to tell him something that did not happen. <see cref="Selection"/> tells the
+    /// two apart.
+    /// </para>
+    /// <para>
+    /// WHATEVER SETS THE QUERY HERE MUST TRIM IT. <c>QueryState.ReadGames</c> trims what it reads and
+    /// <c>GameFilter.Matches</c> compares the string AS HELD, so a state built from typed text without a
+    /// trim would match one set of games while the address, and therefore a link to it, matched another.
+    /// Nothing on this page sets it yet -- the only control is the sort -- so there is no call to guard; the
+    /// search box is where the trim has to go in.
+    /// </para>
+    /// </remarks>
+    private void Apply(GameFilterState next)
+    {
+        if (QueryState.Canonical(next, 1) == QueryState.Canonical(filter, 1)) return;
+
+        var narrowedDifferently = Selection(next) != Selection(filter);
+
+        filter = next;
+        page = 1;
+        syncedWith = QueryState.Canonical(filter, page, size);
+        Address.WriteFilters(filter, size);   // carried through: a narrower list is not a smaller page
+
+        Refilter();
+
+        if (narrowedDifferently) ScheduleCountAnnouncement();
+    }
+
+    /// <summary>Clears every filter, KEEPS THE ORDER, and puts focus on the sort.</summary>
+    /// <remarks>
+    /// The button says "filters", <c>GameFilterState.IsFiltering</c> deliberately does not count the sort,
+    /// and two identically-named buttons doing different amounts on three otherwise-identical walls is
+    /// SC 3.2.4 Consistent Identification failing where a reader would certainly meet it.
+    /// <para>
+    /// The button that was pressed is removed by the very change it makes, and focus on a removed element
+    /// falls to the body: the next Tab would restart above the skip link. The sort select is this wall's
+    /// first and only control and is there in every Ready state, which is what the other two walls use
+    /// their panel's search box for.
+    /// </para>
+    /// </remarks>
+    private async Task ClearAll()
+    {
+        Apply(GameFilterState.Unfiltered with { Sort = filter.Sort });
+
+        await PageFocus.Outright(sortSelect);
+    }
+
+    /// <summary>The narrowing part of a state, so a re-sort is not read as a change of which games show.</summary>
+    /// <remarks>
+    /// <b><c>GameSort.Name</c> is written here rather than read off the record</b>, and that is the one line
+    /// the other two walls' copy of this method cannot be lifted from: <c>FilterState</c> carries a
+    /// <c>DefaultSort</c> because two walls share it and each answers differently, and
+    /// <c>GameFilterState</c> carries none because this wall is the only one with these orders.
+    /// <para>
+    /// The VIEW stays in: a view change really does change which games are on the wall as tiles, and the
+    /// canonical text is what the count announcement turns on. Dropping it here, or holding it outside the
+    /// filter record, would leave a view switch announcing nothing at all.
+    /// </para>
+    /// </remarks>
+    private static string Selection(GameFilterState state) =>
+        QueryState.Canonical(state with { Sort = GameSort.Name }, 1);
+
+    /// <summary>
+    /// The browser refused to save the page size. Says so once, in both channels, and never takes it back.
+    /// The movies page's own handler carries the reasoning.
+    /// </summary>
+    private void OnStorageRefused()
+    {
+        if (storageRefused) return;
+
+        storageRefused = true;
+        Announcer.Alert(FavoriteButton.CouldNotSave);
+    }
+
+    /// <remarks>
+    /// Clear what this page set, and raise nothing new. Both calls are cancellations -- they take effect at
+    /// once and speak nothing. Without them "The library holds 308 games." sits in #status-announcer,
+    /// readable in browse mode, long after the games are gone, because the announcer is a scoped singleton
+    /// and MainLayout survives navigation; and a message still waiting out its settle delay would be
+    /// delivered on the page the reader has just arrived at.
+    /// <para>
+    /// #route-announcer is NOT cleared here, and that is deliberate: RouteAnnouncer is its only caller and
+    /// it writes the region empty on the way in to this page and the next page's name on the way out.
+    /// </para>
+    /// <para>
+    /// The fetch is deliberately NOT canceled. See <see cref="OnInitializedAsync"/>.
+    /// </para>
+    /// </remarks>
+    public void Dispose()
+    {
+        disposed = true;
+
+        // The debounce timer: one firing after this would write a count into a region the page has just
+        // cleared, which is the orphaned standing statement the clears below exist to prevent.
+        announceTimer?.Dispose();
+
+        Announcer.Status("");
+        Announcer.Alert("");
+    }
+}

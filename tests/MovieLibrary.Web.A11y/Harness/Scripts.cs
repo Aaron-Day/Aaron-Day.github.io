@@ -177,6 +177,54 @@ internal static class Scripts
         }
         """;
 
+    /// <summary>
+    /// Every caption fact on every tile, measured against the column it has to fit in: its own rendered
+    /// width, how many line boxes it took, the width of the caption that holds it, and how far past that
+    /// caption's right edge it reaches.
+    /// </summary>
+    /// <remarks>
+    /// <b>A fact is measured against its CAPTION and not against the viewport</b>, because the grid clips
+    /// nothing: a fact wider than its track pushes its own right edge out of the tile long before the
+    /// document's <c>scrollWidth</c> moves, and on a left-hand column it never reaches the viewport edge at
+    /// all. <see cref="Overflowing"/> is the viewport half of the same question and both are taken together.
+    /// <para>
+    /// <b><c>getClientRects().length</c> is the reading that says whether the fact WRAPPED</b>, and it is
+    /// the one number here that a width cannot stand in for. A fact held on one line because
+    /// <c>white-space: nowrap</c> forbids a break measures exactly as wide as its text and overflows; the
+    /// same text allowed to break measures the column's width and does not. Two line boxes is therefore not
+    /// a defect to be reported but the mechanism working, which is why this is printed rather than asserted.
+    /// </para>
+    /// <para>
+    /// Hidden facts are skipped for <see cref="Overflowing"/>'s reason: an element with no box cannot
+    /// overflow anything. An absent fact is not in the list at all -- the tile renders nothing for one --
+    /// so a caller that needs a particular fact to have been measured has to say so by name.
+    /// </para>
+    /// </remarks>
+    public const string CaptionFacts = """
+        () => {
+          const out = [];
+          for (const el of document.querySelectorAll(".tile-meta > span")) {
+            const style = getComputedStyle(el);
+            if (style.visibility === "hidden" || style.display === "none") continue;
+            const box = el.getBoundingClientRect();
+            if (box.width === 0 && box.height === 0) continue;
+            const meta = el.parentElement.getBoundingClientRect();
+            const cls = typeof el.className === "string" && el.className.trim().length > 0
+              ? el.className.trim().split(/\s+/)[0]
+              : "(no class)";
+            out.push(cls
+                     + "|" + el.textContent.trim()
+                     + "|w=" + box.width.toFixed(1)
+                     + "|lines=" + el.getClientRects().length
+                     + "|column=" + meta.width.toFixed(1)
+                     + "|over=" + (box.right - meta.right).toFixed(1)
+                     + "|wrap=" + style.overflowWrap
+                     + "|space=" + style.whiteSpace);
+          }
+          return out;
+        }
+        """;
+
     /// <summary>The computed display of an element, by id.</summary>
     public const string DisplayOf = """
         id => {

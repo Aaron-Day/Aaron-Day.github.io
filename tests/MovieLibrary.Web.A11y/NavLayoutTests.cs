@@ -34,7 +34,7 @@ public class NavLayoutTests(BrowserGate gate, ITestOutputHelper output)
 
         // Each link and not the list around them: a wrapped list can have a reachable centre and an
         // unreachable link.
-        foreach (var href in new[] { "movies", "tv", "lists" })
+        foreach (var href in new[] { "movies", "tv", "games", "lists" })
         {
             var operable = await session.Page.EvaluateAsync<string>(
                 Scripts.HitTestableCentre, $"ul#nav-links a[href=\"{href}\"]");

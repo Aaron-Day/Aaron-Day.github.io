@@ -1,0 +1,451 @@
+using Bunit;
+using Bunit.TestDoubles;
+using Microsoft.Extensions.DependencyInjection;
+using MovieLibrary.Web.Models;
+using MovieLibrary.Web.Pages;
+using MovieLibrary.Web.Services;
+
+namespace MovieLibrary.Web.Tests;
+
+/// <summary>
+/// The board games wall, in the real app at <c>/games</c>, under the real router and layout. The pure
+/// filtering is <c>GameFilterTests</c>, the address contract is <c>GameQueryStateTests</c> and the tile is
+/// <c>GameTileTests</c>; this file is the WIRING -- that the wall says what it counts, that the one control
+/// it draws reaches the wall and the address, and that an address reaches the wall the other way.
+/// </summary>
+/// <remarks>
+/// <b>Deliberately a near-copy of the other two walls' own files, and that is the point.</b> SC 3.2.4
+/// Consistent Identification is a claim about three pages at once, so the contracts that make it true are
+/// asserted once per wall rather than once over whichever component they happen to share today.
+/// </remarks>
+public class GamesWallTests : BunitContext
+{
+    private const string FocusHelper = "movieLibrary.focusIfUnmoved";
+
+    public GamesWallTests() => JSInterop.Mode = JSRuntimeMode.Loose;
+
+    /// <summary>The four games the shared fixture publishes, IN SORT-TITLE ORDER, which is this wall's default.</summary>
+    /// <remarks>
+    /// Spelled here so a test can assert the order without reaching into the helper. Two of the four carry a
+    /// leading article and the fixture lists them in none of these orders, so a wall that printed the
+    /// document's own order fails rather than passing by luck.
+    /// </remarks>
+    private static readonly string[] NameOrder =
+        ["Azul", "Azul: An Add-On", "The Crew", "A Solo Game"];
+
+    private sealed record Open(IRenderedComponent<MovieLibrary.Web.App> Cut, ManualTimeProvider Clock,
+                               BunitNavigationManager Nav);
+
+    /// <param name="cold">
+    /// Serve the games document after a yield, so the page renders once while it is still loading and
+    /// announces the loading line. Everything else here is warm on purpose: a page that was Ready on its
+    /// first render is the fast path a return visit really takes.
+    /// </param>
+    private Open Render(string address = "/games", CatalogOutcome outcome = CatalogOutcome.Ready,
+                        string? games = null, bool cold = false)
+    {
+        var (clock, stub) = this.AddAnnouncerAndCatalog(StubCatalog.Json("[]"));
+        stub.Serves(StubCatalog.Games, (games, cold) switch
+        {
+            (null, false) => AnnouncerTestExtensions.GamesResponder(outcome),
+            (null, true) => AnnouncerTestExtensions.GamesAfterYielding(),
+            (not null, false) => StubCatalog.Json(games),
+            (not null, true) => StubCatalog.JsonAfterYielding(games),
+        });
+
+        var cut = this.RenderAppAt(address);
+        return new Open(cut, clock, Services.GetRequiredService<BunitNavigationManager>());
+    }
+
+    private Announcer Spoken() => Services.GetRequiredService<Announcer>();
+
+    private static void Settle(Open open) => open.Clock.Advance(TimeSpan.FromHours(1));
+
+    private static string[] Names(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.FindAll("ul.grid .tile-title").Select(t => t.TextContent.Trim()).ToArray();
+
+    private static string Relative(Open open) => open.Nav.ToBaseRelativePath(open.Nav.Uri);
+
+    private static AngleSharp.Dom.IElement Sort(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find(".games-sort select");
+
+    /// <summary>Game 001 to N as a games.json, so a wall with a pager on it can exist.</summary>
+    private static string Bulk(int count) => System.Text.Json.JsonSerializer.Serialize(
+        Enumerable.Range(1, count).Select(n => new
+        {
+            Name = $"Game {n:000}", Handle = $"game-{n:000}", ImageUrl = "https://e.test/g.jpg",
+            YearPublished = 2000 + n, MinPlayers = 2, MaxPlayers = 4, PlayerCounts = new[] { 2, 3, 4 },
+            MinPlaytime = 30, MaxPlaytime = 45, MinAge = 8, Description = (string?)null,
+            AverageRating = 3.0, AverageLearningComplexity = (double?)null,
+            AverageStrategyComplexity = (double?)null, Mechanics = new[] { "Tile Placement" },
+            Categories = Array.Empty<string>(), RulesUrl = (string?)null, OfficialUrl = (string?)null,
+            ExpandsHandle = (string?)null,
+        }));
+
+    /// <summary>The count sentence at the head of the grid, which is the one the reader can SEE.</summary>
+    private static string Counted(IRenderedComponent<MovieLibrary.Web.App> cut) =>
+        cut.Find("p.count").TextContent.Trim();
+
+    // ================================================================ what the page offers
+
+    /// <remarks>
+    /// The reading order: the heading, the one-sentence state, the SORT, then the count, the pager and the
+    /// tiles. The sort sits where the other two walls put their panel, so the day this wall gains one
+    /// nothing above it moves.
+    /// </remarks>
+    [Fact]
+    public void TheReadyPageOffersTheSortBetweenTheStateAndTheCount()
+    {
+        var open = Render();
+        var root = MarkupRules.Parse(open.Cut.Markup);
+
+        var order = root.QuerySelectorAll("h1, .games-state, .games-sort, p.count, nav.pager, ul.grid")
+            .Select(e => e.LocalName + (e.ClassName is { Length: > 0 } c ? "." + c : ""));
+
+        Assert.Equal(
+            new[] { "h1", "div.games-state", "div.games-sort", "p.count", "nav.pager", "ul.grid", "nav.pager" },
+            order);
+    }
+
+    /// <summary>
+    /// THE WALL SAYS WHAT IT COUNTS, in all four places the noun reaches: the count sentence, the size
+    /// picker's label and both pagination landmarks.
+    /// </summary>
+    /// <remarks>
+    /// The noun parameter shipped with the grid and nothing passed it until this wall did, so every one of
+    /// these four would have read "titles" under a heading that says Games. The singular is checked
+    /// separately below, because the plural alone is satisfied by a grid that never inflects.
+    /// </remarks>
+    [Fact]
+    public void TheWallCountsGamesAndNotTitles()
+    {
+        var open = Render();
+
+        Assert.Equal("Showing 1\u20134 of 4 games.", Counted(open.Cut));
+        Assert.Equal("Games per page", open.Cut.Find("label[for=page-size]").TextContent.Trim());
+        Assert.NotNull(open.Cut.Find("nav[aria-label='Pagination, above the games']"));
+        Assert.NotNull(open.Cut.Find("nav[aria-label='Pagination, below the games']"));
+    }
+
+    /// <remarks>
+    /// "1 game" and not "1 games", which is the whole reason the grid takes the noun in both numbers. The
+    /// address is what narrows the wall to one: this page draws no control that can.
+    /// </remarks>
+    [Fact]
+    public void TheCountInflectsItsNounAtOne()
+    {
+        var open = Render("/games?players=1");
+
+        Assert.Equal("Showing 1\u20131 of 1 game.", Counted(open.Cut));
+        Assert.Equal(["A Solo Game"], Names(open.Cut));
+    }
+
+    [Fact]
+    public void TheWallOpensInNameOrder()
+    {
+        var open = Render();
+
+        Assert.Equal(NameOrder, Names(open.Cut));
+    }
+
+    // ================================================================ the sort
+
+    /// <summary>
+    /// The four orders this wall offers, by the words on them, in the order they are offered, with Name
+    /// selected on arrival.
+    /// </summary>
+    /// <remarks>
+    /// <b>EVERY OPTION READS NOUN-THEN-DIRECTION</b>, as both other walls' do (SC 3.2.4 Consistent
+    /// Identification). "Community rating" and not "Rating": the films wall's "Rating, highest first" ranks
+    /// his own score falling back to TMDB's vote, which is a different quantity, and one word standing for
+    /// two quantities across three walls is the inconsistency that criterion is about.
+    /// </remarks>
+    [Fact]
+    public void TheSortOffersThisWallsOwnOrdersAndOpensOnName()
+    {
+        var open = Render();
+        var options = open.Cut.FindAll(".games-sort option");
+
+        Assert.Equal(
+            new[]
+            {
+                "Name", "Community rating, highest first", "Playtime, longest first",
+                "Year published, newest first",
+            },
+            options.Select(o => o.TextContent.Trim()));
+
+        Assert.Equal("Sort by", open.Cut.Find(".games-sort label").TextContent.Trim());
+        Assert.Equal("name", Sort(open.Cut).GetAttribute("value"));
+    }
+
+    /// <summary>A re-sort reaches the wall and the address, and leaves the reader on page 1.</summary>
+    [Fact]
+    public void ChoosingAnOrderReordersTheWallAndWritesTheAddress()
+    {
+        var open = Render();
+
+        Sort(open.Cut).Change("community");
+
+        // The Crew carries no rating at all, so it goes last whichever way the rated three fall: a game
+        // with no community score cannot be ranked by one.
+        Assert.Equal(["Azul: An Add-On", "Azul", "A Solo Game", "The Crew"], Names(open.Cut));
+        Assert.Equal("games?sort=community", Relative(open));
+    }
+
+    /// <summary>
+    /// A RE-SORT IS NOT WORTH A COUNT. Nothing is removed, the number does not change, and the select
+    /// announces its own new value -- so a count sentence after one would speak over the reader's control to
+    /// report something that did not happen.
+    /// </summary>
+    [Fact]
+    public void ChoosingAnOrderAnnouncesNoCount()
+    {
+        var open = Render();
+        Settle(open);
+
+        Sort(open.Cut).Change("playtime");
+        Settle(open);
+
+        Assert.Equal("The library holds 4 games.", Spoken().StatusText);
+    }
+
+    // ================================================================ the count it announces
+
+    /// <summary>
+    /// <b>THE WALL CANNOT ANNOUNCE A COUNT THAT DISAGREES WITH WHAT IT SHOWS.</b> The spoken number and the
+    /// number at the head of the grid are read out of the rendered page here, parsed, and compared --
+    /// neither is written into this test as a literal, so the two can only agree by coming from one list.
+    /// </summary>
+    /// <remarks>
+    /// <b>The address carries a filter on purpose.</b> Over the unfiltered wall the library's total and the
+    /// shown count are the same number, so a page that announced the whole library would pass this and every
+    /// reader would be told the truth by accident. With <c>?players=1</c> the two are 1 and 4.
+    /// <para>
+    /// The page takes both from <c>shown</c>, the very list handed to the grid, which is what keeps this
+    /// true when the grouped view changes what that list holds: <c>GameFilter.Apply</c> does not read
+    /// <c>GameFilterState.View</c>, so a count built from the filter instead would be right today and wrong
+    /// then.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheAnnouncedCountIsTheCountOnTheWall()
+    {
+        var open = Render("/games?players=1");
+        Settle(open);
+
+        var spoken = Numbers(Spoken().StatusText);
+        var seen = Numbers(Counted(open.Cut));
+
+        // "N games match." says one number; "Showing A-B of N games." says three. Asserted so that a
+        // sentence that stopped carrying a number cannot make the comparison below vacuous.
+        Assert.Single(spoken);
+        Assert.Equal(3, seen.Length);
+
+        Assert.Equal(spoken[0], seen[^1]);
+        Assert.Equal(Names(open.Cut).Length, spoken[0]);   // and it is what the wall actually holds
+    }
+
+    /// <summary>Every run of digits in a sentence, in order, so a count can be compared without its words.</summary>
+    private static int[] Numbers(string sentence) =>
+        System.Text.RegularExpressions.Regex.Matches(sentence, @"\d+")
+            .Select(m => int.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+
+    /// <summary>Following a link into a filtered wall announces what the wall holds, not what the library does.</summary>
+    [Fact]
+    public void AFilteredArrivalAnnouncesTheFilteredCount()
+    {
+        var open = Render("/games?mechanic=Tile%20Placement");
+        Settle(open);
+
+        Assert.Equal("2 games match.", Spoken().StatusText);
+        Assert.Equal(["Azul", "Azul: An Add-On"], Names(open.Cut));
+    }
+
+    /// <summary>
+    /// A link followed AFTER arriving announces the new count, on the debounced timer rather than as an
+    /// opening sentence -- and that count is the wall's too.
+    /// </summary>
+    /// <remarks>
+    /// <b>This is the only path through <c>AnnounceCount</c>, which is why it is tested separately from the
+    /// arrival above.</b> A filtered arrival is answered by the opening sentence, because the address is
+    /// adopted before the catalogue is Ready and no timer can be armed over a library that has not loaded;
+    /// the timer path needs a SECOND address, after the page has already spoken once. Without this test the
+    /// debounced sentence would be reachable only by a reader and by nothing in the suite.
+    /// </remarks>
+    [Fact]
+    public void FollowingAFilteredLinkAfterArrivingAnnouncesTheNewCount()
+    {
+        var open = Render();
+        Settle(open);
+        Assert.Equal("The library holds 4 games.", Spoken().StatusText);
+
+        open.Nav.NavigateTo("games?players=1");
+        Settle(open);
+
+        Assert.Equal("1 game matches.", Spoken().StatusText);
+        Assert.Equal(["A Solo Game"], Names(open.Cut));
+    }
+
+    // ================================================================ the address
+
+    /// <summary>
+    /// <b>A SHARED GAMES LINK CANNOT LOSE A FILTER ON THE NEXT WRITE.</b> Two filters arrive in the address,
+    /// the reader touches the only control on the page, and both are still there afterwards -- on the wall
+    /// and in the address.
+    /// </summary>
+    /// <remarks>
+    /// The next write spells every games key it knows and writes a default as absent, so a filter the page
+    /// did not adopt is not merely unused: it is DELETED by the first thing the reader does. That makes the
+    /// sort press, which has nothing to do with either filter, the event that would silently widen the wall.
+    /// </remarks>
+    [Fact]
+    public void AFilterFromTheAddressSurvivesTheNextWrite()
+    {
+        var open = Render("/games?players=3&age=9-12");
+        Assert.Equal(["The Crew"], Names(open.Cut));
+
+        Sort(open.Cut).Change("published");
+
+        Assert.Equal(["The Crew"], Names(open.Cut));
+
+        var written = Relative(open);
+        Assert.Contains("players=3", written, StringComparison.Ordinal);
+        Assert.Contains("age=9-12", written, StringComparison.Ordinal);
+        Assert.Contains("sort=published", written, StringComparison.Ordinal);
+    }
+
+    /// <summary>A page press carries the filters too, which is <c>WritePaging</c> leaving the rest alone.</summary>
+    /// <remarks>
+    /// The smallest page size the picker offers is 20, so a wall with a second page to press for needs more
+    /// games than the shared fixture holds -- hence the bulk document. Every one of them carries Tile
+    /// Placement, so the mechanic in the address narrows nothing and the pager is still there to press; what
+    /// is being measured is whether the key survives the press, not what it selects.
+    /// </remarks>
+    [Fact]
+    public void APagePressKeepsTheFiltersInTheAddress()
+    {
+        var open = Render("/games?mechanic=Tile%20Placement&size=20", games: Bulk(25));
+
+        open.Cut.FindAll("nav[aria-label='Pagination, above the games'] button")
+            .Single(b => b.TextContent.Trim() == "Next").Click();
+
+        var written = Relative(open);
+        Assert.Contains("mechanic=Tile", written, StringComparison.Ordinal);
+        Assert.Contains("page=2", written, StringComparison.Ordinal);
+        Assert.Equal(5, Names(open.Cut).Length);
+    }
+
+    // ================================================================ the states that are not Ready
+
+    /// <summary>
+    /// AN EMPTY LIBRARY CLAIMS NO COUNT, and offers no order to put nothing in. The sentence is its own,
+    /// because "No games match these filters." would be false: no filter is involved and nothing is hidden.
+    /// </summary>
+    [Fact]
+    public void AnEmptyLibraryNamesItselfAndCountsNothing()
+    {
+        var open = Render(games: "[]");
+        Settle(open);
+
+        Assert.Equal(Games.EmptyLibrary, open.Cut.Find(".games-state p").TextContent.Trim());
+        Assert.Empty(open.Cut.FindAll("p.count"));
+        Assert.Empty(open.Cut.FindAll(".games-sort"));
+        Assert.Empty(open.Cut.FindAll("ul.grid"));
+        Assert.Equal(Games.EmptyLibrary, Spoken().StatusText);
+    }
+
+    /// <summary>
+    /// Filtering to nothing is TEXT with a way back, never an empty grid: the grid's whole head is gated on
+    /// having games, so the pager a reader may be standing in goes with it.
+    /// </summary>
+    [Fact]
+    public void AnAddressThatMatchesNothingSaysSoAndOffersAWayBack()
+    {
+        // The move happening is the precondition for the region being empty: a reader whose own focus is
+        // elsewhere is told by the region instead, which the next test is about.
+        JSInterop.Setup<bool>(FocusHelper, _ => true).SetResult(true);
+
+        var open = Render("/games?q=zzz");
+        Settle(open);
+
+        Assert.Equal(Games.NoMatch, open.Cut.Find(".no-match p").TextContent.Trim());
+        Assert.Empty(open.Cut.FindAll("ul.grid"));
+
+        // AND THE REGION IS EMPTY rather than still saying the loading line or a count: the paragraph focus
+        // lands on is read as it takes focus, so announcing the same words would be one event said twice.
+        Assert.Equal(string.Empty, Spoken().StatusText);
+
+        open.Cut.Find(".no-match button").Click();
+
+        Assert.Equal(NameOrder, Names(open.Cut));
+        Assert.Equal("games", Relative(open));
+    }
+
+    /// <summary>
+    /// Where focus had NOT been lost with the grid the sentence goes to the region instead, which is the
+    /// other half of the pair above: one event is reported once, by whichever channel is available.
+    /// </summary>
+    [Fact]
+    public void AReaderWhoKeptTheirPlaceIsToldTheCountInstead()
+    {
+        JSInterop.Setup<bool>(FocusHelper, _ => true).SetResult(false);
+
+        var open = Render("/games?q=zzz");
+        Settle(open);
+
+        Assert.Equal(Games.NoMatch, Spoken().StatusText);
+    }
+
+    /// <remarks>R-I: the focus call lands on an element that cannot take focus unless it carries the attribute.</remarks>
+    [Fact]
+    public void TheNoMatchParagraphAndTheHeadingCanTakeFocus()
+    {
+        var open = Render("/games?q=zzz");
+
+        Assert.Equal("-1", open.Cut.Find(".no-match p").GetAttribute("tabindex"));
+        Assert.Equal("-1", open.Cut.Find("main h1").GetAttribute("tabindex"));
+    }
+
+    /// <summary>Clearing the filters KEEPS THE ORDER: the button says filters, and the sort is not one.</summary>
+    [Fact]
+    public void ClearingTheFiltersKeepsTheOrder()
+    {
+        var open = Render("/games?q=zzz&sort=playtime");
+
+        open.Cut.Find(".no-match button").Click();
+
+        Assert.Equal("playtime", Sort(open.Cut).GetAttribute("value"));
+        Assert.Equal("games?sort=playtime", Relative(open));
+    }
+
+    /// <summary>A failed fetch says so once, in the words on screen, and keeps a way to retry.</summary>
+    [Fact]
+    public void AFailedFetchSaysSoAndOffersARetry()
+    {
+        var open = Render(outcome: CatalogOutcome.Failed);
+        Settle(open);
+
+        Assert.Equal(Games.CouldNotLoad, open.Cut.Find(".games-state p").TextContent.Trim());
+        Assert.Equal("Try again", open.Cut.Find(".games-state button").TextContent.Trim());
+        Assert.Empty(open.Cut.FindAll("ul.grid"));
+        Assert.Empty(open.Cut.FindAll("p.count"));
+    }
+
+    /// <summary>
+    /// A COLD load announces the loading line and then takes it back, because the Ready arm says the
+    /// library's own sentence over it. A page that was Ready on its first render never arms the region at
+    /// all, which is what <c>cold: true</c> is for.
+    /// </summary>
+    [Fact]
+    public void AColdLoadSaysItIsLoadingAndThenSaysWhatArrived()
+    {
+        var open = Render(cold: true);
+        Settle(open);
+
+        open.Cut.WaitForAssertion(() => Assert.Equal(NameOrder, Names(open.Cut)));
+        Settle(open);
+
+        open.Cut.WaitForAssertion(
+            () => Assert.Equal("The library holds 4 games.", Spoken().StatusText));
+    }
+}
