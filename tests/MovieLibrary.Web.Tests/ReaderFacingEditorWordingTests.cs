@@ -1,0 +1,130 @@
+using Bunit;
+using Microsoft.AspNetCore.Components.Web;
+using MovieLibrary.Core.Models;
+using MovieLibrary.Web.Editor.Components;
+using MovieLibrary.Web.Editor.Pages;
+using MovieLibrary.Web.Editor.Store;
+
+namespace MovieLibrary.Web.Tests;
+
+/// <summary>The record editor's words, the sibling of <see cref="ReaderFacingWordingTests"/>.</summary>
+/// <remarks>
+/// <b>Literals on purpose.</b> The other editor tests compare what is rendered with the editor's own
+/// constants, so they pass whatever the constants say. The words that say "movie" are asserted here, apart
+/// from those another test already spells out: the hidden count, both held-details sentences and the two
+/// sentences for details that could not be written.
+/// </remarks>
+public sealed class ReaderFacingEditorWordingTests
+{
+    [Fact]
+    public void TheLookupAsksForAndReportsOnAMovie()
+    {
+        Assert.Equal("Movie title to look up on TMDB", RecordLookup.QueryLabel);
+        Assert.Equal("Type a movie title first, then search.", RecordLookup.NoQuery);
+        Assert.Equal(
+            "1 result for “Se7en”. Choose one to put its TMDB id in the field below and fetch that movie's full "
+                + "details from TMDB, which spends one request.",
+            RecordLookup.Found(1, "Se7en"));
+        Assert.Equal(
+            "2 results for “Se7en”. Choose one to put its TMDB id in the field below and fetch that movie's full "
+                + "details from TMDB, which spends one request.",
+            RecordLookup.Found(2, "Se7en"));
+        Assert.Equal("Fetching this movie's details from TMDB.", RecordLookup.Fetching);
+        Assert.Equal(
+            "Another movie's details were still being fetched, so the details for id 550 were not fetched and "
+                + "the next build will ask TMDB for them. Your choice stands and the correction can still be saved.",
+            RecordLookup.NotFetchedBusy(550));
+    }
+
+    [Fact]
+    public void TheHelpAboutMoviesAndSeriesSaysMovie()
+    {
+        Assert.Equal("Why there is no movie or series control", RecordEditor.HelpSummary);
+        Assert.Equal(
+            "Whether a title is a movie or a series is decided by which tab of the sheet its row is on: Movies "
+                + "or Shows. The list of published records on this page holds movies only, because it reads the "
+                + "published movies.json, so a series whose row is on the Movies tab appears in that list as a "
+                + "movie, and nothing on this screen can move it. The Episodes section reads the published series "
+                + "files rather than movies.json.",
+            RecordEditor.FilmOrSeriesIsTheSheetsTab);
+        Assert.Equal(
+            "Move the row itself: cut it from the Movies tab, paste it onto Shows, or the other way, and run "
+                + "the build. A correction is filed under a key built from different fields on each tab (a "
+                + "movie's title, runtime and directors; a series' title alone), so an existing correction stops "
+                + "matching the moment the row moves. This page then lists it above by key as a correction that "
+                + "matches no published record, and it has to be made again on the record that comes back.",
+            RecordEditor.MovingARowBetweenTabs);
+    }
+
+    [Fact]
+    public void TheSaveVerdictsAboutTmdbDetailsSayMovie()
+    {
+        Assert.Equal(
+            " The movie's TMDB details were saved in enrich-cache/movies/550.json, so the next build reads them "
+                + "from there instead of spending a request on them.",
+            RecordEditor.DetailsWritten(550));
+        Assert.Equal(
+            " The movie's TMDB details were not saved either, and were not attempted: that needs a folder to "
+                + "write into, and this browser cannot write to one. The next build will ask TMDB for them.",
+            RecordEditor.DetailsNotAttempted());
+        Assert.Equal(
+            " The details fetched for id 550 were not saved: this record no longer names that id, and one "
+                + "movie's details are never written under another movie's number. The next build will ask TMDB "
+                + "for whatever this record does name.",
+            RecordEditor.DetailsForAnotherFilm(550));
+    }
+
+    [Fact]
+    public void TheRefusalToOverwriteAnEntrySaysMovie()
+    {
+        const string opening =
+            "Nothing was written. The record store already holds the entry abc123, which is the key this record "
+            + "computes for itself, and nothing in the published catalog says which of that entry's records "
+            + "this one is -- so saving here would write over a correction that belongs to another movie. ";
+
+        Assert.Equal(
+            opening + "Open record-store.json and give that entry's records runtimes that tell them apart, or "
+                + "rebuild the catalog so this correction can be found again.",
+            RecordEditor.NotRepresentableSentence("abc123", expanded: true));
+        Assert.Equal(
+            opening + "That entry holds one record and another published record already holds it: as far as the "
+                + "sheet's title, runtime and directors can tell, this is the same movie twice, so a rebuild "
+                + "makes the same collision again. Give the two rows something that tells them apart -- the "
+                + "edition in the title, or the runtime each copy really has -- and rebuild.",
+            RecordEditor.NotRepresentableSentence("abc123", expanded: false));
+    }
+
+    /// <remarks>
+    /// The route table tests take the site name from <c>MarkupRules.TitleSuffix</c>, but they find their
+    /// routes by reflecting over the web assembly, and the editor is another one. So its title is pinned here.
+    /// </remarks>
+    [Fact]
+    public async Task TheDocumentTitleIsTheEditorsHeadingAndTheSiteName()
+    {
+        await using var context = new BunitContext();
+        EditorPage.ScriptFolder(context, folder: null, storeText: null);
+        EditorPage.Register(
+            context, EditorPage.Environment(), new NoMovies(), new EditorShellTests.SilentRegion(), TimeProvider.System);
+
+        // After the registrations and before the page: bUnit seals its provider on the first resolve.
+        var head = context.Render<HeadOutlet>();
+        EditorPage.Render(context);
+
+        head.WaitForAssertion(() => Assert.Equal("Record editor - Aaron's library", head.Find("title").TextContent));
+    }
+
+    private sealed class NoMovies : ICatalogSource
+    {
+        public Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() =>
+            Task.FromResult<(CatalogState, IReadOnlyList<MovieRecord>)>((CatalogState.Ready, []));
+
+        public Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync() =>
+            Task.FromResult((CatalogState.Ready, (CatalogMeta?)null));
+
+        public Task<(CatalogState State, IReadOnlyList<ShowSummary> Shows)> ShowsAsync() =>
+            throw new NotSupportedException("This test source serves movies only.");
+
+        public Task<(CatalogState State, ShowRecord? Show)> ShowAsync(string slug) =>
+            throw new NotSupportedException("This test source serves movies only.");
+    }
+}
