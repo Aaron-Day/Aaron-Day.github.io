@@ -585,8 +585,8 @@ public class EpisodeDetailTests : BunitContext
     /// <remarks>
     /// <b>A RETRY THAT LANDS AFTER THE READER HAS MOVED ON MUST NOT WRITE ITS SERIES OVER HIS.</b> The
     /// series fetch fails, he presses Try again, and before it resolves he goes BACK to an episode of
-    /// another series -- Back is the only route out, because the failed state renders no back-link and
-    /// a nav link disposes this component. CatalogService caches tv/{slug}.json per slug, so the new
+    /// another series -- Back is the only route out that keeps this component alive, because the failed
+    /// state renders no back-link and a nav link disposes it. CatalogService caches tv/{slug}.json per slug, so the new
     /// address's fetch finishes while the retry is still held, and the retry's continuation then had
     /// nothing stopping it from assigning the OLD series and recomputing the episode against the NEW route
     /// parameters: one series' episode under another's address, with the back-link pointing at the wrong

@@ -845,8 +845,8 @@
         // against `fetched`. OnParametersSetAsync keeps `fetched` level with the address, so by the time a
         // stale retry lands the two agree again and a `fetched`-based guard would pass. Reachable: the
         // series fetch fails, the reader presses Try again, and before it resolves he goes Back to another
-        // episode -- Back is the only route out, since the failed state renders no back-link and a nav
-        // link disposes this component. CatalogService caches tv/{slug}.json per slug, so the new
+        // episode -- Back is the only route out that keeps this component alive, since the failed state
+        // renders no back-link and a nav link disposes it. CatalogService caches tv/{slug}.json per slug, so the new
         // address's fetch can finish first and this continuation would then write the OLD series over it
         // and recompute `found` against the NEW route parameters: one episode's facts under another's
         // address, which is exactly the class the `addressed` guard above exists to close. `retrying` is

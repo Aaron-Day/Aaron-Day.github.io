@@ -43,7 +43,8 @@ public class TouchTargetReportTests(BrowserGate gate, ITestOutputHelper output)
 
         // Rule T1. A report over an empty set reads exactly like a report of nothing to say. The films page
         // at either viewport has at least the brand link, the size picker and the two pagers' four buttons.
-        // The three nav links are counted too: they are laid out at every width.
+        // The three nav links are counted too: they are laid out at every width. The floor moved from 6 to 9
+        // when the nav drawer was removed; until then the links sat hidden at 375px, so it did not count them.
         Assert.True(controls.Length >= 9,
             $"The touch-target report found {controls.Length} visible control(s) at {width}x{height}. The "
             + "films page has at least nine - the brand link, three nav links, the size picker and four "

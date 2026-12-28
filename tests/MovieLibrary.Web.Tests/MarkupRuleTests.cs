@@ -196,8 +196,9 @@ public class MarkupRuleTests
     [Fact]
     public void TheAccessibleNameRuleCountsVisuallyHiddenTextBecauseAReaderDoes()
     {
-        // The NavMenu toggle's whole name is its visually-hidden span. A name computation that dropped it
-        // would report the real app's own correct markup as a nameless button.
+        // An icon button's whole name can be its visually-hidden span, as FavoriteButton's is beside its
+        // aria-hidden heart. A name computation that dropped it would report the real app's own correct
+        // markup as a nameless button.
         var toggle = Markup("<button type=\"button\"><span class=\"visually-hidden\">Menu</span></button>")
             .QuerySelector("button")!;
 

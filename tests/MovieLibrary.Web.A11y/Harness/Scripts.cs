@@ -398,8 +398,8 @@ internal static class Scripts
     /// word loses which. "(no element matches ...)" is the case a bool would turn into a silent pass the
     /// day a selector stops matching - a hit test against an element that is not there is exactly the
     /// trivially-passing assertion this project keeps catching - so it is a distinct answer and not a
-    /// false. <c>display: none</c> comes back verbatim too, because at the nav breakpoint it is the
-    /// EXPECTED answer for one of the two controls.
+    /// false. <c>display: none</c> comes back verbatim too, so that a failure says the control was hidden
+    /// rather than merely missed.
     /// </remarks>
     public const string HitTestableCentre = """
         selector => {

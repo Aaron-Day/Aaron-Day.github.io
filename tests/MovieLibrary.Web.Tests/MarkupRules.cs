@@ -209,7 +209,7 @@ internal static class MarkupRules
     /// <summary>
     /// The text an element's subtree contributes. <paramref name="visibleOnly"/> additionally drops what a
     /// sighted reader cannot see, which is the whole difference between SC 2.5.3's "label" and its "visible
-    /// text": NavMenu's &lt;span class="visually-hidden"&gt;Menu&lt;/span&gt; is in the accessible name and
+    /// text": the name in FavoriteButton's &lt;span class="visually-hidden"&gt; is in the accessible name and
     /// is not visible, so a naive rule comparing one against the other fails on a correct pattern.
     /// </summary>
     public static string TextOf(IElement element, bool visibleOnly)
@@ -562,8 +562,8 @@ internal static class MarkupRules
     /// <summary>
     /// SC 4.1.2 Name, Role, Value, Level A. A control with no accessible name is announced by its role
     /// alone, as "button" or "link" and nothing else, which tells the user nothing about what it does. The
-    /// commonest way to produce one is an icon-only control, which is why the NavMenu toggle carries a
-    /// visually-hidden "Menu" and the dismiss button in index.html carries aria-label="Dismiss error".
+    /// commonest way to produce one is an icon-only control, which is why the favorite button carries a
+    /// visually-hidden name and the dismiss button in index.html carries aria-label="Dismiss error".
     /// </summary>
     public static IReadOnlyList<string> EveryInteractiveElementHasAnAccessibleName(IElement scope) =>
         InteractiveElements(scope)
@@ -612,8 +612,8 @@ internal static class MarkupRules
     /// <para>
     /// The implementation is where this rule goes wrong if written naively. 2.5.3 concerns text presented
     /// VISUALLY, and visually-hidden text is in the accessible name while not being visible. Comparing the
-    /// full text content against the label therefore fails on the visually-hidden "Menu" span inside the
-    /// NavMenu toggle the moment that button gains a label, and that pattern is correct. Visible text here
+    /// full text content against the label therefore fails on the visually-hidden name inside
+    /// FavoriteButton the moment that button gains a label, and that pattern is correct. Visible text here
     /// excludes .visually-hidden, unfocused .visually-hidden-focusable and aria-hidden subtrees, while the
     /// accessible name excludes only aria-hidden.
     /// </para>
@@ -683,11 +683,11 @@ internal static class MarkupRules
     /// References this rule can actually fail on: everything except axe's collapsed-control carve-out.
     /// <para>
     /// The distinction is what a coverage count has to use, and it is the one this contract got wrong. The
-    /// app's entire id-reference population was then NavMenu's aria-controls="nav-links", once per address, on a
-    /// toggle whose first render is always aria-expanded="false". <see cref="IdReferences"/> therefore
-    /// reports four subjects for a rule that cannot fail on any of them: rename the drawer's id and the
-    /// reference dangles with nothing anywhere going red. A subject set that is entirely carved out is not
-    /// coverage.
+    /// app's entire id-reference population was then NavMenu's aria-controls="nav-links", once per address, on the
+    /// nav drawer's button, since removed, whose first render was always aria-expanded="false".
+    /// <see cref="IdReferences"/> therefore reported four subjects for a rule that could not fail on any of them:
+    /// renaming the id they pointed at would have left the reference dangling with nothing going red. A subject
+    /// set that is entirely carved out is not coverage.
     /// </para>
     /// </summary>
     public static IReadOnlyList<(IElement Element, string Attribute, string Id)> FailableIdReferences(

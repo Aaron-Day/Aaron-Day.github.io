@@ -9,10 +9,10 @@ namespace MovieLibrary.Web.Tests;
 /// real app, at every address a visitor can reach, and to the host page.
 /// <para>
 /// Rendered through <c>App</c>, not component by component. A routable component on its own contains
-/// almost nothing -- the skip link, the nav, the landmarks, the live regions and the real aria-controls
-/// all live in MainLayout and NavMenu -- and that is the difference between five contracts with something
-/// to check and two. index.html is scanned as well, because it holds the TMDB logo, the Dismiss
-/// button, the Reload control and the static title, and until now no contract touched any of it.
+/// almost nothing -- the skip link, the nav, the landmarks and the live regions all live in MainLayout and
+/// NavMenu, and the app's aria-controls is drawn by ListChoices on a record page -- and that is the difference
+/// between five contracts with something to check and two. index.html is scanned as well, because it holds the TMDB
+/// logo, the Dismiss button, the Reload control and the static title, and until now no contract touched any of it.
 /// </para>
 /// <para>
 /// WHY A GREEN TEST HERE IS NOT AUTOMATICALLY A COVERED ONE. Even through App, several of these rules loop
@@ -37,8 +37,8 @@ namespace MovieLibrary.Web.Tests;
 /// MarkupRules.FailableIdReferences are that shape, and a new rule with an exemption follows it.
 /// The id-reference contract below is the worked example and the reason this paragraph exists: it counted
 /// four aria-controls references and reported itself covered while every one of the four sat inside axe's
-/// collapsed-control carve-out, so the drawer's id could be renamed, the reference left dangling, and
-/// nothing anywhere went red.
+/// collapsed-control carve-out, so the id they pointed at (the nav drawer's, since removed) could have been
+/// renamed, the reference left dangling, and nothing anywhere would have gone red.
 /// </para>
 /// <para>
 /// xunit 2.9.3 has no Assert.Skip. It is a v3 API; Xunit.Sdk.SkipException ships in the shared assert
@@ -393,12 +393,10 @@ public class MarkupContractTests
     }
 
     /// <remarks>
-    /// SC 4.1.2 Name, Role, Value, Level A. Asserted over twenty-nine widgets: the skip link, the brand,
-    /// the Menu toggle and the Films link on each of the five route scopes, the in-prose link on the two
-    /// not-found addresses, Try again in the failed scope, two pager buttons in each of the two Ready
-    /// scopes, and Reload and Dismiss on the host page. The number is measured, and a shortfall explained,
-    /// in TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup -- it read "twenty" until Task 6 added
-    /// the pager, which is how a remark starts describing coverage nobody has re-counted.
+    /// SC 4.1.2 Name, Role, Value, Level A. Asserted over every leaf widget in every scope. The subject set is
+    /// measured, and a shortfall explained, in TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup; no
+    /// number is repeated here, because a remark that repeats one goes on describing coverage nobody has
+    /// re-counted.
     /// Framed as nested focusable WIDGET ROLES, which is how axe
     /// frames it and therefore how Task 4b will behave. The implicit-label pattern, summary inside details
     /// and an anchor in media fallback content are carved out by name and proven in MarkupRuleTests;
@@ -419,10 +417,10 @@ public class MarkupContractTests
     }
 
     /// <remarks>
-    /// SC 4.1.2 Name, Role, Value, Level A. Asserted over the same twenty-nine controls, counted in
-    /// TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup. Two of them have no
-    /// visible text at all and are named the two different correct ways -- the Menu toggle by a
-    /// visually-hidden span, the Dismiss button by aria-label over an aria-hidden glyph -- so this contract
+    /// SC 4.1.2 Name, Role, Value, Level A. Asserted over every interactive element in every scope, counted
+    /// in TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup. Icon-only controls among them are named
+    /// the two different correct ways -- the favorite button on each tile by a visually-hidden span, the
+    /// Dismiss button by aria-label over an aria-hidden glyph -- so this contract
     /// exercises both the text path and the label path of the name computation on real markup.
     /// What it cannot prove: the name a browser actually computes. This has no CSS, so it cannot see
     /// generated content or a display:none that comes from a stylesheet rather than an inline style. The
@@ -444,9 +442,8 @@ public class MarkupContractTests
     /// <remarks>
     /// SC 2.5.3 Label in Name, Level A -- Level A, not AA, which an earlier draft of this brief had wrong.
     /// Skipped, because the criterion applies to a control that has an author label AND shows visible
-    /// text, and no control in the app is both. The two that carry a label show nothing: the Dismiss
-    /// button's only content is an aria-hidden glyph, and the Menu toggle's is a visually-hidden span, so
-    /// both are outside 2.5.3 rather than passing it.
+    /// text, and no control in the app is both. The Dismiss button carries an author label and shows no text:
+    /// its only content is an aria-hidden glyph, so it is outside 2.5.3 rather than passing it.
     /// TASK 8 DID NOT CHANGE THAT, and the reason is worth keeping. Its filter controls are the first that are
     /// labeled and visibly captioned at once, but they are named by a native label -- a label[for] or a
     /// wrapping label -- and carry no aria-label or aria-labelledby, so ElementsWhoseLabelReplacesVisibleText
@@ -458,8 +455,8 @@ public class MarkupContractTests
     /// </remarks>
     [Fact(Skip = "No control in the app has both an author label and visible text, so the criterion does "
                  + "not apply to any element and the rule would pass over an empty set. The Dismiss "
-                 + "button's content is an aria-hidden glyph and the Menu toggle's is a visually-hidden "
-                 + "span, so both are outside SC 2.5.3 rather than passing it. Task 8's filter controls "
+                 + "button has an author label but its content is an aria-hidden glyph, so it is outside "
+                 + "SC 2.5.3 rather than passing it. Task 8's filter controls "
                  + "are named by native labels and show no text of their own, so they are not subjects "
                  + "either; remove this Skip when a control gets an author label over visible text. "
                  + "TheLabelInNameContractIsStillSkippedForTheRightReason fails when that happens.")]
@@ -539,10 +536,11 @@ public class MarkupContractTests
     /// unresolved reference is an error nowhere.
     /// LIVE SINCE TASK 8, which is what the skip said would end it. Until then the app's only id references were
     /// NavMenu's aria-controls="nav-links", once per address, and this is the contract that earned the paragraph
-    /// about exemptions in the class summary. The toggle starts collapsed, so every first render emits
-    /// aria-expanded="false" -- precisely the case axe deliberately does not fail, because the controlled
-    /// element may legitimately not be in the DOM yet. 100% of the subject set was exempt, so the rule could
-    /// fail on none of it: rename the drawer's id and the aria-controls dangled with this contract still green.
+    /// about exemptions in the class summary. It sat on the nav drawer's button, since removed, which started
+    /// collapsed, so every first render emitted aria-expanded="false" -- precisely the case axe deliberately
+    /// does not fail, because the controlled element may legitimately not be in the DOM yet. 100% of the
+    /// subject set was exempt, so the rule could fail on none of it: renaming the id it pointed at would have
+    /// left the aria-controls dangling with this contract still green.
     /// It read as covered because the count was of IdReferences, which counts the exempt ones; it is now of
     /// MarkupRules.FailableIdReferences, which is the same predicate the rule itself filters through.
     /// The filter panel's label[for="q"] and label[for="sort"] are the first failable references -- two on each
@@ -581,7 +579,7 @@ public class MarkupContractTests
 
         Subjects(s => MarkupRules.ElementsWithAnAriaAttribute(s).Count, EveryScope(),
             "element carrying an aria- attribute",
-            "The nav toggle, the live regions and every disclosure carry them, so none at all means the "
+            "The nav, the live regions and every disclosure carry them, so none at all means the "
             + "scopes are not rendering the app.");
 
         NoViolations(MarkupRules.EveryAriaAttributeIsARealOne, EveryScope(),
@@ -816,8 +814,8 @@ public class MarkupContractTests
         // the stars under it -- but a section is not a control, so dissolving it cost this number nothing.
         //
         // AND THEN THE EPISODE PAGE, which is TWO MORE SCOPES and nothing new in either: 177 to 189,
-        // measured on 2026-12-15, which is 2 scopes x 6 controls = 12. Six is what a scope holding no record
-        // holds -- the skip link, the three nav links, the drawer toggle and the theme control -- because
+        // measured on 2026-12-15, which is 2 scopes x 6 controls = 12. Six was what a scope holding no record
+        // held on that date -- the skip link, the three nav links, the drawer toggle and the theme control -- because
         // AddressOf fills {Code} with "1" and {Row} with "1", so both of the page's routes are scanned in
         // their NOT-FOUND state: "1" is not a code EpisodeCode.Parse accepts and no row slugs to it. The
         // page's own controls are therefore not in this number at all. Its Ready state has none today in
@@ -844,7 +842,6 @@ public class MarkupContractTests
         // their not-found state, which lists nothing. THE FLOOR WAS LEFT AT 189 BY THAT COMMIT and stayed
         // there for the whole of the series branch -- nine link subjects could have gone missing with this
         // test green -- which is what a floor costs when it is not raised in the commit that moves it.
-
         //
         // AND THEN THE NAV DRAWER WENT, taking its Menu button: THIRTEEN fewer, one on each of the thirteen
         // route scopes and nothing on the host page, which never had it. 207 to 194, MEASURED on 2026-12-28

@@ -137,7 +137,7 @@ public class TextOverrideTests(BrowserGate gate, ITestOutputHelper output)
         await AssertNothingIsClippedAsync(session, $"{width}x{height} ({why})", "SC 1.4.12 Text Spacing");
 
         // Two controls that have to stay operable, named because they are the two the brief predicted would
-        // break first. The nav toggle reads min-height: var(--touch), which is an ABSOLUTE 44px and so does
+        // break first. The nav links read min-height: var(--touch), which is an ABSOLUTE 44px and so does
         // not grow with the text; the skip link is position: fixed and cannot be reflowed out of the way.
         await AssertTheNavControlIsOperableAsync(session, width, height, "SC 1.4.12 Text Spacing");
         await AssertTheSkipLinkIsOperableAsync(session);
@@ -246,10 +246,9 @@ public class TextOverrideTests(BrowserGate gate, ITestOutputHelper output)
     /// </summary>
     /// <remarks>
     /// <b>Rule T1, and this is the honest part.</b> The clipping scan exempts the visually-hidden pattern,
-    /// which is six elements on this page and every one of them clipped by design. What survives the
-    /// exemption today is TWO boxes, and neither can lose text: the nav toggle's icon <c>svg</c>, whose
-    /// <c>overflow: hidden</c> is the UA default for the element, and the attribution <c>img</c>, whose
-    /// <c>overflow: clip</c> is the same. So this assertion currently has <b>no text-bearing subject</b>,
+    /// whose elements are all clipped by design. What survives the exemption today is images and inline
+    /// <c>svg</c> icons, and none of them can lose text: their <c>overflow: clip</c> or <c>hidden</c> is the
+    /// UA default for the element. So this assertion currently has <b>no text-bearing subject</b>,
     /// and saying so is the point of printing the count: the day a paragraph or a title gains
     /// <c>overflow: hidden</c> - which <c>PosterTile.razor.css</c> records as the single most likely
     /// regression in that file - it becomes a real check, and until then it is a guard rather than

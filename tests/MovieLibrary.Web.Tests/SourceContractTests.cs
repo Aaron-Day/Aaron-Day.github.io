@@ -1060,8 +1060,10 @@ public class SourceContractTests
     }
 
     /// <summary>
-    /// The nav moves no focus at all, by any route. It had one move, the drawer's return to its own button,
-    /// and that went with the drawer; a navigation's focus is FocusOnNavigate's business alone.
+    /// The nav makes no focus call of its own through <c>FocusAsync</c> or <c>PageFocus</c>. It had one move,
+    /// the drawer's return to its own button, and that went with the drawer; a navigation's focus is
+    /// FocusOnNavigate's business alone. The pattern does not look for a move made through JS interop, such
+    /// as <c>movieLibrary.focusIfUnmoved</c> or <c>focusBySelector</c>.
     /// </summary>
     [Fact]
     public void TheNavMenuMovesNoFocus()

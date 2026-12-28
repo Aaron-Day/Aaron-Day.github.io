@@ -225,8 +225,9 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
     /// Both nav layouts, both page types, and the two states that add controls of their own.
     /// </summary>
     /// <remarks>
-    /// Below 48rem the nav control is the toggle button; at or above it, the link list - two different
-    /// sets of controls, so one viewport would leave one set unmeasured. The not-found page adds the only
+    /// The nav holds the same controls at both widths; what differs is the layout, with the links on a row
+    /// under the brand below 48rem and beside it at or above. A width query can restyle a control at one
+    /// width only, which a walk at a single viewport would miss. The not-found page adds the only
     /// anchor in Part A that sits inside running prose, which is the control whose ring is most likely to
     /// differ because it is an inline box rather than a padded one. The last two rows are the states this
     /// file used to miss: the failed catalog, whose Try again button is a tab stop, and the revealed
@@ -411,13 +412,13 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             Assert.Contains(seen, s => s.Contains("tile-fav", StringComparison.Ordinal));
 
         // Rule T1. Four stops is the floor on every one of these cases: the skip link, the brand link, one
-        // nav control, and then at least one more - the pager's two buttons on the films page, the
+        // nav link, and then at least one more - the pager's two buttons on the films page, the
         // in-prose link on the not-found page, Try again on the failed one. A walk that stopped early
         // would leave the loop asserting nothing while reading as though it had covered the page.
         Assert.True(seen.Count >= 4,
             $"The tab walk at {address} {width}x{height}{state} found {seen.Count} focusable stop(s) and "
             + "so proved nothing about the focus ring. Every booted page offers at least the skip link, "
-            + "the brand link, one nav control and one page control. Stops: " + string.Join(", ", seen));
+            + "the brand link, one nav link and one page control. Stops: " + string.Join(", ", seen));
     }
 
     private static Task<bool> OutsideAsync(PageSession session) =>

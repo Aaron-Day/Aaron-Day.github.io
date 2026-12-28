@@ -1130,10 +1130,11 @@ public class StyleContractTests
 
     /// <summary>
     /// What reading a selector can and cannot tell. The <c>false</c> rows from <c>.try-again</c> down are
-    /// the blind spot, asserted rather than hidden: those three ARE controls, this predicate cannot tell,
-    /// and <c>MovieLibrary.Web.A11y.ControlBoundaryTests</c> is what covers them. If a later task teaches
-    /// the predicate to see them, these rows are what to update. <c>.nav-toggle</c> itself went with the nav
-    /// drawer; its row stays as one more class selector the predicate cannot see through.
+    /// the blind spot, asserted rather than hidden: each is a class selector written for a control, this
+    /// predicate cannot tell, and <c>MovieLibrary.Web.A11y.ControlBoundaryTests</c> is what covers the ones the
+    /// app draws. If a later task teaches the predicate to see them, these rows are what to update.
+    /// <c>.nav-toggle</c>'s own control went with the nav drawer; its row stays as one more class selector the
+    /// predicate cannot see through.
     /// </summary>
     [Theory]
     [InlineData(".pager button", true)]

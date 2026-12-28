@@ -14,13 +14,14 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// <b>To re-derive it,</b> count the stops the filter panel adds on the real library: one per genre the library
 /// carries and one per decade it spans, on top of <see cref="ShellStops"/>. Measured on 10 November 2026 from
 /// <c>enrich-cache/movies</c> (1,425 films with a cached TMDB record): all 19 genres and 10 decades (the 1930s to
-/// the 2020s), so 16 + 19 + 10 = 45 stops, and 46 presses to leave. The sheet's own years may add a decade or an
-/// unknown-year film, which is why the headroom below is computed from the CEILING and not from that measurement:
-/// TMDB names 19 movie genres in all, and the whole of cinema is 14 decades (the 1890s to the 2020s), so the shell
-/// and the panel together cannot exceed 49 stops. <b>On top of that come the tiles</b> - each one a link to its
+/// the 2020s). With <see cref="ShellStops"/> as it stands that is 15 + 19 + 10 = 44 stops, and 45 presses to leave.
+/// The sheet's own years may add a decade or an unknown-year film, which is why the headroom below is computed from
+/// the CEILING and not from that measurement: TMDB names 19 movie genres in all, and the whole of cinema is 14
+/// decades (the 1890s to the 2020s), so the shell and the panel
+/// together cannot exceed 48 stops. <b>On top of that come the tiles</b> - each one a link to its
 /// film since the film page shipped, and each one a favorite button as well since the star shipped - which is
 /// <see cref="StopsFromAFullPageOfTiles"/> = 120 more and by far the largest term in the sum, so no library can
-/// have more than <see cref="MostStopsTheRealPageCanHave"/> = 169 stops. It needs one press more than that to
+/// have more than <see cref="MostStopsTheRealPageCanHave"/> = 168 stops. It needs one press more than that to
 /// leave, and <see cref="SpareForNewControls"/> is room for a control someone adds to the shell later.
 /// </para>
 /// <para>

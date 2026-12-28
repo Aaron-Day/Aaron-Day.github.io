@@ -79,7 +79,7 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
         else
             await session.GridAsync();
 
-        // The error bar is revealed so that #blazor-error-ui .dismiss is a subject: it is one of the three
+        // The error bar is revealed so that #blazor-error-ui .dismiss is a subject: it is one of the two
         // class-selected controls, and on a page that works nothing reveals the bar by itself. This writes
         // the same inline display the Blazor runtime writes; ObscuredFocusTests' remarks set out why that
         // is a simulation and why it is the honest one available here.

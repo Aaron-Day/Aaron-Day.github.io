@@ -35,8 +35,8 @@ public class OrientationTests(BrowserGate gate, ITestOutputHelper output)
     /// <summary>A small phone, landscape then portrait, with the same pixels in both.</summary>
     /// <remarks>
     /// The same area rotated, so a difference between the two readings is the rotation and not a
-    /// different-sized device. Both are below the 48rem breakpoint, so the nav is collapsed in both and
-    /// the breakpoint is not a confounder either.
+    /// different-sized device. Both are below the 48rem breakpoint, so the nav takes its narrow layout in
+    /// both and the breakpoint is not a confounder either.
     /// </remarks>
     private const int LongSide = 640;
 

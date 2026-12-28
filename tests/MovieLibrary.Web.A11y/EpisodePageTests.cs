@@ -61,11 +61,10 @@ public class EpisodePageTests(BrowserGate gate, ITestOutputHelper output)
     /// unplaced sentence is rendered and the shared-name sentence is not, which the arrival scan never asks.
     /// <para>
     /// <b>No image-alt, label or button-name, and each is measured.</b> No img exists on this page at all
-    /// (the placeholder is a span and the nav icon an inline svg); the only form controls would be the
+    /// (the placeholder is a span); the only form controls would be the
     /// rating radios and MarkKey is null for a season-0 row, so neither mark renders; the favorite button is
-    /// absent for the same reason, Try again renders only in the failed state, #blazor-error-ui is
-    /// display: none and the nav toggle is display: none at this width. Naming one would fail
-    /// EveryNamedRuleHadASubject.
+    /// absent for the same reason, Try again renders only in the failed state and #blazor-error-ui is
+    /// display: none. Naming one would fail EveryNamedRuleHadASubject.
     /// </para>
     /// </remarks>
     [BrowserFact]

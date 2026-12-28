@@ -10,8 +10,8 @@ namespace MovieLibrary.Web.A11y;
 /// <b>This file is the successor to NavDrawerTests</b>, deleted with the drawer on 26 December 2026. Two
 /// of that file's three tests tested the drawer's collapsed and open states and have no successor. The
 /// third asserted the nav changed form at exactly 48rem; the nav no longer changes form, so what is worth
-/// pinning is the property the change was made FOR -- every link hit-testable and in the tab order at the
-/// narrowest width this project supports, with nothing running off the side.
+/// pinning is the property the change was made FOR -- every link hit-testable at the narrowest width this
+/// project supports, with nothing running off the side.
 /// <para>
 /// The measurement is HIT-TESTABILITY and not <c>display</c>, the rule that file called T5: a conformant
 /// layout could use any of several mechanisms, and asserting one bakes an implementation into a contract.
@@ -21,8 +21,6 @@ namespace MovieLibrary.Web.A11y;
 [Collection(BrowserCollection.Name)]
 public class NavLayoutTests(BrowserGate gate, ITestOutputHelper output)
 {
-    private const string Links = "#nav-links";
-
     [BrowserTheory]
     [InlineData(320)]
     [InlineData(767)]
@@ -34,12 +32,19 @@ public class NavLayoutTests(BrowserGate gate, ITestOutputHelper output)
         await session.GotoAsync("/");
         await session.GridAsync();
 
-        var list = await session.Page.EvaluateAsync<string>(Scripts.HitTestableCentre, Links);
+        // Each link and not the list around them: a wrapped list can have a reachable centre and an
+        // unreachable link.
+        foreach (var href in new[] { "movies", "tv", "lists" })
+        {
+            var operable = await session.Page.EvaluateAsync<string>(
+                Scripts.HitTestableCentre, $"ul#nav-links a[href=\"{href}\"]");
 
-        output.WriteLine($"=== {width}px: {Links} is \"{list}\" ===");
+            Assert.DoesNotContain("no element matches", operable);
+            output.WriteLine($"=== {width}px: {href} {operable} ===");
 
-        Assert.DoesNotContain("no element matches", list);
-        Assert.Equal("ok", list);
+            Assert.True(operable == "ok",
+                $"The nav link to \"{href}\" is not reachable where it is drawn at {width}px: {operable}.");
+        }
 
         // There is no toggle to find any more. A selector that still matched one would mean the markup
         // kept the button while the tests moved on.
@@ -52,8 +57,8 @@ public class NavLayoutTests(BrowserGate gate, ITestOutputHelper output)
     /// The links wrap rather than overflowing at the narrowest supported width. SC 1.4.10 Reflow, Level AA.
     /// </summary>
     /// <remarks>
-    /// This is the assertion that catches the mistake the change invites: taking <c>display: none</c> off
-    /// the collapsed class and stopping there leaves <c>.nav-links</c> a block <c>ul</c> below 48rem,
+    /// This is the assertion that catches the mistake the change invites: removing the drawer's
+    /// <c>display: none</c> and stopping there leaves <c>.nav-links</c> a block <c>ul</c> below 48rem,
     /// which stacks the links vertically instead of wrapping them. That stack does not overflow, so it
     /// needs the row-count check beside the overflow one.
     /// </remarks>
@@ -72,18 +77,17 @@ public class NavLayoutTests(BrowserGate gate, ITestOutputHelper output)
                 return [
                     String(ul.scrollWidth),
                     String(ul.clientWidth),
-                    String(Math.round(ul.getBoundingClientRect().height)),
                     String(rows.size),
                     String(items.length),
                 ];
             }");
 
         var (scrollWidth, clientWidth) = (int.Parse(measured[0]), int.Parse(measured[1]));
-        var (height, rows, items) = (int.Parse(measured[2]), int.Parse(measured[3]), int.Parse(measured[4]));
+        var (rows, items) = (int.Parse(measured[2]), int.Parse(measured[3]));
 
         output.WriteLine(
             $"=== #nav-links: scrollWidth {scrollWidth}, clientWidth {clientWidth}, "
-            + $"height {height}px, {items} links on {rows} row(s) ===");
+            + $"{items} links on {rows} row(s) ===");
 
         Assert.True(scrollWidth <= clientWidth,
             $"#nav-links overflows its own box at 320px: scrollWidth {scrollWidth} > clientWidth "

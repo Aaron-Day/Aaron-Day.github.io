@@ -297,7 +297,9 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// <remarks>
     /// <b>This is the suite's only axe scan at 320px</b>, the narrowest width the project supports; every
     /// other scan runs at the gate's default 1280x1024. It is not redundant with state 4, which sees the
-    /// same content in the wide layout.
+    /// same content in the wide layout. The precondition below establishes only that the list starts below
+    /// the brand, not that the links share a row: stacked links would pass it too, and NavLayoutTests is what
+    /// pins that they do not stack.
     /// </remarks>
     [BrowserFact]
     public async Task ReadyWithTheNavWrappedAt320IsClean()
