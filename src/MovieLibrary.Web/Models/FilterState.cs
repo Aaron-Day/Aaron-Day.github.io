@@ -110,7 +110,7 @@ public sealed record FilterState(
     /// defaults. A wall states it once, in <see cref="Unfiltered"/>, and every <c>with</c> keeps it.
     /// <para>
     /// The movies wall's default is <see cref="SortOrder.Franchise"/>; the series wall's is
-    /// <see cref="SortOrder.Title"/>. The value here when none is set is the series wall's, so a films state
+    /// <see cref="SortOrder.Title"/>. The value here when none is set is the series wall's, so a movies state
     /// built with <c>new</c> that omits this silently behaves as a series state: its address leaves out Title
     /// and spells out Franchise, and nothing fails at build or run time. The movies wall MUST set it, which
     /// <see cref="Unfiltered"/> does.

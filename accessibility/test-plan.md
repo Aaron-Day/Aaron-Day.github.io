@@ -9,7 +9,7 @@ reader announces or whether a person can use the page. That is what these passes
 ## Before you start
 
 You need the site running somewhere you can open on each device. Use a build with a realistic library, not a
-three-film demo: several of the problems below only show up with a full page of 60 tiles and 19 genres.
+three-movie demo: several of the problems below only show up with a full page of 60 tiles and 19 genres.
 
 ### What the page is
 
@@ -21,15 +21,15 @@ One page, "Movies", at `/` and `/movies`. From top to bottom:
 3. A filter panel, one landmark of type *search*: a search box, "Match confidence" (three radio buttons), two
    collapsible groups "Genre" and "Decade", and a "Sort by" menu.
 4. A line such as "Showing 1-60 of 1,456 titles.", then a "Pagination" navigation with Previous, "Page 1 of
-   25" and Next, then the grid of film tiles.
+   25" and Next, then the grid of movie tiles.
 5. A red error bar fixed to the bottom of the window, hidden unless the app crashes.
 
-A tile shows a poster, a title, a year, and for some films a badge reading **Needs review** or **Not matched**.
+A tile shows a poster, a title, a year, and for some movies a badge reading **Needs review** or **Not matched**.
 Tiles are not links yet: nothing inside the grid is focusable, and that is correct for now.
 
-### The four sample films
+### The four sample movies
 
-The names of real films change, so each sample is described by what it is. Pick one of each from the page.
+The names of real movies change, so each sample is described by what it is. Pick one of each from the page.
 The example was true on 16 November 2026 for the data the project had then; pick another if it has moved.
 
 | Sample | What to look for | Why this pass needs it |
@@ -39,8 +39,8 @@ The example was true on 16 November 2026 for the data the project had then; pick
 | C. Not matched | Badge "Not matched", no poster (gray box), title, and maybe a runtime, no year | The degraded tile |
 | D. Not matched, long title | As C, with a title longer than two lines on a phone | The title must wrap or clamp and never be cut by code |
 
-Example as of 2026-11-16: B is a film in the library's review queue; C and D are rows with no TMDB match. The
-`--fixtures` data set used for development has 17 not-matched films, if you are testing against that.
+Example as of 2026-11-16: B is a movie in the library's review queue; C and D are rows with no TMDB match. The
+`--fixtures` data set used for development has 17 not-matched movies, if you are testing against that.
 
 ### Recording a result
 
@@ -62,7 +62,7 @@ you read what was said instead of listening.)
    *Correct:* Main navigation, a search landmark, Pagination navigation. A heading "Movies".
 3. **Grid traversal.** From the Pagination navigation, press `Down arrow` through the list.
    *Correct:* NVDA says "list with 60 items", then each tile as plain text: the title, the year, and for a
-   B or C film the badge words. There is no "link" or "button" on a tile.
+   B or C movie the badge words. There is no "link" or "button" on a tile.
    *If it fails:* anything that says "clickable", reads a file name, or reads a tile as one run-on sentence
    with its neighbour.
 4. **Reported totals.** Read the line above the pager, then press Next.
