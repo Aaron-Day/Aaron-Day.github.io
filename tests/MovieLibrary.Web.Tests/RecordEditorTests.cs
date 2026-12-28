@@ -252,8 +252,8 @@ public sealed class RecordEditorTests
     [Fact]
     public void TheHiddenCountSentenceClaimsOnlyWhatItCounts()
     {
-        Assert.Equal("1 film record is hidden and no longer published.", RecordEditor.HiddenCountSentence(1));
-        Assert.Equal("2 film records are hidden and no longer published.", RecordEditor.HiddenCountSentence(2));
+        Assert.Equal("1 movie record is hidden and no longer published.", RecordEditor.HiddenCountSentence(1));
+        Assert.Equal("2 movie records are hidden and no longer published.", RecordEditor.HiddenCountSentence(2));
         Assert.DoesNotContain(RecordStoreReader.DefaultFileName, RecordEditor.HiddenCountSentence(2), StringComparison.Ordinal);
     }
 
@@ -379,11 +379,11 @@ public sealed class RecordEditorTests
         // row on the Movies tab shows up in it as a film; the episode section reading the series files does
         // not entail that at all, so while that clause sat between the two the "so" hung off the wrong one.
         var moviesJson = tabs.IndexOf("movies.json", StringComparison.Ordinal);
-        var consequence = tabs.IndexOf("appears in that list as a film", StringComparison.Ordinal);
+        var consequence = tabs.IndexOf("appears in that list as a movie", StringComparison.Ordinal);
         var episodes = tabs.IndexOf(EpisodeScreen.Heading + " section", StringComparison.Ordinal);
 
         Assert.True(moviesJson >= 0 && consequence >= 0 && episodes >= 0,
-            "The films-only paragraph must name movies.json, the consequence it entails and the episode "
+            "The movies-only paragraph must name movies.json, the consequence it entails and the episode "
             + $"section. Found them at {moviesJson}, {consequence} and {episodes} in: {tabs}");
         Assert.True(moviesJson < consequence && consequence < episodes,
             "The consequence must follow the movies.json clause and the episode section must come last, or "
@@ -394,7 +394,7 @@ public sealed class RecordEditorTests
         // "above" and no "below", and the section is named by its own heading. The edit that de-spatialised
         // "appears here as a film" introduced "the section below it" in the same breath, which is this
         // branch's repeated failure -- correcting one clause and breaking the one beside it.
-        foreach (var spatial in new[] { "below", "above", "here as a film" })
+        foreach (var spatial in new[] { "below", "above", "here as a movie" })
             Assert.DoesNotContain(spatial, tabs, StringComparison.OrdinalIgnoreCase);
 
         // And it says the correction does not travel with the row, which is the part found the hard way.

@@ -151,9 +151,9 @@
 
     /// <summary>
     /// The disclosure's own name, and it is the question rather than the subject: he came looking for a
-    /// control, and a summary reading "Films and series" would not be the thing he is looking for.
+    /// control, and a summary reading "Movies and series" would not be the thing he is looking for.
     /// </summary>
-    internal const string HelpSummary = "Why there is no film or series control";
+    internal const string HelpSummary = "Why there is no movie or series control";
 
     /// <summary>Literal and never computed, so the heading can never come out empty.</summary>
     internal const string HiddenHeading = "Hidden records";
@@ -161,7 +161,7 @@
     internal const string WorklistHeading = "Published records";
 
     internal static string HiddenCountSentence(int count) =>
-        (count == 1 ? "1 film record is" : $"{count:N0} film records are")
+        (count == 1 ? "1 movie record is" : $"{count:N0} movie records are")
         + " hidden and no longer published.";
 
     /// <summary>
@@ -195,7 +195,7 @@
     /// <summary>Where the distinction actually lives, and why this screen cannot hold it.</summary>
     /// <remarks>
     /// <b>The consequence hangs off the clause that entails it, which decides the order of the last two.</b>
-    /// The list reading movies.json is why a series row on the Movies tab appears in it as a film; the
+    /// The list reading movies.json is why a series row on the Movies tab appears in it as a movie; the
     /// episode section reading the series files does not entail that at all, and while it sat between the
     /// two the "so" hung off the wrong clause. The episode section therefore comes last.
     /// <para>
@@ -206,9 +206,9 @@
     /// </para>
     /// </remarks>
     internal const string FilmOrSeriesIsTheSheetsTab =
-        "Whether a title is a film or a series is decided by which tab of the sheet its row is on: Movies or "
-        + "Shows. The list of published records on this page holds films only, because it reads the published "
-        + "movies.json, so a series whose row is on the Movies tab appears in that list as a film, and "
+        "Whether a title is a movie or a series is decided by which tab of the sheet its row is on: Movies or "
+        + "Shows. The list of published records on this page holds movies only, because it reads the published "
+        + "movies.json, so a series whose row is on the Movies tab appears in that list as a movie, and "
         + $"nothing on this screen can move it. The {EpisodeScreen.Heading} section reads the published "
         + "series files rather than movies.json.";
 
@@ -218,7 +218,7 @@
     /// </summary>
     internal const string MovingARowBetweenTabs =
         "Move the row itself: cut it from the Movies tab, paste it onto Shows, or the other way, and run "
-        + "the build. A correction is filed under a key built from different fields on each tab (a film's "
+        + "the build. A correction is filed under a key built from different fields on each tab (a movie's "
         + "title, runtime and directors; a series' title alone), so an existing correction stops matching the "
         + "moment the row moves. This page then lists it above by key as a correction that matches no "
         + "published record, and it has to be made again on the record that comes back.";
@@ -339,7 +339,7 @@
     /// folded into the verdict: "Saved." is about his correction and stays true whatever happened to the cache.
     /// </summary>
     internal static string DetailsWritten(int tmdbId) =>
-        $" The film's TMDB details were saved in {CachePayload.RepoRelativePathFor(tmdbId)}, so the next build "
+        $" The movie's TMDB details were saved in {CachePayload.RepoRelativePathFor(tmdbId)}, so the next build "
         + "reads them from there instead of spending a request on them.";
 
     /// <summary>
@@ -369,7 +369,7 @@
     /// press, one description. Changing either means changing both, and both are pinned as literals.</para>
     /// </remarks>
     internal static string DetailsNotWritten(int tmdbId) =>
-        $" The film's TMDB details were not saved. {CachePayload.RepoRelativePathFor(tmdbId)} could not be "
+        $" The movie's TMDB details were not saved. {CachePayload.RepoRelativePathFor(tmdbId)} could not be "
         + "written, so the next build will ask TMDB for them and spend one request doing it. Only that file "
         + $"was missed: {RecordStoreReader.DefaultFileName} was written, exactly as this message began by "
         + "saying. The details are still held, so press \"" + RecordForm.SaveToFolderName + "\" again: that "
@@ -395,14 +395,14 @@
     /// write needs the folder, so this sentence is only ever read beside the folder name.</para>
     /// </remarks>
     internal static string DetailsNotWrittenRetryable(int tmdbId) =>
-        $" The film's TMDB details were not saved. {CachePayload.RepoRelativePathFor(tmdbId)} could not be "
+        $" The movie's TMDB details were not saved. {CachePayload.RepoRelativePathFor(tmdbId)} could not be "
         + "written, so the next build will ask TMDB for them and spend one request doing it. The details are "
         + "still held and nothing else here needs writing, so press \"" + RecordForm.SaveToFolderName
         + "\" again: that press tries this one file and nothing else.";
 
     /// <summary>Appended to <c>Downloaded</c>: with no granted folder there is nowhere to write a payload.</summary>
     internal static string DetailsNotAttempted() =>
-        " The film's TMDB details were not saved either, and were not attempted: that needs a folder to write "
+        " The movie's TMDB details were not saved either, and were not attempted: that needs a folder to write "
         + "into, and this browser cannot write to one. The next build will ask TMDB for them.";
 
     /// <summary>
@@ -423,7 +423,7 @@
     /// </remarks>
     internal static string DetailsForAnotherFilm(int fetchedId) =>
         $" The details fetched for id {fetchedId} were not saved: this record no longer names that id, and one "
-        + "film's details are never written under another film's number. The next build will ask TMDB for "
+        + "movie's details are never written under another movie's number. The next build will ask TMDB for "
         + "whatever this record does name.";
 
     /// <summary>What the folder route can claim, which is three different things.</summary>
@@ -1140,12 +1140,12 @@
     internal static string NotRepresentableSentence(string identityKey, bool expanded) =>
         $"Nothing was written. The record store already holds the entry {identityKey}, which is the key this "
         + "record computes for itself, and nothing in the published catalog says which of that entry's "
-        + "records this one is -- so saving here would write over a correction that belongs to another film. "
+        + "records this one is -- so saving here would write over a correction that belongs to another movie. "
         + (expanded
             ? $"Open {RecordStoreReader.DefaultFileName} and give that entry's records runtimes that tell them "
               + "apart, or rebuild the catalog so this correction can be found again."
             : "That entry holds one record and another published record already holds it: as far as the "
-              + "sheet's title, runtime and directors can tell, this is the same film twice, so a rebuild "
+              + "sheet's title, runtime and directors can tell, this is the same movie twice, so a rebuild "
               + "makes the same collision again. Give the two rows something that tells them apart -- the "
               + "edition in the title, or the runtime each copy really has -- and rebuild.");
 

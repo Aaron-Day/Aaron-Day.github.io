@@ -621,7 +621,7 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         await page.Locator(LookupQuery).FillAsync(string.Empty);
         await page.Locator(LookupSearch).ClickAsync();
         await FocusSettlesOnAsync(session, LookupResult);
-        Assert.Contains("Type a film title first", await page.Locator(LookupResult).InnerTextAsync());
+        Assert.Contains("Type a movie title first", await page.Locator(LookupResult).InnerTextAsync());
 
         // resultBox, from the query box with Enter: the query box is a keeper for THAT search only.
         await page.Locator(LookupQuery).FocusAsync();

@@ -334,7 +334,7 @@ public sealed class RecordLookupTests
         // mutation that writes any string at all, which is the shape of a test that proves nothing. Without it
         // this is the one state in the panel that reports on no channel.
         Assert.Equal(
-            "Another film's details were still being fetched, so the details for id 807 were not fetched "
+            "Another movie's details were still being fetched, so the details for id 807 were not fetched "
             + "and the next build will ask TMDB for them. Your choice stands and the correction can still be saved.",
             cut.Find("p.record-lookup-result").TextContent);
     }
@@ -579,7 +579,7 @@ public sealed class RecordLookupTests
 
         cut.WaitForAssertion(() => Assert.Equal(
             "2 results for \u201CFight Club\u201D. Choose one to put its TMDB id in the field below and fetch that "
-            + "film's full details from TMDB, which spends one request.", Result(cut)));
+            + "movie's full details from TMDB, which spends one request.", Result(cut)));
 
         Assert.Equal([550, 807], h.Draft.Found);
         Assert.Empty(cut.FindAll("fieldset.record-chooser"));

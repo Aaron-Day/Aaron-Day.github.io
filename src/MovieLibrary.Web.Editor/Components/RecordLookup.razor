@@ -165,10 +165,10 @@
     internal const string HeldSentence = "A TMDB token is held in this browser tab's memory. Closing the tab forgets it.";
     internal const string ForgottenSentence = "The TMDB token is forgotten. Paste a token to search again.";
     internal const string ForgetName = "Forget the TMDB token";
-    internal const string QueryLabel = "Film title to look up on TMDB";
+    internal const string QueryLabel = "Movie title to look up on TMDB";
     internal const string SearchName = "Search TMDB";
     internal const string NoToken = "There is no TMDB token yet. Paste it above, then search again.";
-    internal const string NoQuery = "Type a film title first, then search.";
+    internal const string NoQuery = "Type a movie title first, then search.";
     internal const string TooMany = "TMDB asked for fewer requests. Wait a few seconds and search again.";
     internal const string Unreachable =
         "TMDB could not be reached, or sent something unreadable. Check the connection and search again.";
@@ -177,10 +177,10 @@
 
     internal static string Found(int count, string query) =>
         (count == 1 ? "1 result for " : $"{count} results for ")
-        + $"“{query}”. Choose one to put its TMDB id in the field below and fetch that film's full details "
+        + $"“{query}”. Choose one to put its TMDB id in the field below and fetch that movie's full details "
         + "from TMDB, which spends one request.";
 
-    internal const string Fetching = "Fetching this film's details from TMDB.";
+    internal const string Fetching = "Fetching this movie's details from TMDB.";
 
     internal static string Fetched(int id) => $"Fetched TMDB's details for id {id}.";
 
@@ -205,7 +205,7 @@
     /// intervening choice's fetch is then the one in flight. An instruction he cannot follow is worse than none.
     /// </remarks>
     internal static string NotFetchedBusy(int id) =>
-        $"Another film's details were still being fetched, so the details for id {id} were not fetched "
+        $"Another movie's details were still being fetched, so the details for id {id} were not fetched "
         + "and the next build will ask TMDB for them. Your choice stands and the correction can still be saved.";
 
     internal static string Nothing(string query) =>

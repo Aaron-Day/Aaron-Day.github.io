@@ -867,7 +867,7 @@
     /// from them would change its words under a reader who had learnt them -- and would name the download
     /// route to a reader who is on it and nothing at all to one who is not. What does not vary is what the
     /// whole panel is FOR.</para>
-    /// <para><b>In the house voice</b>, which <c>RecordEditor.HelpSummary</c> sets: "Why there is no film or
+    /// <para><b>In the house voice</b>, which <c>RecordEditor.HelpSummary</c> sets: "Why there is no movie or
     /// series control" is a question the reader actually has, not a category label. This is the same shape,
     /// and close to the owner's own words for what he asked to be moved out of the way. NOT named
     /// <c>HelpSummary</c>, deliberately: two members of that name holding two different visible strings on
@@ -1021,7 +1021,7 @@
 
     /// <summary>What a press of Save will do about the held details, said before it is pressed.</summary>
     internal static string DetailsHeldSentence(int tmdbId, bool apiSupported) => apiSupported
-        ? $"This film's TMDB details are held. Saving also writes them to {MovieLibrary.Core.Caching.CachePayload.RepoRelativePathFor(tmdbId)}, so the "
+        ? $"This movie's TMDB details are held. Saving also writes them to {MovieLibrary.Core.Caching.CachePayload.RepoRelativePathFor(tmdbId)}, so the "
           + "next build does not spend a request on them."
         // THE CLAUSE THAT USED TO BE HERE IS DELETED, NOT DISCLOSED, and the reason is a duplication rather
         // than length. "this browser cannot write to a folder" is already on screen in this very state and
@@ -1029,7 +1029,7 @@
         // as IdFor("grant"), and SaveDescribedBy holds grant, backup and details together -- so Save's
         // description said it twice. Saying it once is shorter than the disclosure split would have made it
         // and loses no consequence.
-        : "This film's TMDB details are held, but saving will not write them, so the next build will ask "
+        : "This movie's TMDB details are held, but saving will not write them, so the next build will ask "
           + "TMDB for them again.";
 
     /// <summary>A53 and A56: what will happen, in visible text, and part of the Save control's description.</summary>

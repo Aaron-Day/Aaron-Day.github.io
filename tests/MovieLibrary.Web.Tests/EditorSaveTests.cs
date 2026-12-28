@@ -2185,7 +2185,7 @@ public sealed class EditorSaveTests
             RecordEditor.NothingToSaveUnreadSentence);
 
         Assert.Equal(
-            " The film's TMDB details were not saved. enrich-cache/movies/550.json could not be written, so "
+            " The movie's TMDB details were not saved. enrich-cache/movies/550.json could not be written, so "
             + "the next build will ask TMDB for them and spend one request doing it. The details are still "
             + "held and nothing else here needs writing, so press \"Save to folder\" again: that press tries "
             + "this one file and nothing else.",
@@ -2200,7 +2200,7 @@ public sealed class EditorSaveTests
         // and makes the retry's own "Nothing was written" verdict legible, then the retry last, because the
         // last clause is the one he acts on and acting is what keeping the payload exists for.
         Assert.Equal(
-            " The film's TMDB details were not saved. enrich-cache/movies/550.json could not be written, so "
+            " The movie's TMDB details were not saved. enrich-cache/movies/550.json could not be written, so "
             + "the next build will ask TMDB for them and spend one request doing it. Only that file was "
             + "missed: record-store.json was written, exactly as this message began by saying. The details "
             + "are still held, so press \"Save to folder\" again: that press tries this one file and "
@@ -2294,7 +2294,7 @@ public sealed class EditorSaveTests
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("fieldset.record-lookup-results input[type=radio]").Count));
         cut.FindAll("fieldset.record-lookup-results input[type=radio]")[0].Change(true);
 
-        cut.WaitForAssertion(() => Assert.Equal("Fetching this film's details from TMDB.", cut.Find("p.record-lookup-wait").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("Fetching this movie's details from TMDB.", cut.Find("p.record-lookup-wait").TextContent));
 
         gate.Release.SetResult();
         cut.WaitForAssertion(() => Assert.Equal("Fetched TMDB's details for id 550.", cut.Find("p.record-lookup-result").TextContent));
@@ -2310,7 +2310,7 @@ public sealed class EditorSaveTests
         ChooseFightClub(cut);
 
         Assert.Equal(
-            "This film's TMDB details are held. Saving also writes them to enrich-cache/movies/550.json, so the next build does not spend a request on them.",
+            "This movie's TMDB details are held. Saving also writes them to enrich-cache/movies/550.json, so the next build does not spend a request on them.",
             cut.Find($"[id='row-{FightKey}-details']").TextContent);
     }
 
@@ -2318,10 +2318,10 @@ public sealed class EditorSaveTests
     public void TheHeldDetailsSentenceHasBothArmsPinnedOnTheirExactText()
     {
         Assert.Equal(
-            "This film's TMDB details are held. Saving also writes them to enrich-cache/movies/550.json, so the next build does not spend a request on them.",
+            "This movie's TMDB details are held. Saving also writes them to enrich-cache/movies/550.json, so the next build does not spend a request on them.",
             RecordForm.DetailsHeldSentence(550, apiSupported: true));
         Assert.Equal(
-            "This film's TMDB details are held, but saving will not write them, so the next build will ask TMDB for them again.",
+            "This movie's TMDB details are held, but saving will not write them, so the next build will ask TMDB for them again.",
             RecordForm.DetailsHeldSentence(550, apiSupported: false));
 
         // AND THE DOWNLOAD ARM DOES NOT REPEAT WHAT ITS OWN DESCRIBED-BY LIST ALREADY SAYS, which is why it
