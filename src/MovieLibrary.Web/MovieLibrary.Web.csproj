@@ -23,6 +23,20 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- THE EDITOR'S OWN LEFTOVERS, WHICH `dotnet publish` WOULD OTHERWISE DEPLOY. Every save through
+         LocalDirectory writes games.json.bak (the superseded catalogue) and, mid-write, games.json.tmp, both
+         beside the real file inside wwwroot/data. wwwroot is copied wholesale into the publish output, so a
+         LOCAL `dotnet publish` after a save carried the owner's previous catalogue into release/wwwroot/data/
+         as a file the site serves. CI is not affected - it deploys from a fresh checkout and .gitignore keeps
+         both out of git - which is exactly why nothing would have noticed.
+         Globbed by extension and not by name: record-store.json.bak is at the repository root rather than in
+         wwwroot today, and the day a second file of the owner's is saved this way its leftovers are covered
+         already. Removed from Content, which is the item the Blazor SDK turns into static web assets. -->
+    <Content Remove="wwwroot/**/*.bak" />
+    <Content Remove="wwwroot/**/*.tmp" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
   </ItemGroup>

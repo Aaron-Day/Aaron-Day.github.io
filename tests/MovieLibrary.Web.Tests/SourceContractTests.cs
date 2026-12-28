@@ -221,6 +221,40 @@ public class SourceContractTests
     }
 
     /// <summary>
+    /// A publish does not carry the editor's own leftovers into the site.
+    /// </summary>
+    /// <remarks>
+    /// <b>MEASURED on 2026-12-28, both ways.</b> With a <c>games.json.bak</c> and a <c>games.json.tmp</c> beside
+    /// the real file in <c>wwwroot/data</c>, <c>dotnet publish src/MovieLibrary.Web -c Release</c> put both of
+    /// them in the output's <c>wwwroot/data</c> as files the site serves; with the two <c>Content Remove</c>
+    /// items it does not, and <c>games.json</c> itself is still there.
+    /// <para>
+    /// <b>CI CANNOT CATCH THIS AND WILL NEVER START TO.</b> The deploy publishes from a fresh checkout and
+    /// .gitignore keeps both names out of git, so the live site was never at risk and no workflow has anything
+    /// to go red about. The exposure is a LOCAL publish after a save, which puts the owner's superseded
+    /// catalogue into release/wwwroot/data/. That is the whole reason this rule is here: delete the two lines
+    /// and nothing else in the repository, in CI or out of it, would say a word.
+    /// </para>
+    /// <para>
+    /// Read as XML, for the reason the two rules above read theirs that way: the csproj explains at length what
+    /// those lines are for, and a substring scan would be satisfied by the explanation.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void APublishLeavesTheEditorsBackupAndTemporaryFilesBehind()
+    {
+        var project = System.Xml.Linq.XDocument.Parse(WebRoot.Read("MovieLibrary.Web.csproj"));
+
+        var removed = project.Descendants("Content")
+            .Select(e => e.Attribute("Remove")?.Value)
+            .Where(v => v is not null)
+            .ToList();
+
+        Assert.Contains("wwwroot/**/*.bak", removed, StringComparer.Ordinal);
+        Assert.Contains("wwwroot/**/*.tmp", removed, StringComparer.Ordinal);
+    }
+
+    /// <summary>
     /// The one guard on the plan's central requirement: no editor assembly in a published payload. The deploy
     /// runs <c>dotnet publish -c Release</c>, so a reference that sits in a Debug-conditioned ItemGroup is not in
     /// it, and one moved into an unconditioned group would ship the editor, its route and its folder-writing
