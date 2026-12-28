@@ -11,21 +11,30 @@ reader announces or whether a person can use the page. That is what these passes
 You need the site running somewhere you can open on each device. Use a build with a realistic library, not a
 three-movie demo: several of the problems below only show up with a full page of 60 tiles and 19 genres.
 
+Use a local (Debug) build for these passes. The confidence badges and the "Match confidence" radio buttons are
+drawn only there: on the deployed site neither exists, and their absence is not a failure. If you test the
+deployed site, skip the steps about them and samples B, C and D.
+
 ### What the page is
 
 One page, "Movies", at `/` and `/movies`. From top to bottom:
 
-1. A skip link ("Skip to main content"), invisible until it takes focus, then the site nav (brand link, a Menu
-   button on narrow screens, the nav links).
+1. A skip link ("Skip to main content"), invisible until it takes focus, then the site nav: the brand link
+   ("Aaron's library") and the three links Movies, TV and Lists, laid out at every width.
 2. The heading "Movies" and a sentence stating how many movies the library holds.
-3. A filter panel, one landmark of type *search*: a search box, "Match confidence" (three radio buttons), two
-   collapsible groups "Genre" and "Decade", and a "Sort by" menu.
-4. A line such as "Showing 1-60 of 1,456 titles.", then a "Pagination" navigation with Previous, "Page 1 of
-   25" and Next, then the grid of movie tiles.
+3. A filter panel, one landmark of type *search*: a search box ("Search titles and directors"), a "Favorites
+   only" checkbox, a "List" menu (only once you have made a list on the Lists page), "Match confidence" (three
+   radio buttons), three collapsible groups "Genre", "Decade" and "Content rating", and a "Sort by" menu.
+4. A line such as "Showing 1-60 of 1,456 titles.", a "Titles per page" menu (20, 40, 60 or 100; the site
+   remembers your choice, so set it to 60 for these passes), a pager with Previous, "Page 1 of 25" and Next,
+   the grid of movie tiles, and the same pager again underneath. The two pagers are navigation landmarks named
+   "Pagination, above the titles" and "Pagination, below the titles".
 5. A red error bar fixed to the bottom of the window, hidden unless the app crashes.
 
-A tile shows a poster, a title, a year, and for some movies a badge reading **Needs review** or **Not matched**.
-Tiles are not links yet: nothing inside the grid is focusable, and that is correct for now.
+A tile shows a poster, a title, sometimes a franchise name, a year and facts such as the running time, a score
+and "Rated PG", for some movies a badge reading **Needs review** or **Not matched**, and a heart button. Each
+tile has two focusable controls: a link to the movie's page (the poster and the text) and the favorite button,
+which is named "Favorite, title, year" and is either pressed or not pressed.
 
 ### The four sample movies
 
@@ -59,12 +68,13 @@ you read what was said instead of listening.)
    "Movies" or "Page not found" is spoken once. Nothing is announced on the very first load.
    *If it fails:* note whether nothing, or two announcements, were spoken.
 2. **Landmarks.** Press `D` to cycle landmarks, then `H` for headings.
-   *Correct:* Main navigation, a search landmark, Pagination navigation. A heading "Movies".
-3. **Grid traversal.** From the Pagination navigation, press `Down arrow` through the list.
-   *Correct:* NVDA says "list with 60 items", then each tile as plain text: the title, the year, and for a
-   B or C movie the badge words. There is no "link" or "button" on a tile.
-   *If it fails:* anything that says "clickable", reads a file name, or reads a tile as one run-on sentence
-   with its neighbour.
+   *Correct:* Main navigation, a search landmark, and two Pagination navigations, one "above the titles" and one
+   "below the titles". A heading "Movies".
+3. **Grid traversal.** From the upper Pagination navigation, press `Down arrow` through the list.
+   *Correct:* NVDA says "list with 60 items", then for each tile a link (the title, then any franchise, year and
+   facts), for a B or C movie the badge words, and a toggle button "Favorite, title, year", "not pressed".
+   *If it fails:* anything that reads a file name, a button with no title in its name or no pressed state, or a
+   tile run together with its neighbour.
 4. **Reported totals.** Read the line above the pager, then press Next.
    *Correct:* "Page 2 of 25. Showing 61 to 120 of 1,456 titles." is spoken once, and the visible text matches in
    meaning.
@@ -73,11 +83,12 @@ you read what was said instead of listening.)
    *Correct:* one sentence, such as "212 titles match.", spoken once after you stop. Not one per keystroke and
    not twice. The Genre summary now reads "Genre (1)".
 6. **Unmatched tile name.** Arrow to sample C, then D.
-   *Correct:* the title is spoken, then "Not matched". Any year or runtime that is absent is simply not
-   mentioned: NVDA must not read "undefined", "null", "0" or "year unknown" for it.
+   *Correct:* the link speaks the title, then "Not matched" follows it. Any year or runtime that is absent is
+   simply not mentioned: NVDA must not read "undefined", "null", "0" or "year unknown" for it.
 7. **Disclosure.** Tab through the panel with every group closed.
-   *Correct:* search box, one stop for the radios (arrows move between the three), "Genre" collapsed,
-   "Decade" collapsed, "Sort by". Opening a group says "expanded". A group holding a selection starts open.
+   *Correct:* search box, "Favorites only", "List" if you have made one, one stop for the radios (arrows move
+   between the three), "Genre" collapsed, "Decade" collapsed, "Content rating" collapsed, "Sort by". Opening a
+   group says "expanded". A group holding a selection starts open.
 
 Result, NVDA + Chrome:  [ ] Pass  [ ] Fail    Date: ______  By: ______  Versions: ______
 Notes:
@@ -91,10 +102,12 @@ Mandatory: touch is a declared target of this site. Use a real device, not the s
 VoiceOver on in Settings, Accessibility.
 
 1. **Swipe through the grid.** Swipe right from the heading through the filter panel and the pager into the
-   tiles. *Correct:* every control is reached in order; each tile is read as title, year, badge. A closed
-   group is one swipe stop; double-tap opens it and VoiceOver says "expanded".
+   tiles. *Correct:* every control is reached in order; each tile is read as a link (title, year, facts), then
+   the badge if it has one, then the favorite button. A closed group is one swipe stop; double-tap opens it and
+   VoiceOver says "expanded".
 2. **Rotor, Headings.** Turn the rotor to Headings. *Correct:* a "Movies" heading is listed.
-3. **Rotor, Links.** *Correct:* the nav links and the brand are listed; **no** tile is listed as a link.
+3. **Rotor, Links.** *Correct:* the brand, the three nav links and one link for each tile are listed, each tile
+   link beginning with its own title.
 4. **Filter count.** Tick a genre and wait. *Correct:* the count sentence is spoken once.
 5. **Search box.** Double-tap it. *Correct:* the page does not zoom in when the keyboard opens.
 6. **Error bar.** See "Extra: the error bar on mobile screen readers" below.
@@ -119,9 +132,10 @@ the viewport to 320 wide. Do not also raise the text size to 200%: no criterion 
 
 1. **Reflow (WCAG 1.4.10, level AA).** *Correct:* no sideways scrolling of the page; the grid becomes one or
    two columns; nothing is cut off.
-2. **Walk with Tab.** Go through the nav, search box, radios, both groups, the sort menu, the pager, and then
-   the page ends. *Correct:* the focus ring is always visible, and about **5 stops** sit between the search box
-   and the pager with every group closed.
+2. **Walk with Tab.** Go through the nav, search box, "Favorites only", radios, the three groups, the sort
+   menu, the page size menu, the upper pager, the tiles (two stops each), and the lower pager, where the page
+   ends. *Correct:* the focus ring is always visible, and with every group closed and no list made, **7 stops**
+   sit between the search box and the upper pager (8 once you have a list).
 3. **Open a group.** Press `Enter` or `Space` on "Genre". *Correct:* it opens, and Tab now enters its boxes.
 4. **Focus not obscured (WCAG 2.4.11, level AA).** Tab to every control. *Correct:* the focused control is
    never *entirely* hidden behind another thing. The fixed error bar must not cover it, and the page must
@@ -142,6 +156,7 @@ Check every item in both parts:
 - Confidence badges ("Needs review", "Not matched") are readable and still look like a badge: a border or
   system colors, not a blank gap.
 - The focus ring is visible on every control, summary included.
+- Each tile's heart button is visible, and a pressed one can be told from one that is not.
 - The pager's Previous on page 1 and Next on the last page are still readable and still reachable by Tab (they
   are "greyed", not removed). The page's own design says the greying is color alone and that "Page 1 of 25"
   between the buttons is what tells a sighted user which end they are at, so check that the text is there and
