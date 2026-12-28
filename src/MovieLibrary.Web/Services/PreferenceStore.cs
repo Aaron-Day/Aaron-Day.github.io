@@ -146,8 +146,9 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// A document this build cannot read is REPLACED rather than repaired, and that is a deliberate loss:
     /// the alternative is guessing at a shape some other build wrote, and a wrong guess puts a favorite on
     /// the wrong film. A version NEWER than this build's is the case that will really happen -- the owner
-    /// opens an older tab -- and it is the one case where keeping the file untouched matters most, so it is
-    /// read as far as it parses and never written back by this build.
+    /// opens an older tab. It is read as far as it parses, and nothing protects what is stored: the version is
+    /// checked by <see cref="Inspect"/> alone, for an import, so the next edit here writes the document back
+    /// with whatever this build could not hold left out.
     /// </remarks>
     public async Task LoadAsync()
     {
@@ -192,7 +193,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
     /// <summary>How many titles are in one list, of every kind together.</summary>
     /// <remarks>
-    /// <b>For the deleting confirmation, and that is why it counts both halves.</b> SC 3.3.4 Error
+    /// <b>For the deleting confirmation, and that is why it counts every map.</b> SC 3.3.4 Error
     /// Prevention asks that an action which destroys data be reversible, checked, or CONFIRMED -- and a
     /// confirmation that says "delete this list?" without saying what is in it is not information the owner
     /// can act on: the whole question is whether this is the list with forty films in it or the empty one he
@@ -240,7 +241,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// episode's key is a series slug, a pipe and a slot, so the slug half is asked against
     /// <paramref name="seriesKeys"/> -- the SAME set the series map is asked against. That is not the
     /// combined set the paragraph above refuses: an episode's slug half IS a series slug by construction, the
-    /// three maps stay apart, and a film key that reads like a slug still cannot be confused with one. What
+    /// maps stay apart, and a film key that reads like a slug still cannot be confused with one. What
     /// this cannot see is the SLOT. An episode of a published series that the series no longer carries -- a
     /// re-cut, a row removed -- is counted here and would answer not-found if he followed it. The precise
     /// answer needs the published episode keys, and those are in <c>data/tv/{slug}.json</c>: one file per
@@ -618,7 +619,7 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
         // THE WHOLE DOCUMENT, SERIALIZED, BEFORE ANYTHING IS TOUCHED. Every other edit can be undone by
         // putting one entry back, but an import rewrites the document wholesale -- Replace swaps it and
-        // Merge mutates both maps and the list set in place -- so the only honest undo is the bytes the
+        // Merge mutates every map and the list set in place -- so the only honest undo is the bytes the
         // browser already holds. A refused write would otherwise leave this build holding the FILE while
         // the browser held his library, and the next successful write would persist that swap: the one
         // edit on the site where a refusal could lose everything.
@@ -737,7 +738,11 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
             if (here.ValueKind != JsonValueKind.Object || theirs.ValueKind != JsonValueKind.Object) continue;
 
-            var union = theirs.EnumerateObject().ToDictionary(p => p.Name, p => p.Value, StringComparer.Ordinal);
+            // Entry by entry and never ToDictionary: a hand-edited file can name one entry twice, which would
+            // throw here, after the merge has changed the document and before anything saves or undoes it. The
+            // last of the two wins.
+            var union = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            foreach (var entry in theirs.EnumerateObject()) union[entry.Name] = entry.Value;
             foreach (var entry in here.EnumerateObject()) union[entry.Name] = entry.Value;
 
             mine[name] = JsonSerializer.SerializeToElement(union, Format);

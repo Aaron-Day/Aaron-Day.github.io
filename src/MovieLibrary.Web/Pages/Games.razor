@@ -695,7 +695,9 @@
     /// <remarks>
     /// The panel is handed <see cref="Effective"/>, so what it raises has lost the names no game carries.
     /// They are put back: the address holds them, and a press on some other control must not quietly delete
-    /// them. They still narrow nothing, and Clear all filters does remove them.
+    /// them. They still narrow nothing. The panel has no box for them, and Clear all filters, which does
+    /// remove them, is drawn only when no game matches. So while any game matches, the panel cannot take one
+    /// out of the address.
     /// </remarks>
     private void OnFacetChanged(GameFilterState next) => Apply(next with
     {
@@ -713,9 +715,15 @@
     /// The one way the filter changes: the new state goes into the address and the wall is refiltered.
     /// </summary>
     /// <remarks>
-    /// Back to page 1, because a filter that left the reader on page 3 would show him a different 60 games
-    /// with nothing saying why. The sort comes through here too although it removes nothing, for the same
-    /// reason: re-ordering while on page 3 would otherwise show a different 60 with no sign of it.
+    /// Back to page 1 where the selection or the sort changed, because a filter that left the reader on page 3
+    /// would show him a different 60 games with nothing saying why. The sort removes nothing and goes back
+    /// too, for the same reason: re-ordering while on page 3 would otherwise show a different 60 with no sign
+    /// of it.
+    /// <para>
+    /// <b>Where neither changed, the page is kept.</b> A mode switch over fewer than two values that games
+    /// carry shows the same games in the same order, so there is nothing to announce, and a move to page 1
+    /// would be a change of place with nothing saying so.
+    /// </para>
     /// <para>
     /// <b>A RE-SORT IS NOT WORTH A COUNT.</b> Changing the order removes nothing, the number is unchanged,
     /// and the select announces its own new value -- so "308 games match." after it would speak over the
@@ -729,10 +737,11 @@
 
         var narrowedDifferently = Selection(next) != Selection(filter);
 
+        if (narrowedDifferently || next.Sort != filter.Sort) page = 1;
+
         filter = next;
-        page = 1;
         syncedWith = QueryState.Canonical(filter, page, size);
-        Address.WriteFilters(filter, size);   // carried through: a narrower list is not a smaller page
+        Address.WriteFilters(filter, size, page);   // size carried: a narrower list is not a smaller page
 
         Refilter();
 

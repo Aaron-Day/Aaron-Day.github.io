@@ -203,12 +203,14 @@ public class GameTileTests : BunitContext
         Assert.Empty(RenderTile(Game(players: counts)).FindAll(".tile-players"));
     }
 
+    /// <remarks>
+    /// "3 or more" would promise 4, which the players filter refuses, and the largest count is not one to
+    /// print.
+    /// </remarks>
     [Fact]
-    public void AListWithAGapAndNoCeilingStillPrintsNoLargest()
+    public void AListWithAGapAndNoCeilingSaysNothing()
     {
-        var cut = RenderTile(Game(players: [3, 99]));
-
-        Assert.Equal("3 or more players", cut.Find(".tile-players").TextContent);
+        Assert.Empty(RenderTile(Game(players: [3, 99])).FindAll(".tile-players"));
     }
 
     [Fact]

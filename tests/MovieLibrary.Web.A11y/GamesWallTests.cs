@@ -293,10 +293,55 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
             });
         }
 
-        // The players phrases only. With this spacing a long word in some OTHER game's title widens that whole
-        // tile past its column, which is the title's doing and not this caption's.
         var facts = await CaptionAsync(session);
-        Assert.DoesNotContain(facts, f => f.Text.Contains("or more", StringComparison.Ordinal) && f.Over > 1);
+        Assert.DoesNotContain(facts, f => f.Over > 1);
+    }
+
+    /// <summary>
+    /// Each tile's title, and how far it reaches past the tile's list item: as the page draws it, or with every
+    /// long word held whole.
+    /// </summary>
+    private const string Titles = """
+        held => [...document.querySelectorAll("ul.grid > li")].map(li => {
+          const title = li.querySelector(".tile-title");
+          title.style.overflowWrap = held ? "normal" : "";
+          const range = document.createRange();
+          range.selectNodeContents(title);
+          const right = Math.max(range.getBoundingClientRect().right, title.getBoundingClientRect().right);
+          return Math.round(right - li.getBoundingClientRect().right) + "|" + title.textContent;
+        })
+        """;
+
+    /// <summary>
+    /// <b>A long word in a title breaks inside its tile</b> with SC 1.4.12's text spacing applied, at the
+    /// narrowest column the grid draws. At 320px the columns are wider and every word fits.
+    /// </summary>
+    [BrowserFact]
+    public async Task NoTitleReachesPastItsTileWithTheTextSpacedOut()
+    {
+        const int width = 392;
+
+        await using var session = await gate.OpenAsync(width, 844);
+        await session.GotoAsync("/games?players=8");
+        await session.Page.Locator("ul.grid > li").First.WaitForAsync();
+        await session.Page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = TextOverrideTests.TextSpacing });
+
+        static List<string> Past(string[] titles) =>
+            [.. titles.Where(t => int.Parse(t[..t.IndexOf('|')], System.Globalization.CultureInfo.InvariantCulture) > 1)];
+
+        var held = Past(await session.Page.EvaluateAsync<string[]>(Titles, true));
+        var all = await session.Page.EvaluateAsync<string[]>(Titles, false);
+        var past = Past(all);
+
+        output.WriteLine($"{width}px: {all.Length} titles, {held.Count} past their tile with words held whole, "
+                         + $"{past.Count} as drawn");
+
+        Assert.True(held.Count > 0,
+            $"No title at {width}px has a word wider than its tile, so this can no longer tell a title that "
+            + "breaks from one that does not.");
+        Assert.True(past.Count == 0,
+            $"{past.Count} of {all.Length} title(s) reach past their tile at {width}px (px past|title): "
+            + string.Join("; ", past.Take(6)) + ". SC 1.4.12 Text Spacing, Level AA.");
     }
 
     /// <summary>The games wall does not scroll in two dimensions at the normative Reflow viewport.</summary>

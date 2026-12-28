@@ -169,11 +169,14 @@
 
    min-height is in em rather than px so that it scales with the text it is reserving room for: the point
    is two lines of THIS font size, and a px floor would stop being two lines the moment the reader changes
-   it. It is a MINIMUM, so a title that wraps to three lines simply grows, which is why the grid sets
-   align-items: start -- a tall tile must not stretch its row-mates. */
+   it. It is a MINIMUM, so a title that wraps to three lines simply grows, and the row it is in grows with it.
+
+   overflow-wrap: anywhere because one long word can be wider than the column, under the SC 1.4.12 spacing
+   above all, and held whole it widens the tile past its track. anywhere and not break-word: only anywhere
+   lowers the min-content width that the track is sized from. */
 .tile-title {
   color: var(--txt); font-weight: 600;
-  min-height: 2.6em;
+  min-height: 2.6em; overflow-wrap: anywhere;
 }
 .tile-year { color: var(--dim); font-size: .85rem; }
 

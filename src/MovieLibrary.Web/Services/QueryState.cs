@@ -382,8 +382,9 @@ public sealed class QueryState(NavigationManager nav)
         Joined(ParametersFor(state, page, size));
 
     /// <summary>The games wall's <see cref="WriteFilters(FilterState, int)"/>.</summary>
-    public void WriteFilters(GameFilterState state, int size = Paging.DefaultSize) =>
-        Replace(ParametersFor(state, 1, size));
+    /// <remarks>It takes a page as well: that wall keeps its page through a change that shows the same games.</remarks>
+    public void WriteFilters(GameFilterState state, int size = Paging.DefaultSize, int page = 1) =>
+        Replace(ParametersFor(state, page, size));
 
     // ================================================================ writing
 

@@ -63,11 +63,14 @@ legend {
 
 /* The LABEL is the tap target and is --touch on both axes; the box inside it is 1.5rem, which is past the
    24x24 SC 2.5.8 Target Size (Minimum) asks of the control itself. rem rather than px so the box grows with the
-   reader's own text size. 44 is the project's house goal (SC 2.5.5, Level AAA), not the Level AA figure. */
+   reader's own text size. 44 is the project's house goal (SC 2.5.5, Level AAA), not the Level AA figure.
+   overflow-wrap serves BOTH facet panels: a genre's or a mechanic's name can hold a word wider than the rail
+   at a large text size, and that word breaks inside its label rather than pushing the panel wide
+   (SC 1.4.10 Reflow). */
 .options label {
   display: inline-flex; align-items: center; gap: .5rem;
   min-width: var(--touch); min-height: var(--touch);
-  padding-right: .5rem; line-height: 1.5; cursor: pointer;
+  padding-right: .5rem; line-height: 1.5; cursor: pointer; overflow-wrap: anywhere;
 }
 
 input[type="checkbox"], input[type="radio"] {

@@ -121,6 +121,21 @@ public class PreferenceStoreGameTests
         Assert.Contains("\"b\":{\"n\":3}", storage.Json, StringComparison.Ordinal);
     }
 
+    /// <remarks>A hand-edited file can do this. The merge has already changed the document by then.</remarks>
+    [Fact]
+    public async Task AnUnknownEntryNamedTwiceIsMergedAndSaved()
+    {
+        var (store, storage) = await LoadedAsync("{\"v\":1,\"puzzles\":{\"a\":{\"n\":1},\"a\":{\"n\":2}}}");
+
+        await store.ImportAsync(
+            "{\"v\":1,\"games\":{\"gloomhaven\":{\"rate\":7}},\"puzzles\":{\"b\":{\"n\":3},\"b\":{\"n\":4}}}",
+            ImportMode.Merge);
+
+        Assert.Contains("\"gloomhaven\"", storage.Json, StringComparison.Ordinal);
+        Assert.Contains("\"a\":{\"n\":2}", storage.Json, StringComparison.Ordinal);
+        Assert.Contains("\"b\":{\"n\":4}", storage.Json, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ARefusedMergeLeavesNoUnknownMemberBehind()
     {

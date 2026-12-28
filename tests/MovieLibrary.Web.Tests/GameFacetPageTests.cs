@@ -110,6 +110,41 @@ public class GameFacetPageTests : BunitContext
         Assert.Equal("marker", Spoken().StatusText);
     }
 
+    /// <summary>
+    /// A mode switch over one ticked value shows the same games, so the reader stays on his page. A name no
+    /// game carries is not a second value. A new order or a new selection goes back to page 1.
+    /// </summary>
+    [Theory]
+    [InlineData("mechanic=Tile%20Placement&", "mode", true, "mechmatch=any")]
+    [InlineData("mechanic=Tile%20Placement&mechanic=Renamed%20Away&", "mode", true, "mechmatch=any")]
+    [InlineData("", "mode", true, "mechmatch=any")]
+    [InlineData("mechanic=Tile%20Placement&", "sort", false, "sort=published")]
+    [InlineData("mechanic=Tile%20Placement&", "tick", false, "players=2")]
+    public void AModeSwitchThatChangesNothingKeepsThePage(string query, string press, bool kept, string written)
+    {
+        var games = Enumerable.Range(1, 45).Select(n =>
+            $$"""
+            {"Name":"Game {{n:00}}","Handle":"game-{{n:00}}","ImageUrl":"","MinPlayers":2,"MaxPlayers":2,
+             "PlayerCounts":[2],"Mechanics":["Second","Tile Placement"],"Categories":[]}
+            """);
+        var (clock, stub) = this.AddAnnouncerAndCatalog(StubCatalog.Json("[]"));
+        stub.Serves(StubCatalog.Games, StubCatalog.Json($"[{string.Join(',', games)}]"));
+
+        // The radios are drawn once two boxes have been ticked together, so start with two and drop one.
+        var cut = this.RenderAppAt("/games?mechanic=Tile%20Placement&mechanic=Second");
+        var open = new Open(cut, clock, Services.GetRequiredService<BunitNavigationManager>());
+        open.Nav.NavigateTo($"games?{query}page=2&size=20");
+        open.Cut.WaitForAssertion(() => Assert.Equal("Game 21", Names(open)[0]));
+
+        if (press == "sort") open.Cut.Find("#sort").Change("published");
+        else if (press == "tick") Tick(open, "2 players");
+        else Choose(open, "Any of the selected mechanics");
+
+        Assert.Contains(written, Relative(open), StringComparison.Ordinal);
+        Assert.Equal(kept, Relative(open).Contains("page=2", StringComparison.Ordinal));
+        Assert.Equal(kept ? "Game 21" : "Game 01", Names(open)[0]);
+    }
+
     /// <remarks>Padded and typed against the same text arriving in a link.</remarks>
     [Fact]
     public void ATypedQueryWithSpacesAroundItMatchesWhatItsLinkMatches()
