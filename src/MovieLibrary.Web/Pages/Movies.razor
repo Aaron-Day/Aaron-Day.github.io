@@ -65,8 +65,9 @@
    already said so. The same condition keeps the no-match paragraph below from ever being reached by one --
    "No movies match these filters." over a library with nothing in it would be false twice over.
 
-   PAGE SIZE IS NOT PASSED. The grid's default is 60, which makes 25 pages of the measured 1,456 records, and
-   a second copy of the number here would be one edit away from disagreeing with the first. *@
+   PAGE SIZE IS PASSED, and it is the reader's own: from the address, or else what this browser remembers
+   (see AdoptAddress). Where neither says anything it is Paging.DefaultSize, 60, which makes 25 pages of the
+   measured 1,456 records. *@
 @if (ShowFilters)
 {
     @* THE TWO-COLUMN WRAPPER, and both divs earn their place. The outer one is the grid; the inner one
@@ -421,7 +422,10 @@
         // would land after it and sixty aria-pressed values would flip with nobody having pressed
         // anything -- a change of state, announced by nothing, that the reader did not cause. False means
         // this host cannot read synchronously (bUnit's runtime cannot), not that the browser holds
-        // nothing, so OnInitializedAsync covers that case one frame later.
+        // nothing. For the stars OnInitializedAsync covers that case one frame later, because they are
+        // read on every render. It does NOT cover the remembered page size: AdoptAddress reads that just
+        // below and again only when the address changes, so such a host opens on the default size. The
+        // shipping host, standalone WebAssembly, can always read synchronously.
         Preferences.LoadNow();
 
         AdoptAddress();

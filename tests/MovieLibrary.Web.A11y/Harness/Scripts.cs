@@ -711,9 +711,10 @@ internal static class Scripts
     /// <para>
     /// The control selector is the one <see cref="Controls"/> uses, so the subject set is the same set
     /// <c>TouchTargetReportTests</c> already puts a floor under. It is the SELECTOR half that the source
-    /// scan in <c>StyleContractTests</c> cannot do: <c>.try-again</c> and
-    /// <c>.dismiss</c> are both buttons chosen by class, so no text scan for a control's element name
-    /// reaches them, while this reaches every control the page actually renders.
+    /// scan in <c>StyleContractTests</c> cannot do: <c>.try-again</c>, <c>.clear-filters</c> and
+    /// <c>.dismiss</c> are buttons chosen by class, so no text scan for a control's element name
+    /// reaches a rule written under one of those, while this reaches every control the page actually
+    /// renders.
     /// </para>
     /// </remarks>
     public const string DecorationBorderedControls = "() => {\n" + ControlHelpers + "\n" + """

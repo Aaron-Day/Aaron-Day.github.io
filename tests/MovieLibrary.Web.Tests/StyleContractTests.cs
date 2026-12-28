@@ -987,9 +987,12 @@ public class StyleContractTests
     /// <b>The blind spot, recorded rather than hidden.</b> A text scan can only see the SELECTOR, so a
     /// control chosen by class - <c>.try-again</c>, <c>.clear-filters</c>, <c>#blazor-error-ui .dismiss</c> -
     /// is invisible to it unless the rule also carries an interactive state. That is exactly the shape the
-    /// one real regression had. The gap is closed in a browser instead, by
+    /// one real regression had. The gap is closed in a browser for two of the three, by
     /// <c>MovieLibrary.Web.A11y.ControlBoundaryTests</c>, which reads the computed border of every control
-    /// the page actually renders and so does not care how it was selected.
+    /// the page actually renders and so does not care how it was selected: <c>.try-again</c> and
+    /// <c>.dismiss</c> render there. <c>.clear-filters</c> does not, because that test loads <c>/</c> with no
+    /// filter applied, so no browser check reads its border. Today that border comes from the base
+    /// <c>button</c> rule, which this scan does see; an override under the class alone would pass both.
     /// </para>
     /// </remarks>
     [Fact]

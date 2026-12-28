@@ -16,8 +16,9 @@ namespace MovieLibrary.Web.Tests;
 /// </para>
 /// <para>
 /// WHY A GREEN TEST HERE IS NOT AUTOMATICALLY A COVERED ONE. Even through App, several of these rules loop
-/// over element sets that are small in an app with two pages: three images and twenty-nine controls, as
-/// TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup measures them, with
+/// over element sets that can be small or empty. The image and control subject sets are measured in
+/// TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup; no number is repeated here, because a remark
+/// that repeats one goes on describing coverage nobody has re-counted. There is
 /// no positive tabindex anywhere. (It also said "and no id reference this gate can fail on at all" until Task 8, whose
 /// filter labels are the first.) A loop over an empty
 /// collection PASSES and reads in the output exactly like a rule that checked something, and the usual
@@ -815,7 +816,7 @@ public class MarkupContractTests
         //
         // AND THEN THE EPISODE PAGE, which is TWO MORE SCOPES and nothing new in either: 177 to 189,
         // measured on 2026-12-15, which is 2 scopes x 6 controls = 12. Six was what a scope holding no record
-        // held on that date -- the skip link, the three nav links, the drawer toggle and the theme control -- because
+        // held on that date -- the skip link, the brand link, the drawer toggle and the three nav links -- because
         // AddressOf fills {Code} with "1" and {Row} with "1", so both of the page's routes are scanned in
         // their NOT-FOUND state: "1" is not a code EpisodeCode.Parse accepts and no row slugs to it. The
         // page's own controls are therefore not in this number at all. Its Ready state has none today in

@@ -285,8 +285,8 @@ public class FavoriteButtonTests : BunitContext
     public void TheRefusalSentenceSaysWhatFailedAndWhereTheStateLives()
     {
         Assert.Equal(
-            "This browser would not save the change. Your favorites and ratings are stored in this "
-            + "browser only, and it is full or has storage turned off.",
+            "This browser would not save the change. Your favorites, ratings, lists and page size are "
+            + "stored in this browser only, and it is full or has storage turned off.",
             FavoriteButton.CouldNotSave);
     }
 }

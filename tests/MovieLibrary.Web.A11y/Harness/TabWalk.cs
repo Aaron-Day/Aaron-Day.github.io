@@ -20,8 +20,8 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// decades (the 1890s to the 2020s), so the shell and the panel
 /// together cannot exceed 48 stops. <b>On top of that come the tiles</b> - each one a link to its
 /// film since the film page shipped, and each one a favorite button as well since the star shipped - which is
-/// <see cref="StopsFromAFullPageOfTiles"/> = 120 more and by far the largest term in the sum, so no library can
-/// have more than <see cref="MostStopsTheRealPageCanHave"/> = 168 stops. It needs one press more than that to
+/// <see cref="StopsFromAFullPageOfTiles"/> = 120 more and by far the largest term in the sum, so at the default
+/// page size no library can have more than <see cref="MostStopsTheRealPageCanHave"/> = 168 stops. It needs one press more than that to
 /// leave, and <see cref="SpareForNewControls"/> is room for a control someone adds to the shell later.
 /// </para>
 /// <para>
@@ -96,8 +96,14 @@ internal static class TabWalk
     /// run out of presses in the middle of the grid - on every forward walk, at every viewport, in two test
     /// classes - and failed as though the page had a focus trap in it. The favorite control DOUBLED it, which
     /// is the same defect one task later: 120 stops in the grid alone, and a bound left at 105 would have gone
-    /// red on the first push in exactly the shape of a focus trap. The page size is not configurable from the
-    /// page, so one page is the most a walk can meet.
+    /// red on the first push in exactly the shape of a focus trap.
+    /// <para>
+    /// <b>This is a full page at the DEFAULT size, not the largest a reader can have.</b> The picker offers
+    /// <c>Paging.Sizes</c> up to 100 and the choice is remembered, and 100 tiles are 200 stops, more than
+    /// <see cref="MostStopsTheRealPageCanHave"/>. The gate only ever walks the default: each browser context
+    /// starts on an empty <c>localStorage</c> and no walk chooses a size or asks for one in its address. A
+    /// walk of a browser that had remembered 100 would run out of presses on a full page.
+    /// </para>
     /// </remarks>
     public const int StopsFromAFullPageOfTiles = Catalog.PageSize * ControlsPerTile;
 

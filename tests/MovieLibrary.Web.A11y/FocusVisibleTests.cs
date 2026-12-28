@@ -356,7 +356,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
         // THE SUBJECTS each extra state exists for, named and not counted (rule T1): a count survives one
         // subject being swapped for another, and a walk that never reached the state's own control would
         // leave the loop above reporting on the ordinary page while reading as though it had covered this
-        // one. Both sets are proved to be tab stops elsewhere - ObscuredFocusTests counts seven stops with
+        // one. Both sets are proved to be tab stops elsewhere - ObscuredFocusTests walks the movies page with
         // the bar up, ControlBoundaryTests renders Try again on the failed page - so their absence here is
         // a broken walk, not a conformant page.
         if (failed)
@@ -411,14 +411,15 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
         if (address == "/" && !failed)
             Assert.Contains(seen, s => s.Contains("tile-fav", StringComparison.Ordinal));
 
-        // Rule T1. Four stops is the floor on every one of these cases: the skip link, the brand link, one
-        // nav link, and then at least one more - the pager's two buttons on the movies page, the
-        // in-prose link on the not-found page, Try again on the failed one. A walk that stopped early
+        // Rule T1. Six stops is the floor on every one of these cases: the skip link, the brand link, the
+        // three nav links, and then at least one control of the page's own - the in-prose link on the
+        // not-found page and Try again on the failed one, which have exactly one, and many more elsewhere.
+        // A walk that stopped early
         // would leave the loop asserting nothing while reading as though it had covered the page.
-        Assert.True(seen.Count >= 4,
+        Assert.True(seen.Count >= 6,
             $"The tab walk at {address} {width}x{height}{state} found {seen.Count} focusable stop(s) and "
             + "so proved nothing about the focus ring. Every booted page offers at least the skip link, "
-            + "the brand link, one nav link and one page control. Stops: " + string.Join(", ", seen));
+            + "the brand link, three nav links and one page control. Stops: " + string.Join(", ", seen));
     }
 
     private static Task<bool> OutsideAsync(PageSession session) =>
