@@ -11,13 +11,10 @@
    owner asked that the walls stop looking like separate designs, and every hazard this page can hit is one
    Movies.razor already met and wrote down. What differs is named where it differs and nowhere else.
 
-   WHAT THIS WALL DOES NOT HAVE YET, said here so a reader does not go looking for it. There is no facet
-   panel: the sort select below is the only control of this page's own that orders or narrows the wall, and
-   it sits where the panel will go so that adding one moves nothing. (The page size picker and the pagers
-   come with the grid; Clear all filters and Try again appear only in their own states.) The address is read
-   in full all the same -- every games key, not just the sort -- because a link carrying a player count or a
-   mechanic has to narrow this wall whether or not a checkbox for it is on screen yet, and because the next
-   write must not throw the rest of it away.
+   THE PANEL IS GameFacetPanel, in the rail the other two walls give theirs, and it holds the search box,
+   the facets and the sort. The address is read in full -- every games key -- so that a link narrows this
+   wall and the next write does not throw the rest of it away. (The page size picker and the pagers come
+   with the grid; Clear all filters and Try again appear only in their own states.)
 
    A GAMES TILE CARRIES THE STAR AND HIS SCORE as the other two walls' do, saved under TitleKind.Game by the
    game's handle. There is no favorites facet to filter by yet: the star shipped ahead of it by choice. And
@@ -69,10 +66,10 @@
 </div>
 
 @* THE WALL, AND ONLY IN THE READY STATE. It sits BELOW the state container, so the reading order is the
-   heading, then the one-sentence state, then the sort, then the count, then the pager, then the tiles --
-   the other two walls' order, with the sort where their panel puts it.
+   heading, then the one-sentence state, then the panel, then the count, then the pager, then the tiles --
+   the other two walls' order.
 
-   Not offered over an empty library: there is nothing to order, and the sentence above has already said so.
+   Not offered over an empty library: there is nothing to filter, and the sentence above has already said so.
    The same condition keeps the no-match paragraph below from ever being reached by one.
 
    PAGE SIZE IS PASSED, and it is the reader's own: from the address, or else what this browser remembers
@@ -80,28 +77,14 @@
    the 308 games published today. *@
 @if (ShowFilters)
 {
-    @* THE SORT, IN THE SLOT THE PANEL WILL TAKE. One control, so no <search> landmark and no fieldset: a
-       landmark round a single select would put "Games" in a landmark list with nothing to search in it,
-       and a group of one is not a group. A plain div, which is invisible to assistive technology.
+    @* THE TWO-COLUMN WRAPPER, both plain divs, in the movies wall's own shape and for its reasons: the
+       panel is already a search landmark, and the inner div keeps the grid's two roots in one column.
+       The DOM order is the painted order. *@
+    <div class="games-layout">
+        <GameFacetPanel @ref="panel" State="Effective" Vocabulary="vocabulary" TypedQuery="@typedQuery"
+                        QueryInput="OnQueryInput" StateChanged="OnFacetChanged" />
 
-       SC 3.2.4 Consistent Identification is what fixes the SHAPE: the label is "Sort by" as it is on both
-       other walls, the control is a native select in the same position among the page's controls, and every
-       option reads noun-then-direction as theirs do. The OPTIONS differ, and must: a game has no franchise
-       and no episode count, so none of this wall's orders can spell one of theirs (see GameSort), and the
-       default is Name rather than the films wall's franchise order or the series wall's title order.
-
-       "Community rating" AND NOT "Rating". The films wall's "Rating, highest first" ranks a different
-       quantity -- his own score, falling back to TMDB's vote -- and a bare "Rating" on all three walls
-       would be one phrase standing for two quantities. It is the word the tile's own caption uses. *@
-    <div class="games-sort">
-        <label for="sort">Sort by</label>
-        <select id="sort" value="@QueryState.SortToken(filter.Sort)" @onchange="OnSortChosen" @ref="sortSelect">
-            <option value="@QueryState.SortToken(GameSort.Name)">Name</option>
-            <option value="@QueryState.SortToken(GameSort.Community)">Community rating, highest first</option>
-            <option value="@QueryState.SortToken(GameSort.Playtime)">Playtime, longest first</option>
-            <option value="@QueryState.SortToken(GameSort.Published)">Year published, newest first</option>
-        </select>
-    </div>
+        <div class="games-results">
 
     @* Zero results is TEXT and never an empty grid, exactly as on the other two walls: the grid's whole
        head -- count, pager and tiles -- is gated on having games, so filtering to nothing removes the
@@ -113,11 +96,7 @@
        offer his favourites and his lists, and a reader who ticks "Favorites only" over a library he has
        starred nothing in has not mis-filtered. This wall offers neither facet, so the general sentence is
        the only one its state can ever be, and it is taken by name rather than through a chooser that
-       could only ever return it.
-
-       AND THE BUTTON IS THE ONLY WAY BACK TODAY. Everything that can narrow this wall arrives in the
-       address, so a reader who followed a link to a query that matches nothing has no control on screen
-       holding the thing to untick. *@
+       could only ever return it. *@
     @if (shown.Count == 0)
     {
         <div class="no-match">
@@ -150,6 +129,8 @@
             </PosterTile>
         </PosterGrid>
     }
+        </div>
+    </div>
 }
 
 @code {
@@ -184,14 +165,15 @@
 
     // Announce at ~750ms so a screen reader user hears "17 games match." once rather than a stream of
     // interruptions. The films wall's pair of debounces is the precedent and this is half of it: the other
-    // half is the filter debounce, which belongs to the search box this wall has not got yet. The announcer
-    // restarts its own settle delay on every call, so a caller that spoke per change would deliver nothing.
+    // half is the filter debounce under the search box. The announcer restarts its own settle delay on every
+    // call, so a caller that spoke per change would deliver nothing.
+    internal const int FilterDebounceMs = 150;
     internal const int AnnounceDebounceMs = 750;
 
     // The address is the page's state, read the router's way. Every one is a STRING so that a value the
     // router cannot convert is junk to ignore and not an unhandled exception; QueryState does the parsing.
     //
-    // EVERY GAMES KEY IS DECLARED, although only the sort has a control on screen. A key left out is read as
+    // EVERY GAMES KEY IS DECLARED, including the view, which has no control yet. A key left out is read as
     // nothing and then REMOVED by the next write, because QueryState.ParametersFor spells every key it
     // knows and writes a default as absent -- so a shared link's player count would survive exactly until
     // the reader touched the sort. The films and series keys are deliberately NOT declared, which is that
@@ -225,7 +207,6 @@
     private ElementReference heading;
     private ElementReference stateContainer;
     private ElementReference emptyMessage;
-    private ElementReference sortSelect;
 
     // Explicitly Loading with an EMPTY list, never default(CatalogResult<>): that default pairs Loading
     // with a null value, and the first render would throw on Value.Count.
@@ -279,6 +260,12 @@
     /// <summary>Every mechanic and category the collection holds, for <see cref="Effective"/>.</summary>
     private GameVocabulary vocabulary = new([], []);
 
+    private GameFacetPanel? panel;
+
+    /// <summary>What the search box shows, which runs ahead of the filter by the debounce.</summary>
+    private string typedQuery = string.Empty;
+
+    private ITimer? filterTimer;
     private ITimer? announceTimer;
 
     /// <summary>The canonical text of the last address this page wrote, to tell its own echo from a link.</summary>
@@ -297,9 +284,9 @@
     /// The filter as this wall can show it: a mechanic or category no game carries is dropped.
     /// </summary>
     /// <remarks>
-    /// A name can only arrive in the address today, and a filter nothing on screen can untick must not
-    /// narrow the wall. The panel will be the control that unticks it; until then this is the only net
-    /// under a link carrying a mechanic that was renamed out of the collection.
+    /// The panel has a box for every name the collection holds and none for any other, and a filter nothing
+    /// on screen can untick must not narrow the wall: this is the net under a link carrying a mechanic that
+    /// was renamed out of the collection.
     /// </remarks>
     private GameFilterState Effective =>
         filter.Within(vocabulary.Mechanics.Select(m => m.Name), vocabulary.Categories.Select(c => c.Name));
@@ -667,6 +654,7 @@
         syncedWith = signature;
         filter = fromAddress;
         page = addressPage;
+        typedQuery = fromAddress.Query;
         size = QueryState.ReadSize(SizeParam, PageParam, Preferences.PageSize);
 
         if (games.State != CatalogState.Ready) return;
@@ -678,14 +666,48 @@
         if (narrowedDifferently) ScheduleCountAnnouncement();
     }
 
-    /// <summary>The order changed. Everything else the address holds goes with it.</summary>
+    /// <summary>A keystroke in the search box: shown at once, applied after the filter debounce.</summary>
+    private void OnQueryInput(string text)
+    {
+        typedQuery = text;
+
+        filterTimer ??= Time.CreateTimer(
+            _ => _ = InvokeAsync(ApplyTypedQuery), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        filterTimer.Change(TimeSpan.FromMilliseconds(FilterDebounceMs), Timeout.InfiniteTimeSpan);
+    }
+
     /// <remarks>
-    /// <c>filter</c> and not <see cref="Effective"/>: the raw state is what the address holds, and writing
-    /// the effective one would quietly delete a mechanic the collection does not currently name -- which is
-    /// the movies wall's own rule for a genre the meta has stopped listing.
+    /// TRIMMED HERE, because <c>GameFilter.Matches</c> compares the query as held while the address trims
+    /// it: untrimmed, the box and a link to what it shows would match different games.
+    /// <para>
+    /// Internal for the movies wall's reason: a callback already queued must do nothing after dispose.
+    /// </para>
     /// </remarks>
-    private void OnSortChosen(ChangeEventArgs e) =>
-        Apply(filter with { Sort = QueryState.ReadGameSort(e.Value as string) });
+    internal void ApplyTypedQuery()
+    {
+        if (disposed) return;
+
+        Apply(filter with { Query = typedQuery.Trim() });
+        StateHasChanged();
+    }
+
+    /// <summary>A facet or the sort changed. Whatever is in the search box goes with it.</summary>
+    /// <remarks>
+    /// The panel is handed <see cref="Effective"/>, so what it raises has lost the names no game carries.
+    /// They are put back: the address holds them, and a press on some other control must not quietly delete
+    /// them. They still narrow nothing, and Clear all filters does remove them.
+    /// </remarks>
+    private void OnFacetChanged(GameFilterState next) => Apply(next with
+    {
+        Query = typedQuery.Trim(),
+        Mechanics = WithUnknown(next.Mechanics, filter.Mechanics, Effective.Mechanics),
+        Categories = WithUnknown(next.Categories, filter.Categories, Effective.Categories),
+    });
+
+    private static string[] WithUnknown(
+        IReadOnlyList<string> next, IReadOnlyList<string> held, IReadOnlyList<string> known) =>
+        [.. next.Union(held.Except(known, StringComparer.Ordinal), StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)];
 
     /// <summary>
     /// The one way the filter changes: the new state goes into the address and the wall is refiltered.
@@ -699,13 +721,6 @@
     /// and the select announces its own new value -- so "308 games match." after it would speak over the
     /// reader's own control to tell him something that did not happen. <see cref="Selection"/> tells the
     /// two apart.
-    /// </para>
-    /// <para>
-    /// WHATEVER SETS THE QUERY HERE MUST TRIM IT. <c>QueryState.ReadGames</c> trims what it reads and
-    /// <c>GameFilter.Matches</c> compares the string AS HELD, so a state built from typed text without a
-    /// trim would match one set of games while the address, and therefore a link to it, matched another.
-    /// Nothing on this page sets it yet -- there is no search box -- so there is no call to guard; the
-    /// search box is where the trim has to go in.
     /// </para>
     /// </remarks>
     private void Apply(GameFilterState next)
@@ -724,39 +739,57 @@
         if (narrowedDifferently) ScheduleCountAnnouncement();
     }
 
-    /// <summary>Clears every filter, KEEPS THE ORDER, and puts focus on the sort.</summary>
+    /// <summary>Clears every filter, KEEPS THE ORDER AND THE VIEW, and puts focus on the search box.</summary>
     /// <remarks>
-    /// The button says "filters", <c>GameFilterState.IsFiltering</c> deliberately does not count the sort,
-    /// and two identically-named buttons doing different amounts on three otherwise-identical walls is
-    /// SC 3.2.4 Consistent Identification failing where a reader would certainly meet it.
+    /// The button says "filters", and neither the sort nor the view is one:
+    /// <c>GameFilterState.IsFiltering</c> counts neither.
+    /// <para>
+    /// The box is emptied too. Left holding its text it would be applied again by the next facet press, or
+    /// by a debounce still pending.
+    /// </para>
     /// <para>
     /// The button that was pressed is removed by the very change it makes, and focus on a removed element
-    /// falls to the body: the next Tab would restart above the skip link. The sort select is the first
-    /// control on the wall and is there in every Ready state that has games to order, which is what the
-    /// other two walls use their panel's search box for.
+    /// falls to the body: the next Tab would restart above the skip link. The search box is where the other
+    /// two walls put it.
     /// </para>
     /// </remarks>
     private async Task ClearAll()
     {
-        Apply(GameFilterState.Unfiltered with { Sort = filter.Sort });
+        typedQuery = string.Empty;
+        Apply(GameFilterState.Unfiltered with { Sort = filter.Sort, View = filter.View });
 
-        await PageFocus.Outright(sortSelect);
+        if (panel is not null) await panel.FocusFirstAsync();
     }
 
-    /// <summary>The narrowing part of a state, so a re-sort is not read as a change of which games show.</summary>
+    /// <summary>The narrowing part of a state, so a change that removes nothing is not announced.</summary>
     /// <remarks>
     /// <b><c>GameSort.Name</c> is written here rather than read off the record</b>, and that is the one line
     /// the other two walls' copy of this method cannot be lifted from: <c>FilterState</c> carries a
     /// <c>DefaultSort</c> because two walls share it and each answers differently, and
     /// <c>GameFilterState</c> carries none because this wall is the only one with these orders.
     /// <para>
+    /// <b>A MATCH MODE OVER FEWER THAN TWO VALUES IS LEFT OUT TOO.</b> All of one mechanic and any of one
+    /// mechanic are the same games, so switching the radios there cannot change the count, and repeating it
+    /// would report something that did not happen. The radio announces its own new state. Only names the
+    /// collection holds are counted.
+    /// </para>
+    /// <para>
     /// The VIEW stays in: a view change really does change which games are on the wall as tiles, and the
     /// canonical text is what the count announcement turns on. Dropping it here, or holding it outside the
     /// filter record, would leave a view switch announcing nothing at all.
     /// </para>
     /// </remarks>
-    private static string Selection(GameFilterState state) =>
-        QueryState.Canonical(state with { Sort = GameSort.Name }, 1);
+    private string Selection(GameFilterState state)
+    {
+        var known = state.Within(vocabulary.Mechanics.Select(m => m.Name), vocabulary.Categories.Select(c => c.Name));
+
+        return QueryState.Canonical(known with
+        {
+            Sort = GameSort.Name,
+            MechanicsMode = known.Mechanics.Count > 1 ? known.MechanicsMode : MatchMode.All,
+            CategoriesMode = known.Categories.Count > 1 ? known.CategoriesMode : MatchMode.All,
+        }, 1);
+    }
 
     /// <summary>
     /// The browser refused to save a star or the page size. Says so once, in both channels, and never takes it back.
@@ -788,8 +821,9 @@
     {
         disposed = true;
 
-        // The debounce timer: one firing after this would write a count into a region the page has just
+        // Both debounce timers: one firing after this would write a count into a region the page has just
         // cleared, which is the orphaned standing statement the clears below exist to prevent.
+        filterTimer?.Dispose();
         announceTimer?.Dispose();
 
         Announcer.Status("");

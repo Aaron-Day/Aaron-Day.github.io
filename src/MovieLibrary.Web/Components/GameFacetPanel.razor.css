@@ -1,0 +1,19 @@
+/* ONLY WHAT THE GAMES PANEL HAS AND THE FILM PANEL HAS NOT. Everything else is FacetPanel.razor.css,
+   which reaches this component because the project file gives the two one isolation scope: the surface,
+   the fields, the option labels at --touch, the legends and the group summaries. No new color and no new
+   token, and no motion. */
+
+/* The disclosure inside a group, with the group summary's own target and press. */
+.facet-tail > summary {
+  padding-block: max(.25rem, calc((var(--touch) - 1.5rem) / 2));
+  font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
+}
+
+.facet-tail > summary:active { background-color: var(--line); }
+
+/* The all-of or any-of radios, set off from the boxes whose meaning they change. */
+.facet-match { margin-bottom: .75rem; }
+
+/* A mechanic's name can be longer than the rail at a large text size, and one long word must wrap inside its
+   label rather than push the panel wide (SC 1.4.10 Reflow). */
+.options label { overflow-wrap: anywhere; }

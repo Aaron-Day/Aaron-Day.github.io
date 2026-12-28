@@ -1,41 +1,21 @@
-/* THE GAMES WALL'S OWN CONTROL BLOCK, and it is one control: the sort.
-
-   NO LAYOUT GRID IN THIS FILE, AND THAT IS WHY IT IS SHORTER THAN Movies.razor.css AND Tv.razor.css. Both
-   of those declare a two-column grid because a facet panel stands beside their tiles; this wall has no
-   panel yet, so it has one column at every width and a `grid-template-columns` here would declare a rail
-   with nothing in it. The two-column rule, its 64rem breakpoint and the dual-screen rule that has to follow
-   it belong to whatever puts a panel in that rail -- those three move together, and StyleContractTests
-   reads the fold rule per file, so a layout grid added here without its own row in that theory would be a
-   layout this project reads as covered and never opens.
-
-   THE DECLARATIONS BELOW REPEAT PosterGrid.razor.css's AND FacetPanel.razor.css's, and they have to: Blazor
-   scopes a component stylesheet to its own component's elements, so neither of those files can reach a
-   select rendered by this page. The alternative is a bare `select` rule in app.css, which is global and
-   would restyle the editor's forms -- a different project with its own look, shipped in a Debug build only.
-   Same tokens on purpose, so this select, the panel's pickers and the size picker are the same control to
-   look at (SC 3.2.4 Consistent Identification, and this page shows two of the three at once).
-
-   At least 16px COMPUTED, whatever the reader's root size: iOS Safari zooms the page when a field under
-   16px takes focus, and that zoom breaks reflow. max() rather than 1rem alone, because 1rem is 14px for a
-   reader who has set a smaller default. min-height is var(--touch) and never 44px, because the token is
-   what every other control in the app reads. The border is the control's only boundary, so it is
-   --line-strong. */
-.games-sort { display: flex; flex-direction: column; gap: .25rem; margin-top: 1.5rem; }
-
-.games-sort select {
-  box-sizing: border-box; max-width: 100%; min-height: var(--touch);
-  padding: 0 .75rem; border-radius: 6px;
-  font-size: max(16px, 1rem); line-height: 1.5;
-  color: var(--txt); background: var(--panel2);
-  border: 2px solid var(--line-strong);
-  align-self: flex-start;
+/* THE GAMES WALL'S TWO COLUMNS: the facet panel in a rail beside the tiles. The same rules as
+   Movies.razor.css, which carries the measurements behind each: minmax(0, 1fr) on the single column so a
+   long min-content cannot widen it, the rail from 64rem, and the hinge rule last so that it wins. The
+   panel's own look is FacetPanel.razor.css's. */
+.games-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem; align-items: start; margin-top: 1.5rem;
 }
 
-/* Hover only where a pointer can hover: on a touch screen :hover sticks after the tap and the control stays
-   lit until something else is tapped. --accent is 11.92:1 on --bg and clears SC 1.4.11's 3:1 as a boundary. */
-@media (hover: hover) {
-  .games-sort select:hover { border-color: var(--accent); }
+.games-results { min-width: 0; }
+
+@media (min-width: 64rem) {
+  .games-layout { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); }
 }
 
-/* No transition and no animation in this file, so no prefers-reduced-motion block is needed. The motion
-   rule in StyleContractTests reads this file by glob and says so if that stops being true. */
+@media (horizontal-viewport-segments: 2) {
+  .games-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}

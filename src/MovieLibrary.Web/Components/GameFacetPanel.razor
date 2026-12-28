@@ -1,0 +1,255 @@
+@* The controls that narrow and order the games wall. FacetPanel's own shape and its rulings, which are
+   recorded there and not repeated: one search element for the whole panel, a search box with a real label
+   and no @bind, native controls only (no aria-pressed chips, multiple select or slider), a group open on
+   load if and only if it holds a selection (derived, a latch, never closed from here), the selected count in
+   the summary, a visually-hidden legend where the summary repeats it, and no live region.
+
+   A COMPONENT OF ITS OWN and not a mode on FacetPanel: that one is typed on FilterState from its first
+   parameter to its last handler and shares no facet with this one but the search box and the sort. THE LOOK
+   IS SHARED, not copied: the project file gives both stylesheets one isolation scope, so
+   FacetPanel.razor.css styles this panel too.
+
+   MECHANICS AND CATEGORIES ARE NESTED BY FREQUENCY. The common values are in the group and the rest behind
+   one collapsed disclosure inside it. MEASURED over the published 308 on 2026-12-28: 116 mechanics, 17 of
+   them common and 99 behind; 76 categories, 18 and 58. The cuts are GameFilter's, with their own
+   measurements. Flat was ruled out: every option is --touch tall and names run to 37 characters in a rail
+   about 240px wide, so 116 mechanics is more than five thousand pixels between one summary and the next
+   control. Nested rather than capped, so every name an address can carry has a box that unticks it. The
+   cost: an opened tail is still most of that height, and the reader chooses to open it.
+
+   TWO LATCHES FOR A NESTED GROUP, both derived. The group opens on ANY of its selections, the tail on any
+   selection that is in the tail, so a link carrying one rare value arrives with both open.
+
+   ALL-OF AND ANY-OF are two radios and not a switch: a two-state control cannot say what its off state
+   means. Each option names the noun, because "these" has nothing to point at in a list of controls. The
+   legend is visible: no summary repeats it. THEY COME FIRST IN THE GROUP, because a control that changes
+   what the boxes below mean must be met before them. THEY ARE DRAWN ON A LATCH, once two boxes of the
+   group have been ticked together, and never removed. With none or one ticked the two modes match the same
+   games, so a reader who has never had two is offered nothing; one who has may have focus on a radio, and
+   focus on a removed control falls to the body. The price is that ticking a second box inserts them ABOVE
+   the box just ticked and moves it down. Focus stays on it. Do not reorder to avoid the jump. *@
+
+<search class="facets">
+    <div class="facet-search">
+        <label for="q">Search games</label>
+        <input id="q" type="search" enterkeyhint="search" value="@TypedQuery" @oninput="OnQueryInput" @ref="search" />
+    </div>
+
+    @* A favorites facet would go here, ahead of the catalog's own, as it does on the other two walls. There
+       is none: a game's star shipped without one. *@
+    <details class="facet-group" open="@playersOpen">
+        <summary>@GroupName("Players", State.Players.Count)</summary>
+        <fieldset>
+            <legend class="visually-hidden">Players</legend>
+            <div class="options">
+                @for (var n = 1; n <= GameFilterState.MostPlayersOffered; n++)
+                {
+                    var count = n;
+                    <label><input type="checkbox" checked="@State.Players.Contains(count)"
+                                  @onchange="e => Raise(State.WithPlayers(count, (bool)e.Value!))" /> @PlayersLabel(count)</label>
+                }
+            </div>
+        </fieldset>
+    </details>
+
+    <details class="facet-group" open="@playtimeOpen">
+        <summary>@GroupName("Playtime", State.Playtimes.Count)</summary>
+        <fieldset>
+            <legend class="visually-hidden">Playtime</legend>
+            <div class="options">
+                @foreach (var value in Enum.GetValues<PlaytimeBand>())
+                {
+                    var band = value;
+                    <label><input type="checkbox" checked="@State.Playtimes.Contains(band)"
+                                  @onchange="e => Raise(State.WithPlaytime(band, (bool)e.Value!))" /> @PlaytimeLabel(band)</label>
+                }
+            </div>
+        </fieldset>
+    </details>
+
+    <details class="facet-group" open="@ageOpen">
+        <summary>@GroupName("Minimum age", State.Ages.Count)</summary>
+        <fieldset>
+            <legend class="visually-hidden">Minimum age</legend>
+            <div class="options">
+                @foreach (var value in Enum.GetValues<AgeBand>())
+                {
+                    var band = value;
+                    <label><input type="checkbox" checked="@State.Ages.Contains(band)"
+                                  @onchange="e => Raise(State.WithAge(band, (bool)e.Value!))" /> @AgeLabel(band)</label>
+                }
+            </div>
+        </fieldset>
+    </details>
+
+    @if (Vocabulary.Mechanics.Count > 0)
+    {
+        @TagGroup(new("Mechanics", "mechanics", "mechmatch", Vocabulary.Mechanics, GameFilter.CommonMechanicFloor,
+                      State.Mechanics, mechanicsOpen, mechanicsTailOpen, mechanicsModeShown, State.MechanicsMode,
+                      (name, on) => State.WithMechanic(name, on), mode => State with { MechanicsMode = mode }))
+    }
+
+    @if (Vocabulary.Categories.Count > 0)
+    {
+        @TagGroup(new("Categories", "categories", "catmatch", Vocabulary.Categories, GameFilter.CommonCategoryFloor,
+                      State.Categories, categoriesOpen, categoriesTailOpen, categoriesModeShown, State.CategoriesMode,
+                      (name, on) => State.WithCategory(name, on), mode => State with { CategoriesMode = mode }))
+    }
+
+    <div class="facet-sort">
+        <label for="sort">Sort by</label>
+        <select id="sort" value="@QueryState.SortToken(State.Sort)" @onchange="OnSort">
+            <option value="@QueryState.SortToken(GameSort.Name)">Name</option>
+            @* "Community rating" AND NOT "Rating": the films wall's "Rating, highest first" ranks a different
+               quantity, his own score falling back to TMDB's vote. It is the word the tile's caption uses. *@
+            <option value="@QueryState.SortToken(GameSort.Community)">Community rating, highest first</option>
+            <option value="@QueryState.SortToken(GameSort.Playtime)">Playtime, longest first</option>
+            <option value="@QueryState.SortToken(GameSort.Published)">Year published, newest first</option>
+        </select>
+    </div>
+</search>
+
+@code {
+    /// <summary>One nested group: mechanics or categories.</summary>
+    private sealed record Tags(
+        string Name, string Noun, string RadioName, IReadOnlyList<GameTag> All, int CommonFloor,
+        IReadOnlyList<string> Selected, bool Open, bool TailOpen, bool ModeShown, MatchMode Mode,
+        Func<string, bool, GameFilterState> Ticked, Func<MatchMode, GameFilterState> ModeChosen);
+
+    private RenderFragment TagGroup(Tags group) => __builder =>
+    {
+        var common = group.All.Where(t => t.Games >= group.CommonFloor).ToList();
+        var rare = group.All.Where(t => t.Games < group.CommonFloor).ToList();
+
+        <details class="facet-group" open="@group.Open">
+            <summary>@GroupName(group.Name, group.Selected.Count)</summary>
+
+            @if (group.ModeShown)
+            {
+                <fieldset class="facet-match">
+                    <legend>Games must have</legend>
+                    <div class="options">
+                        <label><input type="radio" name="@group.RadioName" checked="@(group.Mode == MatchMode.All)"
+                                      @onchange="() => Raise(group.ModeChosen(MatchMode.All))" /> All of the selected @group.Noun</label>
+                        <label><input type="radio" name="@group.RadioName" checked="@(group.Mode == MatchMode.Any)"
+                                      @onchange="() => Raise(group.ModeChosen(MatchMode.Any))" /> Any of the selected @group.Noun</label>
+                    </div>
+                </fieldset>
+            }
+
+            <fieldset>
+                <legend class="visually-hidden">@group.Name</legend>
+                <div class="options">
+                    @foreach (var tag in common)
+                    {
+                        @TagBox(group, tag.Name)
+                    }
+                </div>
+
+                @* Inside the fieldset, so a box in here still reports the group by name. *@
+                @if (rare.Count > 0)
+                {
+                    <details class="facet-tail" open="@group.TailOpen">
+                        <summary>@GroupName($"Less common {group.Noun}", rare.Count(t => group.Selected.Contains(t.Name, StringComparer.Ordinal)))</summary>
+                        <div class="options">
+                            @foreach (var tag in rare)
+                            {
+                                @TagBox(group, tag.Name)
+                            }
+                        </div>
+                    </details>
+                }
+            </fieldset>
+        </details>
+    };
+
+    private RenderFragment TagBox(Tags group, string name) => __builder =>
+    {
+        <label><input type="checkbox" checked="@group.Selected.Contains(name, StringComparer.Ordinal)"
+                      @onchange="e => Raise(group.Ticked(name, (bool)e.Value!))" /> @name</label>
+    };
+
+    private ElementReference search;
+    private bool playersOpen;
+    private bool playtimeOpen;
+    private bool ageOpen;
+    private bool mechanicsOpen;
+    private bool mechanicsTailOpen;
+    private bool mechanicsModeShown;
+    private bool categoriesOpen;
+    private bool categoriesTailOpen;
+    private bool categoriesModeShown;
+
+    protected override void OnParametersSet()
+    {
+        playersOpen |= State.Players.Count > 0;
+        playtimeOpen |= State.Playtimes.Count > 0;
+        ageOpen |= State.Ages.Count > 0;
+
+        mechanicsOpen |= State.Mechanics.Count > 0;
+        mechanicsTailOpen |= HoldsRare(State.Mechanics, Vocabulary.Mechanics, GameFilter.CommonMechanicFloor);
+        mechanicsModeShown |= State.Mechanics.Count > 1;
+
+        categoriesOpen |= State.Categories.Count > 0;
+        categoriesTailOpen |= HoldsRare(State.Categories, Vocabulary.Categories, GameFilter.CommonCategoryFloor);
+        categoriesModeShown |= State.Categories.Count > 1;
+    }
+
+    private static bool HoldsRare(IReadOnlyList<string> selected, IReadOnlyList<GameTag> all, int commonFloor) =>
+        all.Any(t => t.Games < commonFloor && selected.Contains(t.Name, StringComparer.Ordinal));
+
+    private static string GroupName(string name, int selected) => selected > 0 ? $"{name} ({selected})" : name;
+
+    /// <remarks>
+    /// The last one means that many or more (<c>GameFilterState.MostPlayersOffered</c>), in the words the
+    /// tile uses for a game with no ceiling.
+    /// </remarks>
+    private static string PlayersLabel(int count) => count switch
+    {
+        1 => "1 player",
+        GameFilterState.MostPlayersOffered => $"{count} or more players",
+        _ => $"{count} players",
+    };
+
+    private static string PlaytimeLabel(PlaytimeBand band) => band switch
+    {
+        PlaytimeBand.UpTo30 => "30 minutes or less",
+        PlaytimeBand.From31To60 => "31 to 60 minutes",
+        PlaytimeBand.From61To120 => "61 to 120 minutes",
+        PlaytimeBand.Over120 => "Over 120 minutes",
+        _ => throw new ArgumentOutOfRangeException(nameof(band), band, null),
+    };
+
+    private static string AgeLabel(AgeBand band) => band switch
+    {
+        AgeBand.UpTo8 => "Age 8 or under",
+        AgeBand.From9To12 => "Age 9 to 12",
+        AgeBand.From13To14 => "Age 13 to 14",
+        AgeBand.Over14 => "Age 15 or over",
+        _ => throw new ArgumentOutOfRangeException(nameof(band), band, null),
+    };
+
+    /// <summary>The filter in force, without the mechanics and categories no game carries.</summary>
+    [Parameter, EditorRequired] public required GameFilterState State { get; set; }
+
+    /// <summary>Every mechanic and category on offer, with how many games carry each.</summary>
+    [Parameter, EditorRequired] public required GameVocabulary Vocabulary { get; set; }
+
+    /// <summary>What the search box shows, which runs ahead of <c>State.Query</c> by the filter debounce.</summary>
+    [Parameter] public string TypedQuery { get; set; } = string.Empty;
+
+    /// <summary>Every keystroke in the search box, with the whole text. The page debounces and trims.</summary>
+    [Parameter] public EventCallback<string> QueryInput { get; set; }
+
+    /// <summary>A facet or the sort changed. Carries the whole next state.</summary>
+    [Parameter] public EventCallback<GameFilterState> StateChanged { get; set; }
+
+    private Task OnQueryInput(ChangeEventArgs e) => QueryInput.InvokeAsync(e.Value as string ?? string.Empty);
+
+    private Task Raise(GameFilterState next) => StateChanged.InvokeAsync(next);
+
+    private Task OnSort(ChangeEventArgs e) => Raise(State with { Sort = QueryState.ReadGameSort(e.Value as string) });
+
+    /// <summary>Puts focus on the search box, which is always there. See <c>FacetPanel.FocusFirstAsync</c>.</summary>
+    public async Task FocusFirstAsync() => await PageFocus.Outright(search);
+}

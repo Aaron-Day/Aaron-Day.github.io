@@ -1679,6 +1679,7 @@ public class StyleContractTests
     // breakpoint, so the fold is handled the same way on all four -- which is the whole reason these
     // rows are in one theory rather than four tests.
     [InlineData("Pages", "Tv.razor.css", ".tv-layout", "@media (min-width: 64rem)")]
+    [InlineData("Pages", "Games.razor.css", ".games-layout", "@media (min-width: 64rem)")]
     [InlineData("Pages", "ShowDetail.razor.css", ".show-art", "@media (min-width: 48rem)")]
 
     // AND THE EPISODE PAGE, which is the third record page and takes the record pages' own breakpoint. A

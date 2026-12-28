@@ -74,7 +74,7 @@ public class GamesWallTests : BunitContext
     private static string Relative(Open open) => open.Nav.ToBaseRelativePath(open.Nav.Uri);
 
     private static AngleSharp.Dom.IElement Sort(IRenderedComponent<MovieLibrary.Web.App> cut) =>
-        cut.Find(".games-sort select");
+        cut.Find(".facet-sort select");
 
     [Fact]
     public void EveryTileCarriesAStarNamedForItsGame()
@@ -149,21 +149,20 @@ public class GamesWallTests : BunitContext
     // ================================================================ what the page offers
 
     /// <remarks>
-    /// The reading order: the heading, the one-sentence state, the SORT, then the count, the pager and the
-    /// tiles. The sort sits where the other two walls put their panel, so the day this wall gains one
-    /// nothing above it moves.
+    /// The reading order: the heading, the one-sentence state, the PANEL, then the count, the pager and the
+    /// tiles, as on the other two walls.
     /// </remarks>
     [Fact]
-    public void TheReadyPageOffersTheSortBetweenTheStateAndTheCount()
+    public void TheReadyPageOffersThePanelBetweenTheStateAndTheCount()
     {
         var open = Render();
         var root = MarkupRules.Parse(open.Cut.Markup);
 
-        var order = root.QuerySelectorAll("h1, .games-state, .games-sort, p.count, nav.pager, ul.grid")
+        var order = root.QuerySelectorAll("h1, .games-state, search.facets, p.count, nav.pager, ul.grid")
             .Select(e => e.LocalName + (e.ClassName is { Length: > 0 } c ? "." + c : ""));
 
         Assert.Equal(
-            new[] { "h1", "div.games-state", "div.games-sort", "p.count", "nav.pager", "ul.grid", "nav.pager" },
+            new[] { "h1", "div.games-state", "search.facets", "p.count", "nav.pager", "ul.grid", "nav.pager" },
             order);
     }
 
@@ -189,7 +188,7 @@ public class GamesWallTests : BunitContext
 
     /// <remarks>
     /// "1 game" and not "1 games", which is the whole reason the grid takes the noun in both numbers. The
-    /// address is what narrows the wall to one: this page draws no facet that could.
+    /// address is what narrows the wall to one.
     /// </remarks>
     [Fact]
     public void TheCountInflectsItsNounAtOne()
@@ -224,7 +223,7 @@ public class GamesWallTests : BunitContext
     public void TheSortOffersThisWallsOwnOrdersAndOpensOnName()
     {
         var open = Render();
-        var options = open.Cut.FindAll(".games-sort option");
+        var options = open.Cut.FindAll(".facet-sort option");
 
         Assert.Equal(
             new[]
@@ -234,7 +233,7 @@ public class GamesWallTests : BunitContext
             },
             options.Select(o => o.TextContent.Trim()));
 
-        Assert.Equal("Sort by", open.Cut.Find(".games-sort label").TextContent.Trim());
+        Assert.Equal("Sort by", open.Cut.Find(".facet-sort label").TextContent.Trim());
         Assert.Equal("name", Sort(open.Cut).GetAttribute("value"));
     }
 
@@ -409,7 +408,7 @@ public class GamesWallTests : BunitContext
 
         Assert.Equal(Games.EmptyLibrary, open.Cut.Find(".games-state p").TextContent.Trim());
         Assert.Empty(open.Cut.FindAll("p.count"));
-        Assert.Empty(open.Cut.FindAll(".games-sort"));
+        Assert.Empty(open.Cut.FindAll("search"));
         Assert.Empty(open.Cut.FindAll("ul.grid"));
         Assert.Equal(Games.EmptyLibrary, Spoken().StatusText);
     }

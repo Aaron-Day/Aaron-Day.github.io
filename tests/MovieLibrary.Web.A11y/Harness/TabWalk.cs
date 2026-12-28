@@ -1,3 +1,5 @@
+using MovieLibrary.Web.Models;
+
 namespace MovieLibrary.Web.A11y.Harness;
 
 /// <summary>
@@ -54,12 +56,11 @@ internal static class TabWalk
     /// button's -1 had already shipped, so a change that read this as "one off, one on" would have left
     /// the ceiling a stop short of the page it walks.
     /// <para>
-    /// <b>This number is the shell's PLUS the movies wall's own toolbar, so the games wall sits far below
-    /// it.</b> That wall draws the skip link, the brand, the nav, its own sort, the size picker and the two
-    /// pagers, and it has no panel at all: 12 stops, and <see cref="StopsFromAFullPageOfTiles"/> from its
-    /// tiles, which carry a favorite button as the other walls' do. That is 132, under the ceiling, so the
-    /// games wall needs no term of its own here. Its tiles went from one stop each to
-    /// <see cref="ControlsPerTile"/> on 28 December 2026, when a game got the star, and no constant moved.
+    /// <b>This number is the shell's PLUS the movies wall's own toolbar, and the games wall does not use
+    /// it.</b> That wall's panel is its own and several times the size, so it has its own sum below:
+    /// <see cref="MostStopsTheGamesWallCanHave"/>. Keeping the two apart is deliberate. One bound large
+    /// enough for the games wall would leave the movies wall some two hundred spare presses, in which a
+    /// focus trap on it could walk quietly to completion.
     /// </para>
     /// <para>
     /// <b>The confidence group is a stop in a local build only</b> (<c>LocalOnlyFields</c>), and the gate
@@ -80,6 +81,47 @@ internal static class TabWalk
 
     /// <summary>Decades of film, the 1890s to the 2020s. A library cannot span more.</summary>
     public const int DecadesOfCinema = 14;
+
+    /// <summary>
+    /// The games wall's stops outside its panel's groups, with the error bar up: the skip link, the brand,
+    /// the four nav links, the search box, the sort, the page size picker, the two pagers' two buttons
+    /// each, and the error bar's two. No favorites box and no confidence radios: that wall has neither.
+    /// </summary>
+    public const int GamesShellStops = 15;
+
+    /// <summary>
+    /// The mechanics in the published collection, MEASURED on 28 December 2026. A vocabulary of the games
+    /// catalogue and not a fixed scale: the spare below absorbs a few more, and
+    /// <c>GamesPanelTests</c> counts the real page against this sum.
+    /// </summary>
+    public const int MechanicsPublished = 116;
+
+    /// <summary>The categories likewise, without <c>Expansion</c>.</summary>
+    public const int CategoriesPublished = 76;
+
+    /// <summary>
+    /// The games panel with every disclosure open. Players, playtime and minimum age are each a summary and
+    /// one box per option. Mechanics and categories are each a summary, the all-of or any-of radios (one
+    /// group, so one stop), the tail's summary, and one box per value in or behind it.
+    /// </summary>
+    public const int GamesPanelStops =
+        (1 + GameFilterState.MostPlayersOffered) + (1 + PlaytimeBands) + (1 + AgeBands)
+        + (3 + MechanicsPublished) + (3 + CategoriesPublished);
+
+    private const int PlaytimeBands = 4;
+
+    private const int AgeBands = 4;
+
+    /// <summary>The most tab stops the games wall can have at the default page size.</summary>
+    public const int MostStopsTheGamesWallCanHave =
+        GamesShellStops + GamesPanelStops + StopsFromAFullPageOfTiles;
+
+    /// <summary><see cref="Presses"/> for the games wall.</summary>
+    public const int GamesPresses = MostStopsTheGamesWallCanHave + 1 + SpareForNewControls;
+
+    /// <summary>The bound for a walk of one address.</summary>
+    public static int PressesAt(string address) =>
+        address.StartsWith("/games", StringComparison.Ordinal) ? GamesPresses : Presses;
 
     /// <summary>Room for a control added to the shell later, so that adding one does not turn the gate red.</summary>
     public const int SpareForNewControls = 5;

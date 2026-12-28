@@ -249,7 +249,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
         // over a control whose width is the page's.
         { Site.ShowUrl, 320, 812, false, false },
         { Site.ShowUrl, 1280, 1024, false, false },
-        // THE GAMES WALL, for its sixty stars and its sort, at both widths.
+        // THE GAMES WALL, for its sixty stars, its closed disclosures and its sort, at both widths.
         { "/games", 320, 812, false, false },
         { "/games", 1280, 1024, false, false },
         { "/", 1280, 1024, true, false },
@@ -284,16 +284,19 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             await session.Page.Locator("#blazor-error-ui .dismiss").WaitForAsync();
         }
 
+        // The games wall has its own bound; see TabWalk.
+        var presses = TabWalk.PressesAt(address);
+
         var state = failed ? ", catalog failed" : barUp ? ", error bar up" : "";
 
-        for (var press = 0; press < TabWalk.Presses; press++)
+        for (var press = 0; press < presses; press++)
         {
             if (await OutsideAsync(session)) break;
             await session.Page.Keyboard.PressAsync("Shift+Tab");
         }
 
         Assert.True(await OutsideAsync(session),
-            $"{TabWalk.Presses} Shift+Tab presses did not walk focus out of the document, so the forward walk would not "
+            $"{presses} Shift+Tab presses did not walk focus out of the document, so the forward walk would not "
             + "have started at the first stop. Focus is at " + await session.FocusedDescriptionAsync() + ".");
 
         var seen = new List<string>();
@@ -301,7 +304,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
 
         var leftTheDocument = false;
 
-        for (var press = 0; press < TabWalk.Presses; press++)
+        for (var press = 0; press < presses; press++)
         {
             await session.Page.Keyboard.PressAsync("Tab");
 
@@ -350,9 +353,9 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
 
         // A walk that ran out of presses has checked a PREFIX of the tab order and says nothing about the rest, and
         // until this assertion existed it read as a pass: the loop above simply ended. ObscuredFocusTests fails
-        // the same way for the same reason. The bound is TabWalk.Presses, sized for the real library.
+        // the same way for the same reason. The bound is TabWalk's, sized for the real library.
         Assert.True(leftTheDocument,
-            $"{TabWalk.Presses} Tab presses at {address} {width}x{height}{state} never left the document, so the "
+            $"{presses} Tab presses at {address} {width}x{height}{state} never left the document, so the "
             + "walk never completed a cycle and only these stops were checked for a focus ring, a prefix of the "
             + "tab order: " + string.Join(", ", seen));
 

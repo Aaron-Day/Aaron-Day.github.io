@@ -50,4 +50,11 @@
     <InternalsVisibleTo Include="MovieLibrary.Web.A11y" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- One isolation scope for the two facet panels, so FacetPanel.razor.css styles both and the games one
+         carries only what it adds. StyleContractTests pins the pair. -->
+    <None Update="Components/FacetPanel.razor.css" CssScope="b-facets" />
+    <None Update="Components/GameFacetPanel.razor.css" CssScope="b-facets" />
+  </ItemGroup>
+
 </Project>

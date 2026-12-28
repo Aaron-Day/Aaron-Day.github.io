@@ -868,6 +868,12 @@ public class MarkupContractTests
         // The 207 is nine above the 198 this floor stood at: a rise nobody recorded when it happened, and
         // one this number now includes.
 
+        // AND THEN THE GAMES WALL GOT ITS PANEL: 256, measured on 2026-12-28 over 15 scopes. Twenty-nine of
+        // them are that panel's on the fixture's four games: the search box, five group summaries, eight
+        // player, four playtime and four age boxes, five tags and the two tail summaries they sit behind.
+        // The sort was there already. The rest of the rise over 194 is the games wall's own stars and
+        // controls, which arrived without the floor being raised.
+
         // A control on a tile is the first subject these contracts have had sixty copies of in the real
         // library, which is why the name rule above matters more than the count: sixty controls that
         // passed by sharing one name would be this floor met and the page unusable. The rating group is
@@ -875,9 +881,9 @@ public class MarkupContractTests
         // each of those labels now a visually-hidden number beside an aria-hidden star rather than the
         // visible text it used to be -- and the accessible-name contract is what keeps them from going
         // missing, which on a star is the whole of the name rather than a part of it.
-        Assert.True(controls >= 194,
+        Assert.True(controls >= 256,
             "The accessible-name and nested-widget contracts have " + controls + " subjects across "
-            + EveryScope().Count + " scopes, against the 194 measured on 2026-12-28 over 14 scopes. Fewer "
+            + EveryScope().Count + " scopes, against the 256 measured on 2026-12-28 over 15 scopes. Fewer "
             + "means a scope stopped rendering what it used to -- most likely a page that is no longer "
             + "reaching its Ready state in these scopes, a wall that has stopped putting a favorite control "
             + "on each of its tiles or a Favorites only box on its panel, a record page that has lost its "
@@ -901,12 +907,9 @@ public class MarkupContractTests
             .ToList();
         Assert.Equal(3, walls.Count);
 
-        // AND THE GAMES WALL IS NOT AMONG THEM, which is a statement about the page as it ships rather than
-        // a hole in this loop: that wall draws no facet panel at all yet, so it has no search box, no match
-        // confidence radios and no Favorites only box to assert. What it DOES have is the sort, in the same
-        // position under the same label, and a favorite control on every one of its tiles, and both are
-        // asserted below. Written in both directions: a panel appearing here without this loop learning
-        // about it fails, and so does the sort or a star going missing.
+        // AND THE GAMES WALL IS NOT AMONG THEM, because its panel is its own: it has the search box and
+        // the sort as the others do, its own facets, and no match confidence radios and no Favorites only
+        // box. Those are asserted below in both directions, with a favorite control on every tile.
         var gamesWalls = ready.Where(s => s.Root.QuerySelector(".games-state") is not null).ToList();
         Assert.Single(gamesWalls);
 
@@ -915,7 +918,7 @@ public class MarkupContractTests
             var interactive = MarkupRules.InteractiveElements(scope.Root);
 
             Assert.Contains(interactive, e => e.Id == "sort");
-            Assert.DoesNotContain(interactive, e => e.Id == "q");
+            Assert.Contains(interactive, e => e.Id == "q");
             Assert.DoesNotContain(interactive, e => e.GetAttribute("name") == "conf");
             Assert.Null(scope.Root.QuerySelector("label.facet-fav input"));
             var stars = scope.Root.QuerySelectorAll(".tile .tile-fav");
