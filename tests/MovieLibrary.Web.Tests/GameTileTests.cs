@@ -179,6 +179,38 @@ public class GameTileTests : BunitContext
         Assert.Equal(["tile-body", "tile-fav"], cut.FindAll(".tile > *").Select(e => e.ClassList[0]));
     }
 
+    /// <remarks>
+    /// 99 is the source's stand-in for no ceiling. The fewest count is the record's own, so it is 1 where the
+    /// record says 1. The last two rows sit on either side of <c>GameText.LargestCeilingPrinted</c>.
+    /// </remarks>
+    [Theory]
+    [InlineData(2, 99, "2 or more players")]
+    [InlineData(1, 99, "1 or more players")]
+    [InlineData(4, 30, "4 to 30 players")]
+    [InlineData(4, 31, "4 or more players")]
+    public void AGameWithNoCeilingNamesItsFewestAndNoLargest(int fewest, int most, string expected)
+    {
+        var cut = RenderTile(Game(players: [.. Enumerable.Range(fewest, most - fewest + 1)]));
+
+        Assert.Equal(expected, cut.Find(".tile-players").TextContent);
+    }
+
+    [Theory]
+    [InlineData(new[] { 99 })]
+    [InlineData(new[] { 98, 99 })]
+    public void AListWhollyAboveTheCeilingSaysNothing(int[] counts)
+    {
+        Assert.Empty(RenderTile(Game(players: counts)).FindAll(".tile-players"));
+    }
+
+    [Fact]
+    public void AListWithAGapAndNoCeilingStillPrintsNoLargest()
+    {
+        var cut = RenderTile(Game(players: [3, 99]));
+
+        Assert.Equal("3 or more players", cut.Find(".tile-players").TextContent);
+    }
+
     [Fact]
     public void TheSquareBoxFitsTheArtWholeAndCoversThePlaceholderToo()
     {

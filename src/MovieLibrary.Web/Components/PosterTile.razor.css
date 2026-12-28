@@ -237,8 +237,11 @@
 .tile-meta > .tile-episodes { white-space: normal; overflow-wrap: anywhere; }
 
 /* A BOARD GAME'S THREE, which are phrases too. MEASURED in Edge at .85rem and a 16px root,
-   "Community 10.0/10" is 118px wide, and the wall's column can be as narrow as 7rem, which is 112px. Text
-   spacing overrides widen all three further. Held nowrap they would run past the track. */
+   "Community 10.0/10" is 118px wide, and the wall's column can be as narrow as 7rem, which is 112px.
+   "2 or more players", the players fact of a game with no ceiling, is 105px there and fits. Text spacing
+   overrides widen all three further, taking that phrase past 112px too. Held nowrap they would run past the
+   track.
+   .tile-own-rating IS LEFT OUT, and was checked: "Your 10/10" is 65px, well inside the narrowest column. */
 .tile-meta > .tile-players,
 .tile-meta > .tile-playtime,
 .tile-meta > .tile-community-rating { white-space: normal; overflow-wrap: anywhere; }

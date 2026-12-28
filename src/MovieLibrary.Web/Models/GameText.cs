@@ -12,12 +12,35 @@ namespace MovieLibrary.Web.Models;
 /// </remarks>
 internal static class GameText
 {
+    /// <summary>
+    /// A largest player count above this is read as no ceiling having been recorded, and is never printed.
+    /// </summary>
+    /// <remarks>
+    /// MEASURED over the published 308 on 2026-12-28, on the largest entry of <c>PlayerCounts</c>: three
+    /// records are above it, all at 99, and eight are at the nearest real value beneath it, which is 30. No
+    /// record lies between, so no two equal counts are parted. The three are <c>martian-dice-game</c> and
+    /// <c>zombie-dice</c>, fewest 2, and <c>set</c>, whose fewest is 1. The catalogue is a frozen scrape, so
+    /// this moves only by a hand edit. 99 is read as "no ceiling recorded" and not as a count.
+    /// </remarks>
+    public const int LargestCeilingPrinted = 30;
+
     /// <summary>The player counts as one phrase, or null for a game that lists none.</summary>
     /// <remarks>
     /// <b>Read from the published list and never from the two bounds</b>, because the list is what the
     /// players filter reads: a caption must not promise a count the filter would refuse. For the same reason
     /// a list with a gap in it says only its largest count. No published record has a gap, and the editor
     /// derives the list from the two bounds, so only a hand-edited file can reach that branch.
+    /// <para>
+    /// <b>A game with no ceiling says "N or more players", N being its own fewest count.</b> Words and not a
+    /// "+", for the reason a range says "to": a tile has no second channel, and a "+" read silently leaves an
+    /// exact and false count. "Or more" is what the players filter means by its largest option too. A list
+    /// whose fewest count is itself above <see cref="LargestCeilingPrinted"/> has no number to give and says
+    /// nothing.
+    /// </para>
+    /// <para>
+    /// A game's own page takes this same phrase from here for such a record, and prints no larger number.
+    /// It is also the place to say that the source recorded no ceiling.
+    /// </para>
     /// </remarks>
     public static string? Players(int[] counts)
     {
@@ -25,6 +48,10 @@ internal static class GameText
 
         var fewest = counts.Min();
         var most = counts.Max();
+        // Before every other form, so that no branch below can print the number.
+        if (most > LargestCeilingPrinted)
+            return fewest > LargestCeilingPrinted ? null : $"{fewest} or more players";
+
         var unbroken = counts.Distinct().Count() == most - fewest + 1;
 
         if (fewest != most && unbroken) return $"{fewest} to {most} players";

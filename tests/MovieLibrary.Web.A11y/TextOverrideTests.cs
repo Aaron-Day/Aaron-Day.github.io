@@ -40,7 +40,7 @@ public class TextOverrideTests(BrowserGate gate, ITestOutputHelper output)
     /// The override SC 1.4.12 names, verbatim: 1.5 times the font size for line height, 0.12em between
     /// letters, 0.16em between words, and 2em after a paragraph.
     /// </summary>
-    private const string TextSpacing =
+    internal const string TextSpacing =
         "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; "
         + "word-spacing: 0.16em !important } p { margin-bottom: 2em !important }";
 

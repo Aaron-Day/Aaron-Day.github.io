@@ -28,8 +28,9 @@ namespace MovieLibrary.Web.A11y;
 /// gate scans against the catalogue that actually ships. That is the right subject for this question and the
 /// reason no fixture is written for it. <b>A measurement here sees one page of that catalogue and not all of
 /// it</b>: the first sixty tiles of whatever order the address asks for. Name order is the default, so the
-/// longest player range, playtime or community rating in the collection need not be among them, and the one
-/// case that depends on the longest rating sorts by rating to bring it to the first page.
+/// longest player range, playtime or community rating in the collection need not be among them. The case that
+/// depends on the longest rating sorts by rating to bring it to the first page, and the case about the games
+/// with no player ceiling narrows the wall by address to reach them.
 /// </para>
 /// </remarks>
 [Collection(BrowserCollection.Name)]
@@ -181,6 +182,114 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
                                                  + $"column, {f.Over}px past it"))
             + ". PosterTile.razor.css has to give a games fact white-space: normal and overflow-wrap: "
             + "anywhere. SC 1.4.10 Reflow, Level AA.");
+    }
+
+    /// <summary>One tile's caption as laid out, with the box of its list item and of its caption's row.</summary>
+    private sealed record Caption(double Top, double Bottom, double RowTop, double RowHeight, double Content,
+                                  double Line, string Players, double PlayersUnbroken, double Column);
+
+    /// <summary>Every tile's caption, in the grid's order.</summary>
+    private const string Captions = """
+        () => [...document.querySelectorAll("ul.grid > li")].map(li => {
+          const meta = li.querySelector(".tile-meta");
+          const row = meta.getBoundingClientRect();
+          const item = li.getBoundingClientRect();
+          const facts = [...meta.children];
+          const content = Math.max(...facts.map(f => f.getBoundingClientRect().bottom)) - row.top;
+          const players = meta.querySelector(".tile-players");
+          let unbroken = 0;
+          if (players) {
+            const copy = players.cloneNode(true);
+            copy.style.position = "absolute";
+            copy.style.whiteSpace = "nowrap";
+            meta.appendChild(copy);
+            unbroken = copy.getBoundingClientRect().width;
+            copy.remove();
+          }
+          return [item.top, item.bottom, row.top, row.height, content,
+                  parseFloat(getComputedStyle(meta).lineHeight), players ? players.textContent : "",
+                  unbroken, item.width].join("|");
+        })
+        """;
+
+    private static Caption ParseCaption(string line)
+    {
+        var p = line.Split('|');
+        double N(int i) => double.Parse(p[i], System.Globalization.CultureInfo.InvariantCulture);
+        return new Caption(N(0), N(1), N(2), N(3), N(4), N(5), p[6], N(7), N(8));
+    }
+
+    /// <summary>
+    /// <b>A player count with no ceiling breaks inside its column and its row grows to hold it</b>, at the
+    /// narrowest column the grid draws, with SC 1.4.12's text spacing applied.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The caption row is shared: <c>.grid &gt; li</c> spans six tracks and each tile subgrids them, so one
+    /// broken fact makes the row taller for every tile beside it. Overflow measured per fact says nothing
+    /// about that.
+    /// </para>
+    /// <para>
+    /// No order of the wall brings these games to the first page, so the address narrows to eight or more
+    /// players, which holds them. The three are given scores of the reader's own, which replace the community
+    /// rating: the players phrase is then the one fact on those tiles wide enough to break, so their height is
+    /// about it and nothing else. Text spacing is what makes it wider than the column; at the default spacing
+    /// it fits on one line.
+    /// </para>
+    /// </remarks>
+    [BrowserFact]
+    public async Task AnUnboundedPlayerCountBreaksAndItsRowGrowsToHoldIt()
+    {
+        const int threeNarrowColumns = 392;
+
+        await using var session = await gate.OpenAsync(threeNarrowColumns, 844);
+        await session.SeedSavedStateAsync(
+            "{\"v\":1,\"games\":{\"martian-dice-game\":{\"rate\":10},\"set\":{\"rate\":10},"
+            + "\"zombie-dice\":{\"rate\":10}}}");
+        await session.GotoAsync("/games?players=8");
+
+        // Fewer than a full page of games play at eight, so there is no tile count to wait for.
+        await session.Page.Locator("ul.grid > li").First.WaitForAsync();
+        await session.Page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = TextOverrideTests.TextSpacing });
+
+        var captions = (await session.Page.EvaluateAsync<string[]>(Captions)).Select(ParseCaption).ToList();
+        var unbounded = captions.Where(c => c.Players.Contains("or more", StringComparison.Ordinal)).ToList();
+
+        foreach (var c in unbounded)
+        {
+            output.WriteLine($"\"{c.Players}\": {c.PlayersUnbroken}px unbroken in a {c.Column}px column, "
+                             + $"caption {c.Content}px in a row of {c.RowHeight}px, line {c.Line}px");
+        }
+
+        Assert.True(unbounded.Count > 0 && unbounded.All(c => c.PlayersUnbroken > c.Column + 1),
+            "This case needs a game with no player ceiling on the page, whose phrase is wider than its column "
+            + $"unbroken. It found {unbounded.Count}, so it can no longer tell a wrapping fact from a nowrap one.");
+
+        // Three facts, one of them on two lines.
+        Assert.All(unbounded, c => Assert.True(c.Content >= (4 * c.Line) - 1,
+            $"\"{c.Players}\" is {c.PlayersUnbroken}px in a {c.Column}px column, and its caption is "
+            + $"{c.Content}px tall: less than the four {c.Line}px lines it takes with that fact broken. The fact "
+            + "has not broken. SC 1.4.12 Text Spacing, Level AA."));
+
+        foreach (var row in captions.GroupBy(c => Math.Round(c.Top)))
+        {
+            var tallest = row.Max(c => c.Content);
+
+            Assert.All(row, c =>
+            {
+                Assert.True(Math.Abs(c.RowTop - row.First().RowTop) <= 1
+                            && Math.Abs(c.RowHeight - row.First().RowHeight) <= 1,
+                    "Two tiles in one row no longer share their caption track.");
+                Assert.True(c.RowHeight >= tallest - 1,
+                    $"A caption {tallest}px tall sits in a row {c.RowHeight}px tall, so it paints past its track.");
+                Assert.True(c.RowTop + c.Content <= c.Bottom + 1, "A caption paints below its own tile.");
+            });
+        }
+
+        // The players phrases only. With this spacing a long word in some OTHER game's title widens that whole
+        // tile past its column, which is the title's doing and not this caption's.
+        var facts = await CaptionAsync(session);
+        Assert.DoesNotContain(facts, f => f.Text.Contains("or more", StringComparison.Ordinal) && f.Over > 1);
     }
 
     /// <summary>The games wall does not scroll in two dimensions at the normative Reflow viewport.</summary>
