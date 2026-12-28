@@ -552,6 +552,12 @@ public sealed class GameEditorTests
             select.GetAttribute("aria-describedby"),
             cut.Find("button.game-open").GetAttribute("aria-describedby"));
 
+        // THE LITERAL, and not only the constant. The accessibility gate's editor scan cannot reference this
+        // Debug-only assembly and types its selectors instead, so a renamed id would stop matching there and
+        // show up as a 45-second timeout rather than as a failure that names the rename.
+        Assert.Equal("game-choice", GameEditor.ChoiceId);
+        Assert.Single(cut.FindAll("button.game-open"));
+
         var root = MarkupRules.Parse(cut.Markup);
         Assert.Empty(MarkupRules.EveryIdReferenceResolves(root));
         Assert.Empty(MarkupRules.EveryInteractiveElementHasAnAccessibleName(root));
