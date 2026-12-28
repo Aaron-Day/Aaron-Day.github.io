@@ -32,13 +32,17 @@ public class GameFilterTests
     public void AGameNobodyRatedHasNoRatingAndNotNought() =>
         Assert.Null(GameFilter.OutOfTen(Game("a")));
 
-    /// <remarks>A stored 0 is one the editor accepts, and is a rating; no rating is not one.</remarks>
+    /// <remarks>The source scale starts at 1, so a 0 the editor let through is no rating.</remarks>
     [Fact]
-    public void AnUnratedGameSortsAfterEveryRatedOneEvenOneRatedNought()
-    {
-        GameRecord[] games = [Game("Alpha"), Game("Beta", rating: 0), Game("Gamma", rating: 2)];
+    public void AStoredNoughtIsNoRating() =>
+        Assert.Null(GameFilter.OutOfTen(Game("a", rating: 0)));
 
-        Assert.Equal(["Gamma", "Beta", "Alpha"], Shown(games, None with { Sort = GameSort.Community }));
+    [Fact]
+    public void AnUnratedGameAndOneStoredAsNoughtStandTogetherAfterTheRatedOnes()
+    {
+        GameRecord[] games = [Game("Beta", rating: 0), Game("Alpha"), Game("Gamma", rating: 2)];
+
+        Assert.Equal(["Gamma", "Alpha", "Beta"], Shown(games, None with { Sort = GameSort.Community }));
     }
 
     /// <remarks>
@@ -57,6 +61,25 @@ public class GameFilterTests
     }
 
     // ================================================================ the other sorts
+
+    [Fact]
+    public void NameOrderFilesAGameUnderTheWordAfterALeadingArticle()
+    {
+        GameRecord[] games = [Game("The Red Inn"), Game("Sagrada"), Game("A Feast"), Game("An Empire")];
+
+        Assert.Equal(["An Empire", "A Feast", "The Red Inn", "Sagrada"], Shown(games, None));
+    }
+
+    [Theory]
+    [InlineData(GameSort.Community)]
+    [InlineData(GameSort.Playtime)]
+    [InlineData(GameSort.Published)]
+    public void ATieInAnyOrderIsSettledTheWayTheNameOrderFiles(GameSort sort)
+    {
+        GameRecord[] games = [Game("Sagrada"), Game("The Red Inn")];
+
+        Assert.Equal(["The Red Inn", "Sagrada"], Shown(games, None with { Sort = sort }));
+    }
 
     [Fact]
     public void NameOrderIgnoresCaseAndSettlesEqualNamesByHandle()

@@ -1,5 +1,6 @@
 using System.Globalization;
 using MovieLibrary.Core.Models;
+using MovieLibrary.Core.Text;
 using MovieLibrary.Web.Models;
 
 namespace MovieLibrary.Web.Services;
@@ -51,12 +52,13 @@ public static class GameFilter
     /// midpoint.
     /// </para>
     /// <para>
-    /// <b>The guard is on presence.</b> 18 games have no rating, and null is not nought: they print nothing
-    /// and sort after every rated game.
+    /// <b>Nought is no rating.</b> 18 games have none and are null; they print nothing and sort after every
+    /// rated game. A stored 0 or less is treated the same way, because the source scale starts at 1. MEASURED:
+    /// no published record holds 0, but the editor accepts one, and a hand-edited file can too.
     /// </para>
     /// </remarks>
     public static double? OutOfTen(GameRecord game) =>
-        game.AverageRating is { } stored
+        game.AverageRating is { } stored and > 0
             ? double.Parse((stored * 2).ToString("0.0", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture)
             : null;
 
@@ -112,6 +114,16 @@ public static class GameFilter
         return mode == MatchMode.Any ? wanted.Any(Held) : wanted.All(Held);
     }
 
+    /// <remarks>
+    /// <para>
+    /// <b>Every order files a game by <see cref="SortTitle.From"/></b>, the name less one leading article:
+    /// the title order by it, the others to settle a tie, so a game does not move letters between views.
+    /// </para>
+    /// <para>
+    /// A game has no sort title of its own to override this, where a film has one in the record store. What
+    /// is derived here is final.
+    /// </para>
+    /// </remarks>
     private static IEnumerable<GameRecord> Order(IEnumerable<GameRecord> games, GameSort sort)
     {
         // Absent is below every value in each descending order, so it lands at the end.
@@ -120,10 +132,11 @@ public static class GameFilter
             GameSort.Community => games.OrderByDescending(g => OutOfTen(g) ?? double.MinValue),
             GameSort.Playtime => games.OrderByDescending(g => g.MaxPlaytime ?? int.MinValue),
             GameSort.Published => games.OrderByDescending(g => g.YearPublished ?? int.MinValue),
-            _ => games.OrderBy(g => g.Name, Names),
+            _ => games.OrderBy(g => SortTitle.From(g.Name), Names),
         };
 
-        return ordered.ThenBy(g => g.Name, Names).ThenBy(g => g.Handle, StringComparer.Ordinal);
+        return ordered.ThenBy(g => SortTitle.From(g.Name), Names).ThenBy(g => g.Name, Names)
+            .ThenBy(g => g.Handle, StringComparer.Ordinal);
     }
 
     /// <summary>What the panel can offer, with how many games carry each.</summary>

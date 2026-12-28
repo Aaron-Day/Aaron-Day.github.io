@@ -9,7 +9,7 @@ namespace MovieLibrary.Web.Models;
 /// </remarks>
 public enum GameSort
 {
-    /// <summary>A to Z, the default.</summary>
+    /// <summary>A to Z ignoring a leading article, the default.</summary>
     Name,
 
     /// <summary>Highest community rating first, as shown out of ten. An unrated game comes last.</summary>
