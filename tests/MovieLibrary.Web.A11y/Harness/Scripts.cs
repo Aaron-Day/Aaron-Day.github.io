@@ -179,20 +179,20 @@ internal static class Scripts
 
     /// <summary>
     /// Every caption fact on every tile, measured against the column it has to fit in: its own rendered
-    /// width, how many line boxes it took, the width of the caption that holds it, and how far past that
-    /// caption's right edge it reaches.
+    /// width, how many lines its text took, the width of the tile's list item, and how far past that item's
+    /// right edge it reaches.
     /// </summary>
     /// <remarks>
-    /// <b>A fact is measured against its CAPTION and not against the viewport</b>, because the grid clips
-    /// nothing: a fact wider than its track pushes its own right edge out of the tile long before the
-    /// document's <c>scrollWidth</c> moves, and on a left-hand column it never reaches the viewport edge at
-    /// all. <see cref="Overflowing"/> is the viewport half of the same question and both are taken together.
+    /// <b>A fact is measured against its LIST ITEM, which is the grid's track.</b> Not against the caption:
+    /// the tile's own column is sized from what is in it, so a fact that may not break widens the caption
+    /// along with itself and reads as fitting it exactly while the pair stand out of the track. Not against
+    /// the viewport either, because the grid clips nothing: a fact wider than its track pushes its own right
+    /// edge out long before the document's <c>scrollWidth</c> moves, and on a left-hand column it never
+    /// reaches the viewport edge at all. <see cref="Overflowing"/> is the viewport half of the same question.
     /// <para>
-    /// <b><c>getClientRects().length</c> is the reading that says whether the fact WRAPPED</b>, and it is
-    /// the one number here that a width cannot stand in for. A fact held on one line because
-    /// <c>white-space: nowrap</c> forbids a break measures exactly as wide as its text and overflows; the
-    /// same text allowed to break measures the column's width and does not. Two line boxes is therefore not
-    /// a defect to be reported but the mechanism working, which is why this is printed rather than asserted.
+    /// <b>The line count is read off the text and not off the span.</b> The span is a flex item, so it has
+    /// one box however its words break. Two lines is not a defect but the wrap rule working, which is why
+    /// the count is printed rather than asserted.
     /// </para>
     /// <para>
     /// Hidden facts are skipped for <see cref="Overflowing"/>'s reason: an element with no box cannot
@@ -208,20 +208,47 @@ internal static class Scripts
             if (style.visibility === "hidden" || style.display === "none") continue;
             const box = el.getBoundingClientRect();
             if (box.width === 0 && box.height === 0) continue;
-            const meta = el.parentElement.getBoundingClientRect();
+            const cell = el.closest("li").getBoundingClientRect();
+            // Counted off the TEXT: the span is a flex item, so it has one box however its words break, and
+            // that box can be stretched taller than its text.
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const lines = new Set([...range.getClientRects()].map(r => Math.round(r.top))).size;
             const cls = typeof el.className === "string" && el.className.trim().length > 0
               ? el.className.trim().split(/\s+/)[0]
               : "(no class)";
             out.push(cls
                      + "|" + el.textContent.trim()
                      + "|w=" + box.width.toFixed(1)
-                     + "|lines=" + el.getClientRects().length
-                     + "|column=" + meta.width.toFixed(1)
-                     + "|over=" + (box.right - meta.right).toFixed(1)
+                     + "|lines=" + lines
+                     + "|column=" + cell.width.toFixed(1)
+                     + "|over=" + (box.right - cell.right).toFixed(1)
                      + "|wrap=" + style.overflowWrap
                      + "|space=" + style.whiteSpace);
           }
           return out;
+        }
+        """;
+
+    /// <summary>
+    /// The width the widest element matching a selector would take if it were not allowed to break, in CSS px.
+    /// </summary>
+    /// <remarks>
+    /// Read off a copy taken out of flow, so the page's own layout is left as it was. The copy keeps the
+    /// element's classes and scope attributes, so it is set in the same type.
+    /// </remarks>
+    public const string WidestUnbroken = """
+        selector => {
+          let widest = 0;
+          for (const el of document.querySelectorAll(selector)) {
+            const copy = el.cloneNode(true);
+            copy.style.position = "absolute";
+            copy.style.whiteSpace = "nowrap";
+            el.parentElement.appendChild(copy);
+            widest = Math.max(widest, copy.getBoundingClientRect().width);
+            copy.remove();
+          }
+          return Math.round(widest * 10) / 10;
         }
         """;
 

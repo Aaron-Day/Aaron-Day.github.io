@@ -25,9 +25,11 @@ namespace MovieLibrary.Web.A11y;
 /// <para>
 /// <b>THE RECORDS HERE ARE THE REAL ONES.</b> <c>Catalog.WriteInto</c> writes this harness's films and
 /// series over the published ones and writes NO games document at all, so the games wall is the one wall the
-/// gate scans against the catalogue that actually ships -- 308 records, with whatever the longest player
-/// range, playtime and community rating among them happen to be. That is the right subject for this
-/// question and the reason no fixture is written for it.
+/// gate scans against the catalogue that actually ships. That is the right subject for this question and the
+/// reason no fixture is written for it. <b>A measurement here sees one page of that catalogue and not all of
+/// it</b>: the first sixty tiles of whatever order the address asks for. Name order is the default, so the
+/// longest player range, playtime or community rating in the collection need not be among them, and the one
+/// case that depends on the longest rating sorts by rating to bring it to the first page.
 /// </para>
 /// </remarks>
 [Collection(BrowserCollection.Name)]
@@ -126,9 +128,59 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
             + $"{NormativeHeight}: "
             + string.Join("; ", past.Select(f => $".{f.Class} \"{f.Text}\" {f.Width}px over a {f.Column}px "
                                                  + $"column, {f.Over}px past it"))
-            + ". SC 1.4.10 Reflow, Level AA. A games fact is allowed to break -- PosterTile.razor.css gives "
-            + "the three of them white-space: normal and overflow-wrap: anywhere for exactly this -- so a "
-            + "fact that did not break is a fact whose rule has gone.");
+            + ". SC 1.4.10 Reflow, Level AA. A column is 140px here, wide enough for each games fact on one "
+            + "line, so this has found a fact that outgrew its track. Whether the games facts are still "
+            + "allowed to break is checked at 392px, where the column is 112px.");
+    }
+
+    /// <summary>
+    /// <b>The wrap rule itself</b>: at the narrowest column the grid draws, the longest community rating is
+    /// wider than its column unbroken, so it has to break to stay inside it.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 392px is the first viewport that fits a third track, so each of the three is at the grid's 7rem
+    /// minimum, 112px (<c>PosterGrid.razor.css</c> records the measurement). The other widths this file
+    /// gates at have columns wide enough to hold every fact on one line, so <c>white-space: nowrap</c> would
+    /// pass them. This one it would not.
+    /// </para>
+    /// <para>
+    /// Sorted by community rating so that the highest ratings, and so the longest rating text, are on the
+    /// first page. That is a viewport and an order chosen to meet the worst case, not a claim about every
+    /// page of the wall. The two preconditions fail the test if the layout or the published data stops
+    /// presenting that case, so it cannot pass over facts that would have fitted anyway.
+    /// </para>
+    /// </remarks>
+    [BrowserFact]
+    public async Task ALongCommunityRatingBreaksRatherThanOverflowingTheNarrowestColumn()
+    {
+        const int threeNarrowColumns = 392;
+
+        await using var session = await gate.OpenAsync(threeNarrowColumns, 844);
+        await session.GotoAsync("/games?sort=community");
+        await session.GridAsync();
+
+        var facts = await CaptionAsync(session);
+        AssertEveryFactWasMeasured(facts, $"/games?sort=community at {threeNarrowColumns}x844");
+
+        var ratings = facts.Where(f => f.Class == "tile-community-rating").ToList();
+        var column = ratings.Max(f => f.Column);
+        var unbroken = await session.Page.EvaluateAsync<double>(Scripts.WidestUnbroken, ".tile-community-rating");
+
+        output.WriteLine($"  widest .tile-community-rating unbroken: {unbroken}px against a {column}px column");
+
+        Assert.True(unbroken > column + 1,
+            $"The widest community rating on this page is {unbroken}px unbroken in a {column}px column, so it "
+            + "fits without breaking and this case can no longer tell a wrapping caption from a nowrap one.");
+
+        var past = facts.Where(f => f.Over > 1).ToList();
+
+        Assert.True(past.Count == 0,
+            $"{past.Count} caption fact(s) reach past their own column at {threeNarrowColumns}px: "
+            + string.Join("; ", past.Select(f => $".{f.Class} \"{f.Text}\" {f.Width}px over a {f.Column}px "
+                                                 + $"column, {f.Over}px past it"))
+            + ". PosterTile.razor.css has to give a games fact white-space: normal and overflow-wrap: "
+            + "anywhere. SC 1.4.10 Reflow, Level AA.");
     }
 
     /// <summary>The games wall does not scroll in two dimensions at the normative Reflow viewport.</summary>
