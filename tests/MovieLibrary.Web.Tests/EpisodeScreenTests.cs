@@ -131,6 +131,9 @@ public class EpisodeScreenTests
             SeriesFetches++;
             return Task.FromResult((state, show is not null && show.Slug == slug ? show : null));
         }
+
+        public Task<(CatalogState State, IReadOnlyList<GameRecord> Games)> GamesAsync() =>
+            throw new NotSupportedException("This test source serves series only.");
     }
 
     private sealed class Screen : IAsyncDisposable

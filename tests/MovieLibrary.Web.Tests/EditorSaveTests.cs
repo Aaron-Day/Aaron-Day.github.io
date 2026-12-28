@@ -33,6 +33,9 @@ public sealed class EditorSaveTests
         public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
             throw new NotSupportedException("This test source serves films only.");
 
+        public Task<(CatalogState State, IReadOnlyList<GameRecord> Games)> GamesAsync() =>
+            throw new NotSupportedException("This test source serves films only.");
+
         public Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() =>
             Task.FromResult((CatalogState.Ready, movies));
 

@@ -47,6 +47,9 @@ public sealed class EditorContractTests
         public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
             throw new NotSupportedException("This test source serves films only.");
 
+        public Task<(CatalogState State, IReadOnlyList<GameRecord> Games)> GamesAsync() =>
+            throw new NotSupportedException("This test source serves films only.");
+
         public CatalogState State { get; init; } = CatalogState.Ready;
         public bool Fixtures { get; init; }
         public TaskCompletionSource? Hold { get; init; }
@@ -104,6 +107,8 @@ public sealed class EditorContractTests
         public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
             Task.FromResult<(CatalogState, MovieLibrary.Core.Models.ShowRecord?)>(
                 (CatalogState.Ready, string.Equals(slug, Slug, StringComparison.Ordinal) ? Series : null));
+
+        public Task<(CatalogState State, IReadOnlyList<GameRecord> Games)> GamesAsync() => films.GamesAsync();
     }
 
     private enum Open { No, Row, RowWithAnExtraField, EpisodeSectionOnASeries }

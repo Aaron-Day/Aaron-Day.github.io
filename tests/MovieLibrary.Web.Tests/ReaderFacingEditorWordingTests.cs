@@ -126,5 +126,8 @@ public sealed class ReaderFacingEditorWordingTests
 
         public Task<(CatalogState State, ShowRecord? Show)> ShowAsync(string slug) =>
             throw new NotSupportedException("This test source serves movies only.");
+
+        public Task<(CatalogState State, IReadOnlyList<GameRecord> Games)> GamesAsync() =>
+            throw new NotSupportedException("This test source serves movies only.");
     }
 }

@@ -20,6 +20,12 @@ public sealed class EditorCatalogTests
         public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
             throw new NotSupportedException("This test source serves films only.");
 
+        // THROWS RATHER THAN ANSWERING "no games", on the argument the series members above are written on: a
+        // stub that answers with an empty collection lets a rule about games go green without ever reaching
+        // one. Nothing in this class renders the games page.
+        public Task<(CatalogState State, IReadOnlyList<GameRecord> Games)> GamesAsync() =>
+            throw new NotSupportedException("This test source serves films only.");
+
         public Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() => Task.FromResult((state, movies));
 
         public Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync() => Task.FromResult((state, meta));

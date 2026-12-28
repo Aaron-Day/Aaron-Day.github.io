@@ -49,4 +49,17 @@ public interface ICatalogSource
     /// about the library, because the fetch did not produce one.
     /// </summary>
     Task<(CatalogState State, ShowRecord? Show)> ShowAsync(string slug);
+
+    /// <summary>
+    /// Every board game in the published catalogue, which is <c>games.json</c> whole: there is no index and
+    /// detail split, so this one fetch is the collection.
+    /// </summary>
+    /// <remarks>
+    /// <b>The games editor needs all of it, and not to show a list.</b> It writes <c>games.json</c> back
+    /// whole, so it has to hold every record it is not changing; it needs every handle to tell a new one from
+    /// a handle already taken; and it needs every name to offer the base game as a closed list. A fetch that
+    /// did not produce a catalogue therefore has to stop the page rather than show an empty form, because a
+    /// save over an empty collection would replace the file with one record.
+    /// </remarks>
+    Task<(CatalogState State, IReadOnlyList<GameRecord> Games)> GamesAsync();
 }

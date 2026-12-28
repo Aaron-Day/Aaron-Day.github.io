@@ -27,6 +27,9 @@ public sealed class RecordEditorTests
         public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
             throw new NotSupportedException("This test source serves films only.");
 
+        public Task<(CatalogState State, IReadOnlyList<GameRecord> Games)> GamesAsync() =>
+            throw new NotSupportedException("This test source serves films only.");
+
         public CatalogState State { get; set; } = CatalogState.Ready;
         public IReadOnlyList<MovieRecord> Movies { get; set; } = [];
         public TaskCompletionSource? Hold { get; set; }
