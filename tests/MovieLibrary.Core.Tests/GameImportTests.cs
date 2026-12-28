@@ -244,8 +244,17 @@ public class GameImportTests
         Assert.DoesNotContain("boardgameatlas", System.Text.Json.JsonSerializer.Serialize(game));
     }
 
+    /// <summary>
+    /// Every record of the envelope, in the order the envelope listed them, and a "Count" that disagrees.
+    /// </summary>
+    /// <remarks>
+    /// This was called <c>ItReadsEveryRecordOfTheRealFileAndKeepsTheirOrder</c> and it reads no real file: the
+    /// source is two synthetic records, as the body always said. Nothing in this repository could read the real
+    /// one -- the 2023 scrape is not committed and there is nothing left to fetch it from -- so the name was
+    /// promising coverage that cannot exist here, which is worse than promising none.
+    /// </remarks>
     [Fact]
-    public void ItReadsEveryRecordOfTheRealFileAndKeepsTheirOrder()
+    public void ItReadsEveryRecordOfTheEnvelopeAndKeepsTheirOrder()
     {
         // Guards the envelope: a reader that took d["Games"][0] alone, or that validated against
         // "Count" and threw, would both pass every test above.

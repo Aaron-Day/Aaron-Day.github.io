@@ -79,7 +79,18 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
 
     internal const string GamesCorrectionState = StatePrefix + "games form, a game open for correction";
 
-    /// <summary>Every state this class scans. The floor test reads this rather than a retyped list.</summary>
+    /// <summary>
+    /// The scanned states this class names as CONSTANTS, which the floor test reads rather than a retyped
+    /// list, to check that each of them carries <see cref="StatePrefix"/>.
+    /// </summary>
+    /// <remarks>
+    /// <b>NOT every state this class scans, and it does not need to be.</b> It said "Every state this class
+    /// scans" over four entries while six states are scanned: the two lookup rows spell their names
+    /// <c>StatePrefix + "lookup, ..."</c> at the <c>AxeScan.OfAsync</c> call instead of through a constant,
+    /// so they carry the prefix BY CONSTRUCTION and there is nothing about them for a test to check. The
+    /// workflow's floor excludes on the prefix and not on this list, so it is unaffected either way. Padding
+    /// the list to six would be answering a false summary with busywork; what was wrong was the summary.
+    /// </remarks>
     internal static IReadOnlyList<string> States =>
         [WorklistState, RecordState, GamesState, GamesCorrectionState];
 
