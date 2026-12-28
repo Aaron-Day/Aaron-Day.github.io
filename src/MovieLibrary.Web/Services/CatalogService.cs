@@ -120,7 +120,7 @@ public sealed class CatalogService(HttpClient http)
     /// offer a retry over an address no number of fetches will ever resolve.
     /// </para>
     /// <para>
-    /// A linear scan, not an index. 1,488 records is a fraction of a millisecond and happens once per
+    /// A linear scan, not an index. 1,475 records is a fraction of a millisecond and happens once per
     /// navigation; a dictionary built beside the cached task would have to be invalidated with it, and the
     /// eviction rule above is already the subtlest thing in this file.
     /// </para>

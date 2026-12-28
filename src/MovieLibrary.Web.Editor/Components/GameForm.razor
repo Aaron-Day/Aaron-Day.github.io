@@ -326,9 +326,12 @@
                mechanic must be able to be one the collection has never seen, so a closed list is wrong
                there; a base game must be one it has, so a closed list is right here. Same form, opposite
                controls, and the data is why.
-               THE FIRST OPTION IS A SENTENCE AND NEVER AN EMPTY ONE: 231 of the 308 records are not
-               expansions, so this is the ordinary answer and has to read as one. Changing it moves no focus
-               and submits nothing. *@
+               THE FIRST OPTION IS A SENTENCE AND NEVER AN EMPTY ONE: 231 of the 308 records are in this
+               state, so this is the ordinary answer and has to read as one. IN THIS STATE IS "CARRIES NO
+               BASE GAME" AND NOT "IS NOT AN EXPANSION", which is the same word GameDraft.NotAnExpansion's
+               own doc is careful about: ExpansionLinks leaves a record categorised as an expansion
+               top-level when its base game is not in the collection, and a link the prefix rule did not
+               supply is made from this list by hand. Changing it moves no focus and submits nothing. *@
             <select id="@fieldId" autocomplete="off"
                     aria-invalid="@(problem is null ? null : "true")"
                     aria-describedby="@described"

@@ -1,6 +1,15 @@
 namespace MovieLibrary.Web.Editor.Components;
 
-/// <summary>Which records the worklist offers. The default is the ones that need a decision, not all 1,488.</summary>
+/// <summary>
+/// Which records the worklist offers. The default is the ones that need a decision, not all 1,475.
+/// </summary>
+/// <remarks>
+/// The count is the published film catalogue's, because that is what this list is over: the editor reads
+/// <c>movies.json</c> through the shell's own <c>CatalogService</c>, so <see cref="WorklistBand.All"/> is
+/// every film the site holds and nothing besides. It read 1,488 until a count of
+/// <c>src/MovieLibrary.Web/wwwroot/data/movies.json</c> made it 1,475, which is the figure
+/// <c>TileView.ForFilm</c>'s own paragraph records measuring. Nothing asserts it and it moves with the sheet.
+/// </remarks>
 public enum WorklistBand
 {
     /// <summary>The unmatched and the uncertain records together: the ones the editor exists for.</summary>
