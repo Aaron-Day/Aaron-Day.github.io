@@ -75,8 +75,10 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
 
     internal const string RecordState = StatePrefix + "record open";
 
+    internal const string GamesState = StatePrefix + "games form, one box refused";
+
     /// <summary>Every state this class scans. The floor test reads this rather than a retyped list.</summary>
-    internal static IReadOnlyList<string> States => [WorklistState, RecordState];
+    internal static IReadOnlyList<string> States => [WorklistState, RecordState, GamesState];
 
     /// <summary>
     /// The rules these two states have subjects for over and above the ones every scan in this project
@@ -98,6 +100,29 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         "form-field-multiple-labels",    // the form's fields, which carry described-by sentences beside them
         "aria-valid-attr-value",         // every aria-controls, aria-labelledby and aria-describedby target
     ];
+
+    /// <summary>
+    /// The rules the games form has subjects for over and above the ones every scan in this project asserts.
+    /// MEASURED from the scan's own pass list and not copied from the two rows above: this page renders no
+    /// list, no disclosure and no radio, so four of their seven rules have no subject here at all and naming
+    /// one would fail the scan rather than tighten it.
+    /// </summary>
+    private static readonly string[] GamesApplicable =
+    [
+        "button-name",                   // Choose a folder, and Add this game to the library
+        "label",                         // every one of the eighteen boxes, by its own label's for
+        "select-name",                   // the base game
+        "form-field-multiple-labels",    // the boxes, which carry a hint and sometimes an error beside them
+        "aria-valid-attr-value",         // every aria-describedby target, which is the chain this form builds
+    ];
+
+    private const string GamesForm = "div.game-form";
+
+    private const string GamesNameBox = "input#game-name";
+
+    private const string GamesHandleBox = "input#game-handle";
+
+    private const string GamesHandleError = "p#game-handle-error";
 
     private const string QueryBox = "#worklist-query";
 
@@ -158,6 +183,17 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
     {
         var session = await gate.OpenAsync(baseUrl: Gate.EditorUrl!.TrimEnd('/'));
         await session.GotoAsync("/editor");
+        return session;
+    }
+
+    /// <summary>
+    /// The editor's second address, which renders a catalog-state container of its own and so settles on the
+    /// same arm the record editor does.
+    /// </summary>
+    private async Task<PageSession> GameEditorAsync()
+    {
+        var session = await gate.OpenAsync(baseUrl: Gate.EditorUrl!.TrimEnd('/'));
+        await session.GotoAsync("/editor/games");
         return session;
     }
 
@@ -686,5 +722,53 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
             + "return window.movieLibrary.focusIfUnmoved(document.querySelector(tok), ['.no-such-keeper']); }",
             new[] { LookupToken });
         Assert.False(refused, "A keeper that matches nothing must refuse, or the other rows prove nothing.");
+    }
+
+    /// <remarks>
+    /// <b>Scanned with an error on screen, which is the state the form spends its working life in.</b> The
+    /// empty form is the easy half: no described-by target is conditional, nothing is marked wrong and the
+    /// contrast walk sees labels and hints alone. A refused box adds the paragraph that joins the chain
+    /// after the fact, the aria-invalid that has to come and go with it, and the one piece of text on the
+    /// page rendered in a weight of its own -- and it is the state no deployed scan will ever see, because
+    /// this page is not in the Release payload at all.
+    /// <para>
+    /// The handle box is the one refused because its refusal needs no other field: a value of the wrong
+    /// shape is wrong on its own, so the scan does not depend on the order the refusals come back in.
+    /// </para>
+    /// </remarks>
+    [EditorScan]
+    public async Task TheGamesFormWithARefusedBoxIsClean()
+    {
+        await using var session = await GameEditorAsync();
+
+        await session.Page.Locator(GamesForm)
+            .WaitForAsync(new LocatorWaitForOptions { Timeout = EditorTimeout });
+
+        var boxes = await session.Page.Locator($"{GamesForm} input, {GamesForm} textarea, {GamesForm} select")
+            .CountAsync();
+
+        Assert.True(boxes == 18,
+            $"The form rendered {boxes} controls where eighteen are expected, so either this scan is reading "
+            + "a form that did not finish rendering or a field has been added or taken away without this row "
+            + "being re-measured.");
+
+        // Typed and then left, which is the only moment a refusal appears: never per keystroke.
+        await session.Page.Locator(GamesHandleBox).FillAsync("Not A Handle");
+        await session.Page.Locator(GamesNameBox).ClickAsync();
+
+        await session.Page.Locator(GamesHandleError)
+            .WaitForAsync(new LocatorWaitForOptions { Timeout = EditorTimeout });
+
+        output.WriteLine("refused: " + (await session.Page.Locator(GamesHandleError).InnerTextAsync()).Trim());
+        output.WriteLine("focus holds " + await session.FocusedDescriptionAsync());
+
+        var scan = await AxeScan.OfAsync(session.Page, GamesState, output);
+        scan.MustBeClean(GamesApplicable);
+
+        // The chain itself, named element by element, because MustBeClean can only say the rule had SOME
+        // subject and aria-valid-attr-value is satisfied by the first described-by on the page.
+        var targets = scan.SubjectsOf("aria-valid-attr-value");
+        Assert.Contains(targets, t => t.Contains("game-handle", StringComparison.Ordinal));
+        Assert.Contains(targets, t => t.Contains("game-min-players", StringComparison.Ordinal));
     }
 }
