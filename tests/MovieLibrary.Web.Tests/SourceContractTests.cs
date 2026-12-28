@@ -1535,6 +1535,128 @@ public class SourceContractTests
             + "two projects do.");
     }
 
+    /// <summary>
+    /// Every hand-written source file that SHIPS and names the games catalogue: its path, or the type that
+    /// models its records. The scope of the rule below.
+    /// </summary>
+    /// <remarks>
+    /// <b>Named by what it touches and not by which folder it is in.</b> A writer of this file has to name
+    /// either <c>games.json</c> or <see cref="MovieLibrary.Core.Models.GameRecord"/> -- the first to reach the
+    /// path and the second to have anything to put there -- so a third one added later lands in this scope
+    /// without anybody adding it. A folder list would not: the rule would read as covering the games code
+    /// while covering the three folders that held it the day it was written.
+    /// <para>
+    /// <b>Tests are deliberately out of scope.</b> A test may set any serializer options it likes for its own
+    /// fixtures, and <c>EnrichOptionsTests</c> does. What is pinned is what the site and its two writers ship.
+    /// </para>
+    /// </remarks>
+    private static IReadOnlyList<(string Path, string Text)> GamesSources() =>
+        new[] { "src", "tools" }
+            .SelectMany(top => new[] { "*.cs", "*.razor" }
+                .SelectMany(pattern => Directory.EnumerateFiles(
+                    WebRoot.RepoPath(top), pattern, SearchOption.AllDirectories)))
+            .Where(f => !f.Split('\\', '/').Any(s => s is "obj" or "bin"))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+            .Select(f => (Path.GetRelativePath(WebRoot.RepoPath(), f).Replace('\\', '/'), File.ReadAllText(f)))
+            .Where(f => f.Item2.Contains("games.json", StringComparison.Ordinal)
+                        || f.Item2.Contains("GameRecord", StringComparison.Ordinal))
+            .ToList();
+
+    /// <summary>
+    /// The games catalogue has ONE writer of its bytes, and that writer sets no naming policy.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>What was asked for was a grep for <c>PropertyNamingPolicy</c>, and a grep for that alone would have
+    /// proved nothing. MEASURED:</b> adding <c>PropertyNamingPolicy = JsonNamingPolicy.CamelCase</c> to
+    /// <c>GamesFile</c>'s own options and running <c>GamesFileTests</c> passes - 1 passed, 0 failed - because
+    /// every member of <see cref="MovieLibrary.Core.Models.GameRecord"/> carries an explicit
+    /// <c>[JsonPropertyName]</c> and an explicit name overrides any policy. Both records say so in their own
+    /// remarks. So a policy on a writer of THIS type cannot camel-case this file, the mutation is a no-op, and
+    /// a rule that can only ever fail on a no-op is the shape of contract this project counts as a defect.
+    /// </para>
+    /// <para>
+    /// <b>So the teeth are the first assertion, which is the one the gap actually needed.</b> The readable-keys
+    /// decision is held by the attributes; everything ELSE about this file's bytes - indented, LF on every
+    /// machine, apostrophes left as apostrophes - is held by <c>GamesFile</c> alone, and by nothing but the
+    /// byte-exact assertions on it. A third writer that called <c>JsonSerializer</c> directly would publish a
+    /// one-line array with <c>\u0027</c> in the titles, load back correctly, pass every test in the repository,
+    /// and be seen first in a diff of the owner's only copy of his data. That is what this refuses: in
+    /// everything that ships and touches the games catalogue, <c>GamesFile</c> is the only caller.
+    /// </para>
+    /// <para>
+    /// The naming-policy line is kept beside it because the owner's decision names it and a reader who
+    /// introduces one should be made to read why it would do nothing -- not because it is load-bearing. The
+    /// third assertion is the one that IS: delete a <c>[JsonPropertyName]</c> and that key camel-cases on the
+    /// next save.
+    /// </para>
+    /// <para>
+    /// Comments are stripped first, by the same stripper every other scan here uses: three of these files
+    /// explain at length which setting must not be used, and a substring match over the raw text would fail on
+    /// the documentation that exists to prevent the defect. A trailing <c>// note</c> after code is NOT
+    /// stripped, so put a note on its own line.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheGamesCatalogueHasOneWriterOfItsBytesAndThatWriterSetsNoNamingPolicy()
+    {
+        var files = GamesSources();
+
+        // T1: the scan read the tree, and read the files a reader would expect it to have read. Twelve under
+        // src/ and tools/, measured on 2026-12-28; named writers asserted by path, so a glob that stopped
+        // matching .razor, or a walk that lost tools/, fails here rather than passing over an empty scope.
+        Assert.True(files.Count >= 12, $"This rule read {files.Count} file(s); there are twelve.");
+        Assert.All(
+            new[]
+            {
+                "src/MovieLibrary.Core/Games/GamesFile.cs",
+                "src/MovieLibrary.Core/Models/GameRecord.cs",
+                "src/MovieLibrary.Web.Editor/Pages/GameEditor.razor",
+                "tools/MovieLibrary.GamesImport/Program.cs",
+            },
+            required => Assert.Contains(required, files.Select(f => f.Path), StringComparer.Ordinal));
+
+        // T2: and it reads their CONTENT. Every one of them matched on a substring, so none can be empty.
+        Assert.All(files, f => Assert.NotEmpty(f.Text));
+
+        var stripped = files
+            .Select(f => (f.Path, Code: WebRoot.WithoutComments(f.Text)))
+            .ToList();
+
+        var serializers = stripped
+            .Where(f => f.Code.Contains("JsonSerializer.Serialize", StringComparison.Ordinal))
+            .Select(f => f.Path)
+            .ToList();
+
+        Assert.True(
+            serializers is ["src/MovieLibrary.Core/Games/GamesFile.cs"],
+            "The games catalogue's bytes are serialized in: " + string.Join(", ", serializers)
+            + ". GamesFile is meant to be the only one. It decides this file's whole layout -- indented, LF on "
+            + "every machine, apostrophes left as apostrophes -- and a second caller would decide its own, "
+            + "load back correctly, pass every test here, and be noticed first in a diff of the owner's only "
+            + "copy of his data. Call GamesFile.Serialize.");
+
+        var policies = stripped
+            .Where(f => f.Code.Contains("PropertyNamingPolicy", StringComparison.Ordinal))
+            .Select(f => f.Path)
+            .ToList();
+
+        Assert.True(policies.Count == 0,
+            "A PropertyNamingPolicy is set in: " + string.Join(", ", policies)
+            + ". The owner chose keys he can read in a git diff. A policy here would do nothing today, because "
+            + "GameRecord names every key explicitly and an explicit name wins -- which is exactly why it must "
+            + "not be here: it would read as the thing holding that decision while holding nothing.");
+
+        // AND THE THING THAT DOES HOLD IT. Nineteen members, nineteen [JsonPropertyName]: delete one and that
+        // key camel-cases on the next save, the file still loads, and only a diff would show it.
+        var record = stripped.Single(f => f.Path == "src/MovieLibrary.Core/Models/GameRecord.cs").Code;
+
+        Assert.Equal(
+            typeof(MovieLibrary.Core.Models.GameRecord).GetProperties().Length,
+            System.Text.RegularExpressions.Regex.Matches(record, @"\[property: JsonPropertyName\(").Count);
+    }
+
     [Fact]
     public void TheEditorAndTheSiteAgreeOnWhichElementsFocusMayBeTakenFrom()
     {
