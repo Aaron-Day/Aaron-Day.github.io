@@ -232,6 +232,14 @@ export async function writePayload(path, text) {
     return at ? writeIn(at.dir, at.name, text, false) : false;
 }
 
+// Like writePayload, but KEEPS THE BACKUP. games.json is the owner's own authored data at a path inside the
+// repository, not a re-fetchable cache payload: what cannot be copied is not overwritten, because the save
+// would not be reversible. The enrich cache can afford to skip the peek; this cannot.
+export async function writeAt(path, text) {
+    const at = await locate(path, true);
+    return at ? writeIn(at.dir, at.name, text, true) : false;
+}
+
 export function download(name, text) {
     const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
     const anchor = document.createElement("a");

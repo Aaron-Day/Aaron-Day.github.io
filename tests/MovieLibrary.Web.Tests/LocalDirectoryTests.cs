@@ -209,6 +209,59 @@ public sealed class LocalDirectoryTests
         Assert.Contains("next build", thrown.Message, StringComparison.Ordinal);
     }
 
+    private const string GamesPath = "src/MovieLibrary.Web/wwwroot/data/games.json";
+
+    [Fact]
+    public async Task AGamesSaveCrossesTheBoundaryOnceWithItsPathAndText()
+    {
+        using var context = Context();
+        var module = context.JSInterop.SetupModule(LocalDirectory.ModulePath);
+        module.Setup<bool>("writeAt", GamesPath, "[]").SetResult(true);
+        var directory = new LocalDirectory(context.JSInterop.JSRuntime);
+
+        await directory.WriteAtAsync(GamesPath, "[]");
+
+        var call = Assert.Single(module.Invocations);
+        Assert.Equal("writeAt", call.Identifier);
+        Assert.Equal([GamesPath, "[]"], call.Arguments.Cast<string>());
+    }
+
+    [Fact]
+    public async Task ARefusedGamesSaveSaysTheFileIsUnchangedAndNeverMentionsTmdb()
+    {
+        using var context = Context();
+        context.JSInterop.SetupModule(LocalDirectory.ModulePath)
+            .Setup<bool>("writeAt", GamesPath, "[]").SetResult(false);
+        var directory = new LocalDirectory(context.JSInterop.JSRuntime);
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => directory.WriteAtAsync(GamesPath, "[]"));
+
+        Assert.Contains(GamesPath, thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("is unchanged", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("retry", thrown.Message, StringComparison.Ordinal);
+        // The payload save's message promises a TMDB request will be respent. There is no such cost here.
+        Assert.DoesNotContain("TMDB", thrown.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("build", thrown.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task AGamesSaveWhoseScriptCouldNotBeLoadedSaysSoAndWarnsBeforeAReload()
+    {
+        var directory = new LocalDirectory(new FailingImportRuntime());
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => directory.WriteAtAsync(GamesPath, "[]"));
+
+        Assert.Contains(GamesPath, thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("is unchanged", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("could not be loaded", thrown.Message, StringComparison.Ordinal);
+        // A reload is the only way to import the script again, and it discards what has not been saved.
+        Assert.Contains("copy anything you have typed", thrown.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("TMDB", thrown.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("build", thrown.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// A58. The backup happens inside the module's one writeText call, so no C# invocation order can show it.
     /// What can be shown is the order of the statements: the backup file is opened before the temporary file

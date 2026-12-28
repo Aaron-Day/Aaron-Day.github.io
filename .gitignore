@@ -486,6 +486,10 @@ appsettings.Local.json
 # corrections on master is a thing that can be mistaken for the live one.
 record-store.json.bak
 
+# The same for the games catalog, which the editor saves by path. Left untracked beside the published file it
+# would be one "git add ." away from being deployed with the site.
+games.json.bak
+
 # Hand-written notes mapping a sheet title to the TMDB id it should have matched. Nothing reads this: the
 # Overrides tab it fed was retired in Task 7 and record-store.json replaced it. Kept on disk as the source
 # material for new store entries, out of git because it is working notes, not input.

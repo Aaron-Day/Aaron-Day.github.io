@@ -279,6 +279,35 @@ const cases = [
         expect(await module.writeText("s.json", "new"), false, "writeText result");
         expect(files().get("s.json"), "old", "target");
     }],
+    ["writeAt backs up an existing file beside it, in the subdirectory, and holds the new text", async () => {
+        const { files } = await open({ "data/games.json": "old" });
+        expect(await module.writeAt("data/games.json", "new"), true, "writeAt result");
+        expect(files().get("data/games.json.bak"), "old", ".bak");
+        expect(files().get("data/games.json"), "new", "target");
+        expect(files().has("data/games.json.tmp"), false, ".tmp left behind");
+    }],
+    ["writeAt will not overwrite a file it could not read", async () => {
+        const { files } = await open({ "data/games.json": "old" }, { read: "games.json" });
+        expect(await module.writeAt("data/games.json", "new"), false, "writeAt result");
+        expect([...files().keys()], ["data/games.json"], "files");
+        expect(files().get("data/games.json"), "old", "target");
+    }],
+    ["writeAt leaves the file unchanged when the backup cannot be written", async () => {
+        const { files } = await open({ "data/games.json": "old" }, { write: "games.json.bak" });
+        expect(await module.writeAt("data/games.json", "new"), false, "writeAt result");
+        expect(files().get("data/games.json"), "old", "target");
+        expect(files().has("data/games.json.tmp"), false, ".tmp left behind");
+    }],
+    ["writeAt creates the directories a new file needs, and makes no .bak", async () => {
+        const { files } = await open({});
+        expect(await module.writeAt("src/web/data/games.json", "[]"), true, "writeAt result");
+        expect([...files().keys()], ["src/web/data/games.json"], "files");
+        expect(files().get("src/web/data/games.json"), "[]", "target");
+    }],
+    ["writeAt with no granted folder answers false", async () => {
+        await forgetRoot();
+        expect(await module.writeAt("data/games.json", "[]"), false, "writeAt result");
+    }],
 ];
 
 try {

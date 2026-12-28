@@ -3,7 +3,7 @@ using Microsoft.JSInterop;
 namespace MovieLibrary.Web.Editor.Store;
 
 /// <summary>
-/// The C# side of the one directory grant: a lazily imported JS module, and seven operations over it.
+/// The C# side of the one directory grant: a lazily imported JS module, and the operations over it.
 /// </summary>
 /// <remarks>
 /// <para><b>The module reference may be null and that is not an error.</b> Under bUnit's loose JS mode an
@@ -122,6 +122,40 @@ public sealed class LocalDirectory(IJSRuntime js) : IAsyncDisposable
                 $"'{path}' was not written, so the next build will ask TMDB for these details and spend a "
                 + "request doing it. Either the folder's permission has lapsed, or the folder it needs could "
                 + "not be created.");
+    }
+
+    /// <summary>
+    /// Writes one file at a path inside the granted folder, creating the directories it names and keeping a
+    /// backup of what was there. For the games catalogue, <c>games.json</c>.
+    /// </summary>
+    /// <remarks>
+    /// <b>Not <see cref="WritePayloadAsync"/>, although the signature matches.</b> That method's failure
+    /// messages say the next build will spend a TMDB request. The games catalogue has no build step and no
+    /// TMDB request: what a failure here leaves unsaved is the owner's own authoring, and the message has to
+    /// say so.
+    ///
+    /// <b>It keeps a backup where the cache payloads do not.</b> A payload can be fetched again; this file
+    /// cannot. What cannot be copied is not overwritten, because the save would not be reversible.
+    /// </remarks>
+    public async Task WriteAtAsync(string path, string text)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(text);
+
+        // A null module means the import failed, whatever has or has not been granted. It is not retried, so a
+        // reload is the only way forward, and a reload loses whatever has not been saved.
+        if (await ModuleAsync() is not { } m)
+            throw new InvalidOperationException(
+                $"'{path}' was not written and is unchanged, because the editor's script could not be loaded. "
+                + "Reloading the page loads it again but discards what has not been saved, so copy anything you "
+                + "have typed first. Then reload, choose the folder, and save again.");
+
+        if (!await m.InvokeAsync<bool>("writeAt", path, text))
+            throw new InvalidOperationException(
+                $"'{path}' was not written and is unchanged. The folder's permission may have lapsed, the "
+                + "existing file may be unreadable (what cannot be copied is not overwritten), or its backup or "
+                + "the new file could not be written. Choose the repository folder again, then retry. If it "
+                + "fails again, check that the disk has space and that no other program has the file open.");
     }
 
     /// <summary>
