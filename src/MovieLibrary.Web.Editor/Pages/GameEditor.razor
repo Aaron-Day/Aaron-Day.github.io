@@ -4,9 +4,15 @@
 @inject ICatalogSource Source
 @inject LocalDirectory Folder
 @inject IStatusRegion Region
-@inject IJSRuntime Js
 
 <PageTitle>@Heading - Aaron's library</PageTitle>
+
+@* AND NO IJSRuntime. This page moves focus through EditorFocus.Outright, which is static and takes an
+   ElementReference alone, and every other interop it needs is behind LocalDirectory. An injected runtime sat
+   here unused until it was noticed, and an unused dependency on a page is worse than none: it reads as a page
+   that calls the browser directly, which is the one thing the comments below spend their length denying.
+   EditorFocus.IfUnmoved and IfUnmovedFrom DO take one, so adding it back is right the day this page needs
+   either -- and not before. *@
 
 @* NO FLUENT ON THIS PAGE AT ALL: no stylesheet link, no FluentProviders and no Fluent control. The form it
    hosts is native, for the reason GameForm.razor's own header measures out, so the bundle the record editor
@@ -51,8 +57,11 @@
            for the reason that control's own header measures out. A native select's type-ahead matches a
            PREFIX of the option's text, so the name comes first and the handle second and typing "clank"
            arrives at the Clank! games; it is one tab stop, it announces its own selected option with no
-           author markup at all, and it is the control the owner is already using on this page to pick one
-           of 307. A filter box over a narrowed list was considered and rejected: the count of what is left
+           author markup at all, and it is the control the owner is already using on this page to pick a base
+           game. NOT "ONE OF 307": GameForm.Others drops the handle typed in the form and the handle the form
+           was opened with, so the base-game list offers 307 while a game is open for correction and all 308
+           while a game is being authored, where the handle box starts empty and matches no record.
+           A filter box over a narrowed list was considered and rejected: the count of what is left
            then has to be announced, this page has no live region of any kind by design, and a list that
            hides the record he is looking for is worse than a list he can type into.
 
@@ -166,6 +175,35 @@
         + $"afterwards and their order does not change. Choose \"{AddInstead}\" below to empty the form "
         + "instead.";
 
+    /// <summary>
+    /// What both save sentences have to add about WHICH catalogue was written: the one this page is holding,
+    /// which may no longer be the one on disk.
+    /// </summary>
+    /// <remarks>
+    /// <b>The collection is read once, in <c>OnInitializedAsync</c>, and is never re-read before a write.</b>
+    /// So a save writes the records this page loaded, over whatever is at the path now. If <c>games.json</c>
+    /// has changed since the page opened -- the import tool was run, the file was edited by hand, a second tab
+    /// saved -- that version goes into the <c>.bak</c> and the file comes back without those changes, and the
+    /// save reports success because from where it stands it succeeded.
+    /// <para>
+    /// <b>A RE-READ IS NOT THE ANSWER HERE, so the sentence is.</b> Reading the file back before every write
+    /// would make the save depend on a second grant-dependent read that can itself fail, and a save that
+    /// refuses because it could not re-read is a correction lost to a check. Nothing is destroyed either way:
+    /// the superseded content is in the <c>.bak</c> and the committed content is in git. What was missing was
+    /// anybody telling the owner which of the two copies he is looking at, and what to do if it is the wrong
+    /// one.
+    /// </para>
+    /// <para>
+    /// ONE CONSTANT AND NOT TWO SENTENCES. <see cref="Added"/> and <see cref="Corrected"/> both carry it, and
+    /// two copies of one warning are two places for one to be reworded and the other left behind.
+    /// </para>
+    /// </remarks>
+    internal const string AsThisPageLoadedIt =
+        "What it wrote is the catalogue as this page loaded it, which it read once and has not read again. So "
+        + "if games.json changed after this page opened -- the import tool, an edit by hand, a save in another "
+        + "tab -- those changes are in the .bak now and not in the file: look at the .bak before going on, and "
+        + "reload this page to read the catalogue again.";
+
     /// <summary>What a save that worked says, and where the previous file went.</summary>
     /// <remarks>
     /// <b>It names the position as well as the file.</b> The record is appended rather than filed by name,
@@ -177,7 +215,9 @@
     internal static string Added(string name, string folder, int count) =>
         $"\"{name}\" was added at the end of {GamesPath} in {folder}, which now holds {count:N0} games. The "
         + "previous version of the file is beside it with .bak on the end, so this save can be undone by "
-        + "putting that file back. The form is empty again, ready for the next game.";
+        + "putting that file back. "
+        + AsThisPageLoadedIt
+        + " The form is empty again, ready for the next game.";
 
     /// <summary>What a save that REPLACED a record says, and what it deliberately does not claim.</summary>
     /// <remarks>
@@ -196,8 +236,9 @@
         $"\"{name}\" was saved over the record it replaces in {GamesPath} in {folder}, in the place that "
         + $"record already held, and the file still holds {count:N0} games in the order it already had. The "
         + "previous version of the file is beside it with .bak on the end, so this save can be undone by "
-        + "putting that file back. The form still holds this game, so a further correction to it can be "
-        + "made and saved from here.";
+        + "putting that file back. "
+        + AsThisPageLoadedIt
+        + " The form still holds this game, so a further correction to it can be made and saved from here.";
 
     /// <summary>
     /// What a save that CHANGED THE HANDLE has to add to <see cref="Corrected"/>, naming the work the save
