@@ -95,7 +95,7 @@ public static class RuntimeParser
         // than an unreadable string, and saying so points at the row instead of at this parser.
         if (parts.Length == 2)
             throw new FormatException(
-                $"Film runtimes must be h:mm:ss; got the two-part '{raw}'. A film row carrying a " +
+                $"Movie runtimes must be h:mm:ss; got the two-part '{raw}'. A movie row carrying a " +
                 "mm:ss runtime is corrupt - check that row on the Movies tab.");
 
         throw new FormatException($"Unparseable runtime: '{raw}'");

@@ -157,7 +157,7 @@ public static class RecordStoreReader
             throw new RecordStoreException(
                 $"'{whatItIs}' could not be read as a record store: {ex.Message} The file is " +
                 $"{{ \"version\": {RecordStore.CurrentVersion.ToString(CultureInfo.InvariantCulture)}, " +
-                "\"films\": [...], \"series\": [...] }; a film entry takes \"identityKey\", " +
+                "\"films\": [...], \"series\": [...] }; a movie entry takes \"identityKey\", " +
                 "\"sheet\", \"note\" and \"records\", a series entry the same with one \"record\" and an optional " +
                 "\"episodes\" list of per-slot corrections; a record " +
                 "takes \"tmdbId\" or \"candidates\" but never both, plus \"runtime\", \"titles\", " +
@@ -206,15 +206,15 @@ public static class RecordStoreReader
 
     private static void Validate(RecordStore store, string file)
     {
-        RejectNullEntries(store.Films, file, "film");
+        RejectNullEntries(store.Films, file, "movie");
         RejectNullEntries(store.Series, file, "series");
 
-        RejectDuplicateKeys(store.Films.Select(f => (f.IdentityKey, Name(f.Sheet, f.IdentityKey))), file, "film");
+        RejectDuplicateKeys(store.Films.Select(f => (f.IdentityKey, Name(f.Sheet, f.IdentityKey))), file, "movie");
         RejectDuplicateKeys(store.Series.Select(s => (s.IdentityKey, Name(s.Sheet, s.IdentityKey))), file, "series");
 
         foreach (var entry in store.Films)
         {
-            var where = $"In '{file}', film entry {Name(entry.Sheet, entry.IdentityKey)}";
+            var where = $"In '{file}', movie entry {Name(entry.Sheet, entry.IdentityKey)}";
             RequireKey(entry.IdentityKey, where);
 
             if (entry.Records.Count == 0)
@@ -240,7 +240,7 @@ public static class RecordStoreReader
                     throw new RecordStoreException(
                         $"{where} expands into {entry.Records.Count.ToString(CultureInfo.InvariantCulture)} records, " +
                         "so every one of them needs its own \"runtime\" in minutes. " +
-                        "The sheet has one runtime for the whole Apple entry and it is not any film's.");
+                        "The sheet has one runtime for the whole Apple entry and it is not any movie's.");
 
                 // A field-only record has nothing to look up: the pipeline searches TMDB from the SHEET row, and
                 // an expanded row's sheet title and bundle runtime describe none of its films. Four such records
@@ -249,7 +249,7 @@ public static class RecordStoreReader
                     throw new RecordStoreException(
                         $"{where} expands into several records, so each one needs a \"tmdbId\" or a " +
                         "\"candidates\" list. There is nothing to search for: the sheet has one title and one " +
-                        "runtime for the whole Apple entry, and they describe none of the films in it.");
+                        "runtime for the whole Apple entry, and they describe none of the movies in it.");
 
                 // RecordKey.ForFilm is {tmdbId}-{runtime} for a matched record and reads `position` only for an
                 // UNMATCHED one, so two matched records agreeing on both fields publish one key: the reconciler
@@ -268,7 +268,7 @@ public static class RecordStoreReader
                         $"\"runtime\" ({repeated.Key.Runtime?.ToString(CultureInfo.InvariantCulture)}). A matched " +
                         "record's published key is its id and its runtime and nothing else, so those records would " +
                         "publish ONE key, the catalog would keep one of them, and the entry would publish fewer " +
-                        "films than it lists. Give each record the id and the runtime of the film it is, or delete " +
+                        "movies than it lists. Give each record the id and the runtime of the movie it is, or delete " +
                         "the copy.");
             }
         }
@@ -299,7 +299,7 @@ public static class RecordStoreReader
                     "(runtime and year are per-episode, a series has no directors or purchase info of its own, and its " +
                     "genre is read from its own rows on the Shows tab, so an entry's \"appleGenre\" would have nothing " +
                     "to apply to; a series publishes no franchise; each would be dropped without a word). " +
-                    "Remove them, or move this entry to \"films\" if it is a film.");
+                    "Remove them, or move this entry to \"films\" if it is a movie.");
 
             RejectNullEntries(entry.Episodes, file, "episode override");
 

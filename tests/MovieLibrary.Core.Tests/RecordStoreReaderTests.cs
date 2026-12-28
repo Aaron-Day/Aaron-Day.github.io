@@ -158,7 +158,7 @@ public class RecordStoreReaderTests
         // The reason, not just the rule: without it the fix looks like "renumber something" rather than
         // "one of these two films is wrong".
         Assert.Contains("publish ONE key", message, StringComparison.Ordinal);
-        Assert.Contains("fewer films than it lists", message, StringComparison.Ordinal);
+        Assert.Contains("fewer movies than it lists", message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -262,6 +262,40 @@ public class RecordStoreReaderTests
         Assert.Contains("A Show", message, StringComparison.Ordinal);
     }
 
+    // The owner reads these in the record editor, so they say "movie". "films" in quotes is the store file's own
+    // key and stays: advice to write "movies" would detach every record filed under it.
+    [Fact]
+    public void TheShapeHintNamesTheStoredKeyAsItIsAndCallsItsEntriesMovies()
+    {
+        var message = Rejected("{ \"version\": 1, \"nope\": 1 }").Message;
+
+        Assert.Contains("\"films\": [...], \"series\": [...] }; a movie entry takes \"identityKey\"", message,
+                        StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFieldASeriesCannotCarryPointsAtTheStoredKeyAndCallsItAMovie()
+        => Assert.Contains("move this entry to \"films\" if it is a movie.",
+                           Rejected(Series("{ \"tmdbId\": 1399, \"year\": 2008 }")).Message, StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("[ { \"tmdbId\": 11 }, { \"tmdbId\": 12 } ]", "it is not any movie's.")]
+    [InlineData("[ { \"runtime\": 90 }, { \"runtime\": 91 } ]", "they describe none of the movies in it.")]
+    [InlineData("[ { \"tmdbId\": 11, \"runtime\": 121 }, { \"tmdbId\": 11, \"runtime\": 121 } ]",
+                "the id and the runtime of the movie it is")]
+    public void TheExpandedRowRefusalsSayMovie(string records, string mustSay)
+        => Assert.Contains(mustSay, Rejected(Film(records)).Message, StringComparison.Ordinal);
+
+    [Fact]
+    public void TwoEntriesWithOneKeyAreCalledMovieEntries()
+    {
+        var entry = "{ \"identityKey\": \"" + Key + "\", \"records\": [ { \"tmdbId\": 1 } ] }";
+
+        Assert.Contains("two movie entries carry the same identity key",
+                        Rejected("{ \"version\": 1, \"films\": [ " + entry + ", " + entry + " ] }").Message,
+                        StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AMissingVersionIsRejectedWithTheFixSpelledOut()
         => Assert.Contains("Set \"version\": " + RecordStore.CurrentVersion.ToString(CultureInfo.InvariantCulture),
@@ -314,8 +348,8 @@ public class RecordStoreReaderTests
         => Assert.Contains("test.json", Rejected(json).Message, StringComparison.Ordinal);
 
     [Theory]
-    [InlineData("{ \"version\": 1, \"series\": [], \"films\": [ null ] }", "film entry 1 is null. Remove it, or write the entry.")]
-    [InlineData("{ \"version\": 1, \"series\": [], \"films\": [ { \"identityKey\": \"" + Key + "\", \"records\": [ { \"tmdbId\": 1 } ] }, null ] }", "film entry 2 is null. Remove it, or write the entry.")]
+    [InlineData("{ \"version\": 1, \"series\": [], \"films\": [ null ] }", "movie entry 1 is null. Remove it, or write the entry.")]
+    [InlineData("{ \"version\": 1, \"series\": [], \"films\": [ { \"identityKey\": \"" + Key + "\", \"records\": [ { \"tmdbId\": 1 } ] }, null ] }", "movie entry 2 is null. Remove it, or write the entry.")]
     [InlineData("{ \"version\": 1, \"films\": [], \"series\": [ null ] }", "series entry 1 is null. Remove it, or write the entry.")]
     public void ANullEntryIsRejectedByNameAndOneBasedPositionNotByTheSafetyNet(string json, string mustSay)
     {

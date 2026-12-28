@@ -71,6 +71,8 @@ public class RuntimeParserTests
         // FILM is not mm:ss, which points at the row rather than at this parser.
         Assert.Contains("h:mm:ss", ex.Message, StringComparison.Ordinal);
         Assert.Contains("23:04", ex.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Movie runtimes must be h:mm:ss", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("A movie row carrying", ex.Message, StringComparison.Ordinal);
     }
 
     /// <summary>
