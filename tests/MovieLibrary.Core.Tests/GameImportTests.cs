@@ -31,6 +31,7 @@ public class GameImportTests
 
         Assert.Equal("51st State: Master Set", game.Name);
         Assert.Equal("51st-state-master-set", game.Handle);
+        Assert.Equal("https://s3-us-west-1.amazonaws.com/5cc.images/games/uploaded/x.jpg", game.ImageUrl);
         Assert.Equal(2016, game.YearPublished);
         Assert.Equal(1, game.MinPlayers);
         Assert.Equal(4, game.MaxPlayers);
@@ -47,30 +48,62 @@ public class GameImportTests
 
     private const string Campaign = "utm_source=boardgameatlas.com&utm_medium=search&utm_campaign=bga_ads";
 
-    private static string? PublishedOfficialUrl(string sourceUrl)
+    // Fails when the text to be replaced is not in the fixture, so that no test built on this can pass by
+    // importing the unaltered record.
+    private static string WithField(string source, string from, string to)
     {
-        var source = OneRealRecord.Replace(
-            "\"OfficialUrl\":\"https://portalgames.pl/en/all-game-list/51st-state-master-set/\"",
-            $"\"OfficialUrl\":\"{sourceUrl}\"");
+        Assert.Contains(from, source);
 
-        return Assert.Single(GameImport.From(source)).OfficialUrl;
+        return source.Replace(from, to);
     }
+
+    private static string WithOfficialUrl(string url) => WithField(
+        OneRealRecord,
+        "\"OfficialUrl\":\"https://portalgames.pl/en/all-game-list/51st-state-master-set/\"",
+        $"\"OfficialUrl\":\"{url}\"");
+
+    private static string WithRulesUrl(string url) => WithField(
+        OneRealRecord,
+        "\"RulesUrl\":\"http://portalgames.pl/files/rules/EN_51_RULEBOOK.pdf\"",
+        $"\"RulesUrl\":\"{url}\"");
+
+    private static string? PublishedOfficialUrl(string sourceUrl) =>
+        Assert.Single(GameImport.From(WithOfficialUrl(sourceUrl))).OfficialUrl;
 
     [Fact]
     public void TheDeadSitesCampaignParametersAreNotPublished()
     {
-        var published = PublishedOfficialUrl(
-            "https://portalgames.pl/en/all-game-list/51st-state-master-set/?" + Campaign);
+        var published = PublishedOfficialUrl("https://e.test/games/winter?" + Campaign);
 
-        Assert.Equal("https://portalgames.pl/en/all-game-list/51st-state-master-set/", published);
+        Assert.Equal("https://e.test/games/winter", published);
     }
 
-    [Fact]
-    public void AUrlWithNoQueryIsPublishedAsItStands()
+    [Theory]
+    // Each of these would change if the URL were rebuilt through Uri rather than passed on as written.
+    [InlineData("HTTPS://E.Test:443/Games/../Rules%7eOne")]
+    [InlineData("http://e.test")]
+    public void AnAbsoluteWebUrlIsPublishedExactlyAsWritten(string url)
     {
-        const string url = "https://portalgames.pl/en/all-game-list/51st-state-master-set/";
+        var official = Assert.Single(GameImport.From(WithOfficialUrl(url)));
+        var rules = Assert.Single(GameImport.From(WithRulesUrl(url)));
 
-        Assert.Equal(url, PublishedOfficialUrl(url));
+        Assert.Equal(url, official.OfficialUrl);
+        Assert.Equal(url, rules.RulesUrl);
+    }
+
+    [Theory]
+    // The first is real: a game's title where the address should be, with the campaign appended.
+    [InlineData("Tiny Epic Galaxies: Beyond the Black?" + Campaign)]
+    [InlineData("www.e.test/game")]
+    [InlineData("/games/winter")]
+    [InlineData("ftp://e.test/rules.pdf")]
+    public void TextThatIsNotAnAbsoluteWebUrlIsNotPublishedAsALink(string text)
+    {
+        var official = Assert.Single(GameImport.From(WithOfficialUrl(text)));
+        var rules = Assert.Single(GameImport.From(WithRulesUrl(text)));
+
+        Assert.Null(official.OfficialUrl);
+        Assert.Null(rules.RulesUrl);
     }
 
     [Fact]
@@ -110,6 +143,20 @@ public class GameImportTests
         // Both scales start at 1.00 in the real data, so a stored 0 would read as a very low score.
         Assert.Null(game.AverageLearningComplexity);
         Assert.Null(game.AverageStrategyComplexity);
+    }
+
+    [Fact]
+    public void EachComplexityScoreIsKeptInItsOwnField()
+    {
+        var source = WithField(
+            OneRealRecord,
+            "\"AverageLearningComplexity\":0,\"AverageStrategyComplexity\":0",
+            "\"AverageLearningComplexity\":2.25,\"AverageStrategyComplexity\":3.5");
+
+        var game = Assert.Single(GameImport.From(source));
+
+        Assert.Equal(2.25, game.AverageLearningComplexity);
+        Assert.Equal(3.5, game.AverageStrategyComplexity);
     }
 
     [Fact]
@@ -168,12 +215,12 @@ public class GameImportTests
     [Fact]
     public void NothingCarriesTheDeadSitesIdentifiersForward()
     {
-        var game = Assert.Single(GameImport.From(OneRealRecord));
+        // The fixture names the dead site in its AtlasUrl, and the campaign adds it to the official link,
+        // which is where the real file carries it. Neither may survive anywhere in the published record.
+        var source = WithOfficialUrl("https://e.test/games/winter?" + Campaign);
 
-        // Handle is the identity; the scrape's own id went with the site it belonged to.
-        Assert.Equal("51st-state-master-set", game.Handle);
-        // GameRecord has no property for any of the nine dropped fields, so there is none to assert
-        // on. Look in the serialized form for the one that was a link: the dead catalogue page.
+        var game = Assert.Single(GameImport.From(source));
+
         Assert.DoesNotContain("boardgameatlas", System.Text.Json.JsonSerializer.Serialize(game));
     }
 
