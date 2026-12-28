@@ -32,11 +32,74 @@ public class GameImportTests
         Assert.Equal("51st State: Master Set", game.Name);
         Assert.Equal("51st-state-master-set", game.Handle);
         Assert.Equal(2016, game.YearPublished);
+        Assert.Equal(1, game.MinPlayers);
+        Assert.Equal(4, game.MaxPlayers);
+        Assert.Equal(60, game.MinPlaytime);
         Assert.Equal(90, game.MaxPlaytime);
         Assert.Equal(14, game.MinAge);
         Assert.Equal([1, 2, 3, 4], game.PlayerCounts);
         Assert.Equal(["Card Drafting", "Hand Management"], game.Mechanics);
         Assert.Equal(3.723478835978837, game.AverageRating);
+        Assert.Equal(["Card Game", "Post-Apocalyptic"], game.Categories);
+        Assert.Equal("http://portalgames.pl/files/rules/EN_51_RULEBOOK.pdf", game.RulesUrl);
+        Assert.Equal("https://portalgames.pl/en/all-game-list/51st-state-master-set/", game.OfficialUrl);
+    }
+
+    private const string Campaign = "utm_source=boardgameatlas.com&utm_medium=search&utm_campaign=bga_ads";
+
+    private static string? PublishedOfficialUrl(string sourceUrl)
+    {
+        var source = OneRealRecord.Replace(
+            "\"OfficialUrl\":\"https://portalgames.pl/en/all-game-list/51st-state-master-set/\"",
+            $"\"OfficialUrl\":\"{sourceUrl}\"");
+
+        return Assert.Single(GameImport.From(source)).OfficialUrl;
+    }
+
+    [Fact]
+    public void TheDeadSitesCampaignParametersAreNotPublished()
+    {
+        var published = PublishedOfficialUrl(
+            "https://portalgames.pl/en/all-game-list/51st-state-master-set/?" + Campaign);
+
+        Assert.Equal("https://portalgames.pl/en/all-game-list/51st-state-master-set/", published);
+    }
+
+    [Fact]
+    public void AUrlWithNoQueryIsPublishedAsItStands()
+    {
+        const string url = "https://portalgames.pl/en/all-game-list/51st-state-master-set/";
+
+        Assert.Equal(url, PublishedOfficialUrl(url));
+    }
+
+    [Fact]
+    public void AParameterTheDestinationReadsSurvivesTheStripping()
+    {
+        var published = PublishedOfficialUrl(
+            "https://www.kickstarter.com/projects/coe/tiny-epic-vikings?ref=discovery_category_newest&" + Campaign);
+
+        Assert.Equal(
+            "https://www.kickstarter.com/projects/coe/tiny-epic-vikings?ref=discovery_category_newest",
+            published);
+    }
+
+    [Fact]
+    public void AFragmentAfterTheQuerySurvivesTheStripping()
+    {
+        var published = PublishedOfficialUrl("https://e.test/game?" + Campaign + "#rules");
+
+        Assert.Equal("https://e.test/game#rules", published);
+    }
+
+    [Theory]
+    // Both are real: the scrape appended to the end of the string, which put the campaign inside the fragment.
+    [InlineData(
+        "https://store.greaterthangames.com/sentinels-of-the-multiverse-oblivaeon.html#product-details-tab-description")]
+    [InlineData("https://www.elfcreekgames.com/products/atlantis-rising#")]
+    public void ACampaignAppendedAfterAFragmentIsStrippedAndTheFragmentKept(string url)
+    {
+        Assert.Equal(url, PublishedOfficialUrl(url + "?" + Campaign));
     }
 
     [Fact]

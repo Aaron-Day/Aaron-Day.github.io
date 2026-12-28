@@ -54,7 +54,7 @@ public static class GameImport
         Mechanics: g.Mechanics ?? [],
         Categories: g.Categories ?? [],
         RulesUrl: Said(g.RulesUrl),
-        OfficialUrl: Said(g.OfficialUrl));
+        OfficialUrl: Untracked(Said(g.OfficialUrl)));
 
     /// <summary>Zero is the scrape's "no number", for a field whose real values are all positive.</summary>
     private static int? Present(int value) => value > 0 ? value : null;
@@ -63,6 +63,42 @@ public static class GameImport
     private static double? Scored(double value) => value > 0 ? value : null;
 
     private static string? Said(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
+
+    /// <summary>
+    /// Removes the <c>utm_</c> parameters the scrape added to every official link. They attribute each visit
+    /// to an ad campaign of a company that no longer exists, so publishing them would tell a publisher
+    /// something false and useless; where the link goes is unchanged without them. Every other part of the
+    /// URL is kept as written.
+    /// </summary>
+    /// <remarks>
+    /// The scrape appended them to the end of the string without parsing it, so where a link already had a
+    /// <c>#</c> they sit inside the fragment rather than the query. Each side of the <c>#</c> is stripped
+    /// for that reason. This edits the text rather than rebuilding it through <see cref="Uri"/>, which would
+    /// re-encode and normalise the parts that are meant to stay as they are.
+    /// </remarks>
+    private static string? Untracked(string? url)
+    {
+        if (url is null) return null;
+
+        var hash = url.IndexOf('#');
+
+        return hash < 0
+            ? WithoutUtm(url)
+            : $"{WithoutUtm(url[..hash])}#{WithoutUtm(url[(hash + 1)..])}";
+    }
+
+    private static string WithoutUtm(string part)
+    {
+        var mark = part.IndexOf('?');
+        if (mark < 0) return part;
+
+        var parameters = part[(mark + 1)..].Split('&');
+        string[] kept = [.. parameters.Where(p => !p.StartsWith("utm_", StringComparison.Ordinal))];
+
+        if (kept.Length == parameters.Length) return part;
+
+        return kept.Length == 0 ? part[..mark] : $"{part[..mark]}?{string.Join('&', kept)}";
+    }
 
     private sealed record Envelope(
         [property: JsonPropertyName("Games")] IReadOnlyList<Scraped>? Games);
