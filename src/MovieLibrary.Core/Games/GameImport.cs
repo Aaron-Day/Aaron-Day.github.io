@@ -10,10 +10,15 @@ namespace MovieLibrary.Core.Games;
 /// <remarks>
 /// <b>This runs by hand, and its output is committed.</b> No build step calls it. The source it reads is a
 /// dead site's export -- boardgameatlas.com is gone and BGG's API refuses anonymous reads -- so there is
-/// nothing to re-fetch and nothing to reconcile against. Today the console tool that calls this is the only
-/// thing that writes the published file. The plan is for the editor to write it too, which it does not yet;
-/// anything entered there would be unknown to this class, so the tool refuses to overwrite an existing file
-/// unless told to.
+/// nothing to re-fetch and nothing to reconcile against.
+///
+/// <b>THE EDITOR WRITES THE PUBLISHED FILE TOO, WHICH IS WHAT MAKES THE TOOL'S GUARD LOAD-BEARING.</b> This
+/// paragraph used to call the editor writing it a plan that had not been carried out yet, and it stayed there
+/// after it was: the games editor adds a game and saves a correction straight over <c>games.json</c>, through
+/// <c>GamesFile.Serialize</c> exactly as the console tool does. Anything entered there is unknown to this
+/// class, which rebuilds the whole file from the scrape, so the tool's refusal to overwrite an existing file
+/// without <c>--overwrite</c> is NOT belt-and-braces. It is the only thing standing between a re-run and
+/// every record the owner has authored or corrected by hand.
 ///
 /// <b>Normalising the sentinels is this class's real job.</b> The scrape wrote 0 for a missing rating, year,
 /// age, playtime and complexity score, and for both player bounds of a booster or expansion pack, which has
