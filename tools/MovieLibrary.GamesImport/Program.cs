@@ -15,9 +15,17 @@ if (args is ["images", var gamesFile, var wwwroot, var downloadDir, .. var flags
     var published = JsonSerializer.Deserialize<List<GameRecord>>(File.ReadAllText(gamesFile)) ?? [];
 
     // A handle becomes a file name, so one that could climb out of the directory is refused.
-    if (published.Any(g => g.Handle.Length == 0 || !g.Handle.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')))
+    // GameHandle.IsWellFormed and never a copy of its test: this guard used to accept
+    // char.IsAsciiLetterOrDigit, upper case included, where the editor's GameDraft refuses it - two writers
+    // disagreeing about what a handle may be, over a string that is a file-name stem on a case-insensitive
+    // filesystem. One rule now, in Core, which both of them reference.
+    var malformed = published.Where(g => !GameHandle.IsWellFormed(g.Handle)).Select(g => g.Handle).ToArray();
+    if (malformed.Length > 0)
     {
-        Console.Error.WriteLine("A handle is not a plain slug; nothing was fetched.");
+        // Named, because "a handle" in a file of 308 is a search the owner should not have to run.
+        Console.Error.WriteLine(
+            $"A handle is not a plain slug ({GameHandle.Shape} only); nothing was fetched. "
+            + $"The {malformed.Length} refused: {string.Join(", ", malformed.Select(h => $"\"{h}\""))}");
         return 1;
     }
 

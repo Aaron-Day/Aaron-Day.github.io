@@ -14,7 +14,12 @@ namespace MovieLibrary.Core.Tests;
 public class RepositoryFileTests
 {
     /// <summary>The repository root, found by walking up to the solution file rather than guessing a depth.</summary>
-    private static string RepoRoot()
+    /// <remarks>
+    /// Internal rather than private because a second test class needs the same walk, and two copies of it are
+    /// two things to fix the day the layout changes. <c>GameHandleTests</c> reads the published games file
+    /// through it.
+    /// </remarks>
+    internal static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MovieLibrary.slnx")))

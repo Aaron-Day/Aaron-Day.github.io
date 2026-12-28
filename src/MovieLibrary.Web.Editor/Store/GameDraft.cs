@@ -1,4 +1,5 @@
 using System.Globalization;
+using MovieLibrary.Core.Games;
 using MovieLibrary.Core.Models;
 
 namespace MovieLibrary.Web.Editor.Store;
@@ -112,11 +113,11 @@ public sealed class GameField(string slug, string label, GameInput input, string
 public sealed class GameDraft
 {
     /// <summary>
-    /// The characters a handle may hold, measured and not chosen: all 308 handles in the collection match
-    /// this exactly. It is the slug the game page is addressed by AND the stem of two image file names, so a
-    /// space or a slash in one would break an address and a file path at once.
+    /// The characters a handle may hold, in the words this form refuses one with. <see cref="GameHandle"/>
+    /// holds both the words and the test, because the import tool enforces the same rule and the two used to
+    /// disagree about it; this is an alias so the three call sites below stay short.
     /// </summary>
-    private const string HandleShape = "lower-case letters, digits and hyphens";
+    private const string HandleShape = GameHandle.Shape;
 
     private readonly GameField name = new("name", "Name", GameInput.Line);
 
@@ -672,7 +673,9 @@ public sealed class GameDraft
             return "The handle is empty. Type the handle this game is addressed by, for example \"azul\": "
                    + $"{HandleShape}, and used by no other game.";
 
-        if (!text.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-'))
+        // GameHandle.IsWellFormed and never a copy of its character test: the import tool asks the same
+        // question of the same handles, and a second spelling of the rule is how the two came to disagree.
+        if (!GameHandle.IsWellFormed(text))
             return $"The handle \"{text}\" holds characters an address and a file name cannot carry. Use "
                    + $"{HandleShape} only, for example \"azul\".";
 
