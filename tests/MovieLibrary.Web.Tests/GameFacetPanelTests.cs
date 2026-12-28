@@ -97,20 +97,23 @@ public class GameFacetPanelTests : BunitContext
     }
 
     /// <summary>
-    /// The cuts over a collection shaped like the published one: 116 mechanics of which 17 reach the floor,
-    /// and 76 categories of which 18 do.
+    /// The cuts over a collection shaped like the published one at each cut: 17 mechanics used by 18 games
+    /// and 99 used by 17, then 18 categories used by 9 and 58 used by 8.
     /// </summary>
+    /// <remarks>
+    /// <b>The counts are written out and not taken from the floor constants</b>, so that moving either floor
+    /// by one fails here. A fixture built from a floor moves with it and cannot.
+    /// </remarks>
     [Fact]
     public void TheCutsGiveSeventeenMechanicsAndEighteenCategories()
     {
-        static GameTag[] Shaped(int total, int common, int floor) =>
+        static GameTag[] Shaped(int common, int lowestCommon, int rare, int highestRare) =>
         [
-            .. Enumerable.Range(0, total)
-                .Select(n => new GameTag($"Tag {n:000}", n < common ? floor : floor - 1)),
+            .. Enumerable.Range(0, common + rare)
+                .Select(n => new GameTag($"Tag {n:000}", n < common ? lowestCommon : highestRare)),
         ];
 
-        var cut = Panel(vocabulary: new(
-            Shaped(116, 17, GameFilter.CommonMechanicFloor), Shaped(76, 18, GameFilter.CommonCategoryFloor)));
+        var cut = Panel(vocabulary: new(Shaped(17, 18, 99, 17), Shaped(18, 9, 58, 8)));
 
         Assert.Equal(17, Group(cut, "Mechanics").QuerySelectorAll("fieldset > .options > label").Length);
         Assert.Equal(99, Group(cut, "Mechanics").QuerySelectorAll("details.facet-tail label").Length);

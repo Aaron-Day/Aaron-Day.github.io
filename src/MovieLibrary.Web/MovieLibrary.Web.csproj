@@ -52,7 +52,9 @@
 
   <ItemGroup>
     <!-- One isolation scope for the two facet panels, so FacetPanel.razor.css styles both and the games one
-         carries only what it adds. StyleContractTests pins the pair. -->
+         carries only what it adds. A scoped rule in either file therefore reaches both panels. The unit tests
+         do not read these two lines. Without them the games panel loses the shared look, and the browser
+         gate's target-size test over that panel fails. -->
     <None Update="Components/FacetPanel.razor.css" CssScope="b-facets" />
     <None Update="Components/GameFacetPanel.razor.css" CssScope="b-facets" />
   </ItemGroup>
