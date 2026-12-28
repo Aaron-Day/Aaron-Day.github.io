@@ -37,8 +37,10 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// coverage exists; it is not this project's.
 /// </para>
 /// <para>
-/// <b>1,456 records</b>, which is the measured size of the real library and the number the page's own comments
-/// are written against: at a page size of 60 it makes 25 pages with 16 on the last, so "Ready, page 1",
+/// <b>1,456 records</b>, the figure this project's comments are written against across the films page, the
+/// grid, the tile and the confidence band -- <c>movies.json</c> holds 1,475 today, and nothing in this
+/// harness turns on the difference: at a page size of 60, 1,456 makes 25 pages with 16 on the last, so
+/// "Ready, page 1",
 /// "Ready, a middle page" and "Ready, the last page" are three genuinely different DOM states rather than
 /// three renders of the same one.
 /// </para>
