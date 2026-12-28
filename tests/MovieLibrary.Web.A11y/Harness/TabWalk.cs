@@ -1,4 +1,4 @@
-using MovieLibrary.Web.Models;
+using Microsoft.Playwright;
 
 namespace MovieLibrary.Web.A11y.Harness;
 
@@ -57,10 +57,9 @@ internal static class TabWalk
     /// the ceiling a stop short of the page it walks.
     /// <para>
     /// <b>This number is the shell's PLUS the movies wall's own toolbar, and the games wall does not use
-    /// it.</b> That wall's panel is its own and several times the size, so it has its own sum below:
-    /// <see cref="MostStopsTheGamesWallCanHave"/>. Keeping the two apart is deliberate. One bound large
-    /// enough for the games wall would leave the movies wall some two hundred spare presses, in which a
-    /// focus trap on it could walk quietly to completion.
+    /// it.</b> That wall's panel is as long as the collection's vocabulary, so its walk counts the page's own
+    /// controls (<see cref="PressesAtAsync"/>). The size of a bound has no part in catching a focus trap: a
+    /// trapped walk never leaves the document, so any finite bound catches it.
     /// </para>
     /// <para>
     /// <b>The confidence group is a stop in a local build only</b> (<c>LocalOnlyFields</c>), and the gate
@@ -83,45 +82,32 @@ internal static class TabWalk
     public const int DecadesOfCinema = 14;
 
     /// <summary>
-    /// The games wall's stops outside its panel's groups, with the error bar up: the skip link, the brand,
-    /// the four nav links, the search box, the sort, the page size picker, the two pagers' two buttons
-    /// each, and the error bar's two. No favorites box and no confidence radios: that wall has neither.
+    /// Every control in the document that can take a tab stop, a group of radios counting once: the skip link,
+    /// the nav, the panel's summaries, boxes and radio groups, the toolbar and the tiles, as the page has them.
     /// </summary>
-    public const int GamesShellStops = 15;
+    /// <remarks>
+    /// Controls behind a closed disclosure, or in a hidden error bar, are counted although a walk passes them
+    /// by. So this is at least the number of stops and can be more, which is what a bound is for.
+    /// </remarks>
+    private const string Controls = """
+        () => {
+          const all = [...document.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]")]
+            .filter(e => e.tabIndex >= 0 && !e.disabled && e.type !== "hidden");
+          const radios = new Set(all.filter(e => e.type === "radio").map(e => e.name));
+          return all.filter(e => e.type !== "radio").length + radios.size;
+        }
+        """;
 
-    /// <summary>
-    /// The mechanics in the published collection, MEASURED on 28 December 2026. A vocabulary of the games
-    /// catalogue and not a fixed scale: the spare below absorbs a few more, and
-    /// <c>GamesPanelTests</c> counts the real page against this sum.
-    /// </summary>
-    public const int MechanicsPublished = 116;
-
-    /// <summary>The categories likewise, without <c>Expansion</c>.</summary>
-    public const int CategoriesPublished = 76;
-
-    /// <summary>
-    /// The games panel with every disclosure open. Players, playtime and minimum age are each a summary and
-    /// one box per option. Mechanics and categories are each a summary, the all-of or any-of radios (one
-    /// group, so one stop), the tail's summary, and one box per value in or behind it.
-    /// </summary>
-    public const int GamesPanelStops =
-        (1 + GameFilterState.MostPlayersOffered) + (1 + PlaytimeBands) + (1 + AgeBands)
-        + (3 + MechanicsPublished) + (3 + CategoriesPublished);
-
-    private const int PlaytimeBands = 4;
-
-    private const int AgeBands = 4;
-
-    /// <summary>The most tab stops the games wall can have at the default page size.</summary>
-    public const int MostStopsTheGamesWallCanHave =
-        GamesShellStops + GamesPanelStops + StopsFromAFullPageOfTiles;
-
-    /// <summary><see cref="Presses"/> for the games wall.</summary>
-    public const int GamesPresses = MostStopsTheGamesWallCanHave + 1 + SpareForNewControls;
-
-    /// <summary>The bound for a walk of one address.</summary>
-    public static int PressesAt(string address) =>
-        address.StartsWith("/games", StringComparison.Ordinal) ? GamesPresses : Presses;
+    /// <summary>The bound for a walk of the page as it stands, at one address.</summary>
+    /// <remarks>
+    /// <b>The games wall's is read from the page and not from a count of the collection</b>, so a game, a
+    /// mechanic or a category added by the owner raises it with no edit here. Take it once the page has drawn
+    /// everything the walk is to meet.
+    /// </remarks>
+    public static async Task<int> PressesAtAsync(IPage page, string address) =>
+        address.StartsWith("/games", StringComparison.Ordinal)
+            ? await page.EvaluateAsync<int>(Controls) + 1 + SpareForNewControls
+            : Presses;
 
     /// <summary>Room for a control added to the shell later, so that adding one does not turn the gate red.</summary>
     public const int SpareForNewControls = 5;

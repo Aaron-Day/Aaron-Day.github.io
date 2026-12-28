@@ -284,8 +284,8 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             await session.Page.Locator("#blazor-error-ui .dismiss").WaitForAsync();
         }
 
-        // The games wall has its own bound; see TabWalk.
-        var presses = TabWalk.PressesAt(address);
+        // The games wall's bound is counted from the page; see TabWalk.
+        var presses = await TabWalk.PressesAtAsync(session.Page, address);
 
         var state = failed ? ", catalog failed" : barUp ? ", error bar up" : "";
 

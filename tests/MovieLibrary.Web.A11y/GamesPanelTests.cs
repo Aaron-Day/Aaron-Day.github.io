@@ -117,7 +117,8 @@ public class GamesPanelTests(BrowserGate gate, ITestOutputHelper output)
 
         var found = await session.Page.EvaluateAsync<string[]>(SmallTargets);
 
-        Assert.True(int.Parse(found[0]) > TabWalk.MechanicsPublished, $"Only {found[0]} targets were read.");
+        var boxes = await session.Page.Locator("search input[type=checkbox]").CountAsync();
+        Assert.True(boxes > 0 && int.Parse(found[0]) > boxes, $"Only {found[0]} targets were read.");
         Assert.True(found.Length == 1, "Under the touch token: " + string.Join("; ", found.Skip(1).Take(8)));
     }
 
@@ -159,24 +160,29 @@ public class GamesPanelTests(BrowserGate gate, ITestOutputHelper output)
         // Out of the document first, as every walk here does: FocusOnNavigate leaves focus inside main.
         await session.Page.EvaluateAsync("() => { const s = document.querySelector('.skip-link, a[href=\"#main-content\"]'); s.focus(); }");
 
+        var presses = await TabWalk.PressesAtAsync(session.Page, "/games");
+        var boxes = await session.Page.Locator("search input[type=checkbox]").CountAsync();
+
         var stops = 1;
-        for (var press = 0; press < TabWalk.GamesPresses; press++)
+        var left = false;
+        for (var press = 0; press < presses && !left; press++)
         {
             await session.Page.Keyboard.PressAsync("Tab");
-            if (await session.Page.EvaluateAsync<bool>(
-                    "() => !document.activeElement || document.activeElement === document.body"))
-                break;
-            stops++;
+            left = await session.Page.EvaluateAsync<bool>(
+                "() => !document.activeElement || document.activeElement === document.body");
+            if (!left) stops++;
         }
 
-        output.WriteLine($"/games with everything open: {stops} tab stops; ceiling "
-                         + $"{TabWalk.MostStopsTheGamesWallCanHave}, {TabWalk.GamesPresses} presses");
+        output.WriteLine($"/games with everything open: {stops} tab stops, {boxes} boxes in the panel, "
+                         + $"{presses} presses allowed");
 
-        Assert.True(stops > TabWalk.MechanicsPublished + TabWalk.CategoriesPublished,
-            $"The walk found {stops} stops, so it did not go through the opened panel.");
-        Assert.True(stops <= TabWalk.MostStopsTheGamesWallCanHave,
-            $"The opened games wall has {stops} tab stops and TabWalk allows for "
-            + $"{TabWalk.MostStopsTheGamesWallCanHave}. Re-derive its games terms.");
+        Assert.True(left,
+            $"{presses} Tab presses did not walk focus out of the document, which is one press for every "
+            + "control on the page and a few spare. Focus is held at " + await session.FocusedDescriptionAsync()
+            + ".");
+        Assert.True(boxes > 0 && stops > boxes,
+            $"The walk made {stops} stops with {boxes} boxes in the panel, so it did not go through the opened "
+            + "panel.");
     }
 
     /// <remarks>
