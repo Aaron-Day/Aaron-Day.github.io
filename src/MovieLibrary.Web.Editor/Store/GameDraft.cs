@@ -200,6 +200,84 @@ public sealed class GameDraft
         + "Expansion category: the collection deliberately holds records that disagree, and anything typed "
         + "here is reported rather than corrected.");
 
+    /// <summary>
+    /// The record this form is CORRECTING, or null while it is authoring a game the library does not hold.
+    /// </summary>
+    /// <remarks>
+    /// <b>It is the identity of what a save replaces, and it is the handle it held when it was opened.</b>
+    /// The handle is editable like every other box, so the record cannot be found again by what is typed now:
+    /// a save that looked the new handle up would find nothing and append, which is the one outcome a
+    /// correction may not have.
+    /// <para>
+    /// Three of this class's own answers read it, and each would be wrong without it: a handle is not taken
+    /// by the record that already holds it, a changed handle leaves two picture files and any number of base-
+    /// game links behind it, and a published player-count list this form cannot express would be replaced by
+    /// one it can.
+    /// </para>
+    /// </remarks>
+    public GameRecord? Opened { get; private set; }
+
+    /// <summary>
+    /// A draft holding <paramref name="game"/>'s own values, to be corrected and saved back over it.
+    /// </summary>
+    /// <remarks>
+    /// <b>A fresh draft and never a reset of this one</b>, so that no box can keep a value from whatever was
+    /// in the form before: a field this method forgot would otherwise carry the previous game's value into
+    /// the next save, and the one thing that would not show is the field nobody looked at.
+    /// <para>
+    /// <b>The two player boxes are read back from the BOUNDS and not from the list</b>, because the bounds
+    /// are what the owner types and the list is what is derived from them: a record whose published list is
+    /// not every number between its own two bounds cannot be expressed by this form at all, which
+    /// <see cref="NoticeFor"/> states rather than quietly rewriting.
+    /// </para>
+    /// <para>
+    /// <b>Every value goes in verbatim, with no normalising of any kind</b>, which is what makes a correction
+    /// that changes one field leave the other eighteen byte for byte as they were. A number is written with
+    /// the invariant culture, which is the culture it will be read back with and the one CI runs under.
+    /// </para>
+    /// </remarks>
+    public static GameDraft For(GameRecord game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+
+        return new GameDraft
+        {
+            Opened = game,
+            Name = game.Name,
+            Handle = game.Handle,
+            ImageUrl = game.ImageUrl,
+            YearPublished = Entered(game.YearPublished),
+            MinPlayers = Entered(game.MinPlayers),
+            MaxPlayers = Entered(game.MaxPlayers),
+            MinPlaytime = Entered(game.MinPlaytime),
+            MaxPlaytime = Entered(game.MaxPlaytime),
+            MinAge = Entered(game.MinAge),
+            AverageRating = Entered(game.AverageRating),
+            AverageLearningComplexity = Entered(game.AverageLearningComplexity),
+            AverageStrategyComplexity = Entered(game.AverageStrategyComplexity),
+            Description = game.Description ?? string.Empty,
+            Mechanics = string.Join("\n", game.Mechanics),
+            Categories = string.Join("\n", game.Categories),
+            RulesUrl = game.RulesUrl ?? string.Empty,
+            OfficialUrl = game.OfficialUrl ?? string.Empty,
+            ExpandsHandle = game.ExpandsHandle ?? string.Empty,
+        };
+    }
+
+    /// <summary>
+    /// A stored number as the box holds it, or empty where there is none. ABSENT AND EMPTY ARE ONE STATE
+    /// here, which is the same equivalence <see cref="TryBuild"/> saves with, so the pair round-trips.
+    /// </summary>
+    private static string Entered(int? value) => value is { } number ? Spell(number) : string.Empty;
+
+    /// <remarks>
+    /// <b>The default format and never a fixed number of decimal places.</b> Since .NET Core 3.0 a double's
+    /// own <c>ToString</c> is the shortest string that reads back as the same double, so a rating stored as
+    /// 1.6666666666666665 -- which one game in the collection carries -- comes back as that same double and
+    /// is written out as the same characters. A format such as "0.00" would round it on the way in.
+    /// </remarks>
+    private static string Entered(double? value) => value is { } number ? Spell(number) : string.Empty;
+
     public GameDraft()
     {
         Fields =
@@ -409,9 +487,97 @@ public sealed class GameDraft
         if (ReferenceEquals(field, expands)) return ExpansionNotice(collection);
         if (ReferenceEquals(field, mechanics)) return NovelNotice(mechanics, collection.SelectMany(g => g.Mechanics));
         if (ReferenceEquals(field, categories)) return NovelNotice(categories, collection.SelectMany(g => g.Categories));
+        if (ReferenceEquals(field, handle)) return RenameNotice(collection);
+        if (ReferenceEquals(field, minPlayers)) return InexpressibleCountsNotice();
 
         return null;
     }
+
+    /// <summary>Where a game's two box pictures are served from. The handle IS the file-name stem.</summary>
+    /// <remarks>
+    /// Spelled out as paths the owner can open rather than as a rule he has to apply, because the sentence
+    /// that names them is the one asking him to rename two files by hand.
+    /// </remarks>
+    internal static string TileImage(string handle) =>
+        $"src/MovieLibrary.Web/wwwroot/img/games/{handle}.webp";
+
+    internal static string FullImage(string handle) =>
+        $"src/MovieLibrary.Web/wwwroot/img/games/full/{handle}.webp";
+
+    /// <summary>
+    /// What a changed handle costs, or null. CHANGING IT IS ALLOWED AND IS NEVER CORRECTED: a handle typed
+    /// wrongly in the first place can only be put right by changing it, so a refusal here would make one
+    /// class of mistake permanent.
+    /// </summary>
+    /// <remarks>
+    /// <b>It names every consequence this form cannot carry out itself.</b> The handle is the address the
+    /// game's own page is reached at, the stem of two picture files and what another game's base game points
+    /// at. A save rewrites one record and nothing else: it renames no file and re-points no link, so both
+    /// pictures keep the old name and every game expanding this one keeps pointing at the old handle. The
+    /// count is read off the collection rather than claimed, so the sentence says how much work is waiting.
+    /// </remarks>
+    private string? RenameNotice(IReadOnlyList<GameRecord> collection)
+    {
+        if (Opened is not { } open
+            || handle.Value is not { } text
+            || string.Equals(text, open.Handle, StringComparison.Ordinal)) return null;
+
+        var pointing = collection.Count(
+            g => string.Equals(g.ExpandsHandle, open.Handle, StringComparison.Ordinal));
+
+        var links = pointing switch
+        {
+            0 => "No other game names the old handle as its base game.",
+            1 => $"One other game names \"{open.Handle}\" as its base game and would be left pointing at "
+                 + "nothing, so open that one here afterwards and point it at the new handle.",
+            _ => $"{Spell(pointing)} other games name \"{open.Handle}\" as their base game and would be left "
+                 + "pointing at nothing, so open each of those here afterwards and point it at the new handle.",
+        };
+
+        return $"This game is published as \"{open.Handle}\" and would be saved as \"{text}\". A save rewrites "
+               + $"this one record and nothing else: it renames no file, so rename {TileImage(open.Handle)} "
+               + $"and {FullImage(open.Handle)} to \"{text}.webp\" yourself, or the game loses both its "
+               + $"pictures. {links}";
+    }
+
+    /// <summary>
+    /// That the opened record's published player counts are not a list this form can express, or null.
+    /// </summary>
+    /// <remarks>
+    /// <b>Measured over the whole collection on 2026-12-28: no record is in this state.</b> The list is
+    /// contiguous on every one of the 308 and equals exactly <c>Min..Max</c> on all 299 that carry one, and
+    /// the nine with no player count carry no bounds and an empty list. The notice exists because the cost
+    /// the owner accepted knowingly -- that a game playing at two and four but not three cannot be entered --
+    /// becomes a SILENT REWRITE the moment the form is opened on a record that is in that state: the two
+    /// boxes can only say a smallest and a largest, so a save would replace the stored list with every number
+    /// between them and the only trace would be in the diff.
+    /// <para>
+    /// It is read off <see cref="Opened"/> and not off the boxes, so correcting the bounds on purpose raises
+    /// nothing: the question it answers is whether the RECORD can be expressed, not whether the owner has
+    /// changed his mind about it.
+    /// </para>
+    /// </remarks>
+    private string? InexpressibleCountsNotice()
+    {
+        if (Opened is not { } open) return null;
+
+        // THE GATE IS THE RECORD AND THE SENTENCE IS THE BOXES, and the two have to be read separately. The
+        // gate asks whether the published list is every number between the record's OWN two bounds, which is
+        // what makes it a list this form cannot say. What a save would write is derived from the boxes as
+        // they stand, because that is literally what TryBuild puts in the record -- naming the record's own
+        // bounds there would be a false claim the moment either box is corrected.
+        if (open.PlayerCounts.SequenceEqual(Counts(open.MinPlayers, open.MaxPlayers))) return null;
+
+        return "Two facts, and only a save changes either: this game is published with the player counts "
+               + $"{Spelled(open.PlayerCounts)}, and these two boxes can only say a smallest and a largest, "
+               + $"so a save would put {Spelled(Counts(Whole(minPlayers), Whole(maxPlayers)))} in their "
+               + "place. Correct the two boxes if the published list is wrong; edit the catalogue file by "
+               + "hand instead if that list is right and this form cannot say it.";
+    }
+
+    /// <summary>A list of player counts in words, or what an empty one is.</summary>
+    private static string Spelled(IReadOnlyList<int> counts) =>
+        counts.Count == 0 ? "no player count at all" : string.Join(", ", counts.Select(Spell));
 
     private string? ExpansionNotice(IReadOnlyList<GameRecord> collection)
     {
@@ -510,7 +676,11 @@ public sealed class GameDraft
             return $"The handle \"{text}\" holds characters an address and a file name cannot carry. Use "
                    + $"{HandleShape} only, for example \"azul\".";
 
-        if (held.Contains(text))
+        // A GAME DOES NOT TAKE ITS OWN HANDLE. held is every handle in the collection, the opened record's
+        // among them, so without this arm every correction to an existing game would be refused for holding
+        // the handle it is published under and the editor could only ever add. Another record's handle is
+        // still refused, which is the whole of what this rule is for.
+        if (held.Contains(text) && !string.Equals(text, Opened?.Handle, StringComparison.Ordinal))
             return $"The handle \"{text}\" already belongs to another game in the collection. Two games "
                    + "sharing one handle would make one of them unreachable at its own address and would "
                    + "point both at one box picture. Choose a handle no other game uses.";
