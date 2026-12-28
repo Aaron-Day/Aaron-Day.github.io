@@ -424,6 +424,57 @@ public sealed class GameFormTests
         Assert.Equal(2, cut.FindAll("div.game-form > div.game-field").Count);
     }
 
+    // ---- One form, two modes ----
+
+    [Fact]
+    public void CorrectingARecordRendersTheSameEighteenFieldsAndChangesOnlyTheSaveControlsName()
+    {
+        // THE RULING THIS FORM IS BUILT ON: one form, two modes, and no fork into an add-form and an
+        // edit-form. Two copies of eighteen fields are two places for a hint, a refusal or a described-by
+        // chain to drift apart, and the drift would show on whichever of the two the owner uses less. The
+        // comparison is the markup of both modes with the one difference taken out.
+        using var adding = new BunitContext();
+        using var correcting = new BunitContext();
+
+        var record = Collection[1];
+        var blank = Render(adding, new GameDraft());
+        var loaded = Render(correcting, GameDraft.For(record));
+
+        Assert.Equal(18, loaded.FindAll("div.game-field").Count);
+        Assert.Equal(
+            blank.FindAll("input, textarea, select").Select(c => c.GetAttribute("id")),
+            loaded.FindAll("input, textarea, select").Select(c => c.GetAttribute("id")));
+        Assert.Equal(
+            blank.FindAll("input, textarea, select").Select(c => c.GetAttribute("aria-describedby")),
+            loaded.FindAll("input, textarea, select").Select(c => c.GetAttribute("aria-describedby")));
+        Assert.Equal(
+            blank.FindAll("p").Select(p => p.ClassName),
+            loaded.FindAll("p").Select(p => p.ClassName));
+
+        // The one control whose name may not be shared: a press in this mode writes over a record that
+        // already exists and adds nothing, so a button still reading "Add this game to the library" would be
+        // telling the owner the file is about to gain a record when it is not.
+        Assert.Equal(GameForm.SaveName, blank.Find("button.game-save").TextContent.Trim());
+        Assert.Equal(
+            GameForm.SaveCorrectionName(record.Name), loaded.Find("button.game-save").TextContent.Trim());
+        Assert.Contains(record.Name, GameForm.SaveCorrectionName(record.Name), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheBaseGameListDropsTheRecordBeingCorrectedAndOffersEveryOtherOne()
+    {
+        using var context = new BunitContext();
+        var record = Collection[1];
+        var cut = Render(context, GameDraft.For(record));
+
+        var offered = cut.FindAll("select#game-expands option")
+            .Select(o => o.GetAttribute("value")).Where(v => v is { Length: > 0 }).ToList();
+
+        // A game cannot expand itself, and every other record in the collection is still a candidate.
+        Assert.DoesNotContain(record.Handle, offered);
+        Assert.Equal(Collection.Length - 1, offered.Count);
+    }
+
     // ---- The stylesheet, which no rendered test can see ----
 
     [Fact]

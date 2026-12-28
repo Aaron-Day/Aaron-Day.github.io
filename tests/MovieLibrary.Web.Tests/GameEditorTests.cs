@@ -127,6 +127,38 @@ public sealed class GameEditorTests
         public ValueTask DisposeAsync() => Context.DisposeAsync();
     }
 
+    /// <summary>
+    /// One record with every member populated, including the three shapes a load-and-save round trip can
+    /// lose: a rating whose decimal expansion repeats, a description carrying CRLF line endings, and lists
+    /// whose order is not alphabetical. All three are measured shapes of the real collection.
+    /// </summary>
+    private static readonly GameRecord Sintra = new(
+        "Azul: Stained Glass of Sintra", "azul-stained-glass-of-sintra",
+        "https://e.test/azul-sintra.jpg", 2018, 2, 4, [2, 3, 4], 30, 45, 8,
+        "A line.\r\nAnother line.", 1.6666666666666665, 2.5, 4.25,
+        ["Pattern Building", "Tile Placement"], ["Abstract Strategy", "Puzzle"],
+        "https://e.test/rules.pdf", "https://e.test/official", "azul");
+
+    /// <summary>
+    /// Five games in an order that is NOT alphabetical, with the detailed record in the MIDDLE and a base
+    /// game pointed at by it: a replace that moved a record or appended one shows up in both.
+    /// </summary>
+    private static readonly GameRecord[] Five =
+    [
+        Game("Wingspan", "wingspan"),
+        Sintra,
+        Game("Azul", "azul"),
+        Game("Zombie Dice", "zombie-dice"),
+        Game("7 Wonders", "7-wonders"),
+    ];
+
+    /// <summary>Chooses a game in the chooser and presses the control that loads it into the form.</summary>
+    private static void OpenForCorrection(IRenderedComponent<GameEditor> cut, string handle)
+    {
+        cut.Find($"select#{GameEditor.ChoiceId}").Change(handle);
+        cut.Find("button.game-open").Click();
+    }
+
     /// <summary>Fills the form in with a game the collection does not hold.</summary>
     private static void TypeAGame(IRenderedComponent<GameEditor> cut, string handle = "cascadia")
     {
@@ -486,6 +518,283 @@ public sealed class GameEditorTests
         Assert.Equal("true", cut.Find("button.game-save").GetAttribute("aria-disabled"));
     }
 
+    // ---- The edit path ----
+
+    [Fact]
+    public async Task TheChooserOffersEveryGameByNameWithTheAddOptionFirstAndIsReachedByItsOwnLabel()
+    {
+        await using var page = new Page(Five);
+
+        var cut = page.Open();
+        var options = cut.FindAll($"select#{GameEditor.ChoiceId} option").ToList();
+
+        // One per game plus the first option, which is a SENTENCE and never a blank: arriving at the page is
+        // arriving at "add", so that is the ordinary answer and has to read as one.
+        Assert.Equal(Five.Length + 1, options.Count);
+        Assert.Equal(GameEditor.AddInstead, options[0].TextContent);
+        Assert.Equal("", options[0].GetAttribute("value"));
+
+        // By name, case ignored, which is the order the base-game list on the same page is in: one game is
+        // never in two places in two orders.
+        Assert.Equal(
+            ["7 Wonders (7-wonders)", "Azul (azul)", "Azul: Stained Glass of Sintra (azul-stained-glass-of-sintra)",
+             "Wingspan (wingspan)", "Zombie Dice (zombie-dice)"],
+            options.Skip(1).Select(o => o.TextContent));
+
+        // Keyboard alone, and it announces its own state: a native select is one tab stop, speaks its
+        // selected option with no author markup, and the sentence that says what the button does is in the
+        // description of both controls.
+        var select = cut.Find($"select#{GameEditor.ChoiceId}");
+        Assert.Equal(GameEditor.ChoiceLabel,
+            cut.Find($"label[for=\"{GameEditor.ChoiceId}\"]").TextContent.Trim());
+        Assert.Null(select.GetAttribute("tabindex"));
+        Assert.Equal(
+            select.GetAttribute("aria-describedby"),
+            cut.Find("button.game-open").GetAttribute("aria-describedby"));
+
+        var root = MarkupRules.Parse(cut.Markup);
+        Assert.Empty(MarkupRules.EveryIdReferenceResolves(root));
+        Assert.Empty(MarkupRules.EveryInteractiveElementHasAnAccessibleName(root));
+        Assert.Empty(MarkupRules.NoElementHasAPositiveTabIndex(root));
+        Assert.Empty(MarkupRules.NoFocusableWidgetIsNestedInsideAnother(root));
+    }
+
+    [Fact]
+    public async Task ChoosingAGameLoadsNothingUntilThePressAndThenFillsTheFormAndSaysWhatIsOpen()
+    {
+        await using var page = new Page(Five);
+
+        var cut = page.Open();
+        var state = cut.Find(".catalog-state").GetAttribute("blazor:elementreference");
+
+        // A closed select raises change on every arrow key, so the change alone must not load: 308 arrow
+        // presses would otherwise walk the form through 308 records and discard anything typed on the way.
+        cut.Find($"select#{GameEditor.ChoiceId}").Change(Sintra.Handle);
+        Assert.Equal("", cut.Find("input#game-name").GetAttribute("value"));
+        Assert.Equal(GameEditor.ReadySentence(5), cut.Find(".catalog-state p").TextContent.Trim());
+        Assert.Equal(GameEditor.OpenName(Sintra.Name), cut.Find("button.game-open").TextContent.Trim());
+
+        var before = page.Focuses.Count;
+        cut.Find("button.game-open").Click();
+
+        // The record's own values, in the same eighteen boxes.
+        Assert.Equal(Sintra.Name, cut.Find("input#game-name").GetAttribute("value"));
+        Assert.Equal(Sintra.Handle, cut.Find("input#game-handle").GetAttribute("value"));
+        Assert.Equal("2018", cut.Find("input#game-year").GetAttribute("value"));
+        Assert.Equal("1.6666666666666665", cut.Find("input#game-rating").GetAttribute("value"));
+        Assert.Equal("Pattern Building\nTile Placement", cut.Find("textarea#game-mechanics").GetAttribute("value"));
+
+        // Read off the option that carries `selected`, because a select has no value ATTRIBUTE: the value is
+        // a DOM property, and an assertion on the attribute compares null with null and passes over anything.
+        Assert.Equal("azul", cut.Find("select#game-expands option[selected]").GetAttribute("value"));
+
+        // The page's own state sentence IS the report, and the arrival on the container holding it is how it
+        // is delivered. Nothing is announced on top of it.
+        cut.WaitForAssertion(() => Assert.Equal(
+            GameEditor.CorrectingSentence(Sintra.Name, Sintra.Handle, 5),
+            cut.Find(".catalog-state p").TextContent.Trim()));
+
+        var moved = Assert.Single(page.Focuses.Skip(before));
+        Assert.Equal(state, ((ElementReference)moved.Arguments[0]!).Id);
+        Assert.False(string.IsNullOrEmpty(state), "The state container captured no reference, so this "
+            + "compares two empty strings and would pass with no move at all.");
+        Assert.Empty(page.Region.Alerted);
+
+        // And the save control says which of two actions a press performs.
+        Assert.Equal(GameForm.SaveCorrectionName(Sintra.Name), cut.Find("button.game-save").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task ARoundTripThatChangesNothingWritesTheFileBackByteForByte()
+    {
+        // THE RULE THIS WHOLE PATH STANDS ON. The owner's most likely use is setting the base game on a
+        // record that has everything else right, so opening a game and changing one field must not disturb
+        // the other eighteen. This is that claim with the "one field" left out: open, save, and the bytes
+        // that reach the file are the bytes that were in it.
+        await using var page = new Page(Five);
+
+        var cut = page.Open();
+        page.Writes.SetResult(true);
+
+        OpenForCorrection(cut, Sintra.Handle);
+        cut.Find("button.game-save").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(page.Written));
+
+        Assert.Equal(GamesFile.Serialize(Five), page.Written[0]);
+        Assert.Equal(GameEditor.GamesPath, page.Paths[0]);
+    }
+
+    [Fact]
+    public async Task CorrectingOneFieldReplacesThatRecordInPlaceAndLeavesEveryOtherOneAlone()
+    {
+        await using var page = new Page(Five);
+
+        var cut = page.Open();
+        page.Writes.SetResult(true);
+
+        // The owner's most likely use: a record that has everything else right gets its base game set.
+        OpenForCorrection(cut, "wingspan");
+        cut.Find("select#game-expands").Change("azul");
+        cut.Find("button.game-save").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(page.Written));
+
+        var expected = Five.ToArray();
+        expected[0] = Five[0] with { ExpandsHandle = "azul" };
+
+        Assert.Equal(GamesFile.Serialize(expected), page.Written[0]);
+
+        // And the same claim read back off the bytes, so a failure says WHICH half went wrong: appended
+        // rather than replaced shows as six records, and moved shows in the order.
+        var written = System.Text.Json.JsonSerializer.Deserialize<GameRecord[]>(page.Written[0])!;
+        Assert.Equal(5, written.Length);
+        Assert.Equal(
+            ["wingspan", "azul-stained-glass-of-sintra", "azul", "zombie-dice", "7-wonders"],
+            written.Select(g => g.Handle));
+        Assert.Equal("azul", written[0].ExpandsHandle);
+        Assert.Single(written, g => g.Handle == "wingspan");
+    }
+
+    [Fact]
+    public async Task ASaveThatCorrectedARecordNamesThePositionTheCountAndTheWayBack()
+    {
+        await using var page = new Page(Five);
+
+        var cut = page.Open();
+        page.Writes.SetResult(true);
+
+        OpenForCorrection(cut, Sintra.Handle);
+        cut.Find("button.game-save").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEqual("", cut.Find("p.game-outcome").TextContent));
+
+        var said = cut.Find("p.game-outcome").TextContent;
+        Assert.Equal(GameEditor.Corrected(Sintra.Name, "MovieLibrary", 5), said);
+        Assert.Contains(GameEditor.GamesPath, said, StringComparison.Ordinal);
+        Assert.Contains(".bak", said, StringComparison.Ordinal);
+
+        // The count did not move and the form is NOT emptied: the next thing after correcting a game is
+        // usually checking the correction, which is the opposite of what adding one wants.
+        Assert.Equal(
+            GameEditor.CorrectingSentence(Sintra.Name, Sintra.Handle, 5),
+            cut.Find(".catalog-state p").TextContent.Trim());
+        Assert.Equal(Sintra.Name, cut.Find("input#game-name").GetAttribute("value"));
+
+        // A second press writes the same record over itself, byte for byte, rather than adding one.
+        cut.Find("button.game-save").Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, page.Written.Count));
+        Assert.Equal(page.Written[0], page.Written[1]);
+    }
+
+    [Fact]
+    public async Task AHandleThatChangedIsReportedWithBothPictureFilesAndEveryLinkLeftDangling()
+    {
+        await using var page = new Page(Five);
+
+        var cut = page.Open();
+        page.Writes.SetResult(true);
+
+        // "azul" is the base game of the Sintra record, so renaming it leaves one link pointing at nothing.
+        OpenForCorrection(cut, "azul");
+        cut.Find("input#game-handle").Input("azul-1");
+        cut.Find("button.game-save").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(page.Written));
+
+        var expected = Five.ToArray();
+        expected[2] = Five[2] with { Handle = "azul-1" };
+        Assert.Equal(GamesFile.Serialize(expected), page.Written[0]);
+
+        // A save rewrites one record. It renames no file and re-points no link, so the outcome has to name
+        // both pictures by a path the owner can open and count what is now dangling.
+        var said = cut.Find("p.game-outcome").TextContent;
+        Assert.Contains(GameDraft.TileImage("azul"), said, StringComparison.Ordinal);
+        Assert.Contains(GameDraft.FullImage("azul"), said, StringComparison.Ordinal);
+        Assert.Contains("azul-1.webp", said, StringComparison.Ordinal);
+        Assert.Contains("One other game still names \"azul\"", said, StringComparison.Ordinal);
+
+        // And the form re-opens on the NEW handle, so a second correction replaces the same record again
+        // rather than being refused for a record that no longer exists.
+        Assert.Equal("azul-1", cut.Find("input#game-handle").GetAttribute("value"));
+        cut.Find("button.game-save").Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, page.Written.Count));
+        Assert.Equal(page.Written[0], page.Written[1]);
+    }
+
+    [Fact]
+    public async Task AHandleTakenByAnotherGameIsStillRefusedWhileAGamesOwnHandleIsNot()
+    {
+        await using var page = new Page(Five);
+
+        var cut = page.Open();
+        page.Writes.SetResult(true);
+
+        OpenForCorrection(cut, "wingspan");
+
+        // Its own handle is not taken by another game, so a correction that leaves it alone goes through.
+        Assert.Empty(cut.FindAll("p#game-handle-error"));
+
+        cut.Find("input#game-handle").Input("azul");
+        cut.Find("button.game-save").Click();
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("already belongs to another game", cut.Find("p#game-handle-error").TextContent,
+                StringComparison.Ordinal));
+        Assert.Empty(page.Written);
+    }
+
+    [Fact]
+    public async Task EmptyingTheFormGoesBackToAddingAndAppendsAgain()
+    {
+        await using var page = new Page(Five);
+
+        var cut = page.Open();
+        page.Writes.SetResult(true);
+
+        OpenForCorrection(cut, Sintra.Handle);
+        Assert.Equal(Sintra.Name, cut.Find("input#game-name").GetAttribute("value"));
+
+        OpenForCorrection(cut, "");
+
+        Assert.Equal("", cut.Find("input#game-name").GetAttribute("value"));
+        Assert.Equal(GameEditor.EmptyFormName, cut.Find("button.game-open").TextContent.Trim());
+        Assert.Equal(GameForm.SaveName, cut.Find("button.game-save").TextContent.Trim());
+        cut.WaitForAssertion(() =>
+            Assert.Equal(GameEditor.ReadySentence(5), cut.Find(".catalog-state p").TextContent.Trim()));
+
+        TypeAGame(cut);
+        cut.Find("button.game-save").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(page.Written));
+
+        var written = System.Text.Json.JsonSerializer.Deserialize<GameRecord[]>(page.Written[0])!;
+        Assert.Equal(6, written.Length);
+        Assert.Equal("cascadia", written[^1].Handle);
+    }
+
+    [Fact]
+    public async Task TheBaseGameListDropsTheRecordInTheFormUnderBothOfItsHandles()
+    {
+        await using var page = new Page(Five);
+
+        var cut = page.Open();
+        OpenForCorrection(cut, "azul");
+
+        // A game cannot expand itself, so its own handle is not offered.
+        Assert.DoesNotContain("azul",
+            cut.FindAll("select#game-expands option").Select(o => o.GetAttribute("value")));
+
+        cut.Find("input#game-handle").Input("azul-1");
+
+        // And neither handle is offered once they differ: the old one is about to stop existing, so a link
+        // written to it would resolve to nothing the instant it was saved.
+        var offered = cut.FindAll("select#game-expands option").Select(o => o.GetAttribute("value")).ToList();
+        Assert.DoesNotContain("azul", offered);
+        Assert.DoesNotContain("azul-1", offered);
+        Assert.Contains("wingspan", offered);
+    }
+
     // ---- The words ----
 
     [Fact]
@@ -503,9 +812,20 @@ public sealed class GameEditorTests
             GameEditor.NoFolderToSaveToSentence,
             GameEditor.NoFolderChosenSentence,
             GameEditor.RenewalRefusedSentence,
+            GameEditor.CorrectingSentence("Azul", "azul", 308),
+            GameEditor.Corrected("Azul", "MovieLibrary", 308),
+            GameEditor.Renamed("azul", "azul-1", 0),
+            GameEditor.Renamed("azul", "azul-1", 1),
+            GameEditor.Renamed("azul", "azul-1", 7),
+            GameEditor.Gone("Azul", "azul"),
+            GameEditor.ChoiceHint,
+            GameEditor.AddInstead,
+            GameEditor.OpenName("Azul"),
+            GameEditor.EmptyFormName,
             GameForm.NoApiSentence,
             GameForm.NoFolderSentence,
             GameForm.RenewableFolderSentence("MovieLibrary"),
+            GameForm.SaveCorrectionName("Azul"),
         };
 
         foreach (var sentence in sentences)

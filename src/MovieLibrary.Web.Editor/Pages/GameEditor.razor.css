@@ -17,7 +17,59 @@
      NOT A STARTING POINT: nothing on this page may go below 24, and no sheet may write the figure itself.
        Every rule beside this one reads var(--touch), which is what WorklistTests holds them to.
 
-   A DECLARATION AND NOT A LAYOUT. Everything else on this page is a site element the site's own stylesheet
-   already styles -- the heading, .catalog-state and .try-again -- which is why this file holds one rule. The
-   form's own layout is in GameForm.razor.css, scoped to the component that writes that markup. */
+   A DECLARATION AND ONE BLOCK OF LAYOUT. Most of what this page renders is a site element the site's own
+   stylesheet already styles -- the heading, .catalog-state, .try-again and every button -- so the only layout
+   here is the chooser, which is this page's own markup and nothing else's. The form's layout is in
+   GameForm.razor.css, scoped to the component that writes that markup. */
 .editor-scope { --touch: 24px; }
+
+/* THE CHOOSER: the select that finds one of 308 games, the sentence that says what pressing the button does,
+   and the button. Stacked and left-aligned, which is .game-save-area's shape at the foot of the form, so the
+   two blocks that each pair a control with the sentence describing it read the same way.
+
+   NO MOTION, nothing revealed by a pointer alone, nothing pinned to the viewport and no opacity anywhere --
+   the same four the form's own sheet records in full. The target floor is READ and never written: --touch is
+   declared above and every control here takes it, the button through the site's own `button` rule. */
+.game-chooser {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .5rem;
+    margin: 1.5rem 0 0;
+}
+
+/* min-width, so a long game name cannot push the select wider than the column and scroll the document
+   sideways at 320 CSS px (SC 1.4.10 Reflow). */
+.game-chooser-field {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.game-chooser label {
+    font-weight: 600;
+}
+
+/* 16px at least, because a smaller font makes a mobile browser zoom the page on focus, and a boundary strong
+   enough to be seen: --line is for decoration and never for the edge of a control (SC 1.4.11). */
+.game-chooser select {
+    min-height: var(--touch);
+    max-width: 100%;
+    padding: .4rem .5rem;
+    font: inherit;
+    font-size: max(16px, 1rem);
+    color: var(--txt);
+    background: var(--panel);
+    border: 2px solid var(--line-strong);
+}
+
+/* A measure, so a sentence the owner has to read before pressing is not a line he loses his place in. It
+   reads quieter than the control it describes, which is what the form's own hints do. */
+.game-chooser-hint {
+    max-width: 80ch;
+    line-height: 1.5;
+    margin: 0;
+    color: var(--dim);
+}

@@ -47,6 +47,39 @@
 
     @if (Local && games is { } collection)
     {
+        @* HOW THE OWNER FINDS ONE OF 308 RECORDS: the same control the form already uses for the base game,
+           for the reason that control's own header measures out. A native select's type-ahead matches a
+           PREFIX of the option's text, so the name comes first and the handle second and typing "clank"
+           arrives at the Clank! games; it is one tab stop, it announces its own selected option with no
+           author markup at all, and it is the control the owner is already using on this page to pick one
+           of 307. A filter box over a narrowed list was considered and rejected: the count of what is left
+           then has to be announced, this page has no live region of any kind by design, and a list that
+           hides the record he is looking for is worse than a list he can type into.
+
+           A SELECT AND A BUTTON, AND THE BUTTON IS NOT CEREMONY. On Windows an arrow key on a closed select
+           moves the selection and raises change on every step, so loading on change would load a different
+           record on each of up to 308 presses and would throw away whatever had been typed on the way past.
+           The press is the consent, and the sentence below it says what the press does before it is made. *@
+        <div class="game-chooser">
+            <div class="game-chooser-field">
+                <label for="@ChoiceId">@ChoiceLabel</label>
+
+                <select id="@ChoiceId" autocomplete="off" aria-describedby="@ChoiceHintId"
+                        @onchange="Choose">
+                    <option value="" selected="@(chosen.Length == 0)">@AddInstead</option>
+                    @foreach (var game in GameForm.ByName(collection))
+                    {
+                        <option value="@game.Handle" selected="@(string.Equals(game.Handle, chosen, StringComparison.Ordinal))">@GameForm.OptionName(game)</option>
+                    }
+                </select>
+            </div>
+
+            <p id="@ChoiceHintId" class="game-chooser-hint">@ChoiceHint</p>
+
+            <button type="button" class="game-open" aria-describedby="@ChoiceHintId"
+                    @onclick="OpenChosen">@OpenButtonName</button>
+        </div>
+
         <GameForm @ref="form" Draft="draft" Collection="collection" Held="held"
                   ApiSupported="apiSupported" FolderName="@folderName" RenewableFolder="@renewableFolder"
                   Saving="saving" Outcome="@outcome" Save="SaveAsync" ChooseFolder="GrantAsync" />
@@ -78,14 +111,60 @@
     internal const string LoadingSentence = "Loading the board games…";
 
     internal const string GamesFailedSentence =
-        "The board games could not be loaded, so nothing can be added: a game is added by writing the whole "
-        + "catalogue back, and saving over a collection that is not here would replace it with one record. "
-        + "Check that the development server is still running, then try again.";
+        "The board games could not be loaded, so nothing can be added or corrected: either one writes the "
+        + "whole catalogue back, and saving over a collection that is not here would replace it with one "
+        + "record. Check that the development server is still running, then try again.";
+
+    /// <summary>The chooser's own ids, which its label and its described-by paragraph are pinned to.</summary>
+    internal const string ChoiceId = "game-choice";
+
+    private const string ChoiceHintId = "game-choice-hint";
 
     internal static string ReadySentence(int count) =>
         count == 1
-            ? "The library holds 1 board game. Fill the form in to add another."
-            : $"The library holds {count:N0} board games. Fill the form in to add another.";
+            ? "The library holds 1 board game. Fill the form in to add another, or choose that one below to "
+              + "correct it."
+            : $"The library holds {count:N0} board games. Fill the form in to add another, or choose one of "
+              + "them below to correct it.";
+
+    internal const string ChoiceLabel = "Game to correct";
+
+    /// <summary>
+    /// The first option of the chooser, and the state the page arrives in. A SENTENCE AND NEVER A BLANK, for
+    /// the reason the base-game list's own first option is one: it is an answer and not a gap.
+    /// </summary>
+    internal const string AddInstead = "Add a game the library does not hold yet";
+
+    internal const string ChoiceHint =
+        "Every game in the library, by name, with its handle after it, so typing the first letters of a name "
+        + "moves to it. Nothing is loaded until the button below is pressed, and pressing it replaces "
+        + "everything in the form with the chosen game's own values. Nothing in the catalogue file changes "
+        + "until a save.";
+
+    /// <summary>What the chooser's button is called while a game is chosen in it.</summary>
+    /// <remarks>
+    /// It names the game, because the press is the one that throws away whatever is in the form: a control
+    /// reading "Open" alone would leave the owner checking the list above to find out what he is about to
+    /// replace his typing with.
+    /// </remarks>
+    internal static string OpenName(string name) => $"Open \"{name}\" for correction";
+
+    internal const string EmptyFormName = "Empty the form to add a game";
+
+    /// <summary>
+    /// What the page says while a game is open for correction, which is the state's own sentence and
+    /// replaces <see cref="ReadySentence"/> rather than joining it.
+    /// </summary>
+    /// <remarks>
+    /// <b>It says what a save will DO, because that is the fact this mode turns on.</b> The count and the
+    /// order are both named: the owner reads this file as a git diff, and "one record changed in place" is
+    /// what he has to be able to expect before he presses anything.
+    /// </remarks>
+    internal static string CorrectingSentence(string name, string handle, int count) =>
+        $"\"{name}\" ({handle}) is open for correction and the form holds its own values. A save writes this "
+        + $"one record back where it already sits, so the library still holds {count:N0} board games "
+        + $"afterwards and their order does not change. Choose \"{AddInstead}\" below to empty the form "
+        + "instead.";
 
     /// <summary>What a save that worked says, and where the previous file went.</summary>
     /// <remarks>
@@ -99,6 +178,64 @@
         $"\"{name}\" was added at the end of {GamesPath} in {folder}, which now holds {count:N0} games. The "
         + "previous version of the file is beside it with .bak on the end, so this save can be undone by "
         + "putting that file back. The form is empty again, ready for the next game.";
+
+    /// <summary>What a save that REPLACED a record says, and what it deliberately does not claim.</summary>
+    /// <remarks>
+    /// <b>It names the two things a replace has to be trusted on: the position and the count.</b> The owner
+    /// reads this file as a git diff, so a correction that moved a record to the end would show as one record
+    /// deleted and another added, 300 lines apart, and a correction that appended instead would show as a
+    /// second copy of the same game. Both are what this sentence is asserting did not happen.
+    /// <para>
+    /// The form is NOT emptied and the game is left open on its saved values, which is the opposite of what a
+    /// successful add does and for the opposite reason: the next thing after adding a game is another game,
+    /// and the next thing after correcting one is usually checking the correction. It also makes a second
+    /// press harmless -- it would write the same record over itself, byte for byte.
+    /// </para>
+    /// </remarks>
+    internal static string Corrected(string name, string folder, int count) =>
+        $"\"{name}\" was saved over the record it replaces in {GamesPath} in {folder}, in the place that "
+        + $"record already held, and the file still holds {count:N0} games in the order it already had. The "
+        + "previous version of the file is beside it with .bak on the end, so this save can be undone by "
+        + "putting that file back. The form still holds this game, so a further correction to it can be "
+        + "made and saved from here.";
+
+    /// <summary>
+    /// What a save that CHANGED THE HANDLE has to add to <see cref="Corrected"/>, naming the work the save
+    /// could not do itself.
+    /// </summary>
+    /// <remarks>
+    /// A save rewrites one record. It renames no file and re-points no link, so the two box pictures still
+    /// carry the old handle and every game that expands this one still points at it. The notice under the
+    /// handle box said the same before the press; this says it after, because that notice is gone the moment
+    /// the form re-opens on the saved record and the old handle is no longer anywhere on the page.
+    /// </remarks>
+    internal static string Renamed(string was, string now, int pointing) =>
+        $" The handle changed from \"{was}\" to \"{now}\". Nothing here renames a file, so rename "
+        + $"{GameDraft.TileImage(was)} and {GameDraft.FullImage(was)} to \"{now}.webp\" yourself, or the game "
+        + "loses both its pictures. "
+        + pointing switch
+        {
+            0 => "No other game named the old handle as its base game.",
+            1 => $"One other game still names \"{was}\" as its base game and now points at nothing, so open "
+                 + "that one here and point it at the new handle.",
+            _ => $"{pointing:N0} other games still name \"{was}\" as their base game and now point at "
+                 + "nothing, so open each of those here and point it at the new handle.",
+        };
+
+    /// <summary>
+    /// A GUARD AND NOT A STATE THIS PAGE CAN REACH: the record open for correction is no longer in the
+    /// collection this page is holding.
+    /// </summary>
+    /// <remarks>
+    /// The collection only changes through this page's own save, which re-opens the form on the record it
+    /// just wrote, so nothing today can put the page in this state. It exists because the alternative to
+    /// finding the record is appending one, and a correction that silently became a second copy of the game
+    /// is the one failure of this path that would reach the published file and look like a save that worked.
+    /// </remarks>
+    internal static string Gone(string name, string handle) =>
+        $"\"{name}\" was open for correction and the handle \"{handle}\" is no longer in the collection this "
+        + $"page loaded, so nothing was written and {GamesPath} is unchanged. Reload the page to read the "
+        + "catalogue again, then open that game and make the correction once more.";
 
     internal const string NoFolderToSaveToSentence =
         "No folder has been granted, so there is nowhere to write. Choose the repository folder first.";
@@ -137,8 +274,15 @@
     private bool reportPending;
     private bool problemPending;
     private bool grantPending;
-    private bool retryLanded;
+    private bool stateLanded;
     private bool alerted;
+
+    /// <summary>The handle chosen in the chooser, which is NOT the handle the form is open on.</summary>
+    /// <remarks>
+    /// The two are deliberately separate: choosing moves this, and only the press moves the form. A single
+    /// field would make an arrow key through the list an edit of the record being corrected.
+    /// </remarks>
+    private string chosen = "";
 
     /// <summary>The state's own sentence, one at a time: the most important thing the owner has to be told.</summary>
     private string Sentence
@@ -148,6 +292,7 @@
             if (!Local) return NotLocalSentence;
             if (failed) return GamesFailedSentence;
             if (games is not { } collection) return LoadingSentence;
+            if (draft.Opened is { } open) return CorrectingSentence(open.Name, open.Handle, collection.Count);
 
             return ReadySentence(collection.Count);
         }
@@ -155,6 +300,47 @@
 
     /// <summary>A retry is offered only where pressing it could change the state: a fetch that failed.</summary>
     private bool ShowTryAgain => Local && (loading || failed);
+
+    /// <summary>What the chooser's button is called, which says which of its two presses this one is.</summary>
+    private string OpenButtonName =>
+        Chosen is { } game ? OpenName(game.Name) : EmptyFormName;
+
+    /// <summary>The record the chooser is pointing at, or null where it is on the first option.</summary>
+    private GameRecord? Chosen =>
+        games?.FirstOrDefault(g => string.Equals(g.Handle, chosen, StringComparison.Ordinal));
+
+    private void Choose(ChangeEventArgs e) => chosen = e.Value as string ?? "";
+
+    /// <summary>
+    /// Loads the chosen game into the form, or empties it. THE PRESS IS WHAT LOADS, never the change: a
+    /// closed select raises change on every arrow key, so loading on change would walk the form through up to
+    /// 308 records and discard whatever had been typed on the way past.
+    /// </summary>
+    /// <remarks>
+    /// <b>A FRESH DRAFT EITHER WAY, so no box can keep a value from the record that was in the form.</b> The
+    /// report is the page's own state sentence and the focus move onto the container holding it, which is the
+    /// same arrival a retry uses: the sentence names the game that is now open and what a save will do with
+    /// it, so nothing is announced on top of it.
+    /// </remarks>
+    private void OpenChosen()
+    {
+        if (saving || games is null) return;
+
+        ClearAlert();
+        outcome = "";
+
+        if (Chosen is { } game)
+        {
+            draft = GameDraft.For(game);
+        }
+        else
+        {
+            draft = new GameDraft();
+            chosen = "";
+        }
+
+        stateLanded = true;
+    }
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
@@ -177,7 +363,7 @@
 
         // The container's own new sentence is the arrival, and the press happened inside that container, so
         // the move does not travel and nothing else is raised.
-        retryLanded = true;
+        stateLanded = true;
     }
 
     private async Task LoadAsync()
@@ -222,9 +408,11 @@
     {
         if (disposed) return;
 
-        if (retryLanded)
+        // The two presses whose report IS this container's own new sentence: a retry, and opening or
+        // emptying the form from the chooser. Nothing is announced on top of the arrival.
+        if (stateLanded)
         {
-            retryLanded = false;
+            stateLanded = false;
 
             _ = await EditorFocus.Outright(container);
         }
@@ -325,12 +513,48 @@
             return;
         }
 
+        var opened = draft.Opened;
+
+        // WHERE THE RECORD ALREADY SITS, found by the handle it was OPENED with and never by the handle in
+        // the box: the handle is editable, so a lookup of what is typed now would miss a renamed record and
+        // the save would fall through to appending a second copy of it.
+        var at = -1;
+
+        if (opened is not null)
+            for (var i = 0; i < collection.Count && at < 0; i++)
+                if (string.Equals(collection[i].Handle, opened.Handle, StringComparison.Ordinal)) at = i;
+
+        if (opened is not null && at < 0)
+        {
+            Report(Gone(opened.Name, opened.Handle));
+            return;
+        }
+
         saving = true;
         outcome = "";
 
         try
         {
-            IReadOnlyList<GameRecord> next = [.. collection, game];
+            IReadOnlyList<GameRecord> next;
+
+            if (opened is null)
+            {
+                // APPENDED, because the collection's own order is the order the dead source listed it in and
+                // nothing here knows the rule behind it: the names are not sorted, so filing a new record "by
+                // name" would mean choosing a new order for the whole collection in the middle of adding one.
+                next = [.. collection, game];
+            }
+            else
+            {
+                // REPLACED IN PLACE, and the array is copied and one slot written rather than rebuilt by any
+                // route that could reorder it. Not a remove and an add, not a Where and a Concat, not an
+                // OrderBy of any kind: every one of those is a correction that moves the record, and in a
+                // file the owner reads as a diff a moved record reads as one game deleted and a different one
+                // added hundreds of lines away.
+                var replaced = collection.ToArray();
+                replaced[at] = game;
+                next = replaced;
+            }
 
             // SERIALIZED BY GamesFile AND NOWHERE ELSE. It is the one place that decides this file's bytes:
             // indented, LF on every machine, apostrophes left as apostrophes, and NO naming policy, because
@@ -344,13 +568,33 @@
             games = next;
             held = next.Select(g => g.Handle).ToHashSet(StringComparer.Ordinal);
 
-            // EMPTIED ON SUCCESS, which is what an authoring form owes: the next game is a new record, not an
-            // edit of this one, and the outcome beside it names what was added. It also makes a double press
-            // harmless -- the handle it would add twice is now taken, so the second press is refused by the
-            // handle rule rather than writing the same game again.
-            draft = new GameDraft();
+            if (opened is null)
+            {
+                // EMPTIED ON SUCCESS, which is what an authoring form owes: the next game is a new record,
+                // not an edit of this one, and the outcome beside it names what was added. It also makes a
+                // double press harmless -- the handle it would add twice is now taken, so the second press is
+                // refused by the handle rule rather than writing the same game again.
+                draft = new GameDraft();
 
-            Report(Added(game.Name, folder, next.Count));
+                Report(Added(game.Name, folder, next.Count));
+            }
+            else
+            {
+                // RE-OPENED ON WHAT WAS JUST WRITTEN, and that is not the same draft: a handle that changed
+                // has to become the handle the NEXT save looks the record up by, or a second correction would
+                // search for a record that no longer exists and be refused by the guard above. The chooser is
+                // moved onto it too, so the control and the form do not disagree about what is open.
+                draft = GameDraft.For(game);
+                chosen = game.Handle;
+
+                var renamed = string.Equals(game.Handle, opened.Handle, StringComparison.Ordinal)
+                    ? ""
+                    : Renamed(
+                        opened.Handle, game.Handle,
+                        next.Count(g => string.Equals(g.ExpandsHandle, opened.Handle, StringComparison.Ordinal)));
+
+                Report(Corrected(game.Name, folder, next.Count) + renamed);
+            }
         }
         catch (Exception ex) when (ex is InvalidOperationException or JSException
                                       or TaskCanceledException or ObjectDisposedException)
