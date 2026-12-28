@@ -147,10 +147,36 @@ async function abort(stream) {
     try { await stream?.abort(); } catch { /* already closed, or cannot be aborted */ }
 }
 
+// A file that sits at this repository's root and nowhere else in it.
+const MARKER = "MovieLibrary.slnx";
+
+// Is the granted folder the repository? Every write asks first, because a write creates what is not there: in
+// the wrong folder it would make a new file, report success and leave the real one untouched. Asked without
+// create, so that asking cannot make anything. Three answers: "absent" is the only one that says the folder is
+// wrong, and a lookup that failed some other way (a lapsed permission) is "unknown".
+//
+// THE GUARD IS NOT COMPLETE. A second clone or a worktree of this repository has the marker too, and nothing
+// here can tell it from the one the owner meant.
+async function marker() {
+    if (!root) return "unknown";
+
+    try {
+        await root.getFileHandle(MARKER);
+        return "present";
+    } catch (error) {
+        return error?.name === "NotFoundError" ? "absent" : "unknown";
+    }
+}
+
+// The granted folder's name when it is not the repository, so that a refused write can say so; else null.
+export async function wrongFolder() {
+    return await marker() === "absent" ? root.name : null;
+}
+
 // The owner's corrections: a flat file in the granted root, kept with a backup. The dance is writeIn below,
 // which is where every claim about HOW this writes now lives.
 export async function writeText(name, text) {
-    return root ? writeIn(root, name, text, true) : false;
+    return await marker() === "present" ? writeIn(root, name, text, true) : false;
 }
 
 // The one write dance, performed in whichever directory owns the file, and whole-file and atomic from a
@@ -228,16 +254,25 @@ async function locate(path, create) {
 // record-store.json.bak by name and every *.tmp, but nothing covers movies/603.json.bak), and the same
 // temporary-file-then-rename as above, because a half-written payload makes the next enrich run throw.
 export async function writePayload(path, text) {
+    if (await marker() !== "present") return false;
+
     const at = await locate(path, true);
     return at ? writeIn(at.dir, at.name, text, false) : false;
 }
 
-// Like writePayload, but KEEPS THE BACKUP. games.json is the owner's own authored data at a path inside the
-// repository, not a re-fetchable cache payload: what cannot be copied is not overwritten, because the save
-// would not be reversible. The enrich cache can afford to skip the peek; this cannot.
+// For games.json: the owner's own authored data at a path inside the repository, not a re-fetchable cache
+// payload. It KEEPS THE BACKUP, because what cannot be copied is not overwritten: the save would not be
+// reversible. It also only REPLACES. The file is committed, so one that is not at this path means the folder or
+// the path is wrong, and neither the file nor any directory is created.
 export async function writeAt(path, text) {
-    const at = await locate(path, true);
-    return at ? writeIn(at.dir, at.name, text, true) : false;
+    if (await marker() !== "present") return false;
+
+    const at = await locate(path, false);
+    if (!at) return false;
+
+    try { await at.dir.getFileHandle(at.name); } catch { return false; }
+
+    return writeIn(at.dir, at.name, text, true);
 }
 
 export function download(name, text) {

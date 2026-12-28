@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\MovieLibrary.Core\MovieLibrary.Core.csproj" />
     <ProjectReference Include="..\..\src\MovieLibrary.Enrich\MovieLibrary.Enrich.csproj" />
+    <ProjectReference Include="..\..\tools\MovieLibrary.GamesImport\MovieLibrary.GamesImport.csproj" />
   </ItemGroup>
 
 </Project>

@@ -10,7 +10,7 @@ using MovieLibrary.GamesImport;
 const string Overwrite = "--overwrite";
 
 // The second verb: copy the published games' box art into the site. See BoxImages.
-if (args is ["images", var gamesFile, var wwwroot, var downloadDir])
+if (args is ["images", var gamesFile, var wwwroot, var downloadDir, .. var flags] && flags is [] or [Overwrite])
 {
     var published = JsonSerializer.Deserialize<List<GameRecord>>(File.ReadAllText(gamesFile)) ?? [];
 
@@ -22,13 +22,13 @@ if (args is ["images", var gamesFile, var wwwroot, var downloadDir])
     }
 
     return await BoxImages.RunAsync(
-        [.. published.Select(g => (g.Handle, g.ImageUrl))], wwwroot, downloadDir);
+        [.. published.Select(g => (g.Handle, g.ImageUrl))], wwwroot, downloadDir, flags is [Overwrite]);
 }
 
 if (args is not [var source, var destination, .. var options] || options is not ([] or [Overwrite]))
 {
     Console.Error.WriteLine($"usage: GamesImport <source-scrape.json> <games.json> [{Overwrite}]");
-    Console.Error.WriteLine("       GamesImport images <games.json> <wwwroot> <download-dir-outside-the-project>");
+    Console.Error.WriteLine($"       GamesImport images <games.json> <wwwroot> <download-dir-outside-the-project> [{Overwrite}]");
     return 1;
 }
 

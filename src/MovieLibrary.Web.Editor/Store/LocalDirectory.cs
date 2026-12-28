@@ -13,9 +13,11 @@ namespace MovieLibrary.Web.Editor.Store;
 /// <para><b>Writing is the one operation that refuses rather than no-ops.</b> A read with no grant is a
 /// question with no answer, so null is right. A write with no grant is a correction that was supposed to be
 /// saved, so it throws and the page says so: a save that silently does nothing is the worst outcome available.
-/// The two refusals share one sentence because bUnit's loose mode hands back a module whose every call returns
-/// default, so "no module" and "the module reported failure" are indistinguishable in a test and, to the
-/// owner, the same thing: the folder is not usable.</para>
+/// <see cref="WriteTextAsync"/>, <see cref="WritePayloadAsync"/> and <see cref="WriteAtAsync"/> each say one
+/// thing when the module could not be loaded and another when the module reported failure, and name the granted
+/// folder when the failure is that it is not the repository. bUnit's loose mode hands back a module whose every
+/// call returns default, so a test reaches the could-not-load sentence only through a runtime whose import
+/// fails.</para>
 /// </remarks>
 public sealed class LocalDirectory(IJSRuntime js) : IAsyncDisposable
 {
@@ -91,11 +93,25 @@ public sealed class LocalDirectory(IJSRuntime js) : IAsyncDisposable
                 + "script could not be loaded. Choose a folder first, reload the page, or use the download fallback.");
 
         if (!await m.InvokeAsync<bool>("writeText", name, text))
+        {
+            if (await m.InvokeAsync<string?>("wrongFolder") is { } folder)
+                throw new InvalidOperationException(
+                    $"'{name}' was not written. {NotTheRepository(folder)} Then retry.");
+
             throw new InvalidOperationException(
                 $"'{name}' was not written and is unchanged. Either the folder's permission has lapsed, or the "
                 + "existing file could not be read -- and what cannot be copied is not overwritten, because the "
                 + "save would not be reversible. Choose the folder again, then retry.");
+        }
     }
+
+    /// <summary>
+    /// The sentences for a grant of the wrong folder: which one was granted, and what to choose instead. The
+    /// script tells by the solution file at the root, so another clone or worktree of this repository passes.
+    /// </summary>
+    private static string NotTheRepository(string folder) =>
+        $"The granted folder, '{folder}', is not the repository folder: it has no MovieLibrary.slnx. Choose the "
+        + "folder that holds MovieLibrary.slnx instead.";
 
     /// <summary>
     /// Writes one file at a path inside the granted folder, creating the directories it names. For the enrich
@@ -118,15 +134,20 @@ public sealed class LocalDirectory(IJSRuntime js) : IAsyncDisposable
                 + "request doing it. The editor's script could not be loaded.");
 
         if (!await m.InvokeAsync<bool>("writePayload", path, text))
+        {
+            var cause = await m.InvokeAsync<string?>("wrongFolder") is { } folder
+                ? NotTheRepository(folder)
+                : "Either the folder's permission has lapsed, or the folder it needs could not be created.";
+
             throw new InvalidOperationException(
                 $"'{path}' was not written, so the next build will ask TMDB for these details and spend a "
-                + "request doing it. Either the folder's permission has lapsed, or the folder it needs could "
-                + "not be created.");
+                + $"request doing it. {cause}");
+        }
     }
 
     /// <summary>
-    /// Writes one file at a path inside the granted folder, creating the directories it names and keeping a
-    /// backup of what was there. For the games catalogue, <c>games.json</c>.
+    /// Replaces a file already at a path inside the granted folder, keeping a backup of what was there. It
+    /// creates neither the file nor a directory. For the games catalogue, <c>games.json</c>.
     /// </summary>
     /// <remarks>
     /// <b>Not <see cref="WritePayloadAsync"/>, although the signature matches.</b> That method's failure
@@ -151,11 +172,18 @@ public sealed class LocalDirectory(IJSRuntime js) : IAsyncDisposable
                 + "have typed first. Then reload, choose the folder, and save again.");
 
         if (!await m.InvokeAsync<bool>("writeAt", path, text))
+        {
+            if (await m.InvokeAsync<string?>("wrongFolder") is { } folder)
+                throw new InvalidOperationException(
+                    $"'{path}' was not written and is unchanged. {NotTheRepository(folder)} Then retry.");
+
             throw new InvalidOperationException(
-                $"'{path}' was not written and is unchanged. The folder's permission may have lapsed, the "
-                + "existing file may be unreadable (what cannot be copied is not overwritten), or its backup or "
-                + "the new file could not be written. Choose the repository folder again, then retry. If it "
-                + "fails again, check that the disk has space and that no other program has the file open.");
+                $"'{path}' was not written and is unchanged. The folder's permission may have lapsed, there may "
+                + "be no file at that path to replace, the existing file may be unreadable (what cannot be copied "
+                + "is not overwritten), or its backup or the new file could not be written. Choose the repository "
+                + "folder again, then retry. If it fails again, check that the file is there, that the disk has "
+                + "space and that no other program has the file open.");
+        }
     }
 
     /// <summary>

@@ -10,6 +10,11 @@
     <ProjectReference Include="..\..\src\MovieLibrary.Core\MovieLibrary.Core.csproj" />
   </ItemGroup>
 
+  <!-- For the tests of what keeps the tool from replacing the committed images. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="MovieLibrary.Core.Tests" />
+  </ItemGroup>
+
   <!-- Decodes and re-encodes the box art, reading each file's format from its bytes. It runs on any platform,
        which System.Drawing.Common does not; the second package is the native library it needs on Linux.
        Referenced here and nowhere else, so neither reaches the browser.

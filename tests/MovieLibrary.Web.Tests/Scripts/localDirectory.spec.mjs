@@ -91,7 +91,9 @@ function fakeDirectory(initial = {}, fail = {}) {
         return all;
     };
 
-    return { dir, files: view, aborted, seed: (name, text) => files.set(name, text) };
+    const folders = () => [...children.keys()];
+
+    return { dir, files: view, folders, aborted, seed: (name, text) => files.set(name, text) };
 }
 
 // status() recalls the handle from IndexedDB, so the permission cases install a one-handle fake of it, and remove
@@ -142,9 +144,19 @@ async function forgetRoot() {
     expect(await module.grant(), null, "grant() with a dismissed picker");
 }
 
+// The file the script looks for before it writes anything.
+const MARKER = "MovieLibrary.slnx";
+
+// Opens a fake as the granted folder. It holds the marker unless a case says it is some other folder, and files()
+// leaves the seeded marker out, so that a case lists only what it put there or what the script made.
 let module;
-async function open(initial, fail) {
+async function open(initial, fail, { repository = true } = {}) {
     const fake = fakeDirectory(initial, fail);
+    if (repository) {
+        fake.seed(MARKER, "");
+        const all = fake.files;
+        fake.files = () => { const seen = all(); seen.delete(MARKER); return seen; };
+    }
     globalThis.window = { showDirectoryPicker: async () => fake.dir };
     const granted = await module.grant();
     if (granted !== "fake-repo") throw new Error(`grant() did not keep the handle despite no indexedDB; it answered ${JSON.stringify(granted)}`);
@@ -298,11 +310,55 @@ const cases = [
         expect(files().get("data/games.json"), "old", "target");
         expect(files().has("data/games.json.tmp"), false, ".tmp left behind");
     }],
-    ["writeAt creates the directories a new file needs, and makes no .bak", async () => {
-        const { files } = await open({});
-        expect(await module.writeAt("src/web/data/games.json", "[]"), true, "writeAt result");
-        expect([...files().keys()], ["src/web/data/games.json"], "files");
-        expect(files().get("src/web/data/games.json"), "[]", "target");
+    ["writeAt creates neither a file that is not there nor the directories on the way to it", async () => {
+        const { files, folders } = await open({});
+        expect(await module.writeAt("src/web/data/games.json", "[]"), false, "writeAt result");
+        expect([...files().keys()], [], "files");
+        expect(folders(), [], "directories");
+    }],
+    ["writeAt will not create the file in a directory that exists", async () => {
+        const { files } = await open({ "data/other.json": "x" });
+        expect(await module.writeAt("data/games.json", "[]"), false, "writeAt result");
+        expect([...files().keys()], ["data/other.json"], "files");
+    }],
+    ["in a folder that is not the repository, writeText writes nothing", async () => {
+        const { files } = await open({}, {}, { repository: false });
+        expect(await module.writeText("record-store.json", "new"), false, "writeText result");
+        expect([...files().keys()], [], "files");
+    }],
+    ["in a folder that is not the repository, an existing file of the same name is left alone", async () => {
+        const { files } = await open({ "record-store.json": "old" }, {}, { repository: false });
+        expect(await module.writeText("record-store.json", "new"), false, "writeText result");
+        expect([...files().keys()], ["record-store.json"], "files");
+        expect(files().get("record-store.json"), "old", "target");
+    }],
+    ["in a folder that is not the repository, writePayload creates no directory", async () => {
+        const { files, folders } = await open({}, {}, { repository: false });
+        expect(await module.writePayload("enrich-cache/movies/603.json", "{}"), false, "writePayload result");
+        expect([...files().keys()], [], "files");
+        expect(folders(), [], "directories");
+    }],
+    ["in a folder that is not the repository, writeAt leaves even an existing games file alone", async () => {
+        const { files } = await open({ "data/games.json": "old" }, {}, { repository: false });
+        expect(await module.writeAt("data/games.json", "new"), false, "writeAt result");
+        expect([...files().keys()], ["data/games.json"], "files");
+        expect(files().get("data/games.json"), "old", "target");
+    }],
+    ["wrongFolder() names a folder without the marker, and answers null for the repository", async () => {
+        await open({}, {}, { repository: false });
+        expect(await module.wrongFolder(), "fake-repo", "wrongFolder() elsewhere");
+        await open({});
+        expect(await module.wrongFolder(), null, "wrongFolder() in the repository");
+    }],
+    ["a marker that cannot be looked up refuses the write without calling the folder wrong", async () => {
+        const { files } = await open({}, { lookup: MARKER });
+        expect(await module.writeText("s.json", "new"), false, "writeText result");
+        expect(await module.wrongFolder(), null, "wrongFolder()");
+        expect([...files().keys()], [], "files");
+    }],
+    ["wrongFolder() with no granted folder answers null", async () => {
+        await forgetRoot();
+        expect(await module.wrongFolder(), null, "wrongFolder()");
     }],
     ["writeAt with no granted folder answers false", async () => {
         await forgetRoot();

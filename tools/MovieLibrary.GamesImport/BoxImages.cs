@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using SkiaSharp;
 
 namespace MovieLibrary.GamesImport;
@@ -10,9 +12,14 @@ namespace MovieLibrary.GamesImport;
 /// most of them one S3 bucket belonging to a company that is gone, so the committed files may one day be the
 /// only copies there are.
 ///
-/// <b>The downloads are untrusted.</b> They are kept in a directory of their own, outside the project. The
-/// format is read from the bytes, never from the URL or the Content-Type header; only JPEG, PNG and WebP are
-/// decoded; and every output is re-encoded from pixels, so nothing else in a download reaches the repository.
+/// <b>So an existing file is not replaced unless asked.</b> A source that is gone cannot be fetched again, and a
+/// host that now answers with something else would put that in place of the box art. A handle with either of its
+/// two files is left alone, without a request. That includes a handle with only one of them, because completing
+/// it from a new download could pair two different pictures.
+///
+/// <b>The downloads are untrusted.</b> They go to the directory the caller names, which should be outside the
+/// project; nothing here checks that it is. The format is
+/// read from the bytes, never from the URL or the Content-Type header; only JPEG, PNG and WebP are decoded; and every output is re-encoded from pixels, so nothing else in a download reaches the repository.
 ///
 /// <b>Neither size is padded.</b> Each keeps the box's own aspect ratio, and a source smaller than a cap is
 /// not enlarged, so the files have differing dimensions. A tile that wants a square box gets one from CSS.
@@ -27,21 +34,34 @@ internal static class BoxImages
     private const long MaxPixels = 50_000_000;
 
     public static async Task<int> RunAsync(
-        IReadOnlyList<(string Handle, string Url)> boxes, string wwwroot, string downloadDir)
+        IReadOnlyList<(string Handle, string Url)> boxes, string wwwroot, string downloadDir, bool overwrite)
     {
         var tileDir = Path.Combine(wwwroot, "img", "games");
         var fullDir = Path.Combine(tileDir, "full");
         Directory.CreateDirectory(fullDir);
         Directory.CreateDirectory(downloadDir);
 
+        var requested = boxes.Count;
+        if (!overwrite)
+        {
+            boxes = [.. boxes.Where(b => !File.Exists(Path.Combine(tileDir, $"{b.Handle}.webp"))
+                                         && !File.Exists(Path.Combine(fullDir, $"{b.Handle}.webp")))];
+
+            if (boxes.Count < requested)
+                Console.Error.WriteLine(
+                    $"{requested - boxes.Count} games already have a box image, and those files were left as they "
+                    + "are. These images cannot be fetched again if their source is gone, and a host that now "
+                    + "answers with something else would replace the art. To replace them anyway, add --overwrite.");
+        }
+
         var failed = await FetchAsync(boxes, downloadDir);
         var formats = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var transparent = new List<string>();
 
-        foreach (var (handle, _) in boxes.Where(b => !failed.ContainsKey(b.Handle)))
+        foreach (var (handle, url) in boxes.Where(b => !failed.ContainsKey(b.Handle)))
         {
-            using var image = Decode(await File.ReadAllBytesAsync(Path.Combine(downloadDir, handle)),
-                out var format, out var why);
+            var download = Path.Combine(downloadDir, DownloadName(handle, url));
+            using var image = Decode(await File.ReadAllBytesAsync(download), out var format, out var why);
             if (image is null)
             {
                 failed[handle] = why;
@@ -51,15 +71,24 @@ internal static class BoxImages
             formats[format] = formats.GetValueOrDefault(format) + 1;
             if (HasTransparency(image)) transparent.Add(handle);
 
-            Save(image, FullEdge, FullQuality, Path.Combine(fullDir, $"{handle}.webp"));
-            Save(image, TileEdge, TileQuality, Path.Combine(tileDir, $"{handle}.webp"));
+            // Both are encoded before either is written, so a failed encode leaves the pair as it was.
+            using var full = Encode(image, FullEdge, FullQuality);
+            using var tile = Encode(image, TileEdge, TileQuality);
+            if (full is null || tile is null)
+            {
+                failed[handle] = "it could not be encoded as WebP";
+                continue;
+            }
+
+            Write(full, Path.Combine(fullDir, $"{handle}.webp"), overwrite);
+            Write(tile, Path.Combine(tileDir, $"{handle}.webp"), overwrite);
         }
 
         Console.WriteLine($"Source formats, read from the bytes: {string.Join(", ", formats.Select(f => $"{f.Key} {f.Value}"))}");
         Console.WriteLine($"Sources with transparent pixels: {transparent.Count}");
         Report("Tile", tileDir);
         Report("Full", fullDir);
-        Console.WriteLine($"{boxes.Count - failed.Count} of {boxes.Count} box images written.");
+        Console.WriteLine($"{boxes.Count - failed.Count} of {requested} box images written.");
 
         // Reported, never swallowed: a handle with no file needs the page's placeholder.
         foreach (var (handle, why) in failed.OrderBy(f => f.Key, StringComparer.Ordinal))
@@ -68,7 +97,16 @@ internal static class BoxImages
         return failed.Count == 0 ? 0 : 2;
     }
 
-    /// <summary>One request per image that is not already on disk; a failure is recorded, not retried.</summary>
+    /// <summary>
+    /// The download's file name. It carries the URL as well as the handle, so a game whose image URL has changed
+    /// is fetched again instead of being served the old download.
+    /// </summary>
+    internal static string DownloadName(string handle, string url) =>
+        $"{handle}-{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..16]}";
+
+    /// <summary>
+    /// One request per handle and URL not already in the download directory; a failure is recorded, not retried.
+    /// </summary>
     private static async Task<Dictionary<string, string>> FetchAsync(
         IReadOnlyList<(string Handle, string Url)> boxes, string downloadDir)
     {
@@ -83,7 +121,7 @@ internal static class BoxImages
 
         await Parallel.ForEachAsync(boxes, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (box, token) =>
         {
-            var path = Path.Combine(downloadDir, box.Handle);
+            var path = Path.Combine(downloadDir, DownloadName(box.Handle, box.Url));
             if (File.Exists(path)) return;
 
             try
@@ -173,7 +211,8 @@ internal static class BoxImages
         return target;
     }
 
-    private static void Save(SKBitmap source, int edge, int quality, string path)
+    /// <summary>The image as WebP with its long edge capped, or null where the encoder gives nothing.</summary>
+    private static SKData? Encode(SKBitmap source, int edge, int quality)
     {
         var scale = Math.Min(1d, (double)edge / Math.Max(source.Width, source.Height));
         var width = Math.Max(1, (int)Math.Round(source.Width * scale));
@@ -187,19 +226,30 @@ internal static class BoxImages
         if (current.Width != width || current.Height != height)
             current = Replace(current, width, height, new SKSamplingOptions(SKCubicResampler.Mitchell));
 
-        using (var encoded = current.Encode(SKEncodedImageFormat.Webp, quality))
-        using (var file = File.Create(path))
-            encoded.SaveTo(file);
-
+        var encoded = current.Encode(SKEncodedImageFormat.Webp, quality);
         if (current != source) current.Dispose();
+        return encoded;
 
         SKBitmap Replace(SKBitmap from, int w, int h, SKSamplingOptions sampling)
         {
             var resized = from.Resize(from.Info.WithSize(w, h), sampling)
-                ?? throw new InvalidOperationException($"Could not resize to {w}x{h} for {path}.");
+                ?? throw new InvalidOperationException($"Could not resize to {w}x{h}.");
             if (from != source) from.Dispose();
             return resized;
         }
+    }
+
+    /// <summary>
+    /// Writes beside the target and then renames over it, so an interrupted write never leaves a partial image
+    /// under the real name.
+    /// </summary>
+    private static void Write(SKData data, string path, bool overwrite)
+    {
+        var temporary = path + ".tmp";
+        using (var file = File.Create(temporary))
+            data.SaveTo(file);
+
+        File.Move(temporary, path, overwrite);
     }
 
     private static bool HasTransparency(SKBitmap image)

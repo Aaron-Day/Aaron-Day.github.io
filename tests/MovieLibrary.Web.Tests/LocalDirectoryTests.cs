@@ -263,6 +263,34 @@ public sealed class LocalDirectoryTests
     }
 
     /// <summary>
+    /// A grant of the wrong folder is a cause the script can name, so every write says which folder was granted
+    /// and what to choose instead.
+    /// </summary>
+    [Theory]
+    [InlineData("writeText")]
+    [InlineData("writePayload")]
+    [InlineData("writeAt")]
+    public async Task AWriteRefusedForTheWrongFolderNamesItAndWhatToChoose(string operation)
+    {
+        using var context = Context();
+        var module = context.JSInterop.SetupModule(LocalDirectory.ModulePath);
+        module.Setup<bool>(operation, "f.json", "{}").SetResult(false);
+        module.Setup<string?>("wrongFolder").SetResult("Downloads");
+        var directory = new LocalDirectory(context.JSInterop.JSRuntime);
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => operation switch
+        {
+            "writeText" => directory.WriteTextAsync("f.json", "{}"),
+            "writePayload" => directory.WritePayloadAsync("f.json", "{}"),
+            _ => directory.WriteAtAsync("f.json", "{}"),
+        });
+
+        Assert.Contains("'Downloads', is not the repository folder", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("Choose the folder that holds MovieLibrary.slnx", thrown.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("permission", thrown.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A58. The backup happens inside the module's one writeText call, so no C# invocation order can show it.
     /// What can be shown is the order of the statements: the backup file is opened before the temporary file
     /// is, and the rename is last.
