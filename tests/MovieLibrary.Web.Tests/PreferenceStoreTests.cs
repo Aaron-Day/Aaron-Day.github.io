@@ -79,6 +79,61 @@ public class PreferenceStoreTests
         Assert.Equal(1, PreferenceDocument.CurrentVersion);
     }
 
+    /// <remarks>
+    /// The size belongs to the screen the reader is at, so a file from another device may not set it. Both
+    /// modes, because Replace swaps the whole document and Merge does not.
+    /// </remarks>
+    [Theory]
+    [InlineData(ImportMode.Merge)]
+    [InlineData(ImportMode.Replace)]
+    public async Task AnImportDoesNotBringTheFilesPageSize(ImportMode mode)
+    {
+        var (store, storage) = await LoadedAsync(@"{""v"":1,""size"":20}");
+
+        await store.ImportAsync(@"{""v"":1,""size"":100,""films"":{""120-178"":{""i"":120,""fav"":true}}}", mode);
+
+        Assert.True(store.IsFavorite(TitleKind.Film, "120-178"));
+        Assert.Equal(20, store.PageSize);
+
+        var (reloaded, _) = await LoadedAsync(storage.Json);
+
+        Assert.Equal(20, reloaded.PageSize);
+    }
+
+    /// <remarks>
+    /// A file written by an older build has no size member at all, and must not reset a choice to
+    /// "never chose".
+    /// </remarks>
+    [Theory]
+    [InlineData(ImportMode.Merge)]
+    [InlineData(ImportMode.Replace)]
+    public async Task AnImportOfAFileWithNoPageSizeKeepsThisBrowsers(ImportMode mode)
+    {
+        var (store, storage) = await LoadedAsync(@"{""v"":1,""size"":20}");
+
+        await store.ImportAsync(@"{""v"":1,""films"":{""120-178"":{""i"":120,""fav"":true}}}", mode);
+
+        Assert.True(store.IsFavorite(TitleKind.Film, "120-178"));
+        Assert.Equal(20, store.PageSize);
+
+        var (reloaded, _) = await LoadedAsync(storage.Json);
+
+        Assert.Equal(20, reloaded.PageSize);
+    }
+
+    /// <remarks>A browser that never chose stays that way, so the file cannot choose for it.</remarks>
+    [Theory]
+    [InlineData(ImportMode.Merge)]
+    [InlineData(ImportMode.Replace)]
+    public async Task AnImportDoesNotChooseAPageSizeForABrowserThatNeverDid(ImportMode mode)
+    {
+        var (store, _) = await LoadedAsync();
+
+        await store.ImportAsync(@"{""v"":1,""size"":100}", mode);
+
+        Assert.Null(store.PageSize);
+    }
+
     [Fact]
     public async Task ARefusedSizeIsNotKept()
     {

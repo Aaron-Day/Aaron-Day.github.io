@@ -72,7 +72,10 @@ public enum ImportMode
     /// </remarks>
     Merge,
 
-    /// <summary>Discard everything in this browser and keep only the file.</summary>
+    /// <summary>
+    /// Discard the library this browser holds and keep only the file's. The page size is not part of the
+    /// library and stays: see <c>PreferenceStore.ImportAsync</c>.
+    /// </summary>
     Replace,
 }
 
@@ -579,6 +582,16 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// and the count comes back in the report so the page can say how many were dropped rather than
     /// silently mangling them.
     /// </para>
+    /// <para>
+    /// <b>An import never changes this browser's page size, in either mode.</b> Every other member of the
+    /// document describes the library, and is identical wherever the reader is; the page size is a property
+    /// of the screen in front of him. A size chosen on a large monitor has no business on a phone, and a
+    /// file written before the member existed carries none, so taking the file's value would silently
+    /// reset a choice to "never chose". This agrees with <see cref="PreferenceDocument.PageSize"/>, where
+    /// "a reader who wants to see more at a time wants that everywhere" means every wall in THIS browser,
+    /// not every device. <see cref="Export"/> still writes the member, because the export is the stored
+    /// document as it is; it is the reading that ignores it.
+    /// </para>
     /// </remarks>
     public async Task<ImportReport> ImportAsync(string json, ImportMode mode)
     {
@@ -597,6 +610,9 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
         if (mode == ImportMode.Replace)
         {
+            // Carried across the swap, so the file's size, or its lack of one, never reaches this browser.
+            // Merge needs nothing: it only ever writes into the maps and the list set.
+            incoming.PageSize = document.PageSize;
             document = incoming;
             await SaveOrUndoAsync(() => document = Parse(before) ?? new PreferenceDocument());
 

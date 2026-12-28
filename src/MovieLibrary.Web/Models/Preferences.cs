@@ -116,7 +116,9 @@ public sealed class PreferenceDocument
     /// which is what lets the address take precedence without ambiguity; a stored 60 means they chose 60.
     /// <para>
     /// ONE value for every wall, not one per wall. A reader who wants to see more at a time wants that
-    /// everywhere, and a per-wall member would mean the same choice made three times.
+    /// everywhere, and a per-wall member would mean the same choice made three times. "Everywhere" is every
+    /// wall in this browser and not every device: an import leaves this member as the receiving browser has
+    /// it (see <c>PreferenceStore.ImportAsync</c>).
     /// </para>
     /// <para>
     /// <b>CurrentVersion does NOT move for this.</b> An added member is simply absent from a document
