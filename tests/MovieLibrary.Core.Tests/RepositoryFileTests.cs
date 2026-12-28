@@ -473,10 +473,11 @@ public class RepositoryFileTests
                           .Any(s => s is "obj" or "bin"))
             .ToList();
 
-        // T1: a scan that found no project would pass every assertion below. There are seven.
-        Assert.True(projects.Count >= 7,
-            $"This rule found {projects.Count} project file(s) under {root}. There are seven, four under "
-            + "src and three under tests. Fewer means the walk is not seeing the repository.");
+        // T1: a scan that found no project would pass every assertion below. There are eight.
+        Assert.True(projects.Count >= 8,
+            $"This rule found {projects.Count} project file(s) under {root}. There are eight, four under "
+            + "src, three under tests and one under tools. Fewer means the walk is not seeing the "
+            + "repository.");
 
         var shared = File.ReadAllText(Path.Combine(root, "Directory.Build.props"));
         foreach (var setting in new[] { "TargetFramework", "ImplicitUsings", "Nullable", "TreatWarningsAsErrors" })

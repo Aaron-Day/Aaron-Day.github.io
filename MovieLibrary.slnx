@@ -10,4 +10,7 @@
     <Project Path="tests/MovieLibrary.Web.A11y/MovieLibrary.Web.A11y.csproj" />
     <Project Path="tests/MovieLibrary.Web.Tests/MovieLibrary.Web.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/MovieLibrary.GamesImport/MovieLibrary.GamesImport.csproj" />
+  </Folder>
 </Solution>

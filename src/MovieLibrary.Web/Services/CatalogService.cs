@@ -44,6 +44,7 @@ public sealed class CatalogService(HttpClient http)
     private Task<CatalogResult<IReadOnlyList<MovieRecord>>>? movies;
     private Task<CatalogResult<CatalogMeta>>? meta;
     private Task<CatalogResult<IReadOnlyList<ShowSummary>>>? shows;
+    private Task<CatalogResult<IReadOnlyList<GameRecord>>>? games;
 
     /// <summary>
     /// One cached task per series the reader has opened, keyed by the slug the INDEX spells.
@@ -73,6 +74,29 @@ public sealed class CatalogService(HttpClient http)
     {
         if (HasFailed(shows)) shows = null;
         return shows ??= Load<IReadOnlyList<ShowSummary>>("data/shows.json", []);
+    }
+
+    /// <summary>
+    /// The board games, with every description, mechanic and category in one file.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>No index/detail split, and that is measured rather than assumed.</b> The 308 games first published
+    /// come to about 505 KB as written, against the 1.5 MB movies.json already sends for 1,475 films, so a
+    /// projection would cost a second file and a second fetch to save nothing. shows.json is small only
+    /// because episodes live in per-series files and run to megabytes between them; games have no equivalent.
+    /// </para>
+    /// <para>
+    /// <b>This file is authored, not built.</b> It was generated once, by hand, and the owner commits it. No
+    /// build step produces, validates or rewrites it, so a shape change to <see cref="GameRecord"/> has to
+    /// reach the file and everything that writes it -- there is no pipeline that would catch them drifting
+    /// apart.
+    /// </para>
+    /// </remarks>
+    public Task<CatalogResult<IReadOnlyList<GameRecord>>> GetGamesAsync()
+    {
+        if (HasFailed(games)) games = null;
+        return games ??= Load<IReadOnlyList<GameRecord>>("data/games.json", []);
     }
 
     public Task<CatalogResult<CatalogMeta>> GetMetaAsync()

@@ -5,7 +5,7 @@ using MovieLibrary.Web.Services;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// An <see cref="HttpMessageHandler"/> that answers data/movies.json and data/meta.json from a script, and
+/// An <see cref="HttpMessageHandler"/> that answers the published catalog files from a script, and
 /// counts what was asked for. bUnit supplies no <see cref="HttpClient"/>, and the two things worth pinning about
 /// <c>CatalogService</c> -- that concurrent callers share one request, and that a failure is not cached -- are
 /// both assertions about the number of requests, never about timing.
@@ -29,12 +29,13 @@ namespace MovieLibrary.Web.Tests;
 /// </remarks>
 internal sealed class StubCatalog : HttpMessageHandler
 {
-    /// <summary>Any absolute base: what the service builds are the two relative paths below.</summary>
+    /// <summary>Any absolute base: what the service builds are the relative paths below.</summary>
     public const string Base = "https://films.test/";
 
     public const string Movies = "data/movies.json";
     public const string Meta = "data/meta.json";
     public const string Shows = "data/shows.json";
+    public const string Games = "data/games.json";
 
     /// <summary>The path one series' own file is published at. Spelled here so no test builds it by hand.</summary>
     public static string Series(string slug) => "data/tv/" + slug + ".json";
