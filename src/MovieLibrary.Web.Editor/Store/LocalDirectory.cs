@@ -6,10 +6,18 @@ namespace MovieLibrary.Web.Editor.Store;
 /// The C# side of the one directory grant: a lazily imported JS module, and the operations over it.
 /// </summary>
 /// <remarks>
-/// <para><b>The module reference may be null and that is not an error.</b> Under bUnit's loose JS mode an
-/// unimported module comes back as default, and every markup contract renders this page that way. So the import
-/// is attempted once, the result is cached as it is, and a null module means "this browser cannot" -- which is
-/// also the honest answer on Firefox and Safari. Nothing here dereferences it unguarded.</para>
+/// <para><b>The module reference may be null and that is not an error.</b> The import is attempted once and
+/// the result is cached as it is, so a null module means the script itself could not be loaded. Nothing here
+/// dereferences it unguarded.
+/// <b>IT DOES NOT MEAN "THIS BROWSER CANNOT".</b> On Firefox and Safari this module imports perfectly well --
+/// it is a plain ES module and nothing in it touches the folder API at import time -- and
+/// <see cref="SupportedAsync"/> answers false there because <c>supported()</c> inside the script answers
+/// false. A failed import and a browser without the API are two different causes, which
+/// <see cref="SupportedAsync"/> deliberately collapses into one false -- see <see cref="DownloadAsync"/>, which
+/// exists because of that -- and a null module records only the first of them.
+/// This paragraph also used to say that bUnit's loose JS mode returns default for an unimported module, which
+/// the paragraph below measured and contradicts; that paragraph is the one account of the test runtime and
+/// this one makes no claim about it.</para>
 /// <para><b>Writing is the one operation that refuses rather than no-ops.</b> A read with no grant is a
 /// question with no answer, so null is right. A write with no grant is a correction that was supposed to be
 /// saved, so it throws and the page says so: a save that silently does nothing is the worst outcome available.
