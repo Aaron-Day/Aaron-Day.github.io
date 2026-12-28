@@ -186,7 +186,7 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
 
     /// <summary>One tile's caption as laid out, with the box of its list item and of its caption's row.</summary>
     private sealed record Caption(double Top, double Bottom, double RowTop, double RowHeight, double Content,
-                                  double Line, string Players, double PlayersUnbroken, double Column);
+                                  double Line, string Players, double PlayersUnbroken, double Column, int Lines);
 
     /// <summary>Every tile's caption, in the grid's order.</summary>
     private const string Captions = """
@@ -196,6 +196,13 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
           const item = li.getBoundingClientRect();
           const facts = [...meta.children];
           const content = Math.max(...facts.map(f => f.getBoundingClientRect().bottom)) - row.top;
+          // Lines of TEXT, and not a height: the caption is a wrapping flex box stretched to its row, which
+          // spreads its lines, so a taller neighbour would make this tile look as tall as that one.
+          const lines = new Set(facts.flatMap(f => {
+            const range = document.createRange();
+            range.selectNodeContents(f);
+            return [...range.getClientRects()].map(r => Math.round(r.top));
+          })).size;
           const players = meta.querySelector(".tile-players");
           let unbroken = 0;
           if (players) {
@@ -208,7 +215,7 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
           }
           return [item.top, item.bottom, row.top, row.height, content,
                   parseFloat(getComputedStyle(meta).lineHeight), players ? players.textContent : "",
-                  unbroken, item.width].join("|");
+                  unbroken, item.width, lines].join("|");
         })
         """;
 
@@ -216,7 +223,7 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
     {
         var p = line.Split('|');
         double N(int i) => double.Parse(p[i], System.Globalization.CultureInfo.InvariantCulture);
-        return new Caption(N(0), N(1), N(2), N(3), N(4), N(5), p[6], N(7), N(8));
+        return new Caption(N(0), N(1), N(2), N(3), N(4), N(5), p[6], N(7), N(8), (int)N(9));
     }
 
     /// <summary>
@@ -258,7 +265,7 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
         foreach (var c in unbounded)
         {
             output.WriteLine($"\"{c.Players}\": {c.PlayersUnbroken}px unbroken in a {c.Column}px column, "
-                             + $"caption {c.Content}px in a row of {c.RowHeight}px, line {c.Line}px");
+                             + $"{c.Lines} lines of {c.Line}px in a row of {c.RowHeight}px");
         }
 
         Assert.True(unbounded.Count > 0 && unbounded.All(c => c.PlayersUnbroken > c.Column + 1),
@@ -266,14 +273,14 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
             + $"unbroken. It found {unbounded.Count}, so it can no longer tell a wrapping fact from a nowrap one.");
 
         // Three facts, one of them on two lines.
-        Assert.All(unbounded, c => Assert.True(c.Content >= (4 * c.Line) - 1,
+        Assert.All(unbounded, c => Assert.True(c.Lines == 4,
             $"\"{c.Players}\" is {c.PlayersUnbroken}px in a {c.Column}px column, and its caption is "
-            + $"{c.Content}px tall: less than the four {c.Line}px lines it takes with that fact broken. The fact "
-            + "has not broken. SC 1.4.12 Text Spacing, Level AA."));
+            + $"{c.Lines} lines rather than the four it takes with that fact broken. SC 1.4.12 Text Spacing, "
+            + "Level AA."));
 
         foreach (var row in captions.GroupBy(c => Math.Round(c.Top)))
         {
-            var tallest = row.Max(c => c.Content);
+            var tallest = row.Max(c => c.Lines * c.Line);
 
             Assert.All(row, c =>
             {
