@@ -18,8 +18,15 @@ namespace MovieLibrary.GamesImport;
 /// it from a new download could pair two different pictures.
 ///
 /// <b>The downloads are untrusted.</b> They go to the directory the caller names, which should be outside the
-/// project; nothing here checks that it is. The format is
-/// read from the bytes, never from the URL or the Content-Type header; only JPEG, PNG and WebP are decoded; and every output is re-encoded from pixels, so nothing else in a download reaches the repository.
+/// project; nothing here checks that it is. The format is read from the bytes, never from the URL or the
+/// Content-Type header; only JPEG, PNG and WebP are decoded; and every output is re-encoded from pixels, so
+/// nothing else in a download reaches the repository.
+///
+/// <b>ONE HANDLE'S FAILURE IS ONE HANDLE'S FAILURE.</b> Everything between decoding a download and placing
+/// its two files is per-handle and is recorded in the run's failure list rather than thrown out of it. This
+/// tool's ordinary outcome over 308 boxes is that some of them fail -- 300 of the sources are one dead
+/// company's bucket -- and the summary naming them is the only place a handle with no file is ever reported.
+/// A failure that ended the run would take that summary with it.
 ///
 /// <b>Neither size is padded.</b> Each keeps the box's own aspect ratio, and a source smaller than a cap is
 /// not enlarged, so the files have differing dimensions. A tile that wants a square box gets one from CSS.
@@ -71,17 +78,69 @@ internal static class BoxImages
             formats[format] = formats.GetValueOrDefault(format) + 1;
             if (HasTransparency(image)) transparent.Add(handle);
 
-            // Both are encoded before either is written, so a failed encode leaves the pair as it was.
-            using var full = Encode(image, FullEdge, FullQuality);
-            using var tile = Encode(image, TileEdge, TileQuality);
-            if (full is null || tile is null)
-            {
-                failed[handle] = "it could not be encoded as WebP";
-                continue;
-            }
+            var fullPath = Path.Combine(fullDir, $"{handle}.webp");
+            var tilePath = Path.Combine(tileDir, $"{handle}.webp");
+            SKData? full = null, tile = null;
 
-            Write(full, Path.Combine(fullDir, $"{handle}.webp"), overwrite);
-            Write(tile, Path.Combine(tileDir, $"{handle}.webp"), overwrite);
+            try
+            {
+                // BOTH ARE ENCODED BEFORE EITHER IS PLACED, so a failed encode leaves the pair as it was --
+                // and the encode is inside this try because it can fail BY THROWING and not only by answering
+                // null. Encode's own halving step throws InvalidOperationException when SKBitmap.Resize hands
+                // nothing back, and unhandled that escaped this method altogether: the remaining handles went
+                // unprocessed and the failure summary below, the one place a handle with no file is named,
+                // never printed. Now it is this handle's failure and the run carries on.
+                full = Encode(image, FullEdge, FullQuality);
+                tile = Encode(image, TileEdge, TileQuality);
+                if (full is null || tile is null)
+                {
+                    failed[handle] = "it could not be encoded as WebP";
+                    continue;
+                }
+
+                // BOTH STAGED BEFORE EITHER IS RENAMED, which is the same argument one step further out. The
+                // write used to create and rename one file at a time, so an IO failure on the second left the
+                // pair MISMATCHED: under --overwrite the full-size copy was the new art while the tile was
+                // still the old one, and the re-run guard above deliberately skips a handle that has either
+                // of its files, so nothing would have looked at it again. Staging both first means a failure
+                // before the first rename publishes nothing at all.
+                Stage(full, fullPath);
+                Stage(tile, tilePath);
+
+                Place(fullPath, overwrite);
+
+                try
+                {
+                    Place(tilePath, overwrite);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // The one gap that is left: two renames on one disk, with the first already done. It
+                    // cannot be undone -- the file it replaced is gone -- so it is REPORTED, because the
+                    // re-run guard will not revisit this handle and a mismatched pair that nobody is told
+                    // about is found by looking at the page.
+                    failed[handle] =
+                        $"its full-size copy was replaced and its tile was not ({ex.GetType().Name}: "
+                        + $"{ex.Message}), so the two no longer match: re-run this handle with --overwrite "
+                        + "once the cause is fixed";
+                    continue;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                          or InvalidOperationException)
+            {
+                failed[handle] = $"{ex.GetType().Name}: {ex.Message}";
+            }
+            finally
+            {
+                full?.Dispose();
+                tile?.Dispose();
+
+                // Whatever happened, no staged file is left behind. After a placed rename there is nothing at
+                // the temporary name to remove, which Discard treats as the ordinary case.
+                Discard(fullPath);
+                Discard(tilePath);
+            }
         }
 
         Console.WriteLine($"Source formats, read from the bytes: {string.Join(", ", formats.Select(f => $"{f.Key} {f.Value}"))}");
@@ -240,16 +299,36 @@ internal static class BoxImages
     }
 
     /// <summary>
-    /// Writes beside the target and then renames over it, so an interrupted write never leaves a partial image
-    /// under the real name.
+    /// Writes the bytes BESIDE the target, under the name <see cref="Place"/> renames. Nothing already
+    /// published is touched, so an interrupted write never leaves a partial image under the real name.
     /// </summary>
-    private static void Write(SKData data, string path, bool overwrite)
+    private static void Stage(SKData data, string path)
     {
-        var temporary = path + ".tmp";
-        using (var file = File.Create(temporary))
-            data.SaveTo(file);
+        using var file = File.Create(path + ".tmp");
+        data.SaveTo(file);
+    }
 
-        File.Move(temporary, path, overwrite);
+    /// <summary>
+    /// Renames the staged file over the target. The one step that changes what the site serves, and the
+    /// reason the pair is staged in full before either of them reaches this.
+    /// </summary>
+    private static void Place(string path, bool overwrite) => File.Move(path + ".tmp", path, overwrite);
+
+    /// <summary>
+    /// Removes a staged file that was never placed, or does nothing where it was. Best effort and silent: a
+    /// leftover temporary file is untidy rather than harmful, and failing to clear one must not turn one
+    /// failure into two.
+    /// </summary>
+    private static void Discard(string path)
+    {
+        try
+        {
+            File.Delete(path + ".tmp");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // It was already gone, or something else holds it.
+        }
     }
 
     private static bool HasTransparency(SKBitmap image)
