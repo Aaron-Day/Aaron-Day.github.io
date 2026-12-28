@@ -238,6 +238,94 @@ public class GameFilterTests
         Assert.Equal([new GameTag("War", 1)], vocabulary.Categories);
     }
 
+    // ================================================================ ticking and unticking
+
+    [Fact]
+    public void UntickingAPlayerCountRemovesThatOneAlone()
+    {
+        var two = None.WithPlayers(4, true).WithPlayers(2, true);
+
+        Assert.Equal([2, 4], two.Players);
+        Assert.Equal([4], two.WithPlayers(2, false).Players);
+        Assert.Empty(two.WithPlayers(2, false).WithPlayers(4, false).Players);
+    }
+
+    [Fact]
+    public void UntickingAPlaytimeBandRemovesThatOneAlone()
+    {
+        var two = None.WithPlaytime(PlaytimeBand.Over120, true).WithPlaytime(PlaytimeBand.UpTo30, true);
+
+        Assert.Equal([PlaytimeBand.UpTo30, PlaytimeBand.Over120], two.Playtimes);
+        Assert.Equal([PlaytimeBand.Over120], two.WithPlaytime(PlaytimeBand.UpTo30, false).Playtimes);
+        Assert.Empty(two.WithPlaytime(PlaytimeBand.UpTo30, false).WithPlaytime(PlaytimeBand.Over120, false).Playtimes);
+    }
+
+    [Fact]
+    public void UntickingAnAgeBandRemovesThatOneAlone()
+    {
+        var two = None.WithAge(AgeBand.Over14, true).WithAge(AgeBand.UpTo8, true);
+
+        Assert.Equal([AgeBand.UpTo8, AgeBand.Over14], two.Ages);
+        Assert.Equal([AgeBand.Over14], two.WithAge(AgeBand.UpTo8, false).Ages);
+        Assert.Empty(two.WithAge(AgeBand.UpTo8, false).WithAge(AgeBand.Over14, false).Ages);
+    }
+
+    [Fact]
+    public void UntickingAMechanicRemovesThatOneAlone()
+    {
+        var two = None.WithMechanic("Trading", true).WithMechanic("Dice", true).WithMechanic("Dice", true);
+
+        Assert.Equal(["Dice", "Trading"], two.Mechanics);
+        Assert.Equal(["Trading"], two.WithMechanic("Dice", false).Mechanics);
+        Assert.Empty(two.WithMechanic("Dice", false).WithMechanic("Trading", false).Mechanics);
+    }
+
+    [Fact]
+    public void UntickingACategoryRemovesThatOneAlone()
+    {
+        var two = None.WithCategory("War", true).WithCategory("Card", true).WithCategory("Card", true);
+
+        Assert.Equal(["Card", "War"], two.Categories);
+        Assert.Equal(["War"], two.WithCategory("Card", false).Categories);
+        Assert.Empty(two.WithCategory("Card", false).WithCategory("War", false).Categories);
+    }
+
+    [Theory]
+    [InlineData("query")]
+    [InlineData("players")]
+    [InlineData("playtime")]
+    [InlineData("age")]
+    [InlineData("mechanic")]
+    [InlineData("category")]
+    public void AnyOneFacetAloneIsFiltering(string facet)
+    {
+        var state = facet switch
+        {
+            "query" => None with { Query = "a" },
+            "players" => None.WithPlayers(2, true),
+            "playtime" => None.WithPlaytime(PlaytimeBand.UpTo30, true),
+            "age" => None.WithAge(AgeBand.UpTo8, true),
+            "mechanic" => None.WithMechanic("Dice", true),
+            "category" => None.WithCategory("War", true),
+            _ => throw new ArgumentOutOfRangeException(nameof(facet), facet, null),
+        };
+
+        Assert.True(state.IsFiltering);
+    }
+
+    [Fact]
+    public void WithEveryFacetClearNothingIsFilteringWhateverTheSortViewAndModes()
+    {
+        Assert.False(None.IsFiltering);
+        Assert.False((None with
+        {
+            Sort = GameSort.Community,
+            View = GameView.Grouped,
+            MechanicsMode = MatchMode.Any,
+            CategoriesMode = MatchMode.Any,
+        }).IsFiltering);
+    }
+
     [Fact]
     public void WithinDropsWhatNothingCarries()
     {
