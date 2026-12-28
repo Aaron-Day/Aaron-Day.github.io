@@ -731,6 +731,24 @@ public class TvFilterTests : BunitContext
         Assert.Equal(box, ((Microsoft.AspNetCore.Components.ElementReference)focus.Arguments[0]!).Id);
     }
 
+    /// <summary>
+    /// A cold load arms the polite region with the loading line, and the Ready state has to replace it.
+    /// Otherwise "Loading series" stays in the region beside a wall that has loaded.
+    /// </summary>
+    [Theory]
+    [InlineData("/tv", "The library holds 4 series.")]
+    [InlineData("/tv?q=Bureau", "1 series matches.")]
+    public void AColdLoadReplacesTheLoadingLineWithWhatArrived(string address, string expected)
+    {
+        var open = Render(address, cold: true);
+
+        open.Cut.WaitForAssertion(() =>
+        {
+            Settle(open);
+            Assert.Equal(expected, Status(open));
+        });
+    }
+
     /// <remarks>
     /// <b>A count is spoken because a facet changed what is on the wall with nothing else to say so</b>,
     /// which is the case SC 4.1.3 Status Messages is about. "series" is its own plural, so the only form
@@ -759,9 +777,10 @@ public class TvFilterTests : BunitContext
     }
 
     /// <remarks>
-    /// Nothing is said on arrival, filtered or not: RouteAnnouncer says "TV" and the count is visible text
-    /// above the wall, so a status message would be a second utterance about an arrival the reader has
-    /// already been told about. A count is owed only where a facet changed under him.
+    /// Nothing is said on arriving at a wall that is Ready on its first render, filtered or not:
+    /// RouteAnnouncer says "TV" and the count is visible text above the wall, so a status message would be a
+    /// second utterance about an arrival the reader has already been told about. A count is owed where a
+    /// facet changed under him, or where the page had said it was loading and has to say what arrived.
     /// </remarks>
     [Fact]
     public void ArrivingAtAFilteredAddressSaysNothing()

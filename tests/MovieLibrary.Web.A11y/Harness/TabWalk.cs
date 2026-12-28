@@ -21,7 +21,7 @@ namespace MovieLibrary.Web.A11y.Harness;
 /// together cannot exceed 49 stops. <b>On top of that come the tiles</b> - each one a link to its
 /// film since the film page shipped, and each one a favorite button as well since the star shipped - which is
 /// <see cref="StopsFromAFullPageOfTiles"/> = 120 more and by far the largest term in the sum, so at the default
-/// page size no library can have more than <see cref="MostStopsTheRealPageCanHave"/> = 168 stops. It needs one press more than that to
+/// page size no library can have more than <see cref="MostStopsTheRealPageCanHave"/> = 169 stops. It needs one press more than that to
 /// leave, and <see cref="SpareForNewControls"/> is room for a control someone adds to the shell later.
 /// </para>
 /// <para>

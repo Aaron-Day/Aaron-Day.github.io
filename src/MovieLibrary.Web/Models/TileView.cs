@@ -50,10 +50,10 @@ public enum TileShape
 /// font-size, the forced-colors block and the gold on the owner's own score -- so a copy of it would have
 /// been a second sheet of measured arguments that nothing held together. (This sentence used to put a number
 /// on those assertions and on the sheet's length. Neither figure matched any reading of the tree, and the
-/// argument does not need one, so the arithmetic is gone rather than re-measured.) The two pages now
-/// look alike by construction rather than by inspection, which is what SC 3.2.3 Consistent Navigation and
-/// SC 3.2.4 Consistent Identification ask for and what a reader who has learned one wall gets for free on
-/// the other.
+/// argument does not need one, so the arithmetic is gone rather than re-measured.) The walls, the games
+/// wall with them, look alike by construction rather than by inspection, which is what SC 3.2.3 Consistent
+/// Navigation and SC 3.2.4 Consistent Identification ask for and what a reader who has learned one wall gets
+/// for free on the others.
 /// </para>
 /// <para>
 /// <b>The mapping is where the subject-specific judgement lives</b>, and that is the point of the split:

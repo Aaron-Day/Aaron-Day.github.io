@@ -10,8 +10,8 @@ namespace MovieLibrary.Web.Tests;
 /// <summary>
 /// The board games wall, in the real app at <c>/games</c>, under the real router and layout. The pure
 /// filtering is <c>GameFilterTests</c>, the address contract is <c>GameQueryStateTests</c> and the tile is
-/// <c>GameTileTests</c>; this file is the WIRING -- that the wall says what it counts, that the one control
-/// it draws reaches the wall and the address, and that an address reaches the wall the other way.
+/// <c>GameTileTests</c>; this file is the WIRING -- that the wall says what it counts, that the sort
+/// reaches the wall and the address, and that an address reaches the wall the other way.
 /// </summary>
 /// <remarks>
 /// <b>Deliberately a near-copy of the other two walls' own files, and that is the point.</b> SC 3.2.4
@@ -36,26 +36,33 @@ public class GamesWallTests : BunitContext
     private sealed record Open(IRenderedComponent<MovieLibrary.Web.App> Cut, ManualTimeProvider Clock,
                                BunitNavigationManager Nav);
 
-    /// <param name="cold">
-    /// Serve the games document after a yield, so the page renders once while it is still loading and
-    /// announces the loading line. Everything else here is warm on purpose: a page that was Ready on its
-    /// first render is the fast path a return visit really takes.
+    /// <param name="stored">
+    /// What this browser already holds, served to a read that answers synchronously, as a real one does.
+    /// </param>
+    /// <param name="responders">
+    /// The games document's answers in turn, where a test needs a fetch it can hold or one that fails
+    /// first. Everything else here is warm on purpose: a page that was Ready on its first render is the
+    /// fast path a return visit really takes.
     /// </param>
     private Open Render(string address = "/games", CatalogOutcome outcome = CatalogOutcome.Ready,
-                        string? games = null, bool cold = false)
+                        string? games = null, string? stored = null,
+                        Func<Task<HttpResponseMessage>>[]? responders = null)
     {
         var (clock, stub) = this.AddAnnouncerAndCatalog(StubCatalog.Json("[]"));
-        stub.Serves(StubCatalog.Games, (games, cold) switch
+        stub.Serves(StubCatalog.Games, responders
+            ?? [games is null ? AnnouncerTestExtensions.GamesResponder(outcome) : StubCatalog.Json(games)]);
+
+        if (stored is not null)
         {
-            (null, false) => AnnouncerTestExtensions.GamesResponder(outcome),
-            (null, true) => AnnouncerTestExtensions.GamesAfterYielding(),
-            (not null, false) => StubCatalog.Json(games),
-            (not null, true) => StubCatalog.JsonAfterYielding(games),
-        });
+            Storage.InProcess = true;
+            Storage.Json = stored;
+        }
 
         var cut = this.RenderAppAt(address);
         return new Open(cut, clock, Services.GetRequiredService<BunitNavigationManager>());
     }
+
+    private FakePreferenceStorage Storage => Services.GetRequiredService<FakePreferenceStorage>();
 
     private Announcer Spoken() => Services.GetRequiredService<Announcer>();
 
@@ -129,7 +136,7 @@ public class GamesWallTests : BunitContext
 
     /// <remarks>
     /// "1 game" and not "1 games", which is the whole reason the grid takes the noun in both numbers. The
-    /// address is what narrows the wall to one: this page draws no control that can.
+    /// address is what narrows the wall to one: this page draws no facet that could.
     /// </remarks>
     [Fact]
     public void TheCountInflectsItsNounAtOne()
@@ -178,7 +185,7 @@ public class GamesWallTests : BunitContext
         Assert.Equal("name", Sort(open.Cut).GetAttribute("value"));
     }
 
-    /// <summary>A re-sort reaches the wall and the address, and leaves the reader on page 1.</summary>
+    /// <summary>A re-sort reaches the wall and the address.</summary>
     [Fact]
     public void ChoosingAnOrderReordersTheWallAndWritesTheAddress()
     {
@@ -290,7 +297,7 @@ public class GamesWallTests : BunitContext
 
     /// <summary>
     /// <b>A SHARED GAMES LINK CANNOT LOSE A FILTER ON THE NEXT WRITE.</b> Two filters arrive in the address,
-    /// the reader touches the only control on the page, and both are still there afterwards -- on the wall
+    /// the reader changes the sort, a control with nothing to do with either, and both are still there afterwards -- on the wall
     /// and in the address.
     /// </summary>
     /// <remarks>
@@ -434,18 +441,125 @@ public class GamesWallTests : BunitContext
     /// <summary>
     /// A COLD load announces the loading line and then takes it back, because the Ready arm says the
     /// library's own sentence over it. A page that was Ready on its first render never arms the region at
-    /// all, which is what <c>cold: true</c> is for.
+    /// all, so the fetch is held until the loading line has been heard.
     /// </summary>
     [Fact]
     public void AColdLoadSaysItIsLoadingAndThenSaysWhatArrived()
     {
-        var open = Render(cold: true);
+        var fetch = new StubCatalog.Gate();
+        var open = Render(responders: [fetch.Holding(AnnouncerTestExtensions.GamesResponder(CatalogOutcome.Ready))]);
         Settle(open);
+
+        Assert.Equal(Games.LoadingSpoken, Spoken().StatusText);
+
+        fetch.Open();
 
         open.Cut.WaitForAssertion(() => Assert.Equal(NameOrder, Names(open.Cut)));
+
+        // Settled inside the wait: the tiles are in the markup before the after-render pass has spoken.
+        open.Cut.WaitForAssertion(() =>
+        {
+            Settle(open);
+            Assert.Equal("The library holds 4 games.", Spoken().StatusText);
+        });
+    }
+
+    /// <summary>
+    /// A retry that succeeds brings the wall back and takes focus to the heading, because the button the
+    /// reader was standing on has gone with the failed state.
+    /// </summary>
+    [Fact]
+    public async Task ASuccessfulRetryShowsTheWallAndTakesFocusToTheHeading()
+    {
+        var open = Render(responders:
+        [
+            AnnouncerTestExtensions.GamesResponder(CatalogOutcome.Failed),
+            AnnouncerTestExtensions.GamesResponder(CatalogOutcome.Ready),
+        ]);
+
+        await open.Cut.Find(".games-state button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         Settle(open);
 
-        open.Cut.WaitForAssertion(
-            () => Assert.Equal("The library holds 4 games.", Spoken().StatusText));
+        Assert.Equal(NameOrder, Names(open.Cut));
+        Assert.Empty(open.Cut.FindAll(".games-state button"));
+        Assert.Equal("The library holds 4 games.", Spoken().StatusText);
+
+        var focus = JSInterop.VerifyFocusAsyncInvoke();
+        // The markup carries no id for a captured element, so the page's own reference is read.
+        var heading = (Microsoft.AspNetCore.Components.ElementReference)typeof(Games)
+            .GetField("heading", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(open.Cut.FindComponent<Games>().Instance)!;
+        Assert.Equal(
+            heading.Id,
+            ((Microsoft.AspNetCore.Components.ElementReference)focus.Arguments[0]!).Id);
+    }
+
+    // ================================================================ the page size
+
+    /// <summary>
+    /// A new size keeps the game that was first on screen on screen, goes into the address with the page,
+    /// and is remembered.
+    /// </summary>
+    [Fact]
+    public void ChoosingASizeKeepsTheReadersPlaceAndRemembersIt()
+    {
+        var open = Render("/games?size=20&page=3", games: Bulk(100));
+        Assert.Equal("Game 041", Names(open.Cut)[0]);
+
+        open.Cut.Find("#page-size").Change("40");
+
+        Assert.Equal(40, Names(open.Cut).Length);
+        Assert.Equal("Game 041", Names(open.Cut)[0]);
+        Assert.Equal("games?size=40&page=2", Relative(open));
+        Assert.Contains("\"size\":40", Storage.Json, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The remembered size is read before the first render, which is <c>LoadNow</c>. The address is read
+    /// only when it changes, so a size that arrived later would never reach the wall.
+    /// </summary>
+    [Fact]
+    public void TheWallOpensOnTheRememberedSize()
+    {
+        var open = Render(games: Bulk(25), stored: """{"v":1,"size":20}""");
+
+        Assert.Equal("20", open.Cut.Find("#page-size").GetAttribute("value"));
+        Assert.Equal(20, Names(open.Cut).Length);
+    }
+
+    /// <summary>A browser that refuses the save keeps the chosen size on screen and says what was lost.</summary>
+    [Fact]
+    public void ARefusedSaveSaysSoInBothChannels()
+    {
+        var open = Render(games: Bulk(25));
+        Storage.Refuse = true;
+
+        open.Cut.Find("#page-size").Change("20");
+        Settle(open);
+
+        Assert.Equal(20, Names(open.Cut).Length);
+        Assert.Contains(
+            MovieLibrary.Web.Components.FavoriteButton.CouldNotSave,
+            open.Cut.FindAll(".games-state p").Select(p => p.TextContent.Trim()));
+        Assert.Equal(MovieLibrary.Web.Components.FavoriteButton.CouldNotSave, Spoken().AlertText);
+    }
+
+    // ================================================================ a name the collection has lost
+
+    /// <summary>
+    /// A mechanic no game carries does not narrow the wall, since nothing on screen could untick it. It
+    /// stays in the address through the next write.
+    /// </summary>
+    [Fact]
+    public void AMechanicNoGameCarriesNarrowsNothingAndStaysInTheAddress()
+    {
+        var open = Render("/games?mechanic=Renamed%20Away");
+
+        Assert.Equal(NameOrder, Names(open.Cut));
+
+        Sort(open.Cut).Change("published");
+
+        Assert.Equal(4, Names(open.Cut).Length);
+        Assert.Contains("mechanic=Renamed", Relative(open), StringComparison.Ordinal);
     }
 }

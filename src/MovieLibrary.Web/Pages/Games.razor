@@ -12,10 +12,12 @@
    Movies.razor already met and wrote down. What differs is named where it differs and nowhere else.
 
    WHAT THIS WALL DOES NOT HAVE YET, said here so a reader does not go looking for it. There is no facet
-   panel: the sort select below is the only control this page draws, and it sits where the panel will go so
-   that adding one moves nothing. The address is read in full all the same -- every games key, not just the
-   sort -- because a link carrying a player count or a mechanic has to narrow this wall whether or not a
-   checkbox for it is on screen yet, and because the next write must not throw the rest of it away.
+   panel: the sort select below is the only control of this page's own that orders or narrows the wall, and
+   it sits where the panel will go so that adding one moves nothing. (The page size picker and the pagers
+   come with the grid; Clear all filters and Try again appear only in their own states.) The address is read
+   in full all the same -- every games key, not just the sort -- because a link carrying a player count or a
+   mechanic has to narrow this wall whether or not a checkbox for it is on screen yet, and because the next
+   write must not throw the rest of it away.
 
    NO FAVOURITE AND NO SCORE OF HIS OWN ON A GAMES TILE, and that is a gap rather than a decision. Both
    would have to be saved under a TitleKind, PreferenceStore.Map has an arm per kind and there is no Game
@@ -705,7 +707,7 @@
     /// WHATEVER SETS THE QUERY HERE MUST TRIM IT. <c>QueryState.ReadGames</c> trims what it reads and
     /// <c>GameFilter.Matches</c> compares the string AS HELD, so a state built from typed text without a
     /// trim would match one set of games while the address, and therefore a link to it, matched another.
-    /// Nothing on this page sets it yet -- the only control is the sort -- so there is no call to guard; the
+    /// Nothing on this page sets it yet -- there is no search box -- so there is no call to guard; the
     /// search box is where the trim has to go in.
     /// </para>
     /// </remarks>
@@ -732,9 +734,9 @@
     /// SC 3.2.4 Consistent Identification failing where a reader would certainly meet it.
     /// <para>
     /// The button that was pressed is removed by the very change it makes, and focus on a removed element
-    /// falls to the body: the next Tab would restart above the skip link. The sort select is this wall's
-    /// first and only control and is there in every Ready state, which is what the other two walls use
-    /// their panel's search box for.
+    /// falls to the body: the next Tab would restart above the skip link. The sort select is the first
+    /// control on the wall and is there in every Ready state that has games to order, which is what the
+    /// other two walls use their panel's search box for.
     /// </para>
     /// </remarks>
     private async Task ClearAll()

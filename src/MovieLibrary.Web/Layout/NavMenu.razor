@@ -31,9 +31,11 @@
     // "Television" there would have been a green build.
     // GAMES SITS BETWEEN TV AND LISTS, with the three catalogue walls together and the owner's own page
     // last: Lists is about what he has marked across all three, so it reads as the thing that follows them
-    // rather than one of them. Four links now, and there is no collapsed state to handle -- the drawer went
-    // on 26 December 2026, so these wrap to a second row at 320px with no mechanism at all (NavLayoutTests
-    // measures that they wrap rather than stack or overflow, at four links as it did at three).
+    // rather than one of them. Four links now, and there is no collapsed state to handle: the drawer went
+    // on 26 December 2026, and the list is a wrapping flex row, so a link that does not fit takes a further
+    // row with no mechanism at all. At 320px all four still fit on one (measured in Edge at the default text
+    // size). NavLayoutTests asserts at that width that the list does not overflow and is not stacked one
+    // link to a row; it does not say how many rows there are.
     internal static readonly NavItem[] Items =
     {
         new("Movies", "movies", new[] { "", "movies" }),

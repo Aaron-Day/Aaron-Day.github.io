@@ -348,6 +348,9 @@
     private bool retrying;
     private bool loadingAnnounced;
 
+    /// <summary>True while the loading line this page armed the polite region with is still in it.</summary>
+    private bool loadingLineStanding;
+
     /// <summary>
     /// True once this browser has refused to save a change. Never goes back to false: the cause is the
     /// device rather than the press. See <c>Movies.OnStorageRefused</c>.
@@ -427,6 +430,14 @@
         },
     };
 
+    /// <summary>
+    /// What replaces the loading line when the series arrive: the same words that are on screen, unless the
+    /// address arrived with a filter already in it, when the library's total is not what the reader is
+    /// looking at and the count of what they are looking at is.
+    /// </summary>
+    private string OpeningSentence =>
+        ShowFilters && Effective.IsFiltering ? CountSentence(shown.Count, Effective) : Sentence;
+
     /// <remarks>
     /// Nothing is announced here. A message raised before the first render starts its settle timer while
     /// the clearing render is still queued, so the real gap becomes "delay minus handler time" and
@@ -494,6 +505,7 @@
                 if (!loadingAnnounced)
                 {
                     loadingAnnounced = true;
+                    loadingLineStanding = true;
                     Announcer.Status(LoadingSpoken);
                 }
 
@@ -505,6 +517,7 @@
                 // "Loading series" beside a page that says the library could not be loaded is a stale
                 // statement. Idempotent over an already-empty region.
                 Announcer.Status("");
+                loadingLineStanding = false;
 
                 // THE FOCUS MOVE IS THE PRIMARY CHANNEL and it runs FIRST, because a screen reader reads
                 // the contents of a focused unnamed tabindex="-1" container and this container's whole text
@@ -547,8 +560,12 @@
                 {
                     focusHeadingAfterRetry = false;
                     await PageFocus.Outright(heading);
-                    break;
                 }
+
+                // Claimed before any await below, so a render that arrives while a focus call is suspended
+                // cannot answer the same loading line a second time.
+                var replaceLoadingLine = loadingLineStanding;
+                loadingLineStanding = false;
 
                 // THE FILTER LEFT NOTHING, so the pager and the tiles have gone from the DOM and a reader
                 // who was standing in them is now on a removed node -- which browsers resolve to the body,
@@ -556,6 +573,7 @@
                 // to do at all: a reader whose focus is still on the checkbox he just ticked keeps it, and
                 // only focus that has fallen to the body (or sits on a keeper) is taken. Once per run of
                 // zero results, so a second render does not move it again.
+                var movedToEmpty = false;
                 if (ShowFilters && shown.Count == 0)
                 {
                     if (!emptyHandled)
@@ -569,7 +587,8 @@
                         // reason the Failed branch clears it: nothing else is going to replace it now, and
                         // "Loading series" left beside a wall that says the list is empty is a stale
                         // statement.
-                        if (await PageFocus.IfUnmoved(Js, emptyMessage))
+                        movedToEmpty = await PageFocus.IfUnmoved(Js, emptyMessage);
+                        if (movedToEmpty)
                         {
                             Stop(announceTimer);
                             Announcer.Status("");
@@ -580,6 +599,11 @@
                 {
                     emptyHandled = false;
                 }
+
+                // ONLY WHERE A LOADING LINE IS STANDING. A page that was Ready on its first render says
+                // nothing about arriving; one that said it was loading has to say what arrived, or "Loading
+                // series" stays in the region beside a wall that has loaded.
+                if (replaceLoadingLine && !movedToEmpty) Announcer.Status(OpeningSentence);
 
                 break;
         }

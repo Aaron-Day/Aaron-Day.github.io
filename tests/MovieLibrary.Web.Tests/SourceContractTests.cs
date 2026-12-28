@@ -720,7 +720,7 @@ public class SourceContractTests
         // sixty-one over a tree that already held sixty-eight, so it was counted again from the glob
         // rather than incremented.
         Assert.True(files.Count >= 69,
-            "This rule walked " + files.Count + " source files for a NavigateTo( caller. Sixty-one were counted "
+            "This rule walked " + files.Count + " source files for a NavigateTo( caller. Sixty-nine were counted "
             + "across the web and editor projects. Fewer means WebRoot.FilesWithEditor stopped finding "
             + "files, and a caller added in the missing ones would never be seen.");
 

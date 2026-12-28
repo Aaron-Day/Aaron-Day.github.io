@@ -756,10 +756,11 @@ public class MarkupContractTests
         // Floors, with the measurement in the message, because Tasks 7 and 8 only add to both. The numbers
         // matter in the other direction: a shortfall means a scope stopped reaching Ready, not that the site
         // shrank, and the two img contracts are the ones that go quietly vacuous when it does.
-        Assert.True(images >= 8,
-            "The img contracts have " + images + " subjects across " + EveryScope().Count + " scopes. Eight "
-            + "exist: a tile poster on each of the three grid scopes, the film page's poster, backdrop and "
-            + "one cast photo, the series page's poster, and index.html's TMDB logo. Fewer means a page is "
+        Assert.True(images >= 12,
+            "The img contracts have " + images + " subjects across " + EveryScope().Count + " scopes. Twelve "
+            + "exist: seven tile posters over the four grid scopes (one on each films scope, one on the series "
+            + "wall, four on the games wall), the film page's poster, backdrop and one cast photo, the series "
+            + "page's poster, and index.html's TMDB logo. Fewer means a page is "
             + "not reaching its Ready state in these scopes, or a stub fixture has lost its poster path -- "
             + "in either case the poster contracts are checking nothing while reading as covered.");
 
