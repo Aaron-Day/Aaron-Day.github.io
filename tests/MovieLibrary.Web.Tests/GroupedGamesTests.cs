@@ -203,13 +203,74 @@ public class GroupedGamesTests : BunitContext
     [Fact]
     public void AChainGoesUnderItsTopAndACycleStandsAsTiles()
     {
-        var groups = GameFilter.Arrange(Broken, GameView.Grouped)
+        var groups = GameFilter.Arrange(Broken, GameView.Grouped, Broken)
             .ToDictionary(g => g.Game.Handle, g => g.Expansions.Select(e => e.Handle).ToArray());
 
         Assert.Equal(
             ["chain-top", "cycle-one", "cycle-two", "dangling", "itself", "on-the-cycle"], groups.Keys.Order());
         Assert.Equal(["chain-middle", "chain-end"], groups["chain-top"]);
         Assert.All(groups.Where(g => g.Key != "chain-top"), g => Assert.Empty(g.Value));
+    }
+
+    private static string[] Expands(Open open) =>
+        [.. open.Cut.FindAll("ul.grid .tile-expands").Select(f => f.TextContent)];
+
+    [Fact]
+    public void AnExpansionShownWithoutItsBaseNamesItInTheCaption()
+    {
+        var open = Render("/games?view=grouped&players=6");
+
+        var tile = open.Cut.Find("ul.grid > li > .tile");
+        Assert.Equal(["Expands alpha"], Expands(open));
+        Assert.Equal("Expands alpha", tile.QuerySelector(".tile-body .tile-meta > :first-child")!.TextContent);
+        Assert.False(tile.QuerySelector("a")!.HasAttribute("aria-label"));
+    }
+
+    /// <remarks>
+    /// The flat view, a grouped wall with every base on it, an expansion nested under a base that passed, and
+    /// an expansion whose base nobody holds.
+    /// </remarks>
+    [Theory]
+    [InlineData("/games")]
+    [InlineData("/games?players=6")]
+    [InlineData("/games?view=grouped")]
+    [InlineData("/games?view=grouped&players=2")]
+    [InlineData("/games?view=grouped&q=orphan")]
+    public void NoOtherTileNamesABaseGame(string address)
+    {
+        var open = Render(address);
+
+        Assert.NotEmpty(open.Cut.FindAll("ul.grid .tile"));
+        Assert.Empty(Expands(open));
+    }
+
+    /// <summary>Choosing the flat view takes the line off the same tile.</summary>
+    [Fact]
+    public void SwitchingToTheFlatViewDropsTheBaseGamesName()
+    {
+        var open = Render("/games?view=grouped&players=6");
+
+        Choose(open, "As their own tiles");
+
+        Assert.Equal(["alpha-six"], Tiles(open));
+        Assert.Empty(Expands(open));
+    }
+
+    /// <summary>
+    /// With the middle of a chain filtered out the end stands alone and names the middle. A handle that
+    /// names nothing gives no line.
+    /// </summary>
+    [Fact]
+    public void ALeftOutBaseIsTheOneTheHandleNames()
+    {
+        var groups = GameFilter.Arrange(
+                [.. Broken.Where(g => g.Handle != "chain-middle")], GameView.Grouped, Broken)
+            .ToDictionary(g => g.Game.Handle, g => g.Expands);
+
+        Assert.Equal("chain-middle", groups["chain-end"]);
+        Assert.Null(groups["dangling"]);
+        Assert.Null(groups["itself"]);
+        Assert.Null(groups["cycle-one"]);
     }
 
     [Fact]

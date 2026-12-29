@@ -120,7 +120,7 @@
                     Page="page" PageChanged="OnPageChanged"
                     PageSize="size" PageSizeChanged="OnSizeChanged" Context="tile"
                     NounSingular="@(Grouped ? "entry" : "game")" NounPlural="@(Grouped ? "entries" : CountedPlural)">
-            @GameTile(tile.Game)
+            @GameTile(tile.Game, tile.Expands)
 
             @* THE EXPANSIONS, in the grouped view. A SIBLING of the tile and never inside it, which holds the
                body and the star alone. The browser's own disclosure, closed, so it needs no ARIA.
@@ -135,7 +135,7 @@
                     <ul role="list">
                         @foreach (var expansion in tile.Expansions)
                         {
-                            <li @key="expansion.Handle">@GameTile(expansion)</li>
+                            <li @key="expansion.Handle">@GameTile(expansion, expands: null)</li>
                         }
                     </ul>
                 </details>
@@ -222,8 +222,8 @@
     /// <c>TitleKind.Game</c> and the HANDLE. A game has no TMDB id, so 0 is passed rather than left to the
     /// default: there is nothing a moved handle could be recovered by.
     /// </remarks>
-    private RenderFragment GameTile(GameRecord game) =>
-        @<PosterTile Tile="TileView.ForGame(game, Preferences.RatingOf(TitleKind.Game, game.Handle))">
+    private RenderFragment GameTile(GameRecord game, string? expands) =>
+        @<PosterTile Tile="TileView.ForGame(game, Preferences.RatingOf(TitleKind.Game, game.Handle), expands)">
             <ActionSlot>
                 <FavoriteButton Kind="TitleKind.Game" Key="@game.Handle" TmdbId="0" Title="@game.Name"
                                 Year="game.YearPublished" Refused="OnStorageRefused" />
@@ -446,7 +446,7 @@
     {
         var passed = GameFilter.Apply(games.Value, Effective);
         matching = passed.Count;
-        shown = GameFilter.Arrange(passed, Effective.View);
+        shown = GameFilter.Arrange(passed, Effective.View, games.Value);
     }
 
     /// <remarks>

@@ -44,7 +44,10 @@ public class GamesWallTests(BrowserGate gate, ITestOutputHelper output)
     /// <summary>200% of the 16px default root size, which is what SC 1.4.4 Resize Text asks for.</summary>
     private const string DoubledText = "html { font-size: 32px }";
 
-    /// <summary>The three facts a games tile can carry, by the class each is rendered under.</summary>
+    /// <summary>
+    /// The three facts a tile on the flat wall can carry, by the class each is rendered under. A base game's
+    /// name, which only the grouped wall adds, is measured in <c>GroupedGamesWallTests</c>.
+    /// </summary>
     /// <remarks>
     /// Named rather than discovered, because this file's whole subject is the caption: a tile that stopped
     /// rendering its facts would leave every measurement below taken over nothing, and a scan that merely

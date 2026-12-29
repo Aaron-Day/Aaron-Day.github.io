@@ -12,7 +12,14 @@ public readonly record struct GameTag(string Name, int Games);
 public sealed record GameVocabulary(IReadOnlyList<GameTag> Mechanics, IReadOnlyList<GameTag> Categories);
 
 /// <summary>One tile on the games wall, and the expansions disclosed under it.</summary>
-public sealed record GameGroup(GameRecord Game, IReadOnlyList<GameRecord> Expansions);
+public sealed record GameGroup(GameRecord Game, IReadOnlyList<GameRecord> Expansions)
+{
+    /// <summary>
+    /// The name of the base game, on an expansion that has a tile of its own in the grouped view because the
+    /// filter left its base game out. Null on every other tile.
+    /// </summary>
+    public string? Expands { get; init; }
+}
 
 /// <summary>What the games wall shows for a filter: the pure half of its panel.</summary>
 public static class GameFilter
@@ -90,19 +97,29 @@ public static class GameFilter
     /// round in a circle. The published data cannot currently reach any of the three. A chain goes under the
     /// game at its top. A record whose chain goes round has no top and is a tile of its own.
     /// </para>
+    /// <para>
+    /// <b>A tile whose base game the filter left out names it</b>, in <see cref="GameGroup.Expands"/>, which
+    /// is why <paramref name="library"/>, every game held, is needed. A handle that names nothing there gives
+    /// no name.
+    /// </para>
     /// </remarks>
-    public static IReadOnlyList<GameGroup> Arrange(IReadOnlyList<GameRecord> shown, GameView view)
+    public static IReadOnlyList<GameGroup> Arrange(
+        IReadOnlyList<GameRecord> shown, GameView view, IReadOnlyList<GameRecord> library)
     {
         if (view != GameView.Grouped) return [.. shown.Select(g => new GameGroup(g, []))];
 
         var held = shown.ToDictionary(g => g.Handle, StringComparer.Ordinal);
         var placed = shown.Select(g => (Game: g, Under: TopOf(g, held))).ToList();
         var nested = placed.Where(p => p.Under != p.Game.Handle).ToLookup(p => p.Under, p => p.Game);
+        var names = library.ToDictionary(g => g.Handle, g => g.Name, StringComparer.Ordinal);
+
+        string? LeftOut(GameRecord game) =>
+            game.ExpandsHandle is { } above && !held.ContainsKey(above) ? names.GetValueOrDefault(above) : null;
 
         return
         [
             .. placed.Where(p => p.Under == p.Game.Handle)
-                .Select(p => new GameGroup(p.Game, [.. nested[p.Game.Handle]])),
+                .Select(p => new GameGroup(p.Game, [.. nested[p.Game.Handle]]) { Expands = LeftOut(p.Game) }),
         ];
     }
 

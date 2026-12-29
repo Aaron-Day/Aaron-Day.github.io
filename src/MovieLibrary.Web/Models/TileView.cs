@@ -135,8 +135,8 @@ public sealed record TileView(
     /// against that cost by the owner on 2026-12-22 and accepted, and this note went on to say that a fourth
     /// would need weighing again. IT HAS BEEN WEIGHED: he asked for his own score on the tile on 2026-12-23
     /// and accepted the fourth fact that adds to a rated SERIES tile. A film tile still carries at most
-    /// three, because his score REPLACES TMDB's rather than joining it; only <c>ForShow</c>, which has no
-    /// vote to replace, reaches four.
+    /// three, because his score REPLACES TMDB's rather than joining it. <c>ForShow</c>, which has no vote to
+    /// replace, reaches four, and so does <c>ForGame</c> on an expansion that names its base game.
     /// </para>
     /// <para>
     /// <c>Franchise</c> is its own member and not a <see cref="TileFact"/>: it sits under the title rather than
@@ -189,7 +189,7 @@ public sealed record TileView(
     /// with the sheet; nothing here asserts them.
     /// </para>
     /// <para>
-    /// <b>THIS IS THE FACTORY THAT REACHES FOUR CAPTION FACTS</b>, and the owner weighed and accepted that
+    /// <b>A RATED SERIES TILE REACHES FOUR CAPTION FACTS</b>, and the owner weighed and accepted that
     /// on 2026-12-23 -- see <see cref="ForFilm"/>'s remarks for the cost it was weighed against. There is no
     /// series vote here to replace, so his score is an ADDITION where it is a substitution on a film. It
     /// cannot be the fact that makes a series caption the widest one: "Your 10/10" is its longest form at
@@ -240,7 +240,12 @@ public sealed record TileView(
     /// The rating is <see cref="GameFilter.OutOfTen"/>'s, the number the Community order sorts on, and is
     /// never the stored 1 to 5 average. That helper returns null for an unrated game, so no rating fact is
     /// rendered. <paramref name="own"/> replaces it, guarded on presence as <see cref="ForFilm"/>'s is, so
-    /// the tile never carries more than three facts.
+    /// the tile carries at most one rating.
+    /// </para>
+    /// <para>
+    /// <paramref name="expands"/> is the base game's name, passed only for an expansion standing on the
+    /// grouped wall without it (<c>GameGroup.Expands</c>). It is the one case with a fourth fact, and it
+    /// comes first: it says what the thing is before the numbers about it.
     /// </para>
     /// <para>
     /// The image is the committed thumbnail named by the handle. <see cref="GameRecord.ImageUrl"/> records
@@ -248,11 +253,13 @@ public sealed record TileView(
     /// carries no badge.
     /// </para>
     /// </remarks>
-    public static TileView ForGame(GameRecord game, int? own)
+    public static TileView ForGame(GameRecord game, int? own, string? expands = null)
     {
         ArgumentNullException.ThrowIfNull(game);
 
-        var facts = new List<TileFact>(3);
+        var facts = new List<TileFact>(4);
+
+        if (expands is not null) facts.Add(new("tile-expands", GameText.Expands(expands)));
 
         if (GameText.Players(game.PlayerCounts) is { } players) facts.Add(new("tile-players", players));
 

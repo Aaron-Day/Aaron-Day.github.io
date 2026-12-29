@@ -64,6 +64,9 @@ internal static class GameText
         { } minutes => minutes.ToString(CultureInfo.InvariantCulture) + " minutes",
     };
 
+    /// <summary>What an expansion's tile says when its base game is not on the wall: "Expands Azul".</summary>
+    public static string Expands(string baseGame) => "Expands " + baseGame;
+
     /// <summary>A rating already out of ten, as the caption shows it: "Community 7.4/10".</summary>
     /// <remarks>
     /// Takes what <c>GameFilter.OutOfTen</c> returns and rescales nothing. "Community" says whose number it

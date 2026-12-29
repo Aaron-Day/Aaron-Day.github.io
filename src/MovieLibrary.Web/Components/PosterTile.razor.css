@@ -203,7 +203,7 @@
    is ONE quantity, and the gap above is the only separator in the DOM, so a quantity broken across two
    lines reads as two facts.
    SOME FACTS ARE PHRASES RATHER THAN QUANTITIES AND ARE EXEMPTED BELOW -- the certification, the episode
-   count and a board game's three. FilmDetail.razor.css already ruled exactly this for the certification and
+   count and a board game's. FilmDetail.razor.css already ruled exactly this for the certification and
    is pinned on it.
    No clamp, no text-overflow and no overflow: hidden here for the same reason the title has none, and
    StyleContractTests asserts all three are absent from this file. .tile-title's min-height reserves two
@@ -239,12 +239,14 @@
 .tile-meta > .tile-cert,
 .tile-meta > .tile-episodes { white-space: normal; overflow-wrap: anywhere; }
 
-/* A BOARD GAME'S THREE, which are phrases too. MEASURED in Edge at .85rem and a 16px root,
+/* A BOARD GAME'S FACTS, which are phrases too. MEASURED in Edge at .85rem and a 16px root,
    "Community 10.0/10" is 118px wide, and the wall's column can be as narrow as 7rem, which is 112px.
    "2 or more players", the players fact of a game with no ceiling, is 105px there and fits. Text spacing
    overrides widen all three further, taking that phrase past 112px too. Held nowrap they would run past the
-   track.
+   track. An expansion standing without its base game says "Expands" and that game's name, which for a long
+   name is several lines in any column here.
    .tile-own-rating IS LEFT OUT, and was checked: "Your 10/10" is 65px, well inside the narrowest column. */
+.tile-meta > .tile-expands,
 .tile-meta > .tile-players,
 .tile-meta > .tile-playtime,
 .tile-meta > .tile-community-rating { white-space: normal; overflow-wrap: anywhere; }

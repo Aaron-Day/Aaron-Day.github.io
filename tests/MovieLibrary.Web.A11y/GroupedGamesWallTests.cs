@@ -115,13 +115,14 @@ public class GroupedGamesWallTests(BrowserGate gate, ITestOutputHelper output)
         var range = await session.Page.Locator(".grid-head .count").InnerTextAsync();
         var entries = Total(range);
 
-        int tiles = 0, nested = 0;
+        int tiles = 0, nested = 0, named = 0;
         for (var page = 1; (page - 1) * 100 < entries; page++)
         {
             await session.GotoAsync($"/games?view=grouped&size=100&page={page}");
             await session.Page.Locator("ul.grid > li").First.WaitForAsync();
             tiles += await session.Page.Locator("ul.grid > li > .tile").CountAsync();
             nested += await session.Page.Locator("ul.grid details .tile").CountAsync();
+            named += await session.Page.Locator("ul.grid .tile-expands").CountAsync();
         }
 
         output.WriteLine($"\"{range}\": {games} games, {tiles} tiles, {nested} under a tile");
@@ -129,6 +130,10 @@ public class GroupedGamesWallTests(BrowserGate gate, ITestOutputHelper output)
         Assert.Equal(entries, tiles);
         Assert.True(nested > 0, "Nothing is nested, so the grouped wall is the flat wall.");
         Assert.Equal(games, tiles + nested);
+
+        // Only a tile standing without its base game names it, and unfiltered no base game is left out. So a
+        // wall that nests some expansions and leaves others as tiles shows the line here.
+        Assert.Equal(0, named);
 
         // Last, so that a wall that nests nothing fails on the counts above and not on this wait.
         await session.GotoAsync("/games?view=grouped");
@@ -162,6 +167,43 @@ public class GroupedGamesWallTests(BrowserGate gate, ITestOutputHelper output)
         Assert.Empty(small);
         Assert.True(widths[0] <= widths[1] && past.Length == 0,
             $"Past the viewport at {width}px: " + string.Join("; ", past.Take(6)));
+    }
+
+    /// <summary>
+    /// The base game's name on an expansion standing without it, at the three widths the caption is tightest.
+    /// The searches reach the longest names and the longest single words among the published base games.
+    /// </summary>
+    [BrowserTheory]
+    [InlineData(320, 812, "")]
+    [InlineData(392, 844, "")]
+    [InlineData(375, 812, "html { font-size: 32px }")]
+    public async Task ABaseGamesNameStaysInsideItsColumn(int width, int height, string style)
+    {
+        await using var session = await gate.OpenAsync(width, height);
+        var measured = 0;
+
+        foreach (var search in new[] { "Sunken Treasures", "The Dark War", "Terra Incognita", "OblivAeon" })
+        {
+            await session.GotoAsync("/games?view=grouped&q=" + Uri.EscapeDataString(search));
+            await session.Page.Locator("ul.grid > li").First.WaitForAsync();
+            if (style.Length > 0) await session.Page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = style });
+
+            var facts = (await session.Page.EvaluateAsync<string[]>(Scripts.CaptionFacts))
+                .Where(f => f.StartsWith("tile-expands|", StringComparison.Ordinal)).ToList();
+            foreach (var fact in facts) output.WriteLine($"{width}px {style}: {fact}");
+            measured += facts.Count;
+
+            Assert.All(facts, f => Assert.True(
+                double.Parse(f.Split("|over=")[1].Split('|')[0], System.Globalization.CultureInfo.InvariantCulture) <= 1,
+                $"Past its column at {width}px: {f}"));
+
+            var widths = await session.Page.EvaluateAsync<int[]>(Scripts.DocumentWidths);
+            var past = await session.Page.EvaluateAsync<string[]>(Scripts.Overflowing);
+            Assert.True(widths[0] <= widths[1] && past.Length == 0,
+                $"Past the viewport at {width}px: " + string.Join("; ", past.Take(6)));
+        }
+
+        Assert.True(measured >= 4, $"Only {measured} tiles named a base game at {width}px.");
     }
 
     [BrowserFact]

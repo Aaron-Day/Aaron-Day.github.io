@@ -228,7 +228,7 @@ public class GameTileTests : BunitContext
     public void AGamesCaptionFactsAreAllowedToWrap()
     {
         Assert.Matches(
-            @"\.tile-meta > \.tile-players,\s*\.tile-meta > \.tile-playtime,\s*"
+            @"\.tile-meta > \.tile-expands,\s*\.tile-meta > \.tile-players,\s*\.tile-meta > \.tile-playtime,\s*"
             + @"\.tile-meta > \.tile-community-rating\s*\{\s*white-space:\s*normal;",
             WebRoot.Read("Components", "PosterTile.razor.css"));
     }
