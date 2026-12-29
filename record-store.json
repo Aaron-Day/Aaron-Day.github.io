@@ -16050,7 +16050,7 @@
         "runtime": "",
         "directors": ""
       },
-      "note": "60735 is the 2014 series, and it is the only 2014 series of that name. THE OWNED COUNT DOES NOT RECONCILE AND THIS ID DOES NOT FIX THAT: the sheet carries 289 rows under this title against TMDB\u0027s 184 episodes over nine seasons, and reports five seasons. The id is still the right one, so the certification can now be asked for, but the row count is a sheet question of its own and is left open. Checked 2026-12-29.",
+      "note": "60735 is the 2014 series, and it is the only 2014 series of that name. THE OWNED COUNT RECONCILES, and an earlier version of this note wrongly said it did not: the 289 rows under this title are 161 of the 185 episodes TMDB lists across seasons 1 to 9, plus 128 extras. The extras are commentaries and featurettes that Apple TV carries as rows of their own, and the pipeline buckets them as season 0, where owned equals total by construction because nothing but a sheet row is ever put there. No season-0 payload exists in the cache to compare against: the specials were never fetched. Checked 2026-12-29.",
       "record": {
         "tmdbId": 60735
       }

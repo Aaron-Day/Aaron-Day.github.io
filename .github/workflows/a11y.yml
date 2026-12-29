@@ -22,6 +22,23 @@ on:
   pull_request:
   push:
     branches: [ master ]
+    # DATA-ONLY PUSHES DO NOT RUN THIS GATE, because there is no way for one to fail it honestly. The
+    # films and series under test are synthetic and written by the test project, so a push that only
+    # moves the owner's catalogue cannot change what is scanned -- the one failure such a run produced
+    # was a flaky test, and a gate that can only go red by flake teaches the reader to ignore it.
+    #
+    # GAMES.JSON IS DELIBERATELY NOT IGNORED, and that is the whole subtlety here. The note at the top of
+    # this file says it: the games under test are NOT synthetic, they are scanned from the committed
+    # src/MovieLibrary.Web/wwwroot/data/games.json. A push that edits it changes what axe sees, so it must
+    # still run. Neither are the box images, which the game pages load. Anything not named below runs the
+    # gate, so a new kind of file is gated until someone decides otherwise rather than silently skipped.
+    paths-ignore:
+      - 'record-store.json'
+      - 'enrich-cache/**'
+      - 'src/MovieLibrary.Web/wwwroot/data/movies.json'
+      - 'src/MovieLibrary.Web/wwwroot/data/shows.json'
+      - 'src/MovieLibrary.Web/wwwroot/data/meta.json'
+      - 'src/MovieLibrary.Web/wwwroot/data/tv/**'
   workflow_dispatch:
 
 # Explicit and read-only. This job publishes a site into its own workspace and nothing else; it has no
