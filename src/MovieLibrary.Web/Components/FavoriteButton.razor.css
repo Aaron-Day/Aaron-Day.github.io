@@ -192,6 +192,20 @@
      2026-12-07 decision is recorded, and for the same reason: a reader must not conclude from silence that
      a fourth surface was added to a known failure without anybody asking.
 
+     AND ON 2026-12-28 THE OWNER DECIDED TO EXTEND IT AGAIN, TO A FIFTH SURFACE. `.game-box-frame` joined the
+     reveal list below when a board game got a page of its own, and the question was put to him in the same
+     terms the fourth surface was put in: this paragraph's own warning is what sent it to him. He decided two
+     things -- extend the accepted failure to this frame, and record the decision here. HIS REASON, as he
+     gave it: the games WALL already paints this same disc over this same box art -- its hearts are rendered
+     inside PosterTile's `.tile`, so the first selector below has covered all 308 box images since the wall
+     shipped -- so a game's own page is one more instance of a failure the collection already carries rather
+     than a new kind of one, and all three catalogues then behave alike. He was offered the other two routes
+     and declined both: fixing the root cause now, and dropping the control from the game page.
+     NOTHING IN THE RULING ABOVE CHANGES. Same mechanism, same criterion, same F114 shape, same narrowing to
+     a hover-capable machine with no coarse pointer, and route (a) again -- record the failure, change
+     nothing. What moved is how many frames can reveal a heart, from four to five, and how many RECORD pages
+     carry the failure, from three to four.
+
      THE FIVE FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
      "my positioned ancestor", and those five are the same five the file's opening comment lists; a call
      site whose artwork sits in a frame of its own has to be added here BY HAND or its hearts never appear.
