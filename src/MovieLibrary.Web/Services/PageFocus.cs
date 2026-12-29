@@ -21,12 +21,12 @@ namespace MovieLibrary.Web.Services;
 /// their place on every failed retry. VoiceOver's own double-tap does set focus, so the screen-reader case
 /// is probably sound. Recorded rather than worked around: the behavior is right wherever a click focuses
 /// the button, and the alternative -- adding the button to the keepers -- would hand focus back to a control
-/// the user may have deliberately left. One for Task 9's device list.
+/// the user may have deliberately left. One for the device list below.
 /// </para>
 /// <para>
-/// THE REST OF TASK 9'S DEVICE LIST, which is why this reads as a list: each of these is a question only
-/// real assistive technology on real runtimes can answer, and each is recorded here so that the one task
-/// that will have the devices has a single place to look. <b>Each is the safer branch whichever way it
+/// THE REST OF THE DEVICE LIST, which is why this reads as a list: each of these is a question only
+/// real assistive technology on real runtimes can answer, and each is recorded here so that whoever
+/// has the devices has a single place to look. <b>Each is the safer branch whichever way it
 /// falls</b> -- nothing below needs changing to be correct, only confirming.
 /// <list type="bullet">
 /// <item>

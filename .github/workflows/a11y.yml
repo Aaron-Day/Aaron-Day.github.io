@@ -67,7 +67,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # Task 4a's markup contracts, which need no browser. They run first because they are seconds, they
+      # The markup contracts in tests/MovieLibrary.Web.Tests, which need no browser. They run first because they are seconds, they
       # cover the DOM-level half of the same conformance claims, and a failure there makes the browser half
       # uninterpretable.
       - name: Test the markup contracts

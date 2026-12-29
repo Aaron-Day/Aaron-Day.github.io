@@ -335,7 +335,7 @@ public sealed class MoviePipeline(
         var fromOverride = false;  // the owner forced this id, which no later rule may withdraw
 
         // The record store is the only way an id is forced: it comes ahead of the cache and the search, and
-        // nothing later may withdraw it. The Overrides tab it replaced was retired in Task 7.
+        // nothing later may withdraw it. The Overrides tab it replaced is gone.
         if (over?.TmdbId is { } asserted)
         {
             tmdbId = asserted;

@@ -31,8 +31,8 @@ public static class CsvParser
         // The ONE definition of "this row holds something". A row of a single empty field is the
         // blank line between records and is dropped; a single field that is empty because it was
         // written as "" is real data and is kept, which is what fieldStarted records. This
-        // predicate used to be spelled out at both flush sites, and that duplication is what
-        // drifted and forced Amendment B. Both sites call this now.
+        // predicate used to be spelled out at both flush sites, and that duplication is what let
+        // the two disagree about a started-but-empty final field. Both sites call this now.
         bool RowHasContent() => row.Count > 1 || row[0].Length > 0 || fieldStarted;
 
         for (var i = 0; i < text.Length; i++)

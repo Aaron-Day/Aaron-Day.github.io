@@ -13,7 +13,8 @@ namespace MovieLibrary.Enrich.Reporting;
 /// <para><b>Named, not positional.</b> All three are <c>IReadOnlyList&lt;string&gt;</c>, so a positional constructor
 /// would let two of them be exchanged with nothing at all to notice: the lines would simply appear under the wrong
 /// label. That is the defect shape this project has already shipped once, with the two same-typed override maps
-/// (Task 17 Step G). The members are <c>required</c>, so every construction has to name each group.</para>
+/// the enrichment run really did exchange. The members are <c>required</c>, so every construction has to name each
+/// group.</para>
 /// </remarks>
 public sealed record ReviewQueue
 {

@@ -295,7 +295,8 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
 
 /* ==================================================================== FLUENT UI, MEASURED AND CORRECTED
 
-   Task 2 measured what Fluent UI Blazor 5.1.0 actually renders on THIS page's surfaces -- real Edge, real
+   Every figure here was measured against what Fluent UI Blazor 5.1.0 actually renders on THIS page's
+   surfaces -- real Edge, real
    /editor, with both of Fluent's sheets live. There are two: the <link> bundle this page adds (803 rules)
    and default-fuib.css, which Fluent's initializer puts into document.adoptedStyleSheets rather than a
    <link>, so it is invisible to any walk of document.styleSheets and it wins every tie against app.css.

@@ -9,7 +9,7 @@
 @inject IJSRuntime Js
 @inject PreferenceStore Preferences
 
-@* The movies page. Task 6 replaces the body of the Ready state with the tile grid and KEEPS these states.
+@* The movies page. The tile grid is the body of the Ready state, and these states are kept around it.
 
    The PageTitle and the h1 are in the first render and outside every state branch: FocusOnNavigate fires
    once after the first render and never retries, and movies.json arrives long after that. *@
@@ -54,15 +54,15 @@
     }
 </div>
 
-@* THE FILTERS AND THE GRID, AND ONLY IN THE READY STATE. Nothing else in this file's markup is Task 8's to
-   change: the title, the heading and the one stable state container all stay exactly as Task 5 left them.
+@* THE FILTERS AND THE GRID, AND ONLY IN THE READY STATE. Nothing else in this file's markup belongs to the
+   filters: the title, the heading and the one stable state container all stay exactly as they are.
    The page owns the filter and the page number and hands the grid the FILTERED list.
    It sits BELOW the state container, so the reading order is the heading, then the one-sentence state, then
    the filters, then the count, then the pager, then the tiles -- and the pager is above the tiles rather than
    below them so that paging does not leave the viewport at the tail of the new page.
 
-   The panel is not offered over an empty library: there is nothing to filter, and Task 5's own sentence has
-   already said so. The same condition keeps the no-match paragraph below from ever being reached by one --
+   The panel is not offered over an empty library: there is nothing to filter, and the EmptyLibrary sentence
+   has already said so. The same condition keeps the no-match paragraph below from ever being reached by one --
    "No movies match these filters." over a library with nothing in it would be false twice over.
 
    PAGE SIZE IS PASSED, and it is the reader's own: from the address, or else what this browser remembers
@@ -117,9 +117,9 @@
                     Page="page" PageChanged="OnPageChanged"
                     PageSize="size" PageSizeChanged="OnSizeChanged" Context="film"
                     NounSingular="movie" NounPlural="movies">
-            @* THE STAR IS PASSED IN RATHER THAN BUILT BY THE TILE, and the slot it goes in has been
-               waiting for it since Task 7. PosterTile knows nothing about favorites, takes no store and
-               takes no announcer; it renders what it is handed. The identity the control needs is the
+            @* THE STAR IS PASSED IN RATHER THAN BUILT BY THE TILE, and the slot it goes in is
+               PosterTile's ActionSlot, reserved for it in advance. PosterTile knows nothing about
+               favorites, takes no store and takes no announcer; it renders what it is handed. The identity the control needs is the
                film's published KEY and its TMDB id beside it -- never the id alone, which is 0 on every
                unmatched film and would file all of them under one entry.
 
@@ -169,8 +169,8 @@
     internal const string LoadingSpoken = "Loading movies";
 
     /// <summary>
-    /// A successful fetch of nothing gets its own sentence. It must never reach Task 8's "No movies match
-    /// these filters.", which would be false: no filter is involved, and nothing is being hidden.
+    /// A successful fetch of nothing gets its own sentence. It must never reach <c>FilterText.NoMatch</c>'s "No
+    /// movies match these filters.", which would be false: no filter is involved, and nothing is being hidden.
     /// </summary>
     internal const string EmptyLibrary = "The library is empty.";
 
@@ -440,8 +440,8 @@
     /// <summary>
     /// Both documents, in parallel; the catalog decides the outcome. The genre names are only needed when the
     /// films are, and a meta that failed is <c>CatalogMeta.Empty</c> -- no genres, no genre fieldset, every other
-    /// facet intact -- so its state is deliberately not looked at: Task 5 owns the failure sentence and a second
-    /// one here would be a second voice for the same fetch.
+    /// facet intact -- so its state is deliberately not looked at: <c>CouldNotLoad</c> already speaks for the
+    /// fetch, and a second sentence here would be a second voice for it.
     /// </summary>
     private async Task<CatalogResult<IReadOnlyList<MovieRecord>>> FetchAsync()
     {
@@ -652,7 +652,7 @@
     internal void AnnounceCount()
     {
         // An empty library has no filter to report on, and "No movies match" over a library with nothing in it
-        // would be false: Task 5's sentence says it, once.
+        // would be false: the EmptyLibrary sentence says it, once.
         if (disposed || !ShowFilters) return;
 
         var sentence = CountSentence(shown.Count, Effective);

@@ -164,7 +164,8 @@
     /// <summary>The search text or the band changed, after the debounce. Carries the whole next filter.</summary>
     [Parameter] public EventCallback<WorklistFilter> FilterChanged { get; set; }
 
-    /// <summary>What goes inside an open row's region: the form, which is Task 5's. Empty until then.</summary>
+    /// <summary>What goes inside an open row's region: <c>RecordForm</c>, passed in by <c>RecordEditor</c>.
+    /// Empty when unset.</summary>
     [Parameter] public RenderFragment<WorklistRow>? RowContent { get; set; }
 
 

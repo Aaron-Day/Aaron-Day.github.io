@@ -5,7 +5,8 @@ namespace MovieLibrary.Enrich.Reporting;
 
 /// <summary>
 /// The Actions job summary: the one page of this tool the owner reads. A healthy run is quiet. Anything that went wrong
-/// without stopping the run is on it, and the budget banner is what Task 18's deploy gate has to be able to see.
+/// without stopping the run is on it, and the budget banner is what the deploy gate in <c>.github/workflows/main.yml</c>
+/// has to be able to see.
 /// </summary>
 /// <remarks>
 /// The page and the job log carry the same report but not the same text: the page is a fixed-size thing to skim, so its

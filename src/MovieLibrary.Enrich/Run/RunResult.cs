@@ -1,7 +1,7 @@
 namespace MovieLibrary.Enrich.Run;
 
-/// <summary>What a run decided. The CLI turns <see cref="ExitCode"/> into the process exit code; Task 18's deploy gate
-/// reads <see cref="Deployable"/>.</summary>
+/// <summary>What a run decided. The CLI turns <see cref="ExitCode"/> into the process exit code; the deploy gate in
+/// <c>.github/workflows/main.yml</c> reads <see cref="Deployable"/>.</summary>
 /// <param name="ExitCode">0 when the catalog was written, 1 on any fatal error.</param>
 /// <param name="StoppedOnBudget">The request budget ran out before every lookup finished.</param>
 /// <param name="Deployable">

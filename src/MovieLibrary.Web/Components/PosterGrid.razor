@@ -18,8 +18,8 @@
    contradict it -- a page stating something false. Gating on PageCount > 1 instead would be worse: a
    filter that narrows the list to one page would then dissolve the pager while it holds focus, which is
    the case rule R9 exists for. The grid itself is gated with it, because an empty list of tiles is
-   nothing a reader needs told about. Task 5 owns the "library is empty" sentence and Task 8 owns the
-   "nothing matches these filters" one; neither of them is this component's to write. *@
+   nothing a reader needs told about. Movies.razor owns the "library is empty" sentence and FilterText owns
+   the "nothing matches these filters" one; neither of them is this component's to write. *@
 
 @if (Items.Count > 0)
 {
@@ -62,8 +62,8 @@
     </div>
 
     @* role="list" is explicit and required. WebKit drops list semantics from a ul whose list-style is
-       none, and display: grid on the container is the other known trigger -- this element has both. Task 2
-       already made this call for the nav's own ul. It is a document-structure role with no keyboard
+       none, and display: grid on the container is the other known trigger -- this element has both.
+       NavMenu.razor already makes this call for the nav's own ul. It is a document-structure role with no keyboard
        contract: all it does is give each tile a boundary and the wall a count, which is what stops a
        reader running 60 tiles together as one sentence. That is also why role="grid" and aria-rowcount
        are NOT here: those are composite-widget semantics and would promise arrow-key navigation that does
@@ -204,7 +204,7 @@
 
     /// <summary>
     /// Raised with the page the parent should adopt. The parent owns the page number, not this component,
-    /// which is the seam that lets Task 8 lift it into the query string without touching this file.
+    /// which is the seam that lets the page keep it in the query string without touching this file.
     /// </summary>
     [Parameter] public EventCallback<int> PageChanged { get; set; }
 
@@ -237,7 +237,7 @@
     /// The out-of-range <see cref="Page"/> whose correction has already been raised, so the raise happens
     /// at most once per distinct bad value. Raising an <see cref="EventCallback"/> from a parameter hook
     /// loops for ever against a parent that recomputes <c>Page</c> rather than adopting what it is given,
-    /// which Task 8's filter state plausibly will.
+    /// which a wall driving this grid from filter state in the address plausibly would.
     /// </summary>
     private int? correctedFrom;
 
@@ -299,7 +299,7 @@
     /// comes from <see cref="Go"/>, <c>Go</c> runs only on a page change, and a page change needs at least
     /// <see cref="PageSize"/> + 1 titles to exist at all -- so the total <c>Go</c> reads is never 1.
     /// The selection still belongs here rather than at the two call sites: one property feeds both copies,
-    /// which is what stops them drifting, and Task 8 filtering down to a single title makes the visible
+    /// which is what stops them drifting, and a filter narrowing the wall to a single title makes the visible
     /// singular real.
     /// </remarks>
     private string Noun => Items.Count == 1 ? NounSingular : NounPlural;

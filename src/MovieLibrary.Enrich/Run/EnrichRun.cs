@@ -26,7 +26,8 @@ namespace MovieLibrary.Enrich.Run;
 /// <remarks>
 /// <para><b>Exit codes.</b> 0 when a catalog was written, 1 on any fatal error. A budget stop is not an error (it is the
 /// normal development path): it exits 0, but the result is never <see cref="RunResult.Deployable"/>, the summary says the
-/// catalog is incomplete, and <c>GITHUB_OUTPUT</c> carries <c>deployable=false</c> for Task 18's gate.</para>
+/// catalog is incomplete, and <c>GITHUB_OUTPUT</c> carries <c>deployable=false</c> for the deploy gate in
+/// <c>.github/workflows/main.yml</c>.</para>
 /// <para><b>Any exception out of <c>CatalogWriter.WriteAsync</c> means do not deploy.</b> The publish is ordered and
 /// retried but not atomic across files, so a failure that surfaces once the moves have begun can leave the output
 /// folder mixing new and stale files. One that surfaces while staging published nothing at all and left the previous
@@ -117,7 +118,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
         }
         catch (HttpRequestException ex)
         {
-            // Task 10 normalizes every TMDB failure into HttpRequestException, and the Sheet client lets Google's through.
+            // TmdbClient normalizes every TMDB failure into HttpRequestException, and the Sheet client lets Google's through.
             // The same exception type means different things in the two phases, so the phase picks the words.
             var reason = _phase == Phase.Sheet ? DescribeSheetFailure(ex) : DescribeTmdbFailure(ex);
             return await FailAsync($"Enrichment failed: {reason} ({ex.Message})", "Nothing was written.");
@@ -601,12 +602,14 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
         // and there is nothing left to compare. An absent or renamed `genres` key is null rather than an error
         // (TmdbModels), so that is the shape a changed TMDB response arrives in: every film's G empty, and the genre
         // facet - one of the three approved layouts - a blank panel site-wide, deployed, with the payloads that caused
-        // it cached for five months. Task 14 made the same call for a changed `credits` shape: a field that vanishes
-        // stops the run rather than publishing silent gaps.
+        // it cached for five months. TmdbClient makes the same call for a `credits` container of the wrong shape: a
+        // changed response stops the run rather than publishing silent gaps. An absent container is the one shape it
+        // leaves empty, because that is a film with no credits rather than a changed response
+        // (TmdbClientCreditsRobustnessTests pins these).
         // A budget-stopped run is exempt, and must be. A film can be matched without its details ever loading - a store
         // entry forces an id without a lookup, and a cache-index hit whose payload file is gone resolves to
         // null - so once the budget is spent there can be matched films that contributed no genre name at all. That is
-        // an ordinary budget stop, which Step C calls the normal development path, and failing it would be this guard
+        // an ordinary budget stop - the normal development path - and failing it would be this guard
         // firing where its own reason does not reach. Nothing is risked by the exemption: a budget-stopped run is
         // never deployable, so a blank facet cannot reach the site through it.
         // Otherwise it cannot false-positive: a fixture run's films carry genres from FixtureGenerator.Genres, so
@@ -806,7 +809,7 @@ public sealed class EnrichRun(EnrichOptions options, RunServices services)
     /// <summary>
     /// An <see cref="HttpClient"/> timeout is not a failed request: it surfaces as a <see cref="TaskCanceledException"/>
     /// on the client's own token, and neither client sets a timeout, so both carry the 100-second default.
-    /// <c>TmdbClient</c> normalizes its own into <see cref="HttpRequestException"/> (Task 10); the Sheet client does
+    /// <c>TmdbClient</c> normalizes its own into <see cref="HttpRequestException"/>; the Sheet client does
     /// not, so a Sheet that is merely slow needs the same advice here that a Google error status gets above, or it falls
     /// to the catch-all and the owner reads a stack trace.
     /// </summary>

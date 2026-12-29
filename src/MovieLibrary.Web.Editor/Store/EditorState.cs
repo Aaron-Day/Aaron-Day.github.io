@@ -4,7 +4,8 @@ using MovieLibrary.Core.Store;
 
 namespace MovieLibrary.Web.Editor.Store;
 
-/// <summary>One published record, with everything the worklist needs to show it and Task 5 needs to edit it.</summary>
+/// <summary>One published record, with everything the worklist needs to show it and <c>RecordForm</c> needs to
+/// edit it.</summary>
 /// <param name="IdentityKey">
 /// The key of the store entry this record belongs to: the entry's own stored key when it has one, the recomputed
 /// one only when it has none. See <see cref="EditorCatalog"/>.
