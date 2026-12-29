@@ -1,23 +1,26 @@
 name: Accessibility gate
 
-# PULL REQUESTS AND MANUAL DISPATCH ONLY, and deliberately no push trigger. This workflow exists so that the
-# browser gate - which restores Microsoft.Playwright and downloads a Chromium build - runs nowhere near the
-# deploy job. .github/workflows/main.yml holds secrets.TMDB_TOKEN and contents: write, and its test step names
-# its two unit test projects explicitly for that reason.
+# PULL REQUESTS, PUSHES TO MASTER AND MANUAL DISPATCH. This workflow is separate so that the browser gate -
+# which restores Microsoft.Playwright and downloads a Chromium build - runs nowhere near the deploy job.
+# .github/workflows/main.yml holds secrets.TMDB_TOKEN and contents: write, and its test step names its two
+# unit test projects explicitly for that reason.
 #
 # NO SECRET IS IN SCOPE HERE AND NONE MAY BE ADDED. Nothing in this job reads TMDB_TOKEN, nothing calls TMDB,
 # nothing calls the Google Sheet, nothing pushes, and nothing reaches any network host but the package feeds
 # and the Playwright download. The catalog under test is synthetic and is written by the test project itself.
 #
+# A RUN ON A PUSH TO MASTER REPORTS AGAINST THE COMMIT AND BLOCKS NOTHING. main.yml starts on the same push,
+# does not wait for this job, and deploys whether it passes or fails.
+#
 # FOR A FAILURE HERE TO BLOCK A DEPLOY RATHER THAN ANNOTATE ONE, this job has to be a required status check on
 # master in the repository's branch protection AND DIRECT PUSHES TO MASTER HAVE TO BE BLOCKED - both, not
-# either. This workflow has no push trigger, so a commit pushed straight to master never runs it: there is no
-# check to require, nothing goes red, and main.yml deploys with the gate never having run. A required check
-# alone only binds the commits that arrive through a pull request. The workflow itself cannot arrange either
-# half: it fails the job honestly - there is no continue-on-error and no soft warning anywhere below - and
-# both settings are the owner's to make, once, in the repository settings.
+# either. The workflow itself cannot arrange either half: it fails the job honestly - there is no
+# continue-on-error and no soft warning anywhere below - and both settings are the owner's to make, once, in
+# the repository settings.
 on:
   pull_request:
+  push:
+    branches: [ master ]
   workflow_dispatch:
 
 # Explicit and read-only. This job publishes a site into its own workspace and nothing else; it has no
@@ -55,9 +58,9 @@ jobs:
       # COMPILED BEFORE A MERGE RATHER THAN AFTER ONE, and that is now the whole of what this step buys.
       # tests/MovieLibrary.Core.Tests references the games import tool, so main.yml's
       # `dotnet test tests/MovieLibrary.Core.Tests -c Release` already builds it in Release under the
-      # repository-wide TreatWarningsAsErrors. But that workflow has no pull_request trigger and this one has
-      # no push trigger, so on the commits a review actually looks at, this step is the only thing that
-      # compiles the tool: drop it and a changed signature in MovieLibrary.Core, or a new warning, would first
+      # repository-wide TreatWarningsAsErrors. But that workflow has no pull_request trigger, so on the
+      # commits a review actually looks at, this step is the only thing that compiles the tool: drop it and a
+      # changed signature in MovieLibrary.Core, or a new warning, would first
       # surface in the PRIVILEGED job after the merge, with the deploy queued behind it. It is built and never
       # run.
       # THE NOTE THAT USED TO SIT HERE IS WHY THE STEP READS AS A DUPLICATE. It said the tool was referenced by
