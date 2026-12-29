@@ -11,7 +11,7 @@
     // In Debug the record editor's assembly joins the route set; in Release the project is not referenced, so
     // there is nothing to add. This is the only way that route can exist conditionally at all.
 #if DEBUG
-    private static readonly Assembly[] AlsoRouted = [typeof(Editor.Pages.RecordEditor).Assembly];
+    private static readonly Assembly[] AlsoRouted = [typeof(Editor.Pages.MovieEditor).Assembly];
 #else
     private static readonly Assembly[] AlsoRouted = [];
 #endif

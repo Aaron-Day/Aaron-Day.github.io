@@ -19,7 +19,7 @@
    links from its HeadContent is not wanted here and a second link would be a second copy of it.
 
    THE WRAPPER AND ITS TOKEN. Blazor scopes a component sheet to the component that wrote the markup, so
-   RecordEditor.razor.css's `.editor-scope { --touch: 24px; }` compiles to `.editor-scope[b-recordeditor]`
+   MovieEditor.razor.css's `.editor-scope { --touch: 24px; }` compiles to `.editor-scope[b-MovieEditor]`
    and matches nothing on THIS page. Without the declaration in this page's own sheet the form would inherit
    app.css's `:root --touch`, which is the published site's larger value -- so the games form would be laid
    out to a floor the editor gave up and the owner's complaint about form height would come back on a form

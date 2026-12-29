@@ -113,7 +113,7 @@ internal static class Scripts
     /// Every visible standalone control, with its rendered box. This feeds the print-only house-rule report
     /// on --touch, which is 44px on the published site and 24px inside the editor's own scope -- one token
     /// with two values since 2026-12-25, so a report taken on /editor is read against 24 and one taken on a
-    /// public page against 44 (RecordEditor.razor.css records that trade). The conformance question belongs
+    /// public page against 44 (MovieEditor.razor.css records that trade). The conformance question belongs
     /// to axe's own target-size rule, which the tag list enables; nothing here asserts a size.
     /// </summary>
     public const string Controls = """

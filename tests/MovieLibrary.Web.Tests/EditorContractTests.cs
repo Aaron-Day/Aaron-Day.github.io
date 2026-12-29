@@ -1,10 +1,7 @@
 using AngleSharp.Dom;
 using Bunit;
-using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Store;
-using MovieLibrary.Web.Editor;
 using MovieLibrary.Web.Editor.Components;
 using MovieLibrary.Web.Editor.Pages;
 using MovieLibrary.Web.Editor.Store;
@@ -20,7 +17,7 @@ namespace MovieLibrary.Web.Tests;
 /// film in it, a series page with a real series in it and the host page -- as well as the two skip guards,
 /// which are claims about the web app's markup and stay true. (That identity read "addresses + 2" here
 /// while two of those extras did not exist; it is spelled out rather than quoted so the next reader checks
-/// the file.) So the editor has its own scopes here, rendered directly with RecordEditor as the root,
+/// the file.) So the editor has its own scopes here, rendered directly with MovieEditor as the root,
 /// exactly as the other editor test classes do (it needs no router and no route; the test project
 /// references the editor unconditionally, so these contracts run in Release as well, which is what "exempt
 /// from nothing" asks for: the editor answers to the same markup rules in the configuration the site ships
@@ -178,14 +175,14 @@ public sealed class EditorContractTests
     private static readonly Lazy<IReadOnlyList<(Scope Scope, Func<IElement, bool> Reached)>> Scopes = new(() =>
     [
         (Render("the editor when not local", environment: "Production", waitFor: ""),
-            Says(RecordEditor.NotLocalSentence)),
+            Says(MovieEditor.NotLocalSentence)),
         (Render("the editor while loading", source: new Source { Hold = new TaskCompletionSource() }, waitFor: ""),
-            Says(RecordEditor.LoadingSentence)),
+            Says(MovieEditor.LoadingSentence)),
         (Render("the editor with a failed fetch", source: new Source { State = CatalogState.Failed },
                 waitFor: "button.try-again"),
-            Says(RecordEditor.CatalogFailedSentence)),
+            Says(MovieEditor.CatalogFailedSentence)),
         (Render("the editor over a synthetic catalog", source: new Source { Fixtures = true }),
-            Says(RecordEditor.SyntheticSentence)),
+            Says(MovieEditor.SyntheticSentence)),
         // The two grant scopes differ in exactly one observable way, the form's grant sentence, so the
         // proof IS that sentence: a row being open is true of both and would let either stand in for the other.
         (Render("the editor ready, no folder granted, one row open", folder: null, open: Open.Row),
@@ -254,7 +251,7 @@ public sealed class EditorContractTests
         TheScopesAreTheEightStatesTheyAreNamedFor();
 
         Subjects(s => MarkupRules.TopLevelHeadings(s).Count, "<h1>", 8,
-            "The heading is outside every branch of RecordEditor and so is one per scope, eight; fewer means "
+            "The heading is outside every branch of MovieEditor and so is one per scope, eight; fewer means "
             + "a branch of the page stopped rendering it.");
 
         NoViolations(MarkupRules.ExactlyOneTopLevelHeading,

@@ -116,7 +116,7 @@ public sealed class EditorSaveTests
             .Select(i => (string)i.Arguments[1]!)
             .ToList();
 
-        public IRenderedComponent<RecordEditor> Open(string key = FightKey)
+        public IRenderedComponent<MovieEditor> Open(string key = FightKey)
         {
             var cut = EditorPage.Render(Context);
             cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
@@ -124,7 +124,7 @@ public sealed class EditorSaveTests
             return cut;
         }
 
-        public static IElement Toggle(IRenderedComponent<RecordEditor> cut, string key) =>
+        public static IElement Toggle(IRenderedComponent<MovieEditor> cut, string key) =>
             cut.FindAll("button.worklist-row").Single(b => b.GetAttribute("aria-controls") == $"row-{key}-fields");
 
         /// <summary>Every text that crossed the boundary as a write, in order.</summary>
@@ -157,7 +157,7 @@ public sealed class EditorSaveTests
     /// sharing their first word and meaning opposite things is the defect it exists to make unrepresentable,
     /// and collapsing it into one checkbox would put half of that defect back.
     /// </remarks>
-    private static void Decide(IRenderedComponent<RecordEditor> cut, string option, string key = FightKey) =>
+    private static void Decide(IRenderedComponent<MovieEditor> cut, string option, string key = FightKey) =>
         cut.Find($"[id='row-{key}-match-{option}']").Change(true);
 
     /// <summary>
@@ -191,15 +191,15 @@ public sealed class EditorSaveTests
     /// so bUnit's <c>Input()</c> throws rather than failing an assertion. RecordFormTests.Type says the same
     /// at the component's own level.
     /// </remarks>
-    private static void Fill(IRenderedComponent<RecordEditor> cut, string slug, string text, string key = FightKey) =>
+    private static void Fill(IRenderedComponent<MovieEditor> cut, string slug, string text, string key = FightKey) =>
         cut.Find($"[id='row-{key}-{slug}']")
             .TriggerEvent("ontextimmediate", new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = text });
 
-    private static void Press(IRenderedComponent<RecordEditor> cut) => cut.Find("fluent-button.record-save").Click();
+    private static void Press(IRenderedComponent<MovieEditor> cut) => cut.Find("fluent-button.record-save").Click();
 
     private static RecordStore Parse(string text) => RecordStoreReader.Read(text, RecordStoreReader.DefaultFileName);
 
-    private static string Outcome(IRenderedComponent<RecordEditor> cut) => cut.Find("p.record-state").TextContent;
+    private static string Outcome(IRenderedComponent<MovieEditor> cut) => cut.Find("p.record-state").TextContent;
 
     [Fact]
     public async Task SavingANewOverrideWritesTheStoreOnceAndTheReaderAcceptsIt()
@@ -460,7 +460,7 @@ public sealed class EditorSaveTests
         page.Writes.SetResult(true);
         var cut = page.Open();
 
-        Assert.Contains(RecordEditor.SyntheticSentence, cut.Find("div.catalog-state").TextContent, StringComparison.Ordinal);
+        Assert.Contains(MovieEditor.SyntheticSentence, cut.Find("div.catalog-state").TextContent, StringComparison.Ordinal);
         Assert.Empty(cut.FindAll(".record-form input"));
         Assert.Empty(cut.FindAll("fluent-button.record-save"));
 
@@ -809,7 +809,7 @@ public sealed class EditorSaveTests
         Press(cut);
 
         Assert.Empty(page.Written);
-        Assert.Equal(RecordEditor.NothingToSaveSentence, Outcome(cut));
+        Assert.Equal(MovieEditor.NothingToSaveSentence, Outcome(cut));
     }
 
     /// <summary>
@@ -854,7 +854,7 @@ public sealed class EditorSaveTests
 
         cut.Find("fluent-button.record-folder").Click();
 
-        Assert.Equal(RecordEditor.NoFolderChosenSentence, Outcome(cut));
+        Assert.Equal(MovieEditor.NoFolderChosenSentence, Outcome(cut));
         Assert.Equal("true", cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
         Assert.Equal(RecordForm.NoFolderSentence, cut.Find($"[id='row-{FightKey}-grant']").TextContent);
         Assert.NotEmpty(cut.FindAll("fluent-button.record-folder"));
@@ -886,7 +886,7 @@ public sealed class EditorSaveTests
 
             var film = Assert.Single(Parse(Assert.Single(fresh.Written)).Films);
             Assert.Equal(119, Assert.Single(film.Records).Runtime);
-            Assert.NotEqual(RecordEditor.NothingToSaveSentence, Outcome(cut));
+            Assert.NotEqual(MovieEditor.NothingToSaveSentence, Outcome(cut));
         }
 
         // The worse half: an entry the file already holds, whose one correction is a runtime of its own -- 119
@@ -949,7 +949,7 @@ public sealed class EditorSaveTests
         Press(cut);
 
         Assert.Empty(page.Written);
-        Assert.Equal(RecordEditor.NothingToSaveSentence, Outcome(cut));
+        Assert.Equal(MovieEditor.NothingToSaveSentence, Outcome(cut));
         Assert.Contains("already says exactly", Outcome(cut), StringComparison.Ordinal);
         Assert.DoesNotContain(".bak", Outcome(cut), StringComparison.Ordinal);
     }
@@ -1343,7 +1343,7 @@ public sealed class EditorSaveTests
 
             Assert.Empty(fresh.Written);
             var said = Outcome(cut);
-            Assert.Equal(RecordEditor.NothingToSaveUnreadSentence, said);
+            Assert.Equal(MovieEditor.NothingToSaveUnreadSentence, said);
             Assert.DoesNotContain("already says", said, StringComparison.Ordinal);
             Assert.DoesNotContain("previous version", said, StringComparison.Ordinal);
             Assert.DoesNotContain(".bak", said, StringComparison.Ordinal);
@@ -1359,7 +1359,7 @@ public sealed class EditorSaveTests
 
             Press(cut);
 
-            Assert.Equal(RecordEditor.NothingToSaveSentence, Outcome(cut));
+            Assert.Equal(MovieEditor.NothingToSaveSentence, Outcome(cut));
         }
     }
 
@@ -1435,7 +1435,7 @@ public sealed class EditorSaveTests
         Press(cut);
 
         Assert.Empty(page.Written);
-        Assert.Equal(RecordEditor.NotRepresentableSentence(key, expanded: false), Outcome(cut));
+        Assert.Equal(MovieEditor.NotRepresentableSentence(key, expanded: false), Outcome(cut));
 
         // And the correction it would have deleted is still there, which the other row still shows.
         cut.Find("button.worklist-close").Click();
@@ -1468,7 +1468,7 @@ public sealed class EditorSaveTests
 
         var said = Outcome(cut);
         Assert.Single(page.Written);
-        Assert.Equal(RecordEditor.NothingToSaveUnreadSentence, said);
+        Assert.Equal(MovieEditor.NothingToSaveUnreadSentence, said);
 
         // What it may not claim: that there is nothing to write, that the folder is unavailable, or anything
         // at all about a previous version of a file this page has not read.
@@ -1479,7 +1479,7 @@ public sealed class EditorSaveTests
 
         // What it says instead: what the comparison was actually against.
         Assert.Contains("this page", said, StringComparison.Ordinal);
-        Assert.NotEqual(RecordEditor.NothingToSaveSentence, said);
+        Assert.NotEqual(MovieEditor.NothingToSaveSentence, said);
     }
 
     /// <summary>
@@ -1518,7 +1518,7 @@ public sealed class EditorSaveTests
 
         // Nothing to write, because the file already says it -- and emphatically not a removal.
         Assert.Empty(page.Written);
-        Assert.Equal(RecordEditor.NothingToSaveSentence, Outcome(cut));
+        Assert.Equal(MovieEditor.NothingToSaveSentence, Outcome(cut));
 
         // The step shorter: leaving the match to the build must not take the runtime with it.
         Decide(cut, "alone", key: rebuilt.K);
@@ -1533,10 +1533,10 @@ public sealed class EditorSaveTests
 
     // ============================================================ the remembered folder
 
-    private static string FolderName(IRenderedComponent<RecordEditor> cut) =>
+    private static string FolderName(IRenderedComponent<MovieEditor> cut) =>
         cut.Find("fluent-button.record-folder").TextContent.Trim();
 
-    private static string Grant(IRenderedComponent<RecordEditor> cut, string key = FightKey) =>
+    private static string Grant(IRenderedComponent<MovieEditor> cut, string key = FightKey) =>
         cut.Find($"[id='row-{key}-grant']").TextContent;
 
     /// <summary>
@@ -1561,7 +1561,7 @@ public sealed class EditorSaveTests
         Assert.Equal("true", cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
 
         // And the page's own sentence sends him to that control by the name it is actually wearing.
-        Assert.Equal(RecordEditor.NoStoreReadRenewable("MovieLibrary"), cut.Find("div.catalog-state p").TextContent);
+        Assert.Equal(MovieEditor.NoStoreReadRenewable("MovieLibrary"), cut.Find("div.catalog-state p").TextContent);
 
         cut.Find("fluent-button.record-folder").Click();
 
@@ -1597,7 +1597,7 @@ public sealed class EditorSaveTests
 
         cut.Find("fluent-button.record-folder").Click();
 
-        Assert.Equal(RecordEditor.RenewalRefusedSentence, Outcome(cut));
+        Assert.Equal(MovieEditor.RenewalRefusedSentence, Outcome(cut));
         Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
         Assert.Equal(RecordForm.NoFolderSentence, Grant(cut));
         Assert.Equal("true", cut.Find("fluent-button.record-save").GetAttribute("aria-disabled"));
@@ -1615,7 +1615,7 @@ public sealed class EditorSaveTests
         Assert.Equal(RecordForm.ChooseFolderName, FolderName(cut));
         Assert.Equal(RecordForm.NoFolderSentence, Grant(cut));
         Assert.Equal(
-            RecordEditor.NoStoreReadNoFolderSentence, cut.Find("div.catalog-state p").TextContent);
+            MovieEditor.NoStoreReadNoFolderSentence, cut.Find("div.catalog-state p").TextContent);
     }
 
     /// <summary>
@@ -1900,7 +1900,7 @@ public sealed class EditorSaveTests
     }
 
     /// <summary>Searches, chooses Fight Club (550) and waits until its details are held, which the Save control says.</summary>
-    private static void ChooseFightClub(IRenderedComponent<RecordEditor> cut)
+    private static void ChooseFightClub(IRenderedComponent<MovieEditor> cut)
     {
         cut.Find("button.record-lookup-search").Click();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("fieldset.record-lookup-results input[type=radio]").Count));
@@ -1908,7 +1908,7 @@ public sealed class EditorSaveTests
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll($"[id='row-{FightKey}-details']")));
     }
 
-    private static string Said(IRenderedComponent<RecordEditor> cut) => Outcome(cut);
+    private static string Said(IRenderedComponent<MovieEditor> cut) => Outcome(cut);
 
     [Fact]
     public async Task ASaveAfterChoosingAResultWritesThePayloadAndSaysSoAfterTheVerdict()
@@ -1930,7 +1930,7 @@ public sealed class EditorSaveTests
 
         var said = Said(cut);
         Assert.StartsWith("Saved.", said, StringComparison.Ordinal);
-        Assert.EndsWith(RecordEditor.DetailsWritten(550), said, StringComparison.Ordinal);
+        Assert.EndsWith(MovieEditor.DetailsWritten(550), said, StringComparison.Ordinal);
         Assert.Contains("the next build will apply it", said, StringComparison.Ordinal);
         Assert.DoesNotContain("but", said.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
     }
@@ -1992,7 +1992,7 @@ public sealed class EditorSaveTests
         Assert.Single(page.Written);
         var said = Said(cut);
         Assert.StartsWith("Saved.", said, StringComparison.Ordinal);
-        Assert.EndsWith(RecordEditor.DetailsNotWritten(550), said, StringComparison.Ordinal);
+        Assert.EndsWith(MovieEditor.DetailsNotWritten(550), said, StringComparison.Ordinal);
         Assert.DoesNotContain("but", said.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
         Assert.Empty(page.Region.Alerted);
     }
@@ -2046,7 +2046,7 @@ public sealed class EditorSaveTests
         // the payload was fetched and no statement that it went unused. Pinned on the clause that carries the
         // reason -- Contains("were not saved") would pass against DetailsNotWritten too.
         Assert.Contains("no longer names that id", said, StringComparison.Ordinal);
-        Assert.Equal(RecordEditor.DetailsForAnotherFilm(550), said[said.IndexOf(" The details fetched", StringComparison.Ordinal)..]);
+        Assert.Equal(MovieEditor.DetailsForAnotherFilm(550), said[said.IndexOf(" The details fetched", StringComparison.Ordinal)..]);
     }
 
     /// <summary>
@@ -2080,8 +2080,8 @@ public sealed class EditorSaveTests
         Assert.Empty(page.PayloadPaths);
         Assert.Equal(1, page.Downloads);
         var said = Said(cut);
-        Assert.StartsWith(RecordEditor.Downloaded(RecordStoreReader.DefaultFileName), said, StringComparison.Ordinal);
-        Assert.EndsWith(RecordEditor.DetailsNotAttempted(), said, StringComparison.Ordinal);
+        Assert.StartsWith(MovieEditor.Downloaded(RecordStoreReader.DefaultFileName), said, StringComparison.Ordinal);
+        Assert.EndsWith(MovieEditor.DetailsNotAttempted(), said, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -2118,7 +2118,7 @@ public sealed class EditorSaveTests
 
         Assert.Empty(page.Written);
         Assert.Equal(["enrich-cache/movies/550.json"], page.PayloadPaths);
-        Assert.Equal(RecordEditor.NothingToSaveSentence + RecordEditor.DetailsWritten(550), Said(cut));
+        Assert.Equal(MovieEditor.NothingToSaveSentence + MovieEditor.DetailsWritten(550), Said(cut));
         Assert.Single(cut.FindAll("p.record-state"));
         Assert.Empty(page.Region.Said);
         Assert.Empty(page.Region.Alerted);
@@ -2136,7 +2136,7 @@ public sealed class EditorSaveTests
 
         Assert.Equal(0, page.Downloads);
         Assert.Empty(page.PayloadPaths);
-        Assert.Equal(RecordEditor.NothingToSaveSentence + RecordEditor.DetailsNotAttempted(), Said(cut));
+        Assert.Equal(MovieEditor.NothingToSaveSentence + MovieEditor.DetailsNotAttempted(), Said(cut));
     }
 
     /// <summary>
@@ -2156,7 +2156,7 @@ public sealed class EditorSaveTests
 
         Assert.Empty(page.Written);
         var said = Said(cut);
-        Assert.Equal(RecordEditor.NothingToSaveSentence + RecordEditor.DetailsNotWrittenRetryable(550), said);
+        Assert.Equal(MovieEditor.NothingToSaveSentence + MovieEditor.DetailsNotWrittenRetryable(550), said);
 
         // The defect itself, pinned as text rather than as a member: the Written arm's closing asserts a store
         // write, and appending it here told him his correction was on disk on the one arm whose verdict says
@@ -2178,25 +2178,25 @@ public sealed class EditorSaveTests
         Assert.Equal(
             "Nothing was written to record-store.json, because it already says exactly what this save would "
             + "have written. The version before your last save is untouched.",
-            RecordEditor.NothingToSaveSentence);
+            MovieEditor.NothingToSaveSentence);
 
         // Names the file, claims nothing about its CONTENTS, and disclaims the file in its own next clause.
         Assert.Equal(
             "Nothing was written to record-store.json, because this save would have produced exactly the "
             + "record store this page is already holding. That is what it was compared against: this page's "
             + "own draft, not the file, which was not read.",
-            RecordEditor.NothingToSaveUnreadSentence);
+            MovieEditor.NothingToSaveUnreadSentence);
 
         Assert.Equal(
             " The movie's TMDB details were not saved. enrich-cache/movies/550.json could not be written, so "
             + "the next build will ask TMDB for them and spend one request doing it. The details are still "
             + "held and nothing else here needs writing, so press \"Save to folder\" again: that press tries "
             + "this one file and nothing else.",
-            RecordEditor.DetailsNotWrittenRetryable(550));
+            MovieEditor.DetailsNotWrittenRetryable(550));
 
         // The dropped word. "too" asserted a companion write that this suffix cannot know about: it is
         // appended to the unchanged-store verdicts as well, where no store write happened.
-        Assert.DoesNotContain("too", RecordEditor.DetailsWritten(550), StringComparison.Ordinal);
+        Assert.DoesNotContain("too", MovieEditor.DetailsWritten(550), StringComparison.Ordinal);
 
         // The store-written sibling, which until now NOTHING pinned as text -- every test referencing it
         // compared it with itself. Three facts in one order: the negation, the store write that brackets it
@@ -2208,13 +2208,13 @@ public sealed class EditorSaveTests
             + "missed: record-store.json was written, exactly as this message began by saying. The details "
             + "are still held, so press \"Save to folder\" again: that press tries this one file and "
             + "nothing else.",
-            RecordEditor.DetailsNotWritten(550));
+            MovieEditor.DetailsNotWritten(550));
 
         // One press, one description: the two failure sentences end identically on purpose, so a change to
         // either without the other is drift between two accounts of the same button.
         const string onePress = "so press \"Save to folder\" again: that press tries this one file and nothing else.";
-        Assert.EndsWith(onePress, RecordEditor.DetailsNotWritten(550), StringComparison.Ordinal);
-        Assert.EndsWith(onePress, RecordEditor.DetailsNotWrittenRetryable(550), StringComparison.Ordinal);
+        Assert.EndsWith(onePress, MovieEditor.DetailsNotWritten(550), StringComparison.Ordinal);
+        Assert.EndsWith(onePress, MovieEditor.DetailsNotWrittenRetryable(550), StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -2235,7 +2235,7 @@ public sealed class EditorSaveTests
 
         // The store write stands and the payload did not: the save says so, and says the build will buy them.
         Assert.Single(page.Written);
-        Assert.EndsWith(RecordEditor.DetailsNotWritten(550), Said(cut), StringComparison.Ordinal);
+        Assert.EndsWith(MovieEditor.DetailsNotWritten(550), Said(cut), StringComparison.Ordinal);
 
         // THE RETRY. The store now matches, so this press takes the unchanged-store arm -- which is the arm
         // that writes a held payload. Without the details surviving Reseat it would hold nothing and say
@@ -2248,7 +2248,7 @@ public sealed class EditorSaveTests
         Assert.Equal(["enrich-cache/movies/550.json", "enrich-cache/movies/550.json"], page.PayloadPaths);
         // The UNREAD variant: this page read no store file, so the second press cannot speak about the
         // file, only about the draft it compared itself against. The suffix is identical either way.
-        Assert.Equal(RecordEditor.NothingToSaveUnreadSentence + RecordEditor.DetailsWritten(550), Said(cut));
+        Assert.Equal(MovieEditor.NothingToSaveUnreadSentence + MovieEditor.DetailsWritten(550), Said(cut));
         Assert.Single(cut.FindAll("p.record-state"));
         Assert.Empty(page.Region.Alerted);
     }
@@ -2273,14 +2273,14 @@ public sealed class EditorSaveTests
 
         Press(cut);
         Assert.Empty(page.PayloadPaths);
-        Assert.Equal(RecordEditor.NothingToSaveSentence, Said(cut));
+        Assert.Equal(MovieEditor.NothingToSaveSentence, Said(cut));
 
         gate.Release.SetResult();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll($"[id='row-{FightKey}-details']")));
         Press(cut);
-        cut.WaitForAssertion(() => Assert.Equal(RecordEditor.NothingToSaveSentence + RecordEditor.DetailsWritten(550), Said(cut)));
+        cut.WaitForAssertion(() => Assert.Equal(MovieEditor.NothingToSaveSentence + MovieEditor.DetailsWritten(550), Said(cut)));
 
-        Assert.Equal(RecordEditor.NothingToSaveSentence + RecordEditor.DetailsWritten(550), Said(cut));
+        Assert.Equal(MovieEditor.NothingToSaveSentence + MovieEditor.DetailsWritten(550), Said(cut));
         Assert.Equal(["enrich-cache/movies/550.json"], page.PayloadPaths);
     }
 

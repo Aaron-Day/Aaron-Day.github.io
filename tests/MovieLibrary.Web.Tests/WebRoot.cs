@@ -44,7 +44,7 @@ internal static class WebRoot
     /// </para>
     /// <para>
     /// <b><c>//</c> is stripped because a caller arrived</b>: the repo-wide raw-focus-call scan reads every
-    /// file, including <c>RecordEditor.razor</c>, whose justification is a <c>//</c> comment where the
+    /// file, including <c>MovieEditor.razor</c>, whose justification is a <c>//</c> comment where the
     /// others use <c>@* *@</c>. Which comment syntax a file happens to use says nothing about whether the
     /// text is prose, so the earlier narrowness was never a position on meaning, only the absence of a
     /// caller. Only a <i>whole-line</i> <c>//</c> is removed, anchored the way the <c>///</c> rule always

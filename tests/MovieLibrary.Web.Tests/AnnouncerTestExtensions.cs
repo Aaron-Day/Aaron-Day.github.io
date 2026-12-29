@@ -225,7 +225,7 @@ internal static class AnnouncerTestExtensions
         // nothing renders it. The environment is here as well because the page injects it and bUnit has no
         // WebAssembly host: Development, so the page shows its own content rather than the refusal. It is
         // TryAdd, so a test that wants Production registers its own first.
-        context.Services.AddRecordEditor<EditorCatalogSource, EditorStatusRegion>();
+        context.Services.AddMovieEditor<EditorCatalogSource, EditorStatusRegion>();
         context.Services.TryAddSingleton<IWebAssemblyHostEnvironment>(new DevelopmentHost());
 #endif
 

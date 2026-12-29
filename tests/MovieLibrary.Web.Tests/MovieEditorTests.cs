@@ -16,7 +16,7 @@ namespace MovieLibrary.Web.Tests;
 /// The page's states: what it says when the catalog fails, when no store was read, when the reader refuses
 /// the file and when a correction belongs to nothing -- all in one container that is never swapped.
 /// </summary>
-public sealed class RecordEditorTests
+public sealed class MovieEditorTests
 {
     /// <summary>A source whose first answer can be held, so the page can be read in the middle of a load.</summary>
     private sealed class HeldSource : ICatalogSource
@@ -75,17 +75,17 @@ public sealed class RecordEditorTests
         source.State = CatalogState.Failed;
 
         var cut = EditorPage.Render(context);
-        Assert.Equal(RecordEditor.LoadingSentence, cut.Find(".catalog-state p").TextContent.Trim());
+        Assert.Equal(MovieEditor.LoadingSentence, cut.Find(".catalog-state p").TextContent.Trim());
 
         source.Hold.SetResult();
         cut.WaitForState(() => cut.Find(".catalog-state p").TextContent.Contains("could not be loaded"));
-        Assert.Equal(RecordEditor.CatalogFailedSentence, cut.Find(".catalog-state p").TextContent.Trim());
+        Assert.Equal(MovieEditor.CatalogFailedSentence, cut.Find(".catalog-state p").TextContent.Trim());
 
         source.State = CatalogState.Ready;
         source.Movies = [Uncertain];
         cut.Find("button.try-again").Click();
         cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
-        Assert.Equal(RecordEditor.NoStoreReadWithFolder("MovieLibrary"),
+        Assert.Equal(MovieEditor.NoStoreReadWithFolder("MovieLibrary"),
                      cut.Find(".catalog-state p").TextContent.Trim());
 
         var focuses = context.JSInterop.Invocations
@@ -145,7 +145,7 @@ public sealed class RecordEditorTests
 
         var sentence = cut.Find(".catalog-state p").TextContent.Trim();
 
-        Assert.Equal(RecordEditor.NoStoreReadNoFolderSentence, sentence, StringComparer.Ordinal);
+        Assert.Equal(MovieEditor.NoStoreReadNoFolderSentence, sentence, StringComparer.Ordinal);
 
         // IT NAMES THE FORM'S OWN BUTTON, verbatim, and the name is read off that button rather than retyped:
         // the string lives in two files and this is what notices them drifting apart.
@@ -223,7 +223,7 @@ public sealed class RecordEditorTests
         // THE FOLDER-GRANTED ARM: this harness answers "MovieLibrary" to status, so the retry can actually
         // succeed and the retry is the whole instruction. The no-folder arm names the form's own grant button
         // instead, because there the retry is a loop.
-        Assert.Equal(RecordEditor.NoStoreReadWithFolder("MovieLibrary"), sentence.Trim());
+        Assert.Equal(MovieEditor.NoStoreReadWithFolder("MovieLibrary"), sentence.Trim());
         Assert.Single(cut.FindAll("button.try-again"));
 
         // The script answers null for "absent" and for "unreadable" alike, so the page may say what was not
@@ -255,9 +255,9 @@ public sealed class RecordEditorTests
     [Fact]
     public void TheHiddenCountSentenceClaimsOnlyWhatItCounts()
     {
-        Assert.Equal("1 movie record is hidden and no longer published.", RecordEditor.HiddenCountSentence(1));
-        Assert.Equal("2 movie records are hidden and no longer published.", RecordEditor.HiddenCountSentence(2));
-        Assert.DoesNotContain(RecordStoreReader.DefaultFileName, RecordEditor.HiddenCountSentence(2), StringComparison.Ordinal);
+        Assert.Equal("1 movie record is hidden and no longer published.", MovieEditor.HiddenCountSentence(1));
+        Assert.Equal("2 movie records are hidden and no longer published.", MovieEditor.HiddenCountSentence(2));
+        Assert.DoesNotContain(RecordStoreReader.DefaultFileName, MovieEditor.HiddenCountSentence(2), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -364,19 +364,19 @@ public sealed class RecordEditorTests
 
         var help = Assert.Single(cut.FindAll("details.editor-help"));
         Assert.False(help.HasAttribute("open"));
-        Assert.Equal(RecordEditor.HelpSummary, help.QuerySelector("summary")!.TextContent.Trim());
+        Assert.Equal(MovieEditor.HelpSummary, help.QuerySelector("summary")!.TextContent.Trim());
 
         var said = help.QuerySelectorAll("p").Select(e => e.TextContent.Trim()).ToList();
-        Assert.Equal([RecordEditor.FilmOrSeriesIsTheSheetsTab, RecordEditor.MovingARowBetweenTabs], said);
+        Assert.Equal([MovieEditor.FilmOrSeriesIsTheSheetsTab, MovieEditor.MovingARowBetweenTabs], said);
 
         // It names both tabs, because "the other tab" is not a thing he can click on in a spreadsheet.
-        Assert.Contains("Movies", RecordEditor.FilmOrSeriesIsTheSheetsTab, StringComparison.Ordinal);
-        Assert.Contains("Shows", RecordEditor.FilmOrSeriesIsTheSheetsTab, StringComparison.Ordinal);
+        Assert.Contains("Movies", MovieEditor.FilmOrSeriesIsTheSheetsTab, StringComparison.Ordinal);
+        Assert.Contains("Shows", MovieEditor.FilmOrSeriesIsTheSheetsTab, StringComparison.Ordinal);
 
         // AND THE CORRECTION TO IT IS PINNED, which nothing did: both literals above survived the edit that
         // made this paragraph true of a page with an episode section on it, so the claim could be reworded
         // into anything that still said "Movies" and "Shows".
-        var tabs = RecordEditor.FilmOrSeriesIsTheSheetsTab;
+        var tabs = MovieEditor.FilmOrSeriesIsTheSheetsTab;
 
         // THE CONSEQUENCE HANGS OFF THE CLAUSE THAT ENTAILS IT. The list reading movies.json is why a series
         // row on the Movies tab shows up in it as a film; the episode section reading the series files does
@@ -401,7 +401,7 @@ public sealed class RecordEditorTests
             Assert.DoesNotContain(spatial, tabs, StringComparison.OrdinalIgnoreCase);
 
         // And it says the correction does not travel with the row, which is the part found the hard way.
-        Assert.Contains("stops matching", RecordEditor.MovingARowBetweenTabs, StringComparison.Ordinal);
+        Assert.Contains("stops matching", MovieEditor.MovingARowBetweenTabs, StringComparison.Ordinal);
 
         // THE STATE WITH NO ROWS AT ALL still has it: "where is the control" is a question that state does
         // not answer either, and the worklist it would otherwise hang under is not rendered.
@@ -440,8 +440,8 @@ public sealed class RecordEditorTests
 
         var section = cut.Find("div.hidden-records");
         Assert.Empty(cut.FindAll("section"));
-        Assert.Equal(RecordEditor.HiddenHeading, section.QuerySelector("h2")!.TextContent);
-        Assert.Equal(RecordEditor.HiddenCountSentence(2), section.QuerySelectorAll("p")[0].TextContent);
+        Assert.Equal(MovieEditor.HiddenHeading, section.QuerySelector("h2")!.TextContent);
+        Assert.Equal(MovieEditor.HiddenCountSentence(2), section.QuerySelectorAll("p")[0].TextContent);
         Assert.Equal(2, section.QuerySelectorAll("p").Length);
         Assert.Contains(RecordStoreReader.DefaultFileName, section.QuerySelectorAll("p")[1].TextContent, StringComparison.Ordinal);
         Assert.Equal("list", section.QuerySelector("ul")!.GetAttribute("role"));
@@ -454,9 +454,9 @@ public sealed class RecordEditorTests
         // an h2 as well, and this is where that order is pinned.
         var headings = cut.FindAll("h2").Select(h => h.TextContent).ToList();
         Assert.Equal(
-            [RecordEditor.HiddenHeading, RecordEditor.WorklistHeading, EpisodeScreen.Heading], headings);
+            [MovieEditor.HiddenHeading, MovieEditor.WorklistHeading, EpisodeScreen.Heading], headings);
         Assert.Single(cut.FindAll("h1"));
-        var worklistHeading = cut.FindAll("h2").Single(h => h.TextContent == RecordEditor.WorklistHeading);
+        var worklistHeading = cut.FindAll("h2").Single(h => h.TextContent == MovieEditor.WorklistHeading);
         Assert.Same(cut.Find("h1").ParentElement, section.ParentElement);
         Assert.Same(cut.Find("h1").ParentElement, worklistHeading.ParentElement);
     }
@@ -486,7 +486,7 @@ public sealed class RecordEditorTests
         cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
 
         Assert.Empty(cut.FindAll(".hidden-records"));
-        Assert.DoesNotContain(RecordEditor.HiddenHeading, cut.FindAll("h2").Select(h => h.TextContent));
+        Assert.DoesNotContain(MovieEditor.HiddenHeading, cut.FindAll("h2").Select(h => h.TextContent));
     }
 
     /// <summary>

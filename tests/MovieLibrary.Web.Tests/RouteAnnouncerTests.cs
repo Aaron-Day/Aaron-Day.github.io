@@ -297,7 +297,7 @@ public class RouteAnnouncerTests : BunitContext
         nav.NavigateTo("/editor");
         Settle();
 
-        cut.WaitForAssertion(() => Assert.Equal(MovieLibrary.Web.Editor.Pages.RecordEditor.Heading, RouteText(cut)));
+        cut.WaitForAssertion(() => Assert.Equal(MovieLibrary.Web.Editor.Pages.MovieEditor.Heading, RouteText(cut)));
         Assert.Equal("Record editor", RouteText(cut));
 
         // The editor's LocalDirectory is async-disposable only, and this class is disposed synchronously by
@@ -323,7 +323,7 @@ public class RouteAnnouncerTests : BunitContext
 
         // And the deeper address is not swallowed by the editor's own: the two are told apart, so arriving at
         // the games page never announces the record editor's name.
-        Assert.NotEqual(MovieLibrary.Web.Editor.Pages.RecordEditor.Heading, RouteText(cut));
+        Assert.NotEqual(MovieLibrary.Web.Editor.Pages.MovieEditor.Heading, RouteText(cut));
 
         await DisposeAsync();
     }

@@ -13,10 +13,10 @@ namespace MovieLibrary.Web.Tests;
 
 /// <summary>
 /// The one place the editor page's test render is assembled: the scripted folder module and the services the
-/// page injects. EditorContractTests, EditorSaveTests and RecordEditorTests each used to carry a private copy
+/// page injects. EditorContractTests, EditorSaveTests and MovieEditorTests each used to carry a private copy
 /// of this, so a service the page started injecting would have meant editing every one of them, and the first
 /// copy missed would have been an unexplained DI stack trace. Register a new service HERE and nowhere else.
-/// (EditorShellTests registers through the product's own <c>AddRecordEditor</c> on purpose, but only for the
+/// (EditorShellTests registers through the product's own <c>AddMovieEditor</c> on purpose, but only for the
 /// services the SHELL itself resolves: it never opens a row, so the lookup panel never renders and neither
 /// TokenHolder nor EditorTmdbClient is resolved there. Dropping either registration would pass every web test,
 /// because the two lines below stand in. The browser gate is what catches it, by waiting for the token field.
@@ -56,7 +56,7 @@ internal static class EditorPage
     }
 
     /// <summary>
-    /// Registers what <see cref="RecordEditor"/> injects. <paramref name="runtime"/> is the JS runtime the
+    /// Registers what <see cref="MovieEditor"/> injects. <paramref name="runtime"/> is the JS runtime the
     /// directory is built over when a test substitutes its own; without one the container builds it.
     /// </summary>
     public static void Register(
@@ -80,24 +80,24 @@ internal static class EditorPage
         // that component takes LibraryConfiguration through its constructor. Without this line ninety-eight
         // editor tests fail at Render with "Unable to resolve service for type ... LibraryConfiguration",
         // which is the DI stack trace this helper exists to stop happening class by class.
-        // It is the product's own call -- the same one EditorServices.AddRecordEditor appends to its chain --
+        // It is the product's own call -- the same one EditorServices.AddMovieEditor appends to its chain --
         // and not a test double, so what the providers resolve here is what they resolve in the app.
-        // EditorShellTests needs no line of its own: it registers through AddRecordEditor, which now carries
+        // EditorShellTests needs no line of its own: it registers through AddMovieEditor, which now carries
         // this call.
         context.Services.AddFluentUIComponents();
     }
 
     /// <summary>Renders the page, and says where a missing registration belongs if that is why it threw.</summary>
-    public static IRenderedComponent<RecordEditor> Render(BunitContext context)
+    public static IRenderedComponent<MovieEditor> Render(BunitContext context)
     {
         try
         {
-            return context.Render<RecordEditor>();
+            return context.Render<MovieEditor>();
         }
         catch (Exception ex)
         {
             throw new InvalidOperationException(
-                "Rendering RecordEditor threw, so the test could not look at it. If this is a missing "
+                "Rendering MovieEditor threw, so the test could not look at it. If this is a missing "
                 + $"service, register it in {nameof(EditorPage)}.{nameof(Register)} and nowhere else: that "
                 + "single helper is what keeps a new service from costing every editor test class its own "
                 + "copy of the registration. Do not add a private copy in the test class. See the inner "

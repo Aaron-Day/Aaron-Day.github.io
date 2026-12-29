@@ -151,7 +151,7 @@ public class SourceContractTests
         Assert.Contains("Components/RatingChoice.razor", paths);
         Assert.Contains("Components/ListChoices.razor", paths);
         Assert.Contains("Pages/Lists.razor", paths);
-        Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", paths);
+        Assert.Contains(WebRoot.EditorPrefix + "Pages/MovieEditor.razor", paths);
         Assert.Contains(WebRoot.EditorPrefix + "Components/RecordForm.razor", paths);
 
         foreach (var (path, text) in files)
@@ -514,7 +514,7 @@ public class SourceContractTests
             + "files (twenty-one in the web project, eight in the editor); fewer means "
             + "WebRoot.FilesWithEditor stopped finding them.");
         Assert.Contains("Layout/MainLayout.razor", files.Select(f => f.Path));
-        Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", files.Select(f => f.Path));
+        Assert.Contains(WebRoot.EditorPrefix + "Pages/MovieEditor.razor", files.Select(f => f.Path));
 
         foreach (var (path, text) in files)
         {
@@ -567,7 +567,7 @@ public class SourceContractTests
         Assert.Contains("Services/Announcer.cs", paths);
         Assert.Contains("Pages/Movies.razor", paths);
         Assert.Contains("Pages/FilmDetail.razor", paths);
-        Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", paths);
+        Assert.Contains(WebRoot.EditorPrefix + "Pages/MovieEditor.razor", paths);
         Assert.Contains(WebRoot.EditorPrefix + "Store/EditorState.cs", paths);
 
         foreach (var (path, text) in files)
@@ -718,7 +718,7 @@ public class SourceContractTests
         // note used to give was the web project's count of a day long past and said nothing about the walk.
         Assert.Contains("Services/QueryState.cs", files.Select(f => f.Path));
         Assert.Contains(WebRoot.EditorPrefix + "Store/EditorState.cs", files.Select(f => f.Path));
-        Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", files.Select(f => f.Path));
+        Assert.Contains(WebRoot.EditorPrefix + "Pages/MovieEditor.razor", files.Select(f => f.Path));
         // RE-MEASURED on 2026-11-29: forty-eight across the two projects, where this floor had stood at
         // thirty-three, forty-nine later the same day for Models/FilterText.cs, and fifty on 2026-11-30
         // for Models/Paging.cs.
@@ -847,7 +847,7 @@ public class SourceContractTests
         Assert.Contains("Pages/Lists.razor", paths);
         Assert.Contains("Pages/Movies.razor", paths);
         Assert.Contains("Pages/FilmDetail.razor", paths);
-        Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", paths);
+        Assert.Contains(WebRoot.EditorPrefix + "Pages/MovieEditor.razor", paths);
         Assert.Contains(WebRoot.EditorPrefix + "Components/RecordForm.razor", paths);
 
         foreach (var (path, text) in failable)
@@ -1228,7 +1228,7 @@ public class SourceContractTests
             + "WebRoot.FilesWithEditor stopped finding them, not that the app shrank -- and a rule with no "
             + "subjects passes over nothing.");
         foreach (var (path, _, _) in RawFocusCalls) Assert.Contains(path, paths);
-        Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", paths);
+        Assert.Contains(WebRoot.EditorPrefix + "Pages/MovieEditor.razor", paths);
         Assert.Contains("Pages/Lists.razor", paths);
 
         // Positive controls. The pattern matches a real call's text, so one that stopped matching anything

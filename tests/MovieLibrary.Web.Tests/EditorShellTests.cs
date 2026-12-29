@@ -48,14 +48,14 @@ public sealed class EditorShellTests
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton<IWebAssemblyHostEnvironment>(EditorPage.Environment(environment));
         context.Services.AddSingleton(TimeProvider.System);
-        context.Services.AddRecordEditor<EmptySource, SilentRegion>();
+        context.Services.AddMovieEditor<EmptySource, SilentRegion>();
         return context;
     }
 
     [Fact]
     public void TheEditorIsRoutedAtTheOneAddressAndNowhereElse()
     {
-        var routes = typeof(RecordEditor).GetCustomAttributes(typeof(RouteAttribute), false)
+        var routes = typeof(MovieEditor).GetCustomAttributes(typeof(RouteAttribute), false)
             .Cast<RouteAttribute>().Select(r => r.Template).ToList();
 
         Assert.Equal(["/editor"], routes);
@@ -78,9 +78,9 @@ public sealed class EditorShellTests
     {
         await using var context = Context("Production");
 
-        var cut = context.Render<RecordEditor>();
+        var cut = context.Render<MovieEditor>();
 
-        Assert.Equal(RecordEditor.NotLocalSentence, cut.Find("p").TextContent.Trim());
+        Assert.Equal(MovieEditor.NotLocalSentence, cut.Find("p").TextContent.Trim());
         Assert.Empty(cut.FindAll("ul"));
     }
 
@@ -92,13 +92,13 @@ public sealed class EditorShellTests
     {
         await using var context = Context("Development");
 
-        var cut = context.Render<RecordEditor>();
+        var cut = context.Render<MovieEditor>();
 
-        Assert.DoesNotContain(RecordEditor.NotLocalSentence, cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain(MovieEditor.NotLocalSentence, cut.Markup, StringComparison.Ordinal);
         // THE API-ABSENT ARM. bUnit's loose JS answers default for "supported", so this scope is a browser with
         // no folder picker -- where no store can ever be read and an instruction to grant a folder would be
-        // unfollowable (M9). The other two arms are exercised in RecordEditorTests, whose harness answers true.
-        Assert.Equal(RecordEditor.NoStoreReadNoApiSentence, cut.Find(".catalog-state p").TextContent.Trim());
+        // unfollowable (M9). The other two arms are exercised in MovieEditorTests, whose harness answers true.
+        Assert.Equal(MovieEditor.NoStoreReadNoApiSentence, cut.Find(".catalog-state p").TextContent.Trim());
 
         // And no retry, because pressing it could never change this state: root needs the API.
         Assert.Empty(cut.FindAll("button.try-again"));
@@ -111,11 +111,11 @@ public sealed class EditorShellTests
         {
             await using var context = Context(environment);
 
-            var cut = context.Render<RecordEditor>();
+            var cut = context.Render<MovieEditor>();
             var headings = cut.FindAll("h1");
 
             Assert.Single(headings);
-            Assert.Equal(RecordEditor.Heading, headings[0].TextContent.Trim());
+            Assert.Equal(MovieEditor.Heading, headings[0].TextContent.Trim());
             Assert.Equal("-1", headings[0].GetAttribute("tabindex"));
         }
     }

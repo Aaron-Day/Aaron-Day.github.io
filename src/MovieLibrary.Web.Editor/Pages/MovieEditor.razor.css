@@ -21,7 +21,7 @@
    summary loses 12. The radio and checkbox LABELS lose 20 each and are the biggest contributor, because
    .record-options is one option to a line.
 
-   IT IS DECLARED ON THE WRAPPER IN RecordEditor.razor AND NOT ON FIVE COMPONENT ROOTS. That element's own
+   IT IS DECLARED ON THE WRAPPER IN MovieEditor.razor AND NOT ON FIVE COMPONENT ROOTS. That element's own
    comment says why it exists; what matters here is that one declaration is enough -- a custom property
    inherits to every descendant, through child components and through Fluent's shadow boundaries, which is
    the only thing that crosses them. */

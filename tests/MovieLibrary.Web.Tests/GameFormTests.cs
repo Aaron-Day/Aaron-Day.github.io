@@ -503,7 +503,7 @@ public sealed class GameFormTests
     public void ThePagesOwnSheetReDeclaresTheEditorsTargetTokenBecauseAScopedSheetCannotReachThisPage()
     {
         // Blazor compiles a component sheet's selectors with the attribute of the component that wrote the
-        // markup, so RecordEditor.razor.css's declaration matches nothing here however the wrapper is named.
+        // markup, so MovieEditor.razor.css's declaration matches nothing here however the wrapper is named.
         // Without this rule the form would inherit app.css's :root value, which is the published site's.
         var css = File.ReadAllText(WebRoot.EditorFiles("GameEditor.razor.css").Single());
 

@@ -1887,7 +1887,7 @@ public sealed class RecordFormTests
     /// supplies the expanded state, the keyboard operation and the announcement; an <c>aria-expanded</c>
     /// written here would be a second source of truth for a state this component does not own, and an
     /// <c>aria-controls</c> or a key handler would break the form header's "NO KEY HANDLER" rule as written.
-    /// RecordEditor.razor:61 is the same decision on the same page, with the reasoning stated in full.</para>
+    /// MovieEditor.razor:61 is the same decision on the same page, with the reasoning stated in full.</para>
     /// </remarks>
     [Fact]
     public async Task TheDisclosureOpensClosedAndCarriesNoAriaOfItsOwn()

@@ -186,7 +186,7 @@ public sealed class EditorCatalog(ICatalogSource catalog, LocalDirectory directo
     /// refuses rather than guesses. Nobody is to reintroduce a pass like it.</para>
     /// <para><b>Abstaining is not the same as being safe to save, and that guard is not here.</b> An unbound
     /// row still carries the key it recomputes for itself and position 1, so the save side has to refuse a
-    /// correction whose position nothing proved -- see Place in RecordEditor.razor.</para>
+    /// correction whose position nothing proved -- see Place in MovieEditor.razor.</para>
     /// </remarks>
     private static Dictionary<string, RecordSlot> Bind(StoreDraft draft, IReadOnlyList<MovieRecord> movies)
     {

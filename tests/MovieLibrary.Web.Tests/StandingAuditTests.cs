@@ -64,7 +64,7 @@ public class StandingAuditTests
             + "twenty-one .razor files and index.html in the web project, eight .razor files in the editor. "
             + "Fewer means WebRoot.FilesWithEditor stopped finding them, and a rule with no subjects passes "
             + "over nothing.");
-        Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", names);
+        Assert.Contains(WebRoot.EditorPrefix + "Pages/MovieEditor.razor", names);
         Assert.Contains(WebRoot.EditorPrefix + "Components/RecordForm.razor", names);
         Assert.Contains(WebRoot.EditorPrefix + "Components/Worklist.razor", names);
         Assert.Contains("Components/FacetPanel.razor", names);

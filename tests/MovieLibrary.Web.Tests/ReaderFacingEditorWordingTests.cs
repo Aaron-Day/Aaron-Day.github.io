@@ -39,21 +39,21 @@ public sealed class ReaderFacingEditorWordingTests
     [Fact]
     public void TheHelpAboutMoviesAndSeriesSaysMovie()
     {
-        Assert.Equal("Why there is no movie or series control", RecordEditor.HelpSummary);
+        Assert.Equal("Why there is no movie or series control", MovieEditor.HelpSummary);
         Assert.Equal(
             "Whether a title is a movie or a series is decided by which tab of the sheet its row is on: Movies "
                 + "or Shows. The list of published records on this page holds movies only, because it reads the "
                 + "published movies.json, so a series whose row is on the Movies tab appears in that list as a "
                 + "movie, and nothing on this screen can move it. The Episodes section reads the published series "
                 + "files rather than movies.json.",
-            RecordEditor.FilmOrSeriesIsTheSheetsTab);
+            MovieEditor.FilmOrSeriesIsTheSheetsTab);
         Assert.Equal(
             "Move the row itself: cut it from the Movies tab, paste it onto Shows, or the other way, and run "
                 + "the build. A correction is filed under a key built from different fields on each tab (a "
                 + "movie's title, runtime and directors; a series' title alone), so an existing correction stops "
                 + "matching the moment the row moves. This page then lists it above by key as a correction that "
                 + "matches no published record, and it has to be made again on the record that comes back.",
-            RecordEditor.MovingARowBetweenTabs);
+            MovieEditor.MovingARowBetweenTabs);
     }
 
     [Fact]
@@ -62,16 +62,16 @@ public sealed class ReaderFacingEditorWordingTests
         Assert.Equal(
             " The movie's TMDB details were saved in enrich-cache/movies/550.json, so the next build reads them "
                 + "from there instead of spending a request on them.",
-            RecordEditor.DetailsWritten(550));
+            MovieEditor.DetailsWritten(550));
         Assert.Equal(
             " The movie's TMDB details were not saved either, and were not attempted: that needs a folder to "
                 + "write into, and this browser cannot write to one. The next build will ask TMDB for them.",
-            RecordEditor.DetailsNotAttempted());
+            MovieEditor.DetailsNotAttempted());
         Assert.Equal(
             " The details fetched for id 550 were not saved: this record no longer names that id, and one "
                 + "movie's details are never written under another movie's number. The next build will ask TMDB "
                 + "for whatever this record does name.",
-            RecordEditor.DetailsForAnotherFilm(550));
+            MovieEditor.DetailsForAnotherFilm(550));
     }
 
     [Fact]
@@ -85,13 +85,13 @@ public sealed class ReaderFacingEditorWordingTests
         Assert.Equal(
             opening + "Open record-store.json and give that entry's records runtimes that tell them apart, or "
                 + "rebuild the catalog so this correction can be found again.",
-            RecordEditor.NotRepresentableSentence("abc123", expanded: true));
+            MovieEditor.NotRepresentableSentence("abc123", expanded: true));
         Assert.Equal(
             opening + "That entry holds one record and another published record already holds it: as far as the "
                 + "sheet's title, runtime and directors can tell, this is the same movie twice, so a rebuild "
                 + "makes the same collision again. Give the two rows something that tells them apart -- the "
                 + "edition in the title, or the runtime each copy really has -- and rebuild.",
-            RecordEditor.NotRepresentableSentence("abc123", expanded: false));
+            MovieEditor.NotRepresentableSentence("abc123", expanded: false));
     }
 
     /// <remarks>

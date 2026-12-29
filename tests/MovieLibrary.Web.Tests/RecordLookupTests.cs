@@ -789,7 +789,7 @@ public sealed class RecordLookupTests
     }
 
     /// <summary>
-    /// The draft outlives the panel -- RecordEditor keeps one per published key for the life of the page --
+    /// The draft outlives the panel -- MovieEditor keeps one per published key for the life of the page --
     /// so closing the row leaves Found naming radios that went with the panel.
     /// </summary>
     [Fact]

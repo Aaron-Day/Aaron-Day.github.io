@@ -30,7 +30,7 @@ namespace MovieLibrary.Web.Editor.Store;
 /// <param name="Hidden">
 /// Whether this record's store entry says hidden, so the next build leaves it out of the published catalog.
 /// The row exists only until then: the catalog is not rebuilt, so the record is still published and still here,
-/// and the badge says what the build will do. Set in EditorCatalog.Link and in RecordEditor.Rebadge.
+/// and the badge says what the build will do. Set in EditorCatalog.Link and in MovieEditor.Rebadge.
 /// </param>
 public sealed record WorklistRow(
     MovieRecord Movie, string IdentityKey, Confidence Band, string? Badge, FilmEntry? Entry,

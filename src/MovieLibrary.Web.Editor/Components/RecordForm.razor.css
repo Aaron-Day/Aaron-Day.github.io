@@ -136,7 +136,7 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
    THE BLOCK PADDING IS A FIXED .25rem A SIDE AND IS NO LONGER DERIVED FROM THE TOKEN, AND THE UNITS ARE rem
    AND px AND NEVER em. This note said "in em" until 2026-12-24, and no em appears anywhere in this sheet.
    The declaration read `max(.25rem, calc((var(--touch) - 1.5rem) / 2))` until 2026-12-25, when the editor
-   narrowed --touch to 24 (RecordEditor.razor.css carries the trade and the reasons). EVERY NUMBER IN THE
+   narrowed --touch to 24 (MovieEditor.razor.css carries the trade and the reasons). EVERY NUMBER IN THE
    NEXT FIVE LINES IS IN px, THE UNIT IS IN THIS HEADING, for the reason the header at the top of this file
    gives -- a reading written against the unit fails WorklistTests. Why the calc went:
      root 16 -- 1.5 line-height on 1rem is 24 of text, and the calc gives (24 - 24) / 2 = 0 a side, so the
@@ -323,7 +323,7 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
      fluent-text-input root min-height 0   ->  32 at all three roots, --panel2 edges
      fluent-button          32, painted    ->  32 at all three roots, transparent
    THE SECOND AND THIRD READINGS WERE THE FULL --touch BOX, forty-four at all three roots, until 2026-12-25.
-   The editor narrowed --touch to 24 (RecordEditor.razor.css carries the trade) and Fluent's own natural 32
+   The editor narrowed --touch to 24 (MovieEditor.razor.css carries the trade) and Fluent's own natural 32
    is larger than that, so the min-height these rules set no longer binds on either control and the box is
    Fluent's again. What the rules still do is everything else in their line -- the --panel2 fill, the
    --line-strong edges, the transparent button -- and the floor behind them is what stops a future Fluent
@@ -400,7 +400,7 @@ input[type="radio"], input[type="checkbox"] { flex: 0 0 auto; width: 1.5rem; hei
 /* 32px tall at every root size before this rule, and 32px tall after it as well -- the min-height is a
    FLOOR this control already clears, not the thing setting its height. It WAS the full --touch box at root
    14px, 16px and 32px, which is what this line said until 2026-12-25; the editor narrowed --touch to 24
-   (RecordEditor.razor.css carries the trade) and Fluent's own 32 is the larger of the two, so the box is
+   (MovieEditor.razor.css carries the trade) and Fluent's own 32 is the larger of the two, so the box is
    Fluent's own again. THE DECLARATION STAYS AND IS NOT DEAD, which is the difference between it and the four
    padding calcs this pass collapsed: a floor that is currently clear still refuses a Fluent release that
    shrinks the control below 24, and it is read from the token so it moves with it. The box Fluent paints is

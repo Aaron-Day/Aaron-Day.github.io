@@ -609,9 +609,9 @@
     /// page with a catalogue stub that THROWS from both series members, deliberately -- a stub returning an
     /// empty list is the trap, because a test asserting "no series" goes green without ever reaching its
     /// subject. A fetch on load would make every one of those renders throw. Three of the four
-    /// (EditorContractTests, EditorSaveTests, RecordEditorTests) go through EditorPage's shared helper and
+    /// (EditorContractTests, EditorSaveTests, MovieEditorTests) go through EditorPage's shared helper and
     /// would surface it through that wrapper, whose message blames a missing service registration: the
-    /// wrong diagnosis. EditorShellTests renders RecordEditor directly and would meet the stub's own
+    /// wrong diagnosis. EditorShellTests renders MovieEditor directly and would meet the stub's own
     /// exception instead, which at least names the stub. EditorContractTests also carries a SECOND stub
     /// that serves both members, for the one contract scope that opens this section on a chosen series, so
     /// "every stub in those suites refuses them" is not the claim and was wrong when it was.
@@ -800,7 +800,7 @@
         // a correction that corrects nothing and the owner was told it was one.
         //
         // The report is the focus move and the field's own error read as its description, which is what
-        // RecordEditor does with a refused film save -- no summary at the top, because that forces a second
+        // MovieEditor does with a refused film save -- no summary at the top, because that forces a second
         // journey back down to the field it names. The outcome paragraph is CLEARED rather than written into:
         // a stale "Saved into ..." from an earlier press standing over a refused one is the sentence this
         // whole change exists to stop.

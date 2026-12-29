@@ -694,10 +694,10 @@
     /// </summary>
     private void Raise(string text)
     {
-        // KNOWN HOLE, written down rather than closed: RecordEditor raises and withdraws in this same region
+        // KNOWN HOLE, written down rather than closed: MovieEditor raises and withdraws in this same region
         // behind its own flag, and neither component knows about the other. So this panel can withdraw a SAVE
-        // failure it never raised, while RecordEditor still believes its sentence is standing. Bounded on
-        // purpose -- the save outcome stays on screen, and RecordEditor only alerts when its own focus move
+        // failure it never raised, while MovieEditor still believes its sentence is standing. Bounded on
+        // purpose -- the save outcome stays on screen, and MovieEditor only alerts when its own focus move
         // was already refused -- so the A47 invariant holds per component and not per region. Closing it means
         // the region owning the withdrawal, which is a change to IStatusRegion and not to this panel.
         Region.Alert(text);
@@ -710,7 +710,7 @@
         // and the sentence would outlive it. `disposed` then stops the in-flight paths raising a new one.
         if (alerted) Region.Alert(string.Empty);
 
-        // The DRAFT outlives this panel -- RecordEditor keeps one per published key for the life of the page
+        // The DRAFT outlives this panel -- MovieEditor keeps one per published key for the life of the page
         // (DraftFor, "made on first sight of the row and kept afterwards") -- while the radios go with the
         // panel. Clearing is right even when he CHOSE a result: with the radios gone the chosen id is held
         // only by the generic box, which is precisely when SetAside should be saving it.

@@ -370,7 +370,7 @@ public class DegradedRecordTests : BunitContext
     /// which is stripped, but nothing a scan forbids is quoted in it today. Neither file has a whole-line
     /// <c>//</c> comment. That form is stripped because a different caller needed it, which
     /// <see cref="WebRoot.WithoutComments"/>'s own remark names (the repo-wide raw-focus-call scan reading
-    /// <c>RecordEditor.razor</c>).
+    /// <c>MovieEditor.razor</c>).
     /// <para>
     /// The side effect lands here: widening the shared stripper relaxed this scan too. A future whole-line
     /// <c>//</c> comment in <c>PosterTile.razor</c> or <c>TileView.cs</c> that quotes a badge string or the

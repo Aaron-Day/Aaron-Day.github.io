@@ -32,7 +32,7 @@ legend { float: none; width: auto; margin: 0 0 .5rem; padding: 0;
 /* COPIED FROM .record-help > summary in RecordForm.razor.css, which records the measurement in full: a fixed
    .25rem a side over 1.5rem of text, making the row 2rem -- 32 at a 16px root, past the 24 the editor's
    token asks for. It read `max(.25rem, calc((var(--touch) - 1.5rem) / 2))` until 2026-12-25, when the editor
-   narrowed --touch (RecordEditor.razor.css records the trade): the padding used to make up whatever the
+   narrowed --touch (MovieEditor.razor.css records the trade): the padding used to make up whatever the
    1.5rem text box left short of the token, and the floor took over at a large root. At 24 the calc beats the
    floor only below a 12px root, so it was inert at every root this project renders at and read as live while
    doing nothing. In rem and never em, because an em here would be read against this element's own font size

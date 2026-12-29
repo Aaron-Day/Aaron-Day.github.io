@@ -116,7 +116,7 @@ public sealed class FieldDraftTests
     {
         // WORSE THAN LOSING THE FIELD, and the same root cause. OverridesNothing compares the built record
         // with an empty one, so while Build omitted the franchise a franchise-only draft built to all-nulls,
-        // compared equal to empty, and RecordEditor removed the WHOLE entry -- note, echo and all -- and
+        // compared equal to empty, and MovieEditor removed the WHOLE entry -- note, echo and all -- and
         // reported a successful save.
         var draft = RecordDraft.For(Film());
         draft.Franchise = "Halloweentown";

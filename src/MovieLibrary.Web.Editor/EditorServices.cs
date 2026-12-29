@@ -18,7 +18,7 @@ public static class EditorServices
     /// Generic, so that the two things this project cannot reach -- the catalog service and the announcer, both
     /// in the web app -- are demanded at compile time rather than discovered as a DI error on the first render.
     /// </remarks>
-    public static IServiceCollection AddRecordEditor<TCatalog, TStatus>(this IServiceCollection services)
+    public static IServiceCollection AddMovieEditor<TCatalog, TStatus>(this IServiceCollection services)
         where TCatalog : class, ICatalogSource
         where TStatus : class, IStatusRegion =>
         services

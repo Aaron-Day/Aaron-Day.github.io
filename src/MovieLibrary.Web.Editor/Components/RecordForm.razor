@@ -211,7 +211,7 @@
                                these radios appear only for a record somebody hand-wrote a shortlist into.
                                They are not a leftover: that list is also what the save writes back untouched
                                (C1), and these are the one way the owner can turn it into a decision -- which
-                               is exactly what RecordEditor.Written tells him to do after such a save. *@
+                               is exactly what MovieEditor.Written tells him to do after such a save. *@
                             @foreach (var offered in Draft.Offered)
                             {
                                 var candidate = offered;
@@ -631,7 +631,7 @@
 
            CLOSED, AND NO ARIA OF ITS OWN. Nothing on the page changes when it opens, so it is not a control
            for a state; the browser supplies the expanded state, the keyboard operation and the announcement.
-           RecordEditor.razor:61 is the same decision on this same page and states it in full. No aria-expanded
+           MovieEditor.razor:61 is the same decision on this same page and states it in full. No aria-expanded
            (a second source of truth), no aria-controls and no key handler, which keeps this file's NO KEY
            HANDLER rule true as written.
 
@@ -769,7 +769,7 @@
     /// The folder button's name where no folder is granted and none is remembered: the picker's press.
     /// </summary>
     /// <remarks>
-    /// A CONSTANT BECAUSE THE PAGE QUOTES IT. RecordEditor's no-store sentences send him to this control by
+    /// A CONSTANT BECAUSE THE PAGE QUOTES IT. MovieEditor's no-store sentences send him to this control by
     /// name, and a name in two files drifts; both names are now taken from here.
     /// </remarks>
     internal const string ChooseFolderName = "Choose the folder to save corrections to";
@@ -867,7 +867,7 @@
     /// from them would change its words under a reader who had learnt them -- and would name the download
     /// route to a reader who is on it and nothing at all to one who is not. What does not vary is what the
     /// whole panel is FOR.</para>
-    /// <para><b>In the house voice</b>, which <c>RecordEditor.HelpSummary</c> sets: "Why there is no movie or
+    /// <para><b>In the house voice</b>, which <c>MovieEditor.HelpSummary</c> sets: "Why there is no movie or
     /// series control" is a question the reader actually has, not a category label. This is the same shape,
     /// and close to the owner's own words for what he asked to be moved out of the way. NOT named
     /// <c>HelpSummary</c>, deliberately: two members of that name holding two different visible strings on

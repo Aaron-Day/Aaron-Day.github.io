@@ -533,7 +533,7 @@ public sealed class FieldDraft
 
     /// <summary>
     /// What a shortlist costs the next build, in ONE place. Quoted by the outcome after the save
-    /// (<c>RecordEditor.Written</c>), and asserted from this constant rather than retyped there.
+    /// (<c>MovieEditor.Written</c>), and asserted from this constant rather than retyped there.
     /// </summary>
     /// <remarks>
     /// <para>n5's claim was made in a comment and measured nowhere, and the two sentences had already drifted:
