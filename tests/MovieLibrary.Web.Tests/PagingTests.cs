@@ -43,8 +43,8 @@ public class PagingTests
     public void TheSizesAreAscendingDistinctAndWithinReason()
     {
         Assert.Equal(Paging.Sizes.Distinct().Order(), Paging.Sizes);
-        Assert.All(Paging.Sizes, s => Assert.InRange(s, 20, 100));
-        Assert.Equal([20, 40, 60, 100], Paging.Sizes);
+        Assert.All(Paging.Sizes, s => Assert.InRange(s, 20, 200));
+        Assert.Equal([20, 40, 60, 80, 100, 120, 140, 160, 180, 200], Paging.Sizes);
     }
 
     [Theory]

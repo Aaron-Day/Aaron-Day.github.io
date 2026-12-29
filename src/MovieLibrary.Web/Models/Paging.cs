@@ -14,9 +14,16 @@ namespace MovieLibrary.Web.Models;
 /// address beside the page number, which is the other thing about where in the result the reader is.
 /// </para>
 /// <para>
-/// <b>The sizes are all multiples of twenty and the smallest is twenty.</b> Ten would make 123 pages of
-/// the real library, and a pager is a worse way to move through a list than scrolling is; two hundred
-/// would be 200 posters decoded at once, which is the one thing that makes this page slow on a phone.
+/// <b>The sizes run from twenty to two hundred, all of them multiples of twenty.</b> Ten would make 148
+/// pages of the real library, and a pager is a worse way to move through a list than scrolling is. Two
+/// hundred used to be refused here, and the reason given was that it would be 200 posters decoded at once.
+/// THAT REASON WAS WRONG: PosterTile carries loading="lazy" and decoding="async" with an explicit width
+/// and height, so a poster outside the viewport is never fetched, let alone decoded, and the images a page
+/// really costs are the ones the reader scrolls to -- the same at any size. What the largest size costs is
+/// tab stops and render instead. At TabWalk.ControlsPerTile = 2 a page of 200 is 400 stops for a keyboard
+/// reader to cross, and Blazor renders and re-diffs every tile on the page at each filter keystroke. Both
+/// are bounded, which is why 200 is offered and no size above it is: the whole catalogue on one page would
+/// be 2,948 stops.
 /// Sixty stays the default because it is what every measurement in this project was taken at -- the tab
 /// walks' bound, the gate's page count, the reflow runs.
 /// </para>
@@ -27,7 +34,7 @@ public static class Paging
     public const int DefaultSize = 60;
 
     /// <summary>The sizes the picker offers, smallest first. The default is one of them.</summary>
-    public static IReadOnlyList<int> Sizes { get; } = [20, 40, 60, 100];
+    public static IReadOnlyList<int> Sizes { get; } = [20, 40, 60, 80, 100, 120, 140, 160, 180, 200];
 
     /// <summary>
     /// Whether a number is a size the picker offers. A size that is not on the list cannot be chosen
