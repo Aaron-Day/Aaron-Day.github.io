@@ -89,17 +89,50 @@ public class GroupedGamesWallTests(BrowserGate gate, ITestOutputHelper output)
         await AssertRowsAlignAsync(session, $"{width}px, all open");
     }
 
-    /// <summary>The arrival is announced with the number of tiles, which the grid's own sentence states.</summary>
+    /// <summary>
+    /// Every game is either an entry of the grouped wall or counted under one, over every page of it, and the
+    /// arrival says both numbers.
+    /// </summary>
+    /// <remarks>
+    /// The number of games is read from the FLAT wall, which nesting does not touch. Read from the grouped
+    /// wall alone, both sides of the comparison would be the length of one list, and a wall that nested
+    /// nothing would pass.
+    /// </remarks>
     [BrowserFact]
-    public async Task AnUnfilteredGroupedArrivalAnnouncesTheNumberOfTiles()
+    public async Task AnUnfilteredGroupedArrivalAccountsForEveryGameOfTheFlatWall()
     {
-        await using var session = await GroupedAsync(1280, 1024);
+        await using var session = await gate.OpenAsync(1280, 1024);
 
+        static int Total(string range) => int.Parse(
+            range.Split(" of ")[1].Split(' ')[0], System.Globalization.NumberStyles.AllowThousands);
+
+        await session.GotoAsync("/games");
+        await session.GridAsync();
+        var games = Total(await session.Page.Locator(".grid-head .count").InnerTextAsync());
+
+        await session.GotoAsync("/games?view=grouped&size=100");
+        await session.Page.Locator("ul.grid > li").First.WaitForAsync();
         var range = await session.Page.Locator(".grid-head .count").InnerTextAsync();
-        var total = range.Split(" of ")[1].Split(' ')[0];
-        output.WriteLine($"\"{range}\"");
+        var entries = Total(range);
 
-        await session.AnnouncedAsync("status-announcer", $"{total} games match.");
+        int tiles = 0, nested = 0;
+        for (var page = 1; (page - 1) * 100 < entries; page++)
+        {
+            await session.GotoAsync($"/games?view=grouped&size=100&page={page}");
+            await session.Page.Locator("ul.grid > li").First.WaitForAsync();
+            tiles += await session.Page.Locator("ul.grid > li > .tile").CountAsync();
+            nested += await session.Page.Locator("ul.grid details .tile").CountAsync();
+        }
+
+        output.WriteLine($"\"{range}\": {games} games, {tiles} tiles, {nested} under a tile");
+
+        Assert.Equal(entries, tiles);
+        Assert.True(nested > 0, "Nothing is nested, so the grouped wall is the flat wall.");
+        Assert.Equal(games, tiles + nested);
+
+        // Last, so that a wall that nests nothing fails on the counts above and not on this wait.
+        await session.GotoAsync("/games?view=grouped");
+        await session.AnnouncedAsync("status-announcer", $"{games} games match, in {entries} entries.");
     }
 
     [BrowserTheory]
@@ -121,9 +154,11 @@ public class GroupedGamesWallTests(BrowserGate gate, ITestOutputHelper output)
             """);
         var widths = await session.Page.EvaluateAsync<int[]>(Scripts.DocumentWidths);
         var past = await session.Page.EvaluateAsync<string[]>(Scripts.Overflowing);
-        output.WriteLine($"{width}px {style}: {await session.Page.Locator("ul.grid summary").CountAsync()} summaries, "
+        var summaries = await session.Page.Locator("ul.grid summary").CountAsync();
+        output.WriteLine($"{width}px {style}: {summaries} summaries, "
                          + $"scrollWidth {widths[0]}, clientWidth {widths[1]}");
 
+        Assert.True(summaries > 0, $"No summary at {width}px, so no target was measured.");
         Assert.Empty(small);
         Assert.True(widths[0] <= widths[1] && past.Length == 0,
             $"Past the viewport at {width}px: " + string.Join("; ", past.Take(6)));

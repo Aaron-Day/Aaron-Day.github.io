@@ -43,6 +43,13 @@ public class GameFacetPanelTests : BunitContext
         cut.FindAll("details.facet-group")
             .Single(d => d.QuerySelector("summary")!.TextContent.StartsWith(name, StringComparison.Ordinal));
 
+    /// <summary>
+    /// The name of every set of radios on the panel. The view's are always there, so an assertion that they
+    /// are the only ones cannot pass by failing to find any.
+    /// </summary>
+    private static string[] RadioNames(IRenderedComponent<GameFacetPanel> cut) =>
+        [.. cut.FindAll("input[type=radio]").Select(i => i.GetAttribute("name")!).Distinct()];
+
     private static string[] Labels(IElement within, string selector) =>
         [.. within.QuerySelectorAll(selector).Select(e => e.TextContent.Trim())];
 
@@ -55,7 +62,7 @@ public class GameFacetPanelTests : BunitContext
             ["Players", "Playtime", "Minimum age", "Mechanics", "Categories"],
             cut.FindAll("details.facet-group > summary").Select(s => s.TextContent.Trim()));
         Assert.All(cut.FindAll("details"), d => Assert.False(d.HasAttribute("open")));
-        Assert.Empty(cut.FindAll("fieldset.facet-match input"));
+        Assert.Equal(["view"], RadioNames(cut));
         Assert.Equal("Search games", cut.Find("label[for=q]").TextContent.Trim());
     }
 
@@ -169,7 +176,7 @@ public class GameFacetPanelTests : BunitContext
     public void TheMatchRadiosAreDrawnAtTwoSelectionsAndStay()
     {
         var cut = Panel(Mechanics("Common One"));
-        Assert.Empty(cut.FindAll("fieldset.facet-match input"));
+        Assert.Equal(["view"], RadioNames(cut));
 
         cut.Render(p => p.Add(x => x.State, Mechanics("Common One", "Common Two")));
         Assert.Equal(2, cut.FindAll("input[name=mechmatch]").Count);

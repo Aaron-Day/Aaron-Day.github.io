@@ -71,15 +71,56 @@ public class GroupedGamesTests : BunitContext
     private static int WithNoBase => Collection.Count(g => g.ExpandsHandle is null);
 
     [Fact]
-    public void AGroupedArrivalSaysHowManyTilesThereAreAndNotHowManyGames()
+    public void AGroupedArrivalSaysHowManyGamesAndHowManyEntries()
     {
         var open = Render("/games?view=grouped");
         Settle(open);
 
         Assert.NotEqual(Collection.Length, WithNoBase);
         Assert.Equal(WithNoBase, Tiles(open).Length);
-        Assert.Equal($"{WithNoBase} games match.", Spoken().StatusText);
-        Assert.Equal($"Showing 1–{WithNoBase} of {WithNoBase} games.", open.Cut.Find(".count").TextContent);
+        Assert.Equal($"{Collection.Length} games match, in {WithNoBase} entries.", Spoken().StatusText);
+        Assert.Equal($"Showing 1–{WithNoBase} of {WithNoBase} entries.", open.Cut.Find(".count").TextContent);
+    }
+
+    /// <summary>The grid counts tiles, so its noun follows the view: all four places at once.</summary>
+    [Theory]
+    [InlineData("/games", "games", "Games")]
+    [InlineData("/games?view=grouped", "entries", "Entries")]
+    public void TheGridNamesWhatItPages(string address, string noun, string capital)
+    {
+        var open = Render(address);
+
+        Assert.EndsWith($" {noun}.", open.Cut.Find(".count").TextContent, StringComparison.Ordinal);
+        Assert.Equal($"{capital} per page", open.Cut.Find("label[for=page-size]").TextContent.Trim());
+        Assert.Equal(
+            [$"Pagination, above the {noun}", $"Pagination, below the {noun}"],
+            open.Cut.FindAll("nav.pager").Select(n => n.GetAttribute("aria-label")));
+    }
+
+    [Theory]
+    [InlineData("/games?view=grouped&q=alpha", "3 games match, in 1 entry.")]
+    [InlineData("/games?view=grouped&q=a", "5 games match, in 3 entries.")]
+    [InlineData("/games?view=grouped&q=orphan", "1 game matches.")]
+    [InlineData("/games?view=grouped&q=-", "3 games match.")]
+    [InlineData("/games?q=alpha", "3 games match.")]
+    public void AFilteredArrivalSaysEntriesOnlyWhereTheyDifferFromGames(string address, string sentence)
+    {
+        var open = Render(address);
+        Settle(open);
+
+        Assert.Equal(sentence, Spoken().StatusText);
+    }
+
+    [Theory]
+    [InlineData("/games?view=grouped&players=2", "1 matching expansion for alpha")]
+    [InlineData("/games?view=grouped&q=alpha", "2 matching expansions for alpha")]
+    [InlineData("/games?view=grouped", "2 expansions for alpha")]
+    [InlineData("/games?view=grouped&sort=playtime", "2 expansions for alpha")]
+    public void ASummaryUnderAFilterCountsMatchingExpansions(string address, string summary)
+    {
+        var open = Render(address);
+
+        Assert.Equal(summary, open.Cut.Find("ul.grid summary").TextContent.Trim());
     }
 
     [Fact]
@@ -194,12 +235,17 @@ public class GroupedGamesTests : BunitContext
         const string regions = "[aria-live], [role=status], [role=alert], [role=log]";
         var before = open.Cut.FindAll(regions).Count;
 
+        // The shell's two. A region the page drew itself would be a third in one view or in both.
+        Assert.Equal(["status-announcer", "alert-region"], open.Cut.FindAll("[role=status], [role=alert]").Select(r => r.Id));
+        Assert.Empty(open.Cut.FindAll("main :is(" + regions + ")"));
+
         Choose(open, Grouped);
         Settle(open);
 
         Assert.Equal("games?view=grouped", open.Nav.ToBaseRelativePath(open.Nav.Uri));
-        Assert.Equal($"{WithNoBase} games match.", Spoken().StatusText);
+        Assert.Equal($"{Collection.Length} games match, in {WithNoBase} entries.", Spoken().StatusText);
         Assert.Equal(before, open.Cut.FindAll(regions).Count);
+        Assert.Empty(open.Cut.FindAll("main :is(" + regions + ")"));
 
         Choose(open, "As their own tiles");
         Settle(open);

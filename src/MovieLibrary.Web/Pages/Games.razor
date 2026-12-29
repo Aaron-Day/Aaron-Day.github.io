@@ -111,14 +111,15 @@
            that stops at the first one. It also says in one place what identifies a game, which is the
            handle the editor writes and the image path is built from.
 
-           THE NOUN IS PASSED, in both numbers, as the other two walls pass theirs. It drives the count
-           sentence, the size picker's label and BOTH pager landmark names, so the wall says "games" in all
-           four places rather than counting "titles" two lines under a heading that says Games. The grid's
-           own default is "title"/"titles", which is right for neither this wall nor a reader who met it. *@
+           THE NOUN IS PASSED, in both numbers, as the other two walls pass theirs, and here it follows the
+           view. The grid pages TILES. In the flat view a tile is a game. Grouped, a tile can hold a game
+           and its expansions, so "games" would count the wrong thing and the grid says "entries". The noun
+           drives the count sentence, the size picker's label and BOTH pager landmark names, so all four
+           change together when the view does. *@
         <PosterGrid TItem="GameGroup" Items="shown" KeyOf="PublishedHandle"
                     Page="page" PageChanged="OnPageChanged"
                     PageSize="size" PageSizeChanged="OnSizeChanged" Context="tile"
-                    NounSingular="game" NounPlural="games">
+                    NounSingular="@(Grouped ? "entry" : "game")" NounPlural="@(Grouped ? "entries" : CountedPlural)">
             @GameTile(tile.Game)
 
             @* THE EXPANSIONS, in the grouped view. A SIBLING of the tile and never inside it, which holds the
@@ -230,9 +231,18 @@
         </PosterTile>;
 
     /// <summary>What a closed group says: how many, and of which game, so it means something read alone.</summary>
-    private static string ExpansionsSummary(GameGroup group) => group.Expansions.Count == 1
-        ? $"1 expansion for {group.Game.Name}"
-        : $"{group.Expansions.Count} expansions for {group.Game.Name}";
+    /// <remarks>
+    /// Under a filter the group holds only the expansions that pass it, so the number is not how many the
+    /// game has, and the word "matching" says so.
+    /// </remarks>
+    private string ExpansionsSummary(GameGroup group)
+    {
+        var matching = Effective.IsFiltering ? "matching " : "";
+
+        return group.Expansions.Count == 1
+            ? $"1 {matching}expansion for {group.Game.Name}"
+            : $"{group.Expansions.Count} {matching}expansions for {group.Game.Name}";
+    }
 
     private ElementReference heading;
     private ElementReference stateContainer;
@@ -278,11 +288,14 @@
 
     /// <summary>The wall's tiles for the filter in force, in order. EXACTLY what the grid is handed.</summary>
     /// <remarks>
-    /// <b>One list for the grid and for every count this page states</b>, which is the whole of
-    /// <see cref="CountSentence"/> being honest. Grouped, the expansions under a base game are not tiles, so
-    /// the number of games that pass the filter is larger than the number on the wall and is stated nowhere.
+    /// The grid's count is this list's length, and so is the number of entries <see cref="CountSentence"/>
+    /// states. Grouped, an expansion under its base game is not a tile, so the length can be smaller than
+    /// <see cref="matching"/>. It is equal where nothing nests.
     /// </remarks>
     private IReadOnlyList<GameGroup> shown = [];
+
+    /// <summary>How many games pass the filter in force, whether each has a tile or sits under one.</summary>
+    private int matching;
 
     /// <summary>Every mechanic and category the collection holds, for <see cref="Effective"/>.</summary>
     private GameVocabulary vocabulary = new([], []);
@@ -297,6 +310,8 @@
 
     /// <summary>The canonical text of the last address this page wrote, to tell its own echo from a link.</summary>
     private string? syncedWith;
+
+    private bool Grouped => filter.View == GameView.Grouped;
 
     /// <summary>The handle the editor writes, which is also what the image path is built from.</summary>
     private static string PublishedHandle(GameGroup tile) => tile.Game.Handle;
@@ -341,31 +356,37 @@
     /// <summary>
     /// What is said when the page first reaches Ready: the same words that are on screen, unless the
     /// address arrived with a filter already in it, when the library's total is not what the reader is
-    /// looking at and the count of what they are looking at is. The grouped view is the same case with no
-    /// filter at all: its tiles are fewer than the library's games.
+    /// looking at and the count of what they are looking at is. The grouped view gets the count with no
+    /// filter at all, because it also says how many entries those games are in.
     /// </summary>
     private string OpeningSentence =>
         ShowFilters && (Effective.IsFiltering || Effective.View == GameView.Grouped)
-            ? CountSentence(shown.Count)
+            ? CountSentence(matching, shown.Count)
             : Sentence;
 
     /// <summary>
-    /// How many games the wall is showing, in words. Singular, plural and zero each have their own form:
-    /// the obvious literal says "1 games match." at one.
+    /// How many games pass the filter, in words, and how many entries they are in where that differs.
+    /// Singular, plural and zero each have their own form: the obvious literal says "1 games match." at one.
     /// </summary>
     /// <remarks>
-    /// <b>It takes a COUNT and not a state</b>, which is the one place this differs from the other two
-    /// walls' version. Theirs pass the filter so that the zero case can pick between three sentences about
-    /// his favourites and his lists; this wall offers neither facet, so zero has one answer and it is the
-    /// same string the paragraph on screen shows. The number it is given is <see cref="shown"/>'s, which is
-    /// the list the grid is handed -- see that field for why no other count will do.
+    /// <b>It takes COUNTS and not a state</b>, where the other two walls' version takes the filter so that
+    /// the zero case can pick between three sentences about his favourites and his lists. This wall offers
+    /// neither facet, so zero has one answer and it is the same string the paragraph on screen shows.
+    /// <para>
+    /// <paramref name="games"/> is <see cref="matching"/> and <paramref name="entries"/> is the length of
+    /// <see cref="shown"/>, the list the grid is handed. The two differ only where an expansion sits under
+    /// its base game.
+    /// </para>
     /// </remarks>
-    internal static string CountSentence(int count) => count switch
+    internal static string CountSentence(int games, int entries)
     {
-        0 => NoMatch,
-        1 => "1 game matches.",
-        var n => $"{n.ToString("N0")} games match.",
-    };
+        if (games == 0) return NoMatch;
+        if (games == 1) return "1 game matches.";
+        if (games == entries) return $"{games.ToString("N0")} games match.";
+
+        var held = entries == 1 ? "1 entry" : $"{entries.ToString("N0")} entries";
+        return $"{games.ToString("N0")} games match, in {held}.";
+    }
 
     /// <remarks>
     /// BEFORE THE FIRST RENDER, and that is the whole point of <c>LoadNow</c>. It buys sixty pressed states,
@@ -421,8 +442,12 @@
         Refilter();
     }
 
-    private void Refilter() =>
-        shown = GameFilter.Arrange(GameFilter.Apply(games.Value, Effective), Effective.View);
+    private void Refilter()
+    {
+        var passed = GameFilter.Apply(games.Value, Effective);
+        matching = passed.Count;
+        shown = GameFilter.Arrange(passed, Effective.View);
+    }
 
     /// <remarks>
     /// Every announcement and every focus move, after the render that carries the new state. The movies
@@ -597,7 +622,7 @@
         // it holds no games.
         if (disposed || !ShowFilters) return;
 
-        Announcer.Status(CountSentence(shown.Count));
+        Announcer.Status(CountSentence(matching, shown.Count));
     }
 
     private static void Stop(ITimer? timer) => timer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);

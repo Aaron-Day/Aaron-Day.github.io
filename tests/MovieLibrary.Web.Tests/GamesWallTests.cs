@@ -280,10 +280,8 @@ public class GamesWallTests : BunitContext
     /// shown count are the same number, so a page that announced the whole library would pass this and every
     /// reader would be told the truth by accident. With <c>?players=1</c> the two are 1 and 4.
     /// <para>
-    /// The page takes both from <c>shown</c>, the very list handed to the grid, which is what keeps this
-    /// true when the grouped view changes what that list holds: <c>GameFilter.Apply</c> does not read
-    /// <c>GameFilterState.View</c>, so a count built from the filter instead would be right today and wrong
-    /// then.
+    /// This is the flat view, where a tile is a game. <c>GroupedGamesTests</c> covers the view where the
+    /// sentence states two numbers.
     /// </para>
     /// </remarks>
     [Fact]
