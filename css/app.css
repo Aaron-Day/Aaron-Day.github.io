@@ -600,7 +600,8 @@ body {
    declare-then-override form, which is what most authors write. That is not a note to a future
    reader, it is a test:
    StyleContractTests.TheOnlyMotionIsTheBootSpinnersAndAnythingElseNeedsAReducedMotionBlock scans
-   this file with its comments stripped, so Task 6's tile hovers cannot land unguarded. */
+   this file and every *.razor.css under the web project, comments stripped, so a tile hover cannot
+   land unguarded. */
 
 /* ===========================================================================
    The movies page's loading, empty and failed states
