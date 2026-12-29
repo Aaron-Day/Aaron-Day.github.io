@@ -264,8 +264,28 @@ public class GamePageTests(BrowserGate gate, ITestOutputHelper output)
         // Floors first: the scan would be clean over a page with no marks section at all, and the group
         // assertions would pass vacuously over a group that rendered no options.
         Assert.Equal(1, await group.CountAsync());
-        Assert.Equal(TitlePreference.MaxRating, await options.CountAsync());
         Assert.Equal(0, await options.Locator(":checked").CountAsync());
+
+        // THE SCALE THE GROUP OFFERS IS THE SCALE ITS NAME CLAIMS, which is this project's rule that a page
+        // must not state something false, applied to the one number the reader is given. Three readings and
+        // no two of them from the same place: the radios actually rendered, the integer parsed out of the
+        // ACCESSIBLE NAME the browser computed, and the constant the loop runs to. RatingChoice.razor spells
+        // the legend as the literal "Your rating out of 10" while rendering `1..TitlePreference.MaxRating`,
+        // so a change to that constant alone moves the options and leaves the sentence behind -- and a check
+        // that compared the rendered count with the constant would pass over exactly that, both of its sides
+        // having moved together.
+        var offered = await options.CountAsync();
+        var named = await session.Page.GetByRole(AriaRole.Group,
+            new PageGetByRoleOptions { Name = "Your rating", Exact = false }).First
+            .GetAttributeAsync("aria-label")
+            ?? await session.Page.Locator("fieldset.rating > legend").InnerTextAsync();
+
+        var claimed = int.Parse(
+            System.Text.RegularExpressions.Regex.Match(named, @"\d+$").Value,
+            System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(TitlePreference.MaxRating, offered);
+        Assert.Equal(offered, claimed);
 
         // ONE GROUP: every option shares the one name, which is what makes the ten radios one tab stop and
         // is the assumption TabWalk's derived bound counts them under.
