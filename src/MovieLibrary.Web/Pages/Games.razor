@@ -107,19 +107,35 @@
     else
     {
         @* A METHOD GROUP AND NOT A LAMBDA for KeyOf, for the reason Movies.razor records: a lambda
-           would put a > inside an attribute value, and SourceContractTests reads this tag with a regex
-           that stops at the first one. It also says in one place what identifies a game, which is the
-           handle the editor writes and the image path is built from.
+           would put a > inside an attribute value, and the regex SourceContractTests uses to match
+           that tag stops at the first one. THAT RULE READS Movies.razor AND NOT THIS FILE -- nothing reads
+           this tag -- so what holds the method group here is consistency with the wall it was copied
+           from, and the reason below, which stands on its own: it says in one place what identifies a
+           game, which is the handle the editor writes and the image path is built from.
 
-           THE NOUN IS PASSED, in both numbers, as the other two walls pass theirs, and here it follows the
-           view. The grid pages TILES. In the flat view a tile is a game. Grouped, a tile can hold a game
-           and its expansions, so "games" would count the wrong thing and the grid says "entries". The noun
-           drives the count sentence, the size picker's label and BOTH pager landmark names, so all four
-           change together when the view does. *@
+           THE NOUN IS PASSED, in both numbers, as the other two walls pass theirs, and here it follows
+           WHAT IS ACTUALLY ON THE PAGE rather than the view alone. The grid pages TILES. In the flat view a
+           tile is a game. Grouped, a tile CAN hold a game and its expansions -- but only where an expansion
+           of a matching game is itself matching, which a filter decides, so the grouped view is often
+           showing one game per tile and nothing is nested at all.
+
+           SO THE TEST IS matching != shown.Count AND NOT Grouped. An earlier version of this read the view
+           alone and said "entries" the moment the view was grouped, which left the page's visible range
+           sentence counting "entries" while every game had a tile of its own and the announcer had just
+           said "games". Saying "entries" where nothing is held is as false as saying "games" where
+           something is: this component refuses to state something false, which is why PageSize throws
+           rather than clamps, and the noun answers to the same rule.
+
+           THE PLURAL REACHES FOUR SURFACES -- the grid's own range sentence, the size picker's label and
+           BOTH pager landmark names -- and the singular reaches only the range sentence at one tile. All
+           four move together, and the boundary they move at is one the page already crosses aloud:
+           CountSentence changes form at exactly this condition, so nothing new is announced here.
+           CountSentence itself takes no noun from this and says "games" either way, because the number it
+           carries is the game count and not the tile count. *@
         <PosterGrid TItem="GameGroup" Items="shown" KeyOf="PublishedHandle"
                     Page="page" PageChanged="OnPageChanged"
                     PageSize="size" PageSizeChanged="OnSizeChanged" Context="tile"
-                    NounSingular="@(Grouped ? "entry" : "game")" NounPlural="@(Grouped ? "entries" : CountedPlural)">
+                    NounSingular="@(Holding ? "entry" : "game")" NounPlural="@(Holding ? "entries" : CountedPlural)">
             @GameTile(tile.Game, tile.Expands)
 
             @* THE EXPANSIONS, in the grouped view. A SIBLING of the tile and never inside it, which holds the
@@ -170,6 +186,20 @@
 
     /// <summary>What this wall counts, in the plural, for the sentences built outside the grid.</summary>
     private const string CountedPlural = "games";
+
+    /// <summary>
+    /// Whether any tile on this wall is HOLDING something -- a matching game sitting under another game's
+    /// tile rather than carrying one of its own. It is the grouped view AND a filter that actually nests
+    /// something, never the view alone: grouping a result whose expansions all match nothing leaves one
+    /// game per tile, and then there is no entry to speak of.
+    /// <para>
+    /// This is the same test <see cref="CountSentence"/> branches on, deliberately, so the grid's noun and
+    /// the spoken count can never disagree about whether anything is held. <see cref="matching"/> counts
+    /// games however they are shown and <see cref="shown"/> is the tiles, and both are assigned together in
+    /// <c>Refilter</c>, so they are consistent at every render.
+    /// </para>
+    /// </summary>
+    private bool Holding => Grouped && matching != shown.Count;
 
     /// <summary>
     /// What the page says, seen and spoken, when the filters leave nothing. One value for both copies.

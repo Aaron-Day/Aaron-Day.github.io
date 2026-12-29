@@ -82,10 +82,16 @@ public class GroupedGamesTests : BunitContext
         Assert.Equal($"Showing 1–{WithNoBase} of {WithNoBase} entries.", open.Cut.Find(".count").TextContent);
     }
 
-    /// <summary>The grid counts tiles, so its noun follows the view: all four places at once.</summary>
+    /// <summary>
+    /// The grid counts tiles, so its noun follows WHETHER A TILE IS ACTUALLY HOLDING ANYTHING: all four
+    /// places at once. Not the view -- the third row is the grouped view with a filter that leaves one game
+    /// per tile, where "entries" would count a thing the page is not showing, and the announcer agrees with
+    /// it: AFilteredArrivalSaysEntriesOnlyWhereTheyDifferFromGames pins that same address at "3 games match."
+    /// </summary>
     [Theory]
     [InlineData("/games", "games", "Games")]
     [InlineData("/games?view=grouped", "entries", "Entries")]
+    [InlineData("/games?view=grouped&q=-", "games", "Games")]
     public void TheGridNamesWhatItPages(string address, string noun, string capital)
     {
         var open = Render(address);
