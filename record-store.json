@@ -290,6 +290,9 @@
         {
           "tmdbId": 20662,
           "runtime": 155,
+          "titles": {
+            "display": "Robin Hood (Unrated Director\u0027s Cut)"
+          },
           "publishedKey": "20662-155",
           "franchise": "Robin Hood"
         }
@@ -3139,6 +3142,9 @@
         {
           "tmdbId": 64635,
           "runtime": 130,
+          "titles": {
+            "display": "Total Recall (Director\u0027s Cut)"
+          },
           "publishedKey": "64635-130"
         }
       ]
@@ -3365,8 +3371,7 @@
           "titles": {
             "display": "Carrie"
           },
-          "publishedKey": "7340-98",
-          "franchise": "Carrie"
+          "publishedKey": "7340-98"
         }
       ]
     },
@@ -3453,8 +3458,10 @@
         {
           "tmdbId": 10714,
           "runtime": 111,
-          "publishedKey": "10714-111",
-          "franchise": "Jungle Book"
+          "titles": {
+            "display": "The Jungle Book"
+          },
+          "publishedKey": "10714-111"
         }
       ]
     },
@@ -3523,6 +3530,9 @@
         {
           "tmdbId": 10528,
           "runtime": 128,
+          "titles": {
+            "display": "Sherlock Holmes"
+          },
           "publishedKey": "10528-128",
           "franchise": "Sherlock Holmes"
         }
@@ -4319,7 +4329,7 @@
           "tmdbId": 94329,
           "runtime": 101,
           "publishedKey": "94329-101",
-          "franchise": "The Raid"
+          "franchise": "Raid"
         }
       ]
     },
@@ -4599,7 +4609,7 @@
           "tmdbId": 10781,
           "runtime": 90,
           "publishedKey": "10781-90",
-          "franchise": "The Texas Chainsaw Massacre"
+          "franchise": "Texas Chainsaw Massacre"
         }
       ]
     },
@@ -6781,8 +6791,7 @@
           "titles": {
             "display": "Candyman"
           },
-          "publishedKey": "9529-99",
-          "franchise": "Candyman"
+          "publishedKey": "9529-99"
         }
       ]
     },
@@ -6799,8 +6808,7 @@
           "titles": {
             "display": "Candyman"
           },
-          "publishedKey": "565028-91",
-          "franchise": "Candyman"
+          "publishedKey": "565028-91"
         }
       ]
     },
@@ -6817,8 +6825,7 @@
           "titles": {
             "display": "Carrie"
           },
-          "publishedKey": "133805-99",
-          "franchise": "Carrie"
+          "publishedKey": "133805-99"
         }
       ]
     },
@@ -6832,6 +6839,9 @@
       "records": [
         {
           "runtime": 131,
+          "titles": {
+            "display": "Casino Royale"
+          },
           "publishedKey": "12208-131",
           "franchise": "James Bond"
         }
@@ -6899,6 +6909,7 @@
         {
           "runtime": 101,
           "titles": {
+            "display": "The Cutting Edge",
             "sort": "Cutting Edge"
           },
           "publishedKey": "16562-101",
@@ -7685,6 +7696,9 @@
       "records": [
         {
           "runtime": 92,
+          "titles": {
+            "display": "Journey to the Center of the Earth"
+          },
           "publishedKey": "88751-92",
           "franchise": "Journey to the Center of the Earth"
         }
@@ -7745,8 +7759,10 @@
       "records": [
         {
           "runtime": 106,
-          "publishedKey": "278927-106",
-          "franchise": "Jungle Book"
+          "titles": {
+            "display": "The Jungle Book"
+          },
+          "publishedKey": "278927-106"
         }
       ]
     },
@@ -8592,6 +8608,9 @@
       "records": [
         {
           "runtime": 115,
+          "titles": {
+            "display": "Mulan"
+          },
           "publishedKey": "337401-115",
           "franchise": "Mulan"
         }
@@ -8727,6 +8746,9 @@
       "records": [
         {
           "runtime": 95,
+          "titles": {
+            "display": "A Nightmare On Elm Street"
+          },
           "publishedKey": "23437-95",
           "franchise": "Nightmare On Elm Street"
         }
@@ -9065,6 +9087,9 @@
       "records": [
         {
           "runtime": 92,
+          "titles": {
+            "display": "The Pink Panther"
+          },
           "publishedKey": "12096-92",
           "franchise": "Pink Panther"
         }
@@ -9262,6 +9287,9 @@
       "records": [
         {
           "runtime": 89,
+          "titles": {
+            "display": "Quarantine"
+          },
           "publishedKey": "13812-89",
           "franchise": "Quarantine"
         }
@@ -9278,7 +9306,7 @@
         {
           "runtime": 150,
           "publishedKey": "180299-150",
-          "franchise": "The Raid"
+          "franchise": "Raid"
         }
       ]
     },
@@ -9352,6 +9380,9 @@
       "records": [
         {
           "runtime": 111,
+          "titles": {
+            "display": "Red"
+          },
           "publishedKey": "39514-111",
           "franchise": "Red"
         }
@@ -9503,7 +9534,7 @@
         {
           "runtime": 115,
           "publishedKey": "565-115",
-          "franchise": "The Ring"
+          "franchise": "Ring"
         }
       ]
     },
@@ -9518,7 +9549,7 @@
         {
           "runtime": 109,
           "publishedKey": "10320-109",
-          "franchise": "The Ring"
+          "franchise": "Ring"
         }
       ]
     },
@@ -9533,7 +9564,7 @@
         {
           "runtime": 102,
           "publishedKey": "14564-102",
-          "franchise": "The Ring"
+          "franchise": "Ring"
         }
       ]
     },
@@ -9595,6 +9626,9 @@
       "records": [
         {
           "runtime": 116,
+          "titles": {
+            "display": "Robin Hood"
+          },
           "publishedKey": "375588-116",
           "franchise": "Robin Hood"
         }
@@ -9640,6 +9674,9 @@
       "records": [
         {
           "runtime": 117,
+          "titles": {
+            "display": "RoboCop"
+          },
           "publishedKey": "97020-117",
           "franchise": "Robocop"
         }
@@ -9880,6 +9917,9 @@
       "records": [
         {
           "runtime": 114,
+          "titles": {
+            "display": "Scream"
+          },
           "publishedKey": "646385-114",
           "franchise": "Scream"
         }
@@ -10263,7 +10303,8 @@
           "titles": {
             "display": "Split"
           },
-          "publishedKey": "381288-117"
+          "publishedKey": "381288-117",
+          "franchise": "Unbreakable"
         }
       ]
     },
@@ -10551,6 +10592,9 @@
       "records": [
         {
           "runtime": 101,
+          "titles": {
+            "display": "Teenage Mutant Ninja Turtles"
+          },
           "publishedKey": "98566-101",
           "franchise": "Teenage Mutant Ninja Turtles"
         }
@@ -10704,8 +10748,11 @@
       "records": [
         {
           "runtime": 98,
+          "titles": {
+            "display": "The Texas Chainsaw Massacre"
+          },
           "publishedKey": "9373-98",
-          "franchise": "The Texas Chainsaw Massacre"
+          "franchise": "Texas Chainsaw Massacre"
         }
       ]
     },
@@ -11189,6 +11236,9 @@
         {
           "tmdbId": 7978,
           "runtime": 119,
+          "titles": {
+            "display": "The Wolfman (Unrated)"
+          },
           "publishedKey": "7978-119"
         }
       ]
@@ -14652,7 +14702,7 @@
         {
           "runtime": 77,
           "publishedKey": "11319-77",
-          "franchise": "The Rescuers"
+          "franchise": "Rescuers"
         }
       ]
     },
@@ -15658,6 +15708,240 @@
           "runtime": 137,
           "publishedKey": "263115-137",
           "franchise": "X-Men"
+        }
+      ]
+    },
+    {
+      "identityKey": "0c272ce7b1cde919594958300c1eb1e68f040f55",
+      "sheet": {
+        "title": "Birds of Prey and the Fantabulous Emancipation of One Harley Quinn",
+        "runtime": "1:48:00",
+        "directors": "Cathy Yan"
+      },
+      "records": [
+        {
+          "runtime": 108,
+          "publishedKey": "495764-108",
+          "franchise": "Suicide Squad"
+        }
+      ]
+    },
+    {
+      "identityKey": "264747cfce344ccb1809aaff0b2bf24348440c3e",
+      "sheet": {
+        "title": "Suicide Squad (2016)",
+        "runtime": "2:02:00",
+        "directors": "David Ayer"
+      },
+      "records": [
+        {
+          "runtime": 122,
+          "titles": {
+            "display": "Suicide Squad"
+          },
+          "publishedKey": "297761-122",
+          "franchise": "Suicide Squad"
+        }
+      ]
+    },
+    {
+      "identityKey": "8ec0ae6db8209095676e56e00bc485bbb4cf99a7",
+      "sheet": {
+        "title": "The Suicide Squad (2021)",
+        "runtime": "2:12:00",
+        "directors": "James Gunn"
+      },
+      "records": [
+        {
+          "runtime": 132,
+          "titles": {
+            "display": "The Suicide Squad"
+          },
+          "publishedKey": "436969-132",
+          "franchise": "Suicide Squad"
+        }
+      ]
+    },
+    {
+      "identityKey": "d97837b38f0d45b0626641b209ef7c77b051141a",
+      "sheet": {
+        "title": "Glass",
+        "runtime": "2:09:00",
+        "directors": "M. Night Shyamalan"
+      },
+      "records": [
+        {
+          "runtime": 129,
+          "publishedKey": "450465-129",
+          "franchise": "Unbreakable"
+        }
+      ]
+    },
+    {
+      "identityKey": "d8a54d35f06449e38cbe91a89d885ae5bd4bed8e",
+      "sheet": {
+        "title": "Road House (2024)",
+        "runtime": "2:01:00",
+        "directors": "Doug Liman"
+      },
+      "records": [
+        {
+          "runtime": 121,
+          "titles": {
+            "display": "Road House"
+          },
+          "publishedKey": "359410-121"
+        }
+      ]
+    },
+    {
+      "identityKey": "b3d357c5d4d51415ce109e674b9fbd856d10aefd",
+      "sheet": {
+        "title": "Road House (1989)",
+        "runtime": "1:54:00",
+        "directors": "Rowdy Herrington"
+      },
+      "records": [
+        {
+          "runtime": 114,
+          "titles": {
+            "display": "Road House"
+          },
+          "publishedKey": "10135-114"
+        }
+      ]
+    },
+    {
+      "identityKey": "a1273645f8a0186b04fa4a99a3950a634ac29a4e",
+      "sheet": {
+        "title": "Red Dawn (2012)",
+        "runtime": "1:33:00",
+        "directors": "Dan Bradley"
+      },
+      "records": [
+        {
+          "runtime": 93,
+          "titles": {
+            "display": "Red Dawn"
+          },
+          "publishedKey": "60747-93"
+        }
+      ]
+    },
+    {
+      "identityKey": "5d2baf6d807a8e02ee55d4cb62b202f73f4b55b7",
+      "sheet": {
+        "title": "Red Dawn (1984)",
+        "runtime": "1:54:00",
+        "directors": "John Milius"
+      },
+      "records": [
+        {
+          "runtime": 114,
+          "titles": {
+            "display": "Red Dawn"
+          },
+          "publishedKey": "1880-114"
+        }
+      ]
+    },
+    {
+      "identityKey": "e29f07ec39780223928db387cf9e96cf22854cdf",
+      "sheet": {
+        "title": "Peter Pan (1953)",
+        "runtime": "1:17:00",
+        "directors": "Clyde Geronimi, Wilfred Jackson \u0026 Hamilton Luske"
+      },
+      "records": [
+        {
+          "runtime": 77,
+          "titles": {
+            "display": "Peter Pan"
+          },
+          "publishedKey": "10693-77"
+        }
+      ]
+    },
+    {
+      "identityKey": "7de0ea3b45e13d8fe29035bb116f662bc8354767",
+      "sheet": {
+        "title": "Overboard (2018)",
+        "runtime": "1:52:00",
+        "directors": "Rob Greenberg"
+      },
+      "records": [
+        {
+          "runtime": 112,
+          "titles": {
+            "display": "Overboard"
+          },
+          "publishedKey": "454619-112"
+        }
+      ]
+    },
+    {
+      "identityKey": "4980b692927fb1491466f9dc566019248c1fc158",
+      "sheet": {
+        "title": "Overboard (1987)",
+        "runtime": "1:52:00",
+        "directors": "Garry Marshall"
+      },
+      "records": [
+        {
+          "runtime": 112,
+          "titles": {
+            "display": "Overboard"
+          },
+          "publishedKey": "10780-112"
+        }
+      ]
+    },
+    {
+      "identityKey": "da09163d8be4819b7f207c70f0e30cbcdbb03ad3",
+      "sheet": {
+        "title": "Miracle On 34th Street (1947)",
+        "runtime": "1:36:00",
+        "directors": "George Seaton"
+      },
+      "records": [
+        {
+          "runtime": 96,
+          "titles": {
+            "display": "Miracle On 34th Street"
+          },
+          "publishedKey": "11881-96"
+        }
+      ]
+    },
+    {
+      "identityKey": "f2f198c3dc643cf97b9adff53288cf7614a6e301",
+      "sheet": {
+        "title": "Miracle On 34th Street (1994)",
+        "runtime": "1:54:00",
+        "directors": "Les Mayfield"
+      },
+      "records": [
+        {
+          "runtime": 114,
+          "titles": {
+            "display": "Miracle On 34th Street"
+          },
+          "publishedKey": "10510-114"
+        }
+      ]
+    },
+    {
+      "identityKey": "5e24c2c1c20a773a3e7ae558d806886f5d5cc3d0",
+      "sheet": {
+        "title": "Unbreakable",
+        "runtime": "1:47:00",
+        "directors": "M. Night Shyamalan"
+      },
+      "records": [
+        {
+          "runtime": 107,
+          "publishedKey": "9741-107",
+          "franchise": "Unbreakable"
         }
       ]
     }
