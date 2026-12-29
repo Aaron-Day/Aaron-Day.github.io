@@ -1418,6 +1418,45 @@ public class SourceContractTests
     }
 
     /// <summary>
+    /// Every page with a Try again control names its state container in both of app.css's lists: the row's
+    /// layout and the sentence's. A selector that matches nothing is not an error, so a container left out
+    /// of either renders unstyled with nothing else failing.
+    /// </summary>
+    [Fact]
+    public void EveryFetchingPagesStateContainerIsInBothOfAppCsssLists()
+    {
+        var pages = WebRoot.Files("*.razor")
+            .Where(f => f.Path.StartsWith("Pages/", StringComparison.Ordinal)
+                        && f.Text.Contains("class=\"try-again\"", StringComparison.Ordinal))
+            .ToList();
+
+        // The pages were found: seven fetch today.
+        Assert.True(pages.Count >= 7, $"This rule found {pages.Count} page(s) with a Try again control.");
+
+        var css = Regex.Replace(WebRoot.Read("wwwroot", "css", "app.css"), @"/\*.*?\*/", "", RegexOptions.Singleline);
+        var lists = Regex.Matches(css, @"([^{}]+)[{]")
+            .Select(rule => rule.Groups[1].Value.Split(',').Select(s => s.Trim()).ToHashSet(StringComparer.Ordinal))
+            .ToList();
+
+        // The two lists are told by the first container that was ever in them.
+        var row = Assert.Single(lists, list => list.Contains(".catalog-state"));
+        var sentence = Assert.Single(lists, list => list.Contains(".catalog-state p"));
+
+        foreach (var (path, text) in pages)
+        {
+            // The container is the element the page moves focus to on a failure.
+            var container = Regex.Match(text, "class=\"([a-z-]+-state)\"[^>]*@ref=\"stateContainer\"");
+            Assert.True(container.Success, $"{path} has a Try again control and no state container this rule can find.");
+
+            var name = "." + container.Groups[1].Value;
+
+            Assert.True(row.Contains(name), $"{path}: '{name}' is not in app.css's state container list.");
+            Assert.True(sentence.Contains(name + " p"),
+                $"{path}: '{name} p' is not in app.css's state sentence list.");
+        }
+    }
+
+    /// <summary>
     /// A CLASS USED BY MORE THAN ONE PAGE IS STYLED GLOBALLY -- in app.css -- never in one page's scoped sheet. Blazor
     /// compiles a scoped selector with the owning component's attribute, so <c>.facts</c> in
     /// FilmDetail.razor.css becomes <c>.facts[b-abc123]</c> and matches that page's markup alone. A second page
