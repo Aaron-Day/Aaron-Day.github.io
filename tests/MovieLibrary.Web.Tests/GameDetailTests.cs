@@ -105,11 +105,21 @@ public class GameDetailTests : BunitContext
     /// would be the wall's name standing over a game that is still loading.
     /// </para>
     /// <para>
+    /// <b>IT NAVIGATES, AND IT HAS TO: ASSERTING ON AN ARRIVAL WOULD PROVE NOTHING AT ALL.</b>
+    /// <c>RouteAnnouncer</c> is silent on the FIRST load, because the browser announces that itself, so a
+    /// test that rendered the app straight at a game's address would read an empty region whether the arm
+    /// exists or not -- and it did: the first draft of this test passed with the arm deleted. The clock is
+    /// advanced because the name is written from a timer callback, which is what orders it after the
+    /// router's render and the focus move.
+    /// </para>
+    /// <para>
     /// <b>MUTATION PROOF.</b> Deleting the <c>games/</c> arm from <c>RouteAnnouncer.razor</c> makes the
     /// region read "Page not found" and fails this by name. The reflective
     /// <c>RouteAnnouncerTests.EveryRouteTheSiteServesIsAnnouncedByTheNameItsOwnHeadingGives</c> fails with
-    /// it, and this one is kept beside it because that one proves the rule for a TEMPLATE and this one
-    /// drives a real handle that resolves to a real game.
+    /// it, and this one is kept beside it because that one proves the rule for a TEMPLATE while this one
+    /// drives a real handle that resolves to a real game -- and the second case drives one that resolves to
+    /// nothing, where "Page not found" would read as true and is still the wrong channel: the router serves
+    /// this address, the page exists, and what is missing is a game.
     /// </para>
     /// </remarks>
     [Theory]
@@ -117,8 +127,12 @@ public class GameDetailTests : BunitContext
     [InlineData("/games/" + MissingHandle)]
     public void AGamePageNeverAnnouncesItselfAsThePageThatWasNotFound(string address)
     {
-        var cut = RenderGame(address);
+        var clock = this.AddAnnouncer();
+        var cut = this.RenderAppAt("/games");
         var announcer = Services.GetRequiredService<Announcer>();
+
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo(address);
+        clock.Advance(TimeSpan.FromHours(1));
 
         cut.WaitForAssertion(() => Assert.Equal(string.Empty, cut.Find("#route-announcer").TextContent));
         Assert.Equal(string.Empty, announcer.RouteText);
