@@ -362,11 +362,14 @@ public class StyleContractTests
     /// is stricter than 1.4.1 needs - a standalone control that happens to be an anchor is distinguished by
     /// its own box, not by color inside running text. It is written this way because the only rule that
     /// could plausibly want the reset is one that also lands on the in-prose link.
-    /// THE ESCAPE IS NOW USED, which is what the old wording promised would happen. The poster tile became
-    /// an anchor, sixty underlined titles in a grid read as sixty broken links, and so .tile-body is named
-    /// in the allowed list below -- one SELECTOR and not one file, so another rule in the same sheet
-    /// resetting the decoration still fails. The allowance has a live guard of its own: the day .tile-body
-    /// stops resetting, Assert.Contains fails and the dead exception has to go.
+    /// THE ESCAPE IS NOW USED TWICE, which is what the old wording promised would happen. The poster tile
+    /// became an anchor, sixty underlined titles in a grid read as sixty broken links, and so .tile-body is
+    /// named in the allowed list below; the site header then dropped its resting underline, and so
+    /// NavMenu.razor.css's ".brand, .nav-links ::deep a" is named beside it. Each is one SELECTOR and not
+    /// one file, so another rule in the same sheet resetting the decoration still fails. Each allowance has
+    /// a live guard of its OWN -- one Assert.Contains per entry, so the day either rule stops resetting,
+    /// that entry fails and the dead exception has to go. An entry with no guard behind it would be an
+    /// exception that permits something no longer in the tree while the loop below still reads as clean.
     /// Comments are stripped first, so prose that mentions text-decoration cannot trip it.
     /// THE BAN NOW READS EVERY STYLESHEET, not just app.css. Its own remark used to say "what this cannot
     /// catch: a reset in a component's scoped .razor.css" -- which was a blind spot nobody could reach
@@ -393,7 +396,7 @@ public class StyleContractTests
             "This rule found " + sheets.Count + " stylesheets. There are twenty-five: app.css, seventeen scoped "
             + "component and page sheets in the web project and seven in the editor. Fewer means the glob stopped finding them.");
 
-        // THE ONE NAMED EXCEPTION, which is the escape the ban's own note promised. A poster tile IS an
+        // THE FIRST NAMED EXCEPTION, which is the escape the ban's own note promised. A poster tile IS an
         // anchor and must NOT be underlined: sixty underlined titles in a grid read as sixty broken links.
         // WHAT PUTS IT OUTSIDE F73 IS ITS SHAPE: it is a card with artwork in it, standing in a grid of
         // cards with no sentence around it to be picked out of, so the technique -- which is about a link a
@@ -410,15 +413,36 @@ public class StyleContractTests
         // selector.
         //
         // It is also why the positive half above stays app.css-only: one rule for every anchor in the app,
-        // in the file this project owns, and one named opt-out for the one anchor that is a card.
-        var allowed = new[] { ".tile-body" };
+        // in the file this project owns, and a named opt-out for each anchor that is not in prose.
+        //
+        // THE SECOND NAMED EXCEPTION IS THE SITE HEADER, and it is the same argument reached from the same
+        // place: SHAPE, NOT PALETTE. NavMenu.razor.css paints the wordmark and the four nav links with no
+        // resting underline, and what puts them outside F73 is that the bar is a row of standalone
+        // controls with no sentence anywhere in it for a reader to pick a link out of -- the technique,
+        // which is about a link found INSIDE a block of text, has no subject there any more than it has
+        // one in the tile wall. Each control's own box is the cue: the --touch box every link carries, the
+        // wordmark's own size and weight, and, for the page the reader is on, the active link's 3px
+        // --accent border.
+        // THE RESET DOES NOT TRAVEL WITH THE COLOUR LEFT ALONE, and that is why one entry covers both
+        // selectors: the same declaration block sets color: var(--txt), 15.03:1 on --panel. Dropping the
+        // underline while leaving those anchors on app.css's --accent2 would leave colour as the only
+        // thing saying "link", which is precisely the failure this ban exists to stop -- and 6.89:1
+        // against the --panel behind it is contrast with the BACKGROUND, not the 3:1 against surrounding
+        // text that G183 asks for, so it would not rescue it either.
+        // The selector is those two and nothing wider. Written as `a` or `header a` it would silently
+        // cover a prose link added to that bar later, which is the one shape F73 really is about.
+        var allowed = new[] { ".tile-body", ".brand, .nav-links ::deep a" };
         var exceptions = sheets
             .SelectMany(s => Resets(s.Text).Select(selector => (s.Path, Selector: selector)))
             .ToList();
 
-        // T1: the carve-out has to have something in it, or the day .tile-body stops resetting its
-        // decoration this list goes empty and the allowance sits here meaning nothing.
+        // T1, AND ONE GUARD PER ENTRY. The carve-out has to have something in it, or the day a named rule
+        // stops resetting its decoration this list goes empty and the allowance sits here meaning nothing.
+        // Per ENTRY and not one for the set: a single guard would be satisfied by whichever exception
+        // still exists, leaving the other free to become a dead carve-out -- an entry permitting something
+        // no longer in the tree, which is how a ban quietly stops being one.
         Assert.Contains(exceptions, e => e.Selector == ".tile-body");
+        Assert.Contains(exceptions, e => e.Selector == ".brand, .nav-links ::deep a");
 
         foreach (var (path, selector) in exceptions)
             Assert.True(allowed.Contains(selector, StringComparer.Ordinal),
@@ -426,8 +450,13 @@ public class StyleContractTests
                 + "is 2.18:1, so an anchor inside running prose would then be distinguished from it by "
                 + "color alone, which is SC 1.4.1 Use of Color and technique failure F73. A standalone "
                 + "control that happens to be an anchor is distinguished by its own box, so if this one is "
-                + "meant, add its selector to the allowed list above and say in the sheet why its own box "
-                + "is the cue -- as .tile-body does.");
+                + "meant, add its selector to the allowed list above, give it a guard of its own beside "
+                + "the ones there, and say in the sheet why its own box is the cue -- as .tile-body and "
+                + "the header's \".brand, .nav-links ::deep a\" both do. Argue it from SHAPE and not from "
+                + "palette: a card in a grid, or a bar of standalone controls, has no sentence around it "
+                + "for a reader to pick a link out of, which is the only thing that takes an anchor out "
+                + "of F73's reach. An anchor that keeps --accent2 and loses the underline is the failure, "
+                + "not the exception.");
     }
 
     /// <summary>

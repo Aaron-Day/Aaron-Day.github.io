@@ -1,28 +1,70 @@
-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
-/* The wordmark. A little larger and a little tighter than the links beside it so the bar has a clear
-   first thing to read. It keeps app.css's unconditional link underline - every anchor in this app has one,
-   and text-decoration: none is banned in every stylesheet here - so nothing about SC 1.4.1 changes.
+/* The row gap is NOT zero and that is the phone layout, not the desktop one. Below 48rem .nav-links takes
+   a full-width row of its own under the wordmark, and with a zero row gap those two rows sat flush
+   against each other with only the links' --touch boxes keeping them apart. At 48rem and above the brand
+   and the list share one row, so the row gap is inert there and only the 1rem column gap applies. */
+nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+/* The wordmark, and it is now painted AS a wordmark rather than as a link: larger, heavier and tighter
+   than the links beside it, so the bar has a clear first thing to read.
+   IT NO LONGER KEEPS app.css's UNCONDITIONAL LINK UNDERLINE. That sentence used to stand here and said
+   the opposite: that the underline survived and so nothing about SC 1.4.1 changed. The wordmark is now
+   named, together with the nav links, in the one rule below that resets the decoration, and that rule
+   carries the argument for why the criterion is still satisfied. Read it there rather than here, so there
+   is one copy of it to keep true.
    THE NAV'S READING-WIDTH CAP IS NOT IN THIS FILE. StyleContractTests bans a maximum-width breakpoint here
    by raw substring, so even a cap that is not a media query would trip it; the rule lives in
    MainLayout.razor.css, which reaches the nav through ::deep. */
 .brand {
     display: inline-flex; align-items: center; min-height: var(--touch);
-    font-size: 1.0625rem; font-weight: 600; letter-spacing: .01em;
+    font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em;
 }
 /* FLEX AT EVERY WIDTH, and the 48rem query below only changes the basis and the gap. Below 48rem this ul
    is full-width by flex-basis, and WITHOUT display: flex here its items are block list items that stack
    one per row -- a row of nav per link on a phone. The drawer used to hide them instead, so the stack
-   was never visible; it would be now. NavLayoutTests pins rows < items at 320px for exactly this. */
+   was never visible; it would be now. NavLayoutTests pins rows < items at 320px for exactly this.
+   The gap is now symmetric. It was `0 .25rem`, which left wrapped links touching on the row axis at the
+   one size where they can wrap -- a narrow viewport, or any width once the reader enlarges the text. */
 .nav-links {
-    display: flex; flex-wrap: wrap; gap: 0 .25rem;
+    display: flex; flex-wrap: wrap; gap: .25rem;
     flex-basis: 100%; margin: 0; padding: 0; list-style: none;
 }
 .nav-links ::deep a { display: flex; align-items: center; min-width: var(--touch); min-height: var(--touch); padding: 0 .75rem; }
 .nav-links ::deep a.active { border-bottom: 3px solid var(--accent); font-weight: 600; }
-/* No hover underline rule here. app.css's `a { text-decoration: underline }` underlines these links
-   unconditionally, so the @media (hover: hover) rule that used to sit at the end of this file was a
-   no-op - and worse, it was the declaration the review cited as evidence that someone had assumed
-   nav links were not underlined. Removed rather than left as a misleading signal. */
+/* THE ONE RULE IN THIS FILE THAT RESETS text-decoration, and the whole argument for being allowed to.
+   StyleContractTests.AnInProseLinkIsDistinguishedByMoreThanItsColor bans the reset in every stylesheet
+   except at the selectors it names, and this selector is named there with a positive guard behind it.
+   WHAT PUTS THIS BAR OUTSIDE F73 IS ITS SHAPE AND NOT ITS PALETTE. F73 is about a link a reader has to
+   pick out of a block of text; this is a bar of standalone controls with no sentence anywhere in it for a
+   reader to pick anything out of, so the technique has no subject here. Each control's own box is the
+   cue: the --touch box every nav link carries, the wordmark's own size and weight, and, for the page the
+   reader is on, the active link's 3px --accent border.
+   THE COLOUR IS HALF THE EXCEPTION AND NOT A SEPARATE CHANGE. Dropping the underline while leaving these
+   anchors on app.css's --accent2 would leave colour as the only thing saying "link" -- the exact failure
+   the ban exists to stop -- and it would also keep the look this change was asked to fix, since --accent2
+   plus an underline IS the old-HTML look. So the reset and the colour are one declaration block: --txt
+   #e8eaf0 on --panel #13161e is 15.03:1, far past SC 1.4.3 Contrast (Minimum)'s 4.5:1.
+   THE SELECTOR IS THESE TWO AND NOTHING WIDER. Written as `a`, or as `header a`, it would silently cover
+   a prose link added to this bar later, which is the one shape F73 really is about. Specificity carries
+   it with no !important: scoped, these compile to (0,2,0) and (0,2,1) against app.css's `a` at (0,0,1).
+   NO FOCUS RULE GOES WITH IT. app.css's :focus-visible already rings these at 3px var(--accent), 11.09:1
+   on --panel, and a scoped sheet may set outline-offset but never outline -- a nav focus rule would paint
+   a second ring beside the one that is already correct. */
+.brand, .nav-links ::deep a { color: var(--txt); text-decoration: none; }
+/* THE HOVER UNDERLINE IS BACK, AND IT IS NO LONGER A NO-OP. Removing it was right at the time, and the
+   paragraph that stood here said so: while app.css's `a { text-decoration: underline }` reached these
+   links unconditionally there was nothing for a hover rule to add, and the declaration only read as
+   evidence that someone had assumed the nav was not underlined. The rule above now takes that underline
+   off at rest, which inverts the reasoning -- this rule is no longer a decoration on top of one already
+   there, it is the links' only response to HOVER, and without it the bar answers a mouse moving across
+   it with nothing at all. (A press is answered either way, by app.css's :is(a, button):active tint.)
+   NO `any-pointer: coarse` COUNTERPART, and that is decided rather than forgotten. This project pairs one
+   with a hover rule where hover HIDES a control that a touch reader would otherwise never reach, as
+   FavoriteButton.razor.css and ListChoices.razor.css do. An underline hides nothing: with no pointer the
+   links simply stay at rest, which is exactly how PosterTile.razor.css leaves its own hover.
+   NO BACKGROUND TINT INSTEAD. --panel2 on --panel is 1.09:1 -- a hover a sighted reader cannot see.
+   No transition either, so there is no motion here for prefers-reduced-motion to have to guard. */
+@media (hover: hover) {
+    .brand:hover, .nav-links ::deep a:hover { text-decoration: underline; }
+}
 @media (min-width: 48rem) {
     .nav-links { flex-basis: auto; gap: 1rem; }
 }

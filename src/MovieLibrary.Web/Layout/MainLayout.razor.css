@@ -6,19 +6,33 @@ main { flex: 1; }
    largest reason the shell read as an unstyled document. --panel is the token for a raised surface and --txt
    on it is 15.03:1, --accent2 6.89:1 and --accent 11.09:1, all past SC 1.4.3 Contrast (Minimum)'s 4.5:1.
 
-   THE BOTTOM BORDER IS var(--line) AND THAT IS CORRECT HERE. --line is 1.28:1 on --panel and app.css records
-   it as FAILING SC 1.4.11 Non-text Contrast, which applies to user interface components and to graphics
-   required to understand the content. A bar's edge is neither: it is a grouping cue for a boundary the
-   background change already draws, and the nav links inside keep their own underlines and the active link
-   its 3px --accent border. The same argument app.css makes for .attribution's border-top and
-   PosterTile.razor.css makes for .poster-placeholder. <header> is not a control, so the border scan in
-   StyleContractTests does not treat it as one either.
+   THE BOTTOM BORDER IS var(--line-strong), AND IT WAS var(--line) UNTIL THE NAV WAS MODERNISED. The
+   paragraph here used to argue that --line was right on two grounds: that the edge only seconds a boundary
+   the background change already draws, and that the nav links inside carried their own underlines besides.
+   BOTH GROUNDS HAVE GONE. --panel on --bg is 1.07:1, so the background change draws next to nothing and the
+   edge is not seconding anything - arithmetic the old paragraph never did before claiming the surface;
+   and NavMenu.razor.css now takes the resting underline off the nav links and the wordmark, so the inside
+   of the bar no longer says "header" by itself either. What is still inside it is the active link's 3px
+   --accent border, unchanged, and that marks one link rather than the bar. --line is 1.28:1 on --panel and
+   app.css records it as FAILING SC 1.4.11 Non-text Contrast; --line-strong is 3.62:1 on --panel, past that
+   criterion's 3:1.
+
+   THIS IS NOT A CLAIM THAT THE EDGE IS IN 1.4.11's SCOPE, and that half of the old reasoning still stands.
+   The criterion applies to user interface components and to graphics required to understand the content,
+   and a bar's edge is neither - the same argument app.css makes for .attribution's border-top and
+   PosterTile.razor.css makes for .poster-placeholder. --line was therefore permissible here; it is changed
+   because it was invisible, not because it was forbidden. <header> is not a control, so the border scan in
+   StyleContractTests does not treat it as one either, so it flags neither token here.
+
+   THE VERTICAL PADDING IS NEW, and it was 0. The bar's contents sat flush against its own top and bottom
+   edges at every width, which is most visible on a phone, where NavMenu's link list wraps to a second row
+   inside the bar.
 
    NO position: sticky. The project's only SC 2.4.11 Focus Not Obscured mitigation is a scroll-padding-bottom
    reserve for the fixed error bar; the top-edge equivalent is scroll-padding-top, which app.css is asserted
    NOT to contain. A sticky bar would put a focused control underneath it with no reserve available, and
    ObscuredFocusTests walks the real tab order and would catch it. */
-header { padding: 0 1rem; background: var(--panel); border-bottom: 1px solid var(--line); }
+header { padding: .5rem 1rem; background: var(--panel); border-bottom: 1px solid var(--line-strong); }
 
 /* THE NAV'S HALF OF THE CAP, and it is written here rather than in NavMenu.razor.css because
    StyleContractTests asserts that file contains no "max-width" at all - a ban on max-width MEDIA QUERIES,

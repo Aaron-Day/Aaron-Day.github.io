@@ -43,13 +43,16 @@ public class TouchTargetReportTests(BrowserGate gate, ITestOutputHelper output)
 
         // Rule T1. A report over an empty set reads exactly like a report of nothing to say. The movies page
         // at either viewport has at least the brand link, the size picker and the two pagers' four buttons.
-        // The three nav links are counted too: they are laid out at every width. The floor moved from 6 to 9
+        // The FOUR nav links are counted too: they are laid out at every width. The floor moved from 6 to 9
         // when the nav drawer was removed; until then the links sat hidden at 375px, so it did not count them.
+        // The count said THREE nav links until it was re-read against NavMenu.Items -- Games made the fourth
+        // on 2026-12-28 -- so the page now has ten of these, not nine. The floor stays at 9 deliberately: it
+        // exists to catch a broken enumeration, not to count the navigation, which NavMenuTests pins.
         Assert.True(controls.Length >= 9,
             $"The touch-target report found {controls.Length} visible control(s) at {width}x{height}. The "
-            + "movies page has at least nine - the brand link, three nav links, the size picker and four "
-            + "pager buttons across the two pagers - so fewer means the enumeration is broken and the "
-            + "report below says nothing.");
+            + "movies page has at least ten - the brand link, four nav links, the size picker and four "
+            + "pager buttons across the two pagers - against a floor of nine, so fewer means the "
+            + "enumeration is broken and the report below says nothing.");
 
         output.WriteLine($"=== controls at {width}x{height}: {controls.Length} ===");
 

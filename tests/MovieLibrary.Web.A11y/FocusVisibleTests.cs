@@ -472,15 +472,20 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
         if (address is "/" or "/games" && !failed)
             Assert.Contains(seen, s => s.Contains("tile-fav", StringComparison.Ordinal));
 
-        // Rule T1. Six stops is the floor on every one of these cases: the skip link, the brand link, the
-        // three nav links, and then at least one control of the page's own - the in-prose link on the
-        // not-found page and Try again on the failed one, which have exactly one, and many more elsewhere.
-        // A walk that stopped early
-        // would leave the loop asserting nothing while reading as though it had covered the page.
+        // Rule T1. THE LEANEST BOOTED PAGE OFFERS SEVEN STOPS: the skip link, the brand link, the FOUR nav
+        // links - Movies, TV, Games and Lists - and then at least one control of the page's own, which is
+        // the in-prose link on the not-found page and Try again on the failed one, each of which has
+        // exactly one where other pages have many. This said THREE nav links until the count was
+        // re-read against NavMenu.Items; Games made four on 2026-12-28 and the sentence had not moved.
+        // The floor stays at SIX rather than being raised to seven, deliberately: it is here to catch a
+        // walk that stopped early and left the loop asserting nothing while reading as though it had
+        // covered the page, and NavMenuTests is what holds the nav to its four links. A floor that also
+        // counted the nav would fail here, in the focus-ring suite, for a change to the navigation.
         Assert.True(seen.Count >= 6,
             $"The tab walk at {address} {width}x{height}{state} found {seen.Count} focusable stop(s) and "
             + "so proved nothing about the focus ring. Every booted page offers at least the skip link, "
-            + "the brand link, three nav links and one page control. Stops: " + string.Join(", ", seen));
+            + "the brand link, four nav links and one page control - seven on the leanest of them, against "
+            + "a floor of six. Stops: " + string.Join(", ", seen));
     }
 
     private static Task<bool> OutsideAsync(PageSession session) =>

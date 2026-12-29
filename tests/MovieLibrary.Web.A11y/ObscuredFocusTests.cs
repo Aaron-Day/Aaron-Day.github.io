@@ -92,15 +92,21 @@ public class ObscuredFocusTests(BrowserGate gate, ITestOutputHelper output)
 
         // Rule T1, and the floor that matters most here: a hit test over an empty walk is precisely the
         // trivially-passing assertion this project keeps catching. Every booted movies page offers the skip
-        // link, the brand link, the three nav links, the search box, "Favorites only", the sort, the "Movies
+        // link, the brand link, the FOUR nav links, the search box, "Favorites only", the sort, the "Movies
         // per page" picker and FOUR pager buttons -- two pagers, above the tiles and below them. That is
-        // thirteen, counting no tile and nothing that depends on the data, the build or what this browser
+        // fourteen, counting no tile and nothing that depends on the data, the build or what this browser
         // holds; the revealed bar adds Reload and Dismiss, which are the two stops that only exist in the
         // state under test.
+        // THE NAV COUNT SAID THREE AND THE TOTAL SAID THIRTEEN until both were re-read against
+        // NavMenu.Items: Games made the fourth link on 2026-12-28 and neither number had moved. The FLOOR
+        // is deliberately left at 13 rather than raised with them -- it is here to catch a walk that
+        // stopped early, not to count the navigation, and NavMenuTests is what holds the nav to its four
+        // links. A floor that counted them would fail in this suite for a change to the nav.
         Assert.True(stops.Count >= (barUp ? 15 : 13),
             $"The tab walk at {width}x{height} found {stops.Count} focusable stop(s). The movies page offers "
-            + "the skip link, the brand link, three nav links, the search box, Favorites only, the sort, the size "
-            + "picker and four pager buttons, and the revealed bar adds Reload and Dismiss. Fewer means the walk "
+            + "the skip link, the brand link, four nav links, the search box, Favorites only, the sort, the size "
+            + "picker and four pager buttons -- fourteen, against a floor of thirteen -- and the revealed bar "
+            + "adds Reload and Dismiss. Fewer means the walk "
             + "stopped early and every "
             + "assertion below passed over nothing. Stops: " + string.Join(", ", stops.Select(s => s.What)));
 
