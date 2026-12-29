@@ -73,7 +73,7 @@ internal sealed class RunHarness : IDisposable
         {
             "Movies" => MoviesCsv,
             "Shows" => ShowsCsv,
-            // The Overrides tab was retired in Task 7. A run that asks for it again fails here, which is the point.
+            // The Overrides tab was retired. A run that asks for it again fails here, which is the point.
             _ => throw new Xunit.Sdk.XunitException($"Unexpected sheet tab {tab}")
         });
     }

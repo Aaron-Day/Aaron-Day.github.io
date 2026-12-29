@@ -5,9 +5,9 @@ namespace MovieLibrary.Core.Tests;
 
 /// <summary>
 /// The job summary is the one page of this tool the owner reads, so a healthy run must be quiet and anything that went
-/// wrong without stopping the run must be on it. Two counters exist because Task 14 deliberately let two things pass
+/// wrong without stopping the run must be on it. Two counters exist because two things are deliberately let through
 /// silently (a TMDB shape change that empties every cast, and a cast member that cannot be read), and these lines are the
-/// protection. The budget banner is what Task 18's deploy gate has to be able to see.
+/// protection. The budget banner is what the deploy gate in <c>.github/workflows/main.yml</c> has to be able to see.
 /// </summary>
 /// <remarks>
 /// The review queue is the part with a history. It was one flat list ordered films-before-series, capped at fifty, and

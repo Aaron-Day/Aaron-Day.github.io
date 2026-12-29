@@ -178,7 +178,7 @@ public class MatchScorerBoundaryTests
 
     /// <remarks>
     /// Null runtime is the NORMAL case, not an edge case: TMDB search results carry no
-    /// runtime, so every candidate looks like this until Task 12 enriches the leaders with
+    /// runtime, so every candidate looks like this until <c>MoviePipeline</c> enriches the leaders with
     /// a details lookup. Nothing covered it.
     /// </remarks>
     [Fact]

@@ -300,7 +300,7 @@ public class CatalogWriterTests : IDisposable
     [Fact]
     public async Task PrunedNamesWhatItDeletedAndNothingElse()
     {
-        // The report line in Task 7 is drawn from this, so an empty list on a clean run is part of the contract:
+        // JobReport.Removed is drawn from this, so an empty list on a clean run is part of the contract:
         // a healthy run must stay quiet.
         PlantTv("wonderfalls.json");
         var writer = new CatalogWriter(_dir);

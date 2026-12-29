@@ -5,7 +5,7 @@ using MovieLibrary.Enrich.Emit;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 14 amendment F. Staging makes each file whole and the staging phase all-or-nothing, but publishing is a
+/// Staging makes each file whole and the staging phase all-or-nothing, but publishing is a
 /// run of separate moves. These tests fail a MOVE (every earlier failure test faults during staging) and pin the
 /// order that makes a partial failure safe: series files first, then the index, and meta.json last as the commit
 /// marker, so the index never points at a series file that is not there yet.

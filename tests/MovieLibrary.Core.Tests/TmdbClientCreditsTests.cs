@@ -6,7 +6,7 @@ using MovieLibrary.Enrich.Tmdb;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 14 amendment B: genres and cast must be read from the responses the pipeline already fetches.
+/// Genres and cast must be read from the responses the pipeline already fetches.
 /// Before this, <c>TmdbMovie</c> had no genres and <c>GetDirectorsAsync</c> threw the cast away.
 /// </summary>
 public class TmdbClientCreditsTests

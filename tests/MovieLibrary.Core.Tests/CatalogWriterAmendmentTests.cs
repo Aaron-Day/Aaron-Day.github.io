@@ -5,8 +5,8 @@ using MovieLibrary.Enrich.Emit;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 14 amendment C (the writer owns the attribution sentence), D (atomic writes) and E (EpisodeCount
-/// says which count it is). A: SeasonCount is in <c>CatalogWriterGapTests</c>.
+/// Three promises <c>CatalogWriter</c> makes: the writer owns the attribution sentence, it writes atomically,
+/// and <c>EpisodeCount</c> says which count it is. <c>SeasonCount</c> is in <c>CatalogWriterGapTests</c>.
 /// </summary>
 public class CatalogWriterAmendmentTests : IDisposable
 {

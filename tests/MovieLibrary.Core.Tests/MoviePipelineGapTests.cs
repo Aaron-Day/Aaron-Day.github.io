@@ -14,7 +14,7 @@ namespace MovieLibrary.Core.Tests;
 /// <summary>
 /// Behavior the brief's three tests do not reach: a successful match, the cache and alias paths, the
 /// search query, the budget rules, ordering, request cost, payload freshness and the review queue. Each test
-/// was written to kill a specific mutant of <see cref="MoviePipeline"/> (see the Task 12 report).
+/// was written to kill a specific mutant of <see cref="MoviePipeline"/>.
 /// </summary>
 public class MoviePipelineGapTests
 {
@@ -385,7 +385,7 @@ public class MoviePipelineGapTests
         Assert.Empty(h.Handler.Requests);
     }
 
-    // ---- Amendment F-K: request cost, payload freshness, budget trips, the review queue ----
+    // ---- Request cost, payload freshness, budget trips, the review queue ----
 
     private static IEnumerable<string> Paths(TestPipeline.Harness h)
         => h.Handler.Requests.Select(r => r.RequestUri!.AbsolutePath);

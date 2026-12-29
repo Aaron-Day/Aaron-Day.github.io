@@ -10,9 +10,9 @@ using MovieLibrary.Enrich.Store;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 14 amendment H (belongs_to_collection is in the details response being parsed; discarding it would mean
-/// refetching 1,457 films later, the same mistake amendment B fixed for genres and cast) and the pipeline half of
-/// amendment G (a credits body the parser cannot read must not stop a seed).
+/// <c>belongs_to_collection</c> is in the details response being parsed, and discarding it would mean refetching
+/// 1,457 films later -- the same mistake already made and fixed for genres and cast. Plus the pipeline half of the
+/// credits guard: a credits body the parser cannot read must not stop a seed.
 /// </summary>
 public class MoviePipelineAmendment2Tests
 {

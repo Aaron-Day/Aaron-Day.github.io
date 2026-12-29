@@ -9,7 +9,7 @@ namespace MovieLibrary.Core.Tests;
 /// </summary>
 /// <remarks>
 /// This file replaces <c>EnrichRunOverrideWiringTests</c>, which pinned the same wiring for the Overrides tab
-/// (Task 17 Step G, where the two same-typed override maps really were exchanged). The tab is gone; the hole it
+/// (where the two same-typed override maps really were exchanged). The tab is gone; the hole it
 /// guarded is not.
 /// </remarks>
 public class EnrichRunStoreWiringTests

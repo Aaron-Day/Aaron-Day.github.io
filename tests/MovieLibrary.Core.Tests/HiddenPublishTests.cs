@@ -59,7 +59,7 @@ public class HiddenPublishTests
         // tie library (a hidden Final Cut beside a visible Blade Runner) the collapse drops the hidden row
         // before it can be reported hidden, and the summary says "dropped ..." from the collapse note alone -
         // so a title assertion there passes with the whole hidden report missing, which is how this test was
-        // written wrongly in Task 3. Here Fargo shares no key with anything, so only the hidden report can
+        // written wrongly at first. Here Fargo shares no key with anything, so only the hidden report can
         // name it.
         using var h = new RunHarness();
         h.MoviesCsv = RunLibrary.Movies(RunLibrary.Fargo, (Plain, "1:57:10", "Ridley Scott", "Sci-Fi"));

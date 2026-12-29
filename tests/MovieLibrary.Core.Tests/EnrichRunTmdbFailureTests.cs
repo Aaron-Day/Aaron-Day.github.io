@@ -129,7 +129,7 @@ public class EnrichRunTmdbFailureTests
     }
 
     /// <summary>
-    /// A mistyped <c>genres</c> is wrong for every film, so it aborts the run - decided in Task 14 - and the run
+    /// A mistyped <c>genres</c> is wrong for every film, so it aborts the run - a deliberate choice - and the run
     /// now SAYS which endpoint sent it. It used to reach the catch-all, where the owner got a stack trace through
     /// Deserialize and had to work out that TMDB's response had changed; the stack trace is what this asserts the
     /// absence of, against AnUnexpectedExceptionIsNamedAndStillSavesTheCache above, which asserts its presence.

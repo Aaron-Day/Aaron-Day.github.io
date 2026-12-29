@@ -172,11 +172,11 @@ public class FixtureGeneratorGoldenTests
     //     dump hashes to the old golden, its 88 titles are the model's own reconstruction of FixedFilms(), and every "Col" in
     //     the dump is what the model's copy of the Collections rule computes -- which exercises Seed, Pick and the ordinal
     //     sort. The generator was then run and produced this byte for byte, two independent derivations agreeing.
-    //   a0a91973...7af22, 339,535 characters: Task 2 added two trailing members to both records, and this hash is of the default-options
+    //   a0a91973...7af22, 339,535 characters: the sort-title and extras work added two trailing members to both records, and this hash is of the default-options
     //     serialization, which writes nulls. Derived from a dump of the generator's output: stripping the 143 appended
     //     ",\"Srt\":null,\"Ex\":null" suffixes recovers a string that hashes to 3aaffeb4... (so the dump was proved to be the old output),
     //     and the unstripped dump hashes to this. +3,003 characters = 143 x 21.
-    //   7ed99862...68b7c, 357,555 characters: Task 9 added ONE trailing member to EpisodeRecord, and every
+    //   7ed99862...68b7c, 357,555 characters: the owner's extra fields added ONE trailing member to EpisodeRecord, and every
     //     episode of this input carries it as null. Derived the same way, from a dump of the generator's output:
     //     stripping the appended ",\"Ex\":null" wherever it directly follows an episode's "Ov" -- the only place in the
     //     document where those two sit together, because a film's Ov is followed by Tag and a series' Ex by Srt -- removes

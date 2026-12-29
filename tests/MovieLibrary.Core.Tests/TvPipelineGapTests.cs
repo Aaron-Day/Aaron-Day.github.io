@@ -9,8 +9,8 @@ using MovieLibrary.Enrich.Store;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Pins what the brief's four tests cannot see: the contracts from the Task 11 and 12 reviews, amendment A2
-/// (a payload ages out on its own stamp), slug safety, and the resume and warm-run promises. Kept apart from
+/// Pins what the brief's four tests cannot see: the cache and movie-pipeline contracts, a payload ageing out
+/// on its own stamp, slug safety, and the resume and warm-run promises. Kept apart from
 /// <see cref="TvPipelineTests"/>, which holds the brief's tests verbatim.
 /// </summary>
 public class TvPipelineGapTests
@@ -372,7 +372,7 @@ public class TvPipelineGapTests
         Assert.True(forward.ReviewQueue.Count >= 3); // the two ambiguities and the unplaced rows are in there
     }
 
-    // ---- slugs (Task 6 review, items 7 and 8) -----------------------------------------------------
+    // ---- slugs -------------------------------------------------------------------------------------
 
     [Fact]
     public async Task TwoSeriesWithTheSameSlugFailLoudlyBeforeAnyRequestIsSpent()
@@ -428,7 +428,7 @@ public class TvPipelineGapTests
         Assert.Empty(result.ReviewQueue);
     }
 
-    // ---- the cache: warm runs, negatives, and the budget (Task 11 and 12 contracts) ----------------
+    // ---- the cache: warm runs, negatives, and the budget --------------------------------------------
 
     [Fact]
     public async Task ASecondRunOverAnUnchangedSheetMakesNoRequestsAndChangesNothing()

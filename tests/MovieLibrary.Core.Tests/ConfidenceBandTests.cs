@@ -55,7 +55,7 @@ public class ConfidenceBandTests
     }
 
     /// <remarks>
-    /// m2. An unset band must not read as the trusted, unbadged one. Nothing orders these by value, so the
+    /// An unset band must not read as the trusted, unbadged one. Nothing orders these by value, so the
     /// declaration order is free to serve this instead.
     /// </remarks>
     [Fact]
@@ -81,7 +81,7 @@ public class ConfidenceBandTests
         => Assert.Null(ConfidenceBand.BadgeFor(Confidence.Confident));
 
     /// <remarks>
-    /// m4. "Uncertain match" was jargon from a pipeline the reader does not know exists -- uncertain match to
+    /// "Uncertain match" was jargon from a pipeline the reader does not know exists -- uncertain match to
     /// what? -- and the badge now says what <c>JobSummary</c>'s own heading says, so the build summary and the
     /// thing on screen cannot describe one film in two vocabularies.
     /// </remarks>

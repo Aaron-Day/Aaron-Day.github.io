@@ -6,7 +6,7 @@ using MovieLibrary.Enrich.Tmdb;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 14 amendment G, and the ruling that completed it. The credits parse sits in the scoring path, so one
+/// The credits guard, in all three of its cases. The credits parse sits in the scoring path, so one
 /// <i>member</i> it cannot read is skipped, not allowed to abort a seed that has already spent thousands of requests.
 /// A <i>container</i> of the wrong shape (credits not an object, cast or crew present but not an array) is the opposite
 /// case: it is wrong for every film, and an empty result would be cached for five months as "TMDB has none", so it

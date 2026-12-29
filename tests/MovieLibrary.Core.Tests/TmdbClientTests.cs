@@ -114,7 +114,7 @@ public class TmdbClientTests
         Assert.Equal(2, handler.Requests.Count);
     }
 
-    // Amendment 2 (D, E): pins for the 404 handling and the per-attempt limiter pair.
+    // Pins for the 404 handling and the per-attempt limiter pair.
 
     private static HttpResponseMessage TooManyRequestsRetryAfterZero()
     {
@@ -169,7 +169,7 @@ public class TmdbClientTests
         Assert.Single(handler.Requests); // the retry was still waiting on the limiter
     }
 
-    // ---- Amendment 3 (G-K): per-attempt budget, limiter contract, token hygiene, retries ----
+    // ---- Per-attempt budget, limiter contract, token hygiene, retries ----
 
     private static HttpResponseMessage Status(HttpStatusCode code)
     {

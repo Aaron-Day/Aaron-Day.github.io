@@ -4,7 +4,7 @@ using MovieLibrary.Enrich.Caching;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 17 Step D, and the hazards around it. Every TMDB response already paid for is in the cache, and the first full run
+/// Saving the cache in a `finally`, and the hazards around it. Every TMDB response already paid for is in the cache, and the first full run
 /// costs thousands of requests over a budget of 40 a run, so a failure after the fetches must not throw them away. Saving
 /// has its own ways to do harm: saving an index that was never loaded overwrites the real one, and saving under a
 /// canceled token writes nothing.

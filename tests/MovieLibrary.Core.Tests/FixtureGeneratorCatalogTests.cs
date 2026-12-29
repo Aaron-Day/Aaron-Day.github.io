@@ -119,7 +119,7 @@ public class FixtureGeneratorCatalogTests : IDisposable
     /// This is what the scoping above is paid for with. Before it, a fixture unmatched film had a synthetic
     /// year, a four-person cast, an overview and a tagline four times in five, so on a fixture-built site --
     /// the only way the owner can look at this page without a real TMDB run -- it rendered as a healthy tile
-    /// and Task 7's degraded-record branches were never visibly exercised.
+    /// and the degraded-record branches were never visibly exercised.
     /// </para>
     /// <para>
     /// <c>Own</c> is deliberately NOT asserted absent: the purchase bundle is the Sheet's field, not TMDB's,
@@ -491,8 +491,8 @@ public class FixtureGeneratorCatalogTests : IDisposable
     [Fact]
     public void EveryMatchedFilmHasFourDistinctNamedCastMembersWithNoProfileImage()
     {
-        // An unmatched film publishes `cast: []` -- the cast row is TMDB's. The brief for Task 7 named this
-        // assertion and the genre one as the two that actively enforced the unrealistic shape.
+        // An unmatched film publishes `cast: []` -- the cast row is TMDB's. This assertion and the genre
+        // one are the two that actively enforced the unrealistic shape.
         Assert.All(Matched(), m =>
         {
             Assert.Equal(4, m.Cast.Length);
@@ -627,7 +627,7 @@ public class FixtureGeneratorCatalogTests : IDisposable
         });
 
         // The cast row and the genre ids are TMDB's, so they are asserted of the matched films. These two
-        // lines are the ones Task 7's brief named as actively enforcing the unrealistic unmatched shape.
+        // lines are the ones that actively enforced the unrealistic unmatched shape.
         var matched = films.Where(Matched).ToList();
         Assert.NotEmpty(matched);                                  // RULE T1
         Assert.All(matched, f =>

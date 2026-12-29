@@ -3,7 +3,7 @@ namespace MovieLibrary.Core.Tests;
 /// <summary>
 /// What is checked before a request is spent. A missing token outside fixture mode is known before the Sheet is even
 /// fetched, and a Movies row whose runtime cannot be read would otherwise abort the whole film pass with one anonymous
-/// message (Task 12's "poison row"), so every such row is named at once, when fixing the Sheet is still free.
+/// message (the "poison row"), so every such row is named at once, when fixing the Sheet is still free.
 /// </summary>
 public class EnrichRunPreflightTests
 {

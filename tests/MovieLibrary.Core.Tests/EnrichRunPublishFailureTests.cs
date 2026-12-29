@@ -3,7 +3,7 @@ using MovieLibrary.Enrich.Emit;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 17 Steps A, B and D. The publish is ordered and retried but not atomic across files, so an exception that
+/// The publish is ordered and retried but not atomic across files, so an exception that
 /// surfaces out of <c>CatalogWriter.WriteAsync</c> leaves <c>wwwroot/data</c> mixing new and stale files. The tool must fail
 /// the run and say so loudly enough that the deploy step cannot take it for success. Whatever fails, the TMDB responses
 /// already paid for are in the cache, and the cache is saved.
@@ -113,7 +113,7 @@ public class EnrichRunPublishFailureTests
         Assert.NotEmpty(await h.SavedCacheAsync());
     }
 
-    // ---- Step B: a bad slug is a data error, named, with no stack trace -------------------------------
+    // ---- A bad slug is a data error, named, with no stack trace ---------------------------------------
 
     private static RunHarness TwoSeriesOneFile()
     {

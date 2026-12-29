@@ -10,7 +10,7 @@ using MovieLibrary.Enrich.Store;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 14 amendment B. <c>MoviePipeline</c> used to hard-code <c>G: []</c> and <c>Cast: []</c>, and the stored
+/// <c>MoviePipeline</c> used to hard-code <c>G: []</c> and <c>Cast: []</c>, and the stored
 /// payload could not recover either (no genres field, credits thrown away). The matched film's details and
 /// credits are fetched anyway for scoring, so keeping them costs no request; fetching them later costs ~2,900.
 /// </summary>

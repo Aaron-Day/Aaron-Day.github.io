@@ -33,7 +33,7 @@ public class RepositoryFileTests
     /// Every workflow in <c>.github/workflows</c>, found by glob and not by name.
     /// </summary>
     /// <remarks>
-    /// This used to read <c>main.yml</c> alone, and it was the only workflow there was. Task 4b added
+    /// This used to read <c>main.yml</c> alone, and it was the only workflow there was. The accessibility gate added
     /// <c>a11y.yml</c>, which would have been pinned by nothing: the rule would have read as covering the
     /// repository's workflows while covering one of them - the same shape of defect as a contract whose subject
     /// set has quietly emptied, reached by the other direction. A glob plus the floor below means a new

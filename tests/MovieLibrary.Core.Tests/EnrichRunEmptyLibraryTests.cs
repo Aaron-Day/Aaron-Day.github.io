@@ -1,7 +1,7 @@
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 16's M5. The Sheet client refuses a tab whose body is empty, but a tab that comes back with its header row and
+/// The Sheet client refuses a tab whose body is empty, but a tab that comes back with its header row and
 /// no data rows passes every check there is: a renamed or moved tab, a change to the Sheet's sharing, or an export that
 /// ran while the tab was empty arrives as a perfectly valid library of nothing. Published, that is an empty
 /// <c>movies.json</c>, <c>deployable=true</c>, exit 0, and the live site losing its whole film library behind a green

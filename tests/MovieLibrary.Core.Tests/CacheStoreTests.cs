@@ -111,7 +111,7 @@ public class CacheStoreTests : IDisposable
         Assert.Equal(new[] { "a1", "b2", "c3" }, keys);
     }
 
-    // ---- Review amendment A-H: requirements the brief's tests did not pin. ----
+    // ---- Requirements the brief's tests did not pin. ----
 
     // A. Data-corruption path: without the title comparison, any entry within +/-2 minutes matches,
     // so a new film silently inherits an unrelated film's TMDB id, poster and synopsis.
@@ -219,7 +219,7 @@ public class CacheStoreTests : IDisposable
         Assert.Equal(3, lines.Count(l => l.TrimStart().StartsWith("\"key\"", StringComparison.Ordinal)));
     }
 
-    // ---- Review amendment 2: round-trip, newlines, paths, corrupt index. ----
+    // ---- Round-trip, newlines, paths, corrupt index. ----
 
     // Production only ever alias-resolves against a DESERIALIZED store, and alias matching reads
     // NormalizedTitle and RuntimeMinutes. If either stopped serializing, every re-encode would cost

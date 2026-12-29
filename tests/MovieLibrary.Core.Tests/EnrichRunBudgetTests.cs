@@ -1,9 +1,10 @@
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 17 Step C. When the request budget halts enrichment, unfetched seasons leave their bare episode rows at season 0:
+/// When the request budget halts enrichment, unfetched seasons leave their bare episode rows at season 0:
 /// a usable development artefact and a broken public catalog. The run still writes, because a budget stop is the normal
-/// development path, and still exits 0, but it is never marked complete, and Task 18's gate has something to test.
+/// development path, and still exits 0, but it is never marked complete, and the deploy gate in
+/// <c>.github/workflows/main.yml</c> has something to test.
 /// </summary>
 public class EnrichRunBudgetTests
 {
@@ -130,7 +131,7 @@ public class EnrichRunBudgetTests
 
     /// <summary>
     /// A run can spend its budget in the film phase and then fail in the series phase. It is still a run that stopped
-    /// on the budget, and the flag on the outputs file is what Task 18 reads.
+    /// on the budget, and the flag on the outputs file is what the deploy gate reads.
     /// </summary>
     [Fact]
     public async Task ARunThatStoppedOnTheBudgetAndThenFailedStillReportsTheStop()

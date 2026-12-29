@@ -4,7 +4,7 @@ using MovieLibrary.Enrich.Run;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 17 Step F. <c>meta.Genres</c> is the id to name table the UI reads to draw the genre facet, so an id without a
+/// <c>meta.Genres</c> is the id to name table the UI reads to draw the genre facet, so an id without a
 /// name is a bare number on screen. The writer cannot see that, and this is the last place it can be caught.
 /// </summary>
 public class GenreMapTests

@@ -3,7 +3,7 @@ using MovieLibrary.Core.Models;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 17 Steps E and F, real-run side, and the one-clock rule. <c>meta.json</c> is what the site reads for its counts,
+/// What a real run writes into <c>meta.json</c>, and the one-clock rule. <c>meta.json</c> is what the site reads for its counts,
 /// its genre facet and its attribution, and the clock that stamps it must be the same non-decreasing clock the rate limiter
 /// uses, so a backwards step of the wall clock cannot make two freshness decisions in one run disagree.
 /// </summary>

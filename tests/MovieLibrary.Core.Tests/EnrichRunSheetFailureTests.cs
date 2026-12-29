@@ -4,7 +4,7 @@ using System.Text;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 17 Step I, and the other ways the first thing the tool does can fail. Every one of these happens before a single
+/// An unreachable Sheet, and the other ways the first thing the tool does can fail. Every one of these happens before a single
 /// TMDB request is spent and before anything is written, and each needs different advice: a sheet that is no longer shared
 /// and a tab that was renamed look alike in the log and are fixed in different places.
 /// </summary>

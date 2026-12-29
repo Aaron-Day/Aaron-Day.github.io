@@ -6,7 +6,7 @@ using MovieLibrary.Enrich.Tmdb;
 namespace MovieLibrary.Core.Tests;
 
 /// <summary>
-/// Task 17 Step H. A cast member TMDB sends that cannot be read is skipped on purpose, so that one odd entry cannot abort
+/// A cast member TMDB sends that cannot be read is skipped on purpose, so that one odd entry cannot abort
 /// a seed that has already spent thousands of requests. The price of that tolerance is silence, so the client counts what
 /// it skips and the job summary prints the number: a TMDB shape change (a renamed <c>name</c>) then shows up as thousands
 /// instead of nothing.
