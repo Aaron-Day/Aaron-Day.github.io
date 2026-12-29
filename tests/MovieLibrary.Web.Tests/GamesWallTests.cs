@@ -411,6 +411,17 @@ public class GamesWallTests : BunitContext
         Assert.Equal(Games.EmptyLibrary, Spoken().StatusText);
     }
 
+    /// <remarks>
+    /// The words themselves, spelled here. The tests that render these two sentences take their expectation
+    /// from the page's own constants, so a reworded or broken sentence passes every one of them.
+    /// </remarks>
+    [Fact]
+    public void TheEmptyAndLoadingSentencesSayWhatTheyShould()
+    {
+        Assert.Equal("The library holds no games.", Games.EmptyLibrary);
+        Assert.Equal("Loading games", Games.LoadingSpoken);
+    }
+
     /// <summary>
     /// Filtering to nothing is TEXT with a way back, never an empty grid: the grid's whole head is gated on
     /// having games, so the pager a reader may be standing in goes with it.
