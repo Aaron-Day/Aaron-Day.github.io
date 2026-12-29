@@ -675,7 +675,7 @@ public sealed class WorklistTests
             Assert.DoesNotMatch(@"tabindex\s*=\s*""[1-9]", File.ReadAllText(file));
     }
 
-    // ---- Hidden records (Task 8, steps 2-4) ----
+    // ---- Hidden records ----
 
     private static WorklistRow Hide(WorklistRow row) => row with { Hidden = true };
 

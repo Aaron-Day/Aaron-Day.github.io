@@ -5,8 +5,8 @@ using MovieLibrary.Web.Services;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// A page stand-in whose buttons call the announcer from inside a Blazor event handler, which is how Tasks 6 to 8
-/// will call it. That context matters: while an event handler runs the renderer is mid-batch, so two renders
+/// A page stand-in whose buttons call the announcer from inside a Blazor event handler, which is how the real
+/// pages call it. That context matters: while an event handler runs the renderer is mid-batch, so two renders
 /// requested inside it are merged into one, and only the final state ever reaches the DOM.
 /// </summary>
 public sealed class AnnounceButtons : ComponentBase

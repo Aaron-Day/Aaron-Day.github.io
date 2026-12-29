@@ -1289,10 +1289,9 @@ public sealed class RecordFormTests
     // the rules that file carries against the base section's legend float have to be repeated here, and
     // asserted here, or the first reader with a larger font meets a legend floated full-width at a size that
     // ignores it.
-    // (This note used to begin "Until Task 6 widens WebRoot.Files", which named a task from an earlier plan.
-    // Task 6 in the current plan is the field-details disclosure and does nothing of the kind, so the number
-    // is removed rather than renumbered: the widening is not scheduled, and a reader should not go looking
-    // for a task that would do it.)
+    // (This note used to open by naming the work that would widen WebRoot.Files. That widening is not
+    // scheduled by anything, so the reference is gone rather than restated: a reader should not go looking
+    // for work that would do it.)
 
     /// <summary>
     /// The component's CODE, with its prose removed. The prose has to be allowed to name what it forbids --
@@ -1482,7 +1481,7 @@ public sealed class RecordFormTests
             .Where(i => i.Identifier.EndsWith("focus", StringComparison.Ordinal))
             .ToList();
 
-    // ---- Hidden records (Task 8, step 1) ----
+    // ---- Hidden records ----
 
     private static IElement HideBox(IRenderedComponent<RecordForm> cut) =>
         cut.Find(".record-hide fluent-checkbox");

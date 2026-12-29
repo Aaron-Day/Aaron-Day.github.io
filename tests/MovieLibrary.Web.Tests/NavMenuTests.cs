@@ -13,7 +13,7 @@ public class NavMenuTests : BunitContext
         var cut = Render<NavMenu>();
 
         var nav = Assert.Single(cut.FindAll("nav"));
-        // Task 6 adds <nav aria-label="Pagination">, so this one has to be told apart by its name.
+        // PosterGrid renders <nav aria-label="Pagination">, so this one has to be told apart by its name.
         Assert.Equal("Main", nav.GetAttribute("aria-label"));
     }
 

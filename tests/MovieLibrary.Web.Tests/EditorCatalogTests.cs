@@ -567,7 +567,7 @@ public sealed class EditorCatalogTests
         Assert.False(EditorCatalog.IsHidden(null, 1));
     }
 
-    // ---- Hidden records with no row (Task 8, steps 6 and 7) ----
+    // ---- Hidden records with no row ----
 
     /// <summary>
     /// After a build a hidden record is in no published file, so its slot never binds. It must NOT be reported

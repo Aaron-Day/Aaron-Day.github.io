@@ -8,7 +8,7 @@ using MovieLibrary.Web.Services;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// What <c>CatalogService</c> has to guarantee for Tasks 6 to 8, which never fetch.
+/// What <c>CatalogService</c> has to guarantee for the tile, the grid and the filters, which never fetch.
 /// <para>
 /// Every assertion here is about the OUTCOME or the number of requests, never about timing. The two that matter
 /// most are the ones whose absence would make the movies page state something false: a body that is not a
@@ -487,8 +487,8 @@ public class CatalogServiceTests : IDisposable
     /// <remarks>
     /// C1, and the half the brief's premise got right. A literal JSON <c>null</c> body deserializes to a null
     /// value, which is a broken or half-deployed catalog and not an empty library. Ready would show "0 movies",
-    /// and Task 8 would then render "No movies match these filters." over a broken deployment -- word for word
-    /// the false statement this whole task exists to prevent. It is logged, because a half-deployed catalog is
+    /// and <c>FilterText.NoMatch</c> would then render "No movies match these filters." over a broken deployment
+    /// -- word for word the false statement <c>CatalogResult</c> exists to prevent. It is logged, because a half-deployed catalog is
     /// the owner's bug to see rather than a network condition to hide from him.
     /// </remarks>
     [Fact]

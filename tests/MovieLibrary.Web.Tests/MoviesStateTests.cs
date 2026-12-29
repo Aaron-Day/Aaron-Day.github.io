@@ -11,7 +11,7 @@ using MovieLibrary.Web.Services;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// The movies page's three states, and the twelve things Task 5 promised about them.
+/// The movies page's three states, and the twelve numbered criteria pinned about them below.
 /// <para>
 /// Rendered through <c>App</c>, like the rest of this suite: the live regions, the landmarks and the nav
 /// all live in MainLayout, and the announcer's text can only be read where that layout is mounted.
@@ -23,8 +23,8 @@ namespace MovieLibrary.Web.Tests;
 /// The announcer's own remarks say so. That ordering is pinned as source text at the bottom of this file and
 /// is on the device list for a browser with a MutationObserver. It cannot show where focus actually lands
 /// either -- there is no layout and no accessibility tree here -- so the focus contract is asserted as the
-/// calls that implement it, and whether a reader speaks the container it lands on is Task 9's to find out on
-/// real hardware.
+/// calls that implement it, and whether a reader speaks the container it lands on is for the device list to
+/// find out on real hardware.
 /// </para>
 /// </summary>
 public class MoviesStateTests : BunitContext
@@ -162,7 +162,7 @@ public class MoviesStateTests : BunitContext
 
     /// <remarks>
     /// Criterion 2. A successful fetch of nothing is not a failure and is not a filtered-out grid either. It
-    /// must never reach Task 8's "No movies match these filters.", which would be false twice over: no filter
+    /// must never reach <c>FilterText.NoMatch</c>'s "No movies match these filters.", which would be false twice over: no filter
     /// is involved and nothing is being hidden.
     /// </remarks>
     [Fact]
@@ -803,8 +803,8 @@ public class MoviesStateTests : BunitContext
     }
 
     /// <remarks>
-    /// An empty library is not an empty filter result. Task 8 adds "No movies match these filters.", which
-    /// would be a false statement here -- no filter is involved and nothing is being hidden.
+    /// An empty library is not an empty filter result. <c>FilterText.NoMatch</c> says "No movies match these
+    /// filters.", which would be a false statement here -- no filter is involved and nothing is being hidden.
     /// </remarks>
     [Fact]
     public void TheEmptyLibrarySentenceDoesNotBlameAFilterThatDoesNotExistYet()
@@ -818,7 +818,7 @@ public class MoviesStateTests : BunitContext
 
     /// <remarks>
     /// Not about the page. <c>AnnouncerTestExtensions</c> is where every bUnit test in this suite registers
-    /// its catalog, and it scripted movies.json alone -- so the first Task 6 or 7 component to call
+    /// its catalog, and it scripted movies.json alone -- so the first component to call
     /// <c>GetMetaAsync()</c> would have hit the stub's unscripted-path guard, had the refusal swallowed by
     /// <c>CatalogService</c>'s broad catch, and rendered a FAILED meta (no build date, no genre names) with
     /// every test in the suite still green. An outcome now covers both documents.
@@ -863,7 +863,7 @@ public class MoviesStateTests : BunitContext
     /// <remarks>
     /// The "assert none occurred" half of the stub's unscripted-path guard, pointed at the page rather than at
     /// the service. Today the page fetches movies.json and nothing else, so this is a guard rather than a
-    /// finding: the moment Task 6 or 7 adds a second document to a render, an unscripted one shows up here
+    /// finding: the moment a second document is added to a render, an unscripted one shows up here
     /// instead of arriving as a silent Failed through <c>CatalogService</c>'s broad catch.
     /// </remarks>
     [Theory]
@@ -934,7 +934,7 @@ public class MoviesStateTests : BunitContext
         Assert.Contains("await FetchAsync()", body, StringComparison.Ordinal);
         Assert.DoesNotContain("Announcer.", body, StringComparison.Ordinal);
 
-        // Task 8 moved the awaits into one method both the first load and the retry call, so the contract
+        // The awaits were later moved into one method both the first load and the retry call, so the contract
         // follows them there: that method is the fetch now, and it must say nothing either.
         var fetch = MemberBody(Page(), "private async Task<CatalogResult<IReadOnlyList<MovieRecord>>> FetchAsync()");
 
@@ -993,7 +993,7 @@ public class MoviesStateTests : BunitContext
         // "Loading movies" standing beside a sentence saying he has no favorites.
         Assert.Equal(2, AnnouncerCalls(after).Count(c => c == "Announcer.Status(\"\")"));
 
-        // Task 8 adds ONE more place that speaks: the count after a filter change. It is not a second way to
+        // There is ONE more place that speaks: the count after a filter change. It is not a second way to
         // skip the render, it is later than one by construction -- it runs from a timer armed by the change
         // and fires AnnounceDebounceMs after the last of them -- and CountsAreOnlyEverRaisedFromTheTimer
         // below pins that nothing else calls it.

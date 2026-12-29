@@ -104,8 +104,8 @@ public class SourceContractTests
     }
 
     /// <remarks>
-    /// Found by glob, and it used to be one <c>[InlineData]</c> per file by hand. Task 6 added two
-    /// components and neither was in that list, so nothing stopped a later component introducing a
+    /// Found by glob, and it used to be one <c>[InlineData]</c> per file by hand. Two components were
+    /// added and neither was in that list, so nothing stopped a later component introducing a
     /// <c>NavigateTo(</c> or a second <c>&lt;footer&gt;</c> -- the same hole the motion rule's
     /// <c>new[] { "MainLayout.razor.css", "NavMenu.razor.css" }</c> had, closed the same way, with
     /// <see cref="WebRoot.Files"/> as the live-region rule already uses it.
@@ -813,9 +813,9 @@ public class SourceContractTests
         // _Imports is in the count because the rule can genuinely fail on it -- this is a text scan, and a
         // status role typed into it would be found and reported like any other. The floor was 4 when there
         // were six, which let two components fall out of WebRoot.Files before the rule noticed: the T1
-        // failure mode exactly. Tasks 7 to 9 only add components, so this floor only rises.
+        // failure mode exactly. Later work only adds components, so this floor only rises.
         //
-        // Task 6 is the first task to put real content inside main, which is the case rule R2's gate was
+        // The tile and the paged grid were the first to put real content inside main, which is the case rule R2's gate was
         // written for, and the gate was already here when it arrived: a count sentence and a pager are
         // exactly the markup someone would reach for a polite region with, and they are plain text in both
         // components. Each of the two says so in its own comment, spelled in words, because this scan is a

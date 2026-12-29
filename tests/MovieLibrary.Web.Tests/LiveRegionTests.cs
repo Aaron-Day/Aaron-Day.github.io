@@ -50,7 +50,7 @@ public class LiveRegionTests : BunitContext
     [Fact]
     public void ThereAreExactlyThreeRegionsAndNeverTwoFeaturesInOne()
     {
-        // The whole inventory, not just the count and the ids: Tasks 5 to 8 all add announcements, and the two
+        // The whole inventory, not just the count and the ids: the pages all add announcements, and the two
         // cheapest ways to add one are to reuse a region that already exists for something else, or to change
         // what an existing one is for. A fourth region, a missing one, a renamed id, a changed role and a changed
         // politeness all fail here. What it still cannot say is whether a reader speaks any of them.

@@ -1784,7 +1784,7 @@ public sealed class EditorSaveTests
         }
     }
 
-    // ---- Hidden records (Task 8, steps 2 and 5) ----
+    // ---- Hidden records ----
 
     [Fact]
     public async Task SavingTheHideBoxBadgesTheRowHiddenFirstInPlaceAndSaysWhatTheBuildWillDo()

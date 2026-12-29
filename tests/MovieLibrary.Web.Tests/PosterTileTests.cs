@@ -103,8 +103,8 @@ public class PosterTileTests : BunitContext
     }
 
     /// <remarks>
-    /// "NOTHING ELSE PRETENDS TO EXIST" IS ABOUT THE ABSENT FIELDS, not about the whole tile. Since Task 7
-    /// this record also renders a "Not matched" badge, which is a real piece of information about the record
+    /// "NOTHING ELSE PRETENDS TO EXIST" IS ABOUT THE ABSENT FIELDS, not about the whole tile. This record
+    /// also renders a "Not matched" badge, which is a real piece of information about the record
     /// rather than a placeholder standing in for data it does not have -- so the name still holds, but it
     /// reads looser than it did and the badge is deliberately not in the list below.
     /// <c>DegradedRecordTests</c> owns the badge's own assertions; this test owns the three absences.
@@ -352,7 +352,7 @@ public class PosterTileTests : BunitContext
     /// The slot's POSITION is the requirement, not its contents. Part B wraps <c>.tile-body</c> -- and
     /// nothing else -- in an anchor, so anything the slot holds has to be outside that element: a
     /// <c>&lt;button&gt;</c> inside an <c>&lt;a&gt;</c> is invalid and unusable. Fixing this later means
-    /// moving markup that Task 7 will already have built against.
+    /// moving markup the confidence badge has already been built against.
     /// </remarks>
     [Fact]
     public void ActionSlotContentIsASiblingOfTheTextBlockAndNeverInsideIt()

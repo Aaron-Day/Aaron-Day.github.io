@@ -226,7 +226,7 @@ public class StyleContractTests
     /// Was NoViewportUnitSitsBelowBodyInTheLayoutCss, and read
     /// <c>new[] { "MainLayout.razor.css", "NavMenu.razor.css" }</c> by hand -- the third of the
     /// hand-maintained file lists, and the one whose only cross-reference was a sentence in the motion
-    /// rule's remarks that f354e3d deleted, so by the time Task 6 added two component stylesheets nothing
+    /// rule's remarks that f354e3d deleted, so by the time PosterTile.razor.css and PosterGrid.razor.css arrived nothing
     /// connected the two at all. No live defect: neither new sheet uses a viewport unit. But the rule is
     /// about what sits below <c>body</c>, which is every scoped component sheet rather than the two that
     /// happened to exist when it was written, so it is found by glob like the motion rule beside it.
@@ -308,7 +308,7 @@ public class StyleContractTests
     /// that sentence, and TMDB's terms ask only that it be displayed, which it is. Harmonizing the two
     /// values, in either direction, is the regression this test exists to catch.
     /// What it cannot prove: that a real browser actually keeps the focused control clear. That needs a
-    /// viewport and a focus move, and belongs to Task 4b.
+    /// viewport and a focus move, and belongs to the browser gate.
     /// </remarks>
     [Fact]
     public void TheScrollReserveReadsTheBarsCapAndTheFooterReserveDeliberatelyDoesNot()
@@ -373,12 +373,12 @@ public class StyleContractTests
     /// Comments are stripped first, so prose that mentions text-decoration cannot trip it.
     /// THE BAN NOW READS EVERY STYLESHEET, not just app.css. Its own remark used to say "what this cannot
     /// catch: a reset in a component's scoped .razor.css" -- which was a blind spot nobody could reach
-    /// until Task 6 wrote the first two component sheets, and then was simply a hole. A scoped
+    /// until the first two component sheets were written, and then was simply a hole. A scoped
     /// text-decoration: none on an anchor removes the only non-color cue that anchor has, whichever file
     /// it is written in. The POSITIVE half stays app.css-only, because that is where the declaration
     /// belongs: one rule for every anchor in the app, in the file this project owns.
     /// What this still cannot catch: an inline style in markup. That needs the rendered page, which is
-    /// Task 4b.
+    /// the browser gate.
     /// </remarks>
     [Fact]
     public void AnInProseLinkIsDistinguishedByMoreThanItsColor()
@@ -499,14 +499,14 @@ public class StyleContractTests
     /// prefers-reduced-motion block is needed", while the boot spinner two hundred lines above declares a
     /// transform and a transition. The spinner is a legitimate exception - it is gone before the app
     /// renders, and prefers-reduced-motion cannot help a user staring at a blank page - so the comment now
-    /// names it, and this turns the promise into something enforced rather than remembered. Task 6 adds
-    /// tile hovers; a promise is only worth the test behind it.
+    /// names it, and this turns the promise into something enforced rather than remembered. PosterTile.razor.css
+    /// declares tile hovers; a promise is only worth the test behind it.
     /// BOTH GUARD SHAPES ARE ACCEPTED, and an earlier version of this rule accepted only one. It required
     /// the declaration to sit INSIDE a prefers-reduced-motion block, which only the inverted
     /// @media (prefers-reduced-motion: no-preference) form satisfies, so the canonical declaration plus
     /// @media (prefers-reduced-motion: reduce) override failed -- while the failure message told the author
     /// to pair the declaration with a reduced-motion block, which is exactly what it was paired with.
-    /// Following the instruction did not make the test pass, and Task 6's first tile hover would have hit
+    /// Following the instruction did not make the test pass, and the first tile hover would have hit
     /// it. The two accepted forms are now: the declaration sits inside a prefers-reduced-motion block of
     /// either polarity, or the declaration's own selector is redeclared under
     /// @media (prefers-reduced-motion: reduce) -- the declare-then-override form, which is what most
@@ -516,9 +516,9 @@ public class StyleContractTests
     /// gate must not do. Comments are stripped before the scan, so prose about motion cannot trip it.
     /// THE SET OF FILES THIS READS IS app.css PLUS EVERY *.razor.css UNDER THE WEB PROJECT, found by glob
     /// rather than by a hand-maintained list, so a stylesheet added in a later task is covered the day it
-    /// appears rather than the day someone remembers it. Until Task 6 the only motion in the project could
-    /// only be in app.css, because no component had a stylesheet; Task 6 added the first two and every
-    /// later task adds more, which is the hole this remark used to admit to and no longer does.
+    /// appears rather than the day someone remembers it. The only motion in the project could once only be in
+    /// app.css, because no component had a stylesheet; PosterTile.razor.css and PosterGrid.razor.css were the
+    /// first two and every later change adds more, which is the hole this remark used to admit to and no longer does.
     /// Guards are collected PER FILE, plus app.css's own: a reduce block in app.css is unscoped and does
     /// reach a component's elements, while one component's scoped reduce block cannot guard another's
     /// selectors, because scoped CSS rewrites each file's selectors with its own attribute. Being stricter
@@ -1075,13 +1075,13 @@ public class StyleContractTests
     /// </summary>
     /// <remarks>
     /// SC 1.4.11 Non-text Contrast, Level AA - and <b>axe has no rule for it at all</b>, at any tag, so
-    /// nothing in Task 4b's scan can see this. app.css's own header states the measurement: <c>--line</c>
+    /// nothing in the browser gate's scan can see this. app.css's own header states the measurement: <c>--line</c>
     /// is 1.37:1 against <c>--bg</c> and FAILS 1.4.11, so it is for decoration only, and any border that is
     /// a control's sole boundary uses <c>--line-strong</c> at 3.89:1. The file also records that this went
     /// wrong once already: an earlier draft dropped the Try again button's border to <c>--line</c> while it
     /// carried <c>aria-disabled</c>, and with <c>background: transparent</c> that border is the control's
     /// only boundary, so for the whole of a retry the button had none a low-vision reader could find.
-    /// Task 8's search input and facet chips are where it creeps back.
+    /// The filter panel's search input and facet chips are where it creeps back.
     /// <para>
     /// <b>Two tokens that are NOT violations and must not become ones.</b> <c>.attribution</c>'s
     /// <c>border-top</c> and <c>.poster-placeholder</c>'s <c>border</c> both use <c>--line</c> deliberately:
@@ -2146,7 +2146,7 @@ public class StyleContractTests
         // without having crossed the element that paints it.
         Assert.Contains(".list-chips li:hover .list-chip-remove", css, StringComparison.Ordinal);
 
-        // AND PLAIN :focus, WITH THE HYPHEN PINNED THE OTHER WAY ROUND FROM THE HEART'S. Task 7 moves
+        // AND PLAIN :focus, WITH THE HYPHEN PINNED THE OTHER WAY ROUND FROM THE HEART'S. ListChoices moves
         // focus to a NEIGHBOURING chip's remove button on every press; a mouse-initiated move matches no
         // keyboard heuristic, so under :focus-visible the app would put focus on a control at opacity 0 --
         // no glyph and no ring, because opacity composites the outline too. The stylesheet says why at
@@ -2257,7 +2257,7 @@ public class StyleContractTests
 
         // DUPLICATES ARE COUNTED SEPARATELY, because Except is set-based and would not see them. A
         // second rule with the same selector and the same declaration -- which is what a careless re-add
-        // looks like, and is exactly the shape Task 10a's hoist left in RatingChoice.razor.css -- leaves
+        // looks like, and is exactly the shape the hoist in RatingChoice.razor.css left behind -- leaves
         // both differences empty while the list grows. The Assert.Equal below would still fail, but with
         // a bare collection diff and none of the message this test exists to print. This was the one
         // mutation that bypassed it.

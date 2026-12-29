@@ -71,7 +71,7 @@ public class RecordPageMarksTests : BunitContext
     {
         var (cut, _) = At(address);
 
-        // NO "Your library" SECTION, and that is not the same as no heading: the words came back in Task 4
+        // NO "Your library" SECTION, and that is not the same as no heading: the words came back
         // as the poster frame's own hidden h2, covering the heart, the score and the lists. What stays
         // refused is a .page-section called "Your library" -- a heading over a region whose controls have
         // all moved onto the artwork, which is a heading over no content.

@@ -68,7 +68,7 @@ public class MoviesGridTests : BunitContext
         Assert.Single(cut.FindAll("p.count"));             // and ONE sentence, which is not duplicated
         Assert.Equal(60, cut.FindAll("ul.grid > li").Count);
 
-        // Task 5's one stable container, its one paragraph, and the one heading: all still exactly one.
+        // The one stable state container, its one paragraph, and the one heading: all still exactly one.
         Assert.Single(cut.FindAll("h1"));
         Assert.Single(cut.FindAll(".catalog-state"));
         Assert.Single(cut.FindAll(".catalog-state p"));

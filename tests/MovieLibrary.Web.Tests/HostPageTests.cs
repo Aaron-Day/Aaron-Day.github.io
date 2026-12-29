@@ -3,8 +3,8 @@ using AngleSharp.Dom;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// index.html is hand-written and outside Blazor, so no component test sees it. These pin what the Task 2 brief
-/// decided about the boot block and the error bar, and what it said must not be touched.
+/// index.html is hand-written and outside Blazor, so no component test sees it. These pin what the shell
+/// decided about the boot block and the error bar, and what must not be touched.
 /// </summary>
 public class HostPageTests
 {

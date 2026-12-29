@@ -8,7 +8,7 @@ namespace MovieLibrary.Web.Tests;
 
 /// <summary>
 /// The one place that knows which addresses this site serves and how to render the real app at one of them.
-/// It exists so that there is exactly one copy: Task 5 adds a CatalogService and an HttpClient, and a second
+/// It exists so that there is exactly one copy: the app needs a CatalogService and an HttpClient, and a second
 /// private copy of either the route walk or the render call means that registration has to be made in two
 /// places, which is the fragility a shared helper is for. RouteAnnouncerTests and MarkupContractTests both
 /// come through here.

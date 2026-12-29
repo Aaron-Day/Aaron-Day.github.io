@@ -21,7 +21,7 @@ namespace MovieLibrary.Web.Tests;
 /// </summary>
 public class PageTests : BunitContext
 {
-    // The movies page has needed a CatalogService since Task 5, and NotFound needs the announcer through
+    // The movies page needs a CatalogService, and NotFound needs the announcer through
     // its layout, so both registrations come from the one helper that owns them.
     public PageTests()
     {

@@ -11,7 +11,7 @@ namespace MovieLibrary.Web.Tests;
 
 /// <summary>
 /// Which state a contract wants the movies page in. Without this every one of the 320 contracts would render
-/// whichever single state the stub happened to produce, and Task 6's grid contracts would be proving things
+/// whichever single state the stub happened to produce, and the grid contracts would be proving things
 /// about "Loading movies...".
 /// </summary>
 // Public, not internal: xunit theory data crosses the public surface, and a [Theory] method taking an
@@ -47,7 +47,7 @@ internal static class AnnouncerTestExtensions
     /// removed from here.
     /// </para>
     /// <para>
-    /// <b>The band asymmetry, added by Task 7 for the same reason.</b> This catalog held a Confident film
+    /// <b>The band asymmetry, added with the confidence badges for the same reason.</b> This catalog held a Confident film
     /// and an Unmatched one and no Uncertain one at all, so <c>Confidence.Uncertain</c> -- the band the
     /// "Needs review" badge is for, and the largest degraded band in the real catalog -- had ZERO failable
     /// subjects anywhere in the app's own markup. A badge contract over these scopes would have read as
@@ -61,7 +61,7 @@ internal static class AnnouncerTestExtensions
     /// <b>And the degraded shape is real.</b> The Unmatched film has no <c>y</c>, no <c>p</c> and no cast,
     /// so <c>PosterTile</c>'s degraded-record branches are reached rather than stepped over. A fixture that
     /// gave it a synthetic year and a four-person cast would render a tile indistinguishable from a healthy
-    /// one, which is the vacuity Task 6 recorded in <c>PosterTile.razor</c> in advance.
+    /// one, which is the vacuity <c>PosterTile.razor</c> records in advance.
     /// </para>
     /// <para>
     /// <b>THE DETAIL FIELDS, AND EVERY ASYMMETRY IN THEM IS A BRANCH.</b> Se7en alone carries <c>b</c>,
@@ -77,7 +77,7 @@ internal static class AnnouncerTestExtensions
     /// <c>Spine</c> has a value of ONE SPACE, and the fourth has an empty KEY. All three are the shape that
     /// passes every automated check and says nothing, so all three have to be in front of the rule that
     /// drops them -- and the spaced one is the only one a filter written on a LENGTH lets through, which is
-    /// what that filter was before Task 9. <c>Shelf</c> and <c>Case</c> are also out of Ordinal order here,
+    /// what that filter used to be. <c>Shelf</c> and <c>Case</c> are also out of Ordinal order here,
     /// which is what makes the page's sort failable.</item>
     /// </list>
     /// </para>
@@ -124,13 +124,13 @@ internal static class AnnouncerTestExtensions
     /// <summary>
     /// Registers the announcer the way Program.cs does (one instance for the session) but on a clock the test
     /// owns, and the catalog the way Program.cs does but against a stub handler. Returns the clock.
-    /// Anything that renders MainLayout or App needs this, and since Task 5 anything that renders the movies
+    /// Anything that renders MainLayout or App needs this, and anything that renders the movies
     /// page needs the catalog too -- which is why both live here and nowhere else: a second private copy of
     /// either means a new service has to be registered in two places.
     /// </summary>
     /// <remarks>
     /// BOTH documents are scripted, and they behave the same way. Only movies.json was, which would have cost
-    /// the first Task 6 or 7 component that calls <c>GetMetaAsync()</c>: it would hit the stub's
+    /// the first component to call <c>GetMetaAsync()</c>: it would hit the stub's
     /// unscripted-path guard, have the refusal swallowed by <c>CatalogService</c>'s broad catch, and render a
     /// FAILED meta -- no build date, no genre names -- with every test in the suite still green. Meta mirrors
     /// the outcome rather than always succeeding, so a component reading meta in a Failed test sees a failed

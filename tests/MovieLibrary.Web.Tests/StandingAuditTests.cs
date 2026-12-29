@@ -3,7 +3,7 @@
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// The accessibility audit Task 9 ran by hand, kept as tests so it stays true as Part B adds pages. Every pattern
+/// The accessibility audit that was run by hand, kept as tests so it stays true as later pages arrive. Every pattern
 /// here is also driven against a fragment that breaks it, because a scan whose glob or regex matches nothing
 /// passes in silence and that is this project's most repeated defect.
 /// </summary>

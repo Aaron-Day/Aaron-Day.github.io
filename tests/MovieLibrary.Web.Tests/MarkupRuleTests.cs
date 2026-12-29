@@ -141,7 +141,7 @@ public class MarkupRuleTests
     [Fact]
     public void TheNestedWidgetRuleAllowsTheImplicitLabelPattern()
     {
-        // The canonical form, and Task 8's filters will be full of it. HTML permits a label's own labeled
+        // The canonical form, and FacetPanel is full of it. HTML permits a label's own labeled
         // control inside it; a rule that flagged this would be unusable from the first filter onwards.
         Allows(MarkupRules.NoFocusableWidgetIsNestedInsideAnother(
             Markup("<label><input type=\"checkbox\"> Watched</label>")));
@@ -284,7 +284,7 @@ public class MarkupRuleTests
         // The skip link carries .visually-hidden-focusable on itself rather than on a child, so a rule that
         // only inspected descendants would read "Skip to main content" as text on the screen. Nothing in
         // parsed markup has focus, so the unfocused state is the only one this half can see; the focused
-        // state, where the text really is visible, is Task 4b's.
+        // state, where the text really is visible, is the browser gate's.
         var skip = MarkupRules.Parse(
                 "<a class=\"skip-link visually-hidden-focusable\" href=\"#main-content\">Skip to main content</a>")
             .QuerySelector("a")!;
@@ -344,7 +344,7 @@ public class MarkupRuleTests
     public void TheIdReferenceRuleAllowsACollapsedControlToPointAtSomethingNotYetInTheDom()
     {
         // axe deliberately passes this: when aria-expanded="false" the controlled element may legitimately
-        // not have been rendered yet. Task 4b runs axe over the same markup, so this half carves out the
+        // not have been rendered yet. The browser gate runs axe over the same markup, so this half carves out the
         // same case -- a rule stricter here than there is a rule that disagrees with the other half of its
         // own gate.
         Allows(MarkupRules.EveryIdReferenceResolves(Markup(
@@ -384,8 +384,8 @@ public class MarkupRuleTests
     public void TheFailableReferenceCountKeepsEveryReferenceTheRuleCanStillFailOn()
     {
         // The other side: the carve-out is narrow -- one attribute, one state. An expanded control, a
-        // label's for and a description are all failable, which is what makes the skip expire when Task 8
-        // adds the filter controls rather than being permanent.
+        // label's for and a description are all failable, which is what made the skip expire when the
+        // filter controls arrived rather than being permanent.
         var markup = Markup(
             "<button type=\"button\" aria-expanded=\"true\" aria-controls=\"drawer\">Menu</button>"
             + "<label for=\"q\">Search</label>"

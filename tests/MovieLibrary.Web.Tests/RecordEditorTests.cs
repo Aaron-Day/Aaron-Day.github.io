@@ -415,7 +415,7 @@ public sealed class RecordEditorTests
         Assert.Single(failed.FindAll("details.editor-help"));
     }
 
-    // ---- The hidden-records section (Task 8, step 7) ----
+    // ---- The hidden-records section ----
 
     private static FilmEntry HiddenEntry(string key, string title = "") => new()
     {

@@ -13,7 +13,7 @@ namespace MovieLibrary.Web.Tests;
 /// <summary>
 /// The paged grid. Everything here is driven through the component's PARAMETERS rather than by calling its
 /// helpers, because the helpers are what an implementer is tempted to test and the parameters are what
-/// Task 8 will actually drive.
+/// a wall page actually drives.
 /// <para>
 /// What this file cannot prove: the rendered size of the pager buttons and the column count at 320 CSS px.
 /// Both need layout, and both are reported from a browser pass instead -- a bUnit proxy for "focusable" is
@@ -241,11 +241,11 @@ public class PosterGridTests : BunitContext
     /// Without the list, 60 sibling divs are read as one continuous run -- "Film 1 1990 Film 2 1990..." --
     /// with no item boundaries, no count and no list navigation. role="list" is explicit because WebKit
     /// drops list semantics when list-style is none, and display: grid on the container is the other known
-    /// trigger: this element has both. Task 2 made the same call for the nav's own list.
+    /// trigger: this element has both. NavMenu.razor makes the same call for the nav's own list.
     /// <para>
     /// BOTH NEGATIVES HERE ARE SCOPED TO THE <c>ul</c> ITSELF, which they were not. The label check read
     /// <c>Assert.DoesNotContain("aria-label", list.OuterHtml)</c> over the whole sixty-tile subtree, so
-    /// Task 7's badge could not carry an aria-label anywhere inside the grid without failing a test named
+    /// the confidence badge could not carry an aria-label anywhere inside the grid without failing a test named
     /// after the list's item count. And a <c>ul.grid [role]</c> ban forbade ANY role on ANY descendant --
     /// including the <c>role="listitem"</c> PosterGrid's own comment instructs the next implementer to add
     /// if an <c>li</c> ever takes display: flex or display: contents, so following the component would have
@@ -350,7 +350,7 @@ public class PosterGridTests : BunitContext
     // ============================================================ the clamp
 
     /// <remarks>
-    /// Task 8 filtering 1,456 titles down to 10 while the parent holds page 12 is the case: without the
+    /// A filter cutting 1,456 titles down to 10 while the parent holds page 12 is the case: without the
     /// clamp the grid renders nothing under the words "Showing 661 to 720 of 10 titles. Page 12 of 1."
     /// The correction raises PageChanged so the parent converges, and announces NOTHING -- a deep link to
     /// page 99 is not a change the user made while reading the page.
@@ -389,7 +389,7 @@ public class PosterGridTests : BunitContext
 
     /// <remarks>
     /// Raising an EventCallback from a parameter hook loops for ever against a parent that recomputes Page
-    /// rather than adopting what it is handed, which Task 8's filter state plausibly will. The guard is
+    /// rather than adopting what it is handed, which a wall driving it from filter state plausibly would. The guard is
     /// one raise per distinct out-of-range value.
     /// </remarks>
     [Fact]
@@ -683,8 +683,8 @@ public class PosterGridTests : BunitContext
     /// <para>
     /// What this does NOT cover, deliberately: a parent that recomputes <c>Page</c> instead of adopting the
     /// raised value, which would leave the region describing a page that never came on screen. That is a
-    /// claim about a parent, it is Task 8's to make true, and coding around a parent that does not exist
-    /// would be guessing. It is written into the report's list for Task 8's brief instead.
+    /// claim about a parent, it is the wall page's to make true, and coding around a parent that does not
+    /// exist would be guessing.
     /// </para>
     /// </remarks>
     [Fact]
@@ -920,8 +920,8 @@ public class PosterGridTests : BunitContext
     }
 
     /// <remarks>
-    /// Rule R6 wants singular and plural. A filter cutting the list to one title is reachable the moment
-    /// Task 8 exists, and "of 1 titles" would then be frozen by whichever test pinned only the plural.
+    /// Rule R6 wants singular and plural. A filter cutting the list to one title is reachable, and
+    /// "of 1 titles" would then be frozen by whichever test pinned only the plural.
     /// </remarks>
     [Theory]
     [InlineData(1, "Showing 1–1 of 1 title.")]

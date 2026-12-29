@@ -19,13 +19,13 @@ namespace MovieLibrary.Web.Tests;
 /// over element sets that can be small or empty. The image and control subject sets are measured in
 /// TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup; no number is repeated here, because a remark
 /// that repeats one goes on describing coverage nobody has re-counted. There is
-/// no positive tabindex anywhere. (It also said "and no id reference this gate can fail on at all" until Task 8, whose
-/// filter labels are the first.) A loop over an empty
+/// no positive tabindex anywhere. (It also said "and no id reference this gate can fail on at all" until the filter
+/// panel's labels arrived, which are the first.) A loop over an empty
 /// collection PASSES and reads in the output exactly like a rule that checked something, and the usual
 /// proof -- break an assertion, watch it fail, restore it -- cannot tell the difference, because the
 /// mutation passes too. So: every rule here asserts its own subject set is non-empty, and the rules whose
 /// subjects do not exist yet are marked Skip by hand with the task that will create them, each with a live guard
-/// beside it that fails the day they appear. There were three; the id-reference rule went live with Task 8, which
+/// beside it that fails the day they appear. There were three; the id-reference rule went live with the filter panel, which
 /// is what its guard said would happen, and two remain. A skipped test reads as not covered. A green one
 /// reads as covered. The logic of every rule, including the skipped ones, is proven in
 /// MarkupRuleTests against markup written for the purpose.
@@ -50,7 +50,8 @@ namespace MovieLibrary.Web.Tests;
 /// <para>
 /// What none of this can prove: anything that needs layout, focus or a real accessibility tree -- contrast,
 /// focus order as experienced, whether .visually-hidden-focusable really becomes visible on focus, whether
-/// a reader announces any of it. That is Task 4b, over the same markup, with axe and a browser.
+/// a reader announces any of it. That is the browser gate in tests/MovieLibrary.Web.A11y, over the same markup,
+/// with axe and a browser.
 /// </para>
 /// </summary>
 public class MarkupContractTests
@@ -69,7 +70,7 @@ public class MarkupContractTests
     /// page as "addresses + 3" and "addresses + 4" and so cannot go stale when an address is added.
     /// </para>
     /// <para>
-    /// THE FIRST IS THE MOVIES PAGE WITH A FAILED CATALOG FETCH. Since Task 5 the app's markup
+    /// THE FIRST IS THE MOVIES PAGE WITH A FAILED CATALOG FETCH. The app's markup
     /// depends on a fetch outcome, and the Try again button exists in no other render -- so without this
     /// scope every rule below would be checking a control that only ever appears in the one state nothing
     /// looks at. The loading state adds no element these rules can fail on, so it has no scope of its own.
@@ -132,7 +133,7 @@ public class MarkupContractTests
     /// rather than laziness: at runtime Blazor REPLACES the children of #app, so the boot status and the
     /// spinner never coexist with the app's markup -- but #blazor-error-ui and footer.attribution do.
     /// Treating them separately therefore slightly under-approximates the live page. Checking the two
-    /// together needs the page as the browser assembles it, which is Task 4b.
+    /// together needs the page as the browser assembles it, which is the browser gate.
     /// </summary>
     private static IReadOnlyList<Scope> EveryScope() =>
         RouteScopes.Value.Append(new Scope("the host page index.html", HostPage.Doc.Body!)).ToList();
@@ -400,10 +401,10 @@ public class MarkupContractTests
     /// number is repeated here, because a remark that repeats one goes on describing coverage nobody has
     /// re-counted.
     /// Framed as nested focusable WIDGET ROLES, which is how axe
-    /// frames it and therefore how Task 4b will behave. The implicit-label pattern, summary inside details
+    /// frames it and therefore how the browser gate behaves. The implicit-label pattern, summary inside details
     /// and an anchor in media fallback content are carved out by name and proven in MarkupRuleTests;
     /// composite roles are deliberately outside the rule, because a listbox or a tablist legitimately owns
-    /// focusable children and flagging those would make the gate cry wolf from Task 8 onwards.
+    /// focusable children and flagging those would make the gate cry wolf the day one appears.
     /// </remarks>
     [Fact]
     public void NoFocusableWidgetIsNestedInsideAnother()
@@ -426,7 +427,7 @@ public class MarkupContractTests
     /// exercises both the text path and the label path of the name computation on real markup.
     /// What it cannot prove: the name a browser actually computes. This has no CSS, so it cannot see
     /// generated content or a display:none that comes from a stylesheet rather than an inline style. The
-    /// real accessible name comes from the accessibility tree, in Task 4b.
+    /// real accessible name comes from the accessibility tree, in the browser gate.
     /// </remarks>
     [Fact]
     public void EveryInteractiveElementHasAnAccessibleName()
@@ -446,7 +447,7 @@ public class MarkupContractTests
     /// Skipped, because the criterion applies to a control that has an author label AND shows visible
     /// text, and no control in the app is both. The Dismiss button carries an author label and shows no text:
     /// its only content is an aria-hidden glyph, so it is outside 2.5.3 rather than passing it.
-    /// TASK 8 DID NOT CHANGE THAT, and the reason is worth keeping. Its filter controls are the first that are
+    /// THE FILTER PANEL DID NOT CHANGE THAT, and the reason is worth keeping. Its controls are the first that are
     /// labeled and visibly captioned at once, but they are named by a native label -- a label[for] or a
     /// wrapping label -- and carry no aria-label or aria-labelledby, so ElementsWhoseLabelReplacesVisibleText
     /// does not collect them. They would not be subjects if it did: the rule asks what text the CONTROL shows,
@@ -458,7 +459,7 @@ public class MarkupContractTests
     [Fact(Skip = "No control in the app has both an author label and visible text, so the criterion does "
                  + "not apply to any element and the rule would pass over an empty set. The Dismiss "
                  + "button has an author label but its content is an aria-hidden glyph, so it is outside "
-                 + "SC 2.5.3 rather than passing it. Task 8's filter controls "
+                 + "SC 2.5.3 rather than passing it. The filter panel's controls "
                  + "are named by native labels and show no text of their own, so they are not subjects "
                  + "either; remove this Skip when a control gets an author label over visible text. "
                  + "TheLabelInNameContractIsStillSkippedForTheRightReason fails when that happens.")]
@@ -536,7 +537,7 @@ public class MarkupContractTests
     /// Not a criterion of its own: a dangling IDREF breaks whichever criterion the attribute was serving --
     /// 1.3.1 for a label or a description, 4.1.2 for a name -- and it breaks it silently, because an
     /// unresolved reference is an error nowhere.
-    /// LIVE SINCE TASK 8, which is what the skip said would end it. Until then the app's only id references were
+    /// LIVE SINCE THE FILTER PANEL ARRIVED, which is what the skip said would end it. Until then the app's only id references were
     /// NavMenu's aria-controls="nav-links", once per address, and this is the contract that earned the paragraph
     /// about exemptions in the class summary. It sat on the nav drawer's button, since removed, which started
     /// collapsed, so every first render emitted aria-expanded="false" -- precisely the case axe deliberately
@@ -547,7 +548,7 @@ public class MarkupContractTests
     /// MarkupRules.FailableIdReferences, which is the same predicate the rule itself filters through.
     /// The filter panel's label[for="q"] and label[for="sort"] are the first failable references -- two on each
     /// of the two Ready scopes -- and the subject floor below is what notices if they stop being there.
-    /// The carve-out is correct and stays. Task 4b runs axe over this same markup, and a rule stricter here
+    /// The carve-out is correct and stays. The browser gate runs axe over this same markup, and a rule stricter here
     /// than there is a rule that disagrees with the other half of its own gate.
     /// Two traps, both handled and both proven in MarkupRuleTests: these attributes take space-separated
     /// LISTS, so the first multi-id reference anyone writes would be a false failure if the value were read
@@ -641,7 +642,7 @@ public class MarkupContractTests
     /// is T1 vacuity one level up from the one T1 was written for, and no assertion in this file would say
     /// so.
     /// <para>
-    /// MEASURED, before and after this task. The Ready scopes did reach Ready: Task 5's CatalogOutcome
+    /// MEASURED, before and after this change. The Ready scopes did reach Ready: the CatalogOutcome
     /// machinery works. But the stub catalog carried no poster path on any film, so the movies page
     /// emitted no image at all and the img contracts' subject count really was 1 for the whole app. One
     /// poster on one of the fixture films took it to 3, and the films without one keep the placeholder
@@ -752,7 +753,7 @@ public class MarkupContractTests
         var images = EveryScope().Sum(s => MarkupRules.Images(s.Root).Count);
         var controls = EveryScope().Sum(s => MarkupRules.InteractiveElements(s.Root).Count);
 
-        // Floors, with the measurement in the message, because Tasks 7 and 8 only add to both. The numbers
+        // Floors, with the measurement in the message, because later work only adds to both. The numbers
         // matter in the other direction: a shortfall means a scope stopped reaching Ready, not that the site
         // shrank, and the two img contracts are the ones that go quietly vacuous when it does.
         Assert.True(images >= 12,

@@ -7,7 +7,7 @@ using MovieLibrary.Web.Layout;
 namespace MovieLibrary.Web.Tests;
 
 /// <summary>
-/// Markup contracts for the shell. Each one pins a decision from the Task 2 brief that is invisible in a screenshot:
+/// Markup contracts for the shell. Each one pins a decision that is invisible in a screenshot:
 /// a skip link that does not navigate, an <c>aria-expanded</c> that renders a string and not a bool, one set of
 /// landmarks. They assert values, not presence, because presence-only is how the bool bug would have slipped through.
 /// </summary>

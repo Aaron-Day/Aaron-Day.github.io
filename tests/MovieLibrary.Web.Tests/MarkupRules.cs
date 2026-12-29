@@ -19,7 +19,7 @@ namespace MovieLibrary.Web.Tests;
 /// anything to look at.
 /// </para>
 /// <para>
-/// Where a rule's shape is a judgement call, it is settled by what axe does, because Task 4b runs axe over
+/// Where a rule's shape is a judgement call, it is settled by what axe does, because the browser gate runs axe over
 /// the same markup. A rule stricter here than there is a rule that cries wolf, and a gate that cries wolf
 /// gets switched off.
 /// </para>
@@ -57,7 +57,7 @@ internal static class MarkupRules
     /// <summary>
     /// Text a sighted reader cannot see, which the accessibility tree still carries. app.css's
     /// .visually-hidden-focusable only hides while nothing inside it has focus; parsed markup has no focus
-    /// at all, so it counts as hidden here. A browser can tell the two states apart and Task 4b's pass is
+    /// at all, so it counts as hidden here. A browser can tell the two states apart and the browser gate's pass is
     /// where that distinction can actually be made.
     /// </summary>
     private static bool IsVisuallyHidden(IElement e) =>
@@ -139,7 +139,7 @@ internal static class MarkupRules
 
     /// <summary>
     /// An element's role: the explicit one if it has it, otherwise the implicit one for the handful of HTML
-    /// elements this app and the tasks after it use. Not a full HTML-AAM mapping; an element whose role is
+    /// elements this app and anything added after it use. Not a full HTML-AAM mapping; an element whose role is
     /// not known returns null and is simply not a widget for these rules' purposes.
     /// </summary>
     public static string? RoleOf(IElement e) => DeclaredRole(e) ?? ImplicitRole(e);
@@ -253,7 +253,7 @@ internal static class MarkupRules
     /// aria-labelledby, then aria-label, then the native name, then title. aria-hidden subtrees are
     /// excluded throughout; .visually-hidden text is NOT, because it is in the accessibility tree.
     /// Not a conforming accname implementation -- it has no CSS, so it cannot see generated content or a
-    /// display:none set by a stylesheet rather than inline. Task 4b computes the real one from the browser.
+    /// display:none set by a stylesheet rather than inline. The browser gate computes the real one.
     /// </summary>
     public static string AccessibleName(IElement e)
     {
@@ -296,7 +296,7 @@ internal static class MarkupRules
 
                 var labeled = LabelTextFor(e, root);
                 // placeholder is a legitimate last resort in the HTML accessible name computation, and axe
-                // accepts it. Accepting it here too keeps this half from disagreeing with Task 4b's half.
+                // accepts it. Accepting it here too keeps this half from disagreeing with the browser gate's half.
                 return labeled.Length > 0 ? labeled : Flatten(e.GetAttribute("placeholder") ?? "");
 
             case "select":
@@ -487,7 +487,7 @@ internal static class MarkupRules
     /// <para>
     /// Three nestings are correct and are carved out by name. The first matters most:
     /// &lt;label&gt;&lt;input type="checkbox"&gt; Watched&lt;/label&gt; is canonical, HTML permits a
-    /// label's own labeled control inside it, and Task 8's filters will be full of them. It would not be
+    /// label's own labeled control inside it, and FacetPanel is full of them. It would not be
     /// flagged anyway, because label has no widget role and so is never an outer element here -- the carve
     /// out is explicit so that the rule stays correct if the outer set is ever widened.
     /// </para>
@@ -582,8 +582,8 @@ internal static class MarkupRules
     /// Narrower than the criterion, and knowingly so: "author label" here means aria-label or
     /// aria-labelledby only. A control named by title, or by a &lt;label&gt; whose text differs from the
     /// caption beside it, is a 2.5.3 subject and is not collected -- so the rule under-reports rather than
-    /// crying wolf. Task 8's filter controls are the first that will have labels at all, and label[for] is
-    /// the case to widen this to then.
+    /// crying wolf. The filter panel's controls are the first that have labels at all, and label[for] is
+    /// the case to widen this to.
     /// </para>
     /// </summary>
     /// <remarks>
@@ -673,7 +673,7 @@ internal static class MarkupRules
     /// axe's collapsed-control carve-out, named once so that the rule and anything measuring the rule's
     /// coverage read the same predicate. axe deliberately does NOT fail an aria-controls pointing at an
     /// absent element while the control says aria-expanded="false", because the controlled element may
-    /// legitimately not be in the DOM yet. Task 4b runs axe over this same markup, so carving the same case
+    /// legitimately not be in the DOM yet. The browser gate runs axe over this same markup, so carving the same case
     /// out here is what keeps the two halves of the gate from disagreeing about correct code.
     /// </summary>
     public static bool IsExemptCollapsedControls(IElement e, string attribute) =>

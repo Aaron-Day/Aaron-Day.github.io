@@ -27,7 +27,7 @@ namespace MovieLibrary.Web.Tests;
 /// thin detail page" -- does not arise: every tile is a link, and the treatment is uniform.
 /// </para>
 /// <para>
-/// It also asserts no record COUNTS. "The 17 unmatched films", the 20 of Task 1b and the 1,265-of-1,456
+/// It also asserts no record COUNTS. "The 17 unmatched films", the 20 from the duplicate-key work and the 1,265-of-1,456
 /// in <c>ConfidenceBand</c>'s own remarks describe different sets at different moments, and every one of
 /// them moves with the Sheet and the TMDB cache. What is pinned here is the behavior: every record
 /// renders, each degraded band gets its own words, and the confident band gets nothing.
@@ -71,8 +71,8 @@ public class DegradedRecordTests : BunitContext
     /// overview, no tagline, no cast, no genre ids -- and <c>Mc</c> 0 even where its best candidate scored
     /// something, which is the pipeline's behavior and the reason the id has to be checked before the
     /// score. A fixture that gave this record a synthetic year and a four-person cast would render a tile
-    /// indistinguishable from a healthy one and every branch below would pass over nothing; Task 6 wrote
-    /// that hazard down in <c>PosterTile.razor</c> before this task started.
+    /// indistinguishable from a healthy one and every branch below would pass over nothing;
+    /// <c>PosterTile.razor</c> wrote that hazard down in advance.
     /// </summary>
     private static MovieRecord Unmatched() =>
         new(0, "u-d2f1c6e2", "An Unlisted Film", null, 101, null, null, [], "Documentary", 0d,
@@ -658,7 +658,7 @@ public class DegradedRecordTests : BunitContext
 
         Assert.Equal(3, tiles.Count);
 
-        // Keyed by title rather than read in grid order. Since Task 8 the page sorts by title by default, so
+        // Keyed by title rather than read in grid order. The page sorts by title by default, so
         // the order is Unlisted, Se7en, Peeled; what matters here is that each film carries ITS badge.
         Assert.Equal(
             new Dictionary<string, string?>
@@ -672,8 +672,8 @@ public class DegradedRecordTests : BunitContext
     }
 
     /// <remarks>
-    /// The default the plan settled: nothing is hidden until the visitor chooses. Written the day Task 8 built the
-    /// facet, which is what its skip said would happen; the live guard that expired the skip is deleted with it.
+    /// The settled default: nothing is hidden until the visitor chooses. Written the day the confidence facet was
+    /// built, which is what its skip said would happen; the live guard that expired the skip is deleted with it.
     /// Asserted against the real markup of the shipped page -- the checked radio's own label -- and not against
     /// the state the page holds, so a default that merely LOOKED right in C# but rendered nothing checked would
     /// still fail here.

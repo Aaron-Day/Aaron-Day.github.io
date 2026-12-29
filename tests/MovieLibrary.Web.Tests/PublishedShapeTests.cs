@@ -81,7 +81,7 @@ public class PublishedShapeTests
     /// The writer drops a null field entirely rather than writing <c>null</c>, so the browser meets ABSENT
     /// properties and not null ones. A record that only ever came from an in-memory object would never exercise
     /// that, and the arrays are the half that would hurt: an absent array deserializing to null rather than to
-    /// an empty one is a NullReferenceException on the first tile Task 6 renders.
+    /// an empty one is a NullReferenceException on the first tile <c>PosterTile</c> renders.
     /// </remarks>
     [Fact]
     public async Task AFieldTheWriterOmittedBecauseItWasNullComesBackAsNullAndTheArraysAreStillThere()
