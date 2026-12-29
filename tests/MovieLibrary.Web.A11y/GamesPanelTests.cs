@@ -27,16 +27,15 @@ public class GamesPanelTests(BrowserGate gate, ITestOutputHelper output)
         }
         """;
 
-    /// <summary>Every target in the panel smaller than the touch token on either axis, and the count read.</summary>
-    private const string SmallTargets = """
-        () => {
-          const touch = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--touch"));
-          const all = [...document.querySelectorAll("search summary, search .options label, search input[type=search], search select")];
-          const small = all.filter(e => { const r = e.getBoundingClientRect(); return r.width < touch - .5 || r.height < touch - .5; })
-            .map(e => e.textContent.trim() + " " + e.getBoundingClientRect().width + "x" + e.getBoundingClientRect().height);
-          return [String(all.length), ...small];
-        }
-        """;
+    /// <summary>The targets of the panel this row measures, RENDERED ONES ONLY.</summary>
+    /// <remarks>
+    /// The measurement itself is <see cref="Scripts.UnderTheTouchToken"/>, which filters to controls that are
+    /// actually laid out. This selector reaches behind shut disclosures, and a shut <c>details</c> holds no
+    /// box: before that filter existed, a filtered arrival -- where four of the five groups are latched shut
+    /// -- flagged the first option label of each shut group, a control nobody can see or press.
+    /// </remarks>
+    private const string PanelTargets =
+        "search summary, search .options label, search input[type=search], search select";
 
     /// <summary>Elements of the panel that reach past the panel or past the viewport.</summary>
     private const string PanelOverflow = """
@@ -115,7 +114,7 @@ public class GamesPanelTests(BrowserGate gate, ITestOutputHelper output)
         await OpenEverythingAsync(session);
         await LatchTheRadiosAsync(session);
 
-        var found = await session.Page.EvaluateAsync<string[]>(SmallTargets);
+        var found = await session.Page.EvaluateAsync<string[]>(Scripts.UnderTheTouchToken, PanelTargets);
 
         var boxes = await session.Page.Locator("search input[type=checkbox]").CountAsync();
         Assert.True(boxes > 0 && int.Parse(found[0]) > boxes, $"Only {found[0]} targets were read.");
@@ -312,7 +311,18 @@ public class GamesPanelTests(BrowserGate gate, ITestOutputHelper output)
         output.WriteLine($"{width}x{height} {style}: panel {reach[0]:F0}px tall, first tile {reach[1]:F0}px "
                          + $"down a {reach[2]:F0}px document, {tiles} tile(s)");
 
-        var small = await session.Page.EvaluateAsync<string[]>(SmallTargets);
+        var small = await session.Page.EvaluateAsync<string[]>(Scripts.UnderTheTouchToken, PanelTargets);
+
+        // THE FLOOR, because the measurement now skips what is not laid out and a filtered arrival latches
+        // four of the five groups SHUT. Six controls survive any arrival -- five group summaries and the
+        // search field -- so a count at or under six means the one group this link opened was not reached and
+        // there is no option label in the reading at all.
+        output.WriteLine($"  {small[0]} rendered target(s) in the panel");
+        Assert.True(int.Parse(small[0]) > 6,
+            $"Only {small[0]} rendered target(s) were measured in the panel. Five group summaries and the "
+            + "search field are drawn on every arrival, so this reading holds no option label of the group "
+            + "the address opened and the assertion below would pass over an unmeasured panel.");
+
         Assert.True(small.Length == 1, "Under the touch token: " + string.Join("; ", small.Skip(1).Take(8)));
 
         var widths = await session.Page.EvaluateAsync<int[]>(Scripts.DocumentWidths);

@@ -142,6 +142,55 @@ internal static class Scripts
         """;
 
     /// <summary>
+    /// Takes a selector. Returns the number of RENDERED elements it matched, then one entry per rendered
+    /// element whose box is under the <c>--touch</c> token on either axis: its text and the very box that was
+    /// judged.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>THE VISIBILITY FILTER IS THE WHOLE POINT, and it is here rather than in each caller because a
+    /// measurement written out twice is a measurement that can come to disagree with itself</b> -- the reason
+    /// the class remarks give for gathering the scripts here. Both callers ask the same question of a
+    /// different selector, and the version each wrote for itself measured controls that are not on the page.
+    /// </para>
+    /// <para>
+    /// <b>A closed <c>details</c> is not laid out</b>: Chromium gives <c>::details-content</c>
+    /// <c>content-visibility: hidden</c>, so a control behind a shut disclosure has no box at all, and a
+    /// predicate that reads one anyway judges a phantom. The games panel keeps four of its five groups shut on
+    /// a filtered arrival -- each group's <c>open</c> is a derived latch -- so an unfiltered query over that
+    /// page reaches four first option labels nobody can see or press, which is not what a target-size row is
+    /// about. The guard is the one <see cref="Controls"/> already makes, with <c>getClientRects()</c> added
+    /// because that is the reading a skipped subtree answers emptily.
+    /// </para>
+    /// <para>
+    /// <b>One read per element, used for both decisions.</b> Rendered-ness and size are judged from the SAME
+    /// <c>getClientRect</c> call, and the entry prints that call's own numbers. Reading the box a second time
+    /// to describe it is how the CI failure came to report four boxes of 44px height under a 44px floor:
+    /// arithmetically impossible at face value, because the box printed was never the box judged.
+    /// </para>
+    /// </remarks>
+    public const string UnderTheTouchToken = """
+        selector => {
+          const touch = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--touch"));
+          const read = [...document.querySelectorAll(selector)].map(el => {
+            const rects = el.getClientRects().length;
+            const style = getComputedStyle(el);
+            const box = el.getBoundingClientRect();
+            return {
+              text: el.textContent.trim(),
+              box: box,
+              rendered: rects > 0 && style.visibility !== "hidden" && style.display !== "none"
+                        && box.width > 0 && box.height > 0
+            };
+          });
+          const shown = read.filter(r => r.rendered);
+          const small = shown.filter(r => r.box.width < touch - .5 || r.box.height < touch - .5)
+            .map(r => (r.text + " " + r.box.width + "x" + r.box.height).trim());
+          return [String(shown.length), ...small];
+        }
+        """;
+
+    /// <summary>
     /// The resolved scroll-padding-bottom on the root in CSS px, beside the two values it is the maximum of
     /// and the viewport height that decides between them: [resolved, 6rem, --bar-max, viewport]. app.css
     /// reserves max(6rem, var(--bar-max)) so that a control scrolled into view is never left under the fixed

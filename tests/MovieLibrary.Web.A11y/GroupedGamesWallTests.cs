@@ -173,21 +173,25 @@ public class GroupedGamesWallTests(BrowserGate gate, ITestOutputHelper output)
         if (style.Length > 0) await session.Page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = style });
         await session.Page.EvaluateAsync("() => document.querySelectorAll('ul.grid details').forEach(d => d.open = true)");
 
-        var small = await session.Page.EvaluateAsync<string[]>("""
-            () => {
-              const touch = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--touch"));
-              return [...document.querySelectorAll("ul.grid summary")].map(s => s.getBoundingClientRect())
-                .filter(r => r.width < touch - .5 || r.height < touch - .5).map(r => r.width + "x" + r.height);
-            }
-            """);
+        // RENDERED summaries only, which is what Scripts.UnderTheTouchToken adds over the version that was
+        // written here: a summary behind a shut details has no box, and reading one anyway judges a phantom.
+        // Every disclosure on the wall was just opened, so nothing is expected to be filtered out here -- but
+        // the counted figure is the filtered one, so a wall that stopped laying its summaries out is read as
+        // nothing measured rather than as nothing wrong.
+        var small = await session.Page.EvaluateAsync<string[]>(
+            Scripts.UnderTheTouchToken, "ul.grid summary");
         var widths = await session.Page.EvaluateAsync<int[]>(Scripts.DocumentWidths);
         var past = await session.Page.EvaluateAsync<string[]>(Scripts.Overflowing);
         var summaries = await session.Page.Locator("ul.grid summary").CountAsync();
-        output.WriteLine($"{width}px {style}: {summaries} summaries, "
+        output.WriteLine($"{width}px {style}: {summaries} summaries, {small[0]} of them rendered, "
                          + $"scrollWidth {widths[0]}, clientWidth {widths[1]}");
 
         Assert.True(summaries > 0, $"No summary at {width}px, so no target was measured.");
-        Assert.Empty(small);
+        Assert.True(int.Parse(small[0]) == summaries,
+            $"{summaries} summary element(s) are on the wall and {small[0]} of them are laid out, with every "
+            + "disclosure opened. A summary with no box is a target this row cannot measure.");
+        Assert.True(small.Length == 1,
+            "Under the touch token: " + string.Join("; ", small.Skip(1).Take(8)));
         Assert.True(widths[0] <= widths[1] && past.Length == 0,
             $"Past the viewport at {width}px: " + string.Join("; ", past.Take(6)));
     }
