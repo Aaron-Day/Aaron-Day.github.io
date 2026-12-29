@@ -1,0 +1,88 @@
+{
+  "fetchedUtc": "2026-12-29T16:39:20.1614299+00:00",
+  "season": {
+    "season_number": 2,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "Shipwrecked",
+        "overview": "Seven months later, marooned on a watery planet, the Robinsons make a risky bid to power up their Jupiter, and Will vows to track down the Robot.",
+        "air_date": "2019-12-24",
+        "runtime": 51,
+        "still_path": "/nYYQl6RiMKqqJRcoVVbdjLQ8jVL.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Precipice",
+        "overview": "Penny and Maureen become trapped in a mysterious metal trench, and Don falls prey to a nasty toxin.",
+        "air_date": "2019-12-24",
+        "runtime": 40,
+        "still_path": "/uBq1s5u6HtFhCbC1f9DptYKK9QR.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "Echoes",
+        "overview": "The Robinsons\u0027 dreams of a happy reunion fade when they realize something\u0027s very wrong aboard the Resolute. Smith seizes a chance to clear her name.",
+        "air_date": "2019-12-24",
+        "runtime": 47,
+        "still_path": "/2Bp8feP7vuJP48Dr2KRMBPaBiCm.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "Scarecrow",
+        "overview": "While Will searches for clues to the Robot\u0027s fate, John and Judy travel to the dusty surface of the nearby planet to help their fellow survivors.",
+        "air_date": "2019-12-24",
+        "runtime": 48,
+        "still_path": "/AkbVBjQvjfpBBqelejCc0Cl43ZE.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Run",
+        "overview": "John\u0027s predicament goes from bad to worse, sending Judy on a frantic race across the planet. Penny spies on Smith -- with help from an old friend.",
+        "air_date": "2019-12-24",
+        "runtime": 46,
+        "still_path": "/vhLI775lWMm7d1mHP6rZuuIvYOr.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "Severed",
+        "overview": "The fast-spreading contaminant leaves\u00A0Penny, Smith and friends stranded in tight quarters. Will and Maureen set out with Adler to find the Robot.",
+        "air_date": "2019-12-24",
+        "runtime": 42,
+        "still_path": "/rSpXzKgZ7VirkbGYySskAo8gj85.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "Evolution",
+        "overview": "John recruits an unlikely partner to help hunt down a secret audio signal intercepted by the ship. Will begins to suspect Adler is hiding something.",
+        "air_date": "2019-12-24",
+        "runtime": 41,
+        "still_path": "/AhYmHqtOHCYNpABeZIwXirc7SBv.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "Unknown",
+        "overview": "While Maureen leads a mutiny, Hastings visits John to deliver an ultimatum, and\u00A0Penny tries to convince Will that his Robot has changed.",
+        "air_date": "2019-12-24",
+        "runtime": 43,
+        "still_path": "/xppVXACUizyM0BdFI5wVp9c6TtB.jpg"
+      },
+      {
+        "episode_number": 9,
+        "name": "Shell Game",
+        "overview": "Will and Penny scramble to hide the robots and figure out their next move. Meanwhile, Hastings amps up his war against the Robinsons.",
+        "air_date": "2019-12-24",
+        "runtime": 44,
+        "still_path": "/h4p6KdGktWTEDztm8FXxZkYhNR5.jpg"
+      },
+      {
+        "episode_number": 10,
+        "name": "Ninety-Seven",
+        "overview": "The mission to save Scarecrow takes an unexpected turn, throwing the Resolute into chaos. Judy hatches a plan to get a ship to Alpha Centauri.",
+        "air_date": "2019-12-24",
+        "runtime": 55,
+        "still_path": "/eXjfYVHdutCNPwIGRDISeVfGueB.jpg"
+      }
+    ]
+  }
+}

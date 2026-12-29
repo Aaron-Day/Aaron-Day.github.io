@@ -1,0 +1,160 @@
+{
+  "fetchedUtc": "2026-12-29T16:39:20.1614299+00:00",
+  "season": {
+    "season_number": 6,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "Into The Void",
+        "overview": "While Barry and Iris deal with the heartbreaking loss of their daughter, Nora, the team faces their greatest threat yet \u2014 one that threatens to destroy all of Central City. Meanwhile, Killer Frost has a brush with death that results in an unexpected new dynamic that will change her relationship with Caitlin forever.",
+        "air_date": "2019-10-08",
+        "runtime": 42,
+        "still_path": "/tFmldalDnIh0TX5AhnrJ11ECAa4.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "A Flash of the Lightning",
+        "overview": "Faced with the news of his impending death, Barry\u0027s resiliency suffers as he struggles to fight fate. Meanwhile, Cecile\u0027s career as a D.A. conflicts with her identity when she crosses paths with a villainous meta-human.",
+        "air_date": "2019-10-15",
+        "runtime": 42,
+        "still_path": "/yyKwVmRNENYLa3Z3anghP04MRrC.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "Dead Man Running",
+        "overview": "Knowing that Crisis is only weeks away, Barry prepares a member of Team Flash for life without him while hunting a terrifying meta-human with an unquenchable thirst. Meanwhile, Ralph uncovers a family secret.",
+        "air_date": "2019-10-22",
+        "runtime": 42,
+        "still_path": "/tkTEdvCR61KUvwY1mGHPXOPicWR.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "There Will Be Blood",
+        "overview": "Barry\u0027s efforts to prepare Cisco for Crisis are derailed when Cisco schemes to save Barry\u0027s life instead. Meanwhile, Ramsey Rosso uses his deadly new abilities to save his own life, while sacrificing his humanity in the process.",
+        "air_date": "2019-10-29",
+        "runtime": 42,
+        "still_path": "/xOiX26Pi9ROAPW1UOSY7uFkTKQB.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Kiss Kiss Breach Breach",
+        "overview": "Cisco\u0027s faith in his ability to fill Barry\u0027s shoes as Team Leader is upended when he learns of a shocking murder. Meanwhile, Killer Frost trusts no one except herself to hunt down the dangerous Ramsey Rosso.",
+        "air_date": "2019-11-05",
+        "runtime": 42,
+        "still_path": "/icR9cNcDfApJsYV9EaqPCSJJdH5.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "License to Elongate",
+        "overview": "Barry turns his attention to prepping Elongated Man for life after Crisis and without The Flash, but Ralph ultimately teaches Barry a lesson. Meanwhile, Cecile faces her own moment of self-discovery while helping a recuperated Chester P. Runk reclaim his identity.",
+        "air_date": "2019-11-19",
+        "runtime": 42,
+        "still_path": "/ox6lB9m2YNo1Fp8FuOcPhUMAm27.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "The Last Temptation of Barry Allen (1)",
+        "overview": "As Barry Allen stands on the threshold of his impending death in Crisis, his convictions are tested when the monstrous Dr. Ramsey Rosso infects The Flash with a mysterious, hallucinogenic contagion. Meanwhile, reporter Iris West-Allen uncovers a vast conspiracy.",
+        "air_date": "2019-11-26",
+        "runtime": 42,
+        "still_path": "/qKApNW6c7gAJqI21Dko2gVSsz2f.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "The Last Temptation of Barry Allen (2)",
+        "overview": "With The Flash freshly infected by the monstrous Bloodwork, Iris and Cisco battle to help Barry take control of himself before he\u2019s lost forever to Ramsey\u2019s influence. Meanwhile, the rest of Team Flash fight to reclaim control of Central City from Bloodwork\u2019s growing army.",
+        "air_date": "2019-12-03",
+        "runtime": 42,
+        "still_path": "/uc36R3z22fW7SslNHj888CrkJE9.jpg"
+      },
+      {
+        "episode_number": 9,
+        "name": "Crisis on Infinite Earths: Part Three (III)",
+        "overview": "Pariah enlists Black Lightning to help stop the Anti-Monitor after Flash-90 shares what he learned from his battle in \u2018Elseworlds.\u2019 With the help of Black Lightning, Barry, Cisco and Killer Frost come up with a plan that could save them all. Meanwhile, Iris has a heart-to-heart with Ryan Choi, while Oliver and Diggle return to an old familiar stomping ground.\n\nThe crossover starts on Supergirl S05E09 and Batwoman S01E09. It continues on Arrow S08E08 and Legends of Tomorrow S05E01.",
+        "air_date": "2019-12-10",
+        "runtime": 42,
+        "still_path": "/18aj6VOd8d7xToR4uCFk5EX1qEB.jpg"
+      },
+      {
+        "episode_number": 10,
+        "name": "Marathon",
+        "overview": "After \u0022The Citizen\u0022 prints an explosive story, Iris\u0027 life is threatened; refusing to hide from her attackers, Iris sets out to expose a dangerous organization; Barry must face the consequences of the Crisis and fulfill Oliver Queen\u0027s wish for him.",
+        "air_date": "2020-02-04",
+        "runtime": 42,
+        "still_path": "/hBqoaRw10NZa38eMPsi015Miu4i.jpg"
+      },
+      {
+        "episode_number": 11,
+        "name": "Love Is a Battlefield",
+        "overview": "Barry and Iris plan a romantic dinner for Valentine\u0027s Day but their evening is interrupted by an old foe - Amunet; Frost gets into the holiday spirit and attempts to help Allegra reconnect with an old love.",
+        "air_date": "2020-02-11",
+        "runtime": 42,
+        "still_path": "/aRqczuW7lvqNh8sf3eX90PysgLk.jpg"
+      },
+      {
+        "episode_number": 12,
+        "name": "A Girl Named Sue",
+        "overview": "After months of searching for Sue Dearbon, Ralph gets a lead on her whereabouts and finally comes face to face with his missing client. However, Sue refuses to return home to her family, and instead, takes Ralph on a daring adventure. Iris faces a new challenge while Barry considers a potentially dangerous request from a trusted source.",
+        "air_date": "2020-02-18",
+        "runtime": 42,
+        "still_path": "/gKwjHB8BCV6GxjfqegIMpXsGnyG.jpg"
+      },
+      {
+        "episode_number": 13,
+        "name": "Grodd Friended Me",
+        "overview": "Feeling overwhelmed with all the changes since Crisis, Barry conducts an experiment that goes awry and puts him directly in Gorilla Grodd\u2019s path. Expecting the worst, Barry is surprised when Grodd asks for his help. Unfortunately for both The Flash and Grodd, things get worse when another villain appears \u2013 Solovar. Meanwhile, Iris works with Eva to escape the Mirrorverse.",
+        "air_date": "2020-02-25",
+        "runtime": 42,
+        "still_path": "/mBYqRU2MeiA7rdaSiDvoWQnRlZ8.jpg"
+      },
+      {
+        "episode_number": 14,
+        "name": "Death of the Speed Force",
+        "overview": "Kid Flash returns to Central City with a Zen attitude and new tricks up his sleeve. While thrilled to see his family again, Wally confides to Barry that he returned because he thinks there is something wrong with the speed force. Meanwhile, Cisco returns from his fact-finding mission across Earth-Prime.",
+        "air_date": "2020-03-10",
+        "runtime": 42,
+        "still_path": "/l6Zk6Gd8upZHrGcnzq2i7oO5vhQ.jpg"
+      },
+      {
+        "episode_number": 15,
+        "name": "The Exorcism of Nash Wells",
+        "overview": "The Flash takes on a dangerous new meta named Sunshine. Cisco sets out to help Nash.",
+        "air_date": "2020-03-17",
+        "runtime": 42,
+        "still_path": "/theU0p73PguZckx4sFNbPW9shSr.jpg"
+      },
+      {
+        "episode_number": 16,
+        "name": "So Long and Goodnight",
+        "overview": "After Black Hole hires Rag Doll to kill Joe, Singh suggests he go into Witness Protection but Joe refuses to stop investigating Carver.  While investigating Carver with Cisco, Ralph runs into Sue. Iris becomes suspicious of Eva.",
+        "air_date": "2020-04-21",
+        "runtime": 42,
+        "still_path": "/aAmTUY9uRKp3x2YIuQXNgTYXvzv.jpg"
+      },
+      {
+        "episode_number": 17,
+        "name": "Liberation",
+        "overview": "After recent events, Barry takes a closer look at his life with Iris. Eva makes a bold move.",
+        "air_date": "2020-04-28",
+        "runtime": 42,
+        "still_path": "/mIfue9clionNj3VjILUrrHCuH0T.jpg"
+      },
+      {
+        "episode_number": 18,
+        "name": "Pay the Piper",
+        "overview": "When Godspeed returns, Barry turns to Hartley Rathaway for help. However, things get tense quickly after Barry realizes one of the changes from Crisis is that The Flash and Pied Piper are now enemies. Meanwhile, Iris tries to escape the Mirrorverse.",
+        "air_date": "2020-05-05",
+        "runtime": 41,
+        "still_path": "/aUuqJio16bVanRd4n9L3o0sOhAA.jpg"
+      },
+      {
+        "episode_number": 19,
+        "name": "Success Is Assured",
+        "overview": "Barry considers a risky plan to save Iris from the Mirrorverse. Ralph attempts to stop Sue from making a grave mistake that could destroy her life.",
+        "air_date": "2020-05-12",
+        "runtime": 42,
+        "still_path": "/qFFjQHeHl1Yn5C4mV5tZuceDFGH.jpg"
+      }
+    ]
+  }
+}

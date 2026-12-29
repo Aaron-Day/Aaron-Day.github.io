@@ -1,0 +1,15 @@
+{
+  "fetchedUtc": "2026-12-29T16:39:20.1614299+00:00",
+  "series": {
+    "id": 43082,
+    "name": "Key \u0026 Peele",
+    "overview": "Key \u0026 Peele is an American sketch comedy television show. It stars Keegan-Michael Key and Jordan Peele, both former cast members of MADtv. Each episode of the show consists of several pre-taped sketches starring the two actors, introduced by Key and Peele in front of a live studio audience.",
+    "poster_path": "/24csSdkE6gbYBCK6ngknvsJ1Zdj.jpg",
+    "first_air_date": "2012-01-31",
+    "in_production": false,
+    "number_of_seasons": 5
+  },
+  "certification": {
+    "value": "TV-14"
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "fetchedUtc": "2026-12-29T16:39:20.1614299+00:00",
+  "season": {
+    "season_number": 1,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "Pilot",
+        "overview": "Barry discovers his powers and puts them to the test, only when he finds its no longer a test but the real thing when he encounters a certain someone.",
+        "air_date": "2014-10-07",
+        "runtime": 44,
+        "still_path": "/piyGyhwbqqyIxcyuZXYmDUWSylb.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Fastest Man Alive",
+        "overview": "Barry changes into the Flash when six gunmen storm a university event honoring a scientist, but his heroics don\u0027t match up to his expectations. Meanwhile, Iris becomes even more intrigued by the \u0022red streak.\u0022",
+        "air_date": "2014-10-14",
+        "runtime": 41,
+        "still_path": "/tM61prhWhwHNDYAybsHAgRJbUZk.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "Things You Can\u0027t Outrun",
+        "overview": "Barry and the team go after the Mist, who possesses toxic gas powers, and they reflect on the night Caitlin\u0027s fianc\u00E9 died. Meanwhile, Henry gets a long-awaited visit from Joe, and Iris and Eddie continue to keep their romance a secret from Joe.",
+        "air_date": "2014-10-21",
+        "runtime": 41,
+        "still_path": "/wY1omkKIuqZILjniPssbGlfZ0NY.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "Going Rogue",
+        "overview": "The Flash battles Captain Cold after the villain is involved in a robbery and plots to steal the Kahndaq Dynasty Diamond.",
+        "air_date": "2014-10-28",
+        "runtime": 41,
+        "still_path": "/flWYU25xy3KM5XxihrDV0cGvscp.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Plastique",
+        "overview": "After a bomb explodes downtown, the army rolls in and takes over. When Joe learns Iris is writing about \u0027The Streak\u0027 and tries unsuccessfully to have the story stopped, Barry decides to have The Flash pay her a visit.",
+        "air_date": "2014-11-11",
+        "runtime": 41,
+        "still_path": "/qg2A8gcBpuhEU7M3ZPxmRHGs5mX.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "The Flash is Born",
+        "overview": "The Flash faces a new meta-human named Tony, who can turn himself into girded steel at will.",
+        "air_date": "2014-11-18",
+        "runtime": 41,
+        "still_path": "/z8AlWWt2cOcZNqonl0U1BSTzZWb.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "Power Outage",
+        "overview": "The Flash goes up against Farooq aka Blackout, a metahuman who can harness electricity.",
+        "air_date": "2014-11-25",
+        "runtime": 41,
+        "still_path": "/aoCwicuOPu9NkdwqsNy4t4JFEs2.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "Flash vs. Arrow (I)",
+        "overview": "Barry is thrilled when Oliver, Felicity and Diggle come to Central City to investigate a case involving a deadly boomerang.\n\nThe crossover continues on Arrow S03E08 The Brave and the Bold.",
+        "air_date": "2014-12-02",
+        "runtime": 41,
+        "still_path": "/farB7p2uU1SdFHbHLOvOxMFrdrA.jpg"
+      },
+      {
+        "episode_number": 9,
+        "name": "The Man in the Yellow Suit",
+        "overview": "Barry enjoys the annual tradition of tree trimming and gift exchange with Joe and Iris. He gives Iris a touching gift, but the moment is interrupted by Eddie\u2019s arrival.",
+        "air_date": "2014-12-09",
+        "runtime": 42,
+        "still_path": "/AkXPSqGqLl656FJKPANUxeO8rjt.jpg"
+      },
+      {
+        "episode_number": 10,
+        "name": "Revenge of the Rogues",
+        "overview": "While Barry strives to become fast enough to defeat Reverse-Flash, Captain Cold returns to Central City with a partner and takes Caitlin hostage to force a confrontation with the Flash.",
+        "air_date": "2015-01-20",
+        "runtime": 41,
+        "still_path": "/mhfQB5YB1fLYGpe495MeYQV2wQP.jpg"
+      },
+      {
+        "episode_number": 11,
+        "name": "The Sound and the Fury",
+        "overview": "Dr. Wells\u0027 former prot\u00E9g\u00E9, Hartley Rathaway, returns to seek revenge on his mentor. Meanwhile, Iris is hired as a cub reporter; Cisco recalls his first day on the job at S.T.A.R. Labs; and Joe asks Eddie for a favor but asks him to keep it a secret from Barry.",
+        "air_date": "2015-01-27",
+        "runtime": 41,
+        "still_path": "/3ekYsmDkO7BSXxas7A4FFe9UP6A.jpg"
+      },
+      {
+        "episode_number": 12,
+        "name": "Crazy for You",
+        "overview": "Caitlin takes Barry out to a local karaoke bar to help them both find new loves. Caitlin strikes out but Barry meets a sports reporter and asks her out for a date. Meanwhile, Cisco considers Hartley\u0027s dangerous offer; and the team search for Shawna, a meta-human with teleportation powers who just busted her boyfriend out of Iron Heights.",
+        "air_date": "2015-02-03",
+        "runtime": 41,
+        "still_path": "/a1r4J8NQaNK24WMJSgCWkPyCvua.jpg"
+      },
+      {
+        "episode_number": 13,
+        "name": "The Nuclear Man",
+        "overview": "While Barry, Harrison, and Caitlin hunt down Ronnie, who has attacked a man, Joe recruits Cisco to help him learn the truth about who murdered Nora Allen.",
+        "air_date": "2015-02-10",
+        "runtime": 41,
+        "still_path": "/gEBPOvQSzfTa8IADdDIFNU1Gsc4.jpg"
+      },
+      {
+        "episode_number": 14,
+        "name": "Fallout",
+        "overview": "Martin and Ronnie are separated, only to realize that they must learn how to rejoin before Eiling hunts them down and kills them... and the Flash. Meanwhile, Joe shows Barry the 3D images from the Nora Allen crime scene, and Barry asks Martin for advice on time travel.",
+        "air_date": "2015-02-17",
+        "runtime": 41,
+        "still_path": "/5CuWCPJD2274Oz3RpsYzC0uK7mL.jpg"
+      },
+      {
+        "episode_number": 15,
+        "name": "Out of Time",
+        "overview": "Mark Mardon, having survived his apparent death during the black-matter explosion, returns seeking revenge on Joe for the death of his brother Clyde... and has the same weather-manipulation powers as his deceased sibling.",
+        "air_date": "2015-03-17",
+        "runtime": 40,
+        "still_path": "/3ecwKLunVv2s8KFC9mt8NZe5jS6.jpg"
+      },
+      {
+        "episode_number": 16,
+        "name": "Rogue Time",
+        "overview": "The Flash learns that Captain Cold and Heat Wave have returned to Central City. This time Snart has brought along his baby sister Lisa to help wreak havoc on the city.",
+        "air_date": "2015-03-24",
+        "runtime": 41,
+        "still_path": "/akLeJQjlE7A4MaPhOU7im8QHSrK.jpg"
+      },
+      {
+        "episode_number": 17,
+        "name": "Tricksters",
+        "overview": "When a villain calling himself the Trickster runs rampant in Central City, Joe and Barry go to Iron Heights to talk with the original Trickster.",
+        "air_date": "2015-03-31",
+        "runtime": 41,
+        "still_path": "/a4OayTfzogEzIc72sK4hBcVaFrC.jpg"
+      },
+      {
+        "episode_number": 18,
+        "name": "All Star Team Up",
+        "overview": "Felicity and Ray Palmer pay a visit to S.T.A.R. Labs for help getting Ray\u0027s ATOM suit to work, and ask Cisco for help. Meanwhile, a young tech expert raises havoc with her insect drones, and Barry asks Ray for help dealing with her.",
+        "air_date": "2015-04-14",
+        "runtime": 41,
+        "still_path": "/o26LIdQiujYfKPI4kNEXz4UDr9v.jpg"
+      },
+      {
+        "episode_number": 19,
+        "name": "Who Is Harrison Wells?",
+        "overview": "Joe and Cisco go to Starling City to ask Quentin Lance for his help investigating the site of Harrison\u0027s car accident 15 years ago and determining what really happened. Meanwhile, Eddie is framed for a shooting by a shapeshifing metahuman who can take on the appearance of anyone he touches.",
+        "air_date": "2015-04-21",
+        "runtime": 41,
+        "still_path": "/tQLhduqi4vFsCqXW9hZGVsI5D3K.jpg"
+      },
+      {
+        "episode_number": 20,
+        "name": "The Trap",
+        "overview": "Barry, Caitlin, Cisco and Joe set a trap for Wells. Cisco uses himself as prey which puts him in grave danger. Meanwhile, Eddie makes a decision regarding Iris, which leaves Joe a bit unsettled. ",
+        "air_date": "2015-04-28",
+        "runtime": 41,
+        "still_path": "/xaC675vgOGeOtbE43vw7vuYxdUk.jpg"
+      },
+      {
+        "episode_number": 21,
+        "name": "Grodd Lives",
+        "overview": "While Barry tries to find Eddie, a mysterious mind-controlled thief launches attacks on Central City\u0027s gold reserves. The team soon discovers that a telepathic gorilla is behind the robberies... and is following Harrison\u0027s commands. Meanwhile, Iris confronts Barry, while Harrison prepares to return home.",
+        "air_date": "2015-05-05",
+        "runtime": 41,
+        "still_path": "/oA4TzwUNdcTwB4JFMICkx5l4rpR.jpg"
+      },
+      {
+        "episode_number": 22,
+        "name": "Rogue Air",
+        "overview": "When Harrison activates the particle accelerator, the team has no choice but to evacuate the five metahuman prisoners. Unfortunately, with time running out, Barry has no choice but to turn to Captain Cold for help. Meanwhile, Eddie escapes but has some surprising news for Iris.",
+        "air_date": "2015-05-12",
+        "runtime": 41,
+        "still_path": "/duURv7F1POR2OKh8TgVpSGvvhoN.jpg"
+      },
+      {
+        "episode_number": 23,
+        "name": "Fast Enough",
+        "overview": "Wells presents Barry with a life-changing choice. Dr. Martin Stein and Ronnie Raymond return to help the S.T.A.R. Labs team with this final fight.",
+        "air_date": "2015-05-19",
+        "runtime": 44,
+        "still_path": "/aepBBreYvTwsaGuqOygBgsYs4n.jpg"
+      }
+    ]
+  }
+}

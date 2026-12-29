@@ -1,0 +1,96 @@
+{
+  "fetchedUtc": "2026-12-29T16:39:20.1614299+00:00",
+  "season": {
+    "season_number": 4,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "Alien Imposters",
+        "overview": "The survivors of an alien invasion find out whom they can trust, a family comes to terms with a relative\u0027s gay wedding, a couple of racists express some surprising views, a drill sergeant sings an unconventional marching song, and a pop sensation answers questions from her fans.",
+        "air_date": "2014-09-24",
+        "runtime": 21,
+        "still_path": "/eBamj8pPvLPhO78NndG7IK8JAIO.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Parole Officer Puppet",
+        "overview": "A parole officer uses a puppet to connect with convicts, a man in a neck brace attempts to party down, a Nazi officer tells the story of the time he saw Hitler, and Levi goes steampunk.",
+        "air_date": "2014-10-01",
+        "runtime": 21,
+        "still_path": "/9xD03b9UHCahckgKpd3WakKqgwo.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "Georgina and Esther and Satan",
+        "overview": "Two old women battle with Satan, things go awry when a man goes mattress shopping, and dance club patrons are forced to face the truth about themselves.",
+        "air_date": "2014-10-08",
+        "runtime": 21,
+        "still_path": "/kyfSy1hIhcWAytJFgbHa9uMN80b.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "Slap-Ass: In Recovery",
+        "overview": "A mobster seeking vengeance on someone who wronged him, a baseball player fighting an addiction to unwanted bodily contact, and Family Matters\u0027 Steve Urkel driving a man insane.",
+        "air_date": "2014-10-15",
+        "runtime": 21,
+        "still_path": "/b231bpD642AOcDYcnqCJ9lWbZP9.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Quarterback Concussion",
+        "overview": "A concussed football player cheering his team on, a man accusing his wife of being unfaithful, and a restaurateur scaring away his customers.",
+        "air_date": "2014-10-22",
+        "runtime": 21,
+        "still_path": "/nuMaotSu8LaZL153gibYL6Eppeq.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "Scariest Movie Ever",
+        "overview": "Sketches include a vampire revealing himself, the thwarting of a serial killer, and a child getting his wish.",
+        "air_date": "2014-10-29",
+        "runtime": 21,
+        "still_path": "/cCJ1la0Gz9CIiB99QECQOtHaY8r.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "Sex Detective",
+        "overview": "A detective puts himself in the mind of a perpetrator, a retro action hero infiltrates a villain\u0027s compound, and President Obama addresses the critics within his party.",
+        "air_date": "2014-11-05",
+        "runtime": 21,
+        "still_path": "/jimTnu4KxxQ1cbtm4IBodjtO9KX.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "Terrible Henchman",
+        "overview": "A henchman keeps interrupting his boss\u0027s torture session, a speaker at a school assembly discusses his colorful life, and a man tries to prove he\u0027s all grown up.",
+        "air_date": "2014-11-12",
+        "runtime": 21,
+        "still_path": "/hsO4k1OzOZn87W9tFLJkaWac316.jpg"
+      },
+      {
+        "episode_number": 9,
+        "name": "Aerobics Meltdown",
+        "overview": "Sketches include Stan Lee pitching new superheroes, a man losing his street cred, and a man creating a mnemonic device to remember a parking spot.",
+        "air_date": "2014-11-19",
+        "runtime": 21,
+        "still_path": "/cKJsP7dMys4mudMa0VVGblUsAOV.jpg"
+      },
+      {
+        "episode_number": 10,
+        "name": "Sex Addict Wendell",
+        "overview": "Wendell attends a support group for sex addicts, a teacher has trouble calming down a class clown, and two jazz musicians have a scat battle.",
+        "air_date": "2014-12-03",
+        "runtime": 21,
+        "still_path": "/8BbR0EuSqr9GdRyLieXZdGTz5WX.jpg"
+      },
+      {
+        "episode_number": 11,
+        "name": "Terrorist Meeting",
+        "overview": "A group of terrorists decries the TSA, Carlito tries to prove he\u0027s the loco-est member of his gang, and Meegan has trouble finding her seat at a movie theater.",
+        "air_date": "2014-12-10",
+        "runtime": 21,
+        "still_path": "/dr837ZIURiNns3UyBv3l2wKdrZG.jpg"
+      }
+    ]
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "fetchedUtc": "2026-12-29T16:39:20.1614299+00:00",
+  "season": {
+    "season_number": 3,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "Three Little Birds",
+        "overview": "A year into their mission with the children of the Resolute, Judy, Penny and Will scramble to find the titanium they need to get to Alpha Centauri.",
+        "air_date": "2021-12-01",
+        "runtime": 55,
+        "still_path": "/g4rHVYWtwSS625EICKM1tkk8e.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Contact",
+        "overview": "While Judy sets out to find Grant Kelly, Penny and Will explore a mysterious tunnel. Light years away, Maureen, John and Don hunt for SAR\u0027s remains.",
+        "air_date": "2021-12-01",
+        "runtime": 48,
+        "still_path": "/gqnjRyFdIpdVtDBMS3VsqpdF2ZZ.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "The New Guy",
+        "overview": "Scarecrow helps Maureen and John plot an engine heist. Judy returns to camp with new passengers. Will makes a startling discovery in the alien city.",
+        "air_date": "2021-12-01",
+        "runtime": 50,
+        "still_path": "/eMgSEtAjo6hez0xZ2NNzbsITdFH.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "Nothing Left Behind",
+        "overview": "As the adults race to destroy all clues to the location of Alpha Centauri, the Robinson kids receive an ominous message from SAR.",
+        "air_date": "2021-12-01",
+        "runtime": 40,
+        "still_path": "/m7N7wvXh8y8TaLois2FGNfZR7NN.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Stuck",
+        "overview": "After crashing on a boggy planet, Maureen and Judy contend with a massive salivating creature, while John and Penny work to free the trapped Robot.",
+        "air_date": "2021-12-01",
+        "runtime": 39,
+        "still_path": "/4Ttfu2Lf95iK0i9P2XQ6BaDZXa8.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "Final Transmission",
+        "overview": "The story of Don\u0027s run-in with SAR leads the Robinsons to an alarming realization. Will sneaks out on a dangerous solo mission.",
+        "air_date": "2021-12-01",
+        "runtime": 41,
+        "still_path": "/lQxrJrV2Bzf52CwHmzqUryrlD78.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "Contingencies on Contingencies",
+        "overview": "The Robinsons race to get help for Will, warn the other colonists and activate a secret defense system. Vijay tags along with Penny on a risky outing.",
+        "air_date": "2021-12-01",
+        "runtime": 52,
+        "still_path": "/gk9ZAwF0sOMhEfmxlzYHJpcBuTM.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "Trust",
+        "overview": "As the battle for Alpha Centauri unfolds, the Robinsons and their friends risk everything to restore peace and pave the way for a better future.",
+        "air_date": "2021-12-01",
+        "runtime": 59,
+        "still_path": "/8Kr1KQdWxWIvbhuoKRXv1pKVpSs.jpg"
+      }
+    ]
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "fetchedUtc": "2026-12-29T16:39:20.1614299+00:00",
+  "season": {
+    "season_number": 2,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "Obama College Years",
+        "overview": "A young Barack Obama discovers how inspirational a party can be, and two hitmen get sidetracked.",
+        "air_date": "2012-09-26",
+        "runtime": 21,
+        "still_path": "/sKYcRVEaOqVpoKEy34M2KsM02Ih.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Dubstep",
+        "overview": "Two friends encounter a racist dog in the park, the flamboyant players of the East/West Collegiate Bowl introduce themselves and a dubstep track derails moving day.",
+        "air_date": "2012-10-03",
+        "runtime": 21,
+        "still_path": "/zWy7LSoYyww82QbxbnMiVgWefbi.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "Puppy Dog Ice-T",
+        "overview": "A rescue dog displays a troubling attitude, and Luther provides presidential debate zingers.",
+        "air_date": "2012-10-10",
+        "runtime": 21,
+        "still_path": "/2wKoMPdDO7hoDx541kudOdMouSi.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "I\u0027m Retired",
+        "overview": "A biracial boy has penis concerns, and an inner-city substitute teacher takes roll call.",
+        "air_date": "2012-10-17",
+        "runtime": 21,
+        "still_path": "/uefypZTC2mGwrTnSFRSdh8n2Lwq.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Bone Thugs-n-Homeless",
+        "overview": "Why are there no more rap groups? Keegan and Jordan have an answer.",
+        "air_date": "2012-10-24",
+        "runtime": 21,
+        "still_path": "/2Rn8L5wmTvL9TB743ptvEeH6bYM.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "Michael Jackson Halloween",
+        "overview": "Noah really gets into his Halloween costume, and white zombies attack.",
+        "air_date": "2012-10-31",
+        "runtime": 21,
+        "still_path": "/ksHHUouLz5VDql1HbK128M6wSCP.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "Victory",
+        "overview": "Luther informs Mitt Romney who won the election, and a non-stop party refuses to stop.",
+        "air_date": "2012-11-07",
+        "runtime": 21,
+        "still_path": "/tFYMEvxW6StYMYHR8Y2mqI5U5Kv.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "Manly Tears",
+        "overview": "A tough guy cries in front of his crew, and substitute teacher Mr. Nostrand does not play.",
+        "air_date": "2012-11-14",
+        "runtime": 21,
+        "still_path": "/yevgV7IWMurybGHk0YTIG2Oybmd.jpg"
+      },
+      {
+        "episode_number": 9,
+        "name": "Gangsta Standoff",
+        "overview": "Two gang rivals get inside each other\u0027s heads, and a police officer hones his act.",
+        "air_date": "2012-11-21",
+        "runtime": 21,
+        "still_path": "/2LE8M6qiEAHMOCDw5eeIbCFKmxz.jpg"
+      },
+      {
+        "episode_number": 10,
+        "name": "Dueling Hats",
+        "overview": "One man\u0027s bikini-clad woman is another man\u0027s mystery, and two friends step up their hat game.",
+        "air_date": "2012-11-28",
+        "runtime": 21,
+        "still_path": "/5Zs2SU2zgZq9ZPC82ypfosR01t1.jpg"
+      }
+    ]
+  }
+}

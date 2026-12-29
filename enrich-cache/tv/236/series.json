@@ -1,0 +1,15 @@
+{
+  "fetchedUtc": "2026-12-29T16:39:20.1614299+00:00",
+  "series": {
+    "id": 236,
+    "name": "The Flash",
+    "overview": "When a bolt of lightning crashes through a police crime lab, a mix of electrically charged substances bathes chemist Barry Allen, transforming him into the fastest man alive--The Flash.",
+    "poster_path": "/fi1GEdCbyWRDHpyJcB25YYK7fh4.jpg",
+    "first_air_date": "1990-09-20",
+    "in_production": false,
+    "number_of_seasons": 1
+  },
+  "certification": {
+    "value": "TV-PG"
+  }
+}

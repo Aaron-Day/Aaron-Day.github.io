@@ -1,0 +1,88 @@
+{
+  "fetchedUtc": "2026-12-29T16:39:20.1614299+00:00",
+  "season": {
+    "season_number": 1,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "Impact",
+        "overview": "On the way to a space colony, a crisis sends the Robinsons hurtling towards an unfamiliar planet, where they struggle to survive a harrowing night.",
+        "air_date": "2018-04-13",
+        "runtime": 64,
+        "still_path": "/3Dh8Gs0BRrGcF9KLE3XfJXjFe6m.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Diamonds in the Sky",
+        "overview": "Another crash brings more travellers to the planet as the Robinsons work to salvage their ship with help from their mysterious new companion.",
+        "air_date": "2018-04-13",
+        "runtime": 57,
+        "still_path": "/mUgj1Ji93rkhBdYNGrLsMydURZd.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "Infestation",
+        "overview": "Flashbacks reveal clues to Dr. Smith\u0027s past. The Robinsons contend with a new threat as the ship\u0027s fuel supply starts dropping -- fast.",
+        "air_date": "2018-04-13",
+        "runtime": 56,
+        "still_path": "/2uI1XCjp8mMyVqnXqTayG2oYbz4.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "The Robinsons Were Here",
+        "overview": "The Robinsons make contact with another family of survivors, and Will races to protect his family after Judy learns what happened aboard the Resolute.",
+        "air_date": "2018-04-13",
+        "runtime": 61,
+        "still_path": "/lF5gATovTYs4dd2nHQGSxJoQFwY.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Transmission",
+        "overview": "As the team builds a tower to signal the Resolute, Maureen investigates a planetary anomaly, and Will braces for a tough conversation with his dad.",
+        "air_date": "2018-04-13",
+        "runtime": 49,
+        "still_path": "/yAEYlDF2xCDQwLxQVU3iE12va9I.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "Eulogy",
+        "overview": "Maureen debates whether to share what she saw in the sky, Don leads a mission to find fuel, and the robot\u0027s presence stokes tensions within the group.",
+        "air_date": "2018-04-13",
+        "runtime": 66,
+        "still_path": "/mocNeixsm625mLC18ryMLYDHhz8.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "Pressurized",
+        "overview": "While Dr. Smith moves ahead with his secret project, seismic activity wreaks havoc across the planet and leaves two teams facing impossible choices.",
+        "air_date": "2018-04-13",
+        "runtime": 53,
+        "still_path": "/kL9JWFjp99cNzeQFDURjV3eR8Dz.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "Trajectory",
+        "overview": "Maureen finds a solution to the fuel issue, but putting her plan into action proves trickier than expected. Dr. Smith realises her cover is blown.",
+        "air_date": "2018-04-13",
+        "runtime": 58,
+        "still_path": "/16Aq9d8zp5zY9XJi3gwPuFrmNL3.jpg"
+      },
+      {
+        "episode_number": 9,
+        "name": "Resurrection",
+        "overview": "Judy sets out to find Maureen, while Will and Penny lead an expedition to the caves. Dr. Smith pursues a new escape plan.",
+        "air_date": "2018-04-13",
+        "runtime": 48,
+        "still_path": "/qMKdC8YCJcFhH6mZbT48cQ4jcZj.jpg"
+      },
+      {
+        "episode_number": 10,
+        "name": "Danger, Will Robinson",
+        "overview": "As the clock ticks down toward the Resolute\u0027s departure, the Robinsons scramble to get off the planet -- and out from under Dr. Smith\u0027s thumb.",
+        "air_date": "2018-04-13",
+        "runtime": 52,
+        "still_path": "/gMcDfMq6aSRxneDhcr9Mma0KTPy.jpg"
+      }
+    ]
+  }
+}

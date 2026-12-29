@@ -1,0 +1,192 @@
+{
+  "fetchedUtc": "2026-12-29T16:39:20.1614299+00:00",
+  "season": {
+    "season_number": 4,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "The Flash Reborn",
+        "overview": "With Barry in the speed force, Iris, Kid Flash, Joe and Vibe have taken over protecting Central City. However, when a powerful armored villain threatens to level the city if The Flash doesn\u0027t appear, Cisco makes a risky decision to break Barry out of the speed force. However, the Barry that comes out isn\u0027t the same Barry that went in.",
+        "air_date": "2017-10-10",
+        "runtime": 42,
+        "still_path": "/QpHXFNFpwknSsL8xGhkBonPLGV.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Mixed Signals",
+        "overview": "Barry has his hands full when he takes on a dangerous meta who can control technology, while also confronting an obstacle in his personal life: the ramifications of abandoning Iris for six months to balance the Speed Force. Meanwhile, Gypsy breaches in for a hot date with Cisco, but she gets annoyed when his work keeps them apart.",
+        "air_date": "2017-10-17",
+        "runtime": 42,
+        "still_path": "/detx85YNFO94CV5Zeuyzple77WI.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "Luck Be a Lady",
+        "overview": "Barry and the team are hit by a string of bad luck and realize it is the handiwork of a new meta, Becky nicknamed Hazard, who has the ability to give others bad luck, while cashing in the benefits for herself. Meanwhile, Harry Wells returns to Earth-1 to give Wally a message from Jesse.",
+        "air_date": "2017-10-24",
+        "runtime": 42,
+        "still_path": "/q2isRo8B9yj2r0rqA2tptHS1Z0U.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "Elongated Journey Into Night",
+        "overview": "Cisco is shocked when Gypsy\u0027s father, Breacher, shows up on Earth-1. Breacher takes an immediate disliking to Cisco and decides to hunt him. Meanwhile, Barry runs into his old nemesis, Ralph Dibny.",
+        "air_date": "2017-10-31",
+        "runtime": 41,
+        "still_path": "/HFr1zkORvKzYOKEaKdkmF1GKna.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Girls Night Out",
+        "overview": "Having received an ominous threat from her old boss, Amunet, Caitlin fears that her past time as Killer Frost may be back to haunt her. Felicity comes to Central City to help the girls celebrate Iris\u0027s bachelorette party, while Cisco, Joe and the guys take Barry out for a night on the town.",
+        "air_date": "2017-11-07",
+        "runtime": 41,
+        "still_path": "/vh50fVATHWnj0jzGyXJumjECnUe.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "When Harry Met Harry...",
+        "overview": "When collectors of Native American artifacts are attacked by a meta named Mina Chayton who can bring inanimate objects to life, Barry turns to a surprising ally for help. Determined to crack the identity of The Thinker, Harry enlists Cisco\u0027s help to summon the ultimate think tank: \u0022The Council of Wells\u0027,\u0022 a roundtable of the brightest Harrison Wells\u0027 from various Earths.",
+        "air_date": "2017-11-14",
+        "runtime": 42,
+        "still_path": "/afXbQcJNSX8AsKSr1btj2sCnVVt.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "Therefore I Am",
+        "overview": "Barry comes face to face with DeVoe. Devoe\u0027s past is revealed through flashbacks. Meanwhile, Iris puts the final touches on the wedding, which is a week away.",
+        "air_date": "2017-11-21",
+        "runtime": 41,
+        "still_path": "/y1no2bERz1sUj0qIXXA0GlNqMY7.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "Crisis on Earth-X (III)",
+        "overview": "Barry and Iris\u0027s wedding brings the gang together, but things go awry when villains from Earth-X attack the ceremony. All of the superheroes band together with help from their super friends like Citizen Cold, The Ray, Felicity Smoak, Iris West and Alex Danvers to take on their most formidable villains yet. Earth\u0027s mightiest heroes - Green Arrow, Supergirl, The Flash and White Canary - lead their teams into battle to save the world.\n\nThe crossover starts on Supergirl S03E08 Crisis on Earth X (I) and Arrow S06E08 Crisis on Earth X (II). It continues on DC\u0027s Legends of Tomorrow S03E08 Crisis on Earth X (IV).",
+        "air_date": "2017-11-28",
+        "runtime": 42,
+        "still_path": "/gMoFxyQH2owvsXMd9C8fcZf7w2r.jpg"
+      },
+      {
+        "episode_number": 9,
+        "name": "Don\u0027t Run",
+        "overview": "Amunet kidnaps Caitlin and puts meta-dampener handcuffs on her to keep her from turning into Killer Frost. Amunet tells Caitlin she needs her to perform a tricky medical task and if Caitlin fails, Amunet will kill her. Meanwhile, The Thinker traps The Flash in a speedster-proof prison. With the clock ticking, The Team doesn\u0027t have the time or resources to track both Caitlin and Barry so Iris is forced to choose who to save.",
+        "air_date": "2017-12-05",
+        "runtime": 42,
+        "still_path": "/fY4DaGaz6OcrGe8947JM3tprzh6.jpg"
+      },
+      {
+        "episode_number": 10,
+        "name": "The Trial of The Flash",
+        "overview": "As Barry\u2019s trial for the murder of Clifford DeVoe begins, Iris and Joe must decide how far they are willing to go to keep Barry out of prison.",
+        "air_date": "2018-01-16",
+        "runtime": 42,
+        "still_path": "/jO1WVRSj6nzBvmjEh0zELzRiZ9C.jpg"
+      },
+      {
+        "episode_number": 11,
+        "name": "The Elongated Knight Rises",
+        "overview": "When a familiar villain returns to terrorize Central City, Ralph must rise up to defend the innocent while Barry is detained by his trial. Meanwhile, Barry searches for the strength to keep his optimism alive in the face of his new circumstances.",
+        "air_date": "2018-01-23",
+        "runtime": 42,
+        "still_path": "/beqkqosYycMChGJCvaouyfpCE26.jpg"
+      },
+      {
+        "episode_number": 12,
+        "name": "Honey, I Shrunk Team Flash",
+        "overview": "A meta who can shrink anything he touches battles Team Flash. Cisco and Ralph get caught in his crossfire and are shrunk to miniature versions of themselves. Cecile realizes her pregnancy has caused her to have temporary powers and discovers she can hear other people\u2019s thoughts, which unnerves Joe. Meanwhile, Barry meets someone with a mysterious connection to Henry Allen.",
+        "air_date": "2018-01-30",
+        "runtime": 42,
+        "still_path": "/upodc5LfdaCvm832M7bW2oLdjQS.jpg"
+      },
+      {
+        "episode_number": 13,
+        "name": "True Colors",
+        "overview": "After hearing that Amunet has struck a deal to buy all of the metahumans in Iron Heights, Barry must decide if he should expose his powers in order to save his cellmates. After a visit from an old friend, Ralph is reminded of his shady past and wonders if he\u2019s really a changed man.",
+        "air_date": "2018-02-06",
+        "runtime": 42,
+        "still_path": "/6cT9Q4JMxBDeG7KNCz2WfjxO4rD.jpg"
+      },
+      {
+        "episode_number": 14,
+        "name": "Subject 9",
+        "overview": "Barry meets a powerful woman whose abilities could help him in his battle with DeVoe. Meanwhile, after learning that DeVoe is targeting everyone who was on the bus, Ralph decides he doesn\u0027t want to be a hero anymore, his only concern is staying alive. Harry offers to help Joe.",
+        "air_date": "2018-02-27",
+        "runtime": 42,
+        "still_path": "/cTfzqVGaLzqFRFh9Q3Fbf2w1Xa3.jpg"
+      },
+      {
+        "episode_number": 15,
+        "name": "Enter Flashtime",
+        "overview": "When a nuclear bomb detonates in downtown Central City, Barry, Jesse Quick and Jay Garrick slow down time by entering Flashtime. As everyone in the city is frozen, the three speedsters push themselves to the breaking point to save the city and everyone in it.",
+        "air_date": "2018-03-06",
+        "runtime": 41,
+        "still_path": "/fTVvQKddt1SRuo4E1X5Gea2Tgtk.jpg"
+      },
+      {
+        "episode_number": 16,
+        "name": "Run, Iris, Run",
+        "overview": "Team Flash confront a new bus meta, Matthew aka Melting Pot. He has the ability to swap people\u2019s DNA, so during a battle with Team Flash, he transfers Barry\u2019s super speed to Iris. Now, with a new threat unleashed on Central City, Barry must act as the team leader while Iris takes on the mantle of superhero speedster in order to defeat their new foe.",
+        "air_date": "2018-03-13",
+        "runtime": 41,
+        "still_path": "/lf6fSsW0xo9vMVFZYDSxBSJ8k2m.jpg"
+      },
+      {
+        "episode_number": 17,
+        "name": "Null and Annoyed",
+        "overview": "Barry and Ralph take different approaches to finding the remaining bus metas before DeVoe gets to them. However, Ralph\u0027s cavalier attitude frustrates Barry and the two clash over what it means to be a hero. Meanwhile, Breacher returns to ask Cisco for a favor.",
+        "air_date": "2018-04-10",
+        "runtime": 42,
+        "still_path": "/dZd5ZOgIR2uBPsRC7DKLzoF7nJo.jpg"
+      },
+      {
+        "episode_number": 18,
+        "name": "Lose Yourself",
+        "overview": "When Barry and Team Flash find a way to enter The Thinker\u2019s lair, Ralph considers crossing a dangerous line to defeat DeVoe. Meanwhile, Joe is concerned by Harry\u2019s recent behavior.",
+        "air_date": "2018-04-17",
+        "runtime": 42,
+        "still_path": "/oMQXVXn9pTLuyvvKYmoIF94g2xP.jpg"
+      },
+      {
+        "episode_number": 19,
+        "name": "Fury Rogue",
+        "overview": "When Barry needs help transporting a dangerous meta, he calls on a new friend for help - Leo Snart AKA Citizen Cold. Meanwhile, Cisco becomes suspicious of Harry.",
+        "air_date": "2018-04-24",
+        "runtime": 42,
+        "still_path": "/m8kbPH5w9pPNNDuwtgNUPd9yaWR.jpg"
+      },
+      {
+        "episode_number": 20,
+        "name": "Therefore She Is",
+        "overview": "Barry and Team Flash team up with Gypsy to try to thwart Thinker\u0027s plan. Meanwhile, Cisco and Gypsy have a heart to heart talk about their relationship.",
+        "air_date": "2018-05-01",
+        "runtime": 42,
+        "still_path": "/7TvLrH6hyhoLRFWKUpmmytBSg6Q.jpg"
+      },
+      {
+        "episode_number": 21,
+        "name": "Harry and the Harrisons",
+        "overview": "With DeVoe\u0027s Enlightenment device nearly complete, in order to disable it The Flash and his team must put their faith in an unlikely ally \u2013 Amunet Black. Meanwhile, Harry hits an all-time low when the \u0022Council of Wells\u0022 kicks him out but then Cisco introduces him to the \u0022Council of Harrisons.\u0022",
+        "air_date": "2018-05-08",
+        "runtime": 42,
+        "still_path": "/bImch9aEquFv3jo0bdKgPSJdKFi.jpg"
+      },
+      {
+        "episode_number": 22,
+        "name": "Think Fast",
+        "overview": "When DeVoe assaults an A.R.G.U.S. facility to complete his Enlightenment Machine, Barry realizes the only way he can stop him is if he allows Cisco and Caitlin to accompany him into the facility. Still shaken by Ralph\u2019s death, Barry isn\u2019t sure he wants to risk any more of his friends\u2019 lives and considers taking on DeVoe solo.",
+        "air_date": "2018-05-15",
+        "runtime": 41,
+        "still_path": "/5r6OE4FvkfMll7CPoKlSiH38225.jpg"
+      },
+      {
+        "episode_number": 23,
+        "name": "We Are The Flash",
+        "overview": "Team Flash gets help from a surprising ally in their battle against DeVoe.",
+        "air_date": "2018-05-22",
+        "runtime": 42,
+        "still_path": "/1yGRFdczeYj7LhVNY8KEVQrSuFL.jpg"
+      }
+    ]
+  }
+}

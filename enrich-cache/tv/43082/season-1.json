@@ -1,0 +1,72 @@
+{
+  "fetchedUtc": "2026-12-29T16:39:20.1614299+00:00",
+  "season": {
+    "season_number": 1,
+    "episodes": [
+      {
+        "episode_number": 1,
+        "name": "I Said Bitch",
+        "overview": "Jordan Peele and Keegan-Michael Key attempt to say a forbidden word in regards to their women, Lil Wayne adjusts to life behind bars, and President Obama expresses how he really feels - with the help of his anger translator.",
+        "air_date": "2012-01-31",
+        "runtime": 22,
+        "still_path": "/ahpMe8jtCPKGaRnb6kMc7bcYhGp.jpg"
+      },
+      {
+        "episode_number": 2,
+        "name": "Black Hawk Up",
+        "overview": "President Obama rap battles, and a traffic reporter has some trouble flying.",
+        "air_date": "2012-02-07",
+        "runtime": 20,
+        "still_path": "/7OcWhOW32USN6p4RkMUaHew4GP7.jpg"
+      },
+      {
+        "episode_number": 3,
+        "name": "Das Negros",
+        "overview": "Jordan and Keegan are masters of disguise in Nazi Germany, and two slaves are accused of bigotry.",
+        "air_date": "2012-02-14",
+        "runtime": 20,
+        "still_path": "/9DmSFEg0ofD34DUgBBb9UmmFWJV.jpg"
+      },
+      {
+        "episode_number": 4,
+        "name": "The Branding",
+        "overview": "Luther, President Obama\u0027s anger translator, reminds everyone who killed Osama bin Laden.",
+        "air_date": "2012-02-21",
+        "runtime": 20,
+        "still_path": "/9dTmay3mKlCLazkzamwhVdntWJK.jpg"
+      },
+      {
+        "episode_number": 5,
+        "name": "Gay Marriage Legalized",
+        "overview": "Commitment looms for Jordan and Keegan after gay marriage is finally legalized.",
+        "air_date": "2012-02-28",
+        "runtime": 20,
+        "still_path": "/gwgFCIb6PkrtAdhmXurqmPGEqGC.jpg"
+      },
+      {
+        "episode_number": 6,
+        "name": "Flash Mob",
+        "overview": "Jordan and Keegan engage in an epic flicker match, and a flash mob goes terribly wrong.",
+        "air_date": "2012-03-06",
+        "runtime": 20,
+        "still_path": "/doYIVYnnVLf5F9Z82DC6h0Yw5c9.jpg"
+      },
+      {
+        "episode_number": 7,
+        "name": "Bobby McFerrin vs. Michael Winslow",
+        "overview": "Jordan and Keegan debate who is blacker, and Bobby McFerrin duels Michael Winslow.",
+        "air_date": "2012-03-13",
+        "runtime": 20,
+        "still_path": "/qsTJmETUQ0Hd3ju8xRj2qkAoJwW.jpg"
+      },
+      {
+        "episode_number": 8,
+        "name": "Babysitting Forest Whitaker",
+        "overview": "President Obama doesn\u0027t get special treatment, and a young Forest Whitaker terrifies his babysitter.",
+        "air_date": "2012-03-20",
+        "runtime": 20,
+        "still_path": "/7C2dvFmNKG32P9IIAZfj4GDqVe9.jpg"
+      }
+    ]
+  }
+}
