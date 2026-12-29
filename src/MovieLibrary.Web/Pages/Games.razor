@@ -49,9 +49,9 @@
     <p>@Sentence</p>
 
     @* The same sentence in the same place as the other two walls', from the same constant. On those walls
-       a star is what learns the browser refused; here a star or the page size picker can, and
-       FavoriteButton.CouldNotSave names both among what is stored per browser, so one cause still gets one
-       sentence rather than a paraphrase of it. *@
+       a star is what learns the browser refused; here a star, the page size picker or the view radios can,
+       and FavoriteButton.CouldNotSave names all three among what is stored per browser, so one cause still
+       gets one sentence rather than a paraphrase of it. *@
     @if (storageRefused)
     {
         <p>@FavoriteButton.CouldNotSave</p>
@@ -390,9 +390,10 @@
 
     /// <remarks>
     /// BEFORE THE FIRST RENDER, and that is the whole point of <c>LoadNow</c>. It buys sixty pressed states,
-    /// which may not flip after the first paint, and the remembered page size: <see cref="AdoptAddress"/>
-    /// reads that just below and again only when the address changes, so a host that cannot read
-    /// synchronously opens on the default size. False means this runtime cannot read synchronously (bUnit's
+    /// which may not flip after the first paint, and the remembered page size and view:
+    /// <see cref="AdoptAddress"/> reads those just below and again only when the address changes, so a host
+    /// that cannot read synchronously opens on the defaults. A view arriving later would change how many
+    /// entries the wall counts. False means this runtime cannot read synchronously (bUnit's
     /// cannot), not that the browser holds nothing, and <c>OnInitializedAsync</c>'s awaited read is the
     /// fallback for everything that is looked up on every render.
     /// </remarks>
@@ -645,11 +646,10 @@
         page = value;
         syncedWith = QueryState.Canonical(filter, page, size);
 
-        // The size goes with the page: a page number with no size beside it is read as the default size.
-        // WritePaging writes those two parameters and LEAVES THE REST OF THE ADDRESS ALONE, which is what
-        // keeps a shared link's mechanics and player counts on a page press. It does not write a view: the
-        // view is part of the filter state, and a change of it goes through WriteFilters with the rest.
-        Address.WritePaging(value, size);
+        // The size and the view go with the page: a page number with neither beside it is read as a page of
+        // the default size and view. WritePaging writes those three parameters and LEAVES THE REST OF THE
+        // ADDRESS ALONE, which is what keeps a shared link's mechanics and player counts on a page press.
+        Address.WritePaging(value, size, filter.View);
     }
 
     /// <summary>Adopts the size the reader picked, and the page that keeps him where he was.</summary>
@@ -664,7 +664,7 @@
         page = Paging.PageHolding(page, size, value);
         size = value;
         syncedWith = QueryState.Canonical(filter, page, size);
-        Address.WritePaging(page, size);
+        Address.WritePaging(page, size, filter.View);
 
         // Remembered for the next visit, and saved after the address write: a storage round trip must not
         // sit between the reader's choice and the page it lands them on.
@@ -694,6 +694,9 @@
     /// back through storage would answer with the remembered size, look like a link followed, and change
     /// the size under the reader.
     /// </para>
+    /// <para>
+    /// The remembered VIEW stays out of it too, and is folded into the state only afterwards.
+    /// </para>
     /// </remarks>
     private void AdoptAddress()
     {
@@ -704,6 +707,11 @@
 
         var signature = QueryState.Canonical(fromAddress, addressPage, addressSize);
         if (signature == syncedWith) return;
+
+        fromAddress = fromAddress with
+        {
+            View = QueryState.ReadView(ViewParam, PageParam, Preferences.GamesView),
+        };
 
         var narrowedDifferently = Selection(fromAddress) != Selection(filter);
 
@@ -756,12 +764,30 @@
     /// remove them, is drawn only when no game matches. So while any game matches, the panel cannot take one
     /// out of the address.
     /// </remarks>
-    private void OnFacetChanged(GameFilterState next) => Apply(next with
+    private async Task OnFacetChanged(GameFilterState next)
     {
-        Query = typedQuery.Trim(),
-        Mechanics = WithUnknown(next.Mechanics, filter.Mechanics, Effective.Mechanics),
-        Categories = WithUnknown(next.Categories, filter.Categories, Effective.Categories),
-    });
+        var choseView = next.View != filter.View;
+
+        Apply(next with
+        {
+            Query = typedQuery.Trim(),
+            Mechanics = WithUnknown(next.Mechanics, filter.Mechanics, Effective.Mechanics),
+            Categories = WithUnknown(next.Categories, filter.Categories, Effective.Categories),
+        });
+
+        if (!choseView) return;
+
+        // Remembered only when the reader picks it: opening a link that names a view saves nothing. Saved
+        // after the address write, as the page size is.
+        try
+        {
+            await Preferences.SetGamesViewAsync(next.View);
+        }
+        catch (PreferenceStorageException)
+        {
+            OnStorageRefused();
+        }
+    }
 
     private static string[] WithUnknown(
         IReadOnlyList<string> next, IReadOnlyList<string> held, IReadOnlyList<string> known) =>
@@ -858,8 +884,8 @@
     }
 
     /// <summary>
-    /// The browser refused to save a star or the page size. Says so once, in both channels, and never takes it back.
-    /// The movies page's own handler carries the reasoning.
+    /// The browser refused to save a star, the page size or the view. Says so once, in both channels, and
+    /// never takes it back. The movies page's own handler carries the reasoning.
     /// </summary>
     private void OnStorageRefused()
     {

@@ -95,6 +95,11 @@ public sealed class QueryState(NavigationManager nav)
     internal const string GroupedView = "grouped";
 
     /// <summary>
+    /// How a chosen default view is stored. Never written to an address, which drops the default.
+    /// </summary>
+    internal const string TilesView = "tiles";
+
+    /// <summary>
     /// The spelling of the favorites facet in a <c>fav</c> parameter.
     /// </summary>
     /// <remarks>
@@ -295,11 +300,36 @@ public sealed class QueryState(NavigationManager nav)
             Categories = [.. ReadNames(category).Where(c => c != GameFilter.ExpansionCategory)],
             MechanicsMode = ReadMatch(mechmatch),
             CategoriesMode = ReadMatch(catmatch),
-            View = string.Equals(view, GroupedView, StringComparison.OrdinalIgnoreCase)
-                ? GameView.Grouped
-                : GameView.Tiles,
+            View = ViewNamed(view) ?? GameView.Tiles,
             Sort = ReadGameSort(sort),
         };
+
+    /// <summary>
+    /// The view the games wall should use: the address's if it named one, otherwise the reader's stored
+    /// choice, otherwise the default.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="ReadSize"/>'s rule, for its reasons. The stored view applies only when the address carries
+    /// neither a view nor a page: a page is a place in the result, and is only meaningful in the view it was
+    /// counted in, so a page with no view token is a page of the default view. A view token that is present
+    /// and names nothing is the address having spoken, and gets the default.
+    /// </remarks>
+    public static GameView ReadView(string? view, string? page, GameView? stored) =>
+        view is null && page is null ? stored ?? GameView.Tiles : ViewNamed(view) ?? GameView.Tiles;
+
+    /// <summary>The view a token names, or null where it names none.</summary>
+    public static GameView? ViewNamed(string? token) =>
+        string.Equals(token, GroupedView, StringComparison.OrdinalIgnoreCase) ? GameView.Grouped
+        : string.Equals(token, TilesView, StringComparison.OrdinalIgnoreCase) ? GameView.Tiles
+        : null;
+
+    /// <summary>The spelling of a view, in storage and, for one that is not the default, in the address.</summary>
+    public static string ViewToken(GameView view) => view switch
+    {
+        GameView.Tiles => TilesView,
+        GameView.Grouped => GroupedView,
+        _ => throw new ArgumentOutOfRangeException(nameof(view), view, null),
+    };
 
     /// <summary>The games order a token names, or <see cref="GameSort.Name"/>.</summary>
     public static GameSort ReadGameSort(string? sort)
@@ -470,6 +500,19 @@ public sealed class QueryState(NavigationManager nav)
         {
             [PageKey] = page > 1 ? page : null,
             [SizeKey] = size == Paging.DefaultSize ? null : size,
+        });
+
+    /// <summary>The games wall's <see cref="WritePaging(int, int)"/>, which names the view as well.</summary>
+    /// <remarks>
+    /// A page with no view token is read as a page of the default view (<see cref="ReadView"/>), and a wall
+    /// opened on a remembered view has an address that does not name it yet.
+    /// </remarks>
+    public void WritePaging(int page, int size, GameView view) =>
+        Replace(new Dictionary<string, object?>
+        {
+            [PageKey] = page > 1 ? page : null,
+            [SizeKey] = size == Paging.DefaultSize ? null : size,
+            [ViewKey] = view == GameView.Grouped ? GroupedView : null,
         });
 
     private void Replace(IReadOnlyDictionary<string, object?> parameters)

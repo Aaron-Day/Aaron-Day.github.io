@@ -79,6 +79,51 @@ public class PreferenceStoreTests
         Assert.Equal(1, PreferenceDocument.CurrentVersion);
     }
 
+    /// <summary>The chosen view survives a reload, and an untouched document reports none.</summary>
+    [Theory]
+    [InlineData(GameView.Grouped, "grouped")]
+    [InlineData(GameView.Tiles, "tiles")]
+    public async Task TheGamesViewRoundTrips(GameView view, string token)
+    {
+        var (store, storage) = await LoadedAsync();
+
+        Assert.Null(store.GamesView);
+
+        await store.SetGamesViewAsync(view);
+
+        Assert.Contains($"\"view\":\"{token}\"", storage.Json, StringComparison.Ordinal);
+
+        var (reloaded, _) = await LoadedAsync(storage.Json);
+
+        Assert.Equal(view, reloaded.GamesView);
+    }
+
+    /// <remarks>A token this build does not know must cost the choice alone, not the library with it.</remarks>
+    [Fact]
+    public async Task AViewThisBuildDoesNotKnowReadsAsNeverChosen()
+    {
+        var (store, _) = await LoadedAsync(@"{""v"":1,""view"":""shelves"",""films"":{""120-178"":{""i"":120,""fav"":true}}}");
+
+        Assert.Null(store.GamesView);
+        Assert.True(store.IsFavorite(TitleKind.Film, "120-178"));
+    }
+
+    [Theory]
+    [InlineData(ImportMode.Merge, @"{""v"":1,""view"":""grouped""}")]
+    [InlineData(ImportMode.Replace, @"{""v"":1,""view"":""grouped""}")]
+    [InlineData(ImportMode.Merge, @"{""v"":1}")]
+    [InlineData(ImportMode.Replace, @"{""v"":1}")]
+    public async Task AnImportLeavesThisBrowsersGamesView(ImportMode mode, string file)
+    {
+        var (store, storage) = await LoadedAsync(@"{""v"":1,""view"":""tiles""}");
+
+        await store.ImportAsync(file, mode);
+
+        var (reloaded, _) = await LoadedAsync(storage.Json);
+
+        Assert.Equal(GameView.Tiles, reloaded.GamesView);
+    }
+
     /// <remarks>
     /// The size belongs to the screen the reader is at, so a file from another device may not set it. Both
     /// modes, because Replace swaps the whole document and Merge does not.

@@ -67,12 +67,12 @@
     /// as per-browser in the same breath: a reader who has just been told a change was not saved needs to
     /// know that nothing on a server was lost either, and this app has no server to lose it on. Every
     /// other control that writes the same document -- the rating radios, the list chips and panel, the page
-    /// size picker -- reports through this same constant, so a reader meets one sentence for one
-    /// cause rather than three paraphrases of it.
+    /// size picker, the games wall's view radios -- reports through this same constant, so a reader meets
+    /// one sentence for one cause rather than three paraphrases of it.
     /// </remarks>
     internal const string CouldNotSave =
-        "This browser would not save the change. Your favorites, ratings, lists and page size are stored "
-        + "in this browser only, and it is full or has storage turned off.";
+        "This browser would not save the change. Your favorites, ratings, lists, page size and games view "
+        + "are stored in this browser only, and it is full or has storage turned off.";
 
     /// <summary>What the control is drawing, which is the saved state until a press changes it.</summary>
     private bool marked;

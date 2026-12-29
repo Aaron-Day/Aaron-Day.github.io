@@ -140,6 +140,29 @@ public class GroupedGamesWallTests(BrowserGate gate, ITestOutputHelper output)
         await session.AnnouncedAsync("status-announcer", $"{games} games match, in {entries} entries.");
     }
 
+    /// <summary>
+    /// The view chosen on the wall is the view a later load of the bare address opens on, in a real browser's
+    /// storage. The second load names no view, so nothing but what was stored can group it.
+    /// </summary>
+    [BrowserFact]
+    public async Task AChosenViewSurvivesAReload()
+    {
+        await using var session = await gate.OpenAsync(1280, 1024);
+        await session.GotoAsync("/games");
+        await session.GridAsync();
+        Assert.Equal(0, await session.Page.Locator("ul.grid details").CountAsync());
+
+        await session.Page.GetByRole(AriaRole.Radio, new() { Name = "Under the game they expand" }).CheckAsync();
+        await session.Page.Locator("ul.grid details").First.WaitForAsync();
+
+        await session.GotoAsync("/games");
+        await session.GridAsync();
+
+        Assert.True(await session.Page.GetByRole(AriaRole.Radio, new() { Name = "Under the game they expand" })
+            .IsCheckedAsync());
+        Assert.True(await session.Page.Locator("ul.grid details").CountAsync() > 0);
+    }
+
     [BrowserTheory]
     [InlineData(320, 812, "")]
     [InlineData(392, 844, TextOverrideTests.TextSpacing)]

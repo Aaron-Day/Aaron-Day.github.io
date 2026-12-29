@@ -148,4 +148,20 @@ public sealed class PreferenceDocument
     /// </remarks>
     [JsonPropertyName("size")]
     public int? PageSize { get; set; }
+
+    /// <summary>
+    /// The view the reader last chose for the games wall, as its address token, or null if they have never
+    /// chosen.
+    /// </summary>
+    /// <remarks>
+    /// <b>Null is not the default view</b>, for <see cref="PageSize"/>'s reason: a reader who chose the
+    /// default chose it. Like the size it is a fact about the screen rather than the library, so an import
+    /// leaves it as the receiving browser has it, and <see cref="CurrentVersion"/> does not move for it.
+    /// <para>
+    /// A STRING and not the enum. A token this build does not know then reads as "never chose"; an enum
+    /// would fail the whole document to parse, and the reader's lists with it.
+    /// </para>
+    /// </remarks>
+    [JsonPropertyName("view")]
+    public string? GamesView { get; set; }
 }

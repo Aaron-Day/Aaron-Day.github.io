@@ -79,8 +79,8 @@ public enum ImportMode
     Merge,
 
     /// <summary>
-    /// Discard the library this browser holds and keep only the file's. The page size is not part of the
-    /// library and stays: see <c>PreferenceStore.ImportAsync</c>.
+    /// Discard the library this browser holds and keep only the file's. The page size and the games view
+    /// are not part of the library and stay: see <c>PreferenceStore.ImportAsync</c>.
     /// </summary>
     Replace,
 }
@@ -137,6 +137,9 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
     /// <summary>The reader's chosen page size, or null if they have never chosen one.</summary>
     public int? PageSize => document.PageSize;
+
+    /// <summary>The reader's chosen view of the games wall, or null if they have never chosen one.</summary>
+    public GameView? GamesView => QueryState.ViewNamed(document.GamesView);
 
     /// <summary>
     /// Reads what this browser holds. Once: a second call is a no-op, so a page that loads on navigation
@@ -396,6 +399,15 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
         return SaveOrUndoAsync(() => document.PageSize = previous);
     }
 
+    /// <summary>Remembers the reader's chosen view of the games wall, as <see cref="SetPageSizeAsync"/> does a size.</summary>
+    public Task SetGamesViewAsync(GameView view)
+    {
+        var previous = document.GamesView;
+        document.GamesView = QueryState.ViewToken(view);
+
+        return SaveOrUndoAsync(() => document.GamesView = previous);
+    }
+
     /// <summary>
     /// Makes a list. The name is trimmed, may not be empty, and may not repeat one the owner already has.
     /// </summary>
@@ -609,6 +621,9 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
     /// not every device. <see cref="Export"/> still writes the member, because the export is the stored
     /// document as it is; it is the reading that ignores it.
     /// </para>
+    /// <para>
+    /// <b>The games view is left alone in both modes too</b>, for the same reason.
+    /// </para>
     /// </remarks>
     public async Task<ImportReport> ImportAsync(string json, ImportMode mode)
     {
@@ -627,9 +642,10 @@ public sealed class PreferenceStore(IPreferenceStorage storage)
 
         if (mode == ImportMode.Replace)
         {
-            // Carried across the swap, so the file's size, or its lack of one, never reaches this browser.
-            // Merge needs nothing: it only ever writes into the maps and the list set.
+            // Carried across the swap, so the file's size and view, or their absence, never reach this
+            // browser. Merge needs nothing: it only ever writes into the maps and the list set.
             incoming.PageSize = document.PageSize;
+            incoming.GamesView = document.GamesView;
             document = incoming;
             await SaveOrUndoAsync(() => document = Parse(before) ?? new PreferenceDocument());
 
