@@ -139,6 +139,39 @@ public sealed class CatalogService(HttpClient http)
     }
 
     /// <summary>
+    /// One board game by its handle, from the same cached catalog the wall reads, so a game's own page costs
+    /// no request of its own once the collection is in memory.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>Ready with a null value means "the catalog loaded and holds no game with that handle"</b>, exactly
+    /// as <see cref="GetFilmAsync"/> does and for the same reason: Failed says nothing at all about whether
+    /// the game exists, and a caller that could not tell the two apart would offer a retry over an address no
+    /// number of fetches will ever resolve.
+    /// </para>
+    /// <para>
+    /// <b>No second request and no path built from the handle.</b> There is one games document, so unlike
+    /// <see cref="GetShowAsync"/> this never interpolates a caller's string into a request path -- the
+    /// traversal hazard that method guards has no subject here, because nothing is fetched per game.
+    /// </para>
+    /// <para>
+    /// <b>Ordinal, not OrdinalIgnoreCase as the film key is.</b> <c>GameHandle</c> admits lower-case letters,
+    /// digits and hyphens only, and that is measured against every published handle. The handle is also the
+    /// stem of two image file names on a case-insensitive filesystem, which is the reason the editor refuses
+    /// a capital; matching loosely here would hand a reader a game whose address they did not type and whose
+    /// pictures may belong to another record.
+    /// </para>
+    /// </remarks>
+    public async Task<CatalogResult<GameRecord?>> GetGameAsync(string handle)
+    {
+        ArgumentNullException.ThrowIfNull(handle);
+
+        var all = await GetGamesAsync();
+
+        return new(all.State, all.Value.FirstOrDefault(g => string.Equals(g.Handle, handle, StringComparison.Ordinal)));
+    }
+
+    /// <summary>
     /// One series and all its episodes, by the slug in its address.
     /// </summary>
     /// <remarks>

@@ -1,0 +1,839 @@
+@page "/games/{Handle}"
+@implements IDisposable
+@inject CatalogService Catalog
+@inject Announcer Announcer
+@inject IJSRuntime Js
+@inject PreferenceStore Preferences
+
+@* One board game, everything the collection holds about it. The film page's shape over a game's own fields,
+   and a near-copy on purpose: every hazard this page can hit is one FilmDetail.razor already met and wrote
+   down, and the owner asked that the three detail pages stop looking like separate designs.
+
+   THE PAGE TITLE AND THE h1 ARE IN THE FIRST RENDER AND OUTSIDE EVERY STATE BRANCH, for the reason the film
+   page records: App.razor's FocusOnNavigate fires once after the first render and never retries, and the
+   browser gate's own boot signal is "#app main#main-content h1". A heading that appeared only once the game
+   arrived would cost the focus move AND every gate test its wait.
+
+   THE HEADINGS ARE THE FILM AND SERIES PAGES' HEADINGS where a game has the same thing to say: the hidden
+   "Your library" over the owner's own column, and "Details" over the fact list. SC 3.2.3 Consistent
+   Navigation and SC 3.2.4 Consistent Identification. "Description", "Expansions", "Read more" and "Where
+   these numbers came from" have no counterpart on either page, because a film has no expansions and TMDB
+   needs no provenance paragraph.
+
+   THERE IS NO ListChoices HERE, and that is scope rather than an omission. PreferenceStore.CountInPublished
+   takes film keys and series keys and says in its own remarks that no page puts a game in a list; a control
+   here with no games key set in that method would make the lists page's row counts understate every list a
+   game was added to, silently. The two go in together or neither does.
+
+   No live region of any kind in here: no alert role, no status role, no log role, and no live-region
+   attribute. (Spelled in words, because SourceContractTests matches these files for the literal markers and a
+   comment quoting one fails exactly as the attribute would.) The announcer in MainLayout owns every region. *@
+<PageTitle>@Heading - Aaron's library</PageTitle>
+
+@* tabindex="-1" for ElementReference.FocusAsync(), which -- unlike FocusOnNavigate's helper -- does not add
+   the attribute and fails silently without it. Not a conformance claim; a feature dependency, and it ships
+   with its caller: the successful-retry transition below focuses this heading. *@
+<h1 tabindex="-1" @ref="heading">@Heading</h1>
+
+@* ONE STABLE CONTAINER IN EVERY STATE, never sibling branches that swap nodes: replacing the node would
+   destroy the one a screen reader's virtual cursor may be sitting on while the game loads.
+
+   .game-state AND NOT .games-state. The browser gate keys its settle wait off the class name, and the games
+   WALL's arm waits for a full page of tiles, so reusing that class would have every scan of this page wait
+   for a grid that never comes and fail on a timeout. PageSession.SettledAsync knows one name per state
+   container in the app and this is the newest of them; app.css styles them all through one rule.
+
+   The paragraph has something true to say in all four states, which is why the container can stay: three of
+   them are a sentence and the fourth is the game's own byline, which is what a detail page puts under its
+   title anyway.
+
+   The sentence a refused save puts here is the SAME constant the walls and the other record pages use: the
+   cause is this device rather than this game, and a reader who meets one sentence on the wall should meet
+   the same words on the page. The spoken copy goes through Announcer.Alert from OnStorageRefused. *@
+<div class="game-state" tabindex="-1" @ref="stateContainer">
+    @if (game is { } byline)
+    {
+        @* WHAT THIS GAME EXPANDS, directly under the title in the tile's quiet treatment, and the page has
+           to say it because nothing it is given carries it: TileView.ForGame names a base game only on the
+           GROUPED wall, and only where the filter left that game out, so a reader arriving from an
+           ordinary tile has been told nothing at all about a record being an expansion.
+
+           THE WHOLE PHRASE IS THE LINK, from GameText.Expands, which is the string the grouped wall's own
+           tile shows -- so the two agree character for character (SC 3.2.4) and the link's purpose is
+           determinable from its own text (SC 2.4.4): "Expands Azul" goes to Azul.
+
+           A HANDLE THAT NAMES NOTHING RENDERS NOTHING, and that covers all three ways the field can go
+           wrong, because it is hand-typed in the editor. A dangling handle has no name to print. A handle
+           naming the record ITSELF is excluded in BaseGame below, so no game links to its own page under a
+           phrase claiming it expands itself. A cycle cannot arise here at all: this is one hop and never a
+           walk, so there is no chain to follow and nothing to loop. An absent fact renders nothing, which
+           is this page's rule everywhere else too -- the record still carries whatever categories it
+           carries, Expansion among them where the owner typed it. *@
+        @if (BaseGame is { } above)
+        {
+            <p class="game-expands"><a href="@Address(above.Handle)">@GameText.Expands(above.Name)</a></p>
+        }
+
+        @* THE BYLINE. The same helpers the tile uses, and the gap between the facts is a flex gap with NO
+           separator character in the DOM -- a middot is read inconsistently and ::before content is exposed
+           to the accessibility tree all the same.
+
+           EVERY FACT NAMES ITS OWN QUANTITY, which is what lets them stand in an unlabelled row at all
+           (SC 1.3.1): "2 to 4 players", "45 to 60 minutes", "Community 7.6/10". The year is the one bare
+           number, exactly as it is on the film page's byline.
+
+           THE PLAYER COUNT IS GameText.Players AND NEVER MaxPlayers. Three records carry 99 as a stand-in
+           for a ceiling the source did not record, and that helper is where the rule lives: it reads the
+           published LIST, prints "2 or more players" rather than a number it cannot stand behind, and the
+           paragraph at the foot of this page says in words that the source recorded none. 99 appears
+           nowhere on this page.
+
+           THE PLAYTIME IS THE WHOLE RANGE, which is the one place the page deliberately says more than the
+           tile: GameText.Playtime shows the longest alone because a 112px column has room for one number,
+           and its own summary says the range belongs here.
+
+           THE COMMUNITY RATING COMES THROUGH GameFilter.OutOfTen AND IS NOT RESCALED AGAIN. That method is
+           the single place the stored 1-to-5 average is doubled; GameText.CommunityRating formats what it
+           returns and multiplies nothing. His OWN score is not this quantity and is not substituted for it
+           here: the stars below are where it lives, exactly as the film page keeps TMDB's vote in the
+           byline and the owner's score in the control. The games TILE substitutes one for the other, and
+           that is a width decision about a caption and not a statement about which number the page shows. *@
+        <p class="game-byline">
+            @if (byline.YearPublished is { } year)
+            {
+                <span>@year</span>
+            }
+            @if (GameText.Players(byline.PlayerCounts) is { } players)
+            {
+                <span class="game-players">@players</span>
+            }
+            @if (GameText.PlaytimeRange(byline.MinPlaytime, byline.MaxPlaytime) is { } playtime)
+            {
+                <span class="game-playtime">@playtime</span>
+            }
+            @if (GameFilter.OutOfTen(byline) is { } community)
+            {
+                <span class="game-community-rating">@GameText.CommunityRating(community)</span>
+            }
+        </p>
+    }
+    else
+    {
+        <p>@Sentence</p>
+    }
+
+    @if (storageRefused)
+    {
+        <p>@FavoriteButton.CouldNotSave</p>
+    }
+
+    @if (games.State == CatalogState.Failed || retrying)
+    {
+        @* aria-disabled, never the disabled ATTRIBUTE: disabling the focused element blurs it and drops
+           focus to <body>. The click still arrives and is ignored in TryAgain instead. *@
+        <button type="button" class="try-again" aria-disabled="@(retrying ? "true" : null)" @onclick="TryAgain">Try again</button>
+    }
+</div>
+
+@if (game is { } g)
+{
+    <div class="game-art">
+        @* THE FRAME IS THE FAVORITE CONTROL'S CONTAINING BLOCK, and it is the owner's whole column: the
+           hidden heading, the box art, the heart and the score. FavoriteButton.razor.css positions the
+           heart into the artwork's upper-right corner, so position: relative on .game-box-frame is
+           LOAD-BEARING from that file, which names this frame among the ones that can reveal an unmarked
+           heart on hover. .game-art will not do: it is the two-column grid, so its upper-right corner is
+           the top of the description on a wide screen rather than the artwork at all.
+
+           NOTHING BETWEEN THIS FRAME AND THE HEART MAY DECLARE position, transform, translate, rotate,
+           scale, perspective, filter, backdrop-filter, contain, will-change of any of those, or
+           container-type -- any of them would silently become the heart's containing block. The heart has
+           no wrapper here and must not be given one. A SIBLING may declare all of them, and RatingChoice
+           does: the film page's frame carries that reading in full.
+
+           THE HIDDEN HEADING IS THE FILM AND SERIES PAGES' OWN, in the same two words, so a reader who
+           learned the outline on one page finds the owner's controls in the same place here. FIRST, so it
+           is read before the artwork it labels, which costs nothing because the artwork is alt="". *@
+        <div class="game-box-frame">
+            <h2 class="visually-hidden">Your library</h2>
+
+            @* THE BOX, AND IT IS DECORATIVE. alt="" because the game's name is the h1 immediately above, so
+               a description here would be the game named twice. A MISSING alt would be the defect and is
+               indistinguishable in a browser, which is why MarkupContractTests requires the attribute rather
+               than preferring it.
+
+               THE LARGE COPY, not the tile's. Both are committed beside the catalogue and both are named by
+               the handle, which the editor's own rename notice spells out as two file paths the owner has to
+               move by hand; nothing here can know whether either file is there, exactly as the tile cannot,
+               so the img is unconditional on this page as it is on that one.
+
+               width and height are 1200 and 1200 -- the cap on the long edge of every committed full-size
+               box -- and they reserve a SQUARE before the file arrives, which matters most under
+               magnification. The art inside is any shape: the stylesheet fits it whole with object-fit and
+               returns the height to auto, for the reason PosterTile.razor.css records at length. An HTML
+               height attribute is a presentational hint that pins the used height, and aspect-ratio only
+               resolves a dimension that is auto, so without that the box art would be stretched to a square
+               rather than scaled inside one. *@
+            <img class="game-box" src="@($"img/games/full/{g.Handle}.webp")" alt=""
+                 width="1200" height="1200" decoding="async" />
+
+            <FavoriteButton Kind="TitleKind.Game" Key="@g.Handle" TmdbId="0" Title="@g.Name"
+                            Year="g.YearPublished" Refused="OnStorageRefused" />
+
+            @* AND THE SCORE, under the artwork and inside this frame, where the film and series pages put
+               theirs. TitleKind.Game, the handle, and TMDB id 0 passed EXPLICITLY rather than left to the
+               default: a game has no TMDB id at all, and PreferenceStore.EditAsync's own remark rules that
+               0 is written as 0, so the absence is visible at the call site where it is true. *@
+            <RatingChoice Kind="TitleKind.Game" Key="@g.Handle" TmdbId="0" Refused="OnStorageRefused" />
+        </div>
+
+        <div class="game-blurb">
+            @* THE DESCRIPTION, AS MARKUP, THROUGH GameProse. That class carries the whole decision and the
+               measurements behind it -- which elements survive, which lose their tag and keep their text,
+               and why neither "render it as text" nor a bare MarkupString was available.
+
+               THE CONTAINER IS A div AND MUST NOT BE A p. The content holds 569 paragraph elements across
+               the collection; a p wrapper round them is invalid and the browser auto-closes it, which breaks
+               the visual order and the reading order together.
+
+               GUARDED ON THE TRANSFORM'S OUTPUT and not on the raw field, so a description that is nothing
+               but a dropped tag draws no heading over an empty box. 27 of the 308 carry no description at
+               all. *@
+            @if (GameProse.ToHtml(g.Description) is { Length: > 0 } prose)
+            {
+                <div class="page-section">
+                    <h2>Description</h2>
+                    <div class="game-description">@((MarkupString)prose)</div>
+                </div>
+            }
+        </div>
+    </div>
+
+    @* THE FACTS, AS A DESCRIPTION LIST, WITH EACH PAIR WRAPPED IN A div, exactly as the film and series
+       pages build theirs: the wrapper is valid HTML and is what lets the pair be a grid cell without
+       display: contents, which Chrome and Safari both used to drop from the accessibility tree.
+
+       EVERY ROW IS GUARDED AND AN ABSENT FACT RENDERS NOTHING -- no "Unknown", no "N/A", no em dash in an
+       empty dd. 198 of the 308 carry neither complexity score, so two of these rows are absent on nearly
+       two games in three, and that silence is itself the true statement: nobody scored them.
+
+       THE SECTION IS GUARDED AS WELL AS ITS ROWS, and the guard has a subject in the published collection
+       rather than a hypothetical one: joking-hazard-deck-enhancement-3 carries no player counts, no
+       playtime, no age, no complexity, no rating and neither link, so without this guard it would draw a
+       Details heading over an empty list. The condition names every row below, so a row added here is added
+       to it in the same edit.
+
+       THE TERMS ARE THE PANEL'S WORDS where the panel offers the same quantity -- "Players", "Playtime",
+       "Minimum age", "Mechanics", "Categories" -- because a filter and a fact list naming one quantity two
+       ways is SC 3.2.4 Consistent Identification failing between two things a reader meets one click apart.
+       The complexity terms have no control anywhere on the site, so they are the editor's own words less the
+       word "Average", which the paragraph at the foot of the page states once for both. *@
+    var mechanics = Tags(g.Mechanics);
+    var categories = Tags(g.Categories);
+    var age = GameText.MinimumAge(g.MinAge);
+    var learning = GameText.Complexity(g.AverageLearningComplexity);
+    var strategy = GameText.Complexity(g.AverageStrategyComplexity);
+
+    if (age is not null || learning is not null || strategy is not null
+        || mechanics.Count > 0 || categories.Count > 0)
+    {
+        <div class="page-section">
+            <h2>Details</h2>
+
+            <dl class="facts">
+                @if (age is not null)
+                {
+                    <div>
+                        <dt>Minimum age</dt>
+                        <dd>@age</dd>
+                    </div>
+                }
+
+                @if (learning is not null)
+                {
+                    <div>
+                        <dt>Learning complexity</dt>
+                        <dd>@learning</dd>
+                    </div>
+                }
+
+                @if (strategy is not null)
+                {
+                    <div>
+                        <dt>Strategy complexity</dt>
+                        <dd>@strategy</dd>
+                    </div>
+                }
+
+                @* THE TAGS ARE LINKS THAT FILTER THE WALL, and that is what makes the long tail reachable
+                   at all: the panel lists the common mechanics and categories and files the rest behind a
+                   tail disclosure, so for most of the 116 mechanics and 76 categories a game's own page is
+                   where a reader meets the name AND the only place it can be acted on.
+
+                   INLINE IN A RUN OF TEXT, with the commas as real text nodes, which is the shape the film
+                   page's Genres row already has one change away from this. That is also why they carry no
+                   44px box: SC 2.5.8's inline exemption applies to a link inside a block of text, which is
+                   the reading NotFound.razor's own link is built on, and app.css underlines every anchor in
+                   the app so none of them is told apart from its surrounding text by colour alone.
+
+                   THE "Expansion" CATEGORY IS TEXT AND NEVER A LINK, and that is not a style choice. The
+                   panel never offers it and QueryState.ReadGames strips it out of an incoming address, so a
+                   link carrying it would narrow nothing and arrive at an unfiltered wall -- a control that
+                   promises a filter and delivers none. The word still appears, because 67 records carry it
+                   and dropping it would hide a published fact; Tags is where that split is made. *@
+                @if (mechanics.Count > 0)
+                {
+                    @TagRow("Mechanics", mechanics, QueryState.MechanicKey)
+                }
+
+                @if (categories.Count > 0)
+                {
+                    @TagRow("Categories", categories, QueryState.CategoryKey)
+                }
+            </dl>
+        </div>
+    }
+
+    @* THE EXPANSIONS THIS COLLECTION HOLDS, which is the WHOLE collection's and never the wall's filtered
+       group: a reader who arrived from a wall narrowed to two-player games is not being told that this game
+       has two expansions when it has five. The grouped wall's summary says "matching" for exactly the
+       opposite reason.
+
+       A LIST, BECAUSE IT IS ONE, with role="list" declared by hand for the reason PosterGrid records: a list
+       whose markers CSS removes is stripped of its list semantics by Safari and VoiceOver, and the role puts
+       them back.
+
+       EACH IS A STANDALONE LINK IN A LIST ROW RATHER THAN A LINK IN PROSE, so each carries the public touch
+       floor from the stylesheet's token. Its name is the expansion's own full name, which is distinct on
+       every record the collection holds -- the thirteen Red Dragon Inn records are thirteen different
+       strings -- so there is no SC 4.1.2 list of identically named controls to disambiguate.
+
+       @key, so Blazor diffs these rows by their own identity rather than by position. *@
+    @if (Expansions is { Count: > 0 } expansions)
+    {
+        <div class="page-section">
+            <h2>Expansions</h2>
+
+            <ul class="game-expansions" role="list">
+                @foreach (var expansion in expansions)
+                {
+                    <li @key="expansion.Handle"><a href="@Address(expansion.Handle)">@expansion.Name</a></li>
+                }
+            </ul>
+        </div>
+    }
+
+    @* THE TWO LINKS OFF THIS SITE. NOT rows in the list above, deliberately: a dt reading "Rulebook" over a
+       dd whose link also reads "Rulebook" says the word twice to a screen reader and once to nobody's
+       benefit. Here each link's own text names its destination and the game it belongs to, so its purpose
+       is determinable from the link alone rather than from its row.
+
+       NO target AND NO rel. Opening a new tab unannounced takes the Back button away from a reader who
+       cannot see that it happened, and without target="_blank" there is no opener to sever. NO title
+       attribute either: it is banned on an interactive element in this project and never reaches a touch or
+       keyboard reader anyway.
+
+       122 of the 308 have no official page and 200 no rulebook, so this section is absent far more often
+       than it is drawn. *@
+    @if (g.RulesUrl is { Length: > 0 } || g.OfficialUrl is { Length: > 0 })
+    {
+        <div class="page-section">
+            <h2>Read more</h2>
+
+            <ul class="game-links" role="list">
+                @if (g.RulesUrl is { Length: > 0 } rulebook)
+                {
+                    <li><a href="@rulebook">The rulebook for @g.Name</a></li>
+                }
+
+                @if (g.OfficialUrl is { Length: > 0 } official)
+                {
+                    <li><a href="@official">The official page for @g.Name</a></li>
+                }
+            </ul>
+        </div>
+    }
+
+    @* WHERE THE NUMBERS CAME FROM, and this section is the reason the rest of the page is allowed to print
+       them bare. It is the ONLY place on the whole site that can say any of it: a caption has no room, and
+       the games wall is read across sixty records at once where this is read about one.
+
+       THREE CLAUSES, EACH CONDITIONED ON SOMETHING ACTUALLY BEING ON SCREEN, because a page must not state
+       something false and an explanation of a number the page did not print is exactly that.
+
+       THE RESCALE CLAUSE IS THE ONE THE TILE CANNOT CARRY. The tile says "Community" so that its number is
+       not mistaken for the owner's; what it cannot say is that the number was collected out of five and is
+       doubled here, which is the single most surprising thing about it and is true of 290 of the 308. *@
+    <div class="page-section game-provenance">
+        <h2>Where these numbers came from</h2>
+
+        <p>
+            Everything above was taken from a board game site in 2023, in one pass. That site has since
+            closed, so none of it has been checked against the source since, and nothing here will change
+            unless it is corrected by hand.
+        </p>
+
+        @if (GameFilter.OutOfTen(g) is not null)
+        {
+            <p>
+                The community rating is the average of that site's visitors' scores. They gave it out of
+                five and this page shows it out of ten, so the number here is twice the one the source
+                recorded.
+            </p>
+        }
+
+        @if (g.AverageLearningComplexity is not null || g.AverageStrategyComplexity is not null)
+        {
+            <p>
+                Both complexity scores are averages from the same visitors, on the scale they were
+                collected on, which is the one the page shows them on.
+            </p>
+        }
+
+        @* THE NO-CEILING CLAUSE, and it is conditioned on BOTH facts rather than on the record alone: that
+           the source recorded no largest player count, AND that the byline actually printed the phrase the
+           sentence points at. GameText.Players answers null for a list that is gapped or whose fewest count
+           is itself above the cut -- shapes only a hand-edited file can reach -- and on such a record there
+           is no count above for this sentence to be about. *@
+        @if (GameText.NoCeilingRecorded(g.PlayerCounts) && GameText.Players(g.PlayerCounts) is not null)
+        {
+            <p>
+                The source recorded no largest number of players for this game, so the count above says
+                only the fewest it plays at.
+            </p>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>
+    /// The failure sentence. ONE constant for the visible paragraph and for the <c>Alert</c>, so the seen
+    /// and the spoken copies cannot drift. Internal so a test can assert they are the same string rather
+    /// than two literals that happen to match today.
+    /// </summary>
+    internal const string CouldNotLoad =
+        "This game could not be loaded. Check your connection and try again.";
+
+    /// <summary>
+    /// What an address with no game behind it says, and it says the ADDRESS is wrong rather than the
+    /// library. A deep link to a game the owner has since removed, or a handle mistyped in a bookmark, is
+    /// not a fetch that failed, so it offers no Try again: no number of retries will resolve it.
+    /// </summary>
+    internal const string NoSuchGame = "No game in the library has this address.";
+
+    /// <summary>The visible loading copy, with the ellipsis CHARACTER rather than three full stops.</summary>
+    internal const string LoadingVisible = "Loading game…";
+
+    /// <summary>
+    /// The heading in each state, and each one is a claim the page can stand behind. "Game not found" is
+    /// about this address; "Game unavailable" is about the fetch and deliberately does not say the game
+    /// does not exist, because a failed fetch knows nothing at all about that.
+    /// </summary>
+    internal const string NotFoundHeading = "Game not found";
+
+    internal const string UnavailableHeading = "Game unavailable";
+
+    /// <summary>
+    /// The handle from the route, which is the game's identity and the stem of both its picture files. A
+    /// string, so an address the router cannot convert is junk to look up and not an unhandled exception.
+    /// </summary>
+    [Parameter] public string? Handle { get; set; }
+
+    private ElementReference heading;
+    private ElementReference stateContainer;
+
+    // Loading with a NULL value, which is the one place a null value is legitimate: CatalogService.GetGameAsync
+    // returns Ready with null for "the collection loaded and holds no game with that handle", and this page's
+    // whole not-found branch rests on telling that apart from Failed. An empty value still never means failure.
+    private CatalogResult<GameRecord?> games = new(CatalogState.Loading, null);
+
+    /// <summary>
+    /// Every game the collection holds, for the base game's name and for the expansions beneath it. Empty in
+    /// every state that has no game, and never read in one.
+    /// </summary>
+    /// <remarks>
+    /// <b>It is the WHOLE collection and not the wall's filtered list</b>, which is the point: the wall's
+    /// grouped view nests only the expansions that passed its filter, and a page about one game owes the
+    /// reader all of them. The fetch costs nothing extra -- <c>CatalogService</c> caches the task, and the
+    /// lookup above went through the same one.
+    /// </remarks>
+    private IReadOnlyList<GameRecord> collection = [];
+
+    /// <summary>The game, or null in every state that does not have one. Ready-with-null is not-found.</summary>
+    private GameRecord? game => games.State == CatalogState.Ready ? games.Value : null;
+
+    // The handle the current state was fetched for. The router REUSES this component when one game's address
+    // is replaced by another's, so without this the page would show the first game for ever; comparing
+    // handles rather than counting renders is what makes OnParametersSetAsync idempotent over the renders
+    // Blazor makes for its own reasons.
+    private string? loadedHandle;
+
+    private bool disposed;
+    private bool retrying;
+
+    /// <summary>
+    /// True once this browser has refused to save a change. Never goes back to false: the cause is the
+    /// device rather than the press. See <see cref="OnStorageRefused"/>.
+    /// </summary>
+    private bool storageRefused;
+
+    // True once a render has committed while the fetch was still in flight, which is the whole condition on
+    // saying the game's name aloud. See the Ready arm.
+    private bool wasLoading;
+
+    // True once THIS arrival has been reported, by whichever channel did it: the status announcement or the
+    // focus move after a successful retry. Reset when the handle changes, because a second game is a second
+    // thing the reader needs telling about.
+    private bool named;
+
+    private bool failureReported;
+    private bool movedFocusToFailure;
+    private bool movingFocus;
+    private bool focusHeadingAfterRetry;
+
+    /// <summary>
+    /// The heading, per state. It is also the page title and, in the two Ready states, the name the page
+    /// announces -- one string for all three, so the tab, the outline and the announcement cannot disagree.
+    /// </summary>
+    private string Heading => games.State switch
+    {
+        CatalogState.Failed => UnavailableHeading,
+        CatalogState.Loading => LoadingVisible,
+        _ => games.Value?.Name ?? NotFoundHeading,
+    };
+
+    /// <summary>
+    /// The one sentence in the state container, for the three states with no game in them. In the fourth the
+    /// container holds the game's byline instead and this is never read.
+    /// </summary>
+    private string Sentence => games.State switch
+    {
+        CatalogState.Failed => CouldNotLoad,
+        CatalogState.Loading => LoadingVisible,
+        _ => NoSuchGame,
+    };
+
+    /// <summary>
+    /// The game this one expands, or null where the field names nothing this collection holds.
+    /// </summary>
+    /// <remarks>
+    /// <b><c>ExpandsHandle</c> is hand-typed in the editor</b>, so it can name nothing, name this record
+    /// itself, or take part in a circle, and the editor refuses only the second of those outright. All three
+    /// are survived here by asking ONE question and never walking: the base game is the record whose handle
+    /// the field names, excluding this record. A dangling handle finds nothing and the page says nothing;
+    /// a self-reference is excluded by the handle comparison; a cycle has no walk to go round, because
+    /// nothing here asks what the base game itself expands. The published collection reaches none of the
+    /// three today -- MEASURED: 77 records name a base game, every one of them resolves, none names itself
+    /// and no chain is longer than one hop -- which is exactly why the guards are written against the field
+    /// rather than against the data.
+    /// </remarks>
+    private GameRecord? BaseGame =>
+        game is { ExpandsHandle: { Length: > 0 } above } mine
+        && !string.Equals(above, mine.Handle, StringComparison.Ordinal)
+            ? collection.FirstOrDefault(g => string.Equals(g.Handle, above, StringComparison.Ordinal))
+            : null;
+
+    /// <summary>
+    /// Every game in the collection that names this one as its base game, in the collection's own order.
+    /// </summary>
+    /// <remarks>
+    /// A record naming ITSELF is excluded, so a self-referencing handle neither lists the game under its own
+    /// heading nor links a page to itself. Nothing here walks either, so a circle between two records simply
+    /// shows each as an expansion of the other, which is what the data says and costs no loop.
+    /// </remarks>
+    private IReadOnlyList<GameRecord> Expansions => game is { } mine
+        ? [.. collection.Where(g => string.Equals(g.ExpandsHandle, mine.Handle, StringComparison.Ordinal)
+                                    && !string.Equals(g.Handle, mine.Handle, StringComparison.Ordinal))]
+        : [];
+
+    /// <summary>
+    /// A game's own address. RELATIVE, as <c>TileView</c>'s is, so it resolves against the base href and the
+    /// one deploy that is not at a domain root keeps working.
+    /// </summary>
+    private static string Address(string handle) => "games/" + handle;
+
+    /// <summary>
+    /// The tags of one kind as the page renders them: the value, and the address it filters the wall by, or
+    /// null where there is no honest address to give.
+    /// </summary>
+    /// <remarks>
+    /// <b><c>GameFilter.ExpansionCategory</c> gets a null address and so renders as plain text.</b> That
+    /// value is stripped out of an incoming address by <c>QueryState.ReadGames</c> and is never offered by
+    /// the panel, so a link carrying it would land on an unfiltered wall -- a control that promises to narrow
+    /// and does not. It is compared by the same comparer that class uses, Ordinal, so the two cannot disagree
+    /// about which string is the one.
+    /// </remarks>
+    private static IReadOnlyList<(string Name, bool Filters)> Tags(string[] held) =>
+        [.. held.Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => (name, !string.Equals(name, GameFilter.ExpansionCategory, StringComparison.Ordinal)))];
+
+    /// <summary>
+    /// One pair of the fact list: a term, and its tags comma-separated with each filtering tag a link to the
+    /// wall narrowed by it.
+    /// </summary>
+    /// <remarks>
+    /// <b>The address's KEY is read from <c>QueryState</c> and never typed here</b>, so one name serves the
+    /// panel, this page and the wall's own reader; a literal "mechanic" in this file would be a second
+    /// spelling of a key the wall would stop honouring the day it was renamed. The filter carries that one
+    /// value and nothing else: a tag link is an invitation to see the rest of the collection under that
+    /// name, so it starts from an unfiltered wall rather than carrying over a filter this page never had.
+    /// <para>
+    /// The commas are real text nodes between the links, which is what <c>&lt;text&gt;</c> emits: a separator
+    /// drawn with <c>::before</c> is exposed to the accessibility tree all the same, and a middot is read
+    /// inconsistently, while a comma is read as the pause it is.
+    /// </para>
+    /// <para>
+    /// <b>The whole pair is the fragment, rather than the contents of a dd</b>, so that both call sites are
+    /// one line and the term cannot end up on one page's row and not the other's.
+    /// </para>
+    /// </remarks>
+    private RenderFragment TagRow(string term, IReadOnlyList<(string Name, bool Filters)> tags, string key) =>
+        @<div>
+            <dt>@term</dt>
+            <dd>
+                @for (var i = 0; i < tags.Count; i++)
+                {
+                    var tag = tags[i];
+
+                    if (i > 0)
+                    {
+                        <text>, </text>
+                    }
+
+                    if (tag.Filters)
+                    {
+                        <a class="game-tag" href="@WallFilteredBy(key, tag.Name)">@tag.Name</a>
+                    }
+                    else
+                    {
+                        <span class="game-tag-plain">@tag.Name</span>
+                    }
+                }
+            </dd>
+        </div>;
+
+    /// <summary>The games wall narrowed by one mechanic or one category, as an address.</summary>
+    private static string WallFilteredBy(string key, string value) =>
+        "games?" + key + "=" + Uri.EscapeDataString(value);
+
+    /// <remarks>
+    /// BEFORE THE FIRST RENDER, so the star and the score are right on the first paint rather than changing
+    /// state after it with nothing the reader did behind it. The movies page's own <c>OnInitialized</c>
+    /// carries the argument in full.
+    /// </remarks>
+    protected override void OnInitialized() => Preferences.LoadNow();
+
+    /// <remarks>
+    /// EVERY arrival comes through here and not through <c>OnInitializedAsync</c>, because the router reuses
+    /// this component when one game's address replaces another's: with the fetch in OnInitialized the second
+    /// game would never be looked up. Guarded on the handle so that the renders Blazor makes for its own
+    /// reasons cost no work.
+    /// <para>
+    /// Nothing is announced here. A message raised before the first render starts its settle timer while the
+    /// clearing render is still queued, so the real gap collapses on exactly the slow devices the gap exists
+    /// for. Everything this page says it says from <see cref="OnAfterRenderAsync"/>. The clear below is a
+    /// cancellation, which takes effect at once and speaks nothing.
+    /// </para>
+    /// </remarks>
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.Equals(loadedHandle, Handle, StringComparison.Ordinal)) return;
+
+        // The fallback for a host where LoadNow could not read synchronously. A no-op when it did, and it
+        // is awaited before the fetch below, so it is in place well before the first Ready render.
+        await Preferences.LoadAsync();
+
+        loadedHandle = Handle;
+        games = new(CatalogState.Loading, null);
+        collection = [];
+        wasLoading = false;
+        named = false;
+        failureReported = false;
+        movedFocusToFailure = false;
+        Announcer.Status("");
+
+        var result = await FetchAsync();
+        if (disposed) return;
+
+        games = result;
+    }
+
+    /// <summary>
+    /// The game and the collection it sits in, in parallel; the game decides the outcome. Both come from one
+    /// cached task, so this is two awaits and one request.
+    /// </summary>
+    /// <remarks>
+    /// The fetch is awaited and never canceled. The task is shared and cached by the service, so canceling it
+    /// would turn one navigation away into a Failed result for the next page that wanted the collection.
+    /// </remarks>
+    private async Task<CatalogResult<GameRecord?>> FetchAsync()
+    {
+        var gameRequest = Catalog.GetGameAsync(Handle ?? string.Empty);
+        var collectionRequest = Catalog.GetGamesAsync();
+
+        var result = await gameRequest;
+        if (result.State == CatalogState.Ready) collection = (await collectionRequest).Value;
+
+        return result;
+    }
+
+    /// <remarks>
+    /// Every announcement and every focus move, after the render that carries the new state.
+    /// </remarks>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+
+        switch (games.State)
+        {
+            case CatalogState.Loading:
+                // Nothing is said. The heading itself reads "Loading game", and FocusOnNavigate has just put
+                // focus on it, so a screen reader has already spoken those words -- announcing the text of
+                // whatever focus has just moved to is forbidden. The flag is what the Ready arm needs.
+                wasLoading = true;
+                break;
+
+            case CatalogState.Failed:
+                // THE FOCUS MOVE IS THE PRIMARY CHANNEL and it runs FIRST, because a screen reader reads the
+                // contents of a focused unnamed tabindex="-1" container and this container's whole text IS
+                // the failure sentence. A move that happens therefore already says it, in the words on
+                // screen. The flag is set only when the move actually happened, so a reader who had moved
+                // focus elsewhere when the fetch failed is not denied the move for ever.
+                var movedOnThisPass = false;
+                if (!movedFocusToFailure && !movingFocus)
+                {
+                    movingFocus = true;
+                    try { movedOnThisPass = movedFocusToFailure = await FocusIfUnmoved(stateContainer); }
+                    finally { movingFocus = false; }
+                }
+
+                // One report for one failure the reader can see, and THE ALERT IS THE FALLBACK -- raised only
+                // where the focus move did not happen. Raising both speaks the sentence twice: once as the
+                // contents of the container focus landed on, and again a settle delay later when the
+                // assertive region interrupts with identical text. On a FAILED RETRY focus is usually already
+                // on the Try again button, which is not a keeper, so the helper refuses, nothing moves, and
+                // this fires -- which is how a reader who retries and fails again is not met with silence.
+                // movingFocus is in the condition because a render can arrive while the first pass's focus
+                // call is suspended at its await: that pass has not chosen a channel yet and this one must
+                // not choose for it.
+                if (!failureReported && !movingFocus)
+                {
+                    failureReported = true;
+                    if (!movedOnThisPass) Announcer.Alert(CouldNotLoad);
+                }
+
+                break;
+
+            case CatalogState.Ready:
+                // A SUCCESSFUL RETRY, and the focus move is the channel. The Try again button the reader was
+                // standing on has gone, so focus would otherwise drop to <body>; landing on the heading,
+                // which now holds the game's name, says the name as it lands. Nothing is announced after it.
+                if (focusHeadingAfterRetry)
+                {
+                    focusHeadingAfterRetry = false;
+                    named = true;
+                    await FocusOutright(heading);
+                }
+
+                // THE NAME, ONCE, AND ONLY WHERE THE READER HAS NOT ALREADY HEARD IT. wasLoading is the whole
+                // guard and it is not a micro-optimization: when the collection is already in memory -- which
+                // is every arrival from a tile on the games wall, the common case -- this page is Ready on
+                // its FIRST render, so FocusOnNavigate lands on a heading that already holds the game's name
+                // and a reader hears it from the focus move. Announcing as well would be the same words twice
+                // for one event. On a cold deep link the heading said "Loading game" when focus landed,
+                // nothing has said the game's name since, and this is the only channel that will.
+                // Status and not Alert: an arrival is not a failure, and the polite region never interrupts.
+                if (!named && wasLoading)
+                {
+                    named = true;
+                    Announcer.Status(Heading);
+                }
+
+                break;
+        }
+    }
+
+    /// <remarks>
+    /// Nothing auto-retries and nothing auto-dismisses. The failed text is a state, not a toast: a message
+    /// that cleared itself would be a content-set time limit on reading it, SC 2.2.1 Timing Adjustable,
+    /// Level A.
+    /// <para>
+    /// There is no Try again in the not-found state, and that is the point of telling it from a failure: the
+    /// address is wrong, so a retry is a button that cannot help.
+    /// </para>
+    /// </remarks>
+    /// <summary>
+    /// A mark could not be saved. Says so once, in both channels, and never takes it back. The movies page's
+    /// own handler carries the reasoning in full.
+    /// </summary>
+    private void OnStorageRefused()
+    {
+        if (storageRefused) return;
+
+        storageRefused = true;
+        Announcer.Alert(FavoriteButton.CouldNotSave);
+    }
+
+    private async Task TryAgain()
+    {
+        // The button carries aria-disabled rather than the disabled attribute, so the click still arrives
+        // while a retry is in flight and has to be ignored here.
+        if (retrying) return;
+
+        // The failure has ended as far as the reader is concerned. A cancellation, not a message -- it takes
+        // effect at once and speaks nothing. The next Alert is raised from OnAfterRenderAsync and never in
+        // this handler: on a device slow enough to flush both mutations in one frame the second call would
+        // see the region already empty, mark the clear observed, and the repeated identical sentence would
+        // reach the DOM as no change at all.
+        Announcer.Alert("");
+
+        retrying = true;
+        failureReported = false;
+        movedFocusToFailure = false;
+        games = new(CatalogState.Loading, null);   // the loading copy, visibly
+
+        var result = await FetchAsync();
+        if (disposed) return;
+
+        retrying = false;
+        games = result;
+
+        // Only a game earns the focus move: it is the heading's new text that reports the success, and
+        // "Game not found" is this address being wrong rather than the retry working.
+        focusHeadingAfterRetry = result is { State: CatalogState.Ready, Value: not null };
+    }
+
+    /// <remarks>
+    /// Both moves go through <see cref="PageFocus"/>, where the record pages' copies of them ended up. These
+    /// two wrappers stay so that the call sites above read as the other pages' do and so that this page still
+    /// names the two moves it is allowed to make.
+    /// </remarks>
+    private Task<bool> FocusIfUnmoved(ElementReference element) => PageFocus.IfUnmoved(Js, element);
+
+    /// <summary>
+    /// Moves focus to the heading after a successful retry, whatever holds it now. The retry button that held
+    /// focus is gone; <see cref="PageFocus.Outright" /> says why this move is not guarded.
+    /// </summary>
+    private static Task<bool> FocusOutright(ElementReference element) => PageFocus.Outright(element);
+
+    /// <remarks>
+    /// Clear what this page set, and raise nothing new. Both calls are cancellations -- they take effect at
+    /// once and speak nothing. Without them a game's name sits in the polite region, readable in browse mode,
+    /// long after the reader has left the game, because the announcer is a scoped singleton and MainLayout
+    /// survives navigation.
+    /// <para>
+    /// The route region is NOT cleared here, and that is deliberate rather than an omission. RouteAnnouncer
+    /// is its only caller -- SourceContractTests pins that -- and it writes the region empty on the way in to
+    /// this page and the next page's name on the way out. A clear from here would land after that write on
+    /// any navigation where this component is disposed last, and the latest-wins rule would drop the name of
+    /// the page the reader just arrived at.
+    /// </para>
+    /// </remarks>
+    public void Dispose()
+    {
+        disposed = true;
+
+        Announcer.Status("");
+        Announcer.Alert("");
+    }
+}

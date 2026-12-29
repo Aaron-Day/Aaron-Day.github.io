@@ -386,9 +386,11 @@ public class StyleContractTests
         // that stopped matching cannot leave this one quietly looping over an empty set.
         var sheets = Stylesheets();
 
-        // RE-MEASURED on 2026-12-28 at twenty-three, which is the twenty-two scoped sheets plus app.css.
-        Assert.True(sheets.Count >= 23,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty-three: app.css, fifteen scoped "
+        // RE-MEASURED on 2026-12-28 at twenty-five, which is the twenty-four scoped sheets plus app.css.
+        // The figure said twenty-three and the walk already returned twenty-four: the games wall's two
+        // sheets went in without it being moved, and the game's own page makes twenty-five.
+        Assert.True(sheets.Count >= 25,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-five: app.css, seventeen scoped "
             + "component and page sheets in the web project and seven in the editor. Fewer means the glob stopped finding them.");
 
         // THE ONE NAMED EXCEPTION, which is the escape the ban's own note promised. A poster tile IS an
@@ -628,29 +630,85 @@ public class StyleContractTests
                     + ".episode-panel, a div, keeps its box. Exclude it by name.");
     }
 
+    /// <summary>
+    /// Every rule aimed INSIDE the game page's description reaches it through <c>::deep</c>.
+    /// </summary>
+    /// <remarks>
+    /// <b>MEASURED IN THE GENERATED BUNDLE AND NOT REASONED FROM THE AUTHORED FILE</b>, which is the same
+    /// discipline <c>TheEpisodeScreensFieldsetResetDoesNotReachAFieldsetThatDeclaresABox</c> records and the
+    /// same trap in a different shape. Blazor's scope rewrite appends the scope attribute to the LAST
+    /// compound selector of every rule in a scoped sheet, so <c>.game-description li</c> compiles to
+    /// <c>.game-description li[b-...]</c> -- and those elements come out of a <c>MarkupString</c>, which the
+    /// renderer inserts as raw HTML and adds no attribute to. The rule then matches NOTHING: the list loses
+    /// its indent, the table loses its collapse and its row headers lose their weight, while the page
+    /// renders, the stylesheet loads and every assertion in both suites stays green. The first build of that
+    /// sheet had all seven rules written that way, and the defect was visible only in
+    /// <c>release/wwwroot/MovieLibrary.Web.styles.css</c>.
+    /// <para>
+    /// <b>THIS IS THE ONLY PLACE IN THE APP WHERE IT CAN HAPPEN</b>, and that is what makes one named
+    /// subject the right scope for the rule rather than a glob: <c>.game-description</c> is the only
+    /// container in either project whose children are markup the app did not write. Everything else a scoped
+    /// sheet selects is rendered by its own component and carries the attribute.
+    /// </para>
+    /// <para>
+    /// The assertion reads the AUTHORED sheet, because that is where <c>::deep</c> has to live and what the
+    /// next editor of the file sees. A rule on the container ITSELF is not held to it -- the container is
+    /// this component's own element -- so only a selector with something after the class is checked.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void EveryRuleInsideTheGamesDescriptionReachesItThroughDeep()
+    {
+        var css = WithoutComments(WebRoot.Read("Pages", "GameDetail.razor.css"));
+
+        var inside = Regex.Matches(css, @"(?<sel>[^{}]*\.game-description[^{}]*)\{")
+            .Select(m => Regex.Replace(m.Groups["sel"].Value, @"\s+", " ").Trim())
+            .SelectMany(sel => sel.Split(','))
+            .Select(part => part.Trim())
+            .Where(part => part.StartsWith(".game-description", StringComparison.Ordinal)
+                           && part != ".game-description")
+            .ToList();
+
+        Assert.True(inside.Count >= 7,
+            "This rule found " + inside.Count + " selector(s) aimed inside the game description. There are "
+            + "seven: the last child, the list and its items, the table, its header and data cells together, "
+            + "and its header cells again. Fewer means the sheet stopped declaring them and the rule passed "
+            + "over nothing.");
+
+        Assert.All(inside, part => Assert.Contains("::deep", part, StringComparison.Ordinal));
+    }
+
     private const string AnyOverflowDeclaration = @"(?<![-\w])overflow(-x|-y|-block|-inline)?\s*:";
 
     /// <remarks>
-    /// <b>NEITHER RECORD COLUMN MAY SCROLL, AND THE REASON IS NOT TIDINESS.</b> The project's only SC 2.4.11
+    /// <b>NO RECORD COLUMN MAY SCROLL, AND THE REASON IS NOT TIDINESS.</b> The project's only SC 2.4.11
     /// Focus Not Obscured (Minimum) mitigation is <c>html { scroll-padding-bottom }</c> in app.css, which
     /// governs the ROOT scrollport. ListChoices moves focus on every press and <c>element.focus()</c> scrolls
     /// its destination into view in every scrolling box up the chain, so an <c>overflow</c> on the poster
     /// column or on the component's own root would scroll a chip into view with nothing reserved and land it
-    /// under the fixed error bar. Reserving padding on that column instead is not available: both frames
-    /// forbid clipping so the star row's tooltip can escape upward. Every value but <c>visible</c> is
+    /// under the fixed error bar. Reserving padding on that column instead is not available: every one of
+    /// these frames forbids clipping so the star row's tooltip can escape upward. Every value but <c>visible</c> is
     /// refused, including <c>clip</c>, which is not a scroll container and still cuts the tooltip off.
     /// <para>
-    /// COMMENTS ARE STRIPPED FIRST, because all three sheets say the word "overflow" in prose -- including
+    /// A GAME'S PAGE IS HELD TO IT TOO, and for the first of those two reasons rather than the second: it
+    /// renders no ListChoices, so nothing on it moves focus down a chip row, but it does render the star
+    /// strip inside a frame whose tooltip has to escape upward, and the error bar is the shell's and reaches
+    /// every page. Its own sheet records both.
+    /// </para>
+    /// <para>
+    /// COMMENTS ARE STRIPPED FIRST, because all five sheets say the word "overflow" in prose -- including
     /// the comments that forbid it -- and a raw match would fail on them. And the pattern must not reach
     /// <c>overflow-wrap</c>: the <c>.list-chip-name</c> rule declares it on the chip name, it is what keeps
     /// a long list name from forcing horizontal scroll in a 15rem column (SC 1.4.10), and a test that
-    /// flagged it would invite its deletion.
+    /// flagged it would invite its deletion. The game page's sheet declares <c>overflow-wrap</c> too, on
+    /// the three byline facts long enough to leave a 320px row.
     /// </para>
     /// </remarks>
     [Theory]
     [InlineData("Pages", "FilmDetail.razor.css")]
     [InlineData("Pages", "ShowDetail.razor.css")]
     [InlineData("Pages", "EpisodeDetail.razor.css")]
+    [InlineData("Pages", "GameDetail.razor.css")]
     [InlineData("Components", "ListChoices.razor.css")]
     public void TheOwnersColumnNeverDeclaresOverflow(string folder, string sheet)
     {
@@ -915,9 +973,11 @@ public class StyleContractTests
     {
         var sheets = Stylesheets();
 
-        // RE-MEASURED on 2026-12-28 at twenty-three, which is the twenty-two scoped sheets plus app.css.
-        Assert.True(sheets.Count >= 23,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty-three: app.css, fifteen scoped "
+        // RE-MEASURED on 2026-12-28 at twenty-five, which is the twenty-four scoped sheets plus app.css.
+        // The figure said twenty-three and the walk already returned twenty-four: the games wall's two
+        // sheets went in without it being moved, and the game's own page makes twenty-five.
+        Assert.True(sheets.Count >= 25,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-five: app.css, seventeen scoped "
             + "component and page sheets in the web project and seven in the editor. Fewer means the glob stopped finding them and a missing suppression could "
             + "sit in one of the sheets this never read.");
 
@@ -1005,9 +1065,11 @@ public class StyleContractTests
     {
         var sheets = Stylesheets();
 
-        // RE-MEASURED on 2026-12-28 at twenty-three, which is the twenty-two scoped sheets plus app.css.
-        Assert.True(sheets.Count >= 23,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty-three: app.css, fifteen scoped "
+        // RE-MEASURED on 2026-12-28 at twenty-five, which is the twenty-four scoped sheets plus app.css.
+        // The figure said twenty-three and the walk already returned twenty-four: the games wall's two
+        // sheets went in without it being moved, and the game's own page makes twenty-five.
+        Assert.True(sheets.Count >= 25,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-five: app.css, seventeen scoped "
             + "component and page sheets in the web project and seven in the editor. Fewer means the glob stopped finding them.");
 
         var borders = sheets
@@ -1872,12 +1934,14 @@ public class StyleContractTests
         Assert.DoesNotMatch(@"\.tile-fav[^{]*\{[^}]*(display\s*:\s*none|visibility\s*:\s*hidden)", css);
 
         // EVERY FRAME THAT CAN REVEAL IT. This component has no selector for "my positioned ancestor",
-        // so the four are named by hand in the stylesheet and named again here: a call site with a frame of
-        // its own that forgets one renders hearts no mouse can ever bring back. FOUR FRAMES AND FIVE CALL
-        // SITES is not an error in either number -- the two walls both render their hearts inside
-        // PosterTile's .tile, so a sixth wall would need nothing added here and the episode page did.
+        // so the five are named by hand in the stylesheet and named again here: a call site with a frame of
+        // its own that forgets one renders hearts no mouse can ever bring back. FIVE FRAMES AND SEVEN CALL
+        // SITES is not an error in either number -- the three walls all render their hearts inside
+        // PosterTile's .tile, so a fourth wall would need nothing added here and the episode page and the
+        // game page each did.
         foreach (var frame in
-                 new[] { ".tile", ".film-poster-frame", ".show-poster-frame", ".episode-still-frame" })
+                 new[] { ".tile", ".film-poster-frame", ".show-poster-frame", ".episode-still-frame",
+                         ".game-box-frame" })
             Assert.Contains(frame + ":hover .tile-fav", css, StringComparison.Ordinal);
 
         // FOCUS REVEALS IT, AND IT MUST BE :focus-visible RATHER THAN :focus. The owner asked that an
@@ -2104,9 +2168,11 @@ public class StyleContractTests
     {
         var sheets = Stylesheets();
 
-        // RE-MEASURED on 2026-12-28 at twenty-three, which is the twenty-two scoped sheets plus app.css.
-        Assert.True(sheets.Count >= 23,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty-three: app.css, fifteen scoped "
+        // RE-MEASURED on 2026-12-28 at twenty-five, which is the twenty-four scoped sheets plus app.css.
+        // The figure said twenty-three and the walk already returned twenty-four: the games wall's two
+        // sheets went in without it being moved, and the game's own page makes twenty-five.
+        Assert.True(sheets.Count >= 25,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-five: app.css, seventeen scoped "
             + "component and page sheets in the web project and seven in the editor. Fewer means the glob "
             + "stopped finding them and the inventory below is empty rather than true.");
 
@@ -2129,7 +2195,8 @@ public class StyleContractTests
         {
             "Components/FavoriteButton.razor.css :: .tile-fav:focus-visible",
             "Components/FavoriteButton.razor.css :: .tile:hover .tile-fav, .film-poster-frame:hover "
-                + ".tile-fav, .show-poster-frame:hover .tile-fav, .episode-still-frame:hover .tile-fav",
+                + ".tile-fav, .show-poster-frame:hover .tile-fav, .episode-still-frame:hover .tile-fav, "
+                + ".game-box-frame:hover .tile-fav",
             "Components/ListChoices.razor.css :: .list-chips li:hover .list-chip-remove, "
                 + ".list-chip-remove:focus",
             "Components/RatingChoice.razor.css :: .rating-options input:focus ~ .rating-tip",

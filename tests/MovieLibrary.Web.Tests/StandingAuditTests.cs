@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 
 namespace MovieLibrary.Web.Tests;
 
@@ -55,11 +55,15 @@ public class StandingAuditTests
         var names = files.Select(f => f.Path).ToList();
         // RE-MEASURED on 2026-12-21 at twenty-five. Fifteen was the count when this was written and the
         // prose named the files it was made of, so both halves had fallen behind the tree together.
-        Assert.True(files.Count >= 25,
-            "The standing accessibility rules found " + files.Count + " files to scan. There are twenty-five: "
-            + "eighteen .razor files and index.html in the web project, six .razor files in the editor. Fewer "
-            + "means WebRoot.FilesWithEditor stopped finding them, and a rule with no subjects passes over "
-            + "nothing.");
+        // RE-MEASURED on 2026-12-28 at thirty: twenty-one .razor and index.html in the web project, eight
+        // .razor in the editor. The floor still said twenty-five over a tree that already held twenty-nine
+        // -- the games wall and the editor's game form went in without moving it -- so both halves were
+        // counted again from the glob rather than incremented, as they were the last time.
+        Assert.True(files.Count >= 30,
+            "The standing accessibility rules found " + files.Count + " files to scan. There are thirty: "
+            + "twenty-one .razor files and index.html in the web project, eight .razor files in the editor. "
+            + "Fewer means WebRoot.FilesWithEditor stopped finding them, and a rule with no subjects passes "
+            + "over nothing.");
         Assert.Contains(WebRoot.EditorPrefix + "Pages/RecordEditor.razor", names);
         Assert.Contains(WebRoot.EditorPrefix + "Components/RecordForm.razor", names);
         Assert.Contains(WebRoot.EditorPrefix + "Components/Worklist.razor", names);

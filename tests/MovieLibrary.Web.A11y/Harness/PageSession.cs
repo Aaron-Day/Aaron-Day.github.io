@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using MovieLibrary.Web.Pages;
 using MovieLibrary.Web.Services;
 
@@ -211,9 +211,17 @@ public sealed class PageSession : IAsyncDisposable
     public Task GamesSentenceAsync(string sentence) => SentenceAsync(".games-state p", sentence);
 
     /// <summary>
-    /// One wait, parameterized by the container, because the SIX above differ in nothing else:
+    /// Waits for the one-sentence state paragraph on a GAME's own page to hold a sentence. Only for the
+    /// states that HAVE a sentence: a loaded game's first paragraph is its byline or the line naming what
+    /// it expands, which <see cref="GameAsync"/> waits for instead.
+    /// </summary>
+    public Task GameSentenceAsync(string sentence) => SentenceAsync(".game-state p", sentence);
+
+    /// <summary>
+    /// One wait, parameterized by the container, because the SEVEN above differ in nothing else:
     /// <c>StateSentenceAsync</c>, <c>FilmSentenceAsync</c>, <c>ShowSentenceAsync</c>,
-    /// <c>EpisodeSentenceAsync</c>, <c>TvSentenceAsync</c> and <c>GamesSentenceAsync</c>, one per state
+    /// <c>EpisodeSentenceAsync</c>, <c>TvSentenceAsync</c>, <c>GamesSentenceAsync</c> and
+    /// <c>GameSentenceAsync</c>, one per state
     /// container. The THIRD page is
     /// what moved this out into a parameter -- each page has a state container of its own so the gate can
     /// tell which page it is looking at, and copies of one Playwright wait are how that design turns into
@@ -259,6 +267,26 @@ public sealed class PageSession : IAsyncDisposable
     /// </remarks>
     public Task EpisodeAsync() =>
         Page.Locator(".episode-byline").First.WaitForAsync(new LocatorWaitForOptions { Timeout = BootTimeout });
+
+    /// <summary>
+    /// Waits for a GAME's own page to have its game on it.
+    /// </summary>
+    /// <remarks>
+    /// <c>.game-art</c> and not <c>dl.facts</c>, for the reason <see cref="EpisodeAsync"/> gives for not
+    /// using it either: this page's Details list is guarded on there being a fact to put in it, and the
+    /// published collection holds a record with no age, no playtime, no complexity, no mechanic and no
+    /// category, so a game deciding the signal is no signal at all. <c>.game-art</c> is rendered in every
+    /// Ready-with-a-game branch and in none of the other three, so it separates a loaded game from one
+    /// still loading and from an address no game answers.
+    /// <para>
+    /// WHICH IS ALSO HOW A STALE HANDLE FAILS LOUDLY. <c>Catalog.FirstGameHandle</c> is a literal, because
+    /// the suite may not read the owner's published catalog to derive one; if the owner renamed that
+    /// record, the page would render its not-found state, this wait would time out, and the gate would say
+    /// so -- rather than scanning a heading and a sentence and reading as a scan of a game.
+    /// </para>
+    /// </remarks>
+    public Task GameAsync() =>
+        Page.Locator(".game-art").First.WaitForAsync(new LocatorWaitForOptions { Timeout = BootTimeout });
 
     /// <summary>
     /// Waits for the address this session loaded to have finished becoming whatever it becomes, so the scan cannot run against a
@@ -311,6 +339,17 @@ public sealed class PageSession : IAsyncDisposable
         if (await Page.Locator(".show-state").CountAsync() > 0)
         {
             await SubjectAsync();
+            return;
+        }
+
+        // ONE GAME BEFORE THE GAMES WALL. The two class names share no token -- ".game-state" and
+        // ".games-state" are different tokens to a class selector, so neither arm can match the other's
+        // page and the order is convention rather than correctness. It is kept because the order of this
+        // whole method is "most specific first", and a reader adding a sixth container should find the
+        // detail pages above the walls.
+        if (await Page.Locator(".game-state").CountAsync() > 0)
+        {
+            await GameAsync();
             return;
         }
 

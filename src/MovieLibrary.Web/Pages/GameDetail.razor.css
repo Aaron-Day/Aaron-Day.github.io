@@ -1,0 +1,182 @@
+﻿/* ONE GAME'S PAGE. The film page's stylesheet over a game's own fields, and deliberately the same shape:
+   the grid, the frame and the quiet byline are that page's, with the box art square where a poster is 2:3.
+
+   NOTHING HERE DECLARES overflow, IN ANY FORM, AND StyleContractTests PINS THE ABSENCE. Two reasons, both
+   of them this page's and neither hypothetical. The rating control's tooltip is positioned ABOVE its star
+   and has to escape the frame upward: an overflow of any value on an ancestor clips it, and the tip is the
+   only visible text that control has, so clipping it is SC 3.3.2 Labels or Instructions, Level A, failing
+   silently. And a scroll container between a focused control and the viewport reserves nothing for the
+   fixed error bar, so the focused chip comes to rest under it -- SC 2.4.11 Focus Not Obscured (Minimum),
+   Level AA, failed by layout rather than by the focus code. FilmDetail.razor.css carries the full reading.
+
+   NO SCOPE IS SHARED WITH ANY OTHER COMPONENT. The csproj pairs FacetPanel.razor.css and
+   GameFacetPanel.razor.css under one CssScope, and a rule in the games panel was found restyling the film
+   and TV panel through it; this file is deliberately NOT in that list, so the build gives it a scope of its
+   own and no selector here can reach another component's markup. */
+
+/* THE EXPANSION LINE, above the byline and in the franchise line's quiet treatment on the film page, which
+   is the same fact in the same slot: a record naming something it belongs to. flex-basis: 100% and
+   max-width: none keep it on a line of its own -- both paragraphs are items of .game-state's wrapping flex
+   row, and under app.css's `.game-state p` basis and 68ch cap the byline would otherwise sit beside it.
+   (0,2,0) against that rule's (0,1,1), so this wins on specificity and not on load order. */
+.game-expands {
+  flex-basis: 100%; max-width: none;
+  color: var(--dim); font-size: .85rem;
+}
+
+/* THE LINK IS THE WHOLE LINE, so it is a standalone control rather than a link in a run of prose, and it
+   takes the public touch floor from the token. THE TOKEN AND NEVER THE FIGURE: --touch is declared once in
+   app.css and every control in the app is sized from it, so a change to the floor reaches this line too.
+   inline-flex because min-height does nothing to an inline box, and a width of its own would make the
+   target the width of the column rather than of the words. app.css underlines every anchor in the app and
+   nothing here takes that away, so the link is not told from the text around it by colour alone. */
+.game-expands a {
+  display: inline-flex; align-items: center;
+  min-height: var(--touch);
+}
+
+/* THE BYLINE, which is the film page's byline rule verbatim and is one of the two reasons .game-state is in
+   app.css's selector lists at all: it is a flex row INSIDE a container whose paragraph rule sets a
+   flex-basis for a block of prose, and it is (0,2,0) against that rule's (0,1,1).
+   white-space: nowrap on the spans so "45 to 60 minutes" never breaks across the gap and read as two facts.
+   THE PLAYER AND PLAYTIME FACTS OVERRIDE IT BACK, for the reason PosterTile.razor.css gives for the same
+   three captions: "Community 7.6/10" and a six-count player phrase are long enough to leave the row at
+   320px, and overflow-wrap: anywhere is the floor under a phrase with no space to break at. There is no
+   overflow declared anywhere in this file to catch what escaped, by design, so the wrap has to be the fix. */
+.game-byline {
+  display: flex; flex-wrap: wrap; gap: 0 .75rem;
+  color: var(--dim); line-height: 1.5;
+}
+.game-byline > span { white-space: nowrap; }
+.game-byline > .game-players,
+.game-byline > .game-playtime,
+.game-byline > .game-community-rating { white-space: normal; overflow-wrap: anywhere; }
+
+/* THE TWO COLUMNS. One column until 48rem, as the film page's are, and the box's track is its own max-width
+   so the artwork does not stretch into a wide screen. */
+.game-art { display: grid; gap: 1.5rem; align-items: start; }
+
+@media (min-width: 48rem) {
+  .game-art { grid-template-columns: 15rem minmax(0, 1fr); }
+}
+
+/* THE BOX ON ONE SCREEN AND THE TEXT ON THE OTHER when a dual-screen phone has this page spanned across
+   both: the 15rem track above would put the hinge through the middle of the description. app.css owns
+   --seam, the arithmetic and the reason this is not an orientation query. Directly AFTER the 48rem rule,
+   which is what makes it win at the same specificity. */
+@media (horizontal-viewport-segments: 2) {
+  .game-art {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}
+
+/* THE FRAME EXISTS TO BE A CONTAINING BLOCK, and position: relative here is LOAD-BEARING FROM
+   FavoriteButton.razor.css, which positions the heart into the artwork's upper-right corner and names this
+   frame among the ones a hover can reveal an unmarked heart in. .game-art could not serve: it is the
+   two-column grid, so its upper-right corner is the top of the description rather than the artwork. The cap
+   is repeated here because the heart measures from THIS element's corner, so the frame has to be the width
+   of the box art and not of the column.
+   It holds the score as well, so it is the owner's COLUMN rather than the artwork's own box -- which is
+   what makes the no-overflow rule at the head of this file about this element above all. */
+.game-box-frame { position: relative; width: 100%; max-width: 15rem; }
+
+/* THE BOX ART IS SQUARE AND THE PICTURE INSIDE IT IS NOT.
+   height: auto IS LOAD-BEARING and is not tidying: the markup's height="1200" is a presentational hint that
+   pins the used height, and aspect-ratio only resolves a dimension that is auto, so without this the art is
+   STRETCHED to a square rather than scaled inside one.
+   object-fit: contain, for the reason PosterTile.razor.css gives for the tiles: every committed box is
+   capped at 1200 on its long edge and no two share a shape, so cover would crop a long box to a square and
+   take the title off a third of the collection. contain fits the whole picture and leaves the rest of the
+   square showing, which is what object-position and the panel tint below are for.
+   display: block so the square is a block box and the frame has a height to position the heart against. */
+.game-box {
+  display: block;
+  width: 100%; height: auto; aspect-ratio: 1 / 1;
+  object-fit: contain; object-position: center;
+  border-radius: 6px; border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--panel2), var(--panel));
+}
+
+/* --line is 1.37:1 on --bg and app.css records it as FAILING SC 1.4.11, which is correct here for the
+   reason the film page's placeholder gives: the frame round the artwork is neither a user interface
+   component nor a graphical object required to understand the content, because the game's name and every
+   fact about it are text on this page. Do not promote it to --line-strong; everything that IS a control's
+   only boundary already uses that token. */
+
+/* THE DESCRIPTION, which is the scrape's own markup through GameProse and is the only place in the app
+   where text the owner did not type reaches the page as elements. The rules below are therefore written
+   against the CLOSED VOCABULARY that class pins -- p, br, em, strong, ul, li, table, tbody, tr, th, td --
+   and against nothing else.
+   max-width: 68ch and line-height: 1.5 are app.css's `.page-section p`, applied to the CONTAINER so that
+   every paragraph inside inherits the measure. 1.5 unitless, so a text-spacing override cannot clip it
+   (SC 1.4.12 Text Spacing). */
+.game-description {
+  max-width: 68ch;
+  color: var(--txt);
+  line-height: 1.5;
+}
+
+/* EVERY RULE BELOW IS ::deep, AND IT IS LOAD-BEARING RATHER THAN A FLOURISH. MEASURED IN THE GENERATED
+   BUNDLE: Blazor's scope rewrite appends the scope attribute to the LAST compound selector of a rule, so
+   `.game-description li` compiles to `.game-description li[b-...]` -- and these elements come out of a
+   MarkupString, which the renderer inserts as raw HTML and adds no attribute to. Every one of these rules
+   matched NOTHING, with the page rendering, the stylesheet loading and every assertion in the suite green:
+   the first build of this file had all seven written that way and the defect was visible only in
+   release/wwwroot/MovieLibrary.Web.styles.css. ::deep moves the attribute onto the CONTAINER, which this
+   component does render, and leaves the descendant unscoped -- which is the only shape that can reach
+   content the component did not write. The rules above are NOT ::deep and must not become it: their
+   subjects are this page's own elements and carry the attribute themselves.
+
+   app.css's base `p { margin-bottom: 1rem }` is what separates the paragraphs, and the LAST child loses its
+   margin so the section does not end in a blank measure. */
+.game-description ::deep > :last-child { margin-bottom: 0; }
+
+/* THE LIST KEEPS ITS MARKERS, which is the opposite of every other list in this app and is deliberate: this
+   is prose a publisher wrote, where the bullets are part of the content, and a list whose markers CSS
+   removes loses its list semantics in Safari and VoiceOver unless role="list" puts them back -- and nothing
+   can put that role on an element GameProse emitted. Keeping the markers keeps the semantics. */
+.game-description ::deep ul { margin: 0 0 1rem; padding-left: 1.5rem; }
+.game-description ::deep li { margin-bottom: .25rem; }
+
+/* THE ONE TABLE IN THE COLLECTION. border-collapse so the promoted row headers and their cells read as one
+   grid rather than as boxes; the header cells are left-aligned because they are ROW headers naming the rows
+   beside them and a centred row header reads as a column header.
+   width: auto and not 100%: it is a two-column contents list in one record, and stretching it to the measure
+   would put the second column a screen away from the first. */
+.game-description ::deep table {
+  border-collapse: collapse;
+  margin: 0 0 1rem;
+}
+.game-description ::deep th, .game-description ::deep td {
+  text-align: left; vertical-align: top;
+  padding: .25rem .75rem .25rem 0;
+}
+.game-description ::deep th { font-weight: 600; }
+
+/* THE TAG LINKS. Nothing is declared for them beyond this, and that is the point: they are links in a run
+   of text inside a dd, so app.css's underline and --accent2 are their whole appearance, and SC 2.5.8's
+   inline exemption is what lets them be the size of their words. A min-height here would turn each into a
+   block-shaped target in the middle of a sentence and break the run.
+   THE WORD THAT IS NOT A LINK IS NOT STYLED TO LOOK LIKE ONE EITHER. "Expansion" renders as a span because
+   no address can filter by it, and it inherits the dd's own colour: giving it the link colour would promise
+   a control that is not there. */
+
+/* THE EXPANSIONS AND THE TWO OUTWARD LINKS are lists of standalone controls, so each link DOES take the
+   public touch floor, from the token and never from the figure. inline-flex rather than block, so the
+   target is the width of the name and not of the page. */
+.game-expansions, .game-links {
+  list-style: none;
+  margin: 0; padding: 0;
+  display: flex; flex-direction: column;
+}
+.game-expansions a, .game-links a {
+  display: inline-flex; align-items: center;
+  min-height: var(--touch);
+}
+
+/* THE PROVENANCE PARAGRAPHS NEED A MARGIN THAT app.css TOOK AWAY. `.page-section p` sets margin: 0, which
+   is right for a section holding ONE paragraph and wrong for the only section in the app holding four: they
+   would run together into a single block. The margin goes on every paragraph but the first, so the gap
+   below the heading is still the section's own. */
+.game-provenance p + p { margin-top: .75rem; }

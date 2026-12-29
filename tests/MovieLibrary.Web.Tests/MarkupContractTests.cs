@@ -152,27 +152,28 @@ public class MarkupContractTests
         // walk that stopped matching -- and behind the exact-array comparison its message was unreachable,
         // because any shortfall failed the equality a line earlier. The equality still follows, and still
         // pins identity and order rather than merely the number.
-        Assert.True(addresses.Count >= 11,
-            "The contracts discovered " + addresses.Count + " addresses. Eleven exist: \"/\" and "
+        Assert.True(addresses.Count >= 12,
+            "The contracts discovered " + addresses.Count + " addresses. Twelve exist: \"/\" and "
             + "\"/movies\" (both Movies.razor), \"/movies/1\" (FilmDetail.razor), \"/games\" "
-            + "(Games.razor), \"/lists\" "
+            + "(Games.razor), \"/games/1\" (GameDetail.razor), \"/lists\" "
             + "(Lists.razor), \"/not-found\", \"/tv\" (Tv.razor), \"/tv/1\" (ShowDetail.razor), "
             + "\"/tv/1/1\" and \"/tv/1/unknown/1\" (both EpisodeDetail.razor, which answers two routes "
             + "because an unplaced row cannot be addressed by a slot it does not have), and "
             + "an unmatched URL, which reaches NotFound by the router's NotFoundPage path rather than by "
-            + "its route. AddressOf fills every route parameter with \"1\", so the three detail pages are "
+            + "its route. AddressOf fills every route parameter with \"1\", so the four detail pages are "
             + "scanned in their not-found state here -- their loaded states are covered by their own test "
-            + "files. Fewer than eleven means the reflection walk in AppUnderTest stopped finding routes, "
+            + "files. Fewer than twelve means the reflection walk in AppUnderTest stopped finding routes, "
             + "not that the site shrank.");
 
         // 8 + 2 = 10 was the episode page's two routes, measured on 2026-12-15; the games wall made it 11
-        // on 2026-12-28. Ordinal order puts
+        // and the game's own page 12, both on 2026-12-28. Ordinal order puts
         // "/tv/1/unknown/1" BEFORE "/tv/1/1" because AddressOf fills a parameter AFTER sorting the
-        // templates, and "/tv/{Slug}/unknown/{Row}" sorts first ('u' is 0x75, '{' is 0x7B).
+        // templates, and "/tv/{Slug}/unknown/{Row}" sorts first ('u' is 0x75, '{' is 0x7B). It puts
+        // "/games" before "/games/1" for the plainer reason that the shorter string is a prefix of it.
         Assert.Equal(
             new[]
             {
-                "/", "/games", "/lists", "/movies", "/movies/1", "/not-found", "/tv", "/tv/1",
+                "/", "/games", "/games/1", "/lists", "/movies", "/movies/1", "/not-found", "/tv", "/tv/1",
                 "/tv/1/unknown/1", "/tv/1/1",
                 AppUnderTest.UnmatchedUrl,
             },

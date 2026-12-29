@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -100,19 +100,20 @@ public class PageTests : BunitContext
             .Select(r => r.Template)
             .OrderBy(t => t, StringComparer.Ordinal);
 
-        // Ten templates on eight components: Movies answers two, and EpisodeDetail answers two because an
+        // Eleven templates on nine components: Movies answers two, and EpisodeDetail answers two because an
         // unplaced row cannot be addressed by a slot it does not have. Ordinal order puts
         // "/tv/{Slug}/unknown/{Row}" BEFORE "/tv/{Slug}/{Code}" -- 'u' is 0x75 and '{' is 0x7B -- which is
-        // measured and not arranged, and "/games" before "/lists" because 'g' is 0x67.
+        // measured and not arranged, and "/games" before "/games/{Handle}" and both before "/lists".
         //
-        // "/games" IS THE WALL AND THERE IS NO "/games/{Handle}" BESIDE IT. A game's own page does not
-        // exist yet, so an address under the wall reaches the router's not-found page -- which is what
-        // RouteAnnouncer.razor's own note turns on when it declines to add a third prefix arm in advance.
+        // "/games" IS THE WALL AND "/games/{Handle}" IS ONE GAME. The second arrived with GameDetail and
+        // brought RouteAnnouncer's third prefix arm with it, which is the condition that file's own note
+        // set when it declined to add the arm in advance: without it every game page announces itself as
+        // the not-found page.
         Assert.Equal(
             new[]
             {
-                "/", "/games", "/lists", "/movies", "/movies/{Key}", "/not-found", "/tv", "/tv/{Slug}",
-                "/tv/{Slug}/unknown/{Row}", "/tv/{Slug}/{Code}",
+                "/", "/games", "/games/{Handle}", "/lists", "/movies", "/movies/{Key}", "/not-found", "/tv",
+                "/tv/{Slug}", "/tv/{Slug}/unknown/{Row}", "/tv/{Slug}/{Code}",
             },
             templates);
     }

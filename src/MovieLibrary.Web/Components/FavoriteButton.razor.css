@@ -1,16 +1,19 @@
-﻿/* The heart. ONE APPEARANCE AT ALL FIVE CALL SITES -- Movies.razor, Tv.razor, FilmDetail.razor,
-   ShowDetail.razor, EpisodeDetail.razor -- each putting it in the upper-right corner of the artwork beside
+﻿/* The heart. ONE APPEARANCE AT ALL SEVEN CALL SITES -- Movies.razor, Tv.razor, Games.razor,
+   FilmDetail.razor, ShowDetail.razor, EpisodeDetail.razor, GameDetail.razor -- each putting it in the
+   upper-right corner of the artwork beside
    it. No second placement, no ancestor selector, no specificity pairing to keep in step, and SC 3.2.4
    Consistent Identification comes free: the same glyph in the same corner of the same kind of artwork
    everywhere.
 
-   IT NEEDS A POSITIONED ANCESTOR IN FOUR PLACES, and nothing in CSS can say so: `.tile` in
+   IT NEEDS A POSITIONED ANCESTOR IN FIVE PLACES, and nothing in CSS can say so: `.tile` in
    PosterTile.razor.css, `.film-poster-frame` in FilmDetail.razor.css, `.show-poster-frame` in
-   ShowDetail.razor.css and `.episode-still-frame` in EpisodeDetail.razor.css. Each declares
-   position: relative with a comment pointing here. FOUR PLACES AND FIVE CALL SITES, which is not a
-   contradiction and is the one thing to read carefully before editing either number: Movies.razor and
-   Tv.razor both render their hearts inside PosterTile's `.tile`, so two of the five share one frame. Lose
-   one and sixty hearts collect in a corner of the page -- a failure that reads as a bug in this file.
+   ShowDetail.razor.css, `.episode-still-frame` in EpisodeDetail.razor.css and `.game-box-frame` in
+   GameDetail.razor.css. Each declares
+   position: relative with a comment pointing here. FIVE PLACES AND SEVEN CALL SITES, which is not a
+   contradiction and is the one thing to read carefully before editing either number: Movies.razor,
+   Tv.razor and Games.razor all render their hearts inside PosterTile's `.tile`, so three of the seven
+   share one frame. Lose one and sixty hearts collect in a corner of the page -- a failure that reads as a
+   bug in this file.
 
    THE DISC IS THE CONSTANT REFERENCE TONE, and it is the whole reason the state cue works. An earlier
    design put two tones on the glyph itself and had no backdrop: whichever tone was near the artwork
@@ -189,23 +192,25 @@
      2026-12-07 decision is recorded, and for the same reason: a reader must not conclude from silence that
      a fourth surface was added to a known failure without anybody asking.
 
-     THE FOUR FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
-     "my positioned ancestor", and those four are the same four the file's opening comment lists; a call
+     THE FIVE FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
+     "my positioned ancestor", and those five are the same five the file's opening comment lists; a call
      site whose artwork sits in a frame of its own has to be added here BY HAND or its hearts never appear.
-     A further WALL would not: a third grid reusing PosterTile's `.tile` is already covered by the first
-     selector, which is why this list is four long where the call sites are five.
+     A further WALL would not: the games grid reuses PosterTile's `.tile` and was covered by the first
+     selector the day it shipped, which is why this list is five long where the call sites are seven.
      WHAT THE TEST ACTUALLY PINS, since this sentence used to claim more: StyleContractTests'
-     AnUnmarkedHeartIsRevealedByEveryPointerAndByFocus names the same four frames as its own literals and
-     asserts that each has a ":hover .tile-fav" selector here. So DROPPING one of the four fails it, and
-     nothing compares either list with this comment in either direction -- ADDING a fifth frame to the
+     AnUnmarkedHeartIsRevealedByEveryPointerAndByFocus names the same five frames as its own literals and
+     asserts that each has a ":hover .tile-fav" selector here. So DROPPING one of the five fails it, and
+     nothing compares either list with this comment in either direction -- ADDING a SIXTH frame to the
      selectors below without adding it to the test passes, and so does the reverse until the selector is
-     missing. The two lists and this paragraph are kept level by hand. */
+     missing. The two lists and this paragraph are kept level by hand, and `.game-box-frame` went into both
+     on 2026-12-28 with the game's own page. */
   .tile-fav[aria-pressed="false"] { opacity: 0; }
 
   .tile:hover .tile-fav,
   .film-poster-frame:hover .tile-fav,
   .show-poster-frame:hover .tile-fav,
-  .episode-still-frame:hover .tile-fav { opacity: 1; }
+  .episode-still-frame:hover .tile-fav,
+  .game-box-frame:hover .tile-fav { opacity: 1; }
 
   /* :focus-visible AND NOT :focus, WHICH IS WHAT THE OWNER ASKED FOR AND IS A REVERSAL RECORDED HERE.
      This was :focus for one build, on the reasoning that a focused control should never be invisible.

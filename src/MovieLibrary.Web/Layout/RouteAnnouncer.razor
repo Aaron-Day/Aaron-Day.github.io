@@ -35,9 +35,9 @@
     // it from the focus move; FilmDetail.razor's Ready arm sets out that condition in full. Route stays
     // single-caller, which SourceContractTests pins.
     // A page added with no entry still falls to "Page not found" and still fails the route contract, so this
-    // is not a hole in it: BOTH prefixes -- "movies/" and "tv/" -- are matched explicitly and nothing else
-    // reaches the null arm. (It read "the prefix" while there was one; the series page added the second and
-    // the episode page's two routes are now under it as well.)
+    // is not a hole in it: ALL THREE prefixes -- "movies/", "tv/" and "games/" -- are matched explicitly and
+    // nothing else reaches the null arm. (It read "the prefix" while there was one; the series page added the
+    // second, the episode page's two routes came under it as well, and the game page brought the third.)
     private static string? PageNameFor(string path) => path.ToLowerInvariant() switch
     {
         "" or "movies" => "Movies",
@@ -45,15 +45,8 @@
 
         // The board games wall. An EXACT arm, like the two above, and there is no collision with the local
         // game editor's "editor/games": this table matches whole paths and not prefixes, so the two are
-        // different keys rather than one prefix serving both.
-        //
-        // AND THERE IS DELIBERATELY NO "games/" PREFIX ARM BESIDE THE TWO BELOW. A game's own page does not
-        // exist yet, so no route answers "games/anything": the router renders its not-found page there, and
-        // "Page not found" is the TRUE announcement for it. A null arm added in advance would write the
-        // region empty on a page that really is the not-found page -- a page whose name is announced as
-        // nothing -- which is the same defect as announcing a name for an address the router does not serve,
-        // in the other direction. Whatever adds that page adds the arm with it, in the same change, and the
-        // "BOTH prefixes" sentence below becomes three.
+        // different keys rather than one prefix serving both. It is also no collision with the "games/"
+        // prefix arm below, because an exact arm is matched first and "games" alone has no trailing slash.
         "games" => "Games",
 
         // The owner's own lists. It names itself from the address, unlike a film or a series: the page is
@@ -71,6 +64,17 @@
         // Null writes the region EMPTY rather than guessing, which is what keeps the previous page's name
         // from standing over an episode that is still loading.
         var p when p.StartsWith("tv/", StringComparison.Ordinal) => null,
+
+        // A BOARD GAME NAMES ITSELF TOO, and this arm is the third of the three the sentence above counts.
+        // "games/azul" carries a handle and not a name: the path says "azul-stained-glass-of-sintra" and the
+        // heading says "Azul: Stained Glass of Sintra", and a handle is lower-cased and hyphenated, so it
+        // cannot be turned back into the game's own text. Null writes the region EMPTY rather than guessing,
+        // which is what keeps the wall's name from standing over a game that is still loading.
+        // WITHOUT THIS ARM EVERY GAME PAGE ANNOUNCES "Page not found" ON A PAGE THAT EXISTS. It was withheld
+        // on purpose while no route answered "games/anything" -- "Page not found" was the TRUE announcement
+        // then -- and it arrives in the same change as the page, which is the condition the note that stood
+        // here set.
+        var p when p.StartsWith("games/", StringComparison.Ordinal) => null,
 #if DEBUG
         // The local record editor. Debug only, because Release does not serve this address at all and
         // announcing a name for an address the router answers with its not-found page would be a lie. The

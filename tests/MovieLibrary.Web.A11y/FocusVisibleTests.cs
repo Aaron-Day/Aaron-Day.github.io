@@ -53,8 +53,8 @@ namespace MovieLibrary.Web.A11y;
 /// <b>The three subjects.</b> <c>.rating-tip</c> is a custom tooltip, which the criterion's <b>Note 2</b>
 /// names as the archetype of covered content. <c>.tile-fav</c> (the heart) and <c>.list-chip-remove</c>
 /// (a chip's x) are the non-obvious call, and they are subjects because <b>the hover trigger is an
-/// ANCESTOR</b> - <c>.tile</c>, <c>.film-poster-frame</c>, <c>.show-poster-frame</c> or
-/// <c>.episode-still-frame</c> for the heart, the <c>li</c> for the x. What the hover reveals is therefore content in addition to the triggering
+/// ANCESTOR</b> - <c>.tile</c>, <c>.film-poster-frame</c>, <c>.show-poster-frame</c>,
+/// <c>.episode-still-frame</c> or <c>.game-box-frame</c> for the heart, the <c>li</c> for the x. What the hover reveals is therefore content in addition to the triggering
 /// component rather than the trigger itself. <b>Note 3</b>'s exclusion cannot be stretched into
 /// "revealing a pre-existing hidden component is never additional content", because Note 2 covers custom
 /// tooltips and a custom tooltip is also a pre-existing hidden component. The exclusion rests on
@@ -126,6 +126,24 @@ namespace MovieLibrary.Web.A11y;
 /// <b>meaningful</b> content (including the trigger element itself)". We took the normative wording,
 /// which is why the heart fails. An auditor working from the gloss could reach the other answer for a
 /// particular poster - but not for arbitrary artwork, which is what this app serves.
+/// </para>
+/// <para>
+/// <b>THE FIFTH FRAME IS A GAME'S OWN PAGE, AND IT ADDS NO NEW KIND OF SURFACE.</b> Recorded the way the
+/// 2026-12-07 decision and the episode page's frame are recorded, so that nobody reads silence as nobody
+/// having looked. <c>.game-box-frame</c> puts the same disc over the same box art the GAMES WALL already
+/// puts it over: that wall renders its hearts inside <c>PosterTile</c>'s <c>.tile</c>, so the first
+/// selector in <c>FavoriteButton.razor.css</c> covered 308 box images the day the wall shipped, and this
+/// frame is the one game at a larger size. Everything in the ruling above transfers unchanged - the
+/// mechanism, the criterion, the F114 shape, and the narrowing to a hover-capable machine with no coarse
+/// pointer - and the only thing that moved is how many frames can reveal a heart.
+/// </para>
+/// <para>
+/// <b>AND THE EXEMPTION IS NOT CLAIMED HERE EITHER, although this one surface could tempt it.</b> A box
+/// image is fitted whole inside its square with <c>object-fit: contain</c>, so on a record whose artwork is
+/// not square the disc's corner can land on the frame's own tint rather than on the picture. That is the
+/// Understanding page's "appears over white space" shape - but only for SOME records, and the collection's
+/// 308 boxes are every shape between 168px and 1200px on a side. The normative wording is taken as it is
+/// taken above, for arbitrary artwork, so the heart's Dismissable failure stands on this page too.
 /// </para>
 /// <para>
 /// <b>The heart's failure is narrow, and it is real.</b> It is specific to a hover-capable machine with

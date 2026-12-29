@@ -1,4 +1,4 @@
-using Bunit;
+﻿using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Web.Services;
@@ -166,11 +166,19 @@ public class RouteAnnouncerTests : BunitContext
         // case, punctuation and accents, so "another-stray-row" cannot be turned back into the row's text
         // and may match no row at all.
         //
+        // A GAME'S PAGE IS THE SAME CASE and arrived with the "games/" prefix arm. The address carries a
+        // HANDLE -- "azul-stained-glass-of-sintra" -- and the heading carries the game's own text, and a
+        // handle is lower-cased and hyphenated, so there is nothing to read back off the path. Without that
+        // arm every game page would announce "Page not found" while being a page that exists, which is what
+        // this assertion holds it to from here on.
+        //
         // THIS IS NOT A HOLE IN THIS CONTRACT, which is the thing to check before accepting the branch. The
-        // null arm is reached only by an explicit "movies/" or "tv/" prefix, so a page added with no entry
-        // still falls through to "Page not found" and still fails the assertion below. What the branch gives
+        // null arm is reached only by an explicit "movies/", "tv/" or "games/" prefix, so a page added with
+        // no entry still falls through to "Page not found" and still fails the assertion below. What the
+        // branch gives
         // up is this test's cover for the detail page's OWN announcement, and that is covered instead by
-        // FilmDetailTests and EpisodeDetailTests, which drive the cached and the uncached arrival separately
+        // FilmDetailTests, EpisodeDetailTests and GameDetailTests, which drive the cached and the uncached
+        // arrival separately
         // -- the two differ in whether a reader has already heard the name from the focus move, and a
         // reflective walk cannot choose which of them it gets.
         if (template.Contains('{', StringComparison.Ordinal))

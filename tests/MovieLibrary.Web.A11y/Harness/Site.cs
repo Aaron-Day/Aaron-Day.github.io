@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using MovieLibrary.Web.Pages;
 using MovieLibrary.Web.Services;
 
@@ -78,7 +78,8 @@ internal static class Site
         template.Replace("{Key}", Catalog.FirstKey, StringComparison.Ordinal)
                 .Replace("{Slug}", Catalog.FirstSlug, StringComparison.Ordinal)
                 .Replace("{Code}", Catalog.FirstCode, StringComparison.Ordinal)
-                .Replace("{Row}", Catalog.FirstRow, StringComparison.Ordinal);
+                .Replace("{Row}", Catalog.FirstRow, StringComparison.Ordinal)
+                .Replace("{Handle}", Catalog.FirstGameHandle, StringComparison.Ordinal);
 
     /// <summary>
     /// The series page's own address, for a scan that wants THAT page rather than every address. Through
@@ -107,6 +108,13 @@ internal static class Site
     /// by name. Through <see cref="Filled"/> for <see cref="ShowUrl"/>'s reason.
     /// </summary>
     public static string UnplacedEpisodeUrl => Filled("/tv/{Slug}/unknown/{Row}");
+
+    /// <summary>
+    /// One game's own address, for a test that wants THAT page. Through <see cref="Filled"/> for
+    /// <see cref="ShowUrl"/>'s reason, and its handle is a literal for the reason
+    /// <see cref="Catalog.FirstGameHandle"/> gives.
+    /// </summary>
+    public static string GameUrl => Filled("/games/{Handle}");
 
     /// <summary>
     /// The furnished episode's address: the one episode carrying a still and an overview.

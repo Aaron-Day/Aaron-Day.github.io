@@ -40,15 +40,16 @@ public class RouteScanTests(BrowserGate gate, ITestOutputHelper output)
         var addresses = Site.Addresses();
         output.WriteLine("addresses: " + string.Join(" ", addresses));
 
-        Assert.True(addresses.Count >= 11,
-            "The route scan found " + addresses.Count + " address(es). The site serves at least eleven: \"/\" "
+        Assert.True(addresses.Count >= 12,
+            "The route scan found " + addresses.Count + " address(es). The site serves at least twelve: \"/\" "
             + "and \"/movies\" (both the movies wall), \"/tv\" (the series wall), \"/games\" (the games "
             + "wall), one film, one series, one "
-            + "episode by its slot, one unplaced row, \"/lists\", \"/not-found\", and an unmatched address. "
+            + "episode by its slot, one unplaced row, one game, \"/lists\", \"/not-found\", and an "
+            + "unmatched address. "
             + "Fewer means the reflection over RouteAttribute stopped finding pages, and every scan below "
             + "would pass vacuously. The floor was 5 until 2026-12-22 and had been satisfiable by less than "
-            + "half the site since the series side went in, and was raised to 11 with the games wall on "
-            + "2026-12-28, so raise it with the next page rather than "
+            + "half the site since the series side went in, was raised to 11 with the games wall and to 12 "
+            + "with the game's own page, both on 2026-12-28, so raise it with the next page rather than "
             + "leaving it to be re-measured.");
 
         Assert.Contains("/", addresses);
@@ -66,10 +67,13 @@ public class RouteScanTests(BrowserGate gate, ITestOutputHelper output)
         Assert.Contains(Site.UnplacedEpisodeUrl, addresses);
         Assert.Contains("/lists", addresses);
 
-        // AND THE GAMES WALL BY NAME, for the reason the series side is named: it is the one address on
+        // AND THE GAMES SIDE BY NAME, for the reason the series side is named: these are the addresses on
         // this list whose records the harness does not write, so a page that stopped being discovered takes
-        // the only scan of the real published catalogue with it.
+        // the only scan of the real published catalogue with it. The game's own page needs a line of its
+        // own: these are EQUALITY checks over the collection, not substring checks over one string, so
+        // "/games" says nothing at all about whether "/games/pandemic" is there.
         Assert.Contains("/games", addresses);
+        Assert.Contains(Site.GameUrl, addresses);
 
         // An address Site could not fill is the hole this guard exists for: a template with an unfilled
         // parameter in it is not a URL, the page answers it with its not-found branch, and the scan stays

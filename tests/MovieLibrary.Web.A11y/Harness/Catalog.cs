@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using MovieLibrary.Core.Identity;
 using MovieLibrary.Core.Models;
@@ -112,6 +112,31 @@ internal static class Catalog
     /// It is record 0, which <see cref="Build"/> furnishes for exactly this purpose.
     /// </summary>
     public static string FirstKey => Build(1)[0].K;
+
+    /// <summary>
+    /// The handle of the game a game-page scan lands on.
+    /// </summary>
+    /// <remarks>
+    /// <b>A LITERAL, which every other address in this harness is not, and the reason is a rule rather than
+    /// a shortcut.</b> This harness WRITES the films and the series it scans, so their keys are derived from
+    /// what it wrote; it writes no games document at all, because the games wall is scanned against the
+    /// owner's own published collection. Deriving a handle would mean reading
+    /// <c>wwwroot/data/games.json</c>, and <c>RepositoryFileTests.NoTestReadsTheOwnersOwnCatalog</c> forbids
+    /// any test in this repository from doing that.
+    /// <para>
+    /// <b>A STALE VALUE FAILS LOUDLY RATHER THAN SCANNING NOTHING</b>, which is what makes the literal safe:
+    /// <c>PageSession.GameAsync</c> waits for <c>.game-art</c>, which only a loaded game renders, so a
+    /// renamed record times the gate out by name instead of leaving a green scan of a not-found page. The
+    /// collection is a frozen 2023 snapshot, so the value changes only if the owner renames the record.
+    /// </para>
+    /// <para>
+    /// It is this record and not the alphabetically first for a reason worth keeping: it carries three
+    /// expansions, seven mechanics, a category, both complexity scores, a community rating, both outward
+    /// links and a description holding the one heading shape the description transform rewrites -- so the
+    /// scan lands on a page with every section of it drawn rather than on the quietest game in the library.
+    /// </para>
+    /// </remarks>
+    public const string FirstGameHandle = "pandemic";
 
     private static readonly JsonSerializerOptions Published = new()
     {
