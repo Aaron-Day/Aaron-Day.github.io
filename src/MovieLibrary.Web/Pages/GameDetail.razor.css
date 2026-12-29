@@ -143,7 +143,20 @@
    grid rather than as boxes; the header cells are left-aligned because they are ROW headers naming the rows
    beside them and a centred row header reads as a column header.
    width: auto and not 100%: it is a two-column contents list in one record, and stretching it to the measure
-   would put the second column a screen away from the first. */
+   would put the second column a screen away from the first.
+
+   overflow-wrap: anywhere IS WHAT KEEPS THE WHOLE PAGE INSIDE A PHONE, and it is the only declaration here
+   that a criterion asks for. A TABLE DOES NOT SHRINK BELOW ITS MIN-CONTENT WIDTH, and a table in a column is
+   therefore the one block that can push the column wider than the viewport instead of overflowing inside it:
+   measured at 375px with a 32px root, this table's min-content was 365px against a 320px-wide column, and
+   scrollWidth came back 397 against clientWidth 375 -- with the box, the rating and every section reported as
+   overflowing, none of which was the cause. What set 365px was ONE WORD in each column, "Publisher(s)" in the
+   headers and the longest publisher name beside it, because a cell will not break a word and min-content is
+   the widest unbreakable thing in it. Letting the words break takes the whole table down to a column of
+   characters, and the page fits. The same declaration is in PosterTile and in both facet panels, for the same
+   reason and under the same criteria: SC 1.4.4 Resize Text and SC 1.4.10 Reflow, both Level AA.
+   `anywhere` and not `break-word`: only `anywhere` counts the break opportunities when the browser computes
+   MIN-CONTENT, and min-content is the number that was over. */
 .game-description ::deep table {
   border-collapse: collapse;
   margin: 0 0 1rem;
@@ -151,6 +164,7 @@
 .game-description ::deep th, .game-description ::deep td {
   text-align: left; vertical-align: top;
   padding: .25rem .75rem .25rem 0;
+  overflow-wrap: anywhere;
 }
 .game-description ::deep th { font-weight: 600; }
 

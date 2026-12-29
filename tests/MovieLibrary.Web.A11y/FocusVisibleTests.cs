@@ -163,8 +163,8 @@ namespace MovieLibrary.Web.A11y;
 /// question - so a reader who wants (b), (c) or (d) is reopening a closed call and needs the owner, not
 /// just this file. The accessible default - always visible - is the opposite of the stated requirement,
 /// that a wall of sixty hollow hearts is sixty invitations to a feature used on a few dozen titles.
-/// The four routes are written out here rather than left to a working note, because the note lives under
-/// <c>.superpowers/</c> and is not on a clone. (a) IS THE ONE CHOSEN: claim nothing and record it as a
+/// The four routes are written out here rather than left to a working note, because the note they were
+/// drafted in is not part of this repository and does not reach a clone. (a) IS THE ONE CHOSEN: claim nothing and record it as a
 /// reasoned open item - no code, and honest. The other three are kept because the reasoning is why (a) is
 /// defensible, not because any of them is pending: (b) a dismiss mechanism - one ancestor class toggled on Escape forcing
 /// <c>opacity: 0</c> while hovered, cleared on the next pointermove or focusin, written as
@@ -240,9 +240,15 @@ namespace MovieLibrary.Web.A11y;
 public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
 {
     /// <summary>
-    /// Both nav layouts, both page types, and the two states that add controls of their own.
+    /// Both nav layouts, the page types that carry controls of their own, and the two states that add
+    /// controls to one.
     /// </summary>
     /// <remarks>
+    /// <b>This summary said "both page types" through four additions.</b> It was true while the table held
+    /// "/" and the not-found page; the series page, the games wall and a game's own page each joined it
+    /// without the sentence moving, which is the stale-summary shape this project keeps finding. The rows
+    /// below say what each is in the table FOR, and each of those claims is asserted by name after the walk.
+    /// <para>
     /// The nav holds the same controls at both widths; what differs is the layout, with the links on a row
     /// under the brand below 48rem and beside it at or above. A width query can restyle a control at one
     /// width only, which a walk at a single viewport would miss. The not-found page adds the only
@@ -251,6 +257,7 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
     /// file used to miss: the failed catalog, whose Try again button is a tab stop, and the revealed
     /// error bar, whose Reload link and Dismiss button are two more. One viewport each is enough - what is
     /// new in them is the control, not the layout.
+    /// </para>
     /// </remarks>
     public static TheoryData<string, int, int, bool, bool> Pages => new()
     {
@@ -270,6 +277,16 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
         // THE GAMES WALL, for its sixty stars, its closed disclosures and its sort, at both widths.
         { "/games", 320, 812, false, false },
         { "/games", 1280, 1024, false, false },
+        // A GAME'S OWN PAGE, which is the third record page and the only one of the three whose rating group
+        // and heart sit over SQUARE artwork. It is here for the same reason the series page is: not for a
+        // control type that exists nowhere else, but because the ring on this page's heart is pulled INSIDE
+        // the button's border box by FavoriteButton.razor.css's negative outline-offset, and that offset is
+        // computed from a disc whose containing block is named frame by frame. .game-box-frame is the fifth
+        // of those names and the newest, so it is the one most likely to have been added to the reveal list
+        // and left out of the ring's own reasoning. Both widths, because .game-art is one column below 48rem
+        // and two above it, which moves the heart from over a full-width box to over a 15rem one.
+        { Site.GameUrl, 320, 812, false, false },
+        { Site.GameUrl, 1280, 1024, false, false },
         { "/", 1280, 1024, true, false },
         { "/", 1280, 1024, false, true },
     };
@@ -292,6 +309,14 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             await session.GridAsync();   // all three tile walls page at Catalog.PageSize
         else if (await session.Page.Locator(".film-state, .show-state").CountAsync() > 0)
             await session.SubjectAsync();   // a record page: wait for the subject, never for a grid
+        // A GAME'S OWN PAGE IS ITS OWN ARM AND COULD NOT SHARE EITHER OF THE TWO ABOVE. ".game-state" and
+        // ".games-state" are different tokens to a class selector, so the wall's arm never matches it and a
+        // walk here would have begun over a page still reading "Loading game" with no control on it but the
+        // shell's -- six stops, which clears the floor at the end of this method. And dl.facts is no signal
+        // either: the page guards its Details list on there being a fact to put in it. PageSession.GameAsync
+        // records the whole reading.
+        else if (await session.Page.Locator(".game-state").CountAsync() > 0)
+            await session.GameAsync();
 
         // The bar is revealed with the same inline display: block the Blazor runtime writes.
         // ObscuredFocusTests' remarks set out why that is a simulation and why it is the honest one
@@ -407,6 +432,18 @@ public class FocusVisibleTests(BrowserGate gate, ITestOutputHelper output)
             // share a name, so this is also the walk's own check that the grouping survived: ungrouped,
             // ten descriptions would appear here instead of one. RecordPageMarksTests counts both
             // controls in the markup, so an absence here is a broken walk and not a page without marks.
+            Assert.Contains(seen, s => s.Contains("[name=your-rating]", StringComparison.Ordinal));
+            Assert.Contains(seen, s => s.Contains("tile-fav", StringComparison.Ordinal));
+        }
+
+        // AND THE SAME TWO MARKS ON A GAME'S OWN PAGE, named rather than counted for the reason above. The
+        // rating group is asserted here as well as on the series page because the ring it paints is the user
+        // agent's over a control the user agent draws, and this page is the one where that control sits in
+        // .game-art rather than in a poster column -- a different grid, a different stacking context and a
+        // different ancestor for a reset to reach it through. GameDetailTests counts both controls in the
+        // markup, so an absence here is a broken walk and not a page without marks.
+        if (address == Site.GameUrl)
+        {
             Assert.Contains(seen, s => s.Contains("[name=your-rating]", StringComparison.Ordinal));
             Assert.Contains(seen, s => s.Contains("tile-fav", StringComparison.Ordinal));
         }

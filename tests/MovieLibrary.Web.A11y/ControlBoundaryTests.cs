@@ -1,4 +1,4 @@
-using MovieLibrary.Web.A11y.Harness;
+﻿using MovieLibrary.Web.A11y.Harness;
 using Xunit.Abstractions;
 
 namespace MovieLibrary.Web.A11y;
@@ -8,7 +8,7 @@ namespace MovieLibrary.Web.A11y;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>SC 1.4.11 Non-text Contrast, Level AA</b> - and the reason it is here rather than in Task 4b's scan
+/// <b>SC 1.4.11 Non-text Contrast, Level AA</b> - and the reason it is here rather than in the axe scan
 /// is that <b>axe has no non-text-contrast rule at all</b>, at any tag. Nothing in the axe run can see
 /// this, now or when the rule list grows. app.css states the measurement it rests on: <c>--line</c>
 /// (#262b38) is <b>1.37:1</b> against <c>--bg</c> and fails, so it is reserved for decoration, and
@@ -54,8 +54,11 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
     /// active link's underline is a border, so it is a subject in all four cases. The failed catalog is what
     /// renders <c>.try-again</c>. Of the three controls selected by class, where the source scan cannot see
     /// an override, <c>.try-again</c> and <c>#blazor-error-ui .dismiss</c> are subjects here.
-    /// <c>.clear-filters</c> is not: it renders only when filters leave a wall with nothing to show, and no
-    /// case here applies one.
+    /// <c>.clear-filters</c> is not, because it renders only when filters leave a wall with nothing to show
+    /// and no case in this theory applies one --
+    /// <see cref="TheClearFiltersButtonOnAWallFilteredEmptyDrawsItsBoundaryInTheContrastingToken"/> is the
+    /// case that renders it, and until that test existed the third class-selected control had no browser
+    /// check at all.
     /// </remarks>
     public static TheoryData<int, bool> Cases => new()
     {
@@ -154,6 +157,77 @@ public class ControlBoundaryTests(BrowserGate gate, ITestOutputHelper output)
             + "boundary. axe has no non-text-contrast rule, so nothing else in this repository catches it. "
             + "This has happened once already, to the Try again button, whose transparent background makes "
             + "its border the only thing there is to find.");
+    }
+
+    /// <summary>
+    /// <b>THE THIRD CONTROL SELECTED BY CLASS, on the one state that renders it.</b> A wall filtered to
+    /// nothing draws "Clear all filters" and nothing else of the grid, and this is the only place in either
+    /// suite that reads its boundary off a browser.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>Carried open since the walls' own plan merged, and it was carried for a reason.</b> The theory
+    /// above loads a bare address, where no filter is in force and the button is not in the DOM, so
+    /// <c>.clear-filters</c> was named in the source scan's own list of controls a selector scan cannot
+    /// reach while being reached by nothing. It matters for the reason <c>.try-again</c> matters: both take
+    /// their look from the base <c>button</c> rule rather than declaring one, so a rule written under either
+    /// class can move the border without any scan for a control's ELEMENT name noticing.
+    /// </para>
+    /// <para>
+    /// <b>The games wall, because that is where this branch's risk is and the rule is global anyway.</b>
+    /// <c>.clear-filters</c>'s only declaration is <c>flex: 0 0 auto</c> in app.css; the boundary comes from
+    /// the base button rule in the same file, so either wall would exercise the same cascade. This wall
+    /// offers neither the favourites facet nor the lists facet, so a search that matches nothing is how its
+    /// empty state is reached, and the address does it without pressing anything.
+    /// </para>
+    /// <para>
+    /// The axe scan beside it is the other thing this state is the only place to get: a wall whose whole
+    /// grid, pager and picker are gone, leaving a focused paragraph and one button under a full panel.
+    /// </para>
+    /// </remarks>
+    [BrowserFact]
+    public async Task TheClearFiltersButtonOnAWallFilteredEmptyDrawsItsBoundaryInTheContrastingToken()
+    {
+        await using var session = await gate.OpenAsync(1280, 812);
+
+        await session.GotoAsync("/games?q=zzzzzzzzzz");
+        await session.Page.Locator(".no-match p").WaitForAsync();
+
+        // THE SUBJECT, before anything is said about it. The whole point of this test is that the control is
+        // ON SCREEN, and the bad-list below returns only the WRONG controls -- so a state that rendered no
+        // button at all would read exactly like a state whose button is right.
+        Assert.Equal(1, await session.Page.Locator("button.clear-filters").CountAsync());
+        Assert.Equal(0, await session.Page.Locator("ul.grid").CountAsync());
+
+        var bordered = await session.Page.EvaluateAsync<string[]>(Scripts.BorderedControls);
+
+        output.WriteLine($"=== bordered controls on a games wall filtered empty: {bordered.Length} ===");
+        foreach (var control in bordered.OrderBy(c => c, StringComparer.Ordinal))
+            output.WriteLine("  " + control);
+
+        Assert.Contains(bordered, c => c.Contains(".clear-filters", StringComparison.Ordinal));
+
+        var boundary = await session.Page.EvaluateAsync<Boundary>(Scripts.DecorationBorderedControls);
+
+        output.WriteLine($"  var(--line) resolves to {boundary.Decoration}; "
+                         + $"body text is {boundary.Inherited}");
+
+        // The probe resolved the token, before a word is said about what it found. The theory above records
+        // in full why this assertion is what stops the whole gate failing open on a token rename.
+        Assert.True(boundary.Decoration != boundary.Inherited,
+            $"The probe given `color: var(--line)` resolved to {boundary.Decoration}, which is the color it "
+            + "inherits from <body>, so var(--line) did not resolve and this check has measured nothing. See "
+            + "NoRenderedControlDrawsItsBoundaryInTheDecorationOnlyToken for the whole reading.");
+
+        Assert.True(boundary.Bad.Length == 0,
+            $"{boundary.Bad.Length} rendered control(s) on a wall filtered empty draw a border in "
+            + "var(--line): " + string.Join("; ", boundary.Bad)
+            + ". app.css measures that token at 1.37:1 against --bg and records it as FAILING SC 1.4.11 "
+            + "Non-text Contrast (Level AA); --line-strong is the 3.89:1 token reserved for a control's own "
+            + "boundary. axe has no non-text-contrast rule, so nothing else in this repository catches it.");
+
+        var scan = await AxeScan.OfAsync(session.Page, "the games wall, filtered to nothing", output);
+        scan.MustBeClean(["skip-link", "listitem", "label", "summary-name", "select-name", "button-name"]);
     }
 
     /// <summary>

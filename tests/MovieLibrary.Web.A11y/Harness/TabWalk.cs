@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 
 namespace MovieLibrary.Web.A11y.Harness;
 
@@ -103,6 +103,39 @@ internal static class TabWalk
     /// <b>The games wall's is read from the page and not from a count of the collection</b>, so a game, a
     /// mechanic or a category added by the owner raises it with no edit here. Take it once the page has drawn
     /// everything the walk is to meet.
+    /// <para>
+    /// <b>THE ARITHMETIC, for the reader who wants the sum this replaces.</b> <see cref="Controls"/> counts
+    /// the document's focusable controls with a radio GROUP counting once, adds one for the press that leaves
+    /// the document, and adds <see cref="SpareForNewControls"/>. Measured on the published collection on
+    /// 28 December 2026, with every disclosure open and both pairs of match radios drawn, the games wall
+    /// counts <b>353 stops</b>: 6 in the shell (the skip link, the brand and the nav's four links), <b>220 in
+    /// the panel</b> -- its search box, five group summaries, 8 player boxes, 4 playtime bands, 4 age bands,
+    /// 17 common mechanics + a tail summary + 99 in the tail, 18 common categories + a tail summary + 58 in
+    /// the tail, two match-mode radio GROUPS, the view radio group and the sort -- then the page-size picker,
+    /// the two pagers' four buttons, the error bar's two, and
+    /// <see cref="StopsFromAFullPageOfTiles"/> = 120 for the grid. A bound typed at that figure is exactly
+    /// what this method exists not to be: the panel's 220 is the collection's own vocabulary, so a mechanic
+    /// the owner adds moves it, and the derived count moves with him.
+    /// </para>
+    /// <para>
+    /// <b>The films and series bound is left where it is, and that is the point of having two.</b> A single
+    /// shared bound raised to clear 353 would leave roughly 180 spare presses on the movies wall, which has
+    /// <see cref="MostStopsTheRealPageCanHave"/> = 169 -- room enough for a real trap on THAT wall to walk
+    /// quietly to completion while the gate stayed green.
+    /// </para>
+    /// <para>
+    /// <b>WHICH ADDRESSES THIS BRANCH COVERS, because the prefix answers more than the wall.</b>
+    /// <c>/games</c> takes it, so a walk of the GROUPED view (<c>/games?view=grouped</c>) and of a wall
+    /// narrowed by a shared link take it too, and the view switch itself is one of the controls counted --
+    /// its two radios share a name, so they are one stop, exactly as the confidence group is. <b>A GAME'S OWN
+    /// PAGE TAKES IT AS WELL</b> (<c>/games/{handle}</c> starts with the same prefix), and that is right
+    /// rather than incidental: that page draws no panel, no pager and no picker, but it does draw one link
+    /// per expansion and one per outside link, which is a per-record number no typed bound was ever fitted
+    /// to. All three addresses are really pressed through rather than merely eligible for the branch:
+    /// <c>FocusVisibleTests</c> walks the wall and the game page at two widths each, and the bound itself is
+    /// taken and spent on the opened wall by <c>GamesPanelTests</c> and on the opened grouped view by
+    /// <c>GroupedGamesWallTests</c>.
+    /// </para>
     /// </remarks>
     public static async Task<int> PressesAtAsync(IPage page, string address) =>
         address.StartsWith("/games", StringComparison.Ordinal)

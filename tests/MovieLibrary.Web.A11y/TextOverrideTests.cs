@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using MovieLibrary.Web.A11y.Harness;
 using Xunit.Abstractions;
 
@@ -17,20 +17,30 @@ namespace MovieLibrary.Web.A11y;
 /// <para>
 /// <b>1.4.4's pinch-zoom half is already covered and is not repeated here.</b> index.html's viewport meta
 /// has no <c>maximum-scale</c> and no <c>user-scalable=no</c>, and axe's <c>meta-viewport</c> rule carries
-/// the <c>wcag2aa</c> tag, so Task 4b's tag list already fails a run that reintroduces either. What was
-/// uncovered is the text-only half: a reader who doubles their browser's font size without zooming the
+/// the <c>wcag2aa</c> tag, so the scan's own tag list already fails a run that reintroduces either. What
+/// was uncovered is the text-only half: a reader who doubles their browser's font size without zooming the
 /// page.
 /// </para>
 /// <para>
-/// <b>MEASURED, and a correction to this task's brief: 200% text at 320 CSS px is not a requirement, and
-/// the app does not survive it.</b> At 320px wide with a 32px root the document scrolls horizontally -
-/// scrollWidth 372 against clientWidth 320 - because the pager row needs 361px and each grid cell runs
-/// 16.1px past its track. That combination is 1.4.10 Reflow's viewport stacked on top of 1.4.4's text
-/// scale, which is about 800% effective zoom, and neither criterion asks for it: Reflow's 320px is derived
-/// from 1280px at 400% at the DEFAULT text size, and 1.4.4 is about the author's own presentation size
-/// doubled. So the conformance theory below runs at the viewports where the requirement actually lands, and
-/// the 320px measurement is kept as a print-only report so that nobody has to re-derive it. 375px is the
-/// narrowest width measured clean.
+/// <b>200% TEXT AT 320 CSS PX IS NOT A REQUIREMENT, and the figures that used to stand here no longer
+/// hold.</b> They said the document scrolled horizontally at that pair - scrollWidth 372 against
+/// clientWidth 320, a pager row needing 361px and every grid cell running 16.1px past its track - and they
+/// were true when they were taken. Re-measured by the gate on 2026-12-28, over the published site: root
+/// 32px, <b>scrollWidth 320 against clientWidth 320, nothing past the viewport</b>, the widest cell's
+/// content 256.0px inside a 256.0px track and the pager row needing 256.0px against a 256.0px line box. The
+/// wall's own layout work since closed it. The report below now prints all four numbers rather than the
+/// document pair alone, because the document metric says only THAT the page is too wide and the two things
+/// that could make it so - the pager row and the cells' own content - are fixed in different files.
+/// </para>
+/// <para>
+/// <b>IT STAYS A REPORT, and that is not because it passes.</b> The pair is 1.4.10 Reflow's viewport
+/// stacked on top of 1.4.4's text scale, about 800% effective zoom, and neither criterion asks for it:
+/// Reflow's 320px is derived from 1280px at 400% at the DEFAULT text size, and 1.4.4 is about the author's
+/// own presentation size doubled. Promoting a clean reading here to an assertion would gate a requirement
+/// no criterion makes, and the next design that chose to spend width at this pair would read as a
+/// conformance regression. So the theory below runs at the viewports where the requirement actually lands,
+/// the reading at 320px is printed so nobody has to re-derive it, and 375px remains the narrowest width
+/// this project measures clean.
 /// </para>
 /// </remarks>
 [Collection(BrowserCollection.Name)]
@@ -238,7 +248,46 @@ public class TextOverrideTests(BrowserGate gate, ITestOutputHelper output)
         output.WriteLine($"  root {root}, scrollWidth {widths[0]}, clientWidth {widths[1]}, "
                          + $"{overflowing.Length} element(s) past the viewport");
         foreach (var element in overflowing.Distinct().Take(8)) output.WriteLine("  " + element);
+
+        // THE PER-CELL HALF OF THE SAME READING, which the class remarks above cite a figure for and nothing
+        // here used to take. The document metric says the page is wider than the viewport; it does not say
+        // what made it so, and the two candidates - the pager row and the grid's own cells - are fixed in
+        // different places. Printed as the widest of each.
+        var parts = await session.Page.EvaluateAsync<double[]>(CellAndPagerWidths);
+
+        output.WriteLine($"  widest grid cell content {parts[0]:F1}px in a {parts[1]:F1}px track "
+                         + $"({parts[2]:F1}px past it); the pager row needs {parts[3]:F1}px against a "
+                         + $"{parts[4]:F1}px line box");
     }
+
+    /// <summary>
+    /// What the grid's cells and the pager row need against what they are given, in a fixed order: the
+    /// widest cell's content, its track, how far it reaches past it, the pager's own scroll width and the
+    /// width the pager is given.
+    /// </summary>
+    /// <remarks>
+    /// <b>Measured off the cell's CONTENT and not off the cell.</b> A grid track is as wide as the grid
+    /// gives it whatever is inside it, so <c>getBoundingClientRect</c> on the list item reports the track in
+    /// both cases and a comparison of the two would always be zero. What reaches out is the content, so the
+    /// reading is the furthest right edge among the cell's descendants against the cell's own.
+    /// </remarks>
+    private const string CellAndPagerWidths = """
+        () => {
+          let content = 0, track = 0, over = -1e9;
+          for (const li of document.querySelectorAll("ul.grid > li")) {
+            const cell = li.getBoundingClientRect();
+            const right = Math.max(cell.right,
+              ...[...li.querySelectorAll("*")].map(e => e.getBoundingClientRect().right));
+            if (right - cell.right > over) {
+              over = right - cell.right;
+              content = right - cell.left;
+              track = cell.width;
+            }
+          }
+          const pager = document.querySelector("nav.pager");
+          return [content, track, over, pager ? pager.scrollWidth : -1, pager ? pager.clientWidth : -1];
+        }
+        """;
 
     /// <summary>
     /// No visible element holds more content than its own clipped box shows - and the inventory of boxes
