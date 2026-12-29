@@ -25,23 +25,23 @@
    fieldsets. Movies.razor.css's minmax(0, 1fr) is what actually fixed the SC 1.4.4 overflow the CI gate
    caught; this is the second way of saying it, on the element that was wide rather than on the track
    that let it be. */
-.facets[b-9jfn63vvns] {
+.facets[b-facets] {
   display: flex; flex-direction: column; gap: 1rem;
   margin: 0; min-width: 0; padding: 1rem;
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
 }
 
-.facet-search[b-9jfn63vvns], .facet-sort[b-9jfn63vvns], .facet-list[b-9jfn63vvns] { display: flex; flex-direction: column; gap: .25rem; }
+.facet-search[b-facets], .facet-sort[b-facets], .facet-list[b-facets] { display: flex; flex-direction: column; gap: .25rem; }
 
 /* THE OWNER'S OWN TWO FACETS. A column, like every other block here, so the checkbox and the picker read
    as one group without a fieldset round them -- which a group of one control would not earn, and which
    would give the checkbox's own words a second reading as a legend. */
-.facet-mine[b-9jfn63vvns] { display: flex; flex-direction: column; gap: .5rem; }
+.facet-mine[b-facets] { display: flex; flex-direction: column; gap: .5rem; }
 
 /* The same target as every option in a group, and for the same reason: the label IS the control's target,
    so it carries --touch on both axes rather than leaving the browser's 13px box to be hit. It is not
    inside .options, so it cannot inherit that rule -- there is one checkbox here and no group to be in. */
-.facet-fav[b-9jfn63vvns] {
+.facet-fav[b-facets] {
   display: inline-flex; align-items: center; gap: .5rem;
   min-width: var(--touch); min-height: var(--touch);
   padding-right: .5rem; line-height: 1.5; cursor: pointer;
@@ -51,34 +51,37 @@
    this panel are plain and the GROUP labels (legend, summary) are the bold ones, and a third weight would
    read as a third kind of thing. */
 
-fieldset[b-9jfn63vvns] { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset[b-facets] { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 /* The base section in app.css floats a legend to full width at a fluid heading size, which is wrong for a
    group label. line-height is unitless so a text-spacing override cannot clip it (SC 1.4.12). */
-legend[b-9jfn63vvns] {
+legend[b-facets] {
   float: none; width: auto; margin: 0 0 .25rem; padding: 0;
   font-size: 1rem; font-weight: 600; line-height: 1.5; color: var(--txt);
 }
 
-.options[b-9jfn63vvns] { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.options[b-facets] { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
 
 /* The LABEL is the tap target and is --touch on both axes; the box inside it is 1.5rem, which is past the
    24x24 SC 2.5.8 Target Size (Minimum) asks of the control itself. rem rather than px so the box grows with the
-   reader's own text size. 44 is the project's house goal (SC 2.5.5, Level AAA), not the Level AA figure. */
-.options label[b-9jfn63vvns] {
+   reader's own text size. 44 is the project's house goal (SC 2.5.5, Level AAA), not the Level AA figure.
+   overflow-wrap serves BOTH facet panels: a genre's or a mechanic's name can hold a word wider than the rail
+   at a large text size, and that word breaks inside its label rather than pushing the panel wide
+   (SC 1.4.10 Reflow). */
+.options label[b-facets] {
   display: inline-flex; align-items: center; gap: .5rem;
   min-width: var(--touch); min-height: var(--touch);
-  padding-right: .5rem; line-height: 1.5; cursor: pointer;
+  padding-right: .5rem; line-height: 1.5; cursor: pointer; overflow-wrap: anywhere;
 }
 
-input[type="checkbox"][b-9jfn63vvns], input[type="radio"][b-9jfn63vvns] {
+input[type="checkbox"][b-facets], input[type="radio"][b-facets] {
   flex: 0 0 auto; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent);
 }
 
 /* At least 16px COMPUTED, whatever the reader's root size: iOS Safari zooms the page when a field under 16px takes
    focus, and that zoom breaks reflow. max() rather than 1rem alone, because 1rem is 14px for a reader who has
    set a smaller default. The border is the control's only boundary, so it is --line-strong. */
-input[type="search"][b-9jfn63vvns], select[b-9jfn63vvns] {
+input[type="search"][b-facets], select[b-facets] {
   box-sizing: border-box; max-width: 100%; min-height: var(--touch);
   padding: 0 .75rem; border-radius: 6px;
   font-size: max(16px, 1rem); line-height: 1.5;
@@ -86,13 +89,13 @@ input[type="search"][b-9jfn63vvns], select[b-9jfn63vvns] {
   border: 2px solid var(--line-strong);
 }
 
-input[type="search"][b-9jfn63vvns] { width: 100%; max-width: 32rem; }
+input[type="search"][b-facets] { width: 100%; max-width: 32rem; }
 
-select[b-9jfn63vvns] { align-self: flex-start; }
+select[b-facets] { align-self: flex-start; }
 
 /* Hover only where a pointer can hover: on a touch screen :hover sticks after the tap. */
 @media (hover: hover) {
-  input[type="search"]:hover[b-9jfn63vvns], select:hover[b-9jfn63vvns] { border-color: var(--accent); }
+  input[type="search"]:hover[b-facets], select:hover[b-facets] { border-color: var(--accent); }
 }
 
 /* The genre and decade disclosures. The summary keeps the browser's own marker, which forced colors repaints
@@ -100,27 +103,30 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    line-height at 1rem is 1.5rem of text, and the padding makes up the rest, in em so that a reader's larger
    text only makes the row taller (SC 1.4.12 cannot clip it). The open group's controls are indented by the
    .options rule above and need nothing here. NO MOTION: the browser opens and closes a details instantly. */
-.facet-group > summary[b-9jfn63vvns] {
+.facet-group > summary[b-facets] {
   padding-block: max(.25rem, calc((var(--touch) - 1.5rem) / 2));
   font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
 }
 
 /* app.css's base section makes the tap highlight transparent, so a pressed summary needs its own :active. */
-.facet-group > summary:active[b-9jfn63vvns] { background-color: var(--line); }
+.facet-group > summary:active[b-facets] { background-color: var(--line); }
 /* /Components/FavoriteButton.razor.rz.scp.css */
-/* The heart. ONE APPEARANCE AT ALL FIVE CALL SITES -- Movies.razor, Tv.razor, FilmDetail.razor,
-   ShowDetail.razor, EpisodeDetail.razor -- each putting it in the upper-right corner of the artwork beside
+/* The heart. ONE APPEARANCE AT ALL SEVEN CALL SITES -- Movies.razor, Tv.razor, Games.razor,
+   FilmDetail.razor, ShowDetail.razor, EpisodeDetail.razor, GameDetail.razor -- each putting it in the
+   upper-right corner of the artwork beside
    it. No second placement, no ancestor selector, no specificity pairing to keep in step, and SC 3.2.4
    Consistent Identification comes free: the same glyph in the same corner of the same kind of artwork
    everywhere.
 
-   IT NEEDS A POSITIONED ANCESTOR IN FOUR PLACES, and nothing in CSS can say so: `.tile` in
+   IT NEEDS A POSITIONED ANCESTOR IN FIVE PLACES, and nothing in CSS can say so: `.tile` in
    PosterTile.razor.css, `.film-poster-frame` in FilmDetail.razor.css, `.show-poster-frame` in
-   ShowDetail.razor.css and `.episode-still-frame` in EpisodeDetail.razor.css. Each declares
-   position: relative with a comment pointing here. FOUR PLACES AND FIVE CALL SITES, which is not a
-   contradiction and is the one thing to read carefully before editing either number: Movies.razor and
-   Tv.razor both render their hearts inside PosterTile's `.tile`, so two of the five share one frame. Lose
-   one and sixty hearts collect in a corner of the page -- a failure that reads as a bug in this file.
+   ShowDetail.razor.css, `.episode-still-frame` in EpisodeDetail.razor.css and `.game-box-frame` in
+   GameDetail.razor.css. Each declares
+   position: relative with a comment pointing here. FIVE PLACES AND SEVEN CALL SITES, which is not a
+   contradiction and is the one thing to read carefully before editing either number: Movies.razor,
+   Tv.razor and Games.razor all render their hearts inside PosterTile's `.tile`, so three of the seven
+   share one frame. Lose one and sixty hearts collect in a corner of the page -- a failure that reads as a
+   bug in this file.
 
    THE DISC IS THE CONSTANT REFERENCE TONE, and it is the whole reason the state cue works. An earlier
    design put two tones on the glyph itself and had no backdrop: whichever tone was near the artwork
@@ -273,7 +279,7 @@ select[b-9jfn63vvns] { align-self: flex-start; }
      the one thing this rule may never become.
 
      AND IT IS SC 1.4.13's ONE LIVE FAILURE IN THIS APP, WHICH THIS FILE HAD NEVER MENTIONED. The trigger
-     is an ANCESTOR -- the four frames named below -- so the revealed heart is content in addition to the
+     is an ANCESTOR -- one of the frames named below -- so the revealed heart is content in addition to the
      trigger rather than the trigger itself, and the criterion engages. Hoverable conforms (the heart sits
      inside the frame that reveals it) and Persistent conforms. DISMISSABLE FAILS: there is no dismiss
      mechanism, which is the literal shape of failure F114, and the "does not obscure or replace other
@@ -299,23 +305,40 @@ select[b-9jfn63vvns] { align-self: flex-start; }
      2026-12-07 decision is recorded, and for the same reason: a reader must not conclude from silence that
      a fourth surface was added to a known failure without anybody asking.
 
-     THE FOUR FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
-     "my positioned ancestor", and those four are the same four the file's opening comment lists; a call
+     AND ON 2026-12-28 THE OWNER DECIDED TO EXTEND IT AGAIN, TO A FIFTH SURFACE. `.game-box-frame` joined the
+     reveal list below when a board game got a page of its own, and the question was put to him in the same
+     terms the fourth surface was put in: this paragraph's own warning is what sent it to him. He decided two
+     things -- extend the accepted failure to this frame, and record the decision here. THE REASON HE WAS GIVEN
+     AND ACCEPTED, put to him with the recommended option and endorsed by his choosing it: the games WALL
+     already paints this same disc over this same box art -- its hearts are rendered inside PosterTile's
+     `.tile`, so the first selector below has covered all 308 box images since the wall shipped -- so a game's
+     own page is one more instance of a failure the collection already carries rather than a new kind of one.
+     He was offered the other two routes and declined both: fixing the root cause now, and dropping the
+     control from the game page.
+     NOTHING IN THE RULING ABOVE CHANGES. Same mechanism, same criterion, same F114 shape, same narrowing to
+     a hover-capable machine with no coarse pointer, and route (a) again -- record the failure, change
+     nothing. What moved is how many frames can reveal a heart, from four to five, and how many RECORD pages
+     carry the failure, from three to four.
+
+     THE FIVE FRAMES ARE NAMED BECAUSE CSS CANNOT ASK FOR THEM. This component has no selector for
+     "my positioned ancestor", and those five are the same five the file's opening comment lists; a call
      site whose artwork sits in a frame of its own has to be added here BY HAND or its hearts never appear.
-     A further WALL would not: a third grid reusing PosterTile's `.tile` is already covered by the first
-     selector, which is why this list is four long where the call sites are five.
+     A further WALL would not: the games grid reuses PosterTile's `.tile` and was covered by the first
+     selector the day it shipped, which is why this list is five long where the call sites are seven.
      WHAT THE TEST ACTUALLY PINS, since this sentence used to claim more: StyleContractTests'
-     AnUnmarkedHeartIsRevealedByEveryPointerAndByFocus names the same four frames as its own literals and
-     asserts that each has a ":hover .tile-fav" selector here. So DROPPING one of the four fails it, and
-     nothing compares either list with this comment in either direction -- ADDING a fifth frame to the
+     AnUnmarkedHeartIsRevealedByEveryPointerAndByFocus names the same five frames as its own literals and
+     asserts that each has a ":hover .tile-fav" selector here. So DROPPING one of the five fails it, and
+     nothing compares either list with this comment in either direction -- ADDING a SIXTH frame to the
      selectors below without adding it to the test passes, and so does the reverse until the selector is
-     missing. The two lists and this paragraph are kept level by hand. */
+     missing. The two lists and this paragraph are kept level by hand, and `.game-box-frame` went into both
+     on 2026-12-28 with the game's own page. */
   .tile-fav[aria-pressed="false"][b-kxxvow5ov1] { opacity: 0; }
 
   .tile:hover .tile-fav[b-kxxvow5ov1],
   .film-poster-frame:hover .tile-fav[b-kxxvow5ov1],
   .show-poster-frame:hover .tile-fav[b-kxxvow5ov1],
-  .episode-still-frame:hover .tile-fav[b-kxxvow5ov1] { opacity: 1; }
+  .episode-still-frame:hover .tile-fav[b-kxxvow5ov1],
+  .game-box-frame:hover .tile-fav[b-kxxvow5ov1] { opacity: 1; }
 
   /* :focus-visible AND NOT :focus, WHICH IS WHAT THE OWNER ASKED FOR AND IS A REVERSAL RECORDED HERE.
      This was :focus for one build, on the reasoning that a focused control should never be invisible.
@@ -417,6 +440,22 @@ select[b-9jfn63vvns] { align-self: flex-start; }
   .tile-fav-heart[b-kxxvow5ov1] { stroke: CanvasText; }
   .tile-fav[aria-pressed="true"] .tile-fav-heart[b-kxxvow5ov1] { fill: CanvasText; stroke: CanvasText; }
 }
+/* /Components/GameFacetPanel.razor.rz.scp.css */
+/* RULES FOR WHAT ONLY THE GAMES PANEL DRAWS. Everything else is FacetPanel.razor.css,
+   which reaches this component because the project file gives the two one isolation scope: the surface,
+   the fields, the option labels at --touch, the legends and the group summaries. No new color and no new
+   token, and no motion. */
+
+/* The disclosure inside a group, with the group summary's own target and press. */
+.facet-tail > summary[b-facets] {
+  padding-block: max(.25rem, calc((var(--touch) - 1.5rem) / 2));
+  font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
+}
+
+.facet-tail > summary:active[b-facets] { background-color: var(--line); }
+
+/* The all-of or any-of radios, set off from the boxes whose meaning they change. */
+.facet-match[b-facets] { margin-bottom: .75rem; }
 /* /Components/ListChoices.razor.rz.scp.css */
 /* The lists a title is in, and the one control that adds to them. Scoped to the component; the button
    look itself is declared once in app.css and nothing here repeats it. */
@@ -606,9 +645,10 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    bottom-aligned block, which lines up only the block's bottom edge and so puts one tile's franchise
    beside another's year. Equal-height rows are a PRECONDITION of per-fact alignment, not a side effect:
    a track can only be shared by tiles that share a row box.
-   SIX ROW TRACKS, DECLARED HERE AND ADOPTED BY EVERY TILE: poster, title, franchise, year, meta, badge.
-   Each li spans all six and re-declares them as `subgrid`, so the tracks belong to the WALL and not to the
-   tile -- which is the whole mechanism: one track per fact, sized to the tallest tile in that row.
+   SIX ROW TRACKS FOR EVERY TILE, DECLARED HERE: poster, title, franchise, year, meta, badge.
+   Each li spans those six, and a seventh on a wall with a disclosure (the :has rule below), and re-declares
+   what it spans as `subgrid`, so the tracks belong to the WALL and not to the tile -- which is the whole
+   mechanism: one track per fact, sized to the tallest tile in that row.
    A fact that no tile in a row renders leaves its track at zero and costs nothing, so a row of films with
    no franchise is exactly as tall as it was. Only a row containing a franchise gains that track.
    row-gap is overridden on the li to .25rem because a subgrid uses its OWN gutters for the tracks it
@@ -627,6 +667,11 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    and here it would take the list's own structure with it. Subgridding through it costs one extra level
    and keeps the semantics intact. */
 .grid > li[b-dqgkucy970] { grid-row: span 6; display: grid; grid-template-rows: subgrid; row-gap: .25rem; }
+
+/* A SEVENTH TRACK, only on a wall with a disclosure under some tile: the games wall's expansions. EVERY li
+   takes it, or the rows of the wall would stop lining up. The tile keeps the first six, so the facts still
+   align across a row, and opening a disclosure grows only the track beneath them. */
+.grid:has(> li > details) > li[b-dqgkucy970] { grid-row: span 7; }
 /* THE NARROW QUERY CARRIES A GUTTER AND MUST NEVER CARRY A COLUMN COUNT AGAIN -- see the head of this file
    for the measurement that retired the one it had. StyleContractTests asserts both halves: that this query
    still exists, and that it declares no grid-template-columns. The query itself cannot be tidied away
@@ -761,9 +806,9 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    now form a context of its own -- isolation: isolate, so its focus ring is not painted under its own
    disc -- and that changes nothing out here, because a stacking context contains paint order rather than
    exporting it. */
-.tile[b-edk0x0dgrl] { position: relative; grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; }
-/* grid-row: 1 / -1 and subgrid are the MIDDLE LINK of the chain. The li spans six of the wall's row
-   tracks; this passes all six straight through to .tile-body and the badge, so neither of them is
+.tile[b-edk0x0dgrl] { position: relative; grid-row: 1 / span 6; display: grid; grid-template-rows: subgrid; }
+/* grid-row: 1 / span 6 and subgrid are the MIDDLE LINK of the chain. The li spans at least six of the
+   wall's row tracks, and a seventh where the wall has a disclosure under a tile; this passes the first six straight through to .tile-body and the badge, so neither of them is
    measured against this tile alone. position: relative keeps the meaning the paragraph above gives it --
    the favourite button is position: absolute and needs a containing block -- and it is unaffected by the
    display change, since an absolutely positioned child of a grid container is out of flow and never
@@ -874,6 +919,15 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    cumulative layout shift changes. Do not delete them, and do not delete this. */
 .tile img[b-edk0x0dgrl], .poster-placeholder[b-edk0x0dgrl] { width: 100%; height: auto; aspect-ratio: 2 / 3; border-radius: 6px; }
 
+/* A BOARD GAME'S BOX IS NOT A 2:3 POSTER, so its tile reserves a square and fits the art whole inside it.
+   The thumbnails carry no baked-in padding, deliberately: an alpha channel would have forced PNG on what are
+   photographs, and a solid pad colour can only be right in one of the site's two themes. contain leaves the
+   empty bands transparent, so the page shows through in either.
+   height: auto is repeated here for the reason the rule above gives: without it the height attribute pins
+   the box and aspect-ratio does nothing. The placeholder is named too, so a game with no image does not get
+   a poster-shaped one. Two classes, so this outranks the rule above on specificity and not on order. */
+.tile img.box-art[b-edk0x0dgrl], .tile .poster-placeholder.box-art[b-edk0x0dgrl] { height: auto; aspect-ratio: 1 / 1; object-fit: contain; }
+
 /* THE SAME EDGE THE PLACEHOLDER ALREADY HAD, for the same reason and with the same token. A poster whose
    own artwork is dark - and a great many are - dissolved into --bg at its border and the wall read as
    floating scraps rather than a grid of cards. var(--line) is 1.37:1 there and app.css records it as
@@ -906,11 +960,14 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 
    min-height is in em rather than px so that it scales with the text it is reserving room for: the point
    is two lines of THIS font size, and a px floor would stop being two lines the moment the reader changes
-   it. It is a MINIMUM, so a title that wraps to three lines simply grows, which is why the grid sets
-   align-items: start -- a tall tile must not stretch its row-mates. */
+   it. It is a MINIMUM, so a title that wraps to three lines simply grows, and the row it is in grows with it.
+
+   overflow-wrap: anywhere because one long word can be wider than the column, under the SC 1.4.12 spacing
+   above all, and held whole it widens the tile past its track. anywhere and not break-word: only anywhere
+   lowers the min-content width that the track is sized from. */
 .tile-title[b-edk0x0dgrl] {
   color: var(--txt); font-weight: 600;
-  min-height: 2.6em;
+  min-height: 2.6em; overflow-wrap: anywhere;
 }
 .tile-year[b-edk0x0dgrl] { color: var(--dim); font-size: .85rem; }
 
@@ -936,8 +993,9 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    viewport, so the row wraps between items while "1h 50m", "8.4/10" and "Your 8/10" each stay whole: each
    is ONE quantity, and the gap above is the only separator in the DOM, so a quantity broken across two
    lines reads as two facts.
-   TWO FACTS ARE PHRASES RATHER THAN QUANTITIES AND ARE EXEMPTED BELOW -- the certification and the episode
-   count. FilmDetail.razor.css already ruled exactly this for the certification and is pinned on it.
+   SOME FACTS ARE PHRASES RATHER THAN QUANTITIES AND ARE EXEMPTED BELOW -- the certification, the episode
+   count and a board game's. FilmDetail.razor.css already ruled exactly this for the certification and
+   is pinned on it.
    No clamp, no text-overflow and no overflow: hidden here for the same reason the title has none, and
    StyleContractTests asserts all three are absent from this file. .tile-title's min-height reserves two
    lines; this row simply grows the tile, and the wall's equal-height rows absorb that -- the grid DOES NOT
@@ -949,14 +1007,14 @@ select[b-9jfn63vvns] { align-self: flex-start; }
 }
 .tile-meta > span[b-edk0x0dgrl] { white-space: nowrap; }
 
-/* THE TWO CAPTION FACTS THAT ARE PHRASES, BREAKING AS FilmDetail'S CERTIFICATION ALREADY DOES.
+/* THE CAPTION FACTS THAT ARE PHRASES, BREAKING AS FilmDetail'S CERTIFICATION ALREADY DOES.
    `.film-byline > .film-cert { white-space: normal; overflow-wrap: anywhere; }` has been in
    FilmDetail.razor.css since the certification shipped, pinned by StyleContractTests'
    TheCertificationIsTheOneBylineFactAllowedToWrap, which records the measurement behind it: held nowrap,
    "Not Rated For Theatrical Exhibition" pushed that document to 614px against a 375px viewport at 200%
    text. The tile's caption never received the same ruling, and this is it -- the same fact, the same
    mechanism, the same shape of fix.
-   WHY THESE TWO AND NOT THE OTHERS. "Rated PG-13" is a label and its value, which is why FilmDetail stacks
+   WHY PHRASES AND NOT QUANTITIES. "Rated PG-13" is a label and its value, which is why FilmDetail stacks
    them; "155 of 1,035 episodes" is a sentence about a count. Either reads correctly broken across two
    lines, where "1h 50m" does not.
    THE EPISODE FACT IS WHY THIS IS WORTH DOING RATHER THAN MERELY CONSISTENT. MEASURED 2026-12-25 on /tv at
@@ -971,6 +1029,18 @@ select[b-9jfn63vvns] { align-self: flex-start; }
    specificity instead, (0,3,0) against (0,2,1) once the scope attribute is counted. */
 .tile-meta > .tile-cert[b-edk0x0dgrl],
 .tile-meta > .tile-episodes[b-edk0x0dgrl] { white-space: normal; overflow-wrap: anywhere; }
+
+/* A BOARD GAME'S FACTS, which are phrases too. MEASURED in Edge at .85rem and a 16px root,
+   "Community 10.0/10" is 118px wide, and the wall's column can be as narrow as 7rem, which is 112px.
+   "2 or more players", the players fact of a game with no ceiling, is 105px there and fits. Text spacing
+   overrides widen all three further, taking that phrase past 112px too. Held nowrap they would run past the
+   track. An expansion standing without its base game says "Expands" and that game's name, which for a long
+   name is several lines in any column here.
+   .tile-own-rating IS LEFT OUT, and was checked: "Your 10/10" is 65px, well inside the narrowest column. */
+.tile-meta > .tile-expands[b-edk0x0dgrl],
+.tile-meta > .tile-players[b-edk0x0dgrl],
+.tile-meta > .tile-playtime[b-edk0x0dgrl],
+.tile-meta > .tile-community-rating[b-edk0x0dgrl] { white-space: normal; overflow-wrap: anywhere; }
 
 /* THE OWNER'S OWN SCORE, AND THE FIRST CAPTION FACT WITH A RULE OF ITS OWN. Every other fact is dressed by
    .tile-meta > span alone; this one is gold because he asked for his rating to be the number on the tile and
@@ -1445,10 +1515,14 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
     display: inline-flex; align-items: center; min-height: var(--touch);
     font-size: 1.0625rem; font-weight: 600; letter-spacing: .01em;
 }
-.nav-toggle[b-wx8l9rtebe] { border-radius: .375rem; }
-.nav-toggle-icon[b-wx8l9rtebe] { width: 1.5rem; height: 1.5rem; }
-.nav-links[b-wx8l9rtebe] { flex-basis: 100%; margin: 0; padding: 0; list-style: none; }
-.nav-links.collapsed[b-wx8l9rtebe] { display: none; }
+/* FLEX AT EVERY WIDTH, and the 48rem query below only changes the basis and the gap. Below 48rem this ul
+   is full-width by flex-basis, and WITHOUT display: flex here its items are block list items that stack
+   one per row -- a row of nav per link on a phone. The drawer used to hide them instead, so the stack
+   was never visible; it would be now. NavLayoutTests pins rows < items at 320px for exactly this. */
+.nav-links[b-wx8l9rtebe] {
+    display: flex; flex-wrap: wrap; gap: 0 .25rem;
+    flex-basis: 100%; margin: 0; padding: 0; list-style: none;
+}
 .nav-links[b-wx8l9rtebe]  a { display: flex; align-items: center; min-width: var(--touch); min-height: var(--touch); padding: 0 .75rem; }
 .nav-links[b-wx8l9rtebe]  a.active { border-bottom: 3px solid var(--accent); font-weight: 600; }
 /* No hover underline rule here. app.css's `a { text-decoration: underline }` underlines these links
@@ -1456,8 +1530,7 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    no-op - and worse, it was the declaration the review cited as evidence that someone had assumed
    nav links were not underlined. Removed rather than left as a misleading signal. */
 @media (min-width: 48rem) {
-    .nav-toggle[b-wx8l9rtebe] { display: none; }
-    .nav-links[b-wx8l9rtebe], .nav-links.collapsed[b-wx8l9rtebe] { display: flex; flex-basis: auto; gap: 1rem; }
+    .nav-links[b-wx8l9rtebe] { flex-basis: auto; gap: 1rem; }
 }
 /* /Pages/EpisodeDetail.razor.rz.scp.css */
 /* THE EPISODE BYLINE, the same shape as the film page's and the series page's: a wrapping flex row whose
@@ -1797,6 +1870,253 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    being true.
    No focus rule either: app.css's `:focus-visible` paints one ring for every control in the app, and
    nothing on this page is a control except the Try again button app.css already styles. */
+/* /Pages/GameDetail.razor.rz.scp.css */
+/* ONE GAME'S PAGE. The film page's stylesheet over a game's own fields, and deliberately the same shape:
+   the grid, the frame and the quiet byline are that page's, with the box art square where a poster is 2:3.
+
+   NOTHING HERE DECLARES overflow, IN ANY FORM, AND StyleContractTests PINS THE ABSENCE. Two reasons, both
+   of them this page's and neither hypothetical. The rating control's tooltip is positioned ABOVE its star
+   and has to escape the frame upward: an overflow of any value on an ancestor clips it, and the tip is the
+   only visible text that control has, so clipping it is SC 3.3.2 Labels or Instructions, Level A, failing
+   silently. And a scroll container between a focused control and the viewport reserves nothing for the
+   fixed error bar, so the focused chip comes to rest under it -- SC 2.4.11 Focus Not Obscured (Minimum),
+   Level AA, failed by layout rather than by the focus code. FilmDetail.razor.css carries the full reading.
+
+   NO SCOPE IS SHARED WITH ANY OTHER COMPONENT. The csproj pairs FacetPanel.razor.css and
+   GameFacetPanel.razor.css under one CssScope, and a rule in the games panel was found restyling the film
+   and TV panel through it; this file is deliberately NOT in that list, so the build gives it a scope of its
+   own and no selector here can reach another component's markup. */
+
+/* THE EXPANSION LINE, above the byline and in the franchise line's quiet treatment on the film page, which
+   is the same fact in the same slot: a record naming something it belongs to. flex-basis: 100% and
+   max-width: none keep it on a line of its own -- both paragraphs are items of .game-state's wrapping flex
+   row, and under app.css's `.game-state p` basis and 68ch cap the byline would otherwise sit beside it.
+   (0,2,0) against that rule's (0,1,1), so this wins on specificity and not on load order. */
+.game-expands[b-jpr8gf7m54] {
+  flex-basis: 100%; max-width: none;
+  color: var(--dim); font-size: .85rem;
+}
+
+/* THE LINK IS THE WHOLE LINE, so it is a standalone control rather than a link in a run of prose, and it
+   takes the public touch floor from the token. THE TOKEN AND NEVER THE FIGURE: --touch is declared once in
+   app.css and every control in the app is sized from it, so a change to the floor reaches this line too.
+   inline-flex because min-height does nothing to an inline box, and a width of its own would make the
+   target the width of the column rather than of the words. app.css underlines every anchor in the app and
+   nothing here takes that away, so the link is not told from the text around it by colour alone. */
+.game-expands a[b-jpr8gf7m54] {
+  display: inline-flex; align-items: center;
+  min-height: var(--touch);
+}
+
+/* THE BYLINE, which is the film page's byline rule verbatim and is one of the two reasons .game-state is in
+   app.css's selector lists at all: it is a flex row INSIDE a container whose paragraph rule sets a
+   flex-basis for a block of prose, and it is (0,2,0) against that rule's (0,1,1).
+   white-space: nowrap on the spans so "45 to 60 minutes" never breaks across the gap and read as two facts.
+   THE PLAYER AND PLAYTIME FACTS OVERRIDE IT BACK, for the reason PosterTile.razor.css gives for the same
+   three captions: "Community 7.6/10" and a six-count player phrase are long enough to leave the row at
+   320px, and overflow-wrap: anywhere is the floor under a phrase with no space to break at. There is no
+   overflow declared anywhere in this file to catch what escaped, by design, so the wrap has to be the fix. */
+.game-byline[b-jpr8gf7m54] {
+  display: flex; flex-wrap: wrap; gap: 0 .75rem;
+  color: var(--dim); line-height: 1.5;
+}
+.game-byline > span[b-jpr8gf7m54] { white-space: nowrap; }
+.game-byline > .game-players[b-jpr8gf7m54],
+.game-byline > .game-playtime[b-jpr8gf7m54],
+.game-byline > .game-community-rating[b-jpr8gf7m54] { white-space: normal; overflow-wrap: anywhere; }
+
+/* THE TWO COLUMNS. One column until 48rem, as the film page's are, and the box's track is its own max-width
+   so the artwork does not stretch into a wide screen. */
+.game-art[b-jpr8gf7m54] { display: grid; gap: 1.5rem; align-items: start; }
+
+@media (min-width: 48rem) {
+  .game-art[b-jpr8gf7m54] { grid-template-columns: 15rem minmax(0, 1fr); }
+}
+
+/* THE BOX ON ONE SCREEN AND THE TEXT ON THE OTHER when a dual-screen phone has this page spanned across
+   both: the 15rem track above would put the hinge through the middle of the description. app.css owns
+   --seam, the arithmetic and the reason this is not an orientation query. Directly AFTER the 48rem rule,
+   which is what makes it win at the same specificity. */
+@media (horizontal-viewport-segments: 2) {
+  .game-art[b-jpr8gf7m54] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}
+
+/* THE FRAME EXISTS TO BE A CONTAINING BLOCK, and position: relative here is LOAD-BEARING FROM
+   FavoriteButton.razor.css, which positions the heart into the artwork's upper-right corner and names this
+   frame among the ones a hover can reveal an unmarked heart in. .game-art could not serve: it is the
+   two-column grid, so its upper-right corner is the top of the description rather than the artwork. The cap
+   is repeated here because the heart measures from THIS element's corner, so the frame has to be the width
+   of the box art and not of the column.
+   It holds the score as well, so it is the owner's COLUMN rather than the artwork's own box -- which is
+   what makes the no-overflow rule at the head of this file about this element above all. */
+.game-box-frame[b-jpr8gf7m54] { position: relative; width: 100%; max-width: 15rem; }
+
+/* THE BOX ART IS SQUARE AND THE PICTURE INSIDE IT IS NOT.
+   height: auto IS LOAD-BEARING and is not tidying: the markup's height="1200" is a presentational hint that
+   pins the used height, and aspect-ratio only resolves a dimension that is auto, so without this the art is
+   STRETCHED to a square rather than scaled inside one.
+   object-fit: contain, for the reason PosterTile.razor.css gives for the tiles: every committed box is
+   capped at 1200 on its long edge and no two share a shape, so cover would crop a long box to a square and
+   take the title off a third of the collection. contain fits the whole picture and leaves the rest of the
+   square showing, which is what object-position and the panel tint below are for.
+   display: block so the square is a block box and the frame has a height to position the heart against. */
+.game-box[b-jpr8gf7m54] {
+  display: block;
+  width: 100%; height: auto; aspect-ratio: 1 / 1;
+  object-fit: contain; object-position: center;
+  border-radius: 6px; border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--panel2), var(--panel));
+}
+
+/* --line is 1.37:1 on --bg and app.css records it as FAILING SC 1.4.11, which is correct here for the
+   reason the film page's placeholder gives: the frame round the artwork is neither a user interface
+   component nor a graphical object required to understand the content, because the game's name and every
+   fact about it are text on this page. Do not promote it to --line-strong; everything that IS a control's
+   only boundary already uses that token. */
+
+/* THE DESCRIPTION, which is the scrape's own markup through GameProse and is the only place in the app
+   where text the owner did not type reaches the page as elements. The rules below are therefore written
+   against the CLOSED VOCABULARY that class pins -- p, br, em, strong, ul, li, table, tbody, tr, th, td --
+   and against nothing else.
+   max-width: 68ch and line-height: 1.5 are app.css's `.page-section p`, applied to the CONTAINER so that
+   every paragraph inside inherits the measure. 1.5 unitless, so a text-spacing override cannot clip it
+   (SC 1.4.12 Text Spacing).
+   overflow-wrap: anywhere IS DEFENSIVE AND FIXES NO MEASURED OVERFLOW. It is inherited, so it reaches the
+   scraped paragraphs and list items without a ::deep rule of their own, and covers a long unbroken run that
+   the published descriptions do not currently hold: measured across all 308, the longest is 15 characters.
+   The table cells declare it again below, where the overflow WAS measured, so that removing this line cannot
+   take that fix with it. */
+.game-description[b-jpr8gf7m54] {
+  max-width: 68ch;
+  color: var(--txt);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* EVERY RULE BELOW IS ::deep, AND IT IS LOAD-BEARING RATHER THAN A FLOURISH. MEASURED IN THE GENERATED
+   BUNDLE: Blazor's scope rewrite appends the scope attribute to the LAST compound selector of a rule, so
+   `.game-description li` compiles to `.game-description li[b-...]` -- and these elements come out of a
+   MarkupString, which the renderer inserts as raw HTML and adds no attribute to. Every one of these rules
+   matched NOTHING, with the page rendering, the stylesheet loading and every assertion in the suite green:
+   the first build of this file had all seven written that way and the defect was visible only in
+   release/wwwroot/MovieLibrary.Web.styles.css. ::deep moves the attribute onto the CONTAINER, which this
+   component does render, and leaves the descendant unscoped -- which is the only shape that can reach
+   content the component did not write. The rules above are NOT ::deep and must not become it: their
+   subjects are this page's own elements and carry the attribute themselves.
+
+   app.css's base `p { margin-bottom: 1rem }` is what separates the paragraphs, and the LAST child loses its
+   margin so the section does not end in a blank measure. */
+.game-description[b-jpr8gf7m54]  > :last-child { margin-bottom: 0; }
+
+/* THE LIST KEEPS ITS MARKERS, which is the opposite of every other list in this app and is deliberate: this
+   is prose a publisher wrote, where the bullets are part of the content, and a list whose markers CSS
+   removes loses its list semantics in Safari and VoiceOver unless role="list" puts them back -- and nothing
+   can put that role on an element GameProse emitted. Keeping the markers keeps the semantics. */
+.game-description[b-jpr8gf7m54]  ul { margin: 0 0 1rem; padding-left: 1.5rem; }
+.game-description[b-jpr8gf7m54]  li { margin-bottom: .25rem; }
+
+/* THE ONE TABLE IN THE COLLECTION. border-collapse so the promoted row headers and their cells read as one
+   grid rather than as boxes; the header cells are left-aligned because they are ROW headers naming the rows
+   beside them and a centred row header reads as a column header.
+   width: auto and not 100%: it is a two-column contents list in one record, and stretching it to the measure
+   would put the second column a screen away from the first.
+
+   overflow-wrap: anywhere IS WHAT KEEPS THE WHOLE PAGE INSIDE A PHONE, and it is the only declaration here
+   that a criterion asks for. A TABLE DOES NOT SHRINK BELOW ITS MIN-CONTENT WIDTH, and a table in a column is
+   therefore the one block that can push the column wider than the viewport instead of overflowing inside it:
+   measured at 375px with a 32px root, this table's min-content was 365px against a 320px-wide column, and
+   scrollWidth came back 397 against clientWidth 375 -- with the box, the rating and every section reported as
+   overflowing, none of which was the cause. What set 365px was ONE WORD in each column, "Publisher(s)" in the
+   headers and the longest publisher name beside it, because a cell will not break a word and min-content is
+   the widest unbreakable thing in it. Letting the words break takes the whole table down to a column of
+   characters, and the page fits. The same declaration is in PosterTile and in both facet panels, for the same
+   reason and under the same criteria: SC 1.4.4 Resize Text and SC 1.4.10 Reflow, both Level AA.
+   `anywhere` and not `break-word`: only `anywhere` counts the break opportunities when the browser computes
+   MIN-CONTENT, and min-content is the number that was over. */
+.game-description[b-jpr8gf7m54]  table {
+  border-collapse: collapse;
+  margin: 0 0 1rem;
+}
+.game-description[b-jpr8gf7m54]  th, .game-description[b-jpr8gf7m54]  td {
+  text-align: left; vertical-align: top;
+  padding: .25rem .75rem .25rem 0;
+  overflow-wrap: anywhere;
+}
+.game-description[b-jpr8gf7m54]  th { font-weight: 600; }
+
+/* THE TAG LINKS. Nothing is declared for them beyond this, and that is the point: they are links in a run
+   of text inside a dd, so app.css's underline and --accent2 are their whole appearance, and SC 2.5.8's
+   inline exemption is what lets them be the size of their words. A min-height here would turn each into a
+   block-shaped target in the middle of a sentence and break the run.
+   THE WORD THAT IS NOT A LINK IS NOT STYLED TO LOOK LIKE ONE EITHER. "Expansion" renders as a span because
+   no address can filter by it, and it inherits the dd's own colour: giving it the link colour would promise
+   a control that is not there. */
+
+/* THE EXPANSIONS AND THE TWO OUTWARD LINKS are lists of standalone controls, so each link DOES take the
+   public touch floor, from the token and never from the figure. inline-flex rather than block, so the
+   target is the width of the name and not of the page. */
+.game-expansions[b-jpr8gf7m54], .game-links[b-jpr8gf7m54] {
+  list-style: none;
+  margin: 0; padding: 0;
+  display: flex; flex-direction: column;
+}
+.game-expansions a[b-jpr8gf7m54], .game-links a[b-jpr8gf7m54] {
+  display: inline-flex; align-items: center;
+  min-height: var(--touch);
+}
+
+/* THE PROVENANCE PARAGRAPHS NEED A MARGIN THAT app.css TOOK AWAY. `.page-section p` sets margin: 0, which
+   is right for a section holding ONE paragraph and wrong for the only section in the app holding four: they
+   would run together into a single block. The margin goes on every paragraph but the first, so the gap
+   below the heading is still the section's own. */
+.game-provenance p + p[b-jpr8gf7m54] { margin-top: .75rem; }
+/* /Pages/Games.razor.rz.scp.css */
+/* THE GAMES WALL'S TWO COLUMNS: the facet panel in a rail beside the tiles. The same rules as
+   Movies.razor.css, which carries the measurements behind each: minmax(0, 1fr) on the single column so a
+   long min-content cannot widen it, the rail from 64rem, and the hinge rule last so that it wins. The
+   panel's own look is FacetPanel.razor.css's. */
+.games-layout[b-jjujrh490u] {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem; align-items: start; margin-top: 1.5rem;
+}
+
+.games-results[b-jjujrh490u] { min-width: 0; }
+
+@media (min-width: 64rem) {
+  .games-layout[b-jjujrh490u] { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); }
+}
+
+@media (horizontal-viewport-segments: 2) {
+  .games-layout[b-jjujrh490u] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--seam, 1.5rem);
+  }
+}
+
+/* THE EXPANSIONS UNDER A TILE, in the seventh track PosterGrid.razor.css adds. min-width: 0 and the
+   wrapping keep a long name inside the column rather than widening it (SC 1.4.10, SC 1.4.12). */
+.expansions[b-jjujrh490u] { grid-row: 7; min-width: 0; overflow-wrap: anywhere; }
+
+/* The group summaries' own target and press. */
+.expansions > summary[b-jjujrh490u] {
+  min-height: var(--touch);
+  padding-block: max(.25rem, calc((var(--touch) - 1.5rem) / 2));
+  font-size: .85rem; font-weight: 600; line-height: 1.5; color: var(--txt); cursor: pointer;
+}
+
+.expansions > summary:active[b-jjujrh490u] { background-color: var(--line); }
+
+@media (hover: hover) {
+  .expansions > summary:hover[b-jjujrh490u] { color: var(--accent); }
+}
+
+/* One column, the width of the tile above. Each row is a tile's six tracks, as on the wall. */
+.expansions > ul[b-jjujrh490u] { display: grid; gap: .75rem; margin: .25rem 0 0; padding: 0; list-style: none; }
+
+.expansions > ul > li[b-jjujrh490u] { display: grid; grid-template-rows: repeat(6, auto); row-gap: .25rem; min-width: 0; }
 /* /Pages/Lists.razor.rz.scp.css */
 /* The lists page. Three shapes: the make row, the list of lists, and the message paragraphs.
 
@@ -2226,7 +2546,7 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
   background: linear-gradient(160deg, var(--panel2), var(--panel));
 }
 /* /Pages/Tv.razor.rz.scp.css */
-/* THE SERIES WALL'S TWO-COLUMN LAYOUT, which is the films wall's, declaration for declaration. It is a
+/* THE SERIES WALL'S TWO-COLUMN LAYOUT, which is the movies wall's, declaration for declaration. It is a
    near-copy on purpose: the two walls hold the same panel and the same grid, and the owner asked on
    2026-12-01 that they stop looking like two designs. Movies.razor.css carries the reasoning at full
    length and is the file to read; what follows is why each line has to be HERE as well, because Blazor
@@ -2237,7 +2557,7 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
    tiles -- and in a BLOCK container the panel gets a definite width, so the search box's `width: 100%`
    resolved against it. Moving to a grid is what creates the hazard: a grid item's automatic minimum size
    is its MIN-CONTENT width, and a bare <input>'s intrinsic width is its default size of about 20
-   characters. Measured on the films wall at 375x812 with `html { font-size: 32px }` -- which is what
+   characters. Measured on the movies wall at 375x812 with `html { font-size: 32px }` -- which is what
    TextOverrideTests injects -- the track, the panel, the results column and all 60 tiles came out 439px
    wide inside a 311px container: SC 1.4.4 Resize Text, Level AA, and the CI gate caught it.
 
@@ -2247,7 +2567,7 @@ nav[b-wx8l9rtebe] { display: flex; flex-wrap: wrap; align-items: center; justify
 
    THE BREAKPOINT IS 64rem AND MUST NOT BE 48rem. 48rem is exactly 768px, and 768x1024 is the viewport
    ReflowTests and TextOverrideTests both measure at, in one case with the SC 1.4.12 Text Spacing
-   overrides applied. 64rem clears it with room, and it is the films wall's number: one library, one
+   overrides applied. 64rem clears it with room, and it is the movies wall's number: one library, one
    width at which the second column appears.
 
    align-items: start so the panel is as tall as its own content rather than the height of 60 tiles.

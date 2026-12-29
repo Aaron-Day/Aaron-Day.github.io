@@ -192,7 +192,7 @@ summary { display: list-item; cursor: pointer; }
     --accent: #f5c518;
     --accent2: #4da3ff;
     --fav: #ef4444;  /* the favorite heart, and the only red in this palette. A NEW COLOR TOKEN IS AGAINST
-                        THIS FILE'S OWN DOCTRINE -- the films-page block below says "NO NEW COLOR TOKEN" and
+                        THIS FILE'S OWN DOCTRINE -- the movies-page block below says "NO NEW COLOR TOKEN" and
                         means it -- so the exception is argued here rather than assumed. No existing token is
                         a plausible color for a favorite: --accent is the rating yellow, --accent2 is the
                         link blue, and both already carry a meaning this would collide with. MEASURED:
@@ -324,14 +324,14 @@ a { color: var(--accent2); text-decoration: underline; }
    transparent, so a tap would otherwise give no feedback at all - hence :active. */
 a, button, input, select { touch-action: manipulation; }
 
-/* :root and :is() lift this to (0,2,1), above the scoped .nav-toggle rule at (0,2,0). The error bar's Dismiss
+/* :root and :is() lift this to (0,2,1), above a scoped single-class rule at (0,2,0). The error bar's Dismiss
    button is set by an ID selector at (1,1,0), so it gets its own rule below that outranks it. */
 :root :is(a, button):active { background-color: var(--line); }
 #blazor-error-ui .dismiss:active { background-color: var(--line); }
 
 /* THE BUTTON, ONCE. Every button in this app looks like this unless its own component overrides it, and
    the look was written five times before it was written here, across two projects: .try-again and
-   .clear-filters below, .nav-toggle in NavMenu's scoped file, the four-selector block in the Editor
+   .clear-filters below, a since-removed .nav-toggle in NavMenu's file, the four-selector block in the Editor
    project's RecordForm.razor.css and .worklist-close in its Worklist.razor.css. The lists page declared
    none of it and rendered the browser's own buttons, which is what this rule fixes; the copies keep only
    what is theirs, and StyleContractTests scans both projects' stylesheets to refuse a sixth.
@@ -603,7 +603,7 @@ body {
    this file with its comments stripped, so Task 6's tile hovers cannot land unguarded. */
 
 /* ===========================================================================
-   The films page's loading, empty and failed states
+   The movies page's loading, empty and failed states
    ---------------------------------------------------------------------------
    NO NEW COLOR TOKEN. The sentence is --txt (16.16:1 on --bg) and the
    button's boundary is --line-strong (3.89:1 on --bg), which is the token this
@@ -633,28 +633,30 @@ body {
    only to messages that do NOT receive focus.
    Wraps at 320px: the sentence claims its own line through its flex-basis and
    the button drops below it. SC 1.4.10 Reflow, Level AA. */
-/* EVERY STATE CONTAINER, through one rule. .catalog-state is the films list's, .film-state is one film's,
-   .tv-state is the series list's, .show-state is one series' and .episode-state is one episode's, and they
-   are one thing in five pages: a stable flex row holding a sentence and sometimes a Try again control,
+/* EVERY STATE CONTAINER, through one rule. .catalog-state is the movies list's, .film-state is one film's,
+   .tv-state is the series list's, .show-state is one series', .episode-state is one episode's,
+   .games-state is the board games wall's and .game-state is one game's, and they
+   are one thing in seven pages: a stable flex row holding a sentence and sometimes a Try again control,
    focused programmatically on a failure. The class names differ only so the browser gate can tell which
    page it is looking at -- PageSession.SettledAsync keys its settle wait off them, with one arm per name
    and the detail pages asked about first -- and a second copy of this rule
    and the reasoning around it is the drift this project keeps collapsing. The film page's byline paragraph overrides the paragraph rule below from its
-   own scoped sheet, which wins on specificity rather than on load order; the series page's and the episode
-   page's do the same.
-   THE LIST IS HAND-MAINTAINED AND A CLASS LEFT OUT OF IT FAILS NOTHING. A selector matching nothing is not
-   an error, so a sixth state container added without being named here renders with no flex row, loses the
-   paragraph's flex-basis and its SC 1.4.10 reflow floor, and leaves its Try again button unstyled, with
-   every test in the project still green. .episode-state was added on 2026-12-15 for exactly that reason.
-   AND .lists-state IS NOT THE SIXTH, although its name reads like one, and it is left out deliberately
+   own scoped sheet, which wins on specificity rather than on load order; the series page's, the episode
+   page's and the game page's do the same.
+   THE LISTS ARE HAND-MAINTAINED. A selector matching nothing is not an error, so a state container left
+   out renders with no flex row, loses the paragraph's flex-basis and its SC 1.4.10 reflow floor, and
+   leaves its Try again button unstyled. .games-state WAS THE ONE THAT GOT AWAY: the games wall was built
+   with none of this rule reaching it, and was named here only when the game page added .game-state.
+   SourceContractTests now holds every page with a Try again control to both lists.
+   AND .lists-state IS NOT ONE OF THEM, although its name reads like one, and it is left out deliberately
    rather than by the oversight the paragraph above warns about. The lists page's container is a STACK of
    standing paragraphs -- where the lists live, a refused save, and the catalogue being unavailable -- with
    no fetch state, no Try again control and no focus move: there is no sentence-and-a-button row for the
    flex rule to lay out, and the paragraph rule below would cap a stack of three at one measure between
    them. It is also in no arm of PageSession.SettledAsync, which is the one place that absence has a cost:
-   see the paragraph there. A genuine sixth -- another page that FETCHES, with a failure to report and a
+   see the paragraph there. A genuine eighth -- another page that FETCHES, with a failure to report and a
    control to retry with -- belongs in both selector lists. */
-.catalog-state, .film-state, .tv-state, .show-state, .episode-state {
+.catalog-state, .film-state, .tv-state, .show-state, .episode-state, .games-state, .game-state {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -671,7 +673,7 @@ body {
    container is not keyboard operable, so 2.4.7 has no claim on it. It is an orientation loss, which is reason
    enough. */
 
-.catalog-state p, .film-state p, .tv-state p, .show-state p, .episode-state p {
+.catalog-state p, .film-state p, .tv-state p, .show-state p, .episode-state p, .games-state p, .game-state p {
     flex: 1 1 18rem;        /* forces its own line at 320px */
     max-width: 68ch;
     margin: 0;              /* beats the base section's p { margin-bottom: 1rem } */

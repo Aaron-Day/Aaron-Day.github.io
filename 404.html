@@ -5,10 +5,10 @@
     <meta charset="utf-8" />
     <meta name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Film and TV library</title>
+    <title>Aaron's library</title>
     <meta name="color-scheme" content="dark" />
     <base href="/" />
-    <link href="_framework/dotnet.qoosq7fae0.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-Bk5ojzmTvVaGYiBL3Z1BLLbIvxG+zgptE+wIY/kAaoQ=" />
+    <link href="_framework/dotnet.4joi3gjr2h.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-UKAWcQ+pwW20+6ykUfB4+nhOdFYqMdxbiVLHia3HZ7Y=" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="icon" type="image/png" href="favicon.png" />
     <link href="MovieLibrary.Web.styles.css" rel="stylesheet" />
@@ -18,18 +18,18 @@
     <script type="importmap">{
   "imports": {
     "./_framework/blazor.webassembly.js": "./_framework/blazor.webassembly.sqtsbfbg9z.js",
+    "./_framework/dotnet.js": "./_framework/dotnet.4joi3gjr2h.js",
     "./_framework/dotnet.native.js": "./_framework/dotnet.native.bbiwzaak48.js",
-    "./_framework/dotnet.js": "./_framework/dotnet.qoosq7fae0.js",
     "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.l54crp4aof.js"
   },
   "scopes": {},
   "integrity": {
     "./_framework/blazor.webassembly.js": "sha256-bENDTeVDygKcWY0OWLqeiW3G77gsr9+HwOycG+C0gYA=",
     "./_framework/blazor.webassembly.sqtsbfbg9z.js": "sha256-bENDTeVDygKcWY0OWLqeiW3G77gsr9+HwOycG+C0gYA=",
-    "./_framework/dotnet.js": "sha256-Bk5ojzmTvVaGYiBL3Z1BLLbIvxG+zgptE+wIY/kAaoQ=",
+    "./_framework/dotnet.4joi3gjr2h.js": "sha256-UKAWcQ+pwW20+6ykUfB4+nhOdFYqMdxbiVLHia3HZ7Y=",
+    "./_framework/dotnet.js": "sha256-UKAWcQ+pwW20+6ykUfB4+nhOdFYqMdxbiVLHia3HZ7Y=",
     "./_framework/dotnet.native.bbiwzaak48.js": "sha256-SdDlvEu8c0iHGxmLq87F729/b/ZV4MXsRiYPEBeHugI=",
     "./_framework/dotnet.native.js": "sha256-SdDlvEu8c0iHGxmLq87F729/b/ZV4MXsRiYPEBeHugI=",
-    "./_framework/dotnet.qoosq7fae0.js": "sha256-Bk5ojzmTvVaGYiBL3Z1BLLbIvxG+zgptE+wIY/kAaoQ=",
     "./_framework/dotnet.runtime.js": "sha256-CV91s0qrgeRX6YQJtZMc3TAjlZUHYJFvXPEmv2nIgjE=",
     "./_framework/dotnet.runtime.l54crp4aof.js": "sha256-CV91s0qrgeRX6YQJtZMc3TAjlZUHYJFvXPEmv2nIgjE="
   }
@@ -68,7 +68,7 @@
              accessibility tree, not for the page. The noscript rule in <head> hides the spinner, its text
              and #boot-status, so a visitor without JavaScript still sees only the noscript sentence. -->
         <main id="boot-main">
-            <h1 class="visually-hidden">Film and TV library</h1>
+            <h1 class="visually-hidden">Aaron's library</h1>
             <svg class="loading-progress" aria-hidden="true">
                 <circle r="40%" cx="50%" cy="50%" />
                 <circle r="40%" cx="50%" cy="50%" />
@@ -102,7 +102,7 @@
     </footer>
 
     <script>
-        // Focus helper for the films page's failed state, and the one thing C# cannot do for itself.
+        // Focus helper for the movies page's failed state, and the one thing C# cannot do for itself.
         //
         // WHY A FOCUS MOVE AT ALL. The failure has to reach a screen reader user deterministically, and
         // #alert-region cannot promise that: this project has already recorded that region as unreliable on
@@ -113,7 +113,7 @@
         // would not fix iOS anyway, because it is the same live-region API failing for the same reason.
         //
         // WHY IT IS GUARDED. The move must not steal focus from a user who has moved it themselves -- someone
-        // who opened the nav drawer while the catalog was still downloading. There is no way to read
+        // who moved to a nav link while the catalog was still downloading. There is no way to read
         // document.activeElement from Blazor: ElementReference.FocusAsync() focuses unconditionally. So the
         // whole decision is made here, in one call, and the return value tells the caller whether the move
         // happened so it can leave its "already moved" flag alone if it did not.
