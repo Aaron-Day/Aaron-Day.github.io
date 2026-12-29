@@ -15698,6 +15698,78 @@
       "record": {
         "tmdbId": 1992
       }
+    },
+    {
+      "identityKey": "d5c309fc0eb078fb7fd8699b5092106e40e1a7e3",
+      "sheet": {
+        "title": "Charmed (Original)",
+        "runtime": "",
+        "directors": ""
+      },
+      "note": "Charmed carried no TMDB id, so its certification could never be asked for. 1981 is the 1998 series: eight seasons and 178 listed episodes against the 173 owned, and the sheet counts eight seasons too. Checked 2026-12-29.",
+      "record": {
+        "tmdbId": 1981
+      }
+    },
+    {
+      "identityKey": "3593ee54bc6eea6e9169f647e6cbb56249398886",
+      "sheet": {
+        "title": "Key \u0026 Peele: The Complete Series",
+        "runtime": "",
+        "directors": ""
+      },
+      "note": "43082 is the 2012 series. Its 53 listed episodes are exactly the 53 owned, which is what a complete-series purchase should be. TMDB counts five seasons to the sheet\u0027s four because it splits what the set sells as one. Checked 2026-12-29.",
+      "record": {
+        "tmdbId": 43082
+      }
+    },
+    {
+      "identityKey": "6b9bb632b26bd95f1f44b2472cf5f1dcb9f67df2",
+      "sheet": {
+        "title": "Lost in Space (Reboot)",
+        "runtime": "",
+        "directors": ""
+      },
+      "note": "75758 is the 2018 series, the only one TMDB lists under that name for that year. One episode is owned against its 28, which is a single purchase and not a mismatch; the id is here so the certification can be asked for at all. Checked 2026-12-29.",
+      "record": {
+        "tmdbId": 75758
+      }
+    },
+    {
+      "identityKey": "06475474433b316f31e054ac9a8d5dbb8081883f",
+      "sheet": {
+        "title": "The Biggest Loser (2020)",
+        "runtime": "",
+        "directors": ""
+      },
+      "note": "TMDB files the 2020 revival as SEASON 18 of the 2004 show, 579, where it is 10 episodes first aired 2020-01-28 -- exactly the 10 owned. A tv search for a 2020 series of that name returns nothing, so there is no separate entry to point at. Same shape as the Power Rangers umbrella above. Checked 2026-12-29.",
+      "record": {
+        "tmdbId": 579
+      }
+    },
+    {
+      "identityKey": "d2667fec61731333269ff31a04f19484730e3ae9",
+      "sheet": {
+        "title": "The Flash (Original)",
+        "runtime": "",
+        "directors": ""
+      },
+      "note": "236 is the 1990 CBS series: one season of 22 episodes, exactly the 22 owned. Kept apart from the 2014 series below on purpose -- crossing the two would put the wrong certification on both. Checked 2026-12-29.",
+      "record": {
+        "tmdbId": 236
+      }
+    },
+    {
+      "identityKey": "d74e42c201f1680e8b903dc0e9ea5206859bf9b6",
+      "sheet": {
+        "title": "The Flash (Reboot)",
+        "runtime": "",
+        "directors": ""
+      },
+      "note": "60735 is the 2014 series, and it is the only 2014 series of that name. THE OWNED COUNT DOES NOT RECONCILE AND THIS ID DOES NOT FIX THAT: the sheet carries 289 rows under this title against TMDB\u0027s 184 episodes over nine seasons, and reports five seasons. The id is still the right one, so the certification can now be asked for, but the row count is a sheet question of its own and is left open. Checked 2026-12-29.",
+      "record": {
+        "tmdbId": 60735
+      }
     }
   ]
 }
