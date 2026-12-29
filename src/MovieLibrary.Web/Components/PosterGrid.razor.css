@@ -33,9 +33,10 @@
    bottom-aligned block, which lines up only the block's bottom edge and so puts one tile's franchise
    beside another's year. Equal-height rows are a PRECONDITION of per-fact alignment, not a side effect:
    a track can only be shared by tiles that share a row box.
-   SIX ROW TRACKS, DECLARED HERE AND ADOPTED BY EVERY TILE: poster, title, franchise, year, meta, badge.
-   Each li spans all six and re-declares them as `subgrid`, so the tracks belong to the WALL and not to the
-   tile -- which is the whole mechanism: one track per fact, sized to the tallest tile in that row.
+   SIX ROW TRACKS FOR EVERY TILE, DECLARED HERE: poster, title, franchise, year, meta, badge.
+   Each li spans those six, and a seventh on a wall with a disclosure (the :has rule below), and re-declares
+   what it spans as `subgrid`, so the tracks belong to the WALL and not to the tile -- which is the whole
+   mechanism: one track per fact, sized to the tallest tile in that row.
    A fact that no tile in a row renders leaves its track at zero and costs nothing, so a row of films with
    no franchise is exactly as tall as it was. Only a row containing a franchise gains that track.
    row-gap is overridden on the li to .25rem because a subgrid uses its OWN gutters for the tracks it

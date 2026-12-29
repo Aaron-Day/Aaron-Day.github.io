@@ -38,6 +38,11 @@ internal static class GameText
     /// option too. A list whose fewest count is itself above <see cref="LargestCeilingPrinted"/> has no number
     /// to give and says nothing.
     /// </para>
+    /// <para>
+    /// A game's own page is to take this same phrase from here for such a record, and print no larger
+    /// number. That page is also the place to say that the source recorded no ceiling, which a caption has
+    /// no room to say.
+    /// </para>
     /// </remarks>
     public static string? Players(int[] counts)
     {

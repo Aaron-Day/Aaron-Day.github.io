@@ -94,8 +94,11 @@ public static class GameFilter
     /// </para>
     /// <para>
     /// <b>The handle is typed by hand in the editor</b>, so it may name nothing, name another expansion or go
-    /// round in a circle. The published data cannot currently reach any of the three. A chain goes under the
-    /// game at its top. A record whose chain goes round has no top and is a tile of its own.
+    /// round in a circle. The published data cannot currently reach any of the three. A record goes under the
+    /// furthest game its handles reach through games that are all in <paramref name="shown"/>. So a whole
+    /// chain goes under the game at its top, and where the filter leaves out a link, what is below the gap
+    /// gathers under the highest game below it. A record whose handles come back round, through games all
+    /// shown, is a tile of its own.
     /// </para>
     /// <para>
     /// <b>A tile whose base game the filter left out names it</b>, in <see cref="GameGroup.Expands"/>, which

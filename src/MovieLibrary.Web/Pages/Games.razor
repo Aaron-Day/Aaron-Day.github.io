@@ -647,8 +647,8 @@
 
         // The size goes with the page: a page number with no size beside it is read as the default size.
         // WritePaging writes those two parameters and LEAVES THE REST OF THE ADDRESS ALONE, which is what
-        // keeps a shared link's mechanics and player counts on a page press. It does not write a view: a
-        // view change narrows the list and goes through WriteFilters with the rest of the state.
+        // keeps a shared link's mechanics and player counts on a page press. It does not write a view: the
+        // view is part of the filter state, and a change of it goes through WriteFilters with the rest.
         Address.WritePaging(value, size);
     }
 
@@ -717,8 +717,9 @@
 
         Refilter();
 
-        // A count is owed only where WHICH games are shown has changed. Following a link into a filtered
-        // wall is such a change; the echo of this page's own write never reaches here.
+        // A count is owed where Selection has changed: the filters or the view, and not the sort alone.
+        // Following a link into a filtered or a grouped wall is such a change; the echo of this page's own
+        // write never reaches here.
         if (narrowedDifferently) ScheduleCountAnnouncement();
     }
 
