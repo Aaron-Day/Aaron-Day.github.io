@@ -271,8 +271,8 @@ public class HiddenPublishTests
     [Fact]
     public async Task AHiddenSeriesStillSpendsItsRequestsSoUnHidingIsFree()
     {
-        // The cost named in the task's preamble, PINNED. A future reader who "optimises" the skip in has to
-        // delete this test to do it, and deleting it is the decision this records. The spec: matching is
+        // The cost this design accepts, PINNED. A future reader who "optimises" the skip in has to
+        // delete this test to do it, and deleting it is the decision this records. The rule: matching is
         // unchanged, so a hidden record keeps its TMDB match in the cache and un-hiding never spends a request.
         using var h = SeriesLibrary();
         h.WriteStore(RunLibrary.Store(
