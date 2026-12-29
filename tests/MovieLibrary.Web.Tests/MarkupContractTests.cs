@@ -349,16 +349,14 @@ public class MarkupContractTests
     }
 
     /// <remarks>
-    /// SC 1.1.1 Non-text Content, Level A. Asserted over three images: the TMDB logo in index.html, plus
-    /// one tile poster on each of the two Ready scopes since Task 6.
-    /// TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup is where that number is measured and where a
-    /// shortfall is explained, and it is the test to read before trusting this one -- until Task 6 landed
-    /// the logo was the only subject here, and this remark claimed the posters as future work while the
-    /// stub catalog carried no poster path for them to come from.
-    /// alt="" is correct on all three and is what the rule accepts -- it prunes a
-    /// decorative image from the accessibility tree, which is right because the sentence beside the logo
-    /// already names TMDB and the tile's own title is visible text beside the poster. A MISSING alt is the
-    /// defect, and the two are indistinguishable in a browser.
+    /// SC 1.1.1 Non-text Content, Level A. Asserted over every image in every scope: the TMDB logo in
+    /// index.html and whatever the pages themselves render, the tile posters among them.
+    /// TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup is where the subjects are measured and where a
+    /// shortfall is explained, and it is the test to read before trusting this one.
+    /// alt="" is what the rule accepts for a decorative image -- it prunes the image from the accessibility
+    /// tree, which is right for the logo because the sentence beside it already names TMDB, and right for a
+    /// tile poster because the tile's own title is visible text beside it. A MISSING alt is the defect, and
+    /// the two are indistinguishable in a browser.
     /// </remarks>
     [Fact]
     public void EveryImgHasAnAltAttributeEvenIfEmpty()
@@ -379,7 +377,7 @@ public class MarkupContractTests
     /// one axis and relies on the user agent deriving the aspect ratio from the attributes, and the comment
     /// there says so. A reflow during load is worst for someone tracking a focus ring, but no criterion
     /// says that either, so the rule says house rule in its own remarks.
-    /// Same three subjects as the alt rule above, and the same place to check them:
+    /// Same subjects as the alt rule above, and the same place to check them:
     /// TheImageAndControlContractsCanSeeTheFilmsPagesOwnMarkup.
     /// </remarks>
     [Fact]

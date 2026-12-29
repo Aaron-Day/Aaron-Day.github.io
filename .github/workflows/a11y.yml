@@ -7,7 +7,8 @@ name: Accessibility gate
 #
 # NO SECRET IS IN SCOPE HERE AND NONE MAY BE ADDED. Nothing in this job reads TMDB_TOKEN, nothing calls TMDB,
 # nothing calls the Google Sheet, nothing pushes, and nothing reaches any network host but the package feeds
-# and the Playwright download. The catalog under test is synthetic and is written by the test project itself.
+# and the Playwright download. The films and series under test are synthetic and are written by the test
+# project itself; the games are not, and are scanned from the committed src/MovieLibrary.Web/wwwroot/data/games.json.
 #
 # A RUN ON A PUSH TO MASTER REPORTS AGAINST THE COMMIT AND BLOCKS NOTHING. main.yml starts on the same push,
 # does not wait for this job, and deploys whether it passes or fails.
