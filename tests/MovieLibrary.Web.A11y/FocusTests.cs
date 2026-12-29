@@ -92,7 +92,7 @@ public class FocusTests(BrowserGate gate, ITestOutputHelper output)
     /// <para>
     /// The query string is the whole reason the link has an onclick that prevents the default:
     /// href="#main-content" resolves against &lt;base href="/"&gt;, so Blazor turns the activation into an
-    /// in-app navigation to "/" and the query is lost. Task 8 puts the filter state in that query, so losing
+    /// in-app navigation to "/" and the query is lost. <c>QueryState</c> puts the filter state in that query, so losing
     /// it would discard a reader's filters every time they used the skip link.
     /// </para>
     /// <para>

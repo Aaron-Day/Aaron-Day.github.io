@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <!-- Needed for the route list, which is read from RouteAttribute over the web assembly rather than from a
-       hand-typed table, so Tasks 6 and 8 extend the scan by adding a page and editing nothing here. -->
+       hand-typed table, so a new page extends the scan on its own, with nothing to edit here. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\MovieLibrary.Web\MovieLibrary.Web.csproj" />
   </ItemGroup>

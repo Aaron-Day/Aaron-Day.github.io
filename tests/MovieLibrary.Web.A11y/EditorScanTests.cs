@@ -462,7 +462,7 @@ public class EditorScanTests(BrowserGate gate, ITestOutputHelper output)
         scan.MustBeClean(Applicable);
     }
 
-    // ---- The TMDB lookup panel (Task 6). Selectors are typed here for the reason the class remark gives. ----
+    // ---- The TMDB lookup panel. Selectors are typed here for the reason the class remark gives. ----
 
     private const string LookupToken = "input.record-lookup-token";
 

@@ -24,7 +24,7 @@ namespace MovieLibrary.Web.A11y;
 /// <b>And the two rows that measure the reveal belong here rather than in a file of their own</b>, for
 /// the reason Harness/Scripts.cs gives about one measurement written out twice: the seeding above is
 /// what they need, and a second copy of it is how two readings of one state come to disagree. The
-/// reveal's hardest state is this class's own subject anyway -- where Task 7 sends focus after a MOUSE
+/// reveal's hardest state is this class's own subject anyway -- where ListChoices sends focus after a MOUSE
 /// press, which is the one arrival that matches no keyboard heuristic.
 /// </para>
 /// </remarks>
@@ -185,7 +185,7 @@ public class ListChoicesFocusTests(BrowserGate gate, ITestOutputHelper output)
         await session.Page.Mouse.MoveAsync(0, 0);
         Assert.Equal("0", await Opacity(remove));
 
-        // FOCUS AFTER A MOUSE PRESS, WHICH IS TASK 7'S OWN MOUSE PATH AND IS WHY THIS ROW WANTS :focus.
+        // FOCUS AFTER A MOUSE PRESS, WHICH IS LISTCHOICES' OWN MOUSE PATH AND IS WHY THIS ROW WANTS :focus.
         // The last interaction was a pointer press, so this scripted arrival matches no :focus-visible
         // heuristic -- exactly the state a removal leaves when the component sends focus to a NEIGHBOURING
         // chip's remove button. Under :focus-visible the reader would be left on a control painting

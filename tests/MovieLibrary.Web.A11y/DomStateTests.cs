@@ -13,7 +13,7 @@ namespace MovieLibrary.Web.A11y;
 /// <remarks>
 /// <para>
 /// A plain load with the live regions empty and the error bar display: none is ONE state.
-/// Tasks 5 and 6 gave the movies page three of its own and filled the third with sixty tiles and a pager, and the
+/// The movies page has three of its own, the third filled with sixty tiles and a pager, and the
 /// film page brings three more - loading, failed, and an address no record answers - so there are now twelve
 /// states worth scanning, and each entry below says what it is the only place to catch. A film that LOADED is
 /// not among them: that one is an arrival state and RouteScanTests scans it at /movies/{key}.
@@ -72,7 +72,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// focused container can be seen at all.
     /// </summary>
     /// <remarks>
-    /// The focus move and the alert are MUTUALLY EXCLUSIVE by Task 5's design, and this is where that gets
+    /// The focus move and the alert are MUTUALLY EXCLUSIVE by the movies page's design, and this is where that gets
     /// checked in a browser. On a first load the page has just put focus on #app h1, which the focus helper
     /// treats as a keeper, so the move happens and #alert-region stays EMPTY. Asserting the region holds the
     /// sentence here would be asserting the defect.
@@ -262,9 +262,9 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// size of sixty - which is the only state where the grid is not full.
     /// </summary>
     /// <remarks>
-    /// Reached by pressing Next until it stops, because that is the only way in: the page number lives in a
-    /// field on Movies.razor and Task 8 is what lifts it into the query string. Twenty-four presses is the
-    /// honest cost of testing the path a user takes.
+    /// Reached by pressing Next until it stops, rather than by deep-linking <c>?page=</c>, which
+    /// <c>QueryState</c> also accepts. Twenty-four presses is the honest cost of testing the path a user
+    /// takes.
     /// </remarks>
     [BrowserFact]
     public async Task ReadyOnTheLastPageIsClean()
@@ -333,7 +333,7 @@ public class DomStateTests(BrowserGate gate, ITestOutputHelper output)
     /// <c>{selector: "body *"}</c> with no matcher, so it has subjects in EVERY state, which is why it is in
     /// AxeScan.AlwaysApplicable. Both facts are read from the axe-core 4.14.0 bundle.
     /// <para>
-    /// <b>This state got harder after Task 5.</b> Movies.razor answers both "/" and "/movies", so navigating
+    /// <b>This state is harder to reach than it looks.</b> Movies.razor answers both "/" and "/movies", so navigating
     /// between them changes no page type and the route announcer stays empty. The way in is a page-type
     /// change, and the only real link that makes one is the in-prose "Back to the library" on the not-found
     /// page - so the navigation runs in that direction. Deep-linking to /not-found first is itself a path a
