@@ -81,12 +81,28 @@ public sealed class BrowserGate : IAsyncLifetime
     /// <remarks>
     /// <b>A launch flag and not a context option, MEASURED.</b> <c>HasTouch</c> reports
     /// <c>(hover: none)</c> and <c>(pointer: coarse)</c> -- a phone -- and no CDP media emulation can put
-    /// <c>hover</c> back, because <c>Emulation.setEmulatedMedia</c> does not honour that feature. The Blink
-    /// setting is read once at launch: <c>availablePointerTypes=6</c> is coarse | fine, so
-    /// <c>(any-pointer: coarse)</c> matches while the primary pointer stays a hovering mouse.
+    /// <c>hover</c> back, because <c>hover</c>, <c>any-hover</c>, <c>pointer</c> and <c>any-pointer</c>
+    /// resolve from <c>blink::Settings</c> and not from <c>Emulation.setEmulatedMedia</c>'s media-feature
+    /// overrides. The Blink settings are read once at launch.
+    /// <para>
+    /// <b>ALL FOUR SETTINGS, and the hover pair is why this row went red on CI.</b> The flag used to set
+    /// <c>availablePointerTypes</c> alone and leave the hover features to whatever the browser pushed. Local
+    /// Edge pushes <c>hover: hover</c>, so the row passed here and nowhere else: under Ubuntu's headless
+    /// Chromium it reported <c>hover: none</c> -- a phone -- and the row failed on its own first assertion
+    /// rather than passing vacuously, which is what that assertion is for.
+    /// </para>
+    /// <para>
+    /// The values are Blink's own bitmasks: pointer <c>coarse = 2</c> and <c>fine = 4</c>, so
+    /// <c>availablePointerTypes=6</c> is both and <c>(any-pointer: coarse)</c> matches; hover
+    /// <c>hover = 2</c>, so <c>availableHoverTypes=2</c> and <c>primaryHoverType=2</c> keep
+    /// <c>(hover: hover)</c> while <c>primaryPointerType=4</c> keeps the primary pointer a mouse. That is a
+    /// touchscreen LAPTOP, which is the machine this project's reveals are written for.
+    /// </para>
     /// </remarks>
     private async Task<IBrowser> CoarseBrowserAsync() =>
-        coarseBrowser ??= await LaunchAsync("--blink-settings=availablePointerTypes=6");
+        coarseBrowser ??= await LaunchAsync(
+            "--blink-settings=availablePointerTypes=6,primaryPointerType=4,"
+            + "availableHoverTypes=2,primaryHoverType=2");
 
     /// <summary>
     /// The minimum font size <see cref="ClampedBrowserAsync"/> emulates, in CSS px. 20 because it is above
