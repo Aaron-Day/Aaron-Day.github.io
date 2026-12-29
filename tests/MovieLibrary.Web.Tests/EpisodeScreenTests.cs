@@ -316,6 +316,55 @@ public class EpisodeScreenTests
     }
 
     /// <remarks>
+    /// THE SCREEN READS THE STORE ONCE, from <c>OpenAsync</c>, and has no folder control of its own. So the
+    /// owner can open this section before granting the folder -- the ordinary order, since the grant lives on
+    /// the page's other list -- grant it afterwards, and press Place against a draft that is still empty.
+    /// <c>Blocked</c> does not stop him: it refuses a press only while the reader REFUSED the text, and text
+    /// that was never read never reached the reader. The write then serialises the whole draft, so every
+    /// correction the file holds is replaced by the one placement and the row reports a save.
+    /// <para>
+    /// The fix is that the write composes from the file as it reads AT THE PRESS, not from whatever the draft
+    /// held when the section opened. A film correction stands in for the loss here because it is the kind this
+    /// screen can never recreate: nothing on it edits films.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task AStoreThatBecameReadableAfterTheSectionOpenedIsNotOverwrittenFromTheEmptyDraft()
+    {
+        await using var screen = new Screen(store: null);
+        var cut = screen.Chosen();
+
+        screen.Module.Setup<string?>("readText", RecordStoreReader.DefaultFileName).SetResult(StoreWithAFilm());
+
+        cut.Find($"#{RowId}-episode").Change("3");
+        cut.Find($"#{RowId} button.episode-save").Click();
+
+        var saved = Saved(screen);
+
+        var film = Assert.Single(saved.Films);
+        Assert.Equal(FilmKey, film.IdentityKey);
+
+        var written = Assert.Single(Assert.Single(saved.Series).Episodes);
+        Assert.Equal((1, 3, Stray), (written.Season, written.Episode, written.Row));
+    }
+
+    private const string FilmKey = "ffffffffffffffffffffffffffffffffffffffff";
+
+    /// <summary>A store holding one film correction and no series entry at all, which is the owner's shape.</summary>
+    private static string StoreWithAFilm() =>
+        RecordStoreReader.Write(RecordStore.Empty with
+        {
+            Films =
+            [
+                new FilmEntry
+                {
+                    IdentityKey = FilmKey,
+                    Records = [new RecordOverride(Runtime: 139, PublishedKey: "fight-club-1999")],
+                },
+            ],
+        });
+
+    /// <remarks>
     /// Each refusal reaches the owner as a sentence naming the rule, through the row's own outcome paragraph,
     /// and the focus move is half of that report rather than a detail of it. The four cases are EpisodeDraft's,
     /// and this test proves the screen SHOWS them rather than swallowing them: a refusal nobody sees is a

@@ -670,11 +670,16 @@
         if (text is null)
         {
             // No text is the ordinary state of a fresh clone AND the state of a file that could not be read,
-            // and the script cannot tell them apart. THIS ARM IS NOT BLOCKED FROM SAVING, and the write side
-            // does not protect it: Blocked refuses a press only while the reader itself refused the text, and
-            // no text never reaches the reader. It is let through because a fresh clone has no store and a
-            // save there has to work, which is the state the file starts in. What it costs when the file was
-            // there and unreadable is that the save writes a store without that file's corrections in it.
+            // and the script cannot tell them apart. THIS ARM IS NOT BLOCKED FROM SAVING: Blocked refuses a
+            // press only while the reader itself refused the text, and no text never reaches the reader. It
+            // is let through because a fresh clone has no store and a save there has to work, which is the
+            // state the file starts in.
+            //
+            // IT USED TO COST THE FILE. Landing here with a file that was present but unreadable -- or, far
+            // more often, with no folder granted yet, because the grant is on the page's other list -- left
+            // the draft empty, and the save wrote that empty draft over the file. WriteAsync now reads again
+            // at the press, so what this arm settles is only what the screen shows until then: a file that
+            // reads by the time of the press is used, and one that still does not refuses the save.
             //
             // THE SAME READ IS WRITTEN OUT TWICE IN THIS PROJECT. EditorCatalog's own private ReadStoreAsync
             // makes these same three arms for the worklist, and the two are deliberately not shared:
@@ -832,6 +837,18 @@
     {
         try
         {
+            // THE DRAFT IS WHAT THE FILE SAID WHEN THE SECTION OPENED, WHICH NEED NOT BE WHAT IT SAYS NOW.
+            // This screen reads the store once, from OpenAsync, and carries no folder control of its own:
+            // the grant is on the page's other list, so the owner reaches it AFTER opening this section as
+            // often as before. The draft is empty in that order, Blocked lets the press through because a
+            // text that was never read was never refused, and the write below serialises the whole draft --
+            // so without this read it would put an empty store over a file of corrections, report a save,
+            // and lose every film correction, which nothing on this screen could write again.
+            // Reading here costs one call and makes the write compose from the file as it stands AT THE
+            // PRESS. A file that has become unreadable since is caught by the line under this one.
+            await ReadStoreAsync();
+            if (Blocked(noteId)) return;
+
             var key = KeyOf(series);
 
             // The echo is written for a NEW entry only. An existing entry's echo and note are the file's own,
@@ -882,8 +899,10 @@
     /// at all is a checkout with no store in it as much as it is a file this page could not read, and nothing
     /// here can tell the two apart, so refusing it would refuse every save in a fresh clone -- which is the
     /// state the file starts in and the state the owner most needs a save to work in. A refusal is for a store
-    /// that exists and was rejected, where the fix is in the file and a write would destroy it. What the other
-    /// case costs is recorded where the text is read, which is the only place that knows it happened.
+    /// that exists and was rejected, where the fix is in the file and a write would destroy it. The other case
+    /// no longer costs the file: <see cref="WriteAsync"/> reads the store again at the press and calls this on
+    /// that fresh answer, so a file which has become readable in the meantime is picked up and used, and one
+    /// which has not stops the save here instead of being written over.
     /// </remarks>
     private bool Blocked(string noteId)
     {
