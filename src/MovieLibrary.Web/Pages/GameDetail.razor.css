@@ -110,11 +110,17 @@
    and against nothing else.
    max-width: 68ch and line-height: 1.5 are app.css's `.page-section p`, applied to the CONTAINER so that
    every paragraph inside inherits the measure. 1.5 unitless, so a text-spacing override cannot clip it
-   (SC 1.4.12 Text Spacing). */
+   (SC 1.4.12 Text Spacing).
+   overflow-wrap: anywhere IS DEFENSIVE AND FIXES NO MEASURED OVERFLOW. It is inherited, so it reaches the
+   scraped paragraphs and list items without a ::deep rule of their own, and covers a long unbroken run that
+   the published descriptions do not currently hold: measured across all 308, the longest is 15 characters.
+   The table cells declare it again below, where the overflow WAS measured, so that removing this line cannot
+   take that fix with it. */
 .game-description {
   max-width: 68ch;
   color: var(--txt);
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 /* EVERY RULE BELOW IS ::deep, AND IT IS LOAD-BEARING RATHER THAN A FLOURISH. MEASURED IN THE GENERATED

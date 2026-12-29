@@ -678,6 +678,19 @@ public class StyleContractTests
         Assert.All(inside, part => Assert.Contains("::deep", part, StringComparison.Ordinal));
     }
 
+    /// <remarks>
+    /// The description is scraped text, so the container declares the wrap and the paragraphs and list items
+    /// inherit it. Defensive: no published description currently holds a run long enough to overflow, which
+    /// is why this is pinned on the sheet and no browser measurement would notice its removal.
+    /// </remarks>
+    [Fact]
+    public void TheGamesDescriptionWrapsAnUnbreakableRun()
+    {
+        var css = WithoutComments(WebRoot.Read("Pages", "GameDetail.razor.css"));
+
+        Assert.Matches(@"(?m)^\.game-description\s*\{[^}]*overflow-wrap\s*:\s*anywhere", css);
+    }
+
     private const string AnyOverflowDeclaration = @"(?<![-\w])overflow(-x|-y|-block|-inline)?\s*:";
 
     /// <remarks>
@@ -701,7 +714,8 @@ public class StyleContractTests
     /// <c>overflow-wrap</c>: the <c>.list-chip-name</c> rule declares it on the chip name, it is what keeps
     /// a long list name from forcing horizontal scroll in a 15rem column (SC 1.4.10), and a test that
     /// flagged it would invite its deletion. The game page's sheet declares <c>overflow-wrap</c> too, on
-    /// the three byline facts long enough to leave a 320px row.
+    /// its description, that description's table cells and the three byline facts long enough to leave a
+    /// 320px row.
     /// </para>
     /// </remarks>
     [Theory]
