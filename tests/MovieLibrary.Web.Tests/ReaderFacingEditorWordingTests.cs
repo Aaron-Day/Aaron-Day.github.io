@@ -116,6 +116,24 @@ public sealed class ReaderFacingEditorWordingTests
                 "Cold Open", 2, new EpisodeRecord(4, title, true, null, null, null, null)));
 
     [Fact]
+    public void TheEpisodeScreenSaysWhereASaveWillGo()
+    {
+        Assert.Equal(
+            "No folder chosen yet, so there is nowhere to write a save. Press \"Choose the repository folder\" "
+                + "and choose the folder that holds MovieLibrary.slnx. The save buttons are unavailable until then.",
+            EpisodeScreen.NoFolderSentence);
+        Assert.Equal(
+            "Films is remembered in this browser, but the permission is not: a browser keeps the folder and not "
+                + "the permission. Press \"Allow saving to Films again\" before saving.",
+            EpisodeScreen.RenewableFolderSentence("Films"));
+        Assert.Equal(
+            "This browser cannot be given a folder, so a save downloads record-store.json for you to put back "
+                + "in the repository yourself.",
+            EpisodeScreen.NoApiSentence);
+        Assert.Equal("Saving. The save buttons are unavailable until it answers.", EpisodeScreen.SavingSentence);
+    }
+
+    [Fact]
     public void TheRefusalToOverwriteAnEntrySaysMovie()
     {
         const string opening =

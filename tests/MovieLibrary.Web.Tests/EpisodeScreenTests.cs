@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Text.RegularExpressions;
+using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,7 @@ using MovieLibrary.Core.Identity;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Store;
 using MovieLibrary.Web.Editor.Components;
+using MovieLibrary.Web.Editor.Pages;
 using MovieLibrary.Web.Editor.Store;
 
 namespace MovieLibrary.Web.Tests;
@@ -161,9 +163,10 @@ public class EpisodeScreenTests
         public SeriesSource Source { get; }
 
         public Screen(
-            string? store = null, ShowRecord? show = null, bool supported = true, bool writes = true)
+            string? store = null, ShowRecord? show = null, bool supported = true, bool writes = true,
+            string? folder = "MovieLibrary")
         {
-            Module = EditorPage.ScriptFolder(Context, supported, folder: null, storeText: store);
+            Module = EditorPage.ScriptFolder(Context, supported, folder, storeText: store);
             Module.Setup<bool>("writeText", _ => true).SetResult(writes);
             Module.SetupVoid("download", _ => true).SetVoidResult();
 
@@ -332,8 +335,7 @@ public class EpisodeScreenTests
     }
 
     /// <remarks>
-    /// THE SCREEN READS THE STORE ONCE, from <c>OpenAsync</c>, and has no folder control of its own: the
-    /// folder is granted on another editor page, not on this one. So the screen can be opened at a moment
+    /// The screen reads the store when the section opens. It can be opened at a moment
     /// when the file gives no text, which leaves the draft empty, and Place can be pressed at a later moment
     /// when the file can be read. <c>Blocked</c> does not stop that press: it refuses only while the reader
     /// REFUSED the text, and text that was never read never reached the reader. A write composed from the
@@ -1144,7 +1146,7 @@ public class EpisodeScreenTests
         Assert.Equal(PilotWarning, cut.Find($"#{RowId}-displaces").TextContent.Trim());
         Assert.Equal($"{RowId}-displaces", DescribedBy(cut, $"#{RowId}-season"));
         Assert.Equal($"{RowId}-displaces", DescribedBy(cut, $"#{RowId}-episode"));
-        Assert.Equal($"{RowId}-displaces", DescribedBy(cut, $"#{RowId} button.episode-save"));
+        Assert.Equal($"{RowId}-displaces episode-grant", DescribedBy(cut, $"#{RowId} button.episode-save"));
         Assert.Null(cut.Find($"#{RowId} button.episode-save").GetAttribute("aria-disabled"));
 
         cut.Find($"#{RowId} button.episode-save").Click();
@@ -1155,7 +1157,7 @@ public class EpisodeScreenTests
         // The slot now carries a correction, so a second press would be refused and there is nothing left to
         // warn about.
         Assert.Empty(cut.FindAll($"#{RowId}-displaces"));
-        Assert.Equal($"{RowId}-outcome", DescribedBy(cut, $"#{RowId} button.episode-save"));
+        Assert.Equal($"{RowId}-outcome episode-grant", DescribedBy(cut, $"#{RowId} button.episode-save"));
     }
 
     /// <remarks>The control for the test above, which passes for a build that warns about every slot.</remarks>
@@ -1168,18 +1170,18 @@ public class EpisodeScreenTests
         Assert.Empty(cut.FindAll($"#{RowId}-displaces"));
         Assert.Null(DescribedBy(cut, $"#{RowId}-season"));
         Assert.Null(DescribedBy(cut, $"#{RowId}-episode"));
-        Assert.Null(DescribedBy(cut, $"#{RowId} button.episode-save"));
+        Assert.Equal("episode-grant", DescribedBy(cut, $"#{RowId} button.episode-save"));
 
         cut.Find($"#{RowId}-episode").Change("3");
 
         Assert.StartsWith("Season 1 episode 3, \"The Missing One\",",
             cut.Find($"#{RowId}-displaces").TextContent.Trim(), StringComparison.Ordinal);
-        Assert.Equal($"{RowId}-displaces", DescribedBy(cut, $"#{RowId} button.episode-save"));
+        Assert.Equal($"{RowId}-displaces episode-grant", DescribedBy(cut, $"#{RowId} button.episode-save"));
 
         cut.Find($"#{RowId}-episode").Change("1");
 
         Assert.Empty(cut.FindAll($"#{RowId}-displaces"));
-        Assert.Null(DescribedBy(cut, $"#{RowId} button.episode-save"));
+        Assert.Equal("episode-grant", DescribedBy(cut, $"#{RowId} button.episode-save"));
     }
 
     /// <remarks>The answer to the press just made is read ahead of the sentence that was already standing.</remarks>
@@ -1191,7 +1193,200 @@ public class EpisodeScreenTests
 
         cut.Find($"#{RowId} button.episode-save").Click();
 
-        Assert.Equal($"{RowId}-outcome {RowId}-displaces", DescribedBy(cut, $"#{RowId} button.episode-save"));
+        Assert.Equal($"{RowId}-outcome {RowId}-displaces episode-grant", DescribedBy(cut, $"#{RowId} button.episode-save"));
+    }
+
+    // ------------------------------------------------------------ the folder
+
+    private const string Save = $"#{RowId} button.episode-save";
+
+    private static string Grant(IRenderedComponent<EpisodeScreen> cut) =>
+        cut.Find("#episode-grant").TextContent.Trim();
+
+    private static List<IElement> Saves(IRenderedComponent<EpisodeScreen> cut) =>
+        cut.FindAll("button.episode-save").ToList();
+
+    /// <remarks>The script holds no folder until it is asked for its status, so the ask is the fix.</remarks>
+    [Fact]
+    public async Task ARememberedGrantIsPickedUpOnLoadWithoutAPress()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        screen.Render();
+
+        Assert.Single(screen.Module.Invocations, i => i.Identifier == "status");
+        Assert.DoesNotContain(screen.Module.Invocations, i => i.Identifier is "grant" or "reconfirm");
+        Assert.Equal(0, screen.Source.IndexFetches);
+    }
+
+    [Fact]
+    public async Task WithNoFolderEverChosenTheScreenSaysSoBeforeThePressAndThePressDoesNothing()
+    {
+        await using var screen = new Screen(folder: null);
+        var cut = screen.Chosen();
+
+        Assert.Equal(EpisodeScreen.NoFolderSentence, Grant(cut));
+        Assert.Equal(
+            EpisodeScreen.ShowingSentence(Title) + " " + EpisodeScreen.NoFolderSentence,
+            cut.Find("p.episode-state").TextContent.Trim());
+
+        var folder = cut.Find("button.episode-folder");
+        Assert.Equal(GameForm.ChooseFolderName, folder.TextContent.Trim());
+        Assert.Equal("episode-grant", folder.GetAttribute("aria-describedby"));
+
+        Assert.All(Saves(cut), b =>
+        {
+            Assert.Equal("true", b.GetAttribute("aria-disabled"));
+            Assert.False(b.HasAttribute("disabled"));
+            Assert.EndsWith("episode-grant", b.GetAttribute("aria-describedby"), StringComparison.Ordinal);
+        });
+
+        cut.Find(Save).Click();
+        cut.Find("div.episode-panel button.episode-save").Click();
+
+        Assert.Empty(screen.Written);
+        Assert.Empty(screen.Downloaded);
+        Assert.Equal("", cut.Find($"#{RowId}-outcome").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task ARememberedFolderThatIsNotPermittedIsNamedAndOfferedAgain()
+    {
+        await using var screen = new Screen(folder: null);
+        screen.Module.Setup<string?>("remembered").SetResult("Films");
+        screen.Module.Setup<string?>("reconfirm").SetResult("Films");
+        var cut = screen.Chosen();
+
+        Assert.Equal(EpisodeScreen.RenewableFolderSentence("Films"), Grant(cut));
+        Assert.Equal("true", cut.Find(Save).GetAttribute("aria-disabled"));
+        Assert.Equal(GameForm.RenewFolderName("Films"), cut.Find("button.episode-folder").TextContent.Trim());
+
+        cut.Find("button.episode-folder").Click();
+
+        Assert.Equal("Saving to: Films", Grant(cut));
+        Assert.DoesNotContain(screen.Module.Invocations, i => i.Identifier == "grant");
+    }
+
+    [Fact]
+    public async Task AGrantedFolderIsNamedAndSavingIsAvailable()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+
+        Assert.Equal("Saving to: MovieLibrary", Grant(cut));
+        Assert.Equal(
+            EpisodeScreen.ShowingSentence(Title), cut.Find("p.episode-state").TextContent.Trim());
+        Assert.All(Saves(cut), b => Assert.Null(b.GetAttribute("aria-disabled")));
+    }
+
+    /// <remarks>A browser with no folder API saves by download, so nothing there is marked unavailable.</remarks>
+    [Fact]
+    public async Task WithNoFolderApiNothingIsUnavailableAndNoFolderIsAskedFor()
+    {
+        await using var screen = new Screen(
+            RecordStoreReader.Write(RecordStore.Empty), supported: false, folder: null);
+        var cut = screen.Chosen();
+
+        Assert.Equal(EpisodeScreen.NoApiSentence, Grant(cut));
+        Assert.Empty(cut.FindAll("button.episode-folder"));
+        Assert.All(Saves(cut), b => Assert.Null(b.GetAttribute("aria-disabled")));
+
+        cut.Find(Save).Click();
+
+        Assert.Single(screen.Downloaded);
+    }
+
+    [Fact]
+    public async Task WhileASaveIsOutEverySaveSaysSoAndASecondPressIsIgnored()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var write = screen.Module.Setup<bool>("writeText", _ => true);
+        var cut = screen.Chosen();
+
+        cut.Find(Save).Click();
+
+        Assert.Equal(EpisodeScreen.SavingSentence, Grant(cut));
+        Assert.All(Saves(cut), b => Assert.Equal("true", b.GetAttribute("aria-disabled")));
+
+        cut.Find("div.episode-panel button.episode-save").Click();
+        Assert.Single(screen.Written);
+
+        write.SetResult(true);
+        cut.WaitForAssertion(() => Assert.Equal("Saving to: MovieLibrary", Grant(cut)));
+    }
+
+    /// <remarks>
+    /// A panel built with no folder was built from an empty store. After the grant it has to hold what the
+    /// file holds, beside what was typed, or a save drops the fields he never saw.
+    /// </remarks>
+    [Fact]
+    public async Task GrantingTheFolderReadsTheStoreKeepsTheTypingAndEnablesTheSave()
+    {
+        await using var screen = new Screen(store: null, folder: null);
+        screen.Module.Setup<string?>("grant").SetResult("MovieLibrary");
+        var cut = screen.Chosen();
+
+        cut.Find("#episode-s1-e1-title").Input("Typed before the grant");
+        cut.Find("#episode-s1-e1 button.episode-add").Click();
+        cut.Find("#episode-s1-e1-extra-1-name").Input("Disc");
+        cut.Find("#episode-s1-e1-extra-1-value").Input("2");
+        screen.Module.Setup<string?>("readText", RecordStoreReader.DefaultFileName)
+            .SetResult(StoreWith(new EpisodeOverride(1, 1, Runtime: 44, Tmdb: new EpisodeTmdb(Runtime: 52))));
+
+        var moves = screen.Focuses.Count;
+        cut.Find("button.episode-folder").Click();
+
+        Assert.Equal("Saving to: MovieLibrary", Grant(cut));
+        Assert.Equal(EpisodeScreen.ShowingSentence(Title), cut.Find("p.episode-state").TextContent.Trim());
+        Assert.Equal("44", cut.Find("#episode-s1-e1-runtime").GetAttribute("value"));
+        Assert.Equal(moves + 1, screen.Focuses.Count);
+        Assert.Null(cut.Find(Save).GetAttribute("aria-disabled"));
+
+        cut.Find("#episode-s1-e1-title").Closest("div.episode-panel")!.QuerySelector("button.episode-save")!.Click();
+
+        var written = Assert.Single(Assert.Single(Saved(screen).Series).Episodes);
+        Assert.Equal(("Typed before the grant", 44), (written.Title, written.Runtime));
+        Assert.Equal("2", written.Extra!["Disc"]);
+    }
+
+    [Fact]
+    public async Task ADismissedPickerSaysNothingWasChosen()
+    {
+        await using var screen = new Screen(folder: null);
+        var cut = screen.Chosen();
+
+        cut.Find("button.episode-folder").Click();
+
+        Assert.Contains(GameEditor.NoFolderChosenSentence, cut.Markup.Replace("&#x27;", "'"), StringComparison.Ordinal);
+        Assert.Equal(EpisodeScreen.NoFolderSentence, Grant(cut));
+    }
+
+    /// <remarks>The script drops its handle while the picker is up, so the screen asks again what stands.</remarks>
+    [Fact]
+    public async Task ADismissedPickerThatCostTheFolderMakesTheSavesUnavailable()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+
+        screen.Module.Setup<string?>("status").SetResult(null);
+        cut.Find("button.episode-folder").Click();
+
+        Assert.Equal(EpisodeScreen.NoFolderSentence, Grant(cut));
+        Assert.Equal("true", cut.Find(Save).GetAttribute("aria-disabled"));
+    }
+
+    [Fact]
+    public async Task OpeningBeforeTheFolderHasAnsweredDoesNotReadTheStoreWithoutIt()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var status = screen.Module.Setup<string?>("status");
+        var cut = screen.Render();
+
+        cut.Find("button.episode-open").Click();
+        Assert.DoesNotContain(screen.Module.Invocations, i => i.Identifier == "readText");
+
+        status.SetResult("MovieLibrary");
+        cut.WaitForAssertion(
+            () => Assert.Single(screen.Module.Invocations, i => i.Identifier == "readText"));
     }
 
     private static List<string> Options(IRenderedComponent<EpisodeScreen> cut, string part) =>

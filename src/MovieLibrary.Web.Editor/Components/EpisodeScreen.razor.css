@@ -30,6 +30,7 @@
    `.record-field-error` adds a weight for the same separation; a second rule here would buy that and move
    this sheet's pinned rule count for it. */
 .episode-state,
+.episode-grant,
 .episode-count,
 .episode-nowhere,
 .episode-displaces,

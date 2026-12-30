@@ -15,7 +15,7 @@
        No live-region attribute and no status or alert role appears anywhere in this file; a focused
        container's own text is the statement. (Spelled in words on purpose: a test scans these files for the
        literal markers and a comment quoting one fails exactly as the attribute would.) *@
-    <p class="episode-state" tabindex="-1" @ref="Slot(ScreenState).Element">@state</p>
+    <p class="episode-state" tabindex="-1" @ref="Slot(ScreenState).Element">@WithStoreNote(state)</p>
 
     @if (!opened)
     {
@@ -25,7 +25,24 @@
            works, which is safe only because the press deliberately moves focus to the state paragraph. *@
         <button type="button" class="episode-open" @onclick="OpenAsync">@OpenName</button>
     }
-    else if (index.Count > 0)
+    else
+    {
+        @if (apiSupported)
+        {
+            @* Focus comes back to this button when the folder prompt ends with a folder, and the granted state
+               is this button's own description, so the arrival speaks it and speaks it once. *@
+            <button type="button" class="episode-folder" aria-describedby="@GrantId" @onclick="GrantAsync"
+                    @ref="Slot(FolderId).Element">@FolderButtonName</button>
+        }
+
+        @* ONE PARAGRAPH FOR THE FOLDER, AND MANY REFERRERS: every save control names it, so a reader meets
+           the reason a save cannot work as he arrives at the control and not after pressing it. *@
+        <p id="@GrantId" class="episode-grant">@GrantSentence</p>
+
+        <p class="episode-outcome" tabindex="-1" @ref="Slot(FolderOutcome).Element">@OutcomeFor(FolderOutcome)</p>
+    }
+
+    @if (opened && index.Count > 0)
     {
         <div class="episode-chooser">
             @* A SELECT AND A SEPARATE PRESS, because choosing a series is a fetch and then a different
@@ -200,10 +217,16 @@
                        the disabled ATTRIBUTE is not, because it takes the element out of the tab order and
                        drops focus to the body, which is the defect this is here to avoid, at the other end.
                        The click is ignored in C#, and NOTHING MOVES FOCUS for this: the owner is looking at
-                       the control he just changed. *@
+                       the control he just changed.
+
+                       A SECOND REASON SHARES THE ATTRIBUTE: no folder to write into, or a save still out. The
+                       described-by names whichever applies, in the order the answer to the press just made,
+                       then what stands about this row, then what stands about the whole screen -- the folder
+                       last, because it is the same sentence on every save control and would otherwise be heard
+                       ahead of the one fact that is this row's own. *@
                     <button type="button" class="episode-save"
-                            aria-disabled="@(listed.Count == 0 ? "true" : null)"
-                            aria-describedby="@(Describes(described, listed.Count == 0 ? nowhereId : displacesId))"
+                            aria-disabled="@(listed.Count == 0 || Unwritable ? "true" : null)"
+                            aria-describedby="@(Describes(described, listed.Count == 0 ? nowhereId : displacesId, GrantId))"
                             @onclick="() => PlaceAsync(series, row)">Place "@row.T"</button>
                 }
 
@@ -383,7 +406,9 @@
                                 <button type="button" class="episode-add" @onclick="() => Add(panelId, form)">@AddName</button>
                             </fieldset>
 
-                            <button type="button" class="episode-save" aria-describedby="@panelSaid"
+                            @* The answer to the press first, then the folder, which stands for every panel. *@
+                            <button type="button" class="episode-save" aria-disabled="@(Unwritable ? "true" : null)"
+                                    aria-describedby="@(Describes(panelSaid, GrantId))"
                                     @onclick="() => OverwriteAsync(series, season.N, episode)">@SaveName(episode)</button>
 
                             <p id="@noteId" class="episode-outcome" tabindex="-1"
@@ -549,11 +574,35 @@
             : $"{count:N0} purchases of this series could not be matched to an episode.")
           + " Place each one into the episode it really is.";
 
+    internal const string NoFolderSentence =
+        "No folder chosen yet, so there is nowhere to write a save. Press \"" + GameForm.ChooseFolderName
+        + "\" and choose the folder that holds MovieLibrary.slnx. The save buttons are unavailable until then.";
+
+    internal static string RenewableFolderSentence(string folder) =>
+        $"{folder} is remembered in this browser, but the permission is not: a browser keeps the folder and not "
+        + $"the permission. Press \"{GameForm.RenewFolderName(folder)}\" before saving.";
+
+    internal const string NoApiSentence =
+        "This browser cannot be given a folder, so a save downloads record-store.json for you to put back in "
+        + "the repository yourself.";
+
+    internal const string SavingSentence = "Saving. The save buttons are unavailable until it answers.";
+
     /// <summary>The id of the screen's own state paragraph, which is also its reference slot's key.</summary>
     private const string ScreenState = "episode-state";
 
+    private const string GrantId = "episode-grant";
+
+    private const string FolderId = "episode-folder";
+
+    private const string FolderOutcome = "episode-folder-outcome";
+
     private bool opened;
     private bool apiSupported;
+    private string? folderName;
+    private string? renewableFolder;
+    private bool saving;
+    private Task folderKnown = Task.CompletedTask;
     private IReadOnlyList<ShowSummary> index = [];
     private string chosen = "";
     private ShowRecord? show;
@@ -605,7 +654,29 @@
     // ============================================================ the fetches
 
     /// <summary>
-    /// The index, the folder's capability and the store, all at the moment the owner opens the section.
+    /// What this browser already holds of a folder, asked on load and never with a prompt.
+    /// </summary>
+    /// <remarks>
+    /// <b><c>StatusAsync</c> is what puts a remembered grant back in the script's hands.</b> A page loaded
+    /// directly has no folder until something asks, and a save made without asking is refused although the
+    /// owner granted the folder and the browser still remembers it. It is no fetch of the catalogue, so it
+    /// does not wait for the section to be opened.
+    /// </remarks>
+    protected override Task OnInitializedAsync() => folderKnown = ReadFolderAsync();
+
+    private async Task ReadFolderAsync()
+    {
+        apiSupported = await Folder.SupportedAsync();
+        if (!apiSupported) return;
+
+        folderName = await Folder.StatusAsync();
+
+        // Asked only where a renewal could be offered: a folder that is remembered and not granted.
+        renewableFolder = folderName is null ? await Folder.RememberedAsync() : null;
+    }
+
+    /// <summary>
+    /// The index and the store, both at the moment the owner opens the section.
     /// </summary>
     /// <remarks>
     /// <b>Not on load, and that is a requirement rather than a preference.</b> This screen sits behind a
@@ -620,18 +691,20 @@
     /// </remarks>
     private async Task OpenAsync()
     {
+        // The store is read through the folder, so the folder's answer has to be in first.
+        await folderKnown;
+
         opened = true;
 
         var (fetched, shows) = await Source.ShowsAsync();
         index = fetched == CatalogState.Ready ? shows : [];
         chosen = index.Count > 0 ? index[0].Slug : "";
 
-        apiSupported = await Folder.SupportedAsync();
         await ReadStoreAsync();
 
-        state = WithStoreNote(fetched == CatalogState.Failed
+        state = fetched == CatalogState.Failed
             ? IndexRefusedSentence
-            : index.Count == 0 ? NoSeriesSentence : ReadySentence(index.Count));
+            : index.Count == 0 ? NoSeriesSentence : ReadySentence(index.Count);
 
         pendingFocus = ScreenState;
     }
@@ -651,9 +724,9 @@
         forms.Clear();
         outcomes.Clear();
 
-        state = WithStoreNote(fetched == CatalogState.Failed
+        state = fetched == CatalogState.Failed
             ? SeriesRefusedSentence
-            : record is null ? NoSuchSeriesSentence : ShowingSentence(record.T));
+            : record is null ? NoSuchSeriesSentence : ShowingSentence(record.T);
 
         pendingFocus = ScreenState;
     }
@@ -673,7 +746,7 @@
             // state the file starts in.
             //
             // IT USED TO COST THE FILE. Landing here with a file that was present but unreadable -- or, far
-            // more often, with no folder granted yet, because the grant is made on another editor page -- left
+            // more often, with no folder granted yet -- left
             // the draft empty, and the save wrote that empty draft over the file. WriteAsync now reads again
             // at the press, so what this arm settles is only what the screen shows until then: a file that
             // reads by the time of the press is used, and one that still does not refuses the save.
@@ -705,10 +778,116 @@
     /// Every state sentence carries the store's own while there is one. A store this editor could not read
     /// makes every save on this screen a refusal, and saying so when the section opened and then dropping it
     /// on the next press would leave the owner reading about the series he chose with nothing about the file
-    /// his corrections cannot reach.
+    /// his corrections cannot reach. A missing folder stops every save the same way, so it is carried the same
+    /// way. It is composed at render and not when the sentence is written, so a grant takes it off again.
     /// </summary>
-    private string WithStoreNote(string sentence) =>
-        reading == StoreReading.Refused ? sentence + " " + StoreNotReadNote : sentence;
+    private string WithStoreNote(string sentence)
+    {
+        if (sentence.Length == 0) return sentence;
+        if (apiSupported && folderName is null) return sentence + " " + GrantSentence;
+
+        return reading == StoreReading.Refused ? sentence + " " + StoreNotReadNote : sentence;
+    }
+
+    // ============================================================ the folder
+
+    /// <summary>The five states a save can be in, which are exclusive by the order they are asked in.</summary>
+    private string GrantSentence => !apiSupported
+        ? NoApiSentence
+        : saving ? SavingSentence
+        : folderName is { } folder ? $"Saving to: {folder}"
+        : renewableFolder is { } remembered ? RenewableFolderSentence(remembered)
+        : NoFolderSentence;
+
+    private string FolderButtonName =>
+        folderName is null && renewableFolder is { } folder
+            ? GameForm.RenewFolderName(folder)
+            : GameForm.ChooseFolderName;
+
+    /// <summary>
+    /// Whether a press of any save could do nothing but fail. A browser with no folder API is NOT in this
+    /// state for want of a folder: its save downloads the file.
+    /// </summary>
+    private bool Unwritable => saving || (apiSupported && folderName is null);
+
+    /// <summary>The folder button's press: a renewal where one is offered, and the picker otherwise.</summary>
+    private async Task GrantAsync()
+    {
+        if (saving) return;
+
+        var renewing = folderName is null && renewableFolder is not null;
+
+        try
+        {
+            var chosen = renewing ? await Folder.ReconfirmAsync() : await Folder.GrantAsync();
+
+            if (chosen is null)
+            {
+                // The script forgets the folder it held when the picker is dismissed, so ask what stands now
+                // rather than go on naming a folder no write can reach.
+                await ReadFolderAsync();
+                if (renewing) renewableFolder = null;
+
+                Say(FolderOutcome, renewing
+                    ? GameEditor.RenewalRefusedSentence
+                    : folderName is null ? GameEditor.NoFolderChosenSentence : "");
+                return;
+            }
+
+            folderName = chosen;
+            renewableFolder = null;
+            outcomes.Remove(FolderOutcome);
+
+            await ReadStoreAsync();
+            RebuildForms();
+
+            // A refused store is news the button's description does not carry, and the state paragraph does.
+            pendingFocus = reading == StoreReading.Refused ? ScreenState : FolderId;
+        }
+        catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException)
+        {
+            Say(FolderOutcome, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Builds every panel's form again from the store just read, keeping what the owner has typed.
+    /// </summary>
+    /// <remarks>
+    /// <b>A form built before the folder was granted was built from an empty store</b>, so its empty boxes are
+    /// not the owner clearing anything. Saved as it stood, it would write over a correction on file and drop
+    /// every field of it he never saw.
+    /// </remarks>
+    private void RebuildForms()
+    {
+        if (show is not { } series) return;
+
+        foreach (var season in Numbered(series))
+        {
+            foreach (var episode in season.Eps)
+            {
+                var panelId = PanelId(season.N, episode.E);
+                if (!forms.Remove(panelId, out var old)) continue;
+
+                var form = FormFor(panelId, series, season.N, episode);
+                form.SaveAttempted = old.SaveAttempted;
+
+                foreach (var (was, now) in Typed(old).Zip(Typed(form)))
+                {
+                    if (was.Field.Typed.Length > 0) now.Field.Typed = was.Field.Typed;
+                    now.Field.Left = was.Field.Left;
+                }
+
+                foreach (var row in old.Extras.Where(r => !r.Empty))
+                {
+                    var same = form.Extras.FirstOrDefault(r => r.Name == row.Name);
+
+                    if (same is not null) same.Value = row.Value;
+                    else form.Extras.Add(new ExtraRow(form.NextId++) { Name = row.Name, Value = row.Value });
+                }
+            }
+        }
+    }
 
     private string StoreNotReadNote =>
         $"{RecordStoreReader.DefaultFileName} could not be read, so nothing can be saved from here yet. "
@@ -740,7 +919,7 @@
         // described-by list, already says why -- which is exactly what RecordForm does with its own
         // unavailable Save. It is checked BEFORE the store guard for the same reason: a press that was never
         // available has nothing to report about a file.
-        if (EpisodesOf(series, aim.Season).Count == 0) return;
+        if (EpisodesOf(series, aim.Season).Count == 0 || Unwritable) return;
 
         if (Blocked(outcomeId)) return;
 
@@ -781,7 +960,7 @@
         var panelId = PanelId(season, episode.E);
         var noteId = panelId + "-outcome";
 
-        if (Blocked(noteId)) return;
+        if (Unwritable || Blocked(noteId)) return;
 
         var form = FormFor(panelId, series, season, episode);
 
@@ -832,11 +1011,13 @@
     private async Task WriteAsync(
         ShowRecord series, string noteId, EpisodeOverride? replacing, EpisodeOverride written)
     {
+        saving = true;
+
         try
         {
-            // THE DRAFT IS WHAT THE FILE SAID WHEN THE SECTION OPENED, WHICH NEED NOT BE WHAT IT SAYS NOW.
-            // This screen reads the store once, from OpenAsync, and carries no folder control of its own:
-            // the folder is granted on another editor page. A file that gave no text at that read leaves the
+            // THE DRAFT IS WHAT THE FILE SAID AT THE LAST READ, WHICH NEED NOT BE WHAT IT SAYS NOW.
+            // This screen reads the store when the section opens and when the folder is granted, and the file
+            // can change under it in between. A file that gave no text at that read leaves the
             // draft empty, Blocked lets the press through because a text that was never read was never
             // refused, and the write below serialises the whole draft -- so if the file can be read by now,
             // then without this read an empty store would go over a file of corrections, report a save, and
@@ -885,6 +1066,10 @@
                                       or TaskCanceledException or ObjectDisposedException)
         {
             Say(noteId, ex.Message);
+        }
+        finally
+        {
+            saving = false;
         }
     }
 
