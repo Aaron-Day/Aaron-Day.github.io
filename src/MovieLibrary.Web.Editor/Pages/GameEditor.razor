@@ -496,6 +496,11 @@
 
             var moved = form is { } onReport && await onReport.FocusOutcomeAsync();
 
+            // AND NOT ON A PAGE HE HAS LEFT. The status region is one service for the whole app, and this page
+            // is one press on the bar from the movie and TV editors, so an alert raised after it is gone would
+            // interrupt one of those with a sentence about a save he made to the games list.
+            if (disposed) return;
+
             if (!moved && outcome.Length > 0)
             {
                 Region.Alert(outcome);

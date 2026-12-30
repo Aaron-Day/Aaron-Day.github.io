@@ -1,6 +1,8 @@
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using MovieLibrary.Core.Games;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Web.Editor;
@@ -166,6 +168,43 @@ public sealed class GameEditorTests
         cut.Find("input#game-handle").Input(handle);
         cut.Find("input#game-min-players").Input("1");
         cut.Find("input#game-max-players").Input("4");
+    }
+
+    /// <summary>
+    /// A page left while the move to its save report is still out raises nothing when that move then fails: the
+    /// region is one service for the whole app, so the alert would interrupt whichever page is showing by then.
+    /// </summary>
+    /// <remarks>
+    /// The case where he stays is the control. It releases the same held move the same way, so it shows that the
+    /// page has run on to its alert by the time the region is read; without it a quiet region could mean only
+    /// that the page had not resumed yet.
+    /// </remarks>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFailedFocusMoveIsRaisedOnlyOnAPageHeHasNotLeft(bool leaves)
+    {
+        await using var page = new Page();
+        page.Writes.SetResult(false);
+        var focus = new EditorSaveTests.HeldFocus(page.Context.JSInterop.JSRuntime);
+        page.Context.Services.AddSingleton<IJSRuntime>(focus);
+        var cut = page.Open();
+
+        // Armed once the form is up, so the report's move is the only one held.
+        var move = focus.Held = new();
+
+        TypeAGame(cut);
+        cut.Find("button.game-save").Click();
+        Assert.Equal(1, focus.Waiting);
+        Assert.Empty(page.Region.Alerted);
+
+        if (leaves) await page.Context.DisposeComponentsAsync();
+
+        // Failed on the renderer's own context, so the page has run to its end before this returns.
+        await page.Context.Renderer.Dispatcher.InvokeAsync(
+            () => move.SetException(new JSException("the element has gone")));
+
+        Assert.Equal(leaves ? 0 : 1, page.Region.Alerted.Count);
     }
 
     // ---- The states ----

@@ -608,16 +608,22 @@
         loading = state is null;
         var read = await Catalog.LoadAsync();
 
-        // A PAGE HE HAS ALREADY LEFT DROPS NOTHING. Every await here that then assigns what the reader sees
-        // returns on a disposed page; this load did not, because until drafts were held across a visit it
-        // only set state on a component about to be collected. (The focus and file-write awaits deliberately
-        // carry no such check: their work is finished by the time they return, so there is nothing left to
-        // abandon. An EARLIER VERSION OF THIS COMMENT claimed every await checks -- it does not, and the
-        // claim mattered, because it made this guard look like the last of a complete set rather than one
-        // of the places that needs it.) It can now DISCARD TYPING, and the sentence that would report the
-        // discard renders on a page that is gone -- so the loss would be the silent one this sentence exists
-        // to prevent. The drafts outlive the page, so leaving them for the next visit is the whole point:
-        // that visit reads the file itself and decides against what it actually finds.
+        // A PAGE HE HAS ALREADY LEFT DROPS NOTHING. The drop below can discard typing, and the sentence that
+        // reports a discard would render on a page that is gone, so the loss would be the silent one that
+        // sentence exists to prevent. The drafts outlive the page: leave them for the next visit, which reads
+        // the file itself and decides against what it finds.
+        //
+        // There is no one rule for which awaits in this file check for a page he has left, so here they are
+        // one by one. This load checks, and so does Try again's. In OnAfterRenderAsync there is one check
+        // after the two moves to the load-state container, and one after each of the moves to the first
+        // problem, the folder button and the save report. GrantAsync checks after the folder prompt; the read
+        // that follows a grant checks inside ReadNowThatThereIsAFolderAsync, after its own load, and
+        // GrantAsync does not check again when that returns. SaveAsync does NOT check straight after the store
+        // write or the download, because the payload is still to be written. It checks after the payload
+        // write, both where the store was written and where it was already unchanged; so a page left by then
+        // makes no report, and after a store write it does not re-badge the row or reseat the draft either.
+        // WritePayloadAsync has no check of its own and leaves that to SaveAsync. The catch blocks in
+        // SaveAsync and GrantAsync have none either.
         if (disposed) return;
 
         state = read;

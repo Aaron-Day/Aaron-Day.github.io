@@ -47,7 +47,7 @@ public sealed class EditorSaveTests
     }
 
     /// <summary>Holds a focus move open until the test completes it, and passes every other call on.</summary>
-    private sealed class HeldFocus(IJSRuntime inner) : IJSRuntime
+    internal sealed class HeldFocus(IJSRuntime inner) : IJSRuntime
     {
         public TaskCompletionSource? Held { get; set; }
 
