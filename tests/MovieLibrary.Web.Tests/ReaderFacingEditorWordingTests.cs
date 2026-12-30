@@ -51,8 +51,11 @@ public sealed class ReaderFacingEditorWordingTests
             "Move the row itself: cut it from the sheet's Movies tab, paste it onto Shows, or the other way, and run "
                 + "the build. A correction is filed under a key built from different fields on each tab (a "
                 + "movie's title, runtime and directors; a series' title alone), so an existing correction stops "
-                + "matching the moment the row moves. This page then lists it by key as a correction that "
-                + "matches no published record, and it has to be made again on the record that comes back.",
+                + "matching the moment the row moves. Moved from Shows to Movies, the row comes back as a movie, "
+                + "whose own fields can be corrected again on this page. Moved from Movies to Shows, it comes back "
+                + "as a series, and the correction cannot be made again, because no editor page has a form for a "
+                + "series' own fields; this page lists the old one by key as a correction that matches no "
+                + "published record.",
             MovieEditor.MovingARowBetweenTabs);
     }
 

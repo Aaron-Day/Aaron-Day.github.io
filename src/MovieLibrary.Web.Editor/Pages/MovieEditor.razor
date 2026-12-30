@@ -216,18 +216,32 @@
 
     /// <summary>
     /// What to do instead, and the consequence that is otherwise found the hard way: the correction is
-    /// filed under a key the move changes, so it stops matching and has to be made again.
+    /// filed under a key the move changes, so it stops matching, and only one direction of move lets it be
+    /// made again.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// <b>The direction is stated because an instruction that cannot be followed is worse than none</b>, the
+    /// ruling already made for the folder sentences. No editor page has a form for a series' own fields, so
+    /// "make it again" is followable only for a row that comes back as a movie.
+    /// </para>
+    /// <para>
+    /// <b>The list by key is claimed only for the move to Shows.</b> <see cref="EditorState.Unplaceable"/>
+    /// holds film entries, so a series' correction that stops matching is not listed on this page.
+    /// </para>
+    /// <para>
     /// Nothing spatial here either: the key is listed in the message this page opens with, and "above" would
     /// point nowhere for a reader who arrived by focus.
+    /// </para>
     /// </remarks>
     internal const string MovingARowBetweenTabs =
         "Move the row itself: cut it from the sheet's Movies tab, paste it onto Shows, or the other way, and "
         + "run the build. A correction is filed under a key built from different fields on each tab (a movie's "
         + "title, runtime and directors; a series' title alone), so an existing correction stops matching the "
-        + "moment the row moves. This page then lists it by key as a correction that matches no "
-        + "published record, and it has to be made again on the record that comes back.";
+        + "moment the row moves. Moved from Shows to Movies, the row comes back as a movie, whose own fields "
+        + "can be corrected again on this page. Moved from Movies to Shows, it comes back as a series, and the "
+        + "correction cannot be made again, because no editor page has a form for a series' own fields; this "
+        + "page lists the old one by key as a correction that matches no published record.";
 
     internal const string CatalogFailedSentence =
         "The published catalog could not be loaded, so there are no records to edit. "

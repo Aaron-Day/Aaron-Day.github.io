@@ -404,6 +404,13 @@ public sealed class MovieEditorTests
         // And it says the correction does not travel with the row, which is the part found the hard way.
         Assert.Contains("stops matching", MovieEditor.MovingARowBetweenTabs, StringComparison.Ordinal);
 
+        // AND THAT ONLY ONE DIRECTION LETS IT BE MADE AGAIN. No editor page has a form for a series' own
+        // fields, so a promise covering both directions sends him to do something that cannot be done.
+        Assert.Contains("Moved from Shows to Movies, the row comes back as a movie, whose own fields can be "
+            + "corrected again", MovieEditor.MovingARowBetweenTabs, StringComparison.Ordinal);
+        Assert.Contains("Moved from Movies to Shows, it comes back as a series, and the correction cannot be "
+            + "made again", MovieEditor.MovingARowBetweenTabs, StringComparison.Ordinal);
+
         // THE STATE WITH NO ROWS AT ALL still has it: "where is the control" is a question that state does
         // not answer either, and the worklist it would otherwise hang under is not rendered.
         var (second, empty) = Page(storeText: null);
