@@ -223,7 +223,7 @@
     internal const string FilmOrSeriesIsTheSheetsTab =
         "Whether a title is a movie or a series is decided by which tab of the sheet its row is on: Movies or "
         + "Shows. The list of published records on this page holds movies only, because it reads the published "
-        + "movies.json, so a series whose row is on the Movies tab appears in that list as a movie, and "
+        + "movies.json, so a series whose row is on that Movies tab appears in that list as a movie, and "
         + "no editor page can move it. The " + TvEditor.Heading + " reads the published series files rather "
         + "than movies.json.";
 
@@ -790,6 +790,11 @@
 
         state = next;
         leftReports = "";
+
+        // Cleared with the report it stands beside, as a save does. No press can find it set: it is set only
+        // by a read of the file, after which the catalog is loaded and the store read, and this button is not
+        // offered then. It is cleared all the same, so that the page does not depend on those two staying apart.
+        typingDropped = false;
         _ = CollectLeftSaves(next);
         loading = false;
         focusPending = NeedsAttention;

@@ -43,7 +43,7 @@ public sealed class ReaderFacingEditorWordingTests
         Assert.Equal(
             "Whether a title is a movie or a series is decided by which tab of the sheet its row is on: Movies "
                 + "or Shows. The list of published records on this page holds movies only, because it reads the "
-                + "published movies.json, so a series whose row is on the Movies tab appears in that list as a "
+                + "published movies.json, so a series whose row is on that Movies tab appears in that list as a "
                 + "movie, and no editor page can move it. The TV editor reads the published series files rather "
                 + "than movies.json.",
             MovieEditor.FilmOrSeriesIsTheSheetsTab);
@@ -121,6 +121,7 @@ public sealed class ReaderFacingEditorWordingTests
         Assert.Equal("Choose a season", EpisodeScreen.SeasonPrompt);
         Assert.Equal("Choose an episode", EpisodeScreen.EpisodePrompt);
         Assert.Equal("Choose a season and an episode before placing this purchase.", EpisodeScreen.UnchosenSentence);
+        Assert.Equal("Choose an episode before placing this purchase.", EpisodeScreen.UnchosenEpisodeSentence);
         Assert.Equal(
             "Every episode in season 9 already carries a correction, so there is nothing in it to place this "
                 + "purchase into. Choose another season.",

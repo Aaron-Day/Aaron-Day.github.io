@@ -180,6 +180,10 @@
                        included, so a season the series lists is never silently missing from it; choosing one
                        of those drops the episode select, says why instead, and leaves the press standing
                        and marked unavailable -- see the paragraph on the press for why it is not removed. *@
+                    @* THE ROW'S OUTCOME AND ITS PLACED MARK ARE NAMED BY THE SEASON SELECT AND NOT THE EPISODE
+                       SELECT. They are facts about the row, so they are said where the reader enters the row's
+                       slot controls and again at the press. What both selects name is about the slot being
+                       chosen: the episodes left out, and the purchase a placement would displace. *@
                     <div class="episode-slot">
                         <label for="@seasonId">Season</label>
                         <select id="@seasonId" aria-describedby="@(Describes(described, placedId, leftOutId, emptyId ?? displacesId))"
@@ -229,7 +233,7 @@
                        two selects say it themselves, in the prompt each one is showing. *@
                     @if (unchosenId is not null)
                     {
-                        <p id="@unchosenId" class="episode-nowhere">@UnchosenSentence</p>
+                        <p id="@unchosenId" class="episode-nowhere">@(aim.Season is null ? UnchosenSentence : UnchosenEpisodeSentence)</p>
                     }
 
                     @* SAID BEFORE THE PRESS AND NOT AFTER IT: a filled slot accepts the placement, and what that
@@ -500,6 +504,9 @@
     internal const string EpisodePrompt = "Choose an episode";
 
     internal const string UnchosenSentence = "Choose a season and an episode before placing this purchase.";
+
+    /// <summary>The same once the season is answered, naming only what is still outstanding.</summary>
+    internal const string UnchosenEpisodeSentence = "Choose an episode before placing this purchase.";
 
     /// <summary>The most an episode option holds, its number and the mark of a cut included.</summary>
     /// <remarks>
@@ -1582,23 +1589,21 @@
     ];
 
     /// <summary>
-    /// A row's ids, built from the row's own text and never from its place in the bucket, which renumbers
-    /// whenever any row is placed. Prefixed so an id always begins with a letter, which is what a bare CSS
-    /// selector needs, and every character that is not a letter or a digit becomes a hyphen so a title's
-    /// punctuation cannot close an attribute early.
-    /// </summary>
-    /// <summary>
-    /// The id prefix for one bucket row's fieldset, its two selects, its outcome paragraph and its
-    /// reference slot.
+    /// The id of one bucket row's fieldset, and the prefix for the ids inside it: the row's own text followed
+    /// by its number in the bucket.
     /// </summary>
     /// <remarks>
-    /// <b>THE NUMBER IS THE DISAMBIGUATOR AND IT IS THERE BECAUSE THE TEXT FOLDS.</b> Every character that
-    /// is not an ASCII letter or digit becomes a hyphen and the rest is lower-cased, so "COLD OPEN",
-    /// "Cold Open" and "Cold/Open" all reduce to the same string -- and two rows that the store, the
-    /// placement rule and the owner all read as different would otherwise share a fieldset id, an outcome
+    /// The text is prefixed so that an id always begins with a letter, which is what a bare CSS selector needs.
+    /// Every character in it that is not an ASCII letter or digit becomes a hyphen, so that a title's
+    /// punctuation cannot close an attribute early, and the rest is lower-cased.
+    /// <para>
+    /// <b>THE NUMBER IS THE DISAMBIGUATOR AND IT IS THERE BECAUSE THE TEXT FOLDS.</b> After that rewriting
+    /// "COLD OPEN", "Cold Open" and "Cold/Open" all reduce to the same string -- and two rows that the store,
+    /// the placement rule and the owner all read as different would otherwise share a fieldset id, an outcome
     /// paragraph, a described-by target, a reference slot and the one aim their selects write. Duplicate
     /// ids are an accessibility failure in their own right, and the symptom a reader would have met is a
     /// refusal appearing under a row nobody pressed. Two rows with the SAME name collapsed the same way.
+    /// </para>
     /// <para>
     /// A BUCKET NUMBER MAY BE IN AN ID THOUGH IT MAY NOT BE IN A LEGEND, A NAME OR A KEY (the fieldset
     /// above says why it is in none of those): the build assigns 1..n as it walks a name-ordered list, so
@@ -1657,14 +1662,12 @@
 
     private void SeasonChanged(string rowId, ShowRecord series, ChangeEventArgs e)
     {
-        var aim = AimFor(rowId, series);
-        aim.Season = TryRead(e, out var season) ? season : null;
-
         // The episode is KEPT where the new season offers it, because moving a row between two seasons that
         // both hold episode 3 is the ordinary case, and otherwise falls back to unanswered: a season's
         // episode numbers are not a contiguous range, so the number he had may not exist here at all.
-        // AimFor does that. Nothing is announced either way -- he is looking at the control he just changed.
-        AimFor(rowId, series);
+        // AimFor does that when the row next renders, which is before any further press. Nothing is announced
+        // either way -- he is looking at the control he just changed.
+        AimFor(rowId, series).Season = TryRead(e, out var season) ? season : null;
     }
 
     private void EpisodeChanged(string rowId, ChangeEventArgs e)

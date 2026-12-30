@@ -60,7 +60,9 @@ public sealed class DraftBook
     public IReadOnlyList<LeftSave> Take(Func<LeftSave, bool> ready)
     {
         var taken = left.Where(ready).ToList();
-        left.RemoveAll(taken.Contains);
+
+        // By identity, as Withdraw and Amend find theirs: two reports that read alike are still two.
+        left.RemoveAll(one => taken.Exists(other => ReferenceEquals(one, other)));
         return taken;
     }
 }

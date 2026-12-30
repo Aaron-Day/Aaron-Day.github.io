@@ -1518,11 +1518,12 @@ public class EpisodeScreenTests
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: Slots());
         var cut = screen.Chosen();
 
-        void Unavailable()
+        // The sentence names what is still outstanding, which changes once the season is answered.
+        void Unavailable(string outstanding = EpisodeScreen.UnchosenSentence)
         {
             Assert.Equal("true", cut.Find(Save).GetAttribute("aria-disabled"));
             Assert.Equal($"{RowId}-unchosen episode-grant", DescribedBy(cut, Save));
-            Assert.Equal(EpisodeScreen.UnchosenSentence, cut.Find($"#{RowId}-unchosen").TextContent);
+            Assert.Equal(outstanding, cut.Find($"#{RowId}-unchosen").TextContent);
             cut.Find(Save).Click();
             Assert.Empty(screen.Written);
             Assert.Equal("", cut.Find($"#{RowId}-outcome").TextContent.Trim());
@@ -1534,7 +1535,7 @@ public class EpisodeScreenTests
 
         cut.Find($"#{RowId}-season").Change("1");
         Assert.Equal("", Selected(cut, "episode"));
-        Unavailable();
+        Unavailable(EpisodeScreen.UnchosenEpisodeSentence);
 
         cut.Find($"#{RowId}-episode").Change("2");
         Assert.Null(cut.Find(Save).GetAttribute("aria-disabled"));
@@ -1542,7 +1543,7 @@ public class EpisodeScreenTests
 
         // Going back to either prompt takes the answer away again.
         cut.Find($"#{RowId}-episode").Change("");
-        Unavailable();
+        Unavailable(EpisodeScreen.UnchosenEpisodeSentence);
         cut.Find($"#{RowId}-episode").Change("2");
         cut.Find($"#{RowId}-season").Change("");
         Assert.Equal("", Selected(cut, "episode"));

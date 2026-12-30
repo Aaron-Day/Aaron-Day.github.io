@@ -1,3 +1,4 @@
+using System.Globalization;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Store;
 
@@ -9,11 +10,16 @@ public enum PlacementRefusal
     None,
 
     /// <summary>
-    /// The slot is not one the owner may correct, for one of two separate reasons. The series does not list that
-    /// season and episode, which is the pipeline's rule: it never invents an episode, and the reader holds no
+    /// The slot is not one the owner may correct, for one of two separate reasons. The published series file does
+    /// not list that season and episode; the pipeline never invents an episode, and the reader holds no
     /// catalogue so it cannot check this. Or the season is 0, which the series does list, but season 0 is the
     /// unplaced bucket and not a slot, and the reader independently throws on any season below 1.
     /// </summary>
+    /// <remarks>
+    /// <b>Known gap, recorded rather than designed around.</b> The pipeline's test is TMDB's list and this one
+    /// reads the published file, which also holds numbered sheet rows TMDB never listed. Such a slot passes
+    /// here and the build then refuses the correction; <see cref="EpisodeDraft.Displaced"/> says what follows.
+    /// </remarks>
     NoSuchSlot,
 
     /// <summary>Another correction already holds that slot. The reader allows one correction per slot.</summary>
@@ -39,7 +45,8 @@ public enum PlacementRefusal
 /// <see cref="PlacementRefusal.SlotAlreadyCorrected"/> and <see cref="PlacementRefusal.RowAlreadyPlaced"/>
 /// are the reader's. <see cref="PlacementRefusal.NotAStrayRow"/> is the pipeline's, since the reader does
 /// not know what is in the bucket. <see cref="PlacementRefusal.NoSuchSlot"/> is both: the pipeline's for
-/// whether the series lists the slot, the reader's for season 0.
+/// whether the series lists the slot, as nearly as the published file can answer that, and the reader's for
+/// season 0.
 /// </para>
 /// </remarks>
 public static class EpisodeDraft
@@ -97,10 +104,18 @@ public static class EpisodeDraft
     /// would send none: the slot is empty, or the placement is refused.
     /// </summary>
     /// <remarks>
-    /// <b>A FILLED SLOT IS NOT A REFUSAL.</b> The pipeline honours a correction aimed at one by moving the
-    /// numbered row that held it to the bucket and filing a review line, so no purchase is lost, and it is how
-    /// a wrongly numbered sheet row is repaired from the screen. What the owner is owed is to be told before
-    /// he presses.
+    /// <b>A FILLED SLOT IS NOT A REFUSAL.</b> Where TMDB lists the slot, the pipeline honours a correction aimed
+    /// at it by moving the numbered row that held it to the bucket and filing a review line, so no purchase is
+    /// lost, and it is how a wrongly numbered sheet row is repaired from the screen. What the owner is owed is
+    /// to be told before he presses.
+    /// <para>
+    /// <b>Known gap, recorded rather than designed around.</b> A numbered sheet row TMDB never listed is
+    /// published as an episode too, so this answers for its slot as for any other. The pipeline refuses a
+    /// correction aimed at a slot TMDB does not list: nothing is moved, no purchase is placed, and the review
+    /// line it files reports the refusal rather than a displacement. For such a slot
+    /// <see cref="DisplacementSentence"/> promises something the build will not do. The published file does not
+    /// say which of its episodes TMDB listed, so nothing here can tell the two apart.
+    /// </para>
     /// </remarks>
     public static EpisodeRecord? Displaced(
         ShowRecord show, IReadOnlyList<EpisodeOverride> existing, string rowName, int season, int episode) =>
@@ -119,9 +134,8 @@ public static class EpisodeDraft
     public static string DisplacementSentence(string rowName, int season, EpisodeRecord holder)
     {
         var title = holder.T.Trim();
-        var name = title.Length > 0
-            ? $"Season {season} episode {holder.E}, \"{title}\","
-            : $"Season {season} episode {holder.E}";
+        var slot = string.Create(CultureInfo.InvariantCulture, $"Season {season} episode {holder.E}");
+        var name = title.Length > 0 ? $"{slot}, \"{title}\"," : slot;
 
         return $"{name} is already filled by a purchase. Placing \"{rowName}\" into it sends that purchase "
             + "back to the unplaced purchases at the next build.";

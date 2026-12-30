@@ -3307,4 +3307,18 @@ public sealed class EditorSaveTests
 
         Assert.Equal(RecordForm.DetailsHeldSentence(550, apiSupported: false), cut.Find($"[id='row-{FightKey}-details']").TextContent);
     }
+
+    /// <summary>Two reports can say the same thing and be two reports. One taken leaves the other to be taken.</summary>
+    [Fact]
+    public void TakingOneReportLeavesAnEqualOneBehind()
+    {
+        var book = new DraftBook();
+        var first = new LeftSave(FightKey, "Saved.");
+        var second = new LeftSave(FightKey, "Saved.");
+        book.Leave(first);
+        book.Leave(second);
+
+        Assert.Same(first, Assert.Single(book.Take(save => ReferenceEquals(save, first))));
+        Assert.Same(second, Assert.Single(book.Take(_ => true)));
+    }
 }
