@@ -171,7 +171,8 @@ public sealed class RecordLookupTests
 
         /// <param name="moveHappens">What the focus guard answers, because bUnit's loose mode answers false.</param>
         public Harness(Func<HttpResponseMessage>? answer = null, bool held = false, bool moveHappens = true,
-                       TaskCompletionSource? gate = null, SlidingWindowRateLimiter? limiter = null, int gateAfter = 0)
+                       TaskCompletionSource? gate = null, SlidingWindowRateLimiter? limiter = null, int gateAfter = 0,
+                       ManualTimeProvider? clock = null)
         {
             Context.JSInterop.Mode = JSRuntimeMode.Loose;
             Context.JSInterop.Setup<bool>("movieLibrary.focusIfUnmoved", _ => true).SetResult(moveHappens);
@@ -181,7 +182,9 @@ public sealed class RecordLookupTests
 
             Context.Services.AddSingleton<IStatusRegion>(Region);
             Context.Services.AddSingleton(Tokens);
-            client = limiter is null ? new EditorTmdbClient(Tokens, Network) : new EditorTmdbClient(Tokens, Network, limiter);
+            client = limiter is null
+                ? new EditorTmdbClient(Tokens, Network)
+                : new EditorTmdbClient(Tokens, Network, limiter, clock);
             Context.Services.AddSingleton(client);
         }
 
@@ -922,10 +925,17 @@ public sealed class RecordLookupTests
         // calls; that is probably not true -- Invocations keeps a list per identifier with no de-duplication
         // -- and it was never measured, so the honest reason is the index shift, which is reason enough.)
         var limiter = new SlidingWindowRateLimiter(1, TimeSpan.FromMilliseconds(600));
-        await using var h = new Harness(held: true, limiter: limiter);
+        var clock = new ManualTimeProvider();
+        await using var h = new Harness(held: true, limiter: limiter, clock: clock);
         h.Draft.Found = [1];
         var cut = h.Render();
-        limiter.Record(DateTimeOffset.UtcNow);
+
+        // The permit is spent on the CLIENT'S clock, and the window is stepped across below rather than slept
+        // through. With the wall clock this test only queued if under 600 ms of real time passed between
+        // spending the permit and the search reaching the limiter -- measured, not assumed: standing in for a
+        // loaded machine with a 700 ms sleep failed it 3 runs out of 3, the wait container never appearing,
+        // which is the shape this test was twice seen failing in.
+        limiter.Record(clock.GetUtcNow());
 
         Search(cut);
 
@@ -935,6 +945,9 @@ public sealed class RecordLookupTests
         Assert.Equal(RefOf(cut, "waitBox"), h.Guarded[0].Id);
         Assert.Equal(KeepersFromButton, h.Guarded[0].Keepers);
         Assert.Empty(cut.FindAll("fieldset.record-lookup-results"));
+
+        // Step across the window the queued search is waiting out, rather than spending 600 ms of real time on it.
+        clock.Advance(TimeSpan.FromMilliseconds(600));
 
         // The result arrives while the wait container still holds focus. The guard is told the wait
         // container is a place focus may be moved FROM, which is what keeps the arrival from being silent.

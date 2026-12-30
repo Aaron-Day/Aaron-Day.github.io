@@ -38,8 +38,9 @@ internal sealed class EditorTmdbClient : IDisposable
     private readonly TokenHolder tokens;
     private readonly HttpClient http;
     private readonly SlidingWindowRateLimiter limiter;
-    private readonly DateTimeOffset anchor = DateTimeOffset.UtcNow;
-    private readonly long anchorStamp = Stopwatch.GetTimestamp();
+    private readonly TimeProvider time;
+    private readonly DateTimeOffset anchor;
+    private readonly long anchorStamp;
 
     public EditorTmdbClient(TokenHolder tokens) : this(tokens, null) { }
 
@@ -52,15 +53,23 @@ internal sealed class EditorTmdbClient : IDisposable
         : this(tokens, handler, new SlidingWindowRateLimiter(40, TimeSpan.FromSeconds(10))) { }
 
     /// <summary>For tests that need the limiter to queue a search without a ten second wait.</summary>
-    internal EditorTmdbClient(TokenHolder tokens, HttpMessageHandler? handler, SlidingWindowRateLimiter limiter)
+    internal EditorTmdbClient(
+        TokenHolder tokens, HttpMessageHandler? handler, SlidingWindowRateLimiter limiter, TimeProvider? time = null)
     {
+        // The clock is a test seam, like the handler and the limiter above it. The default is the real one and
+        // the shape is unchanged: an anchor plus monotonic elapsed time, so a wall-clock adjustment mid-session
+        // cannot move the window. A test passing ManualTimeProvider gets the same arithmetic off a clock it
+        // steps itself, which is the only way to spend a permit and then expire it without real seconds passing.
+        this.time = time ?? TimeProvider.System;
+        anchor = this.time.GetUtcNow();
+        anchorStamp = this.time.GetTimestamp();
         this.limiter = limiter;
         this.tokens = tokens;
         http = handler is null ? new HttpClient() : new HttpClient(handler);
         http.BaseAddress = new Uri("https://api.themoviedb.org/");
     }
 
-    private DateTimeOffset Now => anchor + Stopwatch.GetElapsedTime(anchorStamp);
+    private DateTimeOffset Now => anchor + time.GetElapsedTime(anchorStamp);
 
     /// <summary>How long the next search would wait, so the panel can say so BEFORE sending.</summary>
     public TimeSpan DelayBefore() => limiter.DelayBefore(Now);
@@ -70,7 +79,7 @@ internal sealed class EditorTmdbClient : IDisposable
         if (!tokens.Held) return new LookupOutcome(LookupStatus.NoToken, [], 0);
 
         var wait = limiter.DelayBefore(Now);
-        if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+        if (wait > TimeSpan.Zero) await Task.Delay(wait, time, ct);
 
         using var request = new HttpRequestMessage(
             HttpMethod.Get, $"3/search/movie?query={Uri.EscapeDataString(query)}&include_adult=false");
@@ -139,7 +148,7 @@ internal sealed class EditorTmdbClient : IDisposable
         if (!tokens.Held) return new DetailsOutcome(LookupStatus.NoToken, null);
 
         var wait = limiter.DelayBefore(Now);
-        if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+        if (wait > TimeSpan.Zero) await Task.Delay(wait, time, ct);
 
         var path = string.Create(CultureInfo.InvariantCulture,
             $"3/movie/{tmdbId}?append_to_response=credits");
