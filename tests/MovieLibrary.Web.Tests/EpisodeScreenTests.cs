@@ -48,18 +48,17 @@ public class EpisodeScreenTests
         1, Title, Slug, null, 2015, "TV-14",
         [
             new SeasonRecord(0, 2, 2, [Ep(1, Stray), Ep(2, "Another Stray Row")]),
-            // Neither slot here is filled by a purchase, so a stray can be placed into either.
-            new SeasonRecord(1, 0, 2,
+            new SeasonRecord(1, 2, 3,
             [
-                new EpisodeRecord(1, "Pilot", false, "2015-04-27", 52, null, "Today's overview."),
-                Ep(3, "The Missing One") with { O = false },
+                new EpisodeRecord(1, "Pilot", true, "2015-04-27", 52, null, "Today's overview."),
+                Ep(3, "The Missing One"),
             ]),
             new SeasonRecord(2, 0, 1, [Ep(4, "Late Arrival")]),
         ],
         2, 5, 0);
 
-    /// <summary><see cref="Show"/> with a purchase already filling season 1 episode 1, where the selects start.</summary>
-    private static ShowRecord FirstSlotOwned()
+    /// <summary><see cref="Show"/> with no purchase in season 1 episode 1, where the selects start.</summary>
+    private static ShowRecord FirstSlotFree()
     {
         var show = Show();
         var first = show.Seasons[1];
@@ -68,7 +67,7 @@ public class EpisodeScreenTests
             Seasons =
             [
                 show.Seasons[0],
-                first with { Owned = 1, Eps = [first.Eps[0] with { O = true }, first.Eps[1]] },
+                first with { Owned = 1, Eps = [first.Eps[0] with { O = false }, first.Eps[1]] },
                 show.Seasons[2],
             ],
         };
@@ -384,17 +383,17 @@ public class EpisodeScreenTests
 
     /// <remarks>
     /// Each refusal reaches the owner as a sentence naming the rule, through the row's own outcome paragraph,
-    /// and the focus move is half of that report rather than a detail of it. The five cases are EpisodeDraft's,
+    /// and the focus move is half of that report rather than a detail of it. The four cases are EpisodeDraft's,
     /// and this test proves the screen SHOWS them rather than swallowing them: a refusal nobody sees is a
     /// correction the owner thinks he made.
-    /// <para><b>The sentence is pinned by a literal that is in it and in no other one.</b> All five interpolate
+    /// <para><b>The sentence is pinned by a literal that is in it and in no other one.</b> All four interpolate
     /// the row's name, so "the sentence contains the row" passes for every one of them -- swapping two arms'
     /// bodies left the whole suite green -- and comparing the rendered text with
     /// <c>EpisodeDraft.Sentence(refusal, ...)</c> compares two readings of the same function. The consequence
-    /// is not cosmetic: the reachable refusals do not share one focus target, so a spent row under the
+    /// is not cosmetic: the two reachable refusals have different focus targets, so a spent row under the
     /// claimed-slot sentence would read "choose another episode" and be dropped on a select that cannot
     /// un-spend a purchase, which is an instruction the owner cannot carry out (SC 3.3.3).</para>
-    /// <para><b>Two of the five cannot be produced from this screen at all, and they are not proven the same
+    /// <para><b>Two of the four cannot be produced from this screen at all, and they are not proven the same
     /// way, because they are not decided the same way.</b> No such slot is decided FROM the season and the
     /// episode, so looping every pair the two dependent selects really offer is that claim itself. Not a stray
     /// row is decided from the show and the row NAME alone -- season and episode never enter it -- so the same
@@ -406,21 +405,19 @@ public class EpisodeScreenTests
     [Theory]
     [InlineData(PlacementRefusal.NoSuchSlot)]
     [InlineData(PlacementRefusal.SlotAlreadyCorrected)]
-    [InlineData(PlacementRefusal.SlotAlreadyOwned)]
     [InlineData(PlacementRefusal.RowAlreadyPlaced)]
     [InlineData(PlacementRefusal.NotAStrayRow)]
     public async Task ARefusedPlacementIsReportedAndNothingIsWritten(PlacementRefusal refusal)
     {
-        var sentence = EpisodeDraft.Sentence(refusal, Stray, 1, 1);
+        var sentence = EpisodeDraft.Sentence(refusal, Stray);
 
-        // ONE DISTINGUISHING LITERAL PER REFUSAL. Each of these five phrases is in its own sentence and in no
+        // ONE DISTINGUISHING LITERAL PER REFUSAL. Each of these four phrases is in its own sentence and in no
         // other, which the loop below is what actually says: a marker shared by two sentences would make this
         // whole test pass with the two arms' bodies exchanged.
         var marker = refusal switch
         {
             PlacementRefusal.NoSuchSlot => "season 0 is the unplaced bucket rather than a season",
             PlacementRefusal.SlotAlreadyCorrected => "the record store keeps one correction per episode",
-            PlacementRefusal.SlotAlreadyOwned => "A purchase already fills",
             PlacementRefusal.RowAlreadyPlaced => "one purchase cannot be two episodes",
             PlacementRefusal.NotAStrayRow => "The build already placed",
             _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "No marker for this refusal."),
@@ -430,7 +427,7 @@ public class EpisodeScreenTests
         Assert.Contains(Stray, sentence, StringComparison.Ordinal);
 
         foreach (var other in Enum.GetValues<PlacementRefusal>().Where(r => r != refusal))
-            Assert.DoesNotContain(marker, EpisodeDraft.Sentence(other, Stray, 1, 1), StringComparison.Ordinal);
+            Assert.DoesNotContain(marker, EpisodeDraft.Sentence(other, Stray), StringComparison.Ordinal);
 
         var store = refusal switch
         {
@@ -443,8 +440,7 @@ public class EpisodeScreenTests
             _ => RecordStoreReader.Write(RecordStore.Empty),
         };
 
-        await using var screen = new Screen(
-            store, show: refusal == PlacementRefusal.SlotAlreadyOwned ? FirstSlotOwned() : null);
+        await using var screen = new Screen(store);
         var cut = screen.Chosen();
 
         if (refusal is PlacementRefusal.NoSuchSlot)
@@ -514,13 +510,10 @@ public class EpisodeScreenTests
         Assert.Equal($"{RowId}-outcome", cut.Find($"#{RowId}-season").GetAttribute("aria-describedby"));
 
         // WHERE FOCUS LANDED IS THE OTHER HALF OF THE REPORT. A claimed slot is a thing the two selects can
-        // fix, and so is a filled one, so focus goes to the season select and the sentence is read as its own
-        // description. A spent row
+        // fix, so focus goes to the season select and the sentence is read as its own description. A spent row
         // cannot be fixed by anything on this screen, so focus goes to the sentence itself rather than to a
         // control that cannot carry the instruction out.
-        var landing = refusal is PlacementRefusal.SlotAlreadyCorrected or PlacementRefusal.SlotAlreadyOwned
-            ? seasonRef
-            : outcomeRef;
+        var landing = refusal == PlacementRefusal.SlotAlreadyCorrected ? seasonRef : outcomeRef;
 
         Assert.Equal(landing, ((ElementReference)Assert.Single(screen.Focuses.Skip(before)).Arguments[0]!).Id);
 
@@ -1133,6 +1126,72 @@ public class EpisodeScreenTests
         Assert.Contains(
             "COLD OPEN", cut.Find("#episode-row-cold-open-2-outcome").TextContent, StringComparison.Ordinal);
         Assert.Equal("", cut.Find("#episode-row-cold-open-1-outcome").TextContent.Trim());
+    }
+
+    private const string PilotWarning =
+        "Season 1 episode 1, \"Pilot\", is already filled by a purchase. Placing \"Cold Open\" into it sends "
+        + "that purchase back to the unplaced purchases at the next build.";
+
+    private static string? DescribedBy(IRenderedComponent<EpisodeScreen> cut, string selector) =>
+        cut.Find(selector).GetAttribute("aria-describedby");
+
+    [Fact]
+    public async Task AFilledEpisodeIsSaidBeforeThePressAndThePressStillPlaces()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+
+        Assert.Equal(PilotWarning, cut.Find($"#{RowId}-displaces").TextContent.Trim());
+        Assert.Equal($"{RowId}-displaces", DescribedBy(cut, $"#{RowId}-season"));
+        Assert.Equal($"{RowId}-displaces", DescribedBy(cut, $"#{RowId}-episode"));
+        Assert.Equal($"{RowId}-displaces", DescribedBy(cut, $"#{RowId} button.episode-save"));
+        Assert.Null(cut.Find($"#{RowId} button.episode-save").GetAttribute("aria-disabled"));
+
+        cut.Find($"#{RowId} button.episode-save").Click();
+
+        var placed = Assert.Single(Assert.Single(Saved(screen).Series).Episodes);
+        Assert.Equal((1, 1, Stray), (placed.Season, placed.Episode, placed.Row));
+
+        // The slot now carries a correction, so a second press would be refused and there is nothing left to
+        // warn about.
+        Assert.Empty(cut.FindAll($"#{RowId}-displaces"));
+        Assert.Equal($"{RowId}-outcome", DescribedBy(cut, $"#{RowId} button.episode-save"));
+    }
+
+    /// <remarks>The control for the test above, which passes for a build that warns about every slot.</remarks>
+    [Fact]
+    public async Task AnEmptyEpisodeCarriesNoWarningAndTheWarningFollowsTheSelects()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: FirstSlotFree());
+        var cut = screen.Chosen();
+
+        Assert.Empty(cut.FindAll($"#{RowId}-displaces"));
+        Assert.Null(DescribedBy(cut, $"#{RowId}-season"));
+        Assert.Null(DescribedBy(cut, $"#{RowId}-episode"));
+        Assert.Null(DescribedBy(cut, $"#{RowId} button.episode-save"));
+
+        cut.Find($"#{RowId}-episode").Change("3");
+
+        Assert.StartsWith("Season 1 episode 3, \"The Missing One\",",
+            cut.Find($"#{RowId}-displaces").TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal($"{RowId}-displaces", DescribedBy(cut, $"#{RowId} button.episode-save"));
+
+        cut.Find($"#{RowId}-episode").Change("1");
+
+        Assert.Empty(cut.FindAll($"#{RowId}-displaces"));
+        Assert.Null(DescribedBy(cut, $"#{RowId} button.episode-save"));
+    }
+
+    /// <remarks>The answer to the press just made is read ahead of the sentence that was already standing.</remarks>
+    [Fact]
+    public async Task AFailedSaveIsDescribedAheadOfTheStandingWarning()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), writes: false);
+        var cut = screen.Chosen();
+
+        cut.Find($"#{RowId} button.episode-save").Click();
+
+        Assert.Equal($"{RowId}-outcome {RowId}-displaces", DescribedBy(cut, $"#{RowId} button.episode-save"));
     }
 
     private static List<string> Options(IRenderedComponent<EpisodeScreen> cut, string part) =>

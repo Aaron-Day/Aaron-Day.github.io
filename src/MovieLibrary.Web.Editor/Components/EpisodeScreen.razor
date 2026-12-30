@@ -105,6 +105,8 @@
                 {
                     var aim = AimFor(rowId, series);
                     var listed = EpisodesOf(series, aim.Season);
+                    var holder = EpisodeDraft.Displaced(series, Existing(series), row.T, aim.Season, aim.Episode);
+                    var displacesId = holder is null ? null : rowId + "-displaces";
 
                     @* TWO DEPENDENT SELECTS AND NEVER NUMBER INPUTS. The valid values are known -- they are
                        the seasons and episodes this series lists -- and a season's episode numbers are not a
@@ -122,7 +124,7 @@
                        and marked unavailable -- see the paragraph on the press for why it is not removed. *@
                     <div class="episode-slot">
                         <label for="@seasonId">Season</label>
-                        <select id="@seasonId" aria-describedby="@(Describes(described, listed.Count == 0 ? nowhereId : null))"
+                        <select id="@seasonId" aria-describedby="@(Describes(described, listed.Count == 0 ? nowhereId : displacesId))"
                                 @onchange="e => SeasonChanged(rowId, series, e)"
                                 @ref="Slot(seasonId).Element">
                             @foreach (var season in Numbered(series))
@@ -147,7 +149,7 @@
                     {
                         <div class="episode-slot">
                             <label for="@episodeId">Episode</label>
-                            <select id="@episodeId" aria-describedby="@described"
+                            <select id="@episodeId" aria-describedby="@(Describes(described, displacesId))"
                                     @onchange="e => EpisodeChanged(rowId, e)">
                                 @foreach (var episode in listed)
                                 {
@@ -155,6 +157,15 @@
                                 }
                             </select>
                         </div>
+                    }
+
+                    @* SAID BEFORE THE PRESS AND NOT AFTER IT: a filled slot accepts the placement, and what that
+                       does to the purchase already in it is not visible anywhere on this screen until a build
+                       has run. It is named by the described-by of both selects and of the press, so it reaches
+                       the owner at whichever he is on, and it is rendered only while it is true. *@
+                    @if (holder is not null)
+                    {
+                        <p id="@displacesId" class="episode-displaces">@EpisodeDraft.DisplacementSentence(row.T, aim.Season, holder)</p>
                     }
 
                     @* THE ROW GOES IN THE PRESS'S NAME, visible word first, and never in an aria-label on
@@ -192,7 +203,7 @@
                        the control he just changed. *@
                     <button type="button" class="episode-save"
                             aria-disabled="@(listed.Count == 0 ? "true" : null)"
-                            aria-describedby="@(Describes(described, listed.Count == 0 ? nowhereId : null))"
+                            aria-describedby="@(Describes(described, listed.Count == 0 ? nowhereId : displacesId))"
                             @onclick="() => PlaceAsync(series, row)">Place "@row.T"</button>
                 }
 
@@ -737,10 +748,10 @@
 
         if (refusal != PlacementRefusal.None)
         {
-            outcomes[outcomeId] = EpisodeDraft.Sentence(refusal, row.T, aim.Season, aim.Episode);
+            outcomes[outcomeId] = EpisodeDraft.Sentence(refusal, row.T);
 
-            // WHERE FOCUS GOES IS PART OF THE REPORT. A claimed or filled slot is a thing the two selects can
-            // fix, so focus goes to the first of them and the refusal is read as its own description. A spent row and
+            // WHERE FOCUS GOES IS PART OF THE REPORT. A claimed slot is a thing the two selects can fix, so
+            // focus goes to the first of them and the refusal is read as its own description. A spent row and
             // a row the build already placed cannot be fixed on this screen at all, so focus goes to the
             // sentence itself: sending him to a control that cannot carry out the instruction is worse than
             // no instruction. The no-such-slot refusal does not arise here, and three things together are why:
@@ -748,9 +759,7 @@
             // built from the season that select names, and this press is not rendered at all unless that
             // season lists an episode. There is no state of this screen with a Place control in it that can
             // aim at a slot the series does not list.
-            pendingFocus = refusal is PlacementRefusal.SlotAlreadyCorrected or PlacementRefusal.SlotAlreadyOwned
-                ? rowId + "-season"
-                : outcomeId;
+            pendingFocus = refusal == PlacementRefusal.SlotAlreadyCorrected ? rowId + "-season" : outcomeId;
             return;
         }
 

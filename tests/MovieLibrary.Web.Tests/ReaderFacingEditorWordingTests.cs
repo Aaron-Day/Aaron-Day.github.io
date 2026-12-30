@@ -105,11 +105,15 @@ public sealed class ReaderFacingEditorWordingTests
                 + "different for it. Check that movie's record and type the change again.",
             MovieEditor.TypingDroppedSentence);
 
-    [Fact]
-    public void TheRefusalOfAFilledEpisodeNamesTheSlot() =>
+    [Theory]
+    [InlineData("Pilot", "Season 2 episode 4, \"Pilot\", is already filled by a purchase. ")]
+    [InlineData(" ", "Season 2 episode 4 is already filled by a purchase. ")]
+    public void TheWarningAboutAFilledEpisodeNamesItAndSaysWhatBecomesOfIt(string title, string opening) =>
         Assert.Equal(
-            "A purchase already fills season 2 episode 4, so \"Cold Open\" cannot go there. Choose another episode.",
-            EpisodeDraft.Sentence(PlacementRefusal.SlotAlreadyOwned, "Cold Open", 2, 4));
+            opening + "Placing \"Cold Open\" into it sends that purchase back to the unplaced purchases at "
+                + "the next build.",
+            EpisodeDraft.DisplacementSentence(
+                "Cold Open", 2, new EpisodeRecord(4, title, true, null, null, null, null)));
 
     [Fact]
     public void TheRefusalToOverwriteAnEntrySaysMovie()

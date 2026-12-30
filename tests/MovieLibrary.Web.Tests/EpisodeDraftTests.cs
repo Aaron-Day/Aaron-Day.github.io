@@ -12,7 +12,7 @@ public sealed class EpisodeDraftTests
         1, "A Show", "a-show", null, 2015, "TV-14",
         [
             new SeasonRecord(0, 2, 2, [Ep(1, "Cold Open"), Ep(2, "Another Stray Row")]),
-            new SeasonRecord(1, 1, 2, [Ep(1, "Pilot"), Ep(3, "The Missing One") with { O = false }]),
+            new SeasonRecord(1, 2, 3, [Ep(1, "Pilot"), Ep(3, "The Missing One")]),
         ],
         2, 4, 0);
 
@@ -120,15 +120,17 @@ public sealed class EpisodeDraftTests
         ],
         1, 1, 0);
 
-    /// <remarks>The selects start at the first listed episode, so this is one press on an untouched card.</remarks>
+    /// <remarks>
+    /// The pipeline moves the row that held the episode back to the bucket, so this is how a wrongly numbered
+    /// sheet row is repaired and it is not refused.
+    /// </remarks>
     [Fact]
-    public void APlacementOntoASlotAPurchaseAlreadyOwnsIsRefused()
+    public void APlacementOntoASlotAPurchaseAlreadyOwnsIsAccepted()
     {
-        Assert.Equal(PlacementRefusal.SlotAlreadyOwned,
+        Assert.Equal(PlacementRefusal.None,
             EpisodeDraft.CheckPlacement(FirstSlot(owned: true), [], "Cold Open", 1, 1));
     }
 
-    /// <remarks>The control, without which the test above passes for a build that refuses everything.</remarks>
     [Fact]
     public void APlacementOntoAFreeSlotIsStillAccepted()
     {
@@ -137,23 +139,31 @@ public sealed class EpisodeDraftTests
     }
 
     [Fact]
-    public void ACorrectedSlotOutranksAnOwnedOne()
+    public void AFilledSlotNamesTheEpisodeThePlacementDisplaces()
     {
-        var existing = new[] { new EpisodeOverride(1, 1, Row: "Another Stray Row") };
+        var holder = EpisodeDraft.Displaced(FirstSlot(owned: true), [], "Cold Open", 1, 1);
 
-        Assert.Equal(PlacementRefusal.SlotAlreadyCorrected,
-            EpisodeDraft.CheckPlacement(FirstSlot(owned: true), existing, "Cold Open", 1, 1));
+        Assert.Equal("Pilot", holder?.T);
     }
 
-    [Theory]
-    [InlineData(false, false, true)]
-    [InlineData(true, false, false)]
-    [InlineData(false, true, false)]
-    public void ASlotIsFreeWhenNoPurchaseFillsItAndNoCorrectionClaimsIt(bool owned, bool corrected, bool free)
+    [Fact]
+    public void AnEmptySlotDisplacesNothing()
     {
-        EpisodeOverride[] existing = corrected ? [new EpisodeOverride(1, 1, Row: "Another Stray Row")] : [];
+        Assert.Null(EpisodeDraft.Displaced(FirstSlot(owned: false), [], "Cold Open", 1, 1));
+    }
 
-        Assert.Equal(free, EpisodeDraft.IsFreeSlot(FirstSlot(owned), existing, 1, 1));
+    /// <remarks>
+    /// Both slots here are filled, and each press is refused: the slot is corrected, or the row is already
+    /// placed. A press that writes nothing sends nothing back, so there is nothing to warn about.
+    /// </remarks>
+    [Theory]
+    [InlineData(1, "Another Stray Row")]
+    [InlineData(3, "Cold Open")]
+    public void ARefusedPlacementDisplacesNothing(int correctedEpisode, string placedRow)
+    {
+        var existing = new[] { new EpisodeOverride(1, correctedEpisode, Row: placedRow) };
+
+        Assert.Null(EpisodeDraft.Displaced(FirstSlot(owned: true), existing, "Cold Open", 1, 1));
     }
 
     [Fact]
