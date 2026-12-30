@@ -33,4 +33,27 @@ public sealed class DraftBook
     public void Remove(string key) => held.Remove(key);
 
     public void Clear() => held.Clear();
+
+    private readonly List<LeftSave> left = [];
+
+    /// <summary>Keeps the report of a save whose page was gone before it finished, for a later visit.</summary>
+    public void Leave(LeftSave save) => left.Add(save);
+
+    /// <summary>Hands over, once, the reports <paramref name="ready"/> accepts. The rest stay.</summary>
+    public IReadOnlyList<LeftSave> Take(Func<LeftSave, bool> ready)
+    {
+        var taken = left.Where(ready).ToList();
+        left.RemoveAll(taken.Contains);
+        return taken;
+    }
 }
+
+/// <summary>What a save had to report when it finished after its page was gone.</summary>
+/// <param name="Key">The published key of the record saved.</param>
+/// <param name="Sentence">The report, as the page would have made it.</param>
+/// <param name="Pressed">What the draft held when Save was pressed. Null where the store was not written.</param>
+/// <param name="Written">
+/// An untyped draft of the record as the save wrote it, to hold a later read of the file against. Null where the
+/// store was not written.
+/// </param>
+public sealed record LeftSave(string Key, string Sentence, string? Pressed = null, RecordDraft? Written = null);

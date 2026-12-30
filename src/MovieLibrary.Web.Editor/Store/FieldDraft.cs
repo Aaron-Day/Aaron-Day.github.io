@@ -792,6 +792,9 @@ public sealed class RecordDraft
     public bool BuiltAs(RecordDraft other) =>
         string.Equals(loaded, other.loaded, StringComparison.Ordinal) && Offered.SequenceEqual(other.Offered);
 
+    /// <summary>What the draft holds now, for telling whether anything has been typed since a given moment.</summary>
+    public string Holds => Snapshot();
+
     /// <summary>
     /// Every value a save would read, in one string. The separators are control characters so no name or
     /// typed value can spell one and make two different drafts look alike.
