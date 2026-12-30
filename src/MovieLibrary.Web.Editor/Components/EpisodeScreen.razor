@@ -556,6 +556,14 @@
     internal const string CorrectedSentence =
         SavedPrefix + "so the episode reads on the site as it does now.";
 
+    /// <summary>
+    /// What a save is told when the file states this episode's correction differently from the fields.
+    /// </summary>
+    internal const string ChangedUnderFieldsSentence =
+        $"Nothing was saved, because {RecordStoreReader.DefaultFileName} now says something different for this "
+        + "episode. The fields have been filled again from the file, replacing what was in them. Check them "
+        + "and make your change again.";
+
     internal const string DownloadedSentence =
         $"This browser has no folder access, so {RecordStoreReader.DefaultFileName} was downloaded instead. "
         + "Put it back in the repository yourself, or the correction is not in the file the build reads.";
@@ -804,6 +812,15 @@
         /// record at a time.
         /// </remarks>
         public bool SaveAttempted;
+
+        /// <summary>The correction these fields were filled from, or last saved as. Null for none.</summary>
+        public EpisodeOverride? BuiltFrom;
+
+        /// <summary>Whether a store had been read when the fields were filled.</summary>
+        public bool FromRead;
+
+        /// <summary>What the boxes held when they were filled, for telling whether he has changed any.</summary>
+        public string[] Opened = [];
     }
 
     // ============================================================ the fetches
@@ -902,7 +919,7 @@
             //
             // IT USED TO COST THE FILE. Landing here with a file that was present but unreadable -- or, far
             // more often, with no folder granted yet -- left
-            // the draft empty, and the save wrote that empty draft over the file. WriteAsync now reads again
+            // the draft empty, and the save wrote that empty draft over the file. ComposeAsync now reads again
             // at the press, so what this arm settles is only what the screen shows until then: a file that
             // reads by the time of the press is used, and one that still does not refuses the save.
             //
@@ -1012,6 +1029,12 @@
     /// <b>A form built before the folder was granted was built from an empty store</b>, so its empty boxes are
     /// not the owner clearing anything. Saved as it stood, it would write over a correction on file and drop
     /// every field of it he never saw.
+    /// <para>
+    /// <b>A form filled from a store that was read is another matter.</b> One he has changed nothing in is
+    /// filled again from the file and nothing more. One he has changed keeps what it holds, and keeps
+    /// <see cref="EpisodeForm.BuiltFrom"/> too, so that the save still asks whether the file has moved since
+    /// those boxes were filled. Taking the new correction there would let old values go over it unremarked.
+    /// </para>
     /// </remarks>
     private void RebuildForms()
     {
@@ -1026,6 +1049,15 @@
 
                 var form = FormFor(panelId, series, season.N, episode);
                 form.SaveAttempted = old.SaveAttempted;
+
+                if (old.FromRead)
+                {
+                    if (Held(old).SequenceEqual(old.Opened)) continue;
+
+                    form.BuiltFrom = old.BuiltFrom;
+                    form.FromRead = true;
+                    form.Opened = old.Opened;
+                }
 
                 foreach (var (was, now) in Typed(old).Zip(Typed(form)))
                 {
@@ -1094,7 +1126,8 @@
             return;
         }
 
-        await WriteAsync(series, outcomeId, null, EpisodeDraft.Placement(row.T, season, episode));
+        await ComposeAsync(outcomeId, () =>
+            Composed(series, EpisodeDraft.Placement(row.T, season, episode), overSlot: false));
     }
 
     /// <summary>Takes one row's placement back out of the store, and nothing else out with it.</summary>
@@ -1194,16 +1227,102 @@
             return;
         }
 
-        var current = Correction(series, season, episode.E);
-
-        var written = EpisodeDraft.Overwrite(
-            current, season, episode.E, episode,
+        // Read before any await: the fields stay open to typing while the file is read.
+        var (title, air, runtime, overview, extra) = (
             form.Title.AsText, form.Air.AsText, form.Runtime.AsNumber, form.Overview.AsText,
             ExtraRow.Map(form.Extras));
 
-        await WriteAsync(series, noteId, current, written);
+        var shown = Correction(series, season, episode.E);
+        EpisodeOverride? written = null;
+
+        await ComposeAsync(noteId, () =>
+        {
+            // With no store read there is nothing to hold the fields against, and what the screen last held
+            // is the only account of the correction there is.
+            var read = reading == StoreReading.Read;
+            var current = read ? Correction(series, season, episode.E) : shown;
+
+            // THE FIELDS ARE DROPPED, AS A FILM'S DRAFT IS where the file states its record differently:
+            // they hold what an earlier file said, and a save from them would write that back. The next
+            // render fills them from the store just read.
+            if (read && !SaysTheSame(form.BuiltFrom, current))
+            {
+                forms.Remove(panelId);
+                return (null, ChangedUnderFieldsSentence);
+            }
+
+            written = EpisodeDraft.Overwrite(
+                current, season, episode.E, episode, title, air, runtime, overview, extra);
+
+            return Composed(series, written, overSlot: true);
+        });
+
+        // The store holds this very correction only where the write went through.
+        if (written is not null && ReferenceEquals(Correction(series, season, episode.E), written))
+            form.BuiltFrom = written;
     }
 
+    /// <summary>
+    /// Whether two corrections say the same in everything the fields show. A missing one says nothing.
+    /// </summary>
+    /// <remarks>
+    /// <b><c>Row</c>, <c>Owned</c> and the evidence are left out.</b> No field shows them, and a save carries
+    /// them over from the correction as read at the press, so a change to one of them is not written over.
+    /// Compared member by member because record equality holds <c>Extra</c> by reference, and two reads of one
+    /// file are never equal that way.
+    /// </remarks>
+    private static bool SaysTheSame(EpisodeOverride? one, EpisodeOverride? other) =>
+        one?.Title == other?.Title
+        && one?.Air == other?.Air
+        && one?.Runtime == other?.Runtime
+        && one?.Overview == other?.Overview
+        && Pairs(one?.Extra).SequenceEqual(Pairs(other?.Extra));
+
+    private static IEnumerable<KeyValuePair<string, string>> Pairs(Dictionary<string, string>? extra) =>
+        extra?.OrderBy(pair => pair.Key, StringComparer.Ordinal) ?? Enumerable.Empty<KeyValuePair<string, string>>();
+
+    /// <summary>The store with one correction in it, and what to say once that is written.</summary>
+    /// <param name="overSlot">
+    /// Whether it takes the place of the correction its slot already has. A save of an episode's fields does.
+    /// A placement is only offered an uncorrected slot, so one that has a correction by the press is added
+    /// beside it, and the reader refuses the file rather than have the placement write over what it says.
+    /// </param>
+    private (StoreDraft? Next, string Sentence) Composed(ShowRecord series, EpisodeOverride written, bool overSlot)
+    {
+        var key = KeyOf(series);
+
+        // The echo is written for a NEW entry only. An existing entry's echo and note are the file's own,
+        // and the echo is what a human reads to find the entry in a diff.
+        var entry = draft.Series(key) ?? new SeriesEntry
+        {
+            IdentityKey = key,
+            Sheet = new SheetEcho(series.T),
+            Record = new RecordOverride(),
+        };
+
+        var episodes = entry.Episodes.ToList();
+
+        // BY SLOT AND NOT BY OBJECT: the correction was parsed afresh at this press.
+        var at = overSlot
+            ? episodes.FindIndex(o => o.Season == written.Season && o.Episode == written.Episode)
+            : -1;
+
+        if (at >= 0) episodes[at] = written;
+        else episodes.Add(written);
+
+        // WHICH SENTENCE DEPENDS ON THE CORRECTION AND NOT ON THE PRESS: one that pins a purchase row
+        // says the row stays put, and one that does not says the episode reads as it does. An overwrite
+        // on top of a placement keeps the row, so it takes the first.
+        var sentence = apiSupported
+            ? written.Row is not null ? SavedSentence : CorrectedSentence
+            : DownloadedSentence;
+
+        return (draft.WithSeries(entry with { Episodes = episodes }), sentence);
+    }
+
+    /// <summary>
+    /// The one path to the file, for a save and for an undo: read, compose, validate, write, report.
+    /// </summary>
     /// <remarks>
     /// <para><b>The exception arms are two facts and not one.</b> A store exception is a file the next build
     /// would reject, caught before anything is written and reported in the reader's own words with one
@@ -1215,40 +1334,6 @@
     /// <para>Anything uncaught reaches the host page's error bar, which carries a role of its own and would
     /// be a second spoken statement for one event.</para>
     /// </remarks>
-    private Task WriteAsync(
-        ShowRecord series, string noteId, EpisodeOverride? replacing, EpisodeOverride written) =>
-        ComposeAsync(noteId, () =>
-        {
-            var key = KeyOf(series);
-
-            // The echo is written for a NEW entry only. An existing entry's echo and note are the file's own,
-            // and the echo is what a human reads to find the entry in a diff.
-            var entry = draft.Series(key) ?? new SeriesEntry
-            {
-                IdentityKey = key,
-                Sheet = new SheetEcho(series.T),
-                Record = new RecordOverride(),
-            };
-
-            var episodes = entry.Episodes.ToList();
-            var at = replacing is null ? -1 : episodes.IndexOf(replacing);
-
-            if (at >= 0) episodes[at] = written;
-            else episodes.Add(written);
-
-            // WHICH SENTENCE DEPENDS ON THE CORRECTION AND NOT ON THE PRESS: one that pins a purchase row
-            // says the row stays put, and one that does not says the episode reads as it does. An overwrite
-            // on top of a placement keeps the row, so it takes the first.
-            var sentence = apiSupported
-                ? written.Row is not null ? SavedSentence : CorrectedSentence
-                : DownloadedSentence;
-
-            return (draft.WithSeries(entry with { Episodes = episodes }), sentence);
-        });
-
-    /// <summary>
-    /// The one path to the file, for a save and for an undo: read, compose, validate, write, report.
-    /// </summary>
     /// <param name="compose">
     /// Runs after the read, so it composes from the file as it stands at the press. A null draft writes
     /// nothing and reports the sentence alone.
@@ -1309,7 +1394,7 @@
     /// here can tell the two apart, so refusing it would refuse every save in a fresh clone -- which is the
     /// state the file starts in and the state the owner most needs a save to work in. A refusal is for a store
     /// that exists and was rejected, where the fix is in the file and a write would destroy it. The other case
-    /// no longer costs the file: <see cref="WriteAsync"/> reads the store again at the press and calls this on
+    /// no longer costs the file: <see cref="ComposeAsync"/> reads the store again at the press and calls this on
     /// that fresh answer, so a file which has become readable in the meantime is picked up and used, and one
     /// which has not stops the save here instead of being written over.
     /// </remarks>
@@ -1539,6 +1624,9 @@
 
         var form = new EpisodeForm
         {
+            BuiltFrom = current,
+            FromRead = reading == StoreReading.Read,
+
             // NO ownBox ON ANY OF THE FOUR, and the parameter it was passed to no longer exists. It said "this
             // field carries an override checkbox of its own", which made FieldDraft.Overridden wait for that
             // box; these four were the last callers in src/ and the boxes went with the owner's answer on
@@ -1567,6 +1655,8 @@
             foreach (var pair in extra)
                 form.Extras.Add(new ExtraRow(form.NextId++) { Name = pair.Key, Value = pair.Value });
 
+        form.Opened = Held(form);
+
         return forms[panelId] = form;
     }
 
@@ -1579,6 +1669,13 @@
         shown?.Trim() is { Length: > 0 } value
             ? $"Not overridden. The site shows \"{value}\"."
             : "Not overridden. The site shows nothing here.";
+
+    /// <summary>The text of every box, the empty extra pairs left out.</summary>
+    private static string[] Held(EpisodeForm form) =>
+    [
+        .. Typed(form).Select(t => t.Field.Typed),
+        .. form.Extras.Where(r => !r.Empty).SelectMany(r => new[] { r.Name, r.Value }),
+    ];
 
     private static (string Slug, FieldDraft Field)[] Typed(EpisodeForm form) =>
     [

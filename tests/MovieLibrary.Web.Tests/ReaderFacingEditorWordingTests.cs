@@ -170,6 +170,14 @@ public sealed class ReaderFacingEditorWordingTests
     }
 
     [Fact]
+    public void TheRefusalToSaveOverAChangedEpisodeSaysWhatHappenedAndWhatToDo() =>
+        Assert.Equal(
+            "Nothing was saved, because record-store.json now says something different for this episode. The "
+                + "fields have been filled again from the file, replacing what was in them. Check them and make "
+                + "your change again.",
+            EpisodeScreen.ChangedUnderFieldsSentence);
+
+    [Fact]
     public void TheEpisodeScreenSaysWhereASaveWillGo()
     {
         Assert.Equal(

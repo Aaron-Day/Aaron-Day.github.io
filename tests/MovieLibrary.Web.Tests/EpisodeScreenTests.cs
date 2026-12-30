@@ -1769,6 +1769,244 @@ public class EpisodeScreenTests
         Assert.Single(cut.FindAll("p.episode-placed"));
     }
 
+    private const string First = "episode-s1-e1";
+
+    /// <summary>A correction to season 1 episode 1 that says something in every field the panel shows.</summary>
+    private static EpisodeOverride Full() => new(
+        1, 1, Extra: new Dictionary<string, string> { ["Disc"] = "2", ["Shelf"] = "top" },
+        Title: "Pilot, Restored", Air: "2015-04-28", Runtime: 50, Overview: "His own overview.",
+        Tmdb: new EpisodeTmdb("Pilot", "2015-04-27", 52, "Today's overview."));
+
+    private static void FileNowSays(Screen screen, string? store) =>
+        screen.Module.Setup<string?>("readText", RecordStoreReader.DefaultFileName).SetResult(store);
+
+    private static void SaveFirst(IRenderedComponent<EpisodeScreen> cut) =>
+        cut.Find($"#{First} button.episode-save").Click();
+
+    private static string SaidByFirst(IRenderedComponent<EpisodeScreen> cut) =>
+        cut.Find($"#{First}-outcome").TextContent.Trim();
+
+    /// <remarks>
+    /// The correction is parsed again at the press, so it is never the object the screen held: an extra field
+    /// or a listing of what TMDB lacked is enough to make the two records unequal. The order of the extra
+    /// fields in the file is nothing a field shows.
+    /// </remarks>
+    [Theory]
+    [InlineData("extra field")]
+    [InlineData("extra fields reordered")]
+    [InlineData("listed as not given")]
+    public async Task ASaveReplacesTheCorrectionItsSlotAlreadyHas(string holding)
+    {
+        var onFile = holding == "listed as not given"
+            ? new EpisodeOverride(1, 1, Runtime: 50, Tmdb: new EpisodeTmdb(GaveNothing: ["runtime"]))
+            : Full();
+
+        await using var screen = new Screen(StoreWith(onFile));
+        var cut = screen.Chosen();
+
+        if (holding == "extra fields reordered")
+            FileNowSays(screen, StoreWith(onFile with
+            {
+                Extra = new Dictionary<string, string> { ["Shelf"] = "top", ["Disc"] = "2" },
+            }));
+
+        cut.Find($"#{First}-title").Input("Typed now");
+        SaveFirst(cut);
+
+        var written = Assert.Single(Assert.Single(Saved(screen).Series).Episodes);
+        Assert.Equal(("Typed now", onFile.Runtime), (written.Title, written.Runtime));
+        Assert.Equal(onFile.Extra?.Count, written.Extra?.Count);
+        Assert.Equal(EpisodeScreen.CorrectedSentence, SaidByFirst(cut));
+    }
+
+    [Theory]
+    [InlineData("title")]
+    [InlineData("air date")]
+    [InlineData("runtime")]
+    [InlineData("overview")]
+    [InlineData("extra value")]
+    [InlineData("extra added")]
+    [InlineData("removed")]
+    public async Task ASaveDoesNotWriteOverACorrectionTheFileChangedUnderTheFields(string change)
+    {
+        var was = Full();
+        var now = change switch
+        {
+            "title" => was with { Title = "Changed by hand" },
+            "air date" => was with { Air = "2015-05-01" },
+            "runtime" => was with { Runtime = 61 },
+            "overview" => was with { Overview = "Changed by hand." },
+            "extra value" => was with { Extra = new Dictionary<string, string> { ["Disc"] = "3", ["Shelf"] = "top" } },
+            "extra added" => was with
+            {
+                Extra = new Dictionary<string, string> { ["Disc"] = "2", ["Shelf"] = "top", ["Box"] = "1" },
+            },
+            _ => null,
+        };
+
+        await using var screen = new Screen(StoreWith(was));
+        var cut = screen.Chosen();
+        FileNowSays(screen, now is null ? RecordStoreReader.Write(RecordStore.Empty) : StoreWith(now));
+
+        cut.Find($"#{First}-title").Input("Typed over the old file");
+        SaveFirst(cut);
+
+        Assert.Empty(screen.Written);
+        Assert.Equal(EpisodeScreen.ChangedUnderFieldsSentence, SaidByFirst(cut));
+        Assert.Equal(now?.Title ?? "", cut.Find($"#{First}-title").GetAttribute("value") ?? "");
+
+        // And it is no dead end: the fields now hold the file's own, so the change typed again is saved.
+        cut.Find($"#{First}-title").Input("Typed again");
+        SaveFirst(cut);
+
+        var written = Assert.Single(Assert.Single(Saved(screen).Series).Episodes);
+        Assert.Equal(("Typed again", now?.Runtime), (written.Title, written.Runtime));
+        Assert.Equal(now?.Extra?.OrderBy(p => p.Key).ToList(), written.Extra?.OrderBy(p => p.Key).ToList());
+    }
+
+    [Fact]
+    public async Task ASaveDoesNotWriteOverACorrectionTheFileGainedForAnUncorrectedEpisode()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+        FileNowSays(screen, StoreWith(Full()));
+
+        cut.Find($"#{First}-title").Input("Typed over nothing");
+        SaveFirst(cut);
+
+        Assert.Empty(screen.Written);
+        Assert.Equal(EpisodeScreen.ChangedUnderFieldsSentence, SaidByFirst(cut));
+    }
+
+    [Fact]
+    public async Task ASaveCarriesOverWhatTheFileChangedAndNoFieldShows()
+    {
+        var was = new EpisodeOverride(1, 1, Title: "Mine", Tmdb: new EpisodeTmdb("Pilot"));
+
+        await using var screen = new Screen(StoreWith(was));
+        var cut = screen.Chosen();
+        FileNowSays(screen, StoreWith(was with { Row = Stray, Owned = true, Tmdb = new EpisodeTmdb("Retitled") }));
+
+        cut.Find($"#{First}-title").Input("Mine again");
+        SaveFirst(cut);
+
+        var written = Assert.Single(Assert.Single(Saved(screen).Series).Episodes);
+        Assert.Equal((Stray, true, "Mine again"), (written.Row, written.Owned, written.Title));
+        Assert.Equal("Retitled", written.Tmdb?.Title);
+    }
+
+    [Fact]
+    public async Task ASecondSaveFromTheSameFieldsReplacesTheFirst()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+
+        cut.Find($"#{First}-title").Input("Once");
+        SaveFirst(cut);
+        FileNowSays(screen, screen.Written[0]);
+
+        cut.Find($"#{First}-title").Input("Twice");
+        SaveFirst(cut);
+
+        var store = RecordStoreReader.Read(screen.Written[1], "the second write");
+        Assert.Equal("Twice", Assert.Single(Assert.Single(store.Series).Episodes).Title);
+    }
+
+    [Fact]
+    public async Task ASaveAfterAFailedWriteIsNotToldTheFileChanged()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), writes: false);
+        var cut = screen.Chosen();
+
+        cut.Find($"#{First}-title").Input("Kept");
+        SaveFirst(cut);
+        SaveFirst(cut);
+
+        Assert.Equal(2, screen.Written.Count);
+        Assert.NotEqual(EpisodeScreen.ChangedUnderFieldsSentence, SaidByFirst(cut));
+    }
+
+    /// <remarks>
+    /// A browser with no folder reads no file, so there is nothing to hold the fields against, and each
+    /// download is composed from nothing: the second panel's holds no trace of the first panel's.
+    /// </remarks>
+    [Fact]
+    public async Task WithNoStoreReadASaveIsNotToldTheFileChanged()
+    {
+        await using var screen = new Screen(supported: false);
+        var cut = screen.Chosen();
+
+        cut.Find($"#{First}-title").Input("First panel");
+        SaveFirst(cut);
+        cut.Find("#episode-s1-e3-title").Input("Other panel");
+        cut.Find("#episode-s1-e3 button.episode-save").Click();
+        SaveFirst(cut);
+
+        Assert.Equal(3, screen.Downloaded.Count);
+        Assert.Equal(EpisodeScreen.DownloadedSentence, SaidByFirst(cut));
+    }
+
+    [Fact]
+    public async Task WithNoStoreReadASaveKeepsThePlacementTheScreenLastWrote()
+    {
+        await using var screen = new Screen(supported: false);
+        var cut = screen.Chosen();
+
+        Aim(cut, "1", "3");
+        cut.Find($"#{RowId} button.episode-save").Click();
+        cut.Find("#episode-s1-e3-title").Input("Named");
+        cut.Find("#episode-s1-e3 button.episode-save").Click();
+
+        var store = RecordStoreReader.Read(screen.Downloaded[1], "the second download");
+        var written = Assert.Single(Assert.Single(store.Series).Episodes);
+        Assert.Equal((Stray, "Named"), (written.Row, written.Title));
+    }
+
+    [Fact]
+    public async Task APlacementDoesNotWriteOverACorrectionTheFileGainedSinceItWasRead()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+        Aim(cut, "1", "1");
+        FileNowSays(screen, StoreWith(Full()));
+
+        cut.Find($"#{RowId} button.episode-save").Click();
+
+        Assert.Empty(screen.Written);
+        Assert.StartsWith("Nothing was saved.", cut.Find($"#{RowId}-outcome").TextContent.Trim(),
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AGrantThatReadsAChangedFileDoesNotLetOldFieldsGoOverIt(bool typed)
+    {
+        var was = Full();
+
+        await using var screen = new Screen(StoreWith(was));
+        screen.Module.Setup<string?>("grant").SetResult("MovieLibrary");
+        var cut = screen.Chosen();
+        if (typed) cut.Find($"#{First}-title").Input("Typed before the grant");
+        FileNowSays(screen, StoreWith(was with { Runtime = 61 }));
+
+        cut.Find("button.episode-folder").Click();
+
+        // Fields he changed nothing in are the file's again. Fields he changed are left as he has them.
+        Assert.Equal(typed ? "50" : "61", cut.Find($"#{First}-runtime").GetAttribute("value"));
+        SaveFirst(cut);
+
+        if (typed)
+        {
+            Assert.Empty(screen.Written);
+            Assert.Equal(EpisodeScreen.ChangedUnderFieldsSentence, SaidByFirst(cut));
+        }
+        else
+        {
+            Assert.Equal(61, Assert.Single(Assert.Single(Saved(screen).Series).Episodes).Runtime);
+        }
+    }
+
     /// <summary>A store with a placement of each row, a typed title and a second series: all but one must stay.</summary>
     private static string StoreWithNeighbours(EpisodeOverride first)
     {
