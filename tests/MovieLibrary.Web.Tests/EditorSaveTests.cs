@@ -1975,8 +1975,8 @@ public sealed class EditorSaveTests
         cut = await LeaveAndReturn(context);
 
         Assert.Equal(
-            "The record store was read again and at least one record had changed, so what was typed against "
-            + "the old version could not be kept. The library holds 1 records.",
+            "What the record store now says about at least one record is not what was typed against, so that "
+            + "typing could not be kept. The library holds 1 records.",
             Paragraph(cut));
         Assert.Equal(moves + 1, FocusMoves(context));
     }
@@ -2021,8 +2021,10 @@ public sealed class EditorSaveTests
     /// arrived. The page that was left offers nothing to look at, since it has no markup once disposed and this
     /// sentence is never sent to the status region, so a quiet region would pass with or without the guard.
     /// </remarks>
-    [Fact]
-    public async Task APageLeftWhileStillLoadingDropsNoTypingSoTheNextVisitCanSayItDid()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APageLeftWhileStillLoadingDropsNoTypingSoTheNextVisitCanSayItDid(bool leaves)
     {
         var folder = new Lapsed(StoreOf(SavedId));
         var source = new Source([Fight], fixtures: false);
@@ -2035,14 +2037,16 @@ public sealed class EditorSaveTests
         var held = source.Held = new();
         var left = EditorPage.Render(context);
         Assert.Equal(MovieEditor.LoadingSentence, Paragraph(left));
-        await context.DisposeComponentsAsync();
+        if (leaves) await context.DisposeComponentsAsync();
 
         // Completed on the renderer's own context, so the left page's load has run to its end before this
         // returns and the next visit cannot overtake it.
         await context.Renderer.Dispatcher.InvokeAsync(() => held.SetResult((CatalogState.Ready, [Fight])));
         source.Held = null;
 
-        cut = OpenIn(context);
+        // The control, and it waits for nothing: a page still there has dropped the draft by now, so the one
+        // that was left had its chance to as well.
+        cut = leaves ? OpenIn(context) : left;
 
         Assert.StartsWith(MovieEditor.TypingDroppedSentence, Paragraph(cut), StringComparison.Ordinal);
     }
@@ -2065,6 +2069,12 @@ public sealed class EditorSaveTests
 
         public bool Supported { get; set; } = true;
 
+        /// <summary>The folder is there and the file cannot be read.</summary>
+        public bool Unreadable { get; set; }
+
+        /// <summary>The folder is remembered and its permission is not held.</summary>
+        public bool Lapsed { get; set; }
+
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
             identifier == Hold ? Held<TValue>(identifier, args) : new(Answer<TValue>(identifier, args));
 
@@ -2085,13 +2095,15 @@ public sealed class EditorSaveTests
         private TValue Answer<TValue>(string identifier, object?[]? args)
         {
             if (identifier == "writeText" && !StoreFails) Store = (string)args![1]!;
+            if (identifier == "reconfirm") Lapsed = false;
 
             object? answer = identifier switch
             {
                 "import" => this,
                 "supported" => Supported,
-                "status" => Supported ? "MovieLibrary" : null,
-                "readText" => Supported ? Store : null,
+                "status" => Supported && !Lapsed ? "MovieLibrary" : null,
+                "remembered" or "reconfirm" => Supported ? "MovieLibrary" : null,
+                "readText" => Supported && !Unreadable && !Lapsed ? Store : null,
                 "writeText" => !StoreFails,
                 "writePayload" => !PayloadFails,
                 _ => null,
@@ -2131,6 +2143,8 @@ public sealed class EditorSaveTests
         MovieEditor.Written(RecordStoreReader.DefaultFileName, "MovieLibrary", removed: false, saved: null);
 
     private const string Holds = "The library holds 1 records.";
+
+    private const string FightName = "Fight Club (1995)";
 
     [Theory]
     [InlineData("writeText")]
@@ -2217,7 +2231,236 @@ public sealed class EditorSaveTests
 
         var cut = OpenIn(context);
 
-        Assert.Equal($"{SavedReport}{MovieEditor.DetailsLost(550)} {Holds}", Paragraph(cut));
+        Assert.Equal($"{SavedReport} {MovieEditor.LeftDetailsLost(FightName, 550)} {Holds}", Paragraph(cut));
+
+        cut = await LeaveAndReturn(context);
+
+        Assert.Equal(Holds, Paragraph(cut));
+    }
+
+    /// <summary>
+    /// The store has landed and the payload is still out, so the page he comes back to reads the save's own
+    /// change before the save has finished.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AReturnWhileThePayloadIsStillOutSaysSavedAndNotLostTyping(bool payloadFails)
+    {
+        var disk = new Disk { Hold = "writePayload", PayloadFails = payloadFails };
+        await using var context = SessionOn(disk);
+        SaveFightClub(context);
+        await context.DisposeComponentsAsync();
+
+        var cut = OpenIn(context);
+
+        Assert.Equal($"{SavedReport} {Holds}", Paragraph(cut));
+
+        await context.DisposeComponentsAsync();
+        await Finish(context, disk);
+        cut = OpenIn(context);
+
+        Assert.Equal(
+            payloadFails ? $"{MovieEditor.LeftDetailsLost(FightName, 550)} {Holds}" : Holds, Paragraph(cut));
+    }
+
+    /// <summary>The page is still there and reads the file again while its own payload is out.</summary>
+    [Fact]
+    public async Task TryAgainDuringHisOwnSaveDoesNotReportThatSave()
+    {
+        var disk = new Disk { Hold = "writePayload", Unreadable = true };
+        await using var context = SessionOn(disk);
+        var cut = SaveFightClub(context);
+        disk.Unreadable = false;
+
+        cut.Find("button.try-again").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(Holds, Paragraph(cut)));
+        await Finish(context, disk);
+    }
+
+    /// <summary>The verdict no longer holds and is not said. The failure does, and is.</summary>
+    [Fact]
+    public async Task APayloadFailureIsSaidThoughTheRecordChangedAgainBeforeHeCameBack()
+    {
+        var disk = new Disk { Hold = "writeText", PayloadFails = true };
+        await using var context = SessionOn(disk);
+        SaveFightClub(context);
+        await context.DisposeComponentsAsync();
+        await Finish(context, disk);
+        disk.Store = StoreOf(SavedId);
+
+        var cut = OpenIn(context);
+
+        Assert.Equal(
+            $"{MovieEditor.LeftDetailsLost(FightName, 550)} {MovieEditor.TypingDroppedSentence} {Holds}",
+            Paragraph(cut));
+    }
+
+    [Fact]
+    public async Task ASaveAfterTypingWasDroppedTakesThatSentenceDown()
+    {
+        var folder = new Lapsed(StoreOf(SavedId));
+        await using var context = Session(folder);
+        var cut = OpenIn(context);
+        Fill(cut, "display-title", "Fight Club (1999)");
+        await context.Services.GetRequiredService<LocalDirectory>().ReconfirmAsync();
+        cut = await LeaveAndReturn(context);
+        Assert.StartsWith(MovieEditor.TypingDroppedSentence, Paragraph(cut), StringComparison.Ordinal);
+
+        Fill(cut, "display-title", "Fight Club (1999)");
+        Press(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal(Holds, Paragraph(cut)));
+    }
+
+    // ---- a film beside the one saved ----
+
+    private const string HoldsTwo = "The library holds 2 records.";
+
+    /// <summary>
+    /// Se7en is given the same choice Fight Club was saved with and the file then states it the same way, so
+    /// only the key tells his save of one from a change to the other.
+    /// </summary>
+    [Fact]
+    public async Task HisSaveOfOneMovieDoesNotAccountForTheTypingOnAnother()
+    {
+        var disk = new Disk { Hold = "writeText" };
+        await using var context = SessionOn(disk, new Source([Fight, Seven], fixtures: false));
+        var cut = SaveFightClub(context);
+        Page.Toggle(cut, SevenKey).Click();
+        Decide(cut, "own-id", SevenKey);
+        Fill(cut, "tmdb-id", "550", SevenKey);
+        await context.DisposeComponentsAsync();
+        await Finish(context, disk);
+        disk.Store = RecordStoreReader.Write(RecordStoreReader.Read(disk.Store, RecordStoreReader.DefaultFileName)
+            is var written
+                ? written with
+                {
+                    Films =
+                    [
+                        .. written.Films,
+                        new FilmEntry
+                        {
+                            IdentityKey = RecordLink.IdentityKeyOf(Seven),
+                            Sheet = new SheetEcho("Se7en", "2:07:00", "David Fincher"),
+                            Records = [new RecordOverride(TmdbId: 550, Runtime: 127)],
+                        },
+                    ],
+                }
+                : written);
+
+        cut = OpenIn(context);
+
+        Assert.Equal(
+            $"{SavedReport}{MovieEditor.DetailsWritten(550)} {MovieEditor.TypingDroppedSentence} {HoldsTwo}",
+            Paragraph(cut));
+    }
+
+    [Fact]
+    public async Task ASaveThatRemovesACorrectionHeDidNotWaitForIsNotReportedAsLostTyping()
+    {
+        var disk = new Disk
+        {
+            Store = StoreOf(SavedId with { Records = [new RecordOverride(Year: 1998, Runtime: 139)] }),
+            Hold = "writeText",
+        };
+        await using var context = SessionOn(disk);
+        var cut = OpenIn(context);
+        Fill(cut, "year", "");
+        Press(cut);
+        await context.DisposeComponentsAsync();
+        await Finish(context, disk);
+
+        cut = OpenIn(context);
+
+        var removed = MovieEditor.Written(
+            RecordStoreReader.DefaultFileName, "MovieLibrary", removed: true, saved: null);
+        Assert.Equal($"{removed} {Holds}", Paragraph(cut));
+    }
+
+    // ---- a grant after a change of page ----
+
+    private static void GrantFolder(IRenderedComponent<MovieEditor> cut) =>
+        cut.Find("fluent-button.record-folder").Click();
+
+
+    [Fact]
+    public async Task AReportThatWaitedForAReadIsSaidWhenAGrantReadsTheFile()
+    {
+        var disk = new Disk { Hold = "writeText" };
+        await using var context = SessionOn(disk);
+        SaveFightClub(context);
+        await context.DisposeComponentsAsync();
+        await Finish(context, disk);
+        disk.Lapsed = true;
+        var cut = OpenIn(context);
+        Assert.DoesNotContain("Saved.", Paragraph(cut), StringComparison.Ordinal);
+
+        GrantFolder(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            $"{SavedReport}{MovieEditor.DetailsWritten(550)} {Holds}", Paragraph(cut)));
+
+        cut = await LeaveAndReturn(context);
+
+        Assert.Equal(Holds, Paragraph(cut));
+    }
+
+    /// <summary>The elements focus was moved to outright, in order.</summary>
+    private static List<string> OutrightMoves(BunitContext context) =>
+        context.JSInterop.Invocations
+            .Where(i => i.Identifier == "Blazor._internal.domWrapper.focus")
+            .Select(i => ((ElementReference)i.Arguments[0]!).Id)
+            .ToList();
+
+    /// <summary>Typed on Se7en with no file read, then the page is left and the grant is made from Fight Club.</summary>
+    private static async Task<IRenderedComponent<MovieEditor>> TypeOnSevenThenReturn(BunitContext context)
+    {
+        var cut = OpenIn(context);
+        Page.Toggle(cut, SevenKey).Click();
+        Fill(cut, "display-title", "Seven", SevenKey);
+        return await LeaveAndReturn(context);
+    }
+
+    [Fact]
+    public async Task TypingFromAnEarlierVisitDoesNotStopTheGrantReadingTheFile()
+    {
+        var folder = new Lapsed(StoreOf(SavedId));
+        await using var context = Session(folder, source: new Source([Fight, Seven], fixtures: false));
+        var cut = await TypeOnSevenThenReturn(context);
+
+        GrantFolder(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal("807", Box(cut, "tmdb-id")));
+        Assert.Equal(HoldsTwo, Paragraph(cut));
+        Page.Toggle(cut, SevenKey).Click();
+        Assert.Equal("Seven", cut.Find($"[id='row-{SevenKey}-display-title']").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task AGrantThatDropsTypingFromAnEarlierVisitSaysSo()
+    {
+        var sevens = new FilmEntry
+        {
+            IdentityKey = RecordLink.IdentityKeyOf(Seven),
+            Sheet = new SheetEcho("Se7en", "2:07:00", "David Fincher"),
+            Records = [new RecordOverride(TmdbId: 807, Runtime: 127)],
+        };
+        var folder = new Lapsed(StoreOf(sevens));
+        await using var context = Session(folder, source: new Source([Fight, Seven], fixtures: false));
+        var cut = await TypeOnSevenThenReturn(context);
+        var button = cut.Find("fluent-button.record-folder").GetAttribute("blazor:elementreference");
+        var before = OutrightMoves(context).Count;
+
+        GrantFolder(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            $"{MovieEditor.TypingDroppedSentence} {HoldsTwo}", Paragraph(cut)));
+
+        // One move, and not to the folder button: the container's new text is what reports the loss.
+        cut.WaitForAssertion(() => Assert.Equal(before + 1, OutrightMoves(context).Count));
+        Assert.NotEqual(button, OutrightMoves(context)[^1]);
     }
 
     [Fact]
@@ -2232,7 +2475,9 @@ public sealed class EditorSaveTests
 
         var cut = OpenIn(context);
 
-        Assert.StartsWith("'record-store.json' was not written and is unchanged.", Paragraph(cut), StringComparison.Ordinal);
+        Assert.StartsWith(
+            $"The correction to {FightName} was not saved. 'record-store.json' was not written and is unchanged.",
+            Paragraph(cut), StringComparison.Ordinal);
         Assert.Equal(moves + 1, FocusMoves(context));
         Assert.Equal("550", Box(cut, "tmdb-id"));
 
@@ -2275,7 +2520,8 @@ public sealed class EditorSaveTests
 
         var cut = OpenIn(context);
 
-        var expected = MovieEditor.NothingToSaveSentence + MovieEditor.DetailsNotWrittenRetryable(550);
+        var expected = MovieEditor.LeftRetry(
+            FightName, MovieEditor.NothingToSaveSentence + MovieEditor.DetailsNotWrittenRetryable(550));
         Assert.Equal(fails ? $"{expected} {Holds}" : Holds, Paragraph(cut));
     }
 

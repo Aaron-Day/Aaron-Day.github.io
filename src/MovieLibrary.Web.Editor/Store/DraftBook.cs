@@ -36,8 +36,25 @@ public sealed class DraftBook
 
     private readonly List<LeftSave> left = [];
 
-    /// <summary>Keeps the report of a save whose page was gone before it finished, for a later visit.</summary>
+    /// <summary>
+    /// Keeps the report of a save for a later visit: one whose page was gone before it finished, or one whose
+    /// store is written while its payload is still out, which the page withdraws if it is still there after.
+    /// </summary>
     public void Leave(LeftSave save) => left.Add(save);
+
+    /// <summary>Takes back a report nobody has collected.</summary>
+    public void Withdraw(LeftSave save)
+    {
+        var at = left.FindIndex(one => ReferenceEquals(one, save));
+        if (at >= 0) left.RemoveAt(at);
+    }
+
+    /// <summary>Restates a report nobody has collected. One already collected stays as it was said.</summary>
+    public void Amend(LeftSave save, string sentence)
+    {
+        var at = left.FindIndex(one => ReferenceEquals(one, save));
+        if (at >= 0) left[at] = save with { Sentence = sentence };
+    }
 
     /// <summary>Hands over, once, the reports <paramref name="ready"/> accepts. The rest stay.</summary>
     public IReadOnlyList<LeftSave> Take(Func<LeftSave, bool> ready)
@@ -48,7 +65,7 @@ public sealed class DraftBook
     }
 }
 
-/// <summary>What a save had to report when it finished after its page was gone.</summary>
+/// <summary>What a save has to report to a later visit.</summary>
 /// <param name="Key">The published key of the record saved.</param>
 /// <param name="Sentence">The report, as the page would have made it.</param>
 /// <param name="Pressed">What the draft held when Save was pressed. Null where the store was not written.</param>
