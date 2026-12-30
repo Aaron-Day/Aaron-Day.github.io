@@ -46,6 +46,31 @@ public sealed class EditorSaveTests
             Task.FromResult((CatalogState.Ready, (CatalogMeta?)(CatalogMeta.Empty with { Fixtures = fixtures })));
     }
 
+    /// <summary>Holds a focus move open until the test completes it, and passes every other call on.</summary>
+    private sealed class HeldFocus(IJSRuntime inner) : IJSRuntime
+    {
+        public TaskCompletionSource? Held { get; set; }
+
+        /// <summary>How many moves have been held.</summary>
+        public int Waiting { get; private set; }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
+            Held is { } held && identifier == "Blazor._internal.domWrapper.focus"
+                ? Wait<TValue>(held)
+                : inner.InvokeAsync<TValue>(identifier, args);
+
+        public ValueTask<TValue> InvokeAsync<TValue>(
+            string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, args);
+
+        private async ValueTask<TValue> Wait<TValue>(TaskCompletionSource held)
+        {
+            Waiting++;
+            await held.Task;
+            return default!;
+        }
+    }
+
     private sealed class Region : IStatusRegion
     {
         public List<string> Said { get; } = [];
@@ -517,6 +542,45 @@ public sealed class EditorSaveTests
 
         Assert.Contains("was not written and is unchanged", Assert.Single(page.Region.Alerted), StringComparison.Ordinal);
         Assert.Empty(page.Region.Said);
+    }
+
+    /// <summary>
+    /// A page left while the move to its save report is still out raises nothing when that move then fails: the
+    /// region is one service for the whole app, so the alert would interrupt whichever page is showing by then.
+    /// </summary>
+    /// <remarks>
+    /// The case where he stays is the control. It releases the same held move the same way, so it shows that the
+    /// page has run on to its alert by the time the region is read; without it a quiet region could mean only
+    /// that the page had not resumed yet. That is what happened when the move was held through bUnit's own
+    /// interop handler, which resumes the page later, so it is held in a runtime of the test's own instead.
+    /// </remarks>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFailedFocusMoveIsRaisedOnlyOnAPageHeHasNotLeft(bool leaves)
+    {
+        await using var page = new Page();
+        page.Writes.SetResult(false);
+        var focus = new HeldFocus(page.Context.JSInterop.JSRuntime);
+        page.Context.Services.AddSingleton<IJSRuntime>(focus);
+        var cut = page.Open();
+
+        // Armed once the row is open, so the report's move is the only one held.
+        var move = focus.Held = new();
+
+        Decide(cut, "own-id");
+        Fill(cut, "tmdb-id", "807");
+        Press(cut);
+        Assert.Equal(1, focus.Waiting);
+        Assert.Empty(page.Region.Alerted);
+
+        if (leaves) await page.Context.DisposeComponentsAsync();
+
+        // Failed on the renderer's own context, so the page has run to its end before this returns.
+        await page.Context.Renderer.Dispatcher.InvokeAsync(
+            () => move.SetException(new JSException("the element has gone")));
+
+        Assert.Equal(leaves ? 0 : 1, page.Region.Alerted.Count);
     }
 
     /// <summary>
