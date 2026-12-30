@@ -27,9 +27,8 @@ public sealed class EditorSaveTests
 {
     private sealed class Source(IReadOnlyList<MovieRecord> movies, bool fixtures) : ICatalogSource
     {
-        // Empty rather than a throw, so that a test can render the TV page on its way back to the films.
         public Task<(CatalogState State, IReadOnlyList<MovieLibrary.Core.Models.ShowSummary> Shows)> ShowsAsync() =>
-            Task.FromResult((CatalogState.Ready, (IReadOnlyList<MovieLibrary.Core.Models.ShowSummary>)[]));
+            throw new NotSupportedException("This test source serves films only.");
 
         public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
             throw new NotSupportedException("This test source serves films only.");
@@ -1882,6 +1881,67 @@ public sealed class EditorSaveTests
         cut = await LeaveAndReturn(context);
 
         Assert.Equal("Fight Club (1999)", Box(cut, "display-title"));
+    }
+
+    private static string Paragraph(IRenderedComponent<MovieEditor> cut) =>
+        cut.Find(".catalog-state p").TextContent.Trim();
+
+    private static int FocusMoves(BunitContext context) =>
+        context.JSInterop.Invocations.Count(i => i.Identifier == "movieLibrary.focusIfUnmoved");
+
+    /// <summary>
+    /// The sentence is a literal here so that a change of wording is a decision. The focus move is asserted
+    /// with it, because a store that was read is otherwise no reason to move, and text nothing moves to is
+    /// not heard.
+    /// </summary>
+    [Fact]
+    public async Task AReturnThatDropsTypingSaysSo()
+    {
+        var folder = new Lapsed(StoreOf(SavedId));
+        await using var context = Session(folder);
+        var cut = OpenIn(context);
+        Fill(cut, "display-title", "Fight Club (1999)");
+
+        await context.Services.GetRequiredService<LocalDirectory>().ReconfirmAsync();
+        var moves = FocusMoves(context);
+        cut = await LeaveAndReturn(context);
+
+        Assert.Equal(
+            "The record store was read again and at least one record had changed, so what was typed against "
+            + "the old version could not be kept. The library holds 1 records.",
+            Paragraph(cut));
+        Assert.Equal(moves + 1, FocusMoves(context));
+    }
+
+    /// <summary>The ordinary return: typing held over a record that reads as it did, so nothing to say.</summary>
+    [Fact]
+    public async Task AReturnThatDropsNothingSaysNothingAboutTyping()
+    {
+        await using var context = Session(store: StoreOf(SavedId));
+        var cut = OpenIn(context);
+        Fill(cut, "runtime", "141");
+        var moves = FocusMoves(context);
+
+        cut = await LeaveAndReturn(context);
+
+        Assert.Equal("141", Box(cut, "runtime"));
+        Assert.Equal("The library holds 1 records.", Paragraph(cut));
+        Assert.Equal(moves, FocusMoves(context));
+    }
+
+    /// <summary>A row only opened holds a draft too, and dropping that one loses nothing of his.</summary>
+    [Fact]
+    public async Task AReturnThatDropsAnUntypedDraftSaysNothingAboutTyping()
+    {
+        var folder = new Lapsed(StoreOf(SavedId));
+        await using var context = Session(folder);
+        OpenIn(context);
+
+        await context.Services.GetRequiredService<LocalDirectory>().ReconfirmAsync();
+        var cut = await LeaveAndReturn(context);
+
+        Assert.Equal("807", Box(cut, "tmdb-id"));
+        Assert.Equal("The library holds 1 records.", Paragraph(cut));
     }
 
     // ---- Hidden records ----

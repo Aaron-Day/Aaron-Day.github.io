@@ -147,6 +147,14 @@
     internal const string LoadingSentence = "Loading the records…";
 
     /// <summary>
+    /// Said when a return to the page cost him typing, because otherwise typing that was dropped and typing
+    /// that was never there look the same. One sentence whatever the number of rows, and nothing spatial.
+    /// </summary>
+    internal const string TypingDroppedSentence =
+        "The record store was read again and at least one record had changed, so what was typed against the "
+        + "old version could not be kept.";
+
+    /// <summary>
     /// The disclosure's own name, and it is the question rather than the subject: he came looking for a
     /// control, and a summary reading "Movies and series" would not be the thing he is looking for.
     /// </summary>
@@ -542,7 +550,9 @@
     private bool grantPending;
 
     /// <summary>The state's own sentence, one at a time: the most important thing the owner has to be told.</summary>
-    private string Sentence
+    private string Sentence => typingDropped ? TypingDroppedSentence + " " + StateSentence : StateSentence;
+
+    private string StateSentence
     {
         get
         {
@@ -599,8 +609,11 @@
         state = await Catalog.LoadAsync();
         DropDraftsTheFileHasMovedUnder(state);
         loading = false;
-        focusPending = NeedsAttention;
+        focusPending = NeedsAttention || typingDropped;
     }
+
+    /// <summary>Whether this visit dropped a draft that had been typed into.</summary>
+    private bool typingDropped;
 
     /// <summary>
     /// Coming back to this page reads the file again, and <see cref="DraftBook"/> still holds the drafts from
@@ -611,7 +624,8 @@
     /// <para><b>Compared rather than cleared</b>, because keeping the typing is why the drafts outlive the page.
     /// A draft whose record reads as it did is kept, typed into or not.</para>
     /// <para><b>Typing is lost where the record did change</b>, which takes a hand edit, or a folder granted
-    /// on another page to a session that had read no file.</para>
+    /// on another page to a session that had read no file. The page says so, and only then: a draft nothing
+    /// was typed into is dropped without a word, since there was nothing of his in it.</para>
     /// <para><b>Only after a read.</b> With no store read there is nothing to compare against, and every draft
     /// built from an entry would look changed.</para>
     /// </remarks>
@@ -621,7 +635,10 @@
 
         foreach (var row in read.Rows)
             if (drafts.TryGetValue(row.Movie.K, out var held) && !held.BuiltAs(Built(row, row.Entry)))
+            {
+                typingDropped |= held.Touched;
                 drafts.Remove(row.Movie.K);
+            }
     }
 
     private async Task TryAgain()
