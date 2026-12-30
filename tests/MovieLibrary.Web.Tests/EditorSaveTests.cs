@@ -36,8 +36,11 @@ public sealed class EditorSaveTests
         public Task<(CatalogState State, IReadOnlyList<GameRecord> Games)> GamesAsync() =>
             throw new NotSupportedException("This test source serves films only.");
 
+        /// <summary>Set to hold the films' answer open until the test completes it.</summary>
+        public TaskCompletionSource<(CatalogState, IReadOnlyList<MovieRecord>)>? Held { get; set; }
+
         public Task<(CatalogState State, IReadOnlyList<MovieRecord> Movies)> MoviesAsync() =>
-            Task.FromResult((CatalogState.Ready, movies));
+            Held?.Task ?? Task.FromResult((CatalogState.Ready, movies));
 
         public Task<(CatalogState State, CatalogMeta? Meta)> MetaAsync() =>
             Task.FromResult((CatalogState.Ready, (CatalogMeta?)(CatalogMeta.Empty with { Fixtures = fixtures })));
@@ -1793,14 +1796,15 @@ public sealed class EditorSaveTests
     /// a lifetime: <see cref="EditorPage.Register"/> states its own, so a test built on it would still pass
     /// after the product's changed.
     /// </summary>
-    private static BunitContext Session(IJSRuntime? runtime = null, string? store = null)
+    private static BunitContext Session(
+        IJSRuntime? runtime = null, string? store = null, ICatalogSource? source = null)
     {
         var context = new BunitContext();
         EditorPage.ScriptFolder(context, storeText: store);
         context.Services.AddSingleton(EditorPage.Environment());
         context.Services.AddSingleton<TimeProvider>(new ManualTimeProvider());
         context.Services.AddMovieEditor<EditorShellTests.EmptySource, EditorShellTests.SilentRegion>();
-        context.Services.AddSingleton<ICatalogSource>(new Source([Fight], fixtures: false));
+        context.Services.AddSingleton<ICatalogSource>(source ?? new Source([Fight], fixtures: false));
         if (runtime is not null) context.Services.AddScoped(_ => new LocalDirectory(runtime));
         return context;
     }
@@ -1942,6 +1946,41 @@ public sealed class EditorSaveTests
 
         Assert.Equal("807", Box(cut, "tmdb-id"));
         Assert.Equal("The library holds 1 records.", Paragraph(cut));
+    }
+
+    /// <summary>
+    /// A page left while its load is still out must leave the drafts alone, because the sentence that reports
+    /// a dropped draft would render nowhere.
+    /// </summary>
+    /// <remarks>
+    /// Observed through the next visit: it can say typing was dropped only if the draft was still held when it
+    /// arrived. The page that was left offers nothing to look at, since it has no markup once disposed and this
+    /// sentence is never sent to the status region, so a quiet region would pass with or without the guard.
+    /// </remarks>
+    [Fact]
+    public async Task APageLeftWhileStillLoadingDropsNoTypingSoTheNextVisitCanSayItDid()
+    {
+        var folder = new Lapsed(StoreOf(SavedId));
+        var source = new Source([Fight], fixtures: false);
+        await using var context = Session(folder, source: source);
+        var cut = OpenIn(context);
+        Fill(cut, "display-title", "Fight Club (1999)");
+        await context.Services.GetRequiredService<LocalDirectory>().ReconfirmAsync();
+        await context.DisposeComponentsAsync();
+
+        var held = source.Held = new();
+        var left = EditorPage.Render(context);
+        Assert.Equal(MovieEditor.LoadingSentence, Paragraph(left));
+        await context.DisposeComponentsAsync();
+
+        // Completed on the renderer's own context, so the left page's load has run to its end before this
+        // returns and the next visit cannot overtake it.
+        await context.Renderer.Dispatcher.InvokeAsync(() => held.SetResult((CatalogState.Ready, [Fight])));
+        source.Held = null;
+
+        cut = OpenIn(context);
+
+        Assert.StartsWith(MovieEditor.TypingDroppedSentence, Paragraph(cut), StringComparison.Ordinal);
     }
 
     // ---- Hidden records ----
