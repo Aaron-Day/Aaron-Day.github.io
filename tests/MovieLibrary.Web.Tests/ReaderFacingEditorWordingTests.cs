@@ -44,14 +44,14 @@ public sealed class ReaderFacingEditorWordingTests
             "Whether a title is a movie or a series is decided by which tab of the sheet its row is on: Movies "
                 + "or Shows. The list of published records on this page holds movies only, because it reads the "
                 + "published movies.json, so a series whose row is on the Movies tab appears in that list as a "
-                + "movie, and nothing on this screen can move it. The Episodes section reads the published series "
-                + "files rather than movies.json.",
+                + "movie, and no editor page can move it. The TV editor reads the published series files rather "
+                + "than movies.json.",
             MovieEditor.FilmOrSeriesIsTheSheetsTab);
         Assert.Equal(
-            "Move the row itself: cut it from the Movies tab, paste it onto Shows, or the other way, and run "
+            "Move the row itself: cut it from the sheet's Movies tab, paste it onto Shows, or the other way, and run "
                 + "the build. A correction is filed under a key built from different fields on each tab (a "
                 + "movie's title, runtime and directors; a series' title alone), so an existing correction stops "
-                + "matching the moment the row moves. This page then lists it above by key as a correction that "
+                + "matching the moment the row moves. This page then lists it by key as a correction that "
                 + "matches no published record, and it has to be made again on the record that comes back.",
             MovieEditor.MovingARowBetweenTabs);
     }

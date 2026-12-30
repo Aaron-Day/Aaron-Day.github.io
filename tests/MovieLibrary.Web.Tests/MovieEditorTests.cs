@@ -374,31 +374,32 @@ public sealed class MovieEditorTests
         Assert.Contains("Shows", MovieEditor.FilmOrSeriesIsTheSheetsTab, StringComparison.Ordinal);
 
         // AND THE CORRECTION TO IT IS PINNED, which nothing did: both literals above survived the edit that
-        // made this paragraph true of a page with an episode section on it, so the claim could be reworded
-        // into anything that still said "Movies" and "Shows".
+        // added a sentence about episodes to this paragraph, so the claim could be reworded into anything
+        // that still said "Movies" and "Shows".
         var tabs = MovieEditor.FilmOrSeriesIsTheSheetsTab;
 
         // THE CONSEQUENCE HANGS OFF THE CLAUSE THAT ENTAILS IT. The list reading movies.json is why a series
-        // row on the Movies tab shows up in it as a film; the episode section reading the series files does
-        // not entail that at all, so while that clause sat between the two the "so" hung off the wrong one.
+        // row on the Movies tab shows up in it as a movie; the TV editor reading the series files does not
+        // entail that at all, so a clause about it between the two leaves the "so" hanging off the wrong
+        // one. The TV editor is found by its own heading, which is what tells it apart from the sheet's tabs.
         var moviesJson = tabs.IndexOf("movies.json", StringComparison.Ordinal);
         var consequence = tabs.IndexOf("appears in that list as a movie", StringComparison.Ordinal);
-        var episodes = tabs.IndexOf("Episodes section", StringComparison.Ordinal);
+        var tvEditor = tabs.IndexOf(TvEditor.Heading, StringComparison.Ordinal);
 
-        Assert.True(moviesJson >= 0 && consequence >= 0 && episodes >= 0,
-            "The movies-only paragraph must name movies.json, the consequence it entails and the episode "
-            + $"section. Found them at {moviesJson}, {consequence} and {episodes} in: {tabs}");
-        Assert.True(moviesJson < consequence && consequence < episodes,
-            "The consequence must follow the movies.json clause and the episode section must come last, or "
-            + "the \"so\" hangs off a clause that does not entail what follows it. Found them at "
-            + $"{moviesJson}, {consequence} and {episodes} in: {tabs}");
+        Assert.True(moviesJson >= 0 && consequence >= 0 && tvEditor >= 0,
+            "The movies-only paragraph must name movies.json, the consequence it entails and the TV editor. "
+            + $"Found them at {moviesJson}, {consequence} and {tvEditor} in: {tabs}");
+        Assert.True(moviesJson < consequence && consequence < tvEditor,
+            "The consequence must follow the movies.json clause and the TV editor must come last, or the "
+            + "\"so\" hangs off a clause that does not entail what follows it. Found them at "
+            + $"{moviesJson}, {consequence} and {tvEditor} in: {tabs}");
 
-        // AND IT SAYS NOTHING SPATIAL. The rule is DetailsNotWritten's: a reader arriving by focus has no
-        // "above" and no "below", and the section is named by its own heading. The edit that de-spatialised
-        // "appears here as a film" introduced "the section below it" in the same breath, which is this
-        // branch's repeated failure -- correcting one clause and breaking the one beside it.
+        // AND NEITHER PARAGRAPH SAYS ANYTHING SPATIAL. The rule is DetailsNotWritten's: a reader arriving by
+        // focus has no "above" and no "below". It holds for both paragraphs because both are read the same
+        // way, and the second one said "lists it above" while only the first was held to this.
+        foreach (var paragraph in new[] { tabs, MovieEditor.MovingARowBetweenTabs })
         foreach (var spatial in new[] { "below", "above", "here as a movie" })
-            Assert.DoesNotContain(spatial, tabs, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(spatial, paragraph, StringComparison.OrdinalIgnoreCase);
 
         // And it says the correction does not travel with the row, which is the part found the hard way.
         Assert.Contains("stops matching", MovieEditor.MovingARowBetweenTabs, StringComparison.Ordinal);

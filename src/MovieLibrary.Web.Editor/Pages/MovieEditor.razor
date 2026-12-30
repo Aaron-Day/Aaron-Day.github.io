@@ -192,30 +192,41 @@
     /// <remarks>
     /// <b>The consequence hangs off the clause that entails it, which decides the order of the last two.</b>
     /// The list reading movies.json is why a series row on the Movies tab appears in it as a movie; the
-    /// episode screen reading the series files does not entail that at all, and while it sat between the
-    /// two the "so" hung off the wrong clause. The sentence about episodes therefore comes last.
+    /// TV editor reading the series files does not entail that at all, and a clause about it between the
+    /// two leaves the "so" hanging off the wrong one. The sentence about the TV editor therefore comes last.
+    /// <para>
+    /// <b>The TV editor is named by its heading, and never as a tab.</b> "Tab" in these two paragraphs
+    /// means a tab of the sheet, so a second kind of tab beside it would read as one more of those.
+    /// </para>
+    /// <para>
+    /// <b>"No editor page", and not "nothing on this page".</b> The narrower claim, followed at once by a
+    /// sentence about the TV editor, would suggest that the TV editor can move the row. None of them can.
+    /// </para>
     /// <para>
     /// <b>And it says nothing spatial.</b> A reader arriving by focus has no "above" and no "below", which
-    /// is the rule <see cref="DetailsNotWritten"/>'s remark records. It matters doubly for the episode
-    /// screen, which is on the TV page: nothing on this page is above, below or headed by it.
+    /// is the rule <see cref="DetailsNotWritten"/>'s remark records.
     /// </para>
     /// </remarks>
     internal const string FilmOrSeriesIsTheSheetsTab =
         "Whether a title is a movie or a series is decided by which tab of the sheet its row is on: Movies or "
         + "Shows. The list of published records on this page holds movies only, because it reads the published "
         + "movies.json, so a series whose row is on the Movies tab appears in that list as a movie, and "
-        + "nothing on this screen can move it. The Episodes section reads the published "
-        + "series files rather than movies.json.";
+        + "no editor page can move it. The " + TvEditor.Heading + " reads the published series files rather "
+        + "than movies.json.";
 
     /// <summary>
     /// What to do instead, and the consequence that is otherwise found the hard way: the correction is
     /// filed under a key the move changes, so it stops matching and has to be made again.
     /// </summary>
+    /// <remarks>
+    /// Nothing spatial here either: the key is listed in the message this page opens with, and "above" would
+    /// point nowhere for a reader who arrived by focus.
+    /// </remarks>
     internal const string MovingARowBetweenTabs =
-        "Move the row itself: cut it from the Movies tab, paste it onto Shows, or the other way, and run "
-        + "the build. A correction is filed under a key built from different fields on each tab (a movie's "
+        "Move the row itself: cut it from the sheet's Movies tab, paste it onto Shows, or the other way, and "
+        + "run the build. A correction is filed under a key built from different fields on each tab (a movie's "
         + "title, runtime and directors; a series' title alone), so an existing correction stops matching the "
-        + "moment the row moves. This page then lists it above by key as a correction that matches no "
+        + "moment the row moves. This page then lists it by key as a correction that matches no "
         + "published record, and it has to be made again on the record that comes back.";
 
     internal const string CatalogFailedSentence =
