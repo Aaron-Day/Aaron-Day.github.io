@@ -332,7 +332,8 @@ public sealed class EditorContractTests
         // the tree holds, and not by taking four off the last figure.
         // RE-MEASURED on 2026-12-29, a drop: the episode screen moved to the TV page, so the eighth scope no
         // longer renders the movie page's worklist around it. Read off the failing run.
-        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 101,
+        // RE-MEASURED on 2026-12-29 with the editor bar, on every scope but the not-local one.
+        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 122,
             "The nested-widget rule loops over these. Fewer means worklist rows, search, filter or form "
             + "controls stopped rendering as widgets in the ready scopes.");
 
@@ -359,7 +360,8 @@ public sealed class EditorContractTests
         // report of what the tree holds, and not by taking four off the last figure.
         // RE-MEASURED on 2026-12-29, a drop: the episode screen moved to the TV page, so the eighth scope no
         // longer renders the movie page's worklist around it. Read off the failing run.
-        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 121,
+        // RE-MEASURED on 2026-12-29 with the editor bar, on every scope but the not-local one.
+        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 142,
             "The accessible-name rule loops over these. Fewer means controls stopped rendering in the ready "
             + "scopes, for instance the whole worklist search block in each of the four scopes that list the "
             + "film; the contract below names the ones that must not go missing.");
@@ -369,10 +371,11 @@ public sealed class EditorContractTests
     }
 
     /// <summary>
-    /// SC 2.5.3 Label in Name. The editor's one control with an author label over visible text is the
-    /// extra-field remove button (text "Remove", aria-label naming the field), and it exists only while a
-    /// row carries an extra field. The count is asserted for THAT scope on its own, so the contract cannot
-    /// quietly go back to looping over nothing if the scope loses the field.
+    /// SC 2.5.3 Label in Name. The editor's controls with an author label over visible text are the
+    /// extra-field remove button (text "Remove", aria-label naming the field), which exists only while a row
+    /// carries an extra field, and the editor bar's three links (text "Movie", "TV" and "Game", aria-label
+    /// naming the page). The remove button's scope is counted on its own, so the contract cannot quietly go
+    /// back to looping over the bar alone if that scope loses the field.
     /// </summary>
     [Fact]
     public void TheRemoveButtonSatisfiesLabelInNameAndIsASubject()
@@ -382,10 +385,14 @@ public sealed class EditorContractTests
         var withField = Scopes.Value.Single(s => s.Scope.Where == ExtraFieldScope).Scope;
         var subjects = MarkupRules.ElementsWhoseLabelReplacesVisibleText(withField.Root);
 
-        Assert.True(subjects.Count >= 1,
-            "SC 2.5.3 applies to " + subjects.Count + " control(s) in " + withField.Where + ". There is at "
-            + "least one, the extra-field remove button; none means the scope no longer opens a row with an "
-            + "extra field, and the rule below would pass over an empty set.");
+        Assert.True(subjects.Count >= 4,
+            "SC 2.5.3 applies to " + subjects.Count + " control(s) in " + withField.Where + ". There are at "
+            + "least four, the extra-field remove button and the bar's three links; fewer means the scope no "
+            + "longer opens a row with an extra field or the bar stopped rendering.");
+
+        Subjects(s => MarkupRules.ElementsWhoseLabelReplacesVisibleText(s).Count,
+            "control whose author label replaces visible text", 22,
+            "The bar's three links in each of the seven local scopes and the one remove button.");
 
         NoViolations(MarkupRules.AnAriaLabelContainsTheVisibleTextItReplaces,
             "Someone operating the page by voice says the words they can see. If the accessible name does "
@@ -549,6 +556,7 @@ public sealed class EditorContractTests
     {
         TheScopesAreTheEightStatesTheyAreNamedFor();
 
+        // RE-MEASURED on 2026-12-29 with the editor bar, on every scope but the not-local one.
         Subjects(s => MarkupRules.ElementsWithAnAriaAttribute(s).Count, "element carrying an aria- attribute",
             AriaAttributeFloor,
             "The worklist rows, the open panel and the form's own controls carry them. Fewer means a state "
@@ -589,7 +597,7 @@ public sealed class EditorContractTests
     /// renders the movie page's worklist around it.
     /// </para>
     /// </remarks>
-    private const int AriaAttributeFloor = 29;
+    private const int AriaAttributeFloor = 57;
 
     /// <remarks>
     /// THE EDITOR IS WHERE THIS DEFECT ACTUALLY HAPPENED, which is why the rule exists and why the floor is
@@ -609,9 +617,10 @@ public sealed class EditorContractTests
         Subjects(s => MarkupRules.ElementsWithANamingAttribute(s).Count,
             "element carrying aria-label or aria-labelledby", NamingAttributeFloor,
             "The worklist panel's own aria-labelledby is one per open-row scope, the remove control's "
-            + "aria-label is the fourth and the episode panel's labelled-by is the fifth. Fewer means a panel "
+            + "aria-label is the fourth and the episode panel's labelled-by is the fifth; the editor bar's "
+            + "landmark and three links are four more in each of the seven local scopes. Fewer means a panel "
             + "stopped naming itself, which is the defect this rule exists for, or a state stopped rendering "
-            + "an open row or an open episode section at all.");
+            + "an open row, an open episode section or the bar.");
 
         NoViolations(MarkupRules.EveryNamingAttributeSitsOnARoleThatPermitsOne,
             "A name on a role that forbids one is computed and then dropped, so the element arrives silent "
@@ -625,14 +634,15 @@ public sealed class EditorContractTests
     /// the episode section. It read four across seven scopes, which is what it was measured at on 2026-12-08.
     /// </summary>
     /// <remarks>
-    /// FOUR IS THE POINT, not a thin floor to apologise for. The editor names almost nothing by hand: every
+    /// THE BAR IS MOST OF THE FIGURE BELOW: re-measured on 2026-12-29, its landmark and three links in each
+    /// local scope. Outside it the editor names almost nothing by hand: every
     /// field has a real label, every group a real legend, and both are read by the host language rather than
     /// by an ARIA attribute. The two places that could not use a label -- a focusable container and an
     /// icon-free control whose own text would repeat the field's -- are hand-named, and one of those two was
-    /// where the name was being dropped. A rule over five subjects is covering the whole population, and the
+    /// where the name was being dropped. Outside the bar the five are the whole population, and the
     /// fifth is the same shape as the first: a focusable container that no label can name.
     /// </remarks>
-    private const int NamingAttributeFloor = 5;
+    private const int NamingAttributeFloor = 33;
 
     /// <remarks>
     /// The role half, in the project where a mangled role token would do the most damage: the editor's
@@ -646,9 +656,9 @@ public sealed class EditorContractTests
 
         Subjects(s => MarkupRules.ElementsWithARole(s).Count, "element carrying a role attribute",
             RoleFloor,
-            "The worklist's own role=\"list\", the open worklist panel's role=\"group\" and the episode "
-            + "screen's episode panel's are the subjects. Fewer means one of the three went, and each "
-            + "group role is what makes that panel's name exposable at all.");
+            "The worklist's own role=\"list\", the editor bar's, the open worklist panel's role=\"group\" "
+            + "and the episode screen's episode panel's are the subjects. Fewer means one of them went, and "
+            + "each group role is what makes that panel's name exposable at all.");
 
         NoViolations(MarkupRules.EveryRoleIsARealRole,
             "A token that is not a role is ignored by ARIA and reported by nothing, so the element keeps "
@@ -663,5 +673,5 @@ public sealed class EditorContractTests
     /// across seven scopes, which is what it was measured at on 2026-12-08. Eight since 2026-12-29: the
     /// episode screen moved to the TV page, so the eighth scope renders no worklist and no list role.
     /// </summary>
-    private const int RoleFloor = 8;
+    private const int RoleFloor = 15;
 }

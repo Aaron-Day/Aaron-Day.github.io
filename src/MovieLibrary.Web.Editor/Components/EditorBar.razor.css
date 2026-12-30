@@ -1,0 +1,31 @@
+/* THE SITE HEADER'S LOOK, from NavMenu.razor.css: standalone links with no resting underline, and the current
+   one marked by a 3px accent border and a heavier weight. THE BORDER IS THE SIGNAL THAT IS NOT COLOUR
+   (SC 1.4.1), and forced colors keeps a border where it may repaint both colour and weight.
+
+   THE TARGET FLOOR IS READ AND NEVER WRITTEN: each editor page declares --touch on the wrapper this bar sits
+   in. NO FOCUS RULE: app.css's :focus-visible already rings these links. */
+.editor-bar ul {
+    display: flex; flex-wrap: wrap; gap: .25rem;
+    margin: 0 0 1rem; padding: 0; list-style: none;
+}
+
+.editor-bar a {
+    display: flex; align-items: center; justify-content: center;
+    min-width: var(--touch); min-height: var(--touch); padding: 0 .75rem;
+    /* THE RESET AND THE COLOUR GO TOGETHER: an anchor left on --accent2 with no underline would say "link"
+       by colour alone. StyleContractTests names this selector as an exception to its underline rule, because
+       a bar of standalone controls has no prose for a reader to pick a link out of. Widen it and that
+       argument stops holding. */
+    color: var(--txt); text-decoration: none;
+}
+
+.editor-bar a[aria-current="page"] { border-bottom: 3px solid var(--accent); font-weight: 600; }
+
+/* The reset above takes away the only response these links had to a mouse over them. */
+@media (hover: hover) {
+    .editor-bar a:hover { text-decoration: underline; }
+}
+
+@media (min-width: 48rem) {
+    .editor-bar ul { gap: 1rem; }
+}

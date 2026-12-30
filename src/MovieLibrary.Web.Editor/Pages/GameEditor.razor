@@ -34,6 +34,11 @@
        changing both. *@
     <h1 tabindex="-1">@Heading</h1>
 
+    @if (Local)
+    {
+        <EditorBar />
+    }
+
     @* ONE stable container, as the record editor and the films page have it, and never swapped for a
        different node between states: replacing the node would destroy the one a screen reader's virtual
        cursor may be sitting on. It holds one sentence of prose and, where a retry applies, one button. It

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Web.Editor;
 using MovieLibrary.Web.Editor.Pages;
 using MovieLibrary.Web.Editor.Store;
+using MovieLibrary.Web.Layout;
 
 namespace MovieLibrary.Web.Tests;
 
@@ -178,6 +179,106 @@ public sealed class EditorShellTests
         }
     }
 
+    /// <summary>One editor page, rendered with the app standing at <paramref name="address"/>.</summary>
+    private static IRenderedComponent<IComponent> At(BunitContext context, Type page, string address)
+    {
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+
+        return page == typeof(MovieEditor) ? context.Render<MovieEditor>()
+            : page == typeof(TvEditor) ? context.Render<TvEditor>()
+            : context.Render<GameEditor>();
+    }
+
+    // Every address an editor page answers to, including the two that are one page, and a query string
+    // and other casing, which the router accepts and the mark therefore has to.
+    [Theory]
+    [InlineData(typeof(MovieEditor), "editor", "Movie")]
+    [InlineData(typeof(MovieEditor), "editor/movies", "Movie")]
+    [InlineData(typeof(TvEditor), "editor/tv", "TV")]
+    [InlineData(typeof(TvEditor), "Editor/TV/?show=a#top", "TV")]
+    [InlineData(typeof(GameEditor), "editor/games", "Game")]
+    public async Task TheEditorBarLinksToAllThreeEditorsAndMarksTheOneYouAreOn(Type page, string address, string here)
+    {
+        await using var context = Context("Development");
+
+        var bar = At(context, page, address).Find("nav[aria-label='Editor']");
+        var links = bar.QuerySelectorAll("a");
+
+        // SINGULAR, so that no label repeats one in the site header above, which reads Movies and Games.
+        Assert.Equal(["Movie", "TV", "Game"], links.Select(a => a.TextContent.Trim()));
+
+        // The spoken name is the heading of the page the link leads to, so the two cannot come to differ.
+        Assert.Equal(
+            [MovieEditor.Heading, TvEditor.Heading, GameEditor.Heading],
+            links.Select(a => a.GetAttribute("aria-label")));
+
+        // And each contains its visible label: SC 2.5.3 Label in Name.
+        Assert.All(links, a => Assert.Contains(a.TextContent.Trim(), a.GetAttribute("aria-label")!,
+            StringComparison.Ordinal));
+
+        Assert.Equal(
+            ["/editor/movies", "/editor/tv", "/editor/games"],
+            links.Select(a => a.GetAttribute("href")));
+
+        var current = Assert.Single(links, a => a.GetAttribute("aria-current") is not null);
+        Assert.Equal(here, current.TextContent.Trim());
+        Assert.Equal("page", current.GetAttribute("aria-current"));
+
+        // WebKit drops list semantics once the bullets are gone, unless the role is written out.
+        Assert.Equal("list", bar.QuerySelector("ul")!.GetAttribute("role"));
+    }
+
+    // THE SITE HEADER IS ALREADY ABOVE THESE PAGES, with a navigation of its own. A second one above the h1
+    // would stack two bars with words in common, the upper one leading out of the editor. Under the heading,
+    // with a name of its own, position and name tell them apart, and a reader whose focus lands on the h1
+    // reaches this one with a plain Tab.
+    [Theory]
+    [InlineData(typeof(MovieEditor), "editor/movies")]
+    [InlineData(typeof(TvEditor), "editor/tv")]
+    [InlineData(typeof(GameEditor), "editor/games")]
+    public async Task TheEditorBarComesAfterTheHeadingAndInsideTheEditorScope(Type page, string address)
+    {
+        await using var context = Context("Development");
+
+        var children = At(context, page, address).Find("div.editor-scope").Children.ToArray();
+
+        Assert.Equal("H1", children[0].TagName);
+        Assert.Equal("NAV", children[1].TagName);
+        Assert.Equal("Editor", children[1].GetAttribute("aria-label"));
+    }
+
+    // Outside development every page is its heading and one sentence. A bar there would be three links to
+    // three more refusals.
+    [Theory]
+    [InlineData(typeof(MovieEditor), "editor/movies")]
+    [InlineData(typeof(TvEditor), "editor/tv")]
+    [InlineData(typeof(GameEditor), "editor/games")]
+    public async Task OutsideDevelopmentThereIsNoEditorBar(Type page, string address)
+    {
+        await using var context = Context("Production");
+
+        Assert.Empty(At(context, page, address).FindAll("nav"));
+    }
+
+    // LOAD-BEARING AND NOT AN OMISSION IN THE SITE HEADER. The editor's bar marks the page the reader is on,
+    // so a header link that also claimed it would put two "current page" links in one document. Lighting the
+    // header's TV link on the TV editor would look like a fix and is the thing this stops.
+    [Theory]
+    [InlineData("editor")]
+    [InlineData("editor/movies")]
+    [InlineData("editor/tv")]
+    [InlineData("editor/games")]
+    public async Task NoSiteHeaderLinkIsCurrentOnAnEditorAddress(string address)
+    {
+        await using var context = new BunitContext();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+
+        var links = context.Render<NavMenu>().FindAll("a");
+
+        Assert.Equal(NavMenu.Items.Length + 1, links.Count);
+        Assert.All(links, a => Assert.False(a.HasAttribute("aria-current")));
+    }
+
     [Fact]
     public void NoFileInTheEditorDeclaresALiveRegionOrNavigates()
     {
@@ -191,9 +292,10 @@ public sealed class EditorShellTests
         // RE-MEASURED on 2026-12-21 at twenty-one. Fourteen was the count the day this was written and the
         // editor has grown twice since, so the floor sat seven files below the tree: seven files could have
         // dropped out of the glob with every assertion below still green.
-        Assert.True(files.Count >= 21,
-            "This rule found " + files.Count + " editor source files. There are twenty-one: six .razor and "
-            + "fifteen .cs. Fewer means the glob stopped finding them, not that the editor shrank, and a "
+        // RE-MEASURED on 2026-12-29 at twenty-six.
+        Assert.True(files.Count >= 26,
+            "This rule found " + files.Count + " editor source files. There are twenty-six: ten .razor and "
+            + "sixteen .cs. Fewer means the glob stopped finding them, not that the editor shrank, and a "
             + "rule that loops over nothing passes without checking anything.");
 
         foreach (var file in files)

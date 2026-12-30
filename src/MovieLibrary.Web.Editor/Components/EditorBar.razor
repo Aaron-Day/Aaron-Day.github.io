@@ -1,0 +1,49 @@
+@inject NavigationManager Nav
+
+@* UNDER THE PAGE'S h1 AND NEVER ABOVE IT. The editor renders inside the public shell, whose own navigation
+   is already above the heading; a second bar there would stack two, the upper one leading out of the editor.
+   Position and name tell them apart, and a reader whose focus lands on the h1 reaches this one by Tab.
+   NAMED "Editor" AND NOT "Editor navigation": a screen reader adds the landmark's own word to the name.
+
+   THE VISIBLE LABELS ARE SINGULAR SO THAT NONE REPEATS ONE IN THE HEADER. A list of every link on the page
+   carries no landmark, so the header's "Movies" and a second "Movies" here would be two identical strings
+   leading to different places. EACH SPOKEN NAME IS THE HEADING OF THE PAGE IT LEADS TO, read from that page
+   and containing the visible label, which is what SC 2.5.3 Label in Name asks.
+
+   MOVIES POINTS AT /editor/movies AND NEVER AT /editor. Both are one component, so a move between them
+   changes no page type and FocusOnNavigate moves no focus: a press that says nothing. This way that press is
+   only reachable from a Movies page, on a link already announced as the current one.
+
+   role="list" is written out because WebKit drops list semantics when the bullets are removed. *@
+<nav aria-label="Editor" class="editor-bar">
+    <ul role="list">
+        @foreach (var item in Items)
+        {
+            <li><a href="@item.Href" aria-label="@item.Name" aria-current="@Current(item)">@item.Label</a></li>
+        }
+    </ul>
+</nav>
+
+@code {
+    // Paths lists every base-relative address that shows the link's page, because "/editor" and
+    // "/editor/movies" are the same page and a reader arriving by either must be told where he is.
+    private sealed record BarItem(string Label, string Name, string Href, string[] Paths);
+
+    private static readonly BarItem[] Items =
+    {
+        new("Movie", MovieEditor.Heading, "/editor/movies", new[] { "editor", "editor/movies" }),
+        new("TV", TvEditor.Heading, "/editor/tv", new[] { "editor/tv" }),
+        new("Game", GameEditor.Heading, "/editor/games", new[] { "editor/games" }),
+    };
+
+    // NO LocationChanged SUBSCRIPTION: each page renders its own bar, and the one pair of addresses that
+    // shares a page marks the same link.
+    // Null and not "false" leaves the attribute off: aria-current="false" on two links of three is noise
+    // that marks nothing. Case is ignored because the router ignores it.
+    private string? Current(BarItem item)
+    {
+        var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].TrimEnd('/');
+
+        return item.Paths.Contains(path, StringComparer.OrdinalIgnoreCase) ? "page" : null;
+    }
+}

@@ -134,9 +134,10 @@ public class SourceContractTests
         // RE-MEASURED on 2026-12-28 at twenty-nine: GameDetail.razor, a game's own page. The floor said
         // twenty-seven over a tree that already held twenty-eight, and the breakdown said nineteen web
         // where the tree held twenty -- both counted again from the glob rather than incremented.
-        Assert.True(files.Count >= 29,
-            "This rule found " + files.Count + " components. There are twenty-nine hand-written .razor "
-            + "files: twenty-one under the web project and eight under the editor project. Fewer means "
+        // RE-MEASURED on 2026-12-29 at thirty-one: the TV editor and the editor bar.
+        Assert.True(files.Count >= 31,
+            "This rule found " + files.Count + " components. There are thirty-one hand-written .razor "
+            + "files: twenty-one under the web project and ten under the editor project. Fewer means "
             + "WebRoot.FilesWithEditor stopped finding them, not that the app shrank -- and a rule with no "
             + "subjects passes over nothing.");
 

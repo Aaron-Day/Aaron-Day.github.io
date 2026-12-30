@@ -252,9 +252,10 @@ public class StyleContractTests
         // RE-MEASURED on 2026-12-28 at twenty-two, one of them Games.razor.css. The breakdown had
         // drifted too -- it read fourteen web and five editor over a tree holding fifteen and seven --
         // so the words below were re-counted rather than incremented.
-        Assert.True(sheets.Count >= 22,
-            "This rule found " + sheets.Count + " component stylesheets. There are twenty-two: fifteen in "
-            + "the web project and seven in the editor. Fewer means WebRoot.FilesWithEditor stopped finding "
+        // RE-MEASURED on 2026-12-29 at twenty-six: the TV editor's sheet and the editor bar's.
+        Assert.True(sheets.Count >= 26,
+            "This rule found " + sheets.Count + " component stylesheets. There are twenty-six: seventeen in "
+            + "the web project and nine in the editor. Fewer means WebRoot.FilesWithEditor stopped finding "
             + "them, and a rule with no subjects passes over nothing.");
 
         Assert.Contains("Layout/MainLayout.razor.css", names);
@@ -392,9 +393,10 @@ public class StyleContractTests
         // RE-MEASURED on 2026-12-28 at twenty-five, which is the twenty-four scoped sheets plus app.css.
         // The figure said twenty-three and the walk already returned twenty-four: the games wall's two
         // sheets went in without it being moved, and the game's own page makes twenty-five.
-        Assert.True(sheets.Count >= 25,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty-five: app.css, seventeen scoped "
-            + "component and page sheets in the web project and seven in the editor. Fewer means the glob stopped finding them.");
+        // RE-MEASURED on 2026-12-29 at twenty-seven: the TV editor's sheet and the editor bar's.
+        Assert.True(sheets.Count >= 27,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-seven: app.css, seventeen scoped "
+            + "component and page sheets in the web project and nine in the editor. Fewer means the glob stopped finding them.");
 
         // THE FIRST NAMED EXCEPTION, which is the escape the ban's own note promised. A poster tile IS an
         // anchor and must NOT be underlined: sixty underlined titles in a grid read as sixty broken links.
@@ -431,7 +433,12 @@ public class StyleContractTests
         // text that G183 asks for, so it would not rescue it either.
         // The selector is those two and nothing wider. Written as `a` or `header a` it would silently
         // cover a prose link added to that bar later, which is the one shape F73 really is about.
-        var allowed = new[] { ".tile-body", ".brand, .nav-links ::deep a" };
+        //
+        // THE THIRD IS THE EDITOR'S BAR, on the header's argument and no wider: three standalone links in a
+        // row of their own, with no sentence around them for a reader to pick a link out of. Each one's
+        // --touch box is the cue, with the 3px --accent border on the current one, and the same block sets
+        // color: var(--txt), so no link is left distinguished by colour alone.
+        var allowed = new[] { ".tile-body", ".brand, .nav-links ::deep a", ".editor-bar a" };
         var exceptions = sheets
             .SelectMany(s => Resets(s.Text).Select(selector => (s.Path, Selector: selector)))
             .ToList();
@@ -443,6 +450,9 @@ public class StyleContractTests
         // no longer in the tree, which is how a ban quietly stops being one.
         Assert.Contains(exceptions, e => e.Selector == ".tile-body");
         Assert.Contains(exceptions, e => e.Selector == ".brand, .nav-links ::deep a");
+        // Held to its sheet as well as its selector, so the same class name elsewhere borrows nothing.
+        var bar = Assert.Single(exceptions, e => e.Selector == ".editor-bar a");
+        Assert.EndsWith("EditorBar.razor.css", bar.Path, StringComparison.Ordinal);
 
         foreach (var (path, selector) in exceptions)
             Assert.True(allowed.Contains(selector, StringComparer.Ordinal),
@@ -1019,9 +1029,10 @@ public class StyleContractTests
         // RE-MEASURED on 2026-12-28 at twenty-five, which is the twenty-four scoped sheets plus app.css.
         // The figure said twenty-three and the walk already returned twenty-four: the games wall's two
         // sheets went in without it being moved, and the game's own page makes twenty-five.
-        Assert.True(sheets.Count >= 25,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty-five: app.css, seventeen scoped "
-            + "component and page sheets in the web project and seven in the editor. Fewer means the glob stopped finding them and a missing suppression could "
+        // RE-MEASURED on 2026-12-29 at twenty-seven: the TV editor's sheet and the editor bar's.
+        Assert.True(sheets.Count >= 27,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-seven: app.css, seventeen scoped "
+            + "component and page sheets in the web project and nine in the editor. Fewer means the glob stopped finding them and a missing suppression could "
             + "sit in one of the sheets this never read.");
 
         var suppressions = sheets
@@ -1111,9 +1122,10 @@ public class StyleContractTests
         // RE-MEASURED on 2026-12-28 at twenty-five, which is the twenty-four scoped sheets plus app.css.
         // The figure said twenty-three and the walk already returned twenty-four: the games wall's two
         // sheets went in without it being moved, and the game's own page makes twenty-five.
-        Assert.True(sheets.Count >= 25,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty-five: app.css, seventeen scoped "
-            + "component and page sheets in the web project and seven in the editor. Fewer means the glob stopped finding them.");
+        // RE-MEASURED on 2026-12-29 at twenty-seven: the TV editor's sheet and the editor bar's.
+        Assert.True(sheets.Count >= 27,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-seven: app.css, seventeen scoped "
+            + "component and page sheets in the web project and nine in the editor. Fewer means the glob stopped finding them.");
 
         var borders = sheets
             .SelectMany(sheet => Declarations(WithoutComments(sheet.Text))
@@ -1314,10 +1326,10 @@ public class StyleContractTests
         // to that.
         Assert.Contains(queries, q => q.Query == "@media (horizontal-viewport-segments: 2)");
 
-        Assert.True(queries.Count >= 37,
-            $"This rule found {queries.Count} media queries outside comments. There are 37: 6 in app.css, "
-            + "27 in the web project's component sheets and 4 in the editor's (1 in RecordForm, 1 in "
-            + "RecordLookup, 2 in Worklist), and later tasks only add. The floor sat at 14 for a long time "
+        Assert.True(queries.Count >= 46,
+            $"This rule found {queries.Count} media queries outside comments. There are 46: 6 in app.css, "
+            + "33 in the web project's component sheets and 7 in the editor's (2 in EditorBar, 2 in "
+            + "RecordForm, 1 in RecordLookup, 2 in Worklist), and later work only adds. The floor sat at 14 for a long time "
             + "while the real count grew to 37, so it could have lost twenty-three queries without saying "
             + "so; it is now the measured number, which is this file's convention everywhere else. Fewer "
             + "means the discovery stopped working and the loop below passes over nothing. Found: "
@@ -2214,9 +2226,10 @@ public class StyleContractTests
         // RE-MEASURED on 2026-12-28 at twenty-five, which is the twenty-four scoped sheets plus app.css.
         // The figure said twenty-three and the walk already returned twenty-four: the games wall's two
         // sheets went in without it being moved, and the game's own page makes twenty-five.
-        Assert.True(sheets.Count >= 25,
-            "This rule found " + sheets.Count + " stylesheets. There are twenty-five: app.css, seventeen scoped "
-            + "component and page sheets in the web project and seven in the editor. Fewer means the glob "
+        // RE-MEASURED on 2026-12-29 at twenty-seven: the TV editor's sheet and the editor bar's.
+        Assert.True(sheets.Count >= 27,
+            "This rule found " + sheets.Count + " stylesheets. There are twenty-seven: app.css, seventeen scoped "
+            + "component and page sheets in the web project and nine in the editor. Fewer means the glob "
             + "stopped finding them and the inventory below is empty rather than true.");
 
         var revealed = sheets
@@ -2632,7 +2645,7 @@ public class StyleContractTests
     {
         var sheets = WebRoot.FilesWithEditor("*.razor.css").ToList();
         // RE-MEASURED on 2026-12-28 at twenty-two, with the scan above.
-        Assert.True(sheets.Count >= 22, "Fewer scoped stylesheets than exist were found, so this scan would skip some.");
+        Assert.True(sheets.Count >= 26, "Fewer scoped stylesheets than exist were found, so this scan would skip some.");
 
         var all = new List<(string Path, string Css)> { ("wwwroot/css/app.css", WithoutComments(AppCss)) };
         all.AddRange(sheets.Select(s => (s.Path, WithoutComments(s.Text))));

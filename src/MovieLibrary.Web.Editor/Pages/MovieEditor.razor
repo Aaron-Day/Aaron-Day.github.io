@@ -51,6 +51,11 @@
 <div class="editor-scope">
     <h1 tabindex="-1">@Heading</h1>
 
+    @if (Local)
+    {
+        <EditorBar />
+    }
+
     @* ONE stable container, as Movies.razor has it, and never swapped for a different node between states:
        replacing the node would destroy the one a screen reader's virtual cursor may be sitting on. It holds one
        sentence of prose and, where a retry applies, one button. It carries tabindex of minus one so a failure can
