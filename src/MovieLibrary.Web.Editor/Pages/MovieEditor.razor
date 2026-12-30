@@ -606,7 +606,17 @@
         if (!Local) return;
 
         loading = state is null;
-        state = await Catalog.LoadAsync();
+        var read = await Catalog.LoadAsync();
+
+        // A PAGE HE HAS ALREADY LEFT DROPS NOTHING. Every other await in this component returns on a disposed
+        // page; this load did not, because until drafts were held across a visit it only set state on a
+        // component about to be collected. It can now DISCARD TYPING, and the sentence that would report the
+        // discard renders on a page that is gone -- so the loss would be the silent one this sentence exists
+        // to prevent. The drafts outlive the page, so leaving them for the next visit is the whole point:
+        // that visit reads the file itself and decides against what it actually finds.
+        if (disposed) return;
+
+        state = read;
         DropDraftsTheFileHasMovedUnder(state);
         loading = false;
         focusPending = NeedsAttention || typingDropped;
