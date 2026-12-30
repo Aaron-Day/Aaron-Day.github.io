@@ -2683,4 +2683,50 @@ public class StyleContractTests
             + "test would read no rule at all and pass on nothing.");
         Assert.DoesNotContain("white-space", facts.Groups["body"].Value, StringComparison.Ordinal);
     }
+    /// <summary>
+    /// Every routed editor page re-declares the narrowed target token, because a scoped sheet cannot reach
+    /// another component's markup and the figure is the owner's decision rather than a default.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>WHY THIS IS ONE RULE OVER ALL THE PAGES AND NOT A THIRD PER-PAGE ASSERTION.</b> The Games
+    /// page already pins its own declaration, and the comment above that pin states the general reason --
+    /// Blazor compiles a component sheet's selectors with the attribute of the component that wrote the
+    /// markup, so <c>MovieEditor.razor.css</c>'s <c>.editor-scope</c> becomes <c>.editor-scope[b-...]</c>
+    /// and matches nothing on any other page. A per-page pin states that reason for the pages that exist.
+    /// It says nothing about the next one.</para>
+    /// <para><b>AND A THIRD PAGE IS EXACTLY HOW THIS BROKE.</b> The TV page arrived with an empty sheet, so
+    /// its wrapper took app.css's <c>:root</c> value -- the PUBLISHED site's floor, not the editor's -- and
+    /// both suites stayed green, because the only pin named the Games sheet by hand. The sibling sheet's own
+    /// header had predicted the failure in writing and nothing was watching for it.</para>
+    /// <para>So the subject is the set of routed pages, read from the pages themselves. A page added without
+    /// the declaration fails here, and a page added with no sheet at all fails on the missing file rather
+    /// than passing silently.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryRoutedEditorPageReDeclaresTheEditorsTargetToken()
+    {
+        var pages = WebRoot.EditorFiles("*.razor")
+            .Where(f => Path.GetDirectoryName(f)!.EndsWith("Pages", StringComparison.Ordinal))
+            .Where(f => File.ReadAllText(f).Contains("@page", StringComparison.Ordinal))
+            .ToList();
+
+        // A floor on the subjects, so a refactor that stopped finding the pages reads as a failure rather
+        // than as a rule with nothing to check. Three pages on 2026-12-29: movies, TV and games.
+        Assert.True(pages.Count >= 3, $"Expected at least three routed editor pages, found {pages.Count}.");
+
+        foreach (var page in pages)
+        {
+            var sheet = Path.ChangeExtension(page, ".razor.css");
+
+            Assert.True(
+                File.Exists(sheet),
+                $"{Path.GetFileName(page)} is a routed editor page with no sheet of its own, so nothing can "
+                + "narrow the target token for it and its wrapper takes the published site's floor.");
+
+            Assert.Matches(
+                @"\.editor-scope\s*\{[^}]*--touch\s*:\s*24px",
+                WebRoot.WithoutCssComments(File.ReadAllText(sheet)));
+        }
+    }
+
 }
