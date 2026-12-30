@@ -1,4 +1,5 @@
-﻿using Bunit;
+﻿using System.Reflection;
+using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using MovieLibrary.Web.Services;
@@ -283,22 +284,28 @@ public class RouteAnnouncerTests : BunitContext
 
 #if DEBUG
     /// <summary>
-    /// The announcer's "editor" entry is typed by hand in RouteAnnouncer, whose name table is private, so the
-    /// equality with the page's heading is asserted the way every other name here is: by arriving at the
-    /// route and reading what the region says. Debug only, because in Release the web project does not
-    /// reference the editor, "/editor" is not routed and the announcer has no entry for it -- the test not
-    /// compiling is the correct outcome there.
+    /// The announcer's editor entries are typed by hand in RouteAnnouncer, whose name table is private, so the
+    /// equality with each page's heading is asserted the way every other name here is: by arriving at the
+    /// route and reading what the region says. Compared with the page's own constant and never a repeated
+    /// literal, which could drift together with the table's and prove nothing. Debug only, because in Release
+    /// the web project does not reference the editor, these addresses are not routed and the announcer has no
+    /// entry for them -- the test not compiling is the correct outcome there.
     /// </summary>
-    [Fact]
-    public async Task TheEditorIsAnnouncedByTheNameOfItsHeadingCharacterForCharacter()
+    [Theory]
+    [InlineData("/editor", typeof(MovieLibrary.Web.Editor.Pages.MovieEditor))]
+    [InlineData("/editor/movies", typeof(MovieLibrary.Web.Editor.Pages.MovieEditor))]
+    [InlineData("/editor/tv", typeof(MovieLibrary.Web.Editor.Pages.TvEditor))]
+    public async Task TheEditorIsAnnouncedByTheNameOfItsHeadingCharacterForCharacter(string address, Type page)
     {
+        var heading = (string)page
+            .GetField("Heading", BindingFlags.NonPublic | BindingFlags.Static)!
+            .GetRawConstantValue()!;
         var cut = RenderAt("/zzz");
 
-        nav.NavigateTo("/editor");
+        nav.NavigateTo(address);
         Settle();
 
-        cut.WaitForAssertion(() => Assert.Equal(MovieLibrary.Web.Editor.Pages.MovieEditor.Heading, RouteText(cut)));
-        Assert.Equal("Record editor", RouteText(cut));
+        cut.WaitForAssertion(() => Assert.Equal(heading, RouteText(cut)));
 
         // The editor's LocalDirectory is async-disposable only, and this class is disposed synchronously by
         // xunit, which the container refuses. Disposed here, asynchronously, so the refusal never arises.
@@ -306,7 +313,7 @@ public class RouteAnnouncerTests : BunitContext
     }
 
     /// <summary>
-    /// The twin of the rule above for the games page, which is the editor's second Debug-only address. A new
+    /// The twin of the rule above for the games page, which the editor serves beside the two above. A new
     /// route with no entry in that private table is announced as "Page not found" on a page that exists, and
     /// nothing else in either suite would notice.
     /// </summary>
@@ -322,7 +329,7 @@ public class RouteAnnouncerTests : BunitContext
         Assert.Equal("Game editor", RouteText(cut));
 
         // And the deeper address is not swallowed by the editor's own: the two are told apart, so arriving at
-        // the games page never announces the record editor's name.
+        // the games page never announces the movie editor's name.
         Assert.NotEqual(MovieLibrary.Web.Editor.Pages.MovieEditor.Heading, RouteText(cut));
 
         await DisposeAsync();

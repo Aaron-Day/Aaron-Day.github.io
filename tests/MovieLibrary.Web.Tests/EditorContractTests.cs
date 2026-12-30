@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using MovieLibrary.Core.Models;
 using MovieLibrary.Core.Store;
 using MovieLibrary.Web.Editor.Components;
@@ -17,7 +18,7 @@ namespace MovieLibrary.Web.Tests;
 /// film in it, a series page with a real series in it and the host page -- as well as the two skip guards,
 /// which are claims about the web app's markup and stay true. (That identity read "addresses + 2" here
 /// while two of those extras did not exist; it is spelled out rather than quoted so the next reader checks
-/// the file.) So the editor has its own scopes here, rendered directly with MovieEditor as the root,
+/// the file.) So the editor has its own scopes here, rendered directly with the editor's page as the root,
 /// exactly as the other editor test classes do (it needs no router and no route; the test project
 /// references the editor unconditionally, so these contracts run in Release as well, which is what "exempt
 /// from nothing" asks for: the editor answers to the same markup rules in the configuration the site ships
@@ -25,9 +26,9 @@ namespace MovieLibrary.Web.Tests;
 /// first, because a loop over nothing passes.
 /// <para>
 /// Heading ORDER is a contract here, and the paragraph this one replaces was false. It said the editor has
-/// exactly one heading in its whole markup, so there was no adjacent pair to compare: the page renders an h1
-/// and two h2s of its own, the episode screen adds a third h2 always and an h3 with two h4s under it once a
-/// series is open. There were always pairs, and while that paragraph stood it was the stated reason heading
+/// exactly one heading in its whole markup, so there was no adjacent pair to compare: the movie page renders
+/// an h1 and h2s of its own, and the TV page renders an h1 with an h2 and two h3s under it once a series is
+/// open. There were always pairs, and while that paragraph stood it was the stated reason heading
 /// order went ungated in the editor -- so the structure the episode screen's accessibility ruling prescribes
 /// would have been asserted by nothing at all.
 /// </para>
@@ -67,14 +68,13 @@ public sealed class EditorContractTests
     }
 
     /// <summary>
-    /// The film every other scope sees, plus one series, for the scope that opens the episode section.
+    /// The film every other scope sees, plus one series, for the scope that opens a series on the TV page.
     /// </summary>
     /// <remarks>
     /// <b>A SECOND CLASS AND NOT A WEAKENING OF <see cref="Source"/>.</b> That stub and the four like it in
     /// the other suites throw from both series members on purpose: a stub answering "no series" is the trap,
     /// because a rule asserting "no series" goes green without ever reaching its subject, and four suites
-    /// render this page through one shared helper. The film members are delegated rather than copied, so the
-    /// poster the image rules need is the same film in this scope as in the other four.
+    /// render the movie page through one shared helper. The film members are delegated rather than copied.
     /// </remarks>
     private sealed class FilmsAndOneSeries : ICatalogSource
     {
@@ -131,7 +131,10 @@ public sealed class EditorContractTests
                 context, EditorPage.Environment(environment), source ?? new Source(),
                 new EditorShellTests.SilentRegion(), new ManualTimeProvider());
 
-            var cut = EditorPage.Render(context);
+            // The episode screen is on the TV page, so its scope renders that page and every other the movie one.
+            IRenderedComponent<IComponent> cut = open == Open.EpisodeSectionOnASeries
+                ? context.Render<TvEditor>()
+                : EditorPage.Render(context);
             if (waitFor.Length > 0) cut.WaitForState(() => cut.FindAll(waitFor).Count > 0);
 
             if (open == Open.EpisodeSectionOnASeries)
@@ -168,8 +171,8 @@ public sealed class EditorContractTests
     /// "No grant" and "a grant" are rendered with a row open: a closed worklist reads the same either way,
     /// because the folder is only ever shown inside the form, so closed they would be one scope twice. The
     /// seventh scope adds one extra field, the only state in which the remove button exists, and the eighth
-    /// opens the episode section on a chosen series, which is the only state that renders the episode
-    /// screen's own headings, groups and controls rather than just its always-rendered heading.
+    /// is the TV page with a series chosen, which is the only state that renders the episode screen's own
+    /// headings, groups and controls.
     /// </para>
     /// </summary>
     private static readonly Lazy<IReadOnlyList<(Scope Scope, Func<IElement, bool> Reached)>> Scopes = new(() =>
@@ -191,14 +194,13 @@ public sealed class EditorContractTests
             Says("Saving to: " + GrantedFolder, ".record-grant")),
         (Render(ExtraFieldScope, open: Open.RowWithAnExtraField),
             Has("fluent-button.record-remove")),
-        // THE EPISODE SECTION, OPEN, ON A CHOSEN SERIES. Every scope above renders the screen CLOSED -- they
-        // press only the worklist row -- so the only heading any rule here could see was the always-rendered
-        // h2, and the screen's h3, its two h4s, its group role, its labelled-by reference, its described-by
-        // ids and its fieldset-and-legend pairs were asserted by nothing: changing both h4s to h5 or to p was
-        // green everywhere. This scope is what makes those contracts reach the markup the episode screen's
+        // THE TV PAGE, ON A CHOSEN SERIES. No scope above renders the episode screen at all, so without this
+        // one its headings, its group role, its labelled-by reference, its described-by ids and its
+        // fieldset-and-legend pairs are asserted by nothing: changing both h3s to h5 or to p would be green
+        // everywhere. This scope is what makes those contracts reach the markup the episode screen's
         // accessibility ruling prescribes.
-        (Render("the editor ready, folder granted, the episode section open on a series",
-                source: new FilmsAndOneSeries(), open: Open.EpisodeSectionOnASeries),
+        (Render("the TV editor, folder granted, open on a series",
+                source: new FilmsAndOneSeries(), open: Open.EpisodeSectionOnASeries, waitFor: "button.episode-open"),
             Has("fieldset.episode-stray")),
     ]);
 
@@ -214,7 +216,7 @@ public sealed class EditorContractTests
         Assert.True(scopes.Count == 8,
             "The editor contracts have " + scopes.Count + " scopes, so the list was edited. Eight states "
             + "are covered: not local, loading, failed, synthetic, ready with no grant, ready with a grant, "
-            + "a row open with an extra field, and the episode section open on a chosen series. A different "
+            + "a row open with an extra field, and the TV page open on a chosen series. A different "
             + "number means one was added or dropped, and every message and floor here needs re-measuring "
             + "rather than adjusting -- a count that looks arithmetic is where this project's counting "
             + "errors have come from.");
@@ -251,8 +253,8 @@ public sealed class EditorContractTests
         TheScopesAreTheEightStatesTheyAreNamedFor();
 
         Subjects(s => MarkupRules.TopLevelHeadings(s).Count, "<h1>", 8,
-            "The heading is outside every branch of MovieEditor and so is one per scope, eight; fewer means "
-            + "a branch of the page stopped rendering it.");
+            "The heading is outside every branch of each page and so is one per scope, eight; fewer means "
+            + "a branch of a page stopped rendering it.");
 
         NoViolations(MarkupRules.ExactlyOneTopLevelHeading,
             "The editor must render exactly one <h1> in every state: FocusOnNavigate's selector is \"#app h1\".");
@@ -270,7 +272,9 @@ public sealed class EditorContractTests
         // every scope rendered the screen CLOSED this rule only ever saw that always-rendered h2, so the
         // screen's h3 and its two h4s -- the structure the accessibility ruling prescribes -- were compared by
         // nothing, and changing both h4s to h5 or to p was green across the whole suite.
-        Subjects(s => MarkupRules.AdjacentHeadingPairs(s).Count, "adjacent heading pair", 15,
+        // RE-MEASURED on 2026-12-29, a drop: the episode screen moved to the TV page, so the eighth scope no
+        // longer renders the movie page's worklist around it. Read off the failing run.
+        Subjects(s => MarkupRules.AdjacentHeadingPairs(s).Count, "adjacent heading pair", 7,
             "The skip rule loops over these. Fewer means a heading the page or the episode screen used to "
             + "render stopped rendering, and the rule is then comparing less than it reads as comparing.");
 
@@ -284,9 +288,9 @@ public sealed class EditorContractTests
     {
         TheScopesAreTheEightStatesTheyAreNamedFor();
 
-        Subjects(s => MarkupRules.Images(s).Count, "<img>", 5,
-            "One thumbnail in each of the five scopes that list the film (synthetic, the three with a row "
-            + "open, and the episode section's). Fewer means a Source here lost its poster path or the "
+        Subjects(s => MarkupRules.Images(s).Count, "<img>", 4,
+            "One thumbnail in each of the four scopes that list the film (synthetic and the three with a "
+            + "row open). Fewer means a Source here lost its poster path or the "
             + "worklist row stopped emitting the image, and both image contracts are then checking nothing.");
 
         NoViolations(MarkupRules.EveryImageHasAnAltAttribute,
@@ -298,9 +302,9 @@ public sealed class EditorContractTests
     {
         TheScopesAreTheEightStatesTheyAreNamedFor();
 
-        Subjects(s => MarkupRules.Images(s).Count, "<img>", 5,
-            "One thumbnail in each of the five scopes that list the film (synthetic, the three with a row "
-            + "open, and the episode section's). Fewer means a Source here lost its poster path or the "
+        Subjects(s => MarkupRules.Images(s).Count, "<img>", 4,
+            "One thumbnail in each of the four scopes that list the film (synthetic and the three with a "
+            + "row open). Fewer means a Source here lost its poster path or the "
             + "worklist row stopped emitting the image, and both image contracts are then checking nothing.");
 
         NoViolations(MarkupRules.EveryImageHasExplicitWidthAndHeight,
@@ -326,7 +330,9 @@ public sealed class EditorContractTests
         // RE-MEASURED at 114 on 2026-12-25, a drop again: the episode screen gave up its four override
         // checkboxes, which only the eighth scope renders. Read off the failing run's own report of what
         // the tree holds, and not by taking four off the last figure.
-        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 114,
+        // RE-MEASURED on 2026-12-29, a drop: the episode screen moved to the TV page, so the eighth scope no
+        // longer renders the movie page's worklist around it. Read off the failing run.
+        Subjects(s => MarkupRules.LeafWidgets(s).Count, "element with a leaf widget role", 101,
             "The nested-widget rule loops over these. Fewer means worklist rows, search, filter or form "
             + "controls stopped rendering as widgets in the ready scopes.");
 
@@ -351,9 +357,11 @@ public sealed class EditorContractTests
         // RE-MEASURED at 136 on 2026-12-25: those four episode boxes have now gone too, at the owner's own
         // request, and the eighth scope is the only one that rendered them. Read off the failing run's own
         // report of what the tree holds, and not by taking four off the last figure.
-        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 136,
+        // RE-MEASURED on 2026-12-29, a drop: the episode screen moved to the TV page, so the eighth scope no
+        // longer renders the movie page's worklist around it. Read off the failing run.
+        Subjects(s => MarkupRules.InteractiveElements(s).Count, "interactive element", 121,
             "The accessible-name rule loops over these. Fewer means controls stopped rendering in the ready "
-            + "scopes, for instance the whole worklist search block in each of the five scopes that list the "
+            + "scopes, for instance the whole worklist search block in each of the four scopes that list the "
             + "film; the contract below names the ones that must not go missing.");
 
         NoViolations(MarkupRules.EveryInteractiveElementHasAnAccessibleName,
@@ -404,8 +412,8 @@ public sealed class EditorContractTests
         var listed = Scopes.Value.Where(s => s.Scope.Root.QuerySelector("ul.worklist") is not null)
             .Select(s => s.Scope).ToList();
 
-        Assert.True(listed.Count == 5,
-            "Five scopes list the film, and " + listed.Count + " do. Fewer means a ready scope stopped "
+        Assert.True(listed.Count == 4,
+            "Four scopes list the film, and " + listed.Count + " do. Fewer means a ready scope stopped "
             + "reaching the worklist, and the named controls below would be looked for in fewer places.");
 
         foreach (var scope in listed)
@@ -441,10 +449,12 @@ public sealed class EditorContractTests
         // stopped accounting for the episode screen's own state paragraph, which every Local scope renders:
         // the tree held 32 at seven scopes while this said 20. The eighth scope adds the section's per-row
         // and per-episode outcome paragraphs and the episode panel itself.
-        Subjects(s => MarkupRules.ElementsWithATabIndex(s).Count, "element with a tabindex", 38,
-            "The page's heading and its state container carry tabindex minus one in every state, the episode "
-            + "screen's own state paragraph does in every state that renders the screen, and the worklist, "
-            + "the open forms and the episode section's outcome paragraphs and episode panel add the rest. "
+        // RE-MEASURED on 2026-12-29, a drop: the episode screen moved to the TV page, so the eighth scope no
+        // longer renders the movie page's worklist around it. Read off the failing run.
+        Subjects(s => MarkupRules.ElementsWithATabIndex(s).Count, "element with a tabindex", 31,
+            "Each page's heading carries tabindex minus one in every state, as do the movie page's state "
+            + "container and the episode screen's own state paragraph, and the worklist, the open forms "
+            + "and the episode screen's outcome paragraphs and episode panel add the rest. "
             + "Fewer means a focus target lost its tabindex, and the positive-tabindex rule is then reading "
             + "less of the page.");
 
@@ -503,7 +513,9 @@ public sealed class EditorContractTests
         // not on that radio's described-by, for the reason recorded beside the markup -- and the seven
         // override boxes were not either, because their words were a WRAPPING label, which carries no `for`.
         // Read off the run all the same, and checked against the diff rather than derived from it.
-        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 84,
+        // RE-MEASURED on 2026-12-29, a drop: the episode screen moved to the TV page, so the eighth scope no
+        // longer renders the movie page's worklist around it. Read off the failing run.
+        Subjects(s => MarkupRules.FailableIdReferences(s).Count, "id reference the rule can fail on", 82,
             "The labels, descriptions and aria-controls in the worklist and the open forms are the "
             + "references. Fewer means a label or description was removed, so whatever it provided is no "
             + "longer checked to resolve; losing the search block alone takes two per ready scope.");
@@ -572,8 +584,12 @@ public sealed class EditorContractTests
     /// than the loss hidden, and it is lowered to what the tree really holds: the number is from the run,
     /// not from the arithmetic, which happens to agree.
     /// </para>
+    /// <para>
+    /// 29, re-measured on 2026-12-29: the episode screen moved to the TV page, so the eighth scope no longer
+    /// renders the movie page's worklist around it.
+    /// </para>
     /// </remarks>
-    private const int AriaAttributeFloor = 30;
+    private const int AriaAttributeFloor = 29;
 
     /// <remarks>
     /// THE EDITOR IS WHERE THIS DEFECT ACTUALLY HAPPENED, which is why the rule exists and why the floor is
@@ -644,7 +660,8 @@ public sealed class EditorContractTests
     /// renders the worklist (its <c>role="list"</c>), which is five of the eight, a second in each of the
     /// three open-row scopes (the worklist panel's <c>role="group"</c>), and the episode screen's own episode
     /// panel (the same role, for the same reason) in the scope that opens the episode section. It read seven
-    /// across seven scopes, which is what it was measured at on 2026-12-08.
+    /// across seven scopes, which is what it was measured at on 2026-12-08. Eight since 2026-12-29: the
+    /// episode screen moved to the TV page, so the eighth scope renders no worklist and no list role.
     /// </summary>
-    private const int RoleFloor = 9;
+    private const int RoleFloor = 8;
 }

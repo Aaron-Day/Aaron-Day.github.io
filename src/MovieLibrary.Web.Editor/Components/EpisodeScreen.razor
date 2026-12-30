@@ -4,29 +4,24 @@
 @inject ICatalogSource Source
 @inject LocalDirectory Folder
 
-@* A div and an h2, and never a section with a name: a named section is a region landmark, which this
-   project's accessibility gate fails on. The host page already owns the h1 and two h2s, so this screen is a
-   sibling of the worklist rather than something under it, and its own heading is an h2 for that reason.
-   Always rendered, so the heading never sits over nothing and the owner can always find the screen. *@
+@* A div, and never a section with a name: a named section is a region landmark, which this project's
+   accessibility gate fails on. The screen has no heading of its own: the host page's h1 names it, so the
+   headings inside start at h2. *@
 <div class="episode-screen">
-    <h2>@Heading</h2>
-
     @* THE SCREEN'S OWN STATE, one stable paragraph in every state including the empty one: replacing the
        node would destroy the one a screen reader's virtual cursor may be sitting on. It carries tabindex of
        minus one so the answer to a press can take focus, which is how it is stated.
 
        No live-region attribute and no status or alert role appears anywhere in this file; a focused
        container's own text is the statement. (Spelled in words on purpose: a test scans these files for the
-       literal markers and a comment quoting one fails exactly as the attribute would.) The page's one polite
-       region belongs to the worklist's debounced count, where the latest message wins and a second caller
-       silences one of the two; its assertive region is only for a failure whose focus move did not happen. *@
+       literal markers and a comment quoting one fails exactly as the attribute would.) *@
     <p class="episode-state" tabindex="-1" @ref="Slot(ScreenState).Element">@state</p>
 
     @if (!opened)
     {
         @* THE INDEX IS FETCHED HERE AND NOT ON LOAD. shows.json is small but it is still a fetch, and this
-           screen sits behind a folder grant the owner may never give on a page whose other list is films;
-           an episode section nobody opens should cost nothing. The control is removed by the press that
+           screen sits behind a folder grant the owner may never give; an episode screen nobody opens should
+           cost nothing. The control is removed by the press that
            works, which is safe only because the press deliberately moves focus to the state paragraph. *@
         <button type="button" class="episode-open" @onclick="OpenAsync">@OpenName</button>
     }
@@ -52,7 +47,7 @@
         var strays = Strays(series);
         var placeable = Placeable(series);
 
-        <h3>@series.T</h3>
+        <h2>@series.T</h2>
 
         @* THE UNPLACED ROWS COME FIRST, and that order is in this markup rather than in the stylesheet: a
            reordering rule would walk a keyboard reader through the rows in one order and a sighted reader in
@@ -64,7 +59,7 @@
            THAT STRING LIVES IN TWO FILES: ShowText in the web project holds the other copy, and this project
            cannot reference it because the project reference runs the other way, in Debug only. Changing one
            means changing both, and a reader who meets two names for one bucket cannot tell they are one. *@
-        <h4>@UnplacedHeading</h4>
+        <h3>@UnplacedHeading</h3>
         <p class="episode-count">@BucketSentence(strays.Count)</p>
 
         @foreach (var row in strays)
@@ -186,9 +181,8 @@
                        changes while focus is held is not reliably spoken, so for a screen-reader reader two
                        controls vanished in silence and the reason was reachable only by tabbing away and
                        back. The alternative weighed was announcing the change from a region of its own,
-                       which this project does not allow on a page -- MainLayout owns every one of them, a
-                       raw source scan enforces it, and the one polite region on the host page belongs to
-                       the worklist's debounced count, where a second caller silences one of the two. The
+                       which this project does not allow on a page -- MainLayout owns every one of them and a
+                       raw source scan enforces it. The
                        attribute is WAI-ARIA's own mechanism for "unavailable but still perceivable and
                        focusable" and it is what the Try again control on all five state containers uses;
                        the disabled ATTRIBUTE is not, because it takes the element out of the tab order and
@@ -212,7 +206,7 @@
             </fieldset>
         }
 
-        <h4>@SeasonsHeading</h4>
+        <h3>@SeasonsHeading</h3>
 
         @foreach (var season in Numbered(series))
         {
@@ -391,9 +385,6 @@
 </div>
 
 @code {
-    /// <summary>Literal and never computed, so the heading can never come out empty.</summary>
-    internal const string Heading = "Episodes";
-
     /// <summary>
     /// The unplaced bucket's name: the same words the published site gives season 0.
     /// </summary>
@@ -641,9 +632,8 @@
     /// <summary>
     /// Choosing a series is itself a fetch: the per-series files run to megabytes between them, so one
     /// arrives only when it is asked for. Reported the way the rest of the editor reports a fetch -- the
-    /// screen's own state paragraph, with focus moved to it -- and never through the page's status region,
-    /// which the worklist owns alone: a second caller there silences one of the two unpredictably, and the
-    /// worklist and this screen are both on the page at once.
+    /// screen's own state paragraph, with focus moved to it -- and never through the status region as well,
+    /// which would speak one answer twice.
     /// </summary>
     private async Task ChooseAsync()
     {
@@ -676,7 +666,7 @@
             // state the file starts in.
             //
             // IT USED TO COST THE FILE. Landing here with a file that was present but unreadable -- or, far
-            // more often, with no folder granted yet, because the grant is on the page's other list -- left
+            // more often, with no folder granted yet, because the grant is made on another editor page -- left
             // the draft empty, and the save wrote that empty draft over the file. WriteAsync now reads again
             // at the press, so what this arm settles is only what the screen shows until then: a file that
             // reads by the time of the press is used, and one that still does not refuses the save.
@@ -839,7 +829,7 @@
         {
             // THE DRAFT IS WHAT THE FILE SAID WHEN THE SECTION OPENED, WHICH NEED NOT BE WHAT IT SAYS NOW.
             // This screen reads the store once, from OpenAsync, and carries no folder control of its own:
-            // the grant is on the page's other list, so the owner reaches it AFTER opening this section as
+            // the grant is made on another editor page, so the owner may reach it AFTER opening this screen as
             // often as before. The draft is empty in that order, Blocked lets the press through because a
             // text that was never read was never refused, and the write below serialises the whole draft --
             // so without this read it would put an empty store over a file of corrections, report a save,

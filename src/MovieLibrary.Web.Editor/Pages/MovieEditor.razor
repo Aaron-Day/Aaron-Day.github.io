@@ -1,4 +1,5 @@
 @page "/editor"
+@page "/editor/movies"
 @implements IDisposable
 @using System.Globalization
 @using System.Text.Json
@@ -124,16 +125,6 @@
             </RowContent>
         </Worklist>
     }
-
-    @* ITS OWN BLOCK, AFTER THE WORKLIST'S AND NOT INSIDE IT. The worklist renders only when there are film rows
-       to show; episodes do not depend on a film row existing, and a screen that disappeared whenever movies.json
-       came back empty would be a screen the owner cannot find when the catalogue is the thing that is wrong. It
-       is behind the same Local guard, because its save needs the granted folder and a control that cannot work
-       is worse than no control. The screen fetches nothing until the owner opens it. *@
-    @if (Local)
-    {
-        <EpisodeScreen />
-    }
 </div>
 
 @code {
@@ -141,7 +132,7 @@
     // ElementReference.FocusAsync() does not add tabindex itself -- it fails silently on an element that cannot
     // take focus. The heading text is also the name the route announcer's table has to carry, character for
     // character, so these two strings are one string in two files and changing one means changing both.
-    internal const string Heading = "Record editor";
+    internal const string Heading = "Movie editor";
 
     internal const string NotLocalSentence =
         "The record editor runs on your own machine only. This copy of the site was not served by the "
@@ -209,7 +200,7 @@
         "Whether a title is a movie or a series is decided by which tab of the sheet its row is on: Movies or "
         + "Shows. The list of published records on this page holds movies only, because it reads the published "
         + "movies.json, so a series whose row is on the Movies tab appears in that list as a movie, and "
-        + $"nothing on this screen can move it. The {EpisodeScreen.Heading} section reads the published "
+        + "nothing on this screen can move it. The Episodes section reads the published "
         + "series files rather than movies.json.";
 
     /// <summary>

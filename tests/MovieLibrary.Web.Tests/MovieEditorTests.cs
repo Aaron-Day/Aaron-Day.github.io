@@ -383,7 +383,7 @@ public sealed class MovieEditorTests
         // not entail that at all, so while that clause sat between the two the "so" hung off the wrong one.
         var moviesJson = tabs.IndexOf("movies.json", StringComparison.Ordinal);
         var consequence = tabs.IndexOf("appears in that list as a movie", StringComparison.Ordinal);
-        var episodes = tabs.IndexOf(EpisodeScreen.Heading + " section", StringComparison.Ordinal);
+        var episodes = tabs.IndexOf("Episodes section", StringComparison.Ordinal);
 
         Assert.True(moviesJson >= 0 && consequence >= 0 && episodes >= 0,
             "The movies-only paragraph must name movies.json, the consequence it entails and the episode "
@@ -448,13 +448,10 @@ public sealed class MovieEditorTests
         Assert.Equal(2, section.QuerySelectorAll("li").Length);
         Assert.StartsWith("Hollow Moon", section.QuerySelectorAll("li")[0].TextContent, StringComparison.Ordinal);
 
-        // THREE h2s, all children of the same parent as the h1's siblings, in the page's own order: the
-        // hidden section, then the worklist, then the episode screen. The third is a SIBLING of the other two
-        // and not something under the worklist -- episodes do not depend on a film row existing -- so it is
-        // an h2 as well, and this is where that order is pinned.
+        // TWO h2s, both children of the h1's parent, in the page's own order: the hidden section, then the
+        // worklist. This is where that order is pinned.
         var headings = cut.FindAll("h2").Select(h => h.TextContent).ToList();
-        Assert.Equal(
-            [MovieEditor.HiddenHeading, MovieEditor.WorklistHeading, EpisodeScreen.Heading], headings);
+        Assert.Equal([MovieEditor.HiddenHeading, MovieEditor.WorklistHeading], headings);
         Assert.Single(cut.FindAll("h1"));
         var worklistHeading = cut.FindAll("h2").Single(h => h.TextContent == MovieEditor.WorklistHeading);
         Assert.Same(cut.Find("h1").ParentElement, section.ParentElement);

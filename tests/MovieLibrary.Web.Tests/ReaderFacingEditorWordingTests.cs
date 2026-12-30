@@ -110,7 +110,7 @@ public sealed class ReaderFacingEditorWordingTests
         var head = context.Render<HeadOutlet>();
         EditorPage.Render(context);
 
-        head.WaitForAssertion(() => Assert.Equal("Record editor - Aaron's library", head.Find("title").TextContent));
+        head.WaitForAssertion(() => Assert.Equal("Movie editor - Aaron's library", head.Find("title").TextContent));
     }
 
     private sealed class NoMovies : ICatalogSource

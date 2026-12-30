@@ -26,7 +26,7 @@ public sealed class EditorShellTests
             throw new NotSupportedException("This test source serves films only.");
 
         public Task<(CatalogState State, IReadOnlyList<MovieLibrary.Core.Models.GameRecord> Games)> GamesAsync() =>
-            throw new NotSupportedException("This test source serves films only.");
+            Task.FromResult((CatalogState.Ready, (IReadOnlyList<MovieLibrary.Core.Models.GameRecord>)[]));
 
         public Task<(CatalogState State, IReadOnlyList<MovieLibrary.Core.Models.MovieRecord> Movies)> MoviesAsync() =>
             Task.FromResult((CatalogState.Ready, (IReadOnlyList<MovieLibrary.Core.Models.MovieRecord>)[]));
@@ -53,12 +53,72 @@ public sealed class EditorShellTests
     }
 
     [Fact]
-    public void TheEditorIsRoutedAtTheOneAddressAndNowhereElse()
+    public void TheMoviesAndTvPagesAreRoutedAtTheirOwnAddressesAndNowhereElse()
     {
-        var routes = typeof(MovieEditor).GetCustomAttributes(typeof(RouteAttribute), false)
-            .Cast<RouteAttribute>().Select(r => r.Template).ToList();
+        static IEnumerable<string> Routes(Type page) =>
+            page.GetCustomAttributes(typeof(RouteAttribute), false)
+                .Cast<RouteAttribute>().Select(r => r.Template).Order(StringComparer.Ordinal);
 
-        Assert.Equal(["/editor"], routes);
+        // "/editor" stays beside the longer spelling so the address already in use keeps working.
+        Assert.Equal(["/editor", "/editor/movies"], Routes(typeof(MovieEditor)));
+        Assert.Equal(["/editor/tv"], Routes(typeof(TvEditor)));
+    }
+
+    [Fact]
+    public void EachEditorPageNamesItselfInItsOwnHeading()
+    {
+        // THE HEADING IS THE PAGE'S REPORT OF ITSELF. FocusOnNavigate lands on it, so after a change of page
+        // the first thing spoken is this string -- which is why the three must differ and why each must say
+        // which library it edits rather than what the component is called.
+        Assert.Equal("Movie editor", MovieEditor.Heading);
+        Assert.Equal("TV editor", TvEditor.Heading);
+        Assert.Equal("Game editor", GameEditor.Heading);
+
+        Assert.Equal(
+            3,
+            new[] { MovieEditor.Heading, TvEditor.Heading, GameEditor.Heading }
+                .Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
+    public async Task EachEditorPageRendersItsHeadingAsAFocusableH1()
+    {
+        foreach (var environment in new[] { "Development", "Production" })
+        {
+            await using var context = Context(environment);
+
+            foreach (var (heading, cut) in new (string, IRenderedComponent<IComponent>)[]
+                     {
+                         (MovieEditor.Heading, context.Render<MovieEditor>()),
+                         (TvEditor.Heading, context.Render<TvEditor>()),
+                         (GameEditor.Heading, context.Render<GameEditor>()),
+                     })
+            {
+                var h1 = Assert.Single(cut.FindAll("h1"));
+                Assert.Equal(heading, h1.TextContent.Trim());
+                Assert.Equal("-1", h1.GetAttribute("tabindex"));
+            }
+        }
+    }
+
+    [Fact]
+    public async Task TheEpisodeScreenIsOnTheTvPageAndNotOnTheMoviesPage()
+    {
+        await using var context = Context("Development");
+
+        Assert.Single(context.Render<TvEditor>().FindAll("div.episode-screen"));
+        Assert.Empty(context.Render<MovieEditor>().FindAll("div.episode-screen"));
+    }
+
+    [Fact]
+    public async Task OutsideDevelopmentTheTvPageRendersOneSentenceAndNoEpisodeScreen()
+    {
+        await using var context = Context("Production");
+
+        var cut = context.Render<TvEditor>();
+
+        Assert.Equal(TvEditor.NotLocalSentence, Assert.Single(cut.FindAll("p")).TextContent.Trim());
+        Assert.Empty(cut.FindAll("button"));
     }
 
     [Fact]

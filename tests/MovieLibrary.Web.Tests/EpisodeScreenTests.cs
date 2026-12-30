@@ -719,7 +719,7 @@ public class EpisodeScreenTests
         // empty bucket is a section that states its own emptiness rather than a heading over nothing.
         Assert.Equal(
             [EpisodeScreen.UnplacedHeading, EpisodeScreen.SeasonsHeading],
-            cut.FindAll("h4").Select(h => h.TextContent.Trim()));
+            cut.FindAll("h3").Select(h => h.TextContent.Trim()));
 
         // And the series is still fully rendered, which is what a guard that emptied the screen fails.
         Assert.Single(cut.FindAll("details.episode-season"));

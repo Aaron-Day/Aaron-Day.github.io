@@ -1,0 +1,40 @@
+@page "/editor/tv"
+@inject IWebAssemblyHostEnvironment Environment
+
+<PageTitle>@Heading - Aaron's library</PageTitle>
+
+@* NO LOAD STATE, NO REGION AND NO FOCUS MOVE OF THIS PAGE'S OWN. The episode screen fetches nothing until it
+   is opened, and it reports its own state in its own paragraph. NO FLUENT EITHER: that screen is native, so
+   the bundle the movie editor links has no reader here.
+   A DIV AND NEVER A SECTION: a section with no name is a generic container, a section WITH one is a region
+   landmark this project's accessibility gate fails on. *@
+<div class="editor-scope">
+    @* Focusable, because App.razor's FocusOnNavigate selector is "#app h1" and FocusAsync() does not add
+       tabindex itself: it fails silently on an element that cannot take focus. The heading text is also the
+       name the route announcer's table has to carry, character for character. *@
+    <h1 tabindex="-1">@Heading</h1>
+
+    @if (Local)
+    {
+        <EpisodeScreen />
+    }
+    else
+    {
+        <div class="catalog-state">
+            <p>@NotLocalSentence</p>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Literal and never computed, so the heading can never come out empty.</summary>
+    internal const string Heading = "TV editor";
+
+    internal const string NotLocalSentence =
+        "The TV editor runs on your own machine only. This copy of the site was not served by the "
+        + "development server, so there is nothing here to edit.";
+
+    // The second guard, as the other two editor pages have it: a Debug build served by something other than
+    // the development server reports Production, and the screen's save has nothing to write to there.
+    private bool Local => Environment.IsDevelopment();
+}

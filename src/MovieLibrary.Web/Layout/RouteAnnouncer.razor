@@ -76,14 +76,14 @@
         // here set.
         var p when p.StartsWith("games/", StringComparison.Ordinal) => null,
 #if DEBUG
-        // The local record editor. Debug only, because Release does not serve this address at all and
-        // announcing a name for an address the router answers with its not-found page would be a lie. The
-        // string is MovieEditor.Heading, character for character.
-        "editor" => "Record editor",
-
-        // The local game editor, a second Debug-only address. The string is GameEditor.Heading, character for
-        // character: a new route with no entry here is announced as "Page not found" on a page that exists,
-        // which is silent in every test but the twin of the record editor's in RouteAnnouncerTests.
+        // The local editor's three pages, at four addresses: the movie editor answers both "editor" and
+        // "editor/movies". Debug only, because Release does not serve these addresses at all and announcing a
+        // name for an address the router answers with its not-found page would be a lie. Each string is its
+        // page's Heading constant, character for character, and every address has to be listed: a route with
+        // no entry here is announced as "Page not found" on a page that exists, which nothing but the route's
+        // own case in RouteAnnouncerTests would notice.
+        "editor" or "editor/movies" => "Movie editor",
+        "editor/tv" => "TV editor",
         "editor/games" => "Game editor",
 #endif
         _ => "Page not found",   // the router renders its not-found page for every address that matches no route
