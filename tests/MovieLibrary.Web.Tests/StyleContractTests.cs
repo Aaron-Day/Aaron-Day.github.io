@@ -252,7 +252,8 @@ public class StyleContractTests
         // RE-MEASURED on 2026-12-28 at twenty-two, one of them Games.razor.css. The breakdown had
         // drifted too -- it read fourteen web and five editor over a tree holding fifteen and seven --
         // so the words below were re-counted rather than incremented.
-        // RE-MEASURED on 2026-12-29 at twenty-six: the TV editor's sheet and the editor bar's.
+        // RE-MEASURED on 2026-12-29 at twenty-six: the twenty-two, the games facet panel's and the game page's
+        // sheets, which went in without the figure being moved, then the TV editor's sheet and the editor bar's.
         Assert.True(sheets.Count >= 26,
             "This rule found " + sheets.Count + " component stylesheets. There are twenty-six: seventeen in "
             + "the web project and nine in the editor. Fewer means WebRoot.FilesWithEditor stopped finding "
@@ -2644,7 +2645,8 @@ public class StyleContractTests
     public void AppCssReadsNoBootstrapTokenInADeclaration()
     {
         var sheets = WebRoot.FilesWithEditor("*.razor.css").ToList();
-        // RE-MEASURED on 2026-12-28 at twenty-two, with the scan above.
+        // RE-MEASURED on 2026-12-29 at twenty-six, the same component sheets NoViewportUnitSitsBelowBodyInAny-
+        // ComponentStylesheet counts, and its comment says where the four since twenty-two came from.
         Assert.True(sheets.Count >= 26, "Fewer scoped stylesheets than exist were found, so this scan would skip some.");
 
         var all = new List<(string Path, string Css)> { ("wwwroot/css/app.css", WithoutComments(AppCss)) };
@@ -2696,6 +2698,26 @@ public class StyleContractTests
             + "test would read no rule at all and pass on nothing.");
         Assert.DoesNotContain("white-space", facts.Groups["body"].Value, StringComparison.Ordinal);
     }
+    /// <summary>
+    /// The editor bar marks its current link with something other than colour (SC 1.4.1 Use of Color, Level A).
+    /// </summary>
+    /// <remarks>
+    /// No markup test can see this: <c>aria-current</c> stays on the link whether or not anything is drawn for
+    /// it. The exception the underline rule makes for this bar also leans on the border, so both the border and
+    /// the weight are held, each on the current link's own rule.
+    /// </remarks>
+    [Fact]
+    public void TheEditorBarMarksItsCurrentLinkWithABorderAndAWeightAndNotByColourAlone()
+    {
+        var css = WithoutComments(
+            WebRoot.ReadSibling("MovieLibrary.Web.Editor", "Components", "EditorBar.razor.css"));
+
+        var current = Regex.Match(css, @"\.editor-bar a\[aria-current=""page""\]\s*\{(?<body>[^}]*)\}");
+        Assert.True(current.Success, "EditorBar.razor.css declares no rule for the current link.");
+        Assert.Matches(@"border-bottom\s*:\s*3px\s+solid\b", current.Groups["body"].Value);
+        Assert.Matches(@"font-weight\s*:\s*600\b", current.Groups["body"].Value);
+    }
+
     /// <summary>
     /// Every routed editor page re-declares the narrowed target token, because a scoped sheet cannot reach
     /// another component's markup and the figure is the owner's decision rather than a default.

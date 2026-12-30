@@ -1,6 +1,7 @@
 /* THE SITE HEADER'S LOOK, from NavMenu.razor.css: standalone links with no resting underline, and the current
-   one marked by a 3px accent border and a heavier weight. THE BORDER IS THE SIGNAL THAT IS NOT COLOUR
-   (SC 1.4.1), and forced colors keeps a border where it may repaint both colour and weight.
+   one marked by a 3px accent border and a heavier weight. NEITHER MARK RELIES ON COLOUR (SC 1.4.1): what
+   tells the current link apart is that it has a border at all and that its text is heavier. Forced-colors
+   mode may repaint the border, and it leaves both the border and the weight in place.
 
    THE TARGET FLOOR IS READ AND NEVER WRITTEN: each editor page declares --touch on the wrapper this bar sits
    in. NO FOCUS RULE: app.css's :focus-visible already rings these links. */

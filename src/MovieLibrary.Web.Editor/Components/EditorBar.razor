@@ -5,10 +5,19 @@
    Position and name tell them apart, and a reader whose focus lands on the h1 reaches this one by Tab.
    NAMED "Editor" AND NOT "Editor navigation": a screen reader adds the landmark's own word to the name.
 
-   THE VISIBLE LABELS ARE SINGULAR SO THAT NONE REPEATS ONE IN THE HEADER. A list of every link on the page
-   carries no landmark, so the header's "Movies" and a second "Movies" here would be two identical strings
-   leading to different places. EACH SPOKEN NAME IS THE HEADING OF THE PAGE IT LEADS TO, read from that page
-   and containing the visible label, which is what SC 2.5.3 Label in Name asks.
+   EACH LINK'S ACCESSIBLE NAME IS THE HEADING OF THE PAGE IT LEADS TO, read from that page. The public
+   header's Movies, TV and Games are on the same page as these links, and a list of every link on a page
+   carries no landmark, so links named by the header's own words would put three strings in it twice, each
+   pair leading to different places. Naming a link by its target's heading is also the rule the public nav
+   is held to.
+
+   THAT IS WHY THE VISIBLE LABELS ARE SINGULAR. SC 2.5.3 Label in Name asks an accessible name to contain its
+   visible label: "Movies" is not contained in "Movie editor", nor "Games" in "Game editor", while "Movie",
+   "TV" and "Game" are each contained in theirs. The visible TV is still the header's own word; it is the
+   accessible names that differ.
+
+   EACH PAGE RENDERS THIS BAR ONLY WHEN IT IS LOCAL. Outside Development every editor page is a refusal, so
+   a bar there would offer three links that each lead to one.
 
    MOVIES POINTS AT /editor/movies AND NEVER AT /editor. Both are one component, so a move between them
    changes no page type and FocusOnNavigate moves no focus: a press that says nothing. This way that press is

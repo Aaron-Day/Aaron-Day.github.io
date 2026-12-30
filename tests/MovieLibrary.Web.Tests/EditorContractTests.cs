@@ -596,6 +596,10 @@ public sealed class EditorContractTests
     /// 29, re-measured on 2026-12-29: the episode screen moved to the TV page, so the eighth scope no longer
     /// renders the movie page's worklist around it.
     /// </para>
+    /// <para>
+    /// 57, re-measured on 2026-12-29 with the editor bar: the 29 and four more in each of the seven local
+    /// scopes, which are the bar's landmark and its three links.
+    /// </para>
     /// </remarks>
     private const int AriaAttributeFloor = 57;
 
@@ -670,8 +674,10 @@ public sealed class EditorContractTests
     /// renders the worklist (its <c>role="list"</c>), which is five of the eight, a second in each of the
     /// three open-row scopes (the worklist panel's <c>role="group"</c>), and the episode screen's own episode
     /// panel (the same role, for the same reason) in the scope that opens the episode section. It read seven
-    /// across seven scopes, which is what it was measured at on 2026-12-08. Eight since 2026-12-29: the
-    /// episode screen moved to the TV page, so the eighth scope renders no worklist and no list role.
+    /// across seven scopes, which is what it was measured at on 2026-12-08. It fell to eight on 2026-12-29,
+    /// when the episode screen moved to the TV page and the eighth scope stopped rendering a worklist and its
+    /// list role. Fifteen since the editor bar, the same day: those eight and the bar's <c>role="list"</c> in
+    /// each of the seven local scopes.
     /// </summary>
     private const int RoleFloor = 15;
 }

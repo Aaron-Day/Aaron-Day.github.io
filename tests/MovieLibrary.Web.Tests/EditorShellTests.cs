@@ -204,7 +204,10 @@ public sealed class EditorShellTests
         var bar = At(context, page, address).Find("nav[aria-label='Editor']");
         var links = bar.QuerySelectorAll("a");
 
-        // SINGULAR, so that no label repeats one in the site header above, which reads Movies and Games.
+        // SINGULAR BECAUSE EACH LINK IS NAMED BY ITS PAGE'S HEADING, asserted next: a name has to contain its
+        // visible label, and "Movies" is not contained in "Movie editor", nor "Games" in "Game editor". The
+        // headings are the names so that a list of every link on the page does not give these and the site
+        // header's Movies, TV and Games the same three strings.
         Assert.Equal(["Movie", "TV", "Game"], links.Select(a => a.TextContent.Trim()));
 
         // The spoken name is the heading of the page the link leads to, so the two cannot come to differ.
@@ -275,7 +278,9 @@ public sealed class EditorShellTests
 
         var links = context.Render<NavMenu>().FindAll("a");
 
-        Assert.Equal(NavMenu.Items.Length + 1, links.Count);
+        // The wordmark and the four walls, counted here and not from NavMenu.Items, which is what renders them.
+        // The count also keeps the rule below from passing over no links at all.
+        Assert.Equal(5, links.Count);
         Assert.All(links, a => Assert.False(a.HasAttribute("aria-current")));
     }
 
