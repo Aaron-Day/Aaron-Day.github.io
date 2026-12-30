@@ -77,14 +77,6 @@ public sealed class ReaderFacingEditorWordingTests
             MovieEditor.DetailsForAnotherFilm(550));
     }
 
-    /// <summary>Said after the page has gone, so it has no details to retry from and may offer no retry.</summary>
-    [Fact]
-    public void TheReportOfDetailsLostWithTheirPageOffersNoRetry() =>
-        Assert.Equal(
-            " The movie's TMDB details were not saved. enrich-cache/movies/550.json could not be written, so "
-                + "the next build will ask TMDB for them and spend one request doing it.",
-            MovieEditor.DetailsLost(550));
-
     [Fact]
     public void TheReportsHeHasToActOnNameTheMovie()
     {
@@ -92,19 +84,25 @@ public sealed class ReaderFacingEditorWordingTests
             "The correction to Se7en (1995) was not saved. Why. Open that movie's record to save it again.",
             MovieEditor.LeftNotSaved("Se7en (1995)", "Why."));
         Assert.Equal(
-            "About Se7en (1995): Report. That button is in this movie's own record, so open that record first.",
-            MovieEditor.LeftRetry("Se7en (1995)", "Report."));
+            "The TMDB details for Se7en (1995) were not saved. enrich-cache/movies/550.json could not be "
+                + "written, so the next build will ask TMDB for them and spend one request doing it. The details "
+                + "are still held: open that movie's record and press \"Save to folder\", which tries that one "
+                + "file and nothing else.",
+            MovieEditor.LeftRetry("Se7en (1995)", 550));
         Assert.Equal(
-            "About Se7en (1995): The movie's TMDB details were not saved. enrich-cache/movies/550.json could "
-                + "not be written, so the next build will ask TMDB for them and spend one request doing it.",
+            "The TMDB details for Se7en (1995) were not saved. enrich-cache/movies/550.json could not be "
+                + "written, so the next build will ask TMDB for them and spend one request doing it.",
             MovieEditor.LeftDetailsLost("Se7en (1995)", 550));
+        Assert.Equal(
+            "Se7en (1995) still needs a match decision, made in that movie's own record. Report.",
+            MovieEditor.LeftUndecided("Se7en (1995)", "Report."));
     }
 
     [Fact]
     public void TheReportOfTypingThatCouldNotBeKeptClaimsNoEarlierRead() =>
         Assert.Equal(
-            "What the record store now says about at least one record is not what was typed against, so that "
-                + "typing could not be kept.",
+            "Your typing for at least one movie was not kept, because the record store now says something "
+                + "different for it. Check that movie's record and type the change again.",
             MovieEditor.TypingDroppedSentence);
 
     [Fact]

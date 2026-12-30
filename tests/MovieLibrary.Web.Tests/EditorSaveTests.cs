@@ -1975,8 +1975,8 @@ public sealed class EditorSaveTests
         cut = await LeaveAndReturn(context);
 
         Assert.Equal(
-            "What the record store now says about at least one record is not what was typed against, so that "
-            + "typing could not be kept. The library holds 1 records.",
+            "Your typing for at least one movie was not kept, because the record store now says something "
+            + "different for it. Check that movie's record and type the change again. The library holds 1 records.",
             Paragraph(cut));
         Assert.Equal(moves + 1, FocusMoves(context));
     }
@@ -2412,10 +2412,15 @@ public sealed class EditorSaveTests
         var cut = OpenIn(context);
         Assert.DoesNotContain("Saved.", Paragraph(cut), StringComparison.Ordinal);
 
+        var before = OutrightMoves(context).Count;
+        var state = cut.Find("p.record-state").GetAttribute("blazor:elementreference");
+
         GrantFolder(cut);
 
         cut.WaitForAssertion(() => Assert.Equal(
             $"{SavedReport}{MovieEditor.DetailsWritten(550)} {Holds}", Paragraph(cut)));
+
+        AssertReportedInTheRow(context, cut, before, state, $"{SavedReport}{MovieEditor.DetailsWritten(550)}");
 
         cut = await LeaveAndReturn(context);
 
@@ -2465,17 +2470,176 @@ public sealed class EditorSaveTests
         var folder = new Lapsed(StoreOf(sevens));
         await using var context = Session(folder, source: new Source([Fight, Seven], fixtures: false));
         var cut = await TypeOnSevenThenReturn(context);
-        var button = cut.Find("fluent-button.record-folder").GetAttribute("blazor:elementreference");
         var before = OutrightMoves(context).Count;
+        var state = cut.Find("p.record-state").GetAttribute("blazor:elementreference");
 
         GrantFolder(cut);
 
         cut.WaitForAssertion(() => Assert.Equal(
             $"{MovieEditor.TypingDroppedSentence} {HoldsTwo}", Paragraph(cut)));
+        AssertReportedInTheRow(context, cut, before, state, MovieEditor.TypingDroppedSentence);
+    }
 
-        // One move, and not to the folder button: the container's new text is what reports the loss.
-        cut.WaitForAssertion(() => Assert.Equal(before + 1, OutrightMoves(context).Count));
-        Assert.NotEqual(button, OutrightMoves(context)[^1]);
+    /// <summary>One move, to the open row's outcome container: not to the folder button, and not out of the row.</summary>
+    private static void AssertReportedInTheRow(
+        BunitContext context, IRenderedComponent<MovieEditor> cut, int movesBefore, string? state, string report)
+    {
+        cut.WaitForAssertion(() => Assert.Equal(movesBefore + 1, OutrightMoves(context).Count));
+        Assert.Equal(report, Outcome(cut));
+        Assert.False(string.IsNullOrEmpty(state));
+        Assert.Equal(state, OutrightMoves(context)[^1]);
+    }
+
+    /// <summary>The row in front of him, typed into on an earlier visit, is replaced by the file and says so.</summary>
+    [Fact]
+    public async Task AGrantReplacesEarlierTypingInTheOpenRowAndSaysSo()
+    {
+        var folder = new Lapsed(StoreOf(SavedId));
+        await using var context = Session(folder);
+        var cut = OpenIn(context);
+        Fill(cut, "display-title", "Fight Club (1999)");
+        cut = await LeaveAndReturn(context);
+        Assert.Equal("Fight Club (1999)", Box(cut, "display-title"));
+        var before = OutrightMoves(context).Count;
+        var state = cut.Find("p.record-state").GetAttribute("blazor:elementreference");
+
+        GrantFolder(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal("807", Box(cut, "tmdb-id")));
+        Assert.Equal("", Box(cut, "display-title"));
+        AssertReportedInTheRow(context, cut, before, state, MovieEditor.TypingDroppedSentence);
+    }
+
+    [Fact]
+    public async Task AGrantWhoseRowHeClosedDoesNotTakeFocusFromWhereHeWent()
+    {
+        var folder = new Lapsed(StoreOf(SavedId));
+        var source = new Source([Fight], fixtures: false);
+        await using var context = Session(folder, source: source);
+        var cut = OpenIn(context);
+        Fill(cut, "display-title", "Fight Club (1999)");
+        cut = await LeaveAndReturn(context);
+        var before = OutrightMoves(context).Count;
+        var unmoved = FocusMoves(context);
+
+        var held = source.Held = new();
+        GrantFolder(cut);
+        Page.Toggle(cut, FightKey).Click();
+        await context.Renderer.Dispatcher.InvokeAsync(() => held.SetResult((CatalogState.Ready, [Fight])));
+
+        cut.WaitForAssertion(() =>
+            Assert.StartsWith(MovieEditor.TypingDroppedSentence, Paragraph(cut), StringComparison.Ordinal));
+        cut.WaitForAssertion(() => Assert.Equal(unmoved + 1, FocusMoves(context)));
+        Assert.Equal(before, OutrightMoves(context).Count);
+    }
+
+    /// <summary>
+    /// The next page reads the file before the write lands and collects after it has, with the payload still out.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AVisitThatReadTheFileBeforeTheWriteLandedLeavesTheReportForTheNext(bool payloadFails)
+    {
+        var disk = new Disk { Hold = "writeText", PayloadFails = payloadFails };
+        var source = new Source([Fight], fixtures: false);
+        await using var context = SessionOn(disk, source);
+        SaveFightClub(context);
+        await context.DisposeComponentsAsync();
+
+        var held = source.Held = new();
+        var early = EditorPage.Render(context);
+        disk.Hold = "writePayload";
+        await Finish(context, disk);
+        await context.Renderer.Dispatcher.InvokeAsync(() => held.SetResult((CatalogState.Ready, [Fight])));
+        source.Held = null;
+        early.WaitForAssertion(() => Assert.Equal(Holds, Paragraph(early)));
+        await Finish(context, disk);
+        await context.DisposeComponentsAsync();
+
+        var cut = OpenIn(context);
+
+        Assert.Equal(
+            payloadFails
+                ? $"{SavedReport} {MovieEditor.LeftDetailsLost(FightName, 550)} {Holds}"
+                : $"{SavedReport}{MovieEditor.DetailsWritten(550)} {Holds}",
+            Paragraph(cut));
+    }
+
+    /// <summary>A save that only adds the runtime to a hand-written record reads the same before and after.</summary>
+    [Fact]
+    public async Task ASaveThatChangesNothingTheFormShowsIsStillReported()
+    {
+        var disk = new Disk
+        {
+            Store = StoreOf(SavedId with { Records = [new RecordOverride(TmdbId: 807)] }),
+            Hold = "writeText",
+        };
+        await using var context = SessionOn(disk);
+        var cut = OpenIn(context);
+        Press(cut);
+        await context.DisposeComponentsAsync();
+        await Finish(context, disk);
+
+        cut = OpenIn(context);
+
+        Assert.StartsWith("Saved.", Paragraph(cut), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AShortlistSaveHeDidNotWaitForNamesTheMovie()
+    {
+        var disk = new Disk { Store = ShortlistedFightClub(), Hold = "writeText" };
+        await using var context = SessionOn(disk);
+        var cut = OpenIn(context);
+        Fill(cut, "display-title", "Fight Club (1999)");
+        Press(cut);
+        await context.DisposeComponentsAsync();
+        await Finish(context, disk);
+
+        cut = OpenIn(context);
+
+        Assert.StartsWith(
+            MovieEditor.LeftUndecided(FightName, "Saved. "), Paragraph(cut),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>A retry is not offered where the file has moved on and the draft holding the details is dropped.</summary>
+    [Fact]
+    public async Task AFailedPayloadOnlySaveOffersNoRetryOnceItsDraftIsDropped()
+    {
+        var disk = new Disk { PayloadFails = true };
+        await using var context = SessionOn(disk);
+        var first = SaveFightClub(context);
+        first.WaitForAssertion(() => Assert.StartsWith("Saved.", Outcome(first), StringComparison.Ordinal));
+        disk.Hold = "writePayload";
+        Press(first);
+        await context.DisposeComponentsAsync();
+        await Finish(context, disk);
+        disk.Store = StoreOf(SavedId);
+
+        var cut = OpenIn(context);
+
+        Assert.StartsWith($"{MovieEditor.LeftDetailsLost(FightName, 550)} ", Paragraph(cut), StringComparison.Ordinal);
+        Assert.DoesNotContain("still held", Paragraph(cut), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TryAgainTakesDownTheReportItWasPressedUnder()
+    {
+        var disk = new Disk { Hold = "writeText", StoreFails = true };
+        await using var context = SessionOn(disk);
+        SaveFightClub(context);
+        await context.DisposeComponentsAsync();
+        await Finish(context, disk);
+        disk.Unreadable = true;
+        var cut = OpenIn(context);
+        Assert.StartsWith("The correction to ", Paragraph(cut), StringComparison.Ordinal);
+        disk.Unreadable = false;
+
+        cut.Find("button.try-again").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(Holds, Paragraph(cut)));
     }
 
     [Fact]
@@ -2535,8 +2699,7 @@ public sealed class EditorSaveTests
 
         var cut = OpenIn(context);
 
-        var expected = MovieEditor.LeftRetry(
-            FightName, MovieEditor.NothingToSaveSentence + MovieEditor.DetailsNotWrittenRetryable(550));
+        var expected = MovieEditor.LeftRetry(FightName, 550);
         Assert.Equal(fails ? $"{expected} {Holds}" : Holds, Paragraph(cut));
     }
 

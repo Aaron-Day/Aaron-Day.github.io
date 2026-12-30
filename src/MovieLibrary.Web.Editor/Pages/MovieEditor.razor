@@ -155,8 +155,8 @@
     /// had been read at all.
     /// </remarks>
     internal const string TypingDroppedSentence =
-        "What the record store now says about at least one record is not what was typed against, so that "
-        + "typing could not be kept.";
+        "Your typing for at least one movie was not kept, because the record store now says something "
+        + "different for it. Check that movie's record and type the change again.";
 
     /// <summary>
     /// The disclosure's own name, and it is the question rather than the subject: he came looking for a
@@ -433,27 +433,29 @@
         + "still held and nothing else here needs writing, so press \"" + RecordForm.SaveToFolderName
         + "\" again: that press tries this one file and nothing else.";
 
-    /// <summary>
-    /// The payload failure reported after its page had gone: <see cref="DetailsNotWritten"/>'s opening, with no
-    /// retry offered because the details went with the page.
-    /// </summary>
-    internal static string DetailsLost(int tmdbId) =>
-        $" The movie's TMDB details were not saved. {CachePayload.RepoRelativePathFor(tmdbId)} could not be "
-        + "written, so the next build will ask TMDB for them and spend one request doing it.";
-
-    // THE REPORTS A LATER VISIT MAKES THAT HE HAS TO ACT ON. It opens with no row open and may collect several
-    // at once, so each says which movie it is about.
+    // THE REPORTS A LATER VISIT MAKES THAT HAVE TO SAY WHICH MOVIE. It opens with no row open and may collect
+    // several at once. Not all of them ask anything of him: lost details need no action.
 
     /// <summary>A store write that failed after its page had gone.</summary>
     internal static string LeftNotSaved(string film, string why) =>
         $"The correction to {film} was not saved. {why} Open that movie's record to save it again.";
 
     /// <summary>A payload that failed where the store already held the save, so the draft still has it.</summary>
-    internal static string LeftRetry(string film, string report) =>
-        $"About {film}: {report} That button is in this movie's own record, so open that record first.";
+    internal static string LeftRetry(string film, int tmdbId) =>
+        LeftDetailsLost(film, tmdbId) + " The details are still held: open that movie's record and press \""
+        + RecordForm.SaveToFolderName + "\", which tries that one file and nothing else.";
 
-    /// <summary>A payload lost with its page, after the store was written.</summary>
-    internal static string LeftDetailsLost(string film, int tmdbId) => $"About {film}:{DetailsLost(tmdbId)}";
+    /// <summary>A payload that failed, with nothing left to retry it from.</summary>
+    internal static string LeftDetailsLost(string film, int tmdbId) =>
+        $"The TMDB details for {film} were not saved. {CachePayload.RepoRelativePathFor(tmdbId)} could not be "
+        + "written, so the next build will ask TMDB for them and spend one request doing it.";
+
+    /// <summary>
+    /// A save that left a shortlist standing. Its verdict asks him to choose, and says "the row" and "this
+    /// record" with no row open to mean.
+    /// </summary>
+    internal static string LeftUndecided(string film, string report) =>
+        $"{film} still needs a match decision, made in that movie's own record. {report}";
 
     private static string Named(MovieRecord movie) =>
         movie.Y is { } year ? $"{movie.T} ({year.ToString(CultureInfo.InvariantCulture)})" : movie.T;
@@ -684,8 +686,8 @@
     //  - the draft book is shared, so any late write into it from a page that has gone would have to allow for
     //    typing made since, and for drafts an explicit re-read has cleared;
     //  - a page that read the file before the first page's write landed holds the old store, and `saving` is
-    //    per page, so a save from it could write over the first. It also hears of the first save only on the
-    //    visit after.
+    //    per page, so a save from it could write over the first. It does not collect that save's verdict
+    //    either, which stays in the book until a visit reads the record otherwise than it was before the save.
 
     /// <summary>
     /// Takes the reports left by saves whose page had gone, and keeps the ones still true of what was just read.
@@ -694,24 +696,40 @@
     /// A report of a written store waits for a read that can be held against it. Taken on a visit that read no
     /// rows or no file, it would be spent, and the next read would drop the saved draft as if something else had
     /// changed the record. The download route writes no folder, so there is never a file to wait for.
+    /// <para>A read that shows the record as it was BEFORE the save may have been made before the write landed,
+    /// so it is held against nothing either: spent there, the next read would drop the saved draft the same
+    /// way.</para>
     /// </remarks>
     private IReadOnlyList<LeftSave> CollectLeftSaves(EditorState read)
     {
         var readable = read.Catalog != CatalogState.Failed
             && (read.Store == StoreReading.Read || read.Store == StoreReading.NotRead && !read.ApiSupported);
 
-        var saves = drafts.Take(save => !ReferenceEquals(save, unsettled) && (save.Written is null || readable));
+        var saves = drafts.Take(save => !ReferenceEquals(save, unsettled)
+            && (save.Written is null || readable && !ReadsAsBeforeTheSave(save, read)));
 
         // A record changed again since the save no longer holds what "Saved." would claim for it.
         leftReports = string.Join(" ", saves
             .Where(save => read.Store != StoreReading.Read || save.Written is null
                 || read.Rows.All(row => row.Movie.K != save.Key || save.Written.BuiltAs(Built(row, row.Entry))))
-            .Select(save => save.Sentence)
+            .Select(save => save.IfDetailsGone is { } gone && !DetailsOutlast(save.Key, read) ? gone : save.Sentence)
             .Prepend(leftReports)
             .Where(said => said.Length > 0));
 
         return saves;
     }
+
+    /// <summary>Whether the file states the record as it did before the save, and not as the save wrote it.</summary>
+    private static bool ReadsAsBeforeTheSave(LeftSave save, EditorState read) =>
+        read.Store == StoreReading.Read && read.Rows.Any(row => row.Movie.K == save.Key
+            && save.Before?.BuiltAs(Built(row, row.Entry)) == true
+            && save.Written?.BuiltAs(Built(row, row.Entry)) == false);
+
+    /// <summary>Whether this visit still has the details a retry would write, once it has dropped its drafts.</summary>
+    private bool DetailsOutlast(string key, EditorState read) =>
+        drafts.TryGetValue(key, out var held) && held.DetailsToCache is not null
+        && (read.Store != StoreReading.Read
+            || read.Rows.All(row => row.Movie.K != key || held.BuiltAs(Built(row, row.Entry))));
 
     /// <summary>Whether this visit dropped a draft that had been typed into.</summary>
     private bool typingDropped;
@@ -785,7 +803,7 @@
     }
 
     /// <summary>
-    /// A retry that succeeded, or a grant whose read took its own button off the screen: either way the
+    /// A retry that succeeded, or a grant whose read took its own row off the screen: either way the
     /// control that had focus no longer exists, so there is nothing to ask the unmoved helper and the move is
     /// made outright, through <c>EditorFocus.Outright</c>. That is this project's own helper, and it exists
     /// because this project cannot reach the web project's <c>PageFocus.Outright</c> (its class remark says
@@ -804,7 +822,8 @@
     /// THE CONTAINER AND NOT THE HEADING. This page has no polite region of its own to state an outcome with
     /// (A48, C1), so the container's own new text IS the statement. C2's objection to focusing .catalog-state
     /// was about a save outcome raised from row n, where focus would travel; the retry was pressed inside this
-    /// container, so it does not.
+    /// container, so it does not. A grant is pressed inside a row, and comes here only where that row is gone:
+    /// with the row still there, what its read has to report goes to the form's own outcome container.
     /// </para>
     /// </remarks>
     private bool retryLanded;
@@ -1136,8 +1155,10 @@
                 // Nothing was lost here, the draft still holding the details, but a failure is still his to hear.
                 if (disposed)
                 {
-                    if (failed is not null)
-                        drafts.Leave(new LeftSave(key, LeftRetry(Named(row.Movie), nothing + heldPayload)));
+                    if (failed is { Movie: { } kept })
+                        drafts.Leave(new LeftSave(
+                            key, LeftRetry(Named(row.Movie), kept.Id),
+                            IfDetailsGone: LeftDetailsLost(Named(row.Movie), kept.Id)));
                     return;
                 }
 
@@ -1166,7 +1187,12 @@
             // LEFT NOW AND NOT AFTER THE PAYLOAD: the file is already changed, so a visit that reads it while
             // the payload is still out has to know the change was this save's. Withdrawn below where this page
             // is still here to report it.
-            var saved = new LeftSave(key, verdict, pressed, Built(row, entry));
+            var undecided = s.ApiSupported && SavedIn(entry, row.Position)?.Candidates is { Length: > 0 };
+            string Later(string report) => undecided ? LeftUndecided(Named(row.Movie), report) : report;
+
+            // Not wrapped by Later here: a shortlist save holds no id, so it has no payload write to be
+            // collected during.
+            var saved = new LeftSave(key, verdict, pressed, Built(row, entry), Built(row, row.Entry));
             drafts.Leave(saved);
             unsettled = saved;
 
@@ -1186,7 +1212,7 @@
                 if (unwritten is { Movie: { } lost })
                     drafts.Leave(new LeftSave(key, LeftDetailsLost(Named(row.Movie), lost.Id)));
                 else
-                    drafts.Amend(saved, verdict + payload);
+                    drafts.Amend(saved, Later(verdict + payload));
                 return;
             }
 
@@ -1456,11 +1482,11 @@
             }
 
             // A54, and only on the arms where the prompt actually ended: the button's own description IS the
-            // granted state, so the arrival states it and states it once. Unless the read that followed took
-            // this very button off the screen, or had something to report, in which case the container's own
-            // new sentence is the arrival.
-            if (landed) grantPending = true;
-            else retryLanded = true;
+            // granted state, so the arrival states it and states it once. Unless the read that followed had
+            // something to report, which the form's outcome container then says from inside the same row, or
+            // took that row off the screen, in which case the load-state container is the arrival.
+            if (!landed) retryLanded = true;
+            else if (!reportPending) grantPending = true;
         }
         catch (Exception ex) when (ex is JSException or TaskCanceledException or ObjectDisposedException)
         {
@@ -1475,8 +1501,8 @@
     }
 
     /// <summary>
-    /// The read the grant was for. True when the arrival belongs to the form's folder button: false when that
-    /// form left the screen, or when the read brought something the load-state container has to say.
+    /// The read the grant was for. False when it took the open row off the screen. Where the row stays and the
+    /// read brought something to say, that is reported into the row's own outcome container.
     /// </summary>
     /// <remarks>
     /// <b>WHY THIS EXISTS.</b> Every session starts in <see cref="StoreReading.NotRead"/> -- a stored handle is
@@ -1496,7 +1522,8 @@
     /// <para>
     /// The row stays open, because the key it is keyed on is the published record's and the catalog behind it
     /// is the same one. Where that key is gone from the new rows the row closes itself, and the answer is false
-    /// so the arrival is the container's rather than a button that is no longer there.
+    /// so the arrival is the container's rather than a button that is no longer there. A row he closed himself
+    /// during the read is left closed, and the container takes focus only if he has not moved it.
     /// </para>
     /// </remarks>
     private async Task<bool> ReadNowThatThereIsAFolderAsync(string granted)
@@ -1527,11 +1554,21 @@
         var saves = CollectLeftSaves(state);
         DropDraftsTheFileHasMovedUnder(state, saves);
 
-        // Read out by the container or by nothing, so the arrival is there where there is something new.
-        var news = typingDropped || leftReports != said;
+        // What this read added, to be heard from where he is. The page's own paragraph shows it too.
+        var news = string.Join(" ", new[] { leftReports[said.Length..].Trim(), typingDropped ? TypingDroppedSentence : "" }
+            .Where(part => part.Length > 0));
 
-        if (openKey is not { } open) return false;
-        if (next.Rows.Any(r => string.Equals(r.Movie.K, open, StringComparison.Ordinal))) return !news;
+        if (openKey is not { } open)
+        {
+            focusPending = news.Length > 0;
+            return true;
+        }
+
+        if (next.Rows.Any(r => string.Equals(r.Movie.K, open, StringComparison.Ordinal)))
+        {
+            if (news.Length > 0) Report(news);
+            return true;
+        }
 
         openKey = null;
         form = null;

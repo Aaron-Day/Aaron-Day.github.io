@@ -10,8 +10,8 @@ namespace MovieLibrary.Web.Editor.Store;
 /// change destroys the page. Registered scoped, which in WebAssembly is the whole app session -- see
 /// <see cref="EditorServices"/>.</para>
 /// <para><b>A draft is good only for the entry it was built against</b>, so outliving the page does not mean
-/// outliving a read of the file. The Movies page empties this on each explicit re-read, and on a return it
-/// drops any draft whose record the file now states differently.</para>
+/// outliving a read of the file. The Movies page empties this on Try again. On a return to the page, and on a
+/// folder grant that reads the file, it drops only the drafts whose record the file now states differently.</para>
 /// <para><b>Films' typing only.</b> <see cref="StoreDraft"/> wraps the whole parsed file and is read again on
 /// each load; holding one here would keep a stale copy of the file for the session.</para>
 /// </remarks>
@@ -73,4 +73,14 @@ public sealed class DraftBook
 /// An untyped draft of the record as the save wrote it, to hold a later read of the file against. Null where the
 /// report is said whatever the file then holds: a failed write, or a failed payload.
 /// </param>
-public sealed record LeftSave(string Key, string Sentence, string? Pressed = null, RecordDraft? Written = null);
+/// <param name="Before">
+/// An untyped draft of the record as it was before the save, for telling a read made before the write landed.
+/// Null as <paramref name="Written"/> is.
+/// </param>
+/// <param name="IfDetailsGone">
+/// The report to make instead where <paramref name="Sentence"/> offers a retry and the visit collecting it no
+/// longer holds the details.
+/// </param>
+public sealed record LeftSave(
+    string Key, string Sentence, string? Pressed = null, RecordDraft? Written = null, RecordDraft? Before = null,
+    string? IfDetailsGone = null);
