@@ -68,9 +68,9 @@ public sealed class DraftBook
 /// <summary>What a save has to report to a later visit.</summary>
 /// <param name="Key">The published key of the record saved.</param>
 /// <param name="Sentence">The report, as the page would have made it.</param>
-/// <param name="Pressed">What the draft held when Save was pressed. Null where the store was not written.</param>
+/// <param name="Pressed">What the draft held when Save was pressed. Null as <paramref name="Written"/> is.</param>
 /// <param name="Written">
 /// An untyped draft of the record as the save wrote it, to hold a later read of the file against. Null where the
-/// store was not written.
+/// report is said whatever the file then holds: a failed write, or a failed payload.
 /// </param>
 public sealed record LeftSave(string Key, string Sentence, string? Pressed = null, RecordDraft? Written = null);

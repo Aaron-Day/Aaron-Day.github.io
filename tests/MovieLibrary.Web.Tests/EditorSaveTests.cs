@@ -2357,6 +2357,21 @@ public sealed class EditorSaveTests
             Paragraph(cut));
     }
 
+    /// <summary>Se7en reads nothing like the save, which is no reason to doubt what was saved to Fight Club.</summary>
+    [Fact]
+    public async Task HisSaveIsStillReportedWithAnotherMovieInTheList()
+    {
+        var disk = new Disk { Hold = "writeText" };
+        await using var context = SessionOn(disk, new Source([Fight, Seven], fixtures: false));
+        SaveFightClub(context);
+        await context.DisposeComponentsAsync();
+        await Finish(context, disk);
+
+        var cut = OpenIn(context);
+
+        Assert.Equal($"{SavedReport}{MovieEditor.DetailsWritten(550)} {HoldsTwo}", Paragraph(cut));
+    }
+
     [Fact]
     public async Task ASaveThatRemovesACorrectionHeDidNotWaitForIsNotReportedAsLostTyping()
     {
