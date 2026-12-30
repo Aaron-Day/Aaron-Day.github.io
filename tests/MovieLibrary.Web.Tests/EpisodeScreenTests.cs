@@ -59,7 +59,7 @@ public class EpisodeScreenTests
         ],
         2, 5, 0);
 
-    /// <summary><see cref="Show"/> with no purchase in season 1 episode 1, where the selects start.</summary>
+    /// <summary><see cref="Show"/> with no purchase in season 1 episode 1.</summary>
     private static ShowRecord FirstSlotFree()
     {
         var show = Show();
@@ -86,8 +86,8 @@ public class EpisodeScreenTests
 
     /// <summary>
     /// A series whose FIRST numbered season lists no episode -- an announced season nothing has filled in --
-    /// and whose second lists one. Two things turn on it: the default aim must skip season 1 and land on
-    /// season 2, and choosing season 1 must offer no press, because episode 0 is no episode.
+    /// and whose second lists one. What turns on it: choosing season 1 must say why it offers nothing and
+    /// offer no press.
     /// </summary>
     private static ShowRecord EmptyFirstSeason() => new(
         1, Title, Slug, null, 2015, "TV-14",
@@ -298,15 +298,18 @@ public class EpisodeScreenTests
         Assert.Equal(2, cut.FindAll("details").Count);
         Assert.Equal(["Season 1", "Season 2"], cut.FindAll("details > summary").Select(s => s.TextContent.Trim()));
 
-        // The two selects of the one row, and the episode select holds season 1's own numbers: 1 and 3.
-        Assert.Equal(["1", "2"], Options(cut, "season"));
-        Assert.Equal(["1", "3"], Options(cut, "episode"));
+        // The two selects of the one row, each behind its prompt, and the episode select holds the chosen
+        // season's own numbers: 1 and 3.
+        Assert.Equal(["", "1", "2"], Options(cut, "season"));
+        Assert.Equal([""], Options(cut, "episode"));
+        Aim(cut, "1", "3");
+        Assert.Equal(["", "1", "3"], Options(cut, "episode"));
 
         // Changing the season rebuilds the episode select, and the number it held is not kept where the new
         // season does not list it: season 2 lists 4 alone.
         cut.Find($"#{RowId}-season").Change("2");
-        Assert.Equal(["4"], Options(cut, "episode"));
-        Assert.Equal("4", Selected(cut, "episode"));
+        Assert.Equal(["", "4"], Options(cut, "episode"));
+        Assert.Equal("", Selected(cut, "episode"));
     }
 
     /// <remarks>
@@ -319,7 +322,7 @@ public class EpisodeScreenTests
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
         var cut = screen.Chosen();
 
-        cut.Find($"#{RowId}-episode").Change("3");
+        Aim(cut, "1", "3");
         cut.Find($"#{RowId} button.episode-save").Click();
 
         var entry = Assert.Single(Saved(screen).Series);
@@ -355,7 +358,7 @@ public class EpisodeScreenTests
 
         screen.Module.Setup<string?>("readText", RecordStoreReader.DefaultFileName).SetResult(StoreWithAFilm());
 
-        cut.Find($"#{RowId}-episode").Change("3");
+        Aim(cut, "1", "3");
         cut.Find($"#{RowId} button.episode-save").Click();
 
         var saved = Saved(screen);
@@ -392,11 +395,10 @@ public class EpisodeScreenTests
     /// the row's name, so "the sentence contains the row" passes for every one of them -- swapping two arms'
     /// bodies left the whole suite green -- and comparing the rendered text with
     /// <c>EpisodeDraft.Sentence(refusal, ...)</c> compares two readings of the same function. The consequence
-    /// is not cosmetic: the two reachable refusals have different focus targets, so a spent row under the
-    /// claimed-slot sentence would read "choose another episode" and be dropped on a select that cannot
-    /// un-spend a purchase, which is an instruction the owner cannot carry out (SC 3.3.3).</para>
-    /// <para><b>Two of the four cannot be produced from this screen at all, and they are not proven the same
-    /// way, because they are not decided the same way.</b> No such slot is decided FROM the season and the
+    /// is not cosmetic: a spent row under the claimed-slot sentence would read "choose another episode",
+    /// which cannot un-spend a purchase and is an instruction the owner cannot carry out (SC 3.3.3).</para>
+    /// <para><b>Three of the four cannot be produced from this screen at all.</b> A claimed slot is not
+    /// offered. The other two are not proven the same way, because they are not decided the same way. No such slot is decided FROM the season and the
     /// episode, so looping every pair the two dependent selects really offer is that claim itself. Not a stray
     /// row is decided from the show and the row NAME alone -- season and episode never enter it -- so the same
     /// loop would prove only that the fixture's bucket holds the row; what carries that claim is WHICH ROWS
@@ -433,7 +435,7 @@ public class EpisodeScreenTests
 
         var store = refusal switch
         {
-            // Another correction holds season 1 episode 1, which is where the controls start.
+            // Another correction holds season 1 episode 1.
             PlacementRefusal.SlotAlreadyCorrected => StoreWith(EpisodeDraft.Placement("Another Stray Row", 1, 1)),
 
             // This row is already spent by a correction on another slot.
@@ -450,11 +452,11 @@ public class EpisodeScreenTests
             // THE SEASON AND THE EPISODE ARE WHAT THIS REFUSAL IS DECIDED FROM, so every pair the controls
             // offer is the claim. The season select offers numbered seasons alone and the episode select is
             // rebuilt from whichever one is chosen, so this walks the whole offered set.
-            foreach (var season in Options(cut, "season"))
+            foreach (var season in Options(cut, "season").Where(v => v.Length > 0))
             {
                 cut.Find($"#{RowId}-season").Change(season);
 
-                foreach (var episode in Options(cut, "episode"))
+                foreach (var episode in Options(cut, "episode").Where(v => v.Length > 0))
                     Assert.NotEqual(
                         refusal,
                         EpisodeDraft.CheckPlacement(
@@ -489,16 +491,21 @@ public class EpisodeScreenTests
             return;
         }
 
-        // The two candidate landings, read BEFORE the press: bUnit emits an element's reference id into the
-        // markup it parses, and the re-render the press causes does not carry it, so reading it afterwards
-        // answers with an empty string and compares equal to nothing.
-        var seasonRef = cut.Find($"#{RowId}-season").GetAttribute("blazor:elementreference");
-        var outcomeRef = cut.Find($"#{RowId}-outcome").GetAttribute("blazor:elementreference");
+        if (refusal is PlacementRefusal.SlotAlreadyCorrected)
+        {
+            // THE CLAIMED SLOT IS NOT OFFERED, so no press on this screen can reach the refusal.
+            cut.Find($"#{RowId}-season").Change("1");
+            Assert.Equal(["", "3"], Options(cut, "episode"));
+            Assert.Empty(screen.Written);
+            return;
+        }
 
-        Assert.False(string.IsNullOrEmpty(seasonRef) || string.IsNullOrEmpty(outcomeRef) || seasonRef == outcomeRef,
-            "The season select and the outcome paragraph must each carry a reference of its own, or the "
-            + $"focus assertion below cannot tell the two landings apart. Read \"{seasonRef}\" and "
-            + $"\"{outcomeRef}\".");
+        // Read BEFORE any re-render: bUnit emits an element's reference id into the markup it parses, and a
+        // later render does not carry it.
+        var outcomeRef = cut.Find($"#{RowId}-outcome").GetAttribute("blazor:elementreference");
+        Assert.False(string.IsNullOrEmpty(outcomeRef));
+
+        Aim(cut);
 
         var before = screen.Focuses.Count;
         cut.Find($"#{RowId} button.episode-save").Click();
@@ -509,15 +516,12 @@ public class EpisodeScreenTests
 
         // The paragraph is named by the controls only while it carries text, so the refusal is reachable from
         // the control that caused it in the same render that wrote it.
-        Assert.Equal($"{RowId}-outcome", cut.Find($"#{RowId}-season").GetAttribute("aria-describedby"));
+        Assert.StartsWith($"{RowId}-outcome", DescribedBy(cut, $"#{RowId}-season"), StringComparison.Ordinal);
 
-        // WHERE FOCUS LANDED IS THE OTHER HALF OF THE REPORT. A claimed slot is a thing the two selects can
-        // fix, so focus goes to the season select and the sentence is read as its own description. A spent row
-        // cannot be fixed by anything on this screen, so focus goes to the sentence itself rather than to a
-        // control that cannot carry the instruction out.
-        var landing = refusal == PlacementRefusal.SlotAlreadyCorrected ? seasonRef : outcomeRef;
-
-        Assert.Equal(landing, ((ElementReference)Assert.Single(screen.Focuses.Skip(before)).Arguments[0]!).Id);
+        // WHERE FOCUS LANDED IS THE OTHER HALF OF THE REPORT. A spent row cannot be fixed by anything on this
+        // screen, so focus goes to the sentence itself.
+        Assert.Equal(
+            outcomeRef, ((ElementReference)Assert.Single(screen.Focuses.Skip(before)).Arguments[0]!).Id);
 
         // NOTHING WAS WRITTEN. A refusal that also saved would be the worst of both answers.
         Assert.Empty(screen.Written);
@@ -537,6 +541,7 @@ public class EpisodeScreenTests
         // answers is false, which is the lapsed-or-unreadable case LocalDirectory refuses rather than no-ops.
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), writes: false);
         var cut = screen.Chosen();
+        Aim(cut);
         cut.Find($"#{RowId} button.episode-save").Click();
 
         var said = cut.Find($"#{RowId}-outcome").TextContent;
@@ -564,6 +569,7 @@ public class EpisodeScreenTests
         Assert.Contains(RecordStoreReader.DefaultFileName, opening, StringComparison.Ordinal);
         Assert.Contains("could not be read", opening, StringComparison.Ordinal);
 
+        Aim(cut);
         cut.Find($"#{RowId} button.episode-save").Click();
 
         var said = cut.Find($"#{RowId}-outcome").TextContent;
@@ -585,6 +591,7 @@ public class EpisodeScreenTests
     {
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), supported: false);
         var cut = screen.Chosen();
+        Aim(cut);
         cut.Find($"#{RowId} button.episode-save").Click();
 
         // THE STORE CROSSED THE BOUNDARY, as a download and not as a write, and it is the real store rather
@@ -604,7 +611,7 @@ public class EpisodeScreenTests
     }
 
     /// <remarks>
-    /// <b>The season a row's selects start out aimed at must be one a purchase can go into.</b> EpisodesOf and
+    /// <b>The season a row's selects offer must be one a purchase can go into.</b> EpisodesOf and
     /// Strays filter on the same season number, so a fallback to season 0 populates the episode select FROM
     /// THE BUCKET -- and the build assigns those numbers as it walks a name-ordered list, so every one of them
     /// shifts the moment any row is placed. Offering one as an episode to place into hands the owner a number
@@ -647,28 +654,21 @@ public class EpisodeScreenTests
     /// season's episodes straight through with no floor and the record is built with no filter on the count, so
     /// an announced season nobody has filled in arrives as a season that lists nothing. Aimed at, it makes the
     /// episode 0, and the placement check answers no-such-slot -- a refusal four separate comments say cannot
-    /// arise from this screen. It stays unarisable because the default aim skips such a season, and because
+    /// arise from this screen. It stays unarisable because
     /// the press standing beside one is marked unavailable and its click ignored before any rule is asked
     /// (owner decision, 2026-12-22; the reasoning is on the press itself).
     /// </remarks>
     [Fact]
-    public async Task ASeasonThatListsNoEpisodeIsNotAimedAtAndItsPressDoesNothing()
+    public async Task ASeasonThatListsNoEpisodeSaysSoAndItsPressDoesNothing()
     {
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: EmptyFirstSeason());
         var cut = screen.Chosen();
 
         // EVERY NUMBERED SEASON IS STILL OFFERED, the empty one included: a season the series lists is never
         // silently missing from the select the owner chooses in.
-        Assert.Equal(["1", "2"], Options(cut, "season"));
-
-        // BUT THE DEFAULT AIM SKIPS IT, and lands on the first season that has an episode to aim at.
-        Assert.Equal("2", Selected(cut, "season"));
-        Assert.Equal(["4"], Options(cut, "episode"));
-        Assert.True(cut.FindAll($"#{RowId} button.episode-save").Count == 1,
-            "The default aim is a season that lists an episode, so the row must offer exactly one Place "
-            + "control in this state.");
+        Assert.Equal(["", "1", "2"], Options(cut, "season"));
         Assert.True(cut.FindAll($"#{RowId}-nowhere").Count == 0,
-            "Nothing is missing in this state, so there is no absence for a sentence to explain.");
+            "Nothing is missing before a season is chosen, so there is no absence for a sentence to explain.");
 
         // AND CHOOSING IT DROPS THE EPISODE SELECT, with the reason named by the select that caused it and
         // an instruction that can be carried out, because this branch is only reached where another season
@@ -695,7 +695,7 @@ public class EpisodeScreenTests
         Assert.Contains($"{RowId}-nowhere", press.GetAttribute("aria-describedby")!, StringComparison.Ordinal);
 
         // AND PRESSING IT DOES NOTHING AT ALL -- no write, and no sentence either, because the control and
-        // its description have already said why. Its aim is episode 0, which is no episode, so a press that
+        // its description have already said why. It has no episode to aim at, so a press that
         // went through would reach the no-such-slot refusal this screen states cannot arise from it.
         press.Click();
 
@@ -704,7 +704,7 @@ public class EpisodeScreenTests
 
         // The season that DOES list an episode still offers a live press, which is the half a guard written
         // the wrong way round fails.
-        cut.Find($"#{RowId}-season").Change("2");
+        Aim(cut, "2", "4");
         Assert.Null(cut.Find($"#{RowId} button.episode-save").GetAttribute("aria-disabled"));
     }
 
@@ -1104,26 +1104,26 @@ public class EpisodeScreenTests
     /// pass over any derivation at all, this one included.
     /// </para>
     /// <para>
-    /// SlotAlreadyCorrected is the refusal used because it needs nothing of the row: a correction already
-    /// holds season 1 episode 1, which is where both rows' controls start, so a press on either is refused
-    /// for the same reason and the only question left is WHERE the sentence lands.
+    /// RowAlreadyPlaced is the refusal used: a correction already spends the second row on a slot of its
+    /// own, so the press is refused and the only question left is WHERE the sentence lands.
     /// </para>
     /// </remarks>
     [Fact]
     public async Task TwoStrayRowsWhoseNamesFoldTogetherAreStillTwoRowsInTheMarkup()
     {
         await using var screen = new Screen(
-            StoreWith(EpisodeDraft.Placement("Some Other Row", 1, 1)), show: FoldingStrayNames());
+            StoreWith(EpisodeDraft.Placement("COLD OPEN", 2, 1)), show: FoldingStrayNames());
         var cut = screen.Chosen();
 
         Assert.Equal(
             ["episode-row-cold-open-1", "episode-row-cold-open-2"],
             cut.FindAll("fieldset.episode-stray").Select(f => f.GetAttribute("id")).ToList());
 
+        Aim(cut, "1", "1", "episode-row-cold-open-2");
         cut.Find("#episode-row-cold-open-2 button.episode-save").Click();
 
         Assert.Contains(
-            "That episode already carries a correction",
+            "Another correction already places",
             cut.Find("#episode-row-cold-open-2-outcome").TextContent, StringComparison.Ordinal);
         Assert.Contains(
             "COLD OPEN", cut.Find("#episode-row-cold-open-2-outcome").TextContent, StringComparison.Ordinal);
@@ -1142,6 +1142,7 @@ public class EpisodeScreenTests
     {
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
         var cut = screen.Chosen();
+        Aim(cut);
 
         Assert.Equal(PilotWarning, cut.Find($"#{RowId}-displaces").TextContent.Trim());
         Assert.Equal($"{RowId}-displaces", DescribedBy(cut, $"#{RowId}-season"));
@@ -1154,10 +1155,12 @@ public class EpisodeScreenTests
         var placed = Assert.Single(Assert.Single(Saved(screen).Series).Episodes);
         Assert.Equal((1, 1, Stray), (placed.Season, placed.Episode, placed.Row));
 
-        // The slot now carries a correction, so a second press would be refused and there is nothing left to
-        // warn about.
+        // The slot now carries a correction, so it is no longer offered and there is nothing left to warn
+        // about.
         Assert.Empty(cut.FindAll($"#{RowId}-displaces"));
-        Assert.Equal($"{RowId}-outcome episode-grant", DescribedBy(cut, $"#{RowId} button.episode-save"));
+        Assert.Equal(
+            $"{RowId}-outcome {RowId}-unchosen episode-grant",
+            DescribedBy(cut, $"#{RowId} button.episode-save"));
     }
 
     /// <remarks>The control for the test above, which passes for a build that warns about every slot.</remarks>
@@ -1166,6 +1169,7 @@ public class EpisodeScreenTests
     {
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: FirstSlotFree());
         var cut = screen.Chosen();
+        Aim(cut);
 
         Assert.Empty(cut.FindAll($"#{RowId}-displaces"));
         Assert.Null(DescribedBy(cut, $"#{RowId}-season"));
@@ -1191,6 +1195,7 @@ public class EpisodeScreenTests
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), writes: false);
         var cut = screen.Chosen();
 
+        Aim(cut);
         cut.Find($"#{RowId} button.episode-save").Click();
 
         Assert.Equal($"{RowId}-outcome {RowId}-displaces episode-grant", DescribedBy(cut, $"#{RowId} button.episode-save"));
@@ -1224,6 +1229,10 @@ public class EpisodeScreenTests
         await using var screen = new Screen(folder: null);
         var cut = screen.Chosen();
 
+        // Aimed, so the folder is the only thing left to make the press unavailable.
+        Aim(cut);
+        Aim(cut, rowId: SecondRowId);
+
         Assert.Equal(EpisodeScreen.NoFolderSentence, Grant(cut));
         Assert.Equal(
             EpisodeScreen.ShowingSentence(Title) + " " + EpisodeScreen.NoFolderSentence,
@@ -1255,6 +1264,7 @@ public class EpisodeScreenTests
         screen.Module.Setup<string?>("remembered").SetResult("Films");
         screen.Module.Setup<string?>("reconfirm").SetResult("Films");
         var cut = screen.Chosen();
+        Aim(cut);
 
         Assert.Equal(EpisodeScreen.RenewableFolderSentence("Films"), Grant(cut));
         Assert.Equal("true", cut.Find(Save).GetAttribute("aria-disabled"));
@@ -1271,6 +1281,8 @@ public class EpisodeScreenTests
     {
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
         var cut = screen.Chosen();
+        Aim(cut);
+        Aim(cut, rowId: SecondRowId);
 
         Assert.Equal("Saving to: MovieLibrary", Grant(cut));
         Assert.Equal(
@@ -1285,6 +1297,8 @@ public class EpisodeScreenTests
         await using var screen = new Screen(
             RecordStoreReader.Write(RecordStore.Empty), supported: false, folder: null);
         var cut = screen.Chosen();
+        Aim(cut);
+        Aim(cut, rowId: SecondRowId);
 
         Assert.Equal(EpisodeScreen.NoApiSentence, Grant(cut));
         Assert.Empty(cut.FindAll("button.episode-folder"));
@@ -1301,6 +1315,8 @@ public class EpisodeScreenTests
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
         var write = screen.Module.Setup<bool>("writeText", _ => true);
         var cut = screen.Chosen();
+        Aim(cut);
+        Aim(cut, rowId: SecondRowId);
 
         cut.Find(Save).Click();
 
@@ -1324,6 +1340,7 @@ public class EpisodeScreenTests
         await using var screen = new Screen(store: null, folder: null);
         screen.Module.Setup<string?>("grant").SetResult("MovieLibrary");
         var cut = screen.Chosen();
+        Aim(cut, "1", "3");
 
         cut.Find("#episode-s1-e1-title").Input("Typed before the grant");
         cut.Find("#episode-s1-e1 button.episode-add").Click();
@@ -1366,6 +1383,7 @@ public class EpisodeScreenTests
     {
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
         var cut = screen.Chosen();
+        Aim(cut);
 
         screen.Module.Setup<string?>("status").SetResult(null);
         cut.Find("button.episode-folder").Click();
@@ -1387,6 +1405,202 @@ public class EpisodeScreenTests
         status.SetResult("MovieLibrary");
         cut.WaitForAssertion(
             () => Assert.Single(screen.Module.Invocations, i => i.Identifier == "readText"));
+    }
+
+    // ------------------------------------------------------------ choosing the slot
+
+    /// <summary>
+    /// Season 1 lists an owned episode and two free ones; season 2 lists one owned episode under the same
+    /// number as season 1's first.
+    /// </summary>
+    private static ShowRecord Slots() => new(
+        1, Title, Slug, null, 2015, "TV-14",
+        [
+            new SeasonRecord(0, 2, 2, [Ep(1, Stray), Ep(2, "Another Stray Row")]),
+            new SeasonRecord(1, 1, 3,
+                [Ep(1, "Pilot"), Ep(2, "Day 8: 12 Noon - 1:00 P.M.") with { O = false }, Ep(3, "Three") with { O = false }]),
+            new SeasonRecord(2, 1, 1, [Ep(1, "Return")]),
+        ],
+        2, 4, 0);
+
+    private static string CorrectedTitle(int season, int episode) => "Corrected " + season + "-" + episode;
+
+    private static EpisodeOverride Claim(int season, int episode) =>
+        new(season, episode, Title: CorrectedTitle(season, episode), Tmdb: new EpisodeTmdb("Was"));
+
+    private static List<string> Texts(IRenderedComponent<EpisodeScreen> cut, string part) =>
+        cut.Find($"#{RowId}-{part}").QuerySelectorAll("option").Select(o => o.TextContent).ToList();
+
+    /// <remarks>
+    /// An owned episode accepts a placement and a corrected one refuses it, so the first is offered and the
+    /// second is not.
+    /// </remarks>
+    [Fact]
+    public async Task TheEpisodeSelectOffersOwnedAndFreeEpisodesAndNotACorrectedOne()
+    {
+        await using var screen = new Screen(StoreWith(Claim(1, 3)), show: Slots());
+        var cut = screen.Chosen();
+
+        cut.Find($"#{RowId}-season").Change("1");
+
+        Assert.Equal(["", "1", "2"], Options(cut, "episode"));
+        Assert.Equal(
+            ["Choose an episode", "1: Pilot", "2: Day 8: 12 Noon - 1:00 P.M."], Texts(cut, "episode"));
+    }
+
+    /// <remarks>Free is owned by no purchase and claimed by no correction.</remarks>
+    [Fact]
+    public async Task ASeasonOptionSaysHowManyOfItsEpisodesAreFree()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: Slots());
+        var cut = screen.Chosen();
+
+        Assert.Equal(["Choose a season", "Season 1 - 2 free of 3", "Season 2 - 0 free of 1"], Texts(cut, "season"));
+
+        await using var claimed = new Screen(StoreWith(Claim(1, 3)), show: Slots());
+
+        Assert.Equal("Season 1 - 1 free of 3", Texts(claimed.Chosen(), "season")[1]);
+    }
+
+    [Fact]
+    public async Task NeitherSelectArrivesAnsweredAndPlaceIsUnavailableUntilBothAre()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: Slots());
+        var cut = screen.Chosen();
+
+        void Unavailable()
+        {
+            Assert.Equal("true", cut.Find(Save).GetAttribute("aria-disabled"));
+            Assert.Equal($"{RowId}-unchosen episode-grant", DescribedBy(cut, Save));
+            Assert.Equal(EpisodeScreen.UnchosenSentence, cut.Find($"#{RowId}-unchosen").TextContent);
+            cut.Find(Save).Click();
+            Assert.Empty(screen.Written);
+            Assert.Equal("", cut.Find($"#{RowId}-outcome").TextContent.Trim());
+        }
+
+        Assert.Equal("", Selected(cut, "season"));
+        Assert.Equal("", Selected(cut, "episode"));
+        Unavailable();
+
+        cut.Find($"#{RowId}-season").Change("1");
+        Assert.Equal("", Selected(cut, "episode"));
+        Unavailable();
+
+        cut.Find($"#{RowId}-episode").Change("2");
+        Assert.Null(cut.Find(Save).GetAttribute("aria-disabled"));
+        Assert.Empty(cut.FindAll($"#{RowId}-unchosen"));
+
+        // Going back to either prompt takes the answer away again.
+        cut.Find($"#{RowId}-episode").Change("");
+        Unavailable();
+        cut.Find($"#{RowId}-episode").Change("2");
+        cut.Find($"#{RowId}-season").Change("");
+        Assert.Equal("", Selected(cut, "episode"));
+        Unavailable();
+    }
+
+    [Fact]
+    public async Task AChosenEpisodeSurvivesAChangeToASeasonThatOffersItsNumber()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: Slots());
+        var cut = screen.Chosen();
+
+        Aim(cut, "1", "1");
+        cut.Find($"#{RowId}-season").Change("2");
+
+        Assert.Equal("1", Selected(cut, "episode"));
+        Assert.Null(cut.Find(Save).GetAttribute("aria-disabled"));
+    }
+
+    /// <remarks>Another row's save claims the episode this row was aimed at.</remarks>
+    [Fact]
+    public async Task AnEpisodeThatASaveHasClaimedIsLetGoByEveryRowAimedAtIt()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: Slots());
+        var cut = screen.Chosen();
+
+        Aim(cut, "1", "2");
+        Aim(cut, "1", "2", SecondRowId);
+        cut.Find(Save).Click();
+
+        Assert.Single(screen.Written);
+        Assert.Equal("", Selected(cut, "episode"));
+        Assert.Equal("1", Selected(cut, "season"));
+        Assert.Equal("true", cut.Find($"#{SecondRowId} button.episode-save").GetAttribute("aria-disabled"));
+        Assert.DoesNotContain("2", cut.Find($"#{SecondRowId}-episode").QuerySelectorAll("option")
+            .Select(o => o.GetAttribute("value")));
+    }
+
+    [Fact]
+    public async Task ASeasonWhoseEveryEpisodeIsCorrectedSaysSoAndAsksForAnother()
+    {
+        await using var screen = new Screen(StoreWith(Claim(2, 1)), show: Slots());
+        var cut = screen.Chosen();
+
+        cut.Find($"#{RowId}-season").Change("2");
+
+        Assert.Empty(cut.FindAll($"#{RowId}-episode"));
+        Assert.Equal(EpisodeScreen.CorrectedSeasonSentence(2), cut.Find($"#{RowId}-nowhere").TextContent.Trim());
+        Assert.Equal($"{RowId}-nowhere", DescribedBy(cut, $"#{RowId}-season"));
+        Assert.Equal($"{RowId}-nowhere episode-grant", DescribedBy(cut, Save));
+        Assert.Equal("true", cut.Find(Save).GetAttribute("aria-disabled"));
+    }
+
+    [Fact]
+    public async Task ASeriesWhoseEveryEpisodeIsCorrectedRendersASentenceAndNoControls()
+    {
+        await using var screen = new Screen(
+            StoreWith(Claim(1, 1), Claim(1, 2), Claim(1, 3), Claim(2, 1)), show: Slots());
+        var cut = screen.Chosen();
+
+        Assert.Empty(cut.FindAll($"#{RowId} select"));
+        Assert.Empty(cut.FindAll(Save));
+        Assert.Equal(
+            EpisodeScreen.EveryEpisodeCorrectedSentence, cut.Find($"#{RowId}-nowhere").TextContent.Trim());
+    }
+
+    /// <remarks>
+    /// Published titles run past two hundred characters and an option cannot wrap. The expected strings are
+    /// built from counts written here, not from the screen's limit.
+    /// </remarks>
+    [Fact]
+    public async Task AnEpisodeOptionNamesTheEpisodeAndALongOneIsCutAndMarked()
+    {
+        var whole = new string('a', 57);
+        var over = new string('b', 58);
+        var pair = new string('c', 55) + "\U0001F600" + "tail";
+
+        var show = Slots() with
+        {
+            Seasons =
+            [
+                Slots().Seasons[0],
+                new SeasonRecord(1, 0, 4, [Ep(1, whole), Ep(2, over), Ep(3, pair), Ep(4, " ")]),
+            ],
+        };
+
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: show);
+        var cut = screen.Chosen();
+        cut.Find($"#{RowId}-season").Change("1");
+
+        Assert.Equal(
+            [
+                "Choose an episode",
+                "1: " + whole,
+                "2: " + new string('b', 56) + "\u2026",
+                "3: " + new string('c', 55) + "\u2026",
+                "4",
+            ],
+            Texts(cut, "episode"));
+    }
+
+    private const string SecondRowId = "episode-row-another-stray-row-2";
+
+    private static void Aim(
+        IRenderedComponent<EpisodeScreen> cut, string season = "1", string episode = "1", string rowId = RowId)
+    {
+        cut.Find($"#{rowId}-season").Change(season);
+        cut.Find($"#{rowId}-episode").Change(episode);
     }
 
     private static List<string> Options(IRenderedComponent<EpisodeScreen> cut, string part) =>

@@ -116,6 +116,23 @@ public sealed class ReaderFacingEditorWordingTests
                 "Cold Open", 2, new EpisodeRecord(4, title, true, null, null, null, null)));
 
     [Fact]
+    public void TheEpisodeScreenAsksForASlotAndSaysWhyThereIsNone()
+    {
+        Assert.Equal("Choose a season", EpisodeScreen.SeasonPrompt);
+        Assert.Equal("Choose an episode", EpisodeScreen.EpisodePrompt);
+        Assert.Equal("Choose a season and an episode before placing this purchase.", EpisodeScreen.UnchosenSentence);
+        Assert.Equal(
+            "Every episode in season 9 already carries a correction, so there is nothing in it to place this "
+                + "purchase into. Choose another season.",
+            EpisodeScreen.CorrectedSeasonSentence(9));
+        Assert.Equal(
+            "Every episode this series lists already carries a correction, and the record store keeps one "
+                + "correction per episode, so there is none left to place this purchase into. Nothing on this "
+                + "screen removes a correction.",
+            EpisodeScreen.EveryEpisodeCorrectedSentence);
+    }
+
+    [Fact]
     public void TheEpisodeScreenSaysWhereASaveWillGo()
     {
         Assert.Equal(

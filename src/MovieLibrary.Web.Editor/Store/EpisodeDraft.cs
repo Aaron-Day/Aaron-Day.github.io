@@ -244,16 +244,17 @@ public static class EpisodeDraft
     /// <para>The sentences live beside the rule rather than in the screen, as the field rules' own messages do.
     /// <see cref="PlacementRefusal"/> carries five names and no owner-facing text, and a refusal with no
     /// sentence is reported as nothing at all.</para>
-    /// <para><b>TWO OF THE FIVE HAVE A SENTENCE THE EDITOR'S OWN SCREEN CANNOT PRODUCE, and they are
-    /// <see cref="PlacementRefusal.NoSuchSlot"/> AND <see cref="PlacementRefusal.NotAStrayRow"/>.</b> Both are
-    /// named here on purpose: an author pruning what looks like a dead arm reads this remark at the place the
-    /// arms live, and finding the argument for one of the two is an invitation to delete the other.
-    /// No such slot cannot be aimed at, because that screen offers the seasons and episodes the series lists
-    /// as two dependent selects, never offers season 0, and renders no Place control at all for a season that
-    /// lists no episode. Not a stray row cannot be pressed for, because that screen renders a Place control
+    /// <para><b>THREE OF THE FIVE HAVE A SENTENCE THE EDITOR'S OWN SCREEN CANNOT PRODUCE, and they are
+    /// <see cref="PlacementRefusal.NoSuchSlot"/>, <see cref="PlacementRefusal.SlotAlreadyCorrected"/> AND
+    /// <see cref="PlacementRefusal.NotAStrayRow"/>.</b> All are named here on purpose: an author pruning what
+    /// looks like a dead arm reads this remark at the place the arms live, and finding the argument for one is
+    /// an invitation to delete the others.
+    /// No such slot and an already corrected one cannot be aimed at, because that screen offers as two
+    /// dependent selects only listed episodes that carry no correction, never offers season 0, and ignores its
+    /// Place control until an episode is chosen. Not a stray row cannot be pressed for, because that screen renders a Place control
     /// only for a row the unplaced bucket holds, and this method reads the bucket by the same title the
     /// screen read the row from. <see cref="CheckPlacement"/> is public, though, and a caller that builds the
-    /// row name or the numbers some other way reaches either refusal; leaving one without a sentence would
+    /// row name or the numbers some other way reaches any of them; leaving one without a sentence would
     /// report it as an empty paragraph.</para>
     /// </remarks>
     public static string Sentence(PlacementRefusal refusal, string rowName) => refusal switch
