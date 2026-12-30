@@ -73,6 +73,7 @@ internal static class EditorPage
         else context.Services.AddScoped(_ => new LocalDirectory(runtime));
 
         context.Services.AddScoped<EditorCatalog>();
+        context.Services.AddScoped<DraftBook>();
         context.Services.AddScoped<TokenHolder>();
         context.Services.AddScoped<EditorTmdbClient>();
 

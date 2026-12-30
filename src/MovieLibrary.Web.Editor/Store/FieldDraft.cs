@@ -633,9 +633,9 @@ public sealed class ExtraRow(int id)
 /// <see cref="RecordOverride"/>.
 /// </summary>
 /// <remarks>
-/// <para><b>It is held by the page and not by the form</b> (M11). Worklist closes the open row on every debounced
-/// query change, so a draft owned by the component would be destroyed 150 ms after one character reached the
-/// search box, with no warning and no way back. The page keeps these in a dictionary on the published key, and
+/// <para><b>It is held by <see cref="DraftBook"/> and not by the form</b> (M11). Worklist closes the open row on
+/// every debounced query change, so a draft owned by the component would be destroyed 150 ms after one character
+/// reached the search box, with no warning and no way back. The book keeps these on the published key, and
 /// reopening the row restores this object -- which is also A31's "pre-fill, never re-ask" for the unsaved case.</para>
 /// <para><b>Runtime is written on every record and is excluded from the "overrides nothing" judgment</b> (M3).
 /// RecordLink.PublishedKeyOf falls back to the sheet echo's runtime, and RuntimeParser.FilmMinutes throws on a
@@ -780,6 +780,17 @@ public sealed class RecordDraft
     /// </para>
     /// </remarks>
     public bool Touched => !string.Equals(Snapshot(), loaded, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether this draft was built holding what <paramref name="other"/> was built holding, whatever has been
+    /// typed into either since.
+    /// </summary>
+    /// <remarks>
+    /// The shortlist is compared beside the snapshot: it is in none of the boxes, and <see cref="Build"/> writes
+    /// it back, so a draft holding an old one would restore it over the file's.
+    /// </remarks>
+    public bool BuiltAs(RecordDraft other) =>
+        string.Equals(loaded, other.loaded, StringComparison.Ordinal) && Offered.SequenceEqual(other.Offered);
 
     /// <summary>
     /// Every value a save would read, in one string. The separators are control characters so no name or

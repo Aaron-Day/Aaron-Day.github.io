@@ -10,6 +10,7 @@
 @inject LocalDirectory Folder
 @inject IStatusRegion Region
 @inject IJSRuntime Js
+@inject DraftBook drafts
 
 <PageTitle>@Heading - Aaron's library</PageTitle>
 
@@ -115,7 +116,7 @@
         <h2>@WorklistHeading</h2>
 
         <Worklist Rows="ready.Rows" OpenKey="@openKey" Opened="OnOpened" Closed="OnClosed">
-            @* THE PAGE OWNS THE DRAFT AND THE SAVE, and the form owns only what is on screen. The worklist closes
+            @* THE PAGE HANDS OUT THE DRAFT AND OWNS THE SAVE, and the form owns only what is on screen. The worklist closes
                the open row on every debounced query change, so a draft held inside the form would be destroyed
                150 ms after one character reached the search box; and the grant, the file and the store draft are
                one page's state, not one row's. The form is keyed on the row so two rows never share one instance:
@@ -533,14 +534,6 @@
     private bool loading;
     private bool disposed;
 
-    /// <summary>
-    /// M11. One draft per published key, held by the PAGE and outliving the row: Worklist.ApplyAsync closes the
-    /// open row on every debounced query change, so one character in the search box would otherwise destroy
-    /// what he had typed 150 ms later. Reopening a row restores it, which is also A31's "pre-fill, never
-    /// re-ask" for the unsaved case.
-    /// </summary>
-    private readonly Dictionary<string, RecordDraft> drafts = new(StringComparer.Ordinal);
-
     private RecordForm? form;
     private bool saving;
     private string outcome = "";
@@ -604,8 +597,31 @@
 
         loading = state is null;
         state = await Catalog.LoadAsync();
+        DropDraftsTheFileHasMovedUnder(state);
         loading = false;
         focusPending = NeedsAttention;
+    }
+
+    /// <summary>
+    /// Coming back to this page reads the file again, and <see cref="DraftBook"/> still holds the drafts from
+    /// before. One built against a record the file no longer states that way is dropped: it would show the old
+    /// values over the new entry, and a save would write them back.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Compared rather than cleared</b>, because keeping the typing is why the drafts outlive the page.
+    /// A draft whose record reads as it did is kept, typed into or not.</para>
+    /// <para><b>Typing is lost where the record did change</b>, which takes a hand edit, or a folder granted
+    /// on another page to a session that had read no file.</para>
+    /// <para><b>Only after a read.</b> With no store read there is nothing to compare against, and every draft
+    /// built from an entry would look changed.</para>
+    /// </remarks>
+    private void DropDraftsTheFileHasMovedUnder(EditorState read)
+    {
+        if (read.Store != StoreReading.Read) return;
+
+        foreach (var row in read.Rows)
+            if (drafts.TryGetValue(row.Movie.K, out var held) && !held.BuiltAs(Built(row, row.Entry)))
+                drafts.Remove(row.Movie.K);
     }
 
     private async Task TryAgain()
@@ -621,6 +637,7 @@
         // previous file's values over the new file's entry -- including after he fixed that file by hand, which
         // is the one instruction the refused-store sentence gives him. Unsaved typing in a row is lost, which
         // is the cost of asking; the row is closed by the same press, so nothing on screen changes under him.
+        // The drafts outlive this page, so this line is what stops them outliving the file they came from.
         drafts.Clear();
 
         var next = await Catalog.LoadAsync();
@@ -769,15 +786,24 @@
         form = null;
     }
 
-    /// <summary>One draft per published key, made on first sight of the row and kept afterwards (M11).</summary>
+    /// <summary>
+    /// One draft per published key, made on first sight of the row and kept afterwards (M11): Worklist.ApplyAsync
+    /// closes the open row on every debounced query change, so one character in the search box would otherwise
+    /// destroy what he had typed 150 ms later. Reopening a row restores it, which is also A31's "pre-fill, never
+    /// re-ask" for the unsaved case.
+    /// </summary>
     private RecordDraft DraftFor(WorklistRow row)
     {
         if (drafts.TryGetValue(row.Movie.K, out var held)) return held;
 
-        var made = RecordDraft.For(row.Movie, SavedIn(row.Entry, row.Position), EchoedMinutes(row.Entry));
+        var made = Built(row, row.Entry);
         drafts[row.Movie.K] = made;
         return made;
     }
+
+    /// <summary>The draft <paramref name="row"/> gets from <paramref name="entry"/>, with nothing typed.</summary>
+    private static RecordDraft Built(WorklistRow row, FilmEntry? entry) =>
+        RecordDraft.For(row.Movie, SavedIn(entry, row.Position), EchoedMinutes(entry));
 
     /// <summary>
     /// The record this row is corrected by, which is the one at the row's POSITION and never the entry's
@@ -851,7 +877,7 @@
     /// what the save wrote is what the row now holds, trimmed and parsed as the file has it.
     /// </remarks>
     private void Reseat(WorklistRow row, FilmEntry? entry) =>
-        drafts[row.Movie.K] = RecordDraft.For(row.Movie, SavedIn(entry, row.Position), EchoedMinutes(entry));
+        drafts[row.Movie.K] = Built(row, entry);
 
     private void Report(string text)
     {
@@ -1311,6 +1337,9 @@
         // test double, a revoked permission -- would silently undo the grant and disable the save control the
         // press had just enabled.
         state = next with { FolderName = next.FolderName ?? granted, RenewableFolder = null };
+
+        // The second re-read, and the same rule as Try again's: what was built before the file was read says
+        // nothing about what is in it. No draft here has been typed into, so nothing of his goes with them.
         drafts.Clear();
 
         if (openKey is not { } open) return false;

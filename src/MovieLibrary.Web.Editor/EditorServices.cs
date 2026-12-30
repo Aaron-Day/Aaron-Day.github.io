@@ -22,7 +22,12 @@ public static class EditorServices
         where TCatalog : class, ICatalogSource
         where TStatus : class, IStatusRegion =>
         services
+            // SCOPED HERE MEANS THE WHOLE APP SESSION AND NOT ONE REQUEST OR ONE PAGE. A WebAssembly app has
+            // one scope for as long as it is loaded, so these outlive every route change. The editor depends
+            // on that twice: LocalDirectory keeps the folder grant, and DraftBook keeps unsaved typing, when
+            // he moves between the editor's tabs. Transient would drop both with no error anywhere.
             .AddScoped<LocalDirectory>()
+            .AddScoped<DraftBook>()
             .AddScoped<ICatalogSource, TCatalog>()
             .AddScoped<IStatusRegion, TStatus>()
             .AddScoped<EditorCatalog>()

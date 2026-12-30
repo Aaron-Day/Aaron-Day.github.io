@@ -31,6 +31,15 @@ public sealed class FieldDraftTests
     }
 
     [Fact]
+    public void ADraftBuiltOverAnotherShortlistWasNotBuiltAsThisOne()
+    {
+        var draft = RecordDraft.For(Film(), new RecordOverride(Candidates: [807, 550]));
+
+        Assert.True(draft.BuiltAs(RecordDraft.For(Film(), new RecordOverride(Candidates: [807, 550]))));
+        Assert.False(draft.BuiltAs(RecordDraft.For(Film(), new RecordOverride(Candidates: [807]))));
+    }
+
+    [Fact]
     public void AnUntouchedFieldIsNotAnOverrideAndYieldsNothing()
     {
         var draft = RecordDraft.For(Film());

@@ -54,6 +54,18 @@ public sealed class EditorShellTests
     }
 
     [Fact]
+    public void TheFolderGrantIsHeldForTheSessionAndNotForOnePage()
+    {
+        // The grant costs a browser prompt the owner must answer, and only a press can ask for it again. The
+        // registration is the whole of what keeps it across a change of page, and losing it raises no error,
+        // so the registration is what is asserted. Scoped in WebAssembly is the app's whole session.
+        var services = new ServiceCollection().AddMovieEditor<EmptySource, SilentRegion>();
+
+        var registered = Assert.Single(services, d => d.ServiceType == typeof(LocalDirectory));
+        Assert.Equal(ServiceLifetime.Scoped, registered.Lifetime);
+    }
+
+    [Fact]
     public void TheMoviesAndTvPagesAreRoutedAtTheirOwnAddressesAndNowhereElse()
     {
         static IEnumerable<string> Routes(Type page) =>

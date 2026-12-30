@@ -27,8 +27,9 @@ public sealed class EditorSaveTests
 {
     private sealed class Source(IReadOnlyList<MovieRecord> movies, bool fixtures) : ICatalogSource
     {
+        // Empty rather than a throw, so that a test can render the TV page on its way back to the films.
         public Task<(CatalogState State, IReadOnlyList<MovieLibrary.Core.Models.ShowSummary> Shows)> ShowsAsync() =>
-            throw new NotSupportedException("This test source serves films only.");
+            Task.FromResult((CatalogState.Ready, (IReadOnlyList<MovieLibrary.Core.Models.ShowSummary>)[]));
 
         public Task<(CatalogState State, MovieLibrary.Core.Models.ShowRecord? Show)> ShowAsync(string slug) =>
             throw new NotSupportedException("This test source serves films only.");
@@ -1777,11 +1778,110 @@ public sealed class EditorSaveTests
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+        public void Lapse() => granted = false;
+
         private string Renew()
         {
             granted = true;
             return "MovieLibrary";
         }
+    }
+
+    // ============================================================ a change of page
+
+    /// <summary>
+    /// A context registered through the product's own <c>AddMovieEditor</c>, because what these tests hold is
+    /// a lifetime: <see cref="EditorPage.Register"/> states its own, so a test built on it would still pass
+    /// after the product's changed.
+    /// </summary>
+    private static BunitContext Session(IJSRuntime? runtime = null, string? store = null)
+    {
+        var context = new BunitContext();
+        EditorPage.ScriptFolder(context, storeText: store);
+        context.Services.AddSingleton(EditorPage.Environment());
+        context.Services.AddSingleton<TimeProvider>(new ManualTimeProvider());
+        context.Services.AddMovieEditor<EditorShellTests.EmptySource, EditorShellTests.SilentRegion>();
+        context.Services.AddSingleton<ICatalogSource>(new Source([Fight], fixtures: false));
+        if (runtime is not null) context.Services.AddScoped(_ => new LocalDirectory(runtime));
+        return context;
+    }
+
+    private static IRenderedComponent<MovieEditor> OpenIn(BunitContext context)
+    {
+        var cut = EditorPage.Render(context);
+        cut.WaitForState(() => cut.FindAll("ul.worklist").Count == 1);
+        Page.Toggle(cut, FightKey).Click();
+        return cut;
+    }
+
+    /// <summary>Destroys the page, shows the TV page, destroys that and opens the films again.</summary>
+    private static async Task<IRenderedComponent<MovieEditor>> LeaveAndReturn(BunitContext context)
+    {
+        await context.DisposeComponentsAsync();
+        context.Render<TvEditor>();
+        await context.DisposeComponentsAsync();
+        return OpenIn(context);
+    }
+
+    private static string? Box(IRenderedComponent<MovieEditor> cut, string slug) =>
+        cut.Find($"[id='row-{FightKey}-{slug}']").GetAttribute("value");
+
+    private static FilmEntry SavedId => new()
+    {
+        IdentityKey = RecordLink.IdentityKeyOf(Fight),
+        Sheet = new SheetEcho("Fight Club", "2:19:00", "David Fincher"),
+        Records = [new RecordOverride(TmdbId: 807, Runtime: 139)],
+    };
+
+    /// <summary>
+    /// The store holds a record for the row, so the return reads it again and has to find it unchanged: a
+    /// comparison that called every re-read a change would pass with no entry in the file and fail here.
+    /// </summary>
+    [Fact]
+    public async Task TypingSurvivesALeaveAndReturnBecauseTheDraftsOutliveThePage()
+    {
+        await using var context = Session(store: StoreOf(SavedId));
+        var cut = OpenIn(context);
+        Fill(cut, "runtime", "141");
+
+        cut = await LeaveAndReturn(context);
+
+        Assert.Equal("141", Box(cut, "runtime"));
+    }
+
+    /// <summary>
+    /// A folder granted on another page lets the return read a file the first visit could not. A draft built
+    /// from no file, left in place, would show a blank form over the saved id and a save would remove it.
+    /// </summary>
+    [Fact]
+    public async Task AReturnThatReadsARecordTheDraftWasNotBuiltFromShowsTheRecord()
+    {
+        var folder = new Lapsed(StoreOf(SavedId));
+        await using var context = Session(folder);
+        var cut = OpenIn(context);
+        Fill(cut, "display-title", "Fight Club (1999)");
+
+        await context.Services.GetRequiredService<LocalDirectory>().ReconfirmAsync();
+        cut = await LeaveAndReturn(context);
+
+        Assert.Equal("807", Box(cut, "tmdb-id"));
+        Assert.Equal("", Box(cut, "display-title"));
+    }
+
+    /// <summary>A return that reads nothing has nothing to hold the drafts against, so they stay.</summary>
+    [Fact]
+    public async Task AReturnThatCanNoLongerReadTheStoreKeepsTheTyping()
+    {
+        var folder = new Lapsed(StoreOf(SavedId));
+        await using var context = Session(folder);
+        await context.Services.GetRequiredService<LocalDirectory>().ReconfirmAsync();
+        var cut = OpenIn(context);
+        Fill(cut, "display-title", "Fight Club (1999)");
+
+        folder.Lapse();
+        cut = await LeaveAndReturn(context);
+
+        Assert.Equal("Fight Club (1999)", Box(cut, "display-title"));
     }
 
     // ---- Hidden records ----
