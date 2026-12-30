@@ -608,9 +608,13 @@
         loading = state is null;
         var read = await Catalog.LoadAsync();
 
-        // A PAGE HE HAS ALREADY LEFT DROPS NOTHING. Every other await in this component returns on a disposed
-        // page; this load did not, because until drafts were held across a visit it only set state on a
-        // component about to be collected. It can now DISCARD TYPING, and the sentence that would report the
+        // A PAGE HE HAS ALREADY LEFT DROPS NOTHING. Every await here that then assigns what the reader sees
+        // returns on a disposed page; this load did not, because until drafts were held across a visit it
+        // only set state on a component about to be collected. (The focus and file-write awaits deliberately
+        // carry no such check: their work is finished by the time they return, so there is nothing left to
+        // abandon. An EARLIER VERSION OF THIS COMMENT claimed every await checks -- it does not, and the
+        // claim mattered, because it made this guard look like the last of a complete set rather than one
+        // of the places that needs it.) It can now DISCARD TYPING, and the sentence that would report the
         // discard renders on a page that is gone -- so the loss would be the silent one this sentence exists
         // to prevent. The drafts outlive the page, so leaving them for the next visit is the whole point:
         // that visit reads the file itself and decides against what it actually finds.
@@ -778,6 +782,13 @@
             reportPending = false;
 
             var moved = form is { } onReport && await onReport.FocusOutcomeAsync();
+
+            // AND NOT ON A PAGE HE HAS LEFT. The status region is one service for the whole app, so an alert
+            // raised after this page is gone interrupts whichever editor page is showing with a sentence
+            // about a save he made on another one. The move itself is interop, so the window is the length of
+            // a round trip -- short, but switching page is now a single press on the bar, which is what makes
+            // it worth closing. The outcome dies with the page by design; it belongs to the save it came from.
+            if (disposed) return;
 
             if (!moved && outcome.Length > 0)
             {
