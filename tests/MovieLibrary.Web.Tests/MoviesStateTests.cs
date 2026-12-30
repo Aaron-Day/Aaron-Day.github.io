@@ -728,6 +728,15 @@ public class MoviesStateTests : BunitContext
 
         // R7: whoever writes a standing statement clears it. After an asynchronous failure the polite region
         // was armed with the loading line by the Loading render, and must not still be saying it.
+        // Wait for the FAILED ARM, not just for the sentence it rendered. Both announcer calls are arms of one
+        // switch in OnAfterRenderAsync, which the renderer invokes AFTER the batch carrying CouldNotLoad has
+        // committed -- so the DOM reads the failure while the loading line is still armed and still current,
+        // with nothing yet superseding it. Measured, not assumed: asserting an empty region here with no wait
+        // failed 10 runs out of 10, and the test passed before only because the two assertions above usually
+        // gave the callback time to run. The focus attempt is the arm's own next step after the clear at the
+        // top of the Failed case, so a recorded invocation means that clear has already happened.
+        cut.WaitForAssertion(() => Assert.NotEmpty(JSInterop.Invocations[FocusHelper]));
+
         clock.Advance(Announcer.SettleDelay);
         Assert.Equal("", Spoken().StatusText);
     }

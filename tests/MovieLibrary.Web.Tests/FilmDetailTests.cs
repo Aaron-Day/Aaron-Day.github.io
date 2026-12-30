@@ -31,6 +31,11 @@ public class FilmDetailTests : BunitContext
 {
     private const string FocusHelper = "movieLibrary.focusIfUnmoved";
 
+    // The helper Blazor's own FocusOnNavigate uses to focus the h1 after a navigation. Declared here for the
+    // same reason AppRoutingTests and RouteAnnouncerTests declare it: it is the only observable proof that a
+    // navigation's after-render chain has run, which the announcer's re-arm hangs off.
+    private const string FocusBySelector = "Blazor._internal.domWrapper.focusBySelector";
+
     /// <summary>What <c>ElementReference.FocusAsync()</c> invokes, which is the page's other focus call.</summary>
     private const string BuiltInFocus = "Blazor._internal.domWrapper.focus";
 
@@ -1265,7 +1270,19 @@ public class FilmDetailTests : BunitContext
         clock.Advance(Announcer.SettleDelay);
         Assert.Equal("Se7en", Spoken().StatusText);
 
+        var focusesBeforeLeaving = JSInterop.Invocations[FocusBySelector].Count;
         Nav().NavigateTo("/movies");
+
+        // Wait for the navigation's after-render chain, not just for the publish. The route name is published
+        // synchronously by RouteAnnouncer's LocationChanged handler, so it is already armed here -- but
+        // RenderCommitted re-arms a pending message to now + SettleDelay, and renders commit on the renderer's
+        // thread while Advance runs on this one. A re-arm landing DURING the advance, after it has moved the
+        // clock, pushes the delivery past the window and leaves RouteText empty, which is the "expected Movies,
+        // actual empty" failure seen under full-suite load and never in isolation. ClearObserved caps the
+        // re-arm at one per message, so letting that one happen first makes the advance deterministic.
+        cut.WaitForAssertion(
+            () => Assert.True(JSInterop.Invocations[FocusBySelector].Count > focusesBeforeLeaving));
+
         clock.Advance(Announcer.SettleDelay);
 
         Assert.Equal("", Spoken().AlertText);
