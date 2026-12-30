@@ -737,10 +737,10 @@
 
         if (refusal != PlacementRefusal.None)
         {
-            outcomes[outcomeId] = EpisodeDraft.Sentence(refusal, row.T);
+            outcomes[outcomeId] = EpisodeDraft.Sentence(refusal, row.T, aim.Season, aim.Episode);
 
-            // WHERE FOCUS GOES IS PART OF THE REPORT. A claimed slot is a thing the two selects can fix, so
-            // focus goes to the first of them and the refusal is read as its own description. A spent row and
+            // WHERE FOCUS GOES IS PART OF THE REPORT. A claimed or filled slot is a thing the two selects can
+            // fix, so focus goes to the first of them and the refusal is read as its own description. A spent row and
             // a row the build already placed cannot be fixed on this screen at all, so focus goes to the
             // sentence itself: sending him to a control that cannot carry out the instruction is worse than
             // no instruction. The no-such-slot refusal does not arise here, and three things together are why:
@@ -748,7 +748,9 @@
             // built from the season that select names, and this press is not rendered at all unless that
             // season lists an episode. There is no state of this screen with a Place control in it that can
             // aim at a slot the series does not list.
-            pendingFocus = refusal == PlacementRefusal.SlotAlreadyCorrected ? rowId + "-season" : outcomeId;
+            pendingFocus = refusal is PlacementRefusal.SlotAlreadyCorrected or PlacementRefusal.SlotAlreadyOwned
+                ? rowId + "-season"
+                : outcomeId;
             return;
         }
 

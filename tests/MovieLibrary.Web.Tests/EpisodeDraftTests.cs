@@ -12,7 +12,7 @@ public sealed class EpisodeDraftTests
         1, "A Show", "a-show", null, 2015, "TV-14",
         [
             new SeasonRecord(0, 2, 2, [Ep(1, "Cold Open"), Ep(2, "Another Stray Row")]),
-            new SeasonRecord(1, 2, 3, [Ep(1, "Pilot"), Ep(3, "The Missing One")]),
+            new SeasonRecord(1, 1, 2, [Ep(1, "Pilot"), Ep(3, "The Missing One") with { O = false }]),
         ],
         2, 4, 0);
 
@@ -109,6 +109,51 @@ public sealed class EpisodeDraftTests
 
         Assert.Equal(PlacementRefusal.RowAlreadyPlaced,
             EpisodeDraft.CheckPlacement(Show(), existing, "Pilot", 1, 3));
+    }
+
+    /// <summary>One stray, and season 1 episode 1 filled or not by a purchase: what the selects first aim at.</summary>
+    private static ShowRecord FirstSlot(bool owned) => new(
+        1, "A Show", "a-show", null, 2015, "TV-14",
+        [
+            new SeasonRecord(0, 1, 1, [Ep(1, "Cold Open")]),
+            new SeasonRecord(1, owned ? 1 : 0, 1, [new EpisodeRecord(1, "Pilot", owned, null, null, null, null)]),
+        ],
+        1, 1, 0);
+
+    /// <remarks>The selects start at the first listed episode, so this is one press on an untouched card.</remarks>
+    [Fact]
+    public void APlacementOntoASlotAPurchaseAlreadyOwnsIsRefused()
+    {
+        Assert.Equal(PlacementRefusal.SlotAlreadyOwned,
+            EpisodeDraft.CheckPlacement(FirstSlot(owned: true), [], "Cold Open", 1, 1));
+    }
+
+    /// <remarks>The control, without which the test above passes for a build that refuses everything.</remarks>
+    [Fact]
+    public void APlacementOntoAFreeSlotIsStillAccepted()
+    {
+        Assert.Equal(PlacementRefusal.None,
+            EpisodeDraft.CheckPlacement(FirstSlot(owned: false), [], "Cold Open", 1, 1));
+    }
+
+    [Fact]
+    public void ACorrectedSlotOutranksAnOwnedOne()
+    {
+        var existing = new[] { new EpisodeOverride(1, 1, Row: "Another Stray Row") };
+
+        Assert.Equal(PlacementRefusal.SlotAlreadyCorrected,
+            EpisodeDraft.CheckPlacement(FirstSlot(owned: true), existing, "Cold Open", 1, 1));
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void ASlotIsFreeWhenNoPurchaseFillsItAndNoCorrectionClaimsIt(bool owned, bool corrected, bool free)
+    {
+        EpisodeOverride[] existing = corrected ? [new EpisodeOverride(1, 1, Row: "Another Stray Row")] : [];
+
+        Assert.Equal(free, EpisodeDraft.IsFreeSlot(FirstSlot(owned), existing, 1, 1));
     }
 
     [Fact]

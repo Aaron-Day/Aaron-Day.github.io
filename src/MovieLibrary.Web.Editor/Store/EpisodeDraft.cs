@@ -19,6 +19,12 @@ public enum PlacementRefusal
     /// <summary>Another correction already holds that slot. The reader allows one correction per slot.</summary>
     SlotAlreadyCorrected,
 
+    /// <summary>
+    /// The series lists the slot and no correction holds it, but a purchase already fills it. A correction here
+    /// would put a second purchase on an episode that already has one, and the owner would be told it saved.
+    /// </summary>
+    SlotAlreadyOwned,
+
     /// <summary>Another correction already spends that row. One purchase cannot be two episodes.</summary>
     RowAlreadyPlaced,
 
@@ -40,6 +46,8 @@ public enum PlacementRefusal
 /// are the reader's. <see cref="PlacementRefusal.NotAStrayRow"/> is the pipeline's, since the reader does
 /// not know what is in the bucket. <see cref="PlacementRefusal.NoSuchSlot"/> is both: the pipeline's for
 /// whether the series lists the slot, the reader's for season 0.
+/// <see cref="PlacementRefusal.SlotAlreadyOwned"/> is this editor's own: the reader accepts such a correction,
+/// and the pipeline honours it by moving the numbered row that held the episode back to the bucket.
 /// </para>
 /// </remarks>
 public static class EpisodeDraft
@@ -81,8 +89,14 @@ public static class EpisodeDraft
         if (!listed)
             return PlacementRefusal.NoSuchSlot;
 
-        if (existing.Any(o => o.Season == season && o.Episode == episode))
+        // CORRECTED BEFORE OWNED, and the order matters: a slot that is both -- which is every slot a correction
+        // has filled, once a build has run -- reports the correction, because that is the state the owner can
+        // act on from this screen.
+        if (IsCorrected(existing, season, episode))
             return PlacementRefusal.SlotAlreadyCorrected;
+
+        if (IsOwned(show, season, episode))
+            return PlacementRefusal.SlotAlreadyOwned;
 
         if (existing.Any(o => o.Owned != false && string.Equals(o.Row, rowName, StringComparison.Ordinal)))
             return PlacementRefusal.RowAlreadyPlaced;
@@ -91,6 +105,20 @@ public static class EpisodeDraft
             && s.Eps.Any(e => string.Equals(e.T, rowName, StringComparison.Ordinal)));
         return stray ? PlacementRefusal.None : PlacementRefusal.NotAStrayRow;
     }
+
+    /// <summary>
+    /// Whether a listed episode is free to take a purchase: none fills it and no correction claims it. It does
+    /// not ask whether the series lists the slot, so ask it of listed episodes.
+    /// </summary>
+    public static bool IsFreeSlot(
+        ShowRecord show, IReadOnlyList<EpisodeOverride> existing, int season, int episode) =>
+        !IsCorrected(existing, season, episode) && !IsOwned(show, season, episode);
+
+    private static bool IsCorrected(IReadOnlyList<EpisodeOverride> existing, int season, int episode) =>
+        existing.Any(o => o.Season == season && o.Episode == episode);
+
+    private static bool IsOwned(ShowRecord show, int season, int episode) =>
+        show.Seasons.Any(s => s.N == season && s.Eps.Any(e => e.E == episode && e.O));
 
     /// <summary>A correction that only places <paramref name="rowName"/> into a slot.</summary>
     public static EpisodeOverride Placement(string rowName, int season, int episode) =>
@@ -207,9 +235,9 @@ public static class EpisodeDraft
     /// <summary>What the owner reads when a placement is refused. One sentence: what is wrong, and what to do.</summary>
     /// <remarks>
     /// <para>The sentences live beside the rule rather than in the screen, as the field rules' own messages do.
-    /// <see cref="PlacementRefusal"/> carries five names and no owner-facing text, and a refusal with no
+    /// <see cref="PlacementRefusal"/> carries six names and no owner-facing text, and a refusal with no
     /// sentence is reported as nothing at all.</para>
-    /// <para><b>TWO OF THE FIVE HAVE A SENTENCE THE EDITOR'S OWN SCREEN CANNOT PRODUCE, and they are
+    /// <para><b>TWO OF THE SIX HAVE A SENTENCE THE EDITOR'S OWN SCREEN CANNOT PRODUCE, and they are
     /// <see cref="PlacementRefusal.NoSuchSlot"/> AND <see cref="PlacementRefusal.NotAStrayRow"/>.</b> Both are
     /// named here on purpose: an author pruning what looks like a dead arm reads this remark at the place the
     /// arms live, and finding the argument for one of the two is an invitation to delete the other.
@@ -221,7 +249,7 @@ public static class EpisodeDraft
     /// row name or the numbers some other way reaches either refusal; leaving one without a sentence would
     /// report it as an empty paragraph.</para>
     /// </remarks>
-    public static string Sentence(PlacementRefusal refusal, string rowName) => refusal switch
+    public static string Sentence(PlacementRefusal refusal, string rowName, int season, int episode) => refusal switch
     {
         PlacementRefusal.None => "",
 
@@ -232,6 +260,10 @@ public static class EpisodeDraft
         PlacementRefusal.SlotAlreadyCorrected =>
             $"That episode already carries a correction, and the record store keeps one correction per episode. "
             + $"Choose another episode for \"{rowName}\", or change the correction that holds this one.",
+
+        PlacementRefusal.SlotAlreadyOwned =>
+            $"A purchase already fills season {season} episode {episode}, so \"{rowName}\" cannot go there. "
+            + "Choose another episode.",
 
         PlacementRefusal.RowAlreadyPlaced =>
             $"Another correction already places \"{rowName}\", and one purchase cannot be two episodes. Change "

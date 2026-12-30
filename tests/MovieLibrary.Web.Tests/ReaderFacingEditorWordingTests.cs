@@ -106,6 +106,12 @@ public sealed class ReaderFacingEditorWordingTests
             MovieEditor.TypingDroppedSentence);
 
     [Fact]
+    public void TheRefusalOfAFilledEpisodeNamesTheSlot() =>
+        Assert.Equal(
+            "A purchase already fills season 2 episode 4, so \"Cold Open\" cannot go there. Choose another episode.",
+            EpisodeDraft.Sentence(PlacementRefusal.SlotAlreadyOwned, "Cold Open", 2, 4));
+
+    [Fact]
     public void TheRefusalToOverwriteAnEntrySaysMovie()
     {
         const string opening =
