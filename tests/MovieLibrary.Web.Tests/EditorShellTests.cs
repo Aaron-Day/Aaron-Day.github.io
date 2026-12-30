@@ -70,14 +70,12 @@ public sealed class EditorShellTests
         // THE HEADING IS THE PAGE'S REPORT OF ITSELF. FocusOnNavigate lands on it, so after a change of page
         // the first thing spoken is this string -- which is why the three must differ and why each must say
         // which library it edits rather than what the component is called.
+        //
+        // THE THREE LITERALS ARE THE WHOLE GUARANTEE, distinctness included: they are three different strings,
+        // so two headings cannot come to match without one of these failing.
         Assert.Equal("Movie editor", MovieEditor.Heading);
         Assert.Equal("TV editor", TvEditor.Heading);
         Assert.Equal("Game editor", GameEditor.Heading);
-
-        Assert.Equal(
-            3,
-            new[] { MovieEditor.Heading, TvEditor.Heading, GameEditor.Heading }
-                .Distinct(StringComparer.Ordinal).Count());
     }
 
     [Fact]

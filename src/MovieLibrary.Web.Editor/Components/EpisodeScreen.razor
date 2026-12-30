@@ -596,19 +596,14 @@
     /// The index, the folder's capability and the store, all at the moment the owner opens the section.
     /// </summary>
     /// <remarks>
-    /// <b>Not on load, and that is a requirement rather than a preference.</b> Four suites render the host
-    /// page with a catalogue stub that THROWS from both series members, deliberately -- a stub returning an
-    /// empty list is the trap, because a test asserting "no series" goes green without ever reaching its
-    /// subject. A fetch on load would make every one of those renders throw. Three of the four
-    /// (EditorContractTests, EditorSaveTests, MovieEditorTests) go through EditorPage's shared helper and
-    /// would surface it through that wrapper, whose message blames a missing service registration: the
-    /// wrong diagnosis. EditorShellTests renders MovieEditor directly and would meet the stub's own
-    /// exception instead, which at least names the stub. EditorContractTests also carries a SECOND stub
-    /// that serves both members, for the one contract scope that opens this section on a chosen series, so
-    /// "every stub in those suites refuses them" is not the claim and was wrong when it was.
+    /// <b>Not on load, and that is a requirement rather than a preference.</b> This screen sits behind a
+    /// folder grant the owner may never give, and a screen nobody opens should fetch nothing.
     /// <para>
-    /// It is also the honest cost: this screen sits behind a folder grant the owner may never give, and a
-    /// section nobody opens should fetch nothing.
+    /// The tests hold it to that. EditorShellTests renders the TV page, which hosts this screen, over a
+    /// catalogue stub that THROWS from both series members, deliberately: a stub returning an empty list is
+    /// the trap, because a test asserting "no series" goes green without ever reaching its subject. A fetch
+    /// on load would make those renders meet the stub's exception. EditorContractTests renders the TV page
+    /// too, with a stub that serves both members, because its scope opens the screen on a chosen series.
     /// </para>
     /// </remarks>
     private async Task OpenAsync()
@@ -829,11 +824,11 @@
         {
             // THE DRAFT IS WHAT THE FILE SAID WHEN THE SECTION OPENED, WHICH NEED NOT BE WHAT IT SAYS NOW.
             // This screen reads the store once, from OpenAsync, and carries no folder control of its own:
-            // the grant is made on another editor page, so the owner may reach it AFTER opening this screen as
-            // often as before. The draft is empty in that order, Blocked lets the press through because a
-            // text that was never read was never refused, and the write below serialises the whole draft --
-            // so without this read it would put an empty store over a file of corrections, report a save,
-            // and lose every film correction, which nothing on this screen could write again.
+            // the folder is granted on another editor page. A file that gave no text at that read leaves the
+            // draft empty, Blocked lets the press through because a text that was never read was never
+            // refused, and the write below serialises the whole draft -- so if the file can be read by now,
+            // then without this read an empty store would go over a file of corrections, report a save, and
+            // lose every film correction, which nothing on this screen could write again.
             // Reading here costs one call and makes the write compose from the file as it stands AT THE
             // PRESS. A file that has become unreadable since is caught by the line under this one.
             await ReadStoreAsync();

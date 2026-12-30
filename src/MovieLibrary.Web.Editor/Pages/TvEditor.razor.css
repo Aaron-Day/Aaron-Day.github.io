@@ -1,0 +1,9 @@
+/* THE EDITOR'S 24px TARGET SIZE, SAID ONCE MORE FOR THIS PAGE, BECAUSE NOTHING SAID ELSEWHERE REACHES IT.
+   Each editor page's scoped sheet matches only the markup that page wrote, so the `.editor-scope` rules in
+   the movie and game editors' sheets never select this page's wrapper. Without a rule here the episode
+   screen inherits --touch from app.css's :root, which is the public site's larger floor and not the one the
+   editor aims at. MovieEditor.razor.css records what that choice keeps and what it gives up.
+
+   Declared on the wrapper and not in EpisodeScreen.razor.css, so that the whole page has one value: a custom
+   property inherits from here into the screen and everything it renders. */
+.editor-scope { --touch: 24px; }

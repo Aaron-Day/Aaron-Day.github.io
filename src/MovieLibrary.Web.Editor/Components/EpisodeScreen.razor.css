@@ -8,12 +8,18 @@
     margin: 2rem 0 0;
 }
 
+/* THE SIZES ARE SET HERE BECAUSE THE LEVELS ARE CHOSEN FOR THE OUTLINE AND NOT FOR THE LOOK. The page's h1
+   names the screen, so the series title is an h2 and its sections are h3s. app.css sizes every h2 as large as
+   a public page's section title, up to 2rem, which is far bigger than this screen wants. 1.17em and 1em are
+   the browser's own h3 and h4 sizes. */
 .episode-screen h2 {
     margin: 1.5rem 0 .25rem;
+    font-size: 1.17em;
 }
 
 .episode-screen h3 {
     margin: 1.25rem 0 .25rem;
+    font-size: 1em;
 }
 
 /* Measure, so a sentence the owner has to read is not a line he loses his place in.

@@ -316,16 +316,17 @@ public class EpisodeScreenTests
     }
 
     /// <remarks>
-    /// THE SCREEN READS THE STORE ONCE, from <c>OpenAsync</c>, and has no folder control of its own. So the
-    /// owner can open this section before granting the folder -- the ordinary order, since the grant lives on
-    /// the page's other list -- grant it afterwards, and press Place against a draft that is still empty.
-    /// <c>Blocked</c> does not stop him: it refuses a press only while the reader REFUSED the text, and text
-    /// that was never read never reached the reader. The write then serialises the whole draft, so every
-    /// correction the file holds is replaced by the one placement and the row reports a save.
+    /// THE SCREEN READS THE STORE ONCE, from <c>OpenAsync</c>, and has no folder control of its own: the
+    /// folder is granted on another editor page, not on this one. So the screen can be opened at a moment
+    /// when the file gives no text, which leaves the draft empty, and Place can be pressed at a later moment
+    /// when the file can be read. <c>Blocked</c> does not stop that press: it refuses only while the reader
+    /// REFUSED the text, and text that was never read never reached the reader. A write composed from the
+    /// draft would then serialise the empty store plus one placement, replace every correction the file
+    /// holds, and have the row report a save.
     /// <para>
-    /// The fix is that the write composes from the file as it reads AT THE PRESS, not from whatever the draft
-    /// held when the section opened. A film correction stands in for the loss here because it is the kind this
-    /// screen can never recreate: nothing on it edits films.
+    /// So the write composes from the file as it reads AT THE PRESS, not from whatever the draft held when
+    /// the screen opened. A film correction stands in for the loss here because it is the kind this screen
+    /// can never recreate: nothing on it edits films.
     /// </para>
     /// </remarks>
     [Fact]
