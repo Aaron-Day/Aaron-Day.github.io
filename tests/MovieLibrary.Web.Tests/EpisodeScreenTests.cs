@@ -1448,18 +1448,68 @@ public class EpisodeScreenTests
             ["Choose an episode", "1: Pilot", "2: Day 8: 12 Noon - 1:00 P.M."], Texts(cut, "episode"));
     }
 
-    /// <remarks>Free is owned by no purchase and claimed by no correction.</remarks>
+    /// <remarks>
+    /// The number is the length of the list the option opens, so an owned episode counts and a corrected one
+    /// does not.
+    /// </remarks>
     [Fact]
-    public async Task ASeasonOptionSaysHowManyOfItsEpisodesAreFree()
+    public async Task ASeasonOptionSaysHowManyOfItsEpisodesCanBePlaced()
     {
         await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty), show: Slots());
         var cut = screen.Chosen();
 
-        Assert.Equal(["Choose a season", "Season 1 - 2 free of 3", "Season 2 - 0 free of 1"], Texts(cut, "season"));
+        Assert.Equal(
+            ["Choose a season", "Season 1 - 3 of 3 can be placed", "Season 2 - 1 of 1 can be placed"],
+            Texts(cut, "season"));
 
         await using var claimed = new Screen(StoreWith(Claim(1, 3)), show: Slots());
+        var after = claimed.Chosen();
+        after.Find($"#{RowId}-season").Change("1");
 
-        Assert.Equal("Season 1 - 1 free of 3", Texts(claimed.Chosen(), "season")[1]);
+        Assert.Equal("Season 1 - 2 of 3 can be placed", Texts(after, "season")[1]);
+        Assert.Equal(2, Options(after, "episode").Count(v => v.Length > 0));
+    }
+
+    [Theory]
+    [InlineData(1, 3)]
+    [InlineData(2, 2, 3)]
+    public async Task ASeasonWithSomeEpisodesCorrectedSaysHowManyAreLeftOut(int count, params int[] corrected)
+    {
+        await using var screen = new Screen(
+            StoreWith([.. corrected.Select(e => Claim(1, e))]), show: Slots());
+        var cut = screen.Chosen();
+
+        cut.Find($"#{RowId}-season").Change("1");
+
+        Assert.Equal(
+            EpisodeScreen.LeftOutSentence(1, count), cut.Find($"#{RowId}-left-out").TextContent.Trim());
+        Assert.Equal($"{RowId}-left-out", DescribedBy(cut, $"#{RowId}-season"));
+        Assert.Equal($"{RowId}-left-out", DescribedBy(cut, $"#{RowId}-episode"));
+    }
+
+    /// <remarks>
+    /// Season 2 holds no correction while season 1 does, so the sentence must follow the chosen season and
+    /// not the series.
+    /// </remarks>
+    [Fact]
+    public async Task ASeasonWithNothingCorrectedSaysNothingAboutEpisodesLeftOut()
+    {
+        await using var screen = new Screen(StoreWith(Claim(1, 3)), show: Slots());
+        var cut = screen.Chosen();
+
+        void Absent()
+        {
+            Assert.Empty(cut.FindAll($"#{RowId}-left-out"));
+            Assert.DoesNotContain("left out", cut.Find($"#{RowId}").TextContent);
+        }
+
+        Absent();
+        cut.Find($"#{RowId}-season").Change("2");
+        Absent();
+        cut.Find($"#{RowId}-season").Change("1");
+        Assert.Single(cut.FindAll($"#{RowId}-left-out"));
+        cut.Find($"#{RowId}-season").Change("");
+        Absent();
     }
 
     [Fact]
@@ -1541,6 +1591,7 @@ public class EpisodeScreenTests
 
         Assert.Empty(cut.FindAll($"#{RowId}-episode"));
         Assert.Equal(EpisodeScreen.CorrectedSeasonSentence(2), cut.Find($"#{RowId}-nowhere").TextContent.Trim());
+        Assert.Empty(cut.FindAll($"#{RowId}-left-out"));
         Assert.Equal($"{RowId}-nowhere", DescribedBy(cut, $"#{RowId}-season"));
         Assert.Equal($"{RowId}-nowhere episode-grant", DescribedBy(cut, Save));
         Assert.Equal("true", cut.Find(Save).GetAttribute("aria-disabled"));

@@ -126,6 +126,10 @@
                         ? rowId + "-unchosen"
                         : null;
                     var emptyId = aim.Season is not null && offered.Count == 0 ? nowhereId : null;
+                    var leftOut = aim.Season is { } chosen && offered.Count > 0
+                        ? EpisodesOf(series, chosen).Count - offered.Count
+                        : 0;
+                    var leftOutId = leftOut > 0 ? rowId + "-left-out" : null;
                     var holder = aim is { Season: { } into, Episode: { } at }
                         ? EpisodeDraft.Displaced(series, Existing(series), row.T, into, at)
                         : null;
@@ -153,7 +157,7 @@
                        and marked unavailable -- see the paragraph on the press for why it is not removed. *@
                     <div class="episode-slot">
                         <label for="@seasonId">Season</label>
-                        <select id="@seasonId" aria-describedby="@(Describes(described, emptyId ?? displacesId))"
+                        <select id="@seasonId" aria-describedby="@(Describes(described, leftOutId, emptyId ?? displacesId))"
                                 @onchange="e => SeasonChanged(rowId, series, e)">
                             <option value="" selected="@(aim.Season is null)">@SeasonPrompt</option>
                             @foreach (var season in numbered)
@@ -178,7 +182,7 @@
                     {
                         <div class="episode-slot">
                             <label for="@episodeId">Episode</label>
-                            <select id="@episodeId" aria-describedby="@(Describes(described, displacesId))"
+                            <select id="@episodeId" aria-describedby="@(Describes(described, leftOutId, displacesId))"
                                     @onchange="e => EpisodeChanged(rowId, e)">
                                 <option value="" selected="@(aim.Episode is null)">@EpisodePrompt</option>
                                 @foreach (var episode in offered)
@@ -187,6 +191,13 @@
                                 }
                             </select>
                         </div>
+                    }
+
+                    @* WHY THE EPISODE LIST HAS GAPS. Named by both selects and not by the press, which the gap
+                       does not stop. A season with nothing left to offer has its own sentence above. *@
+                    @if (leftOutId is not null)
+                    {
+                        <p id="@leftOutId" class="episode-nowhere">@LeftOutSentence(aim.Season!.Value, leftOut)</p>
                     }
 
                     @* WHY THE PRESS IS UNAVAILABLE WHILE A SELECT IS UNANSWERED. Named by the press alone: the
@@ -552,6 +563,14 @@
     internal static string CorrectedSeasonSentence(int season) =>
         $"Every episode in season {Spell(season)} already carries a correction, so there is nothing in it to "
         + "place this purchase into. Choose another season.";
+
+    /// <summary>Why the episode list is shorter than the season, where it still offers something.</summary>
+    internal static string LeftOutSentence(int season, int count) =>
+        count == 1
+            ? $"1 episode of season {Spell(season)} is left out of the Episode list because it already carries "
+              + "a correction, so it cannot take a purchase."
+            : $"{Spell(count)} episodes of season {Spell(season)} are left out of the Episode list because each "
+              + "already carries a correction, so none of them can take a purchase.";
 
     private static string NothingInSeasonSentence(ShowRecord series, int season) =>
         series.Seasons.Any(s => s.N == season && s.Eps.Length > 0)
@@ -1267,15 +1286,11 @@
         [.. EpisodesOf(series, season).Where(e => Correction(series, season, e.E) is null)];
 
     /// <summary>
-    /// One season's option: how many of its listed episodes are free, which is owned by no purchase and
-    /// claimed by no correction.
+    /// One season's option: how many of its listed episodes can take a placement. The number is the length
+    /// of the episode list the option opens, so an episode a purchase owns counts toward it.
     /// </summary>
-    private string SeasonOption(ShowRecord series, SeasonRecord season)
-    {
-        var free = Offered(series, season.N).Count(e => !e.O);
-
-        return $"{SeasonName(season)} - {Spell(free)} free of {Spell(season.Eps.Length)}";
-    }
+    private string SeasonOption(ShowRecord series, SeasonRecord season) =>
+        $"{SeasonName(season)} - {Spell(Offered(series, season.N).Count)} of {Spell(season.Eps.Length)} can be placed";
 
     /// <summary>One episode's option: its number and title, cut and marked as cut past the limit.</summary>
     internal static string EpisodeOption(EpisodeRecord episode)

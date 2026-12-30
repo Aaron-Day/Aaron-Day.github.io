@@ -130,6 +130,14 @@ public sealed class ReaderFacingEditorWordingTests
                 + "correction per episode, so there is none left to place this purchase into. Nothing on this "
                 + "screen removes a correction.",
             EpisodeScreen.EveryEpisodeCorrectedSentence);
+        Assert.Equal(
+            "1 episode of season 9 is left out of the Episode list because it already carries a correction, so "
+                + "it cannot take a purchase.",
+            EpisodeScreen.LeftOutSentence(9, 1));
+        Assert.Equal(
+            "13 episodes of season 1 are left out of the Episode list because each already carries a "
+                + "correction, so none of them can take a purchase.",
+            EpisodeScreen.LeftOutSentence(1, 13));
     }
 
     [Fact]
