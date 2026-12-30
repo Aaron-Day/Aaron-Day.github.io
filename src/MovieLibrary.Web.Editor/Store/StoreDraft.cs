@@ -70,6 +70,20 @@ public sealed record StoreDraft
         return Store.Series.FirstOrDefault(s => string.Equals(s.IdentityKey, identityKey, StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// The store without one series entry, for the undo that leaves an entry correcting nothing.
+    /// </summary>
+    public StoreDraft WithoutSeries(string identityKey)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(identityKey);
+
+        var series = Store.Series
+            .Where(s => !string.Equals(s.IdentityKey, identityKey, StringComparison.Ordinal))
+            .ToList();
+
+        return new StoreDraft(Store with { Series = series });
+    }
+
     /// <summary>Puts a series entry in, replacing the one under its key and keeping that one's position.</summary>
     public StoreDraft WithSeries(SeriesEntry entry)
     {

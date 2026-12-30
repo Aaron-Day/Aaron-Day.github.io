@@ -1159,7 +1159,7 @@ public class EpisodeScreenTests
         // about.
         Assert.Empty(cut.FindAll($"#{RowId}-displaces"));
         Assert.Equal(
-            $"{RowId}-outcome {RowId}-unchosen episode-grant",
+            $"{RowId}-outcome {RowId}-placed {RowId}-unchosen episode-grant",
             DescribedBy(cut, $"#{RowId} button.episode-save"));
     }
 
@@ -1673,5 +1673,237 @@ public class EpisodeScreenTests
             + string.Join(", ", options.Select(o => o.GetAttribute("value"))));
 
         return marked[0];
+    }
+
+    // ------------------------------------------------------------ a placement, seen and undone
+
+    private const string Placed = $"#{RowId}-placed";
+    private const string Undo = $"#{RowId} button.episode-undo";
+
+    /// <remarks>
+    /// The whole sentence and not two digits: the row's own season options hold digits whatever the store says.
+    /// The second row is the other half, since a screen that marked every row would pass the first.
+    /// </remarks>
+    [Fact]
+    public async Task APlacedRowSaysWhereItWasPlacedAndAnUnplacedOneSaysNothing()
+    {
+        await using var screen = new Screen(StoreWith(EpisodeDraft.Placement(Stray, 1, 3)));
+        var cut = screen.Chosen();
+
+        Assert.Equal(
+            EpisodeScreen.PlacedSentence(Stray, "season 1 episode 3, \"The Missing One\"", 1),
+            cut.Find(Placed).TextContent.Trim());
+        Assert.NotNull(cut.Find(Undo));
+        Assert.Equal($"{RowId}-placed episode-grant", DescribedBy(cut, Undo));
+        Assert.Equal($"{RowId}-placed", DescribedBy(cut, $"#{RowId}-season"));
+        Assert.Contains($"{RowId}-placed", DescribedBy(cut, Save)!, StringComparison.Ordinal);
+
+        var other = cut.Find($"#{SecondRowId}");
+        Assert.Null(other.QuerySelector("p.episode-placed"));
+        Assert.Null(other.QuerySelector("button.episode-undo"));
+        Assert.Single(cut.FindAll("button.episode-undo"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACorrectionThatPlacesNoPurchaseMarksNoRow(bool disowned)
+    {
+        var correction = disowned ? new EpisodeOverride(1, 3, Row: Stray, Owned: false) : Claim(1, 3);
+
+        await using var screen = new Screen(StoreWith(correction));
+        var cut = screen.Chosen();
+
+        Assert.Empty(cut.FindAll("p.episode-placed"));
+        Assert.Empty(cut.FindAll("button.episode-undo"));
+    }
+
+    [Fact]
+    public async Task APlacementOnASlotTheSeriesDoesNotListIsStillMarkedByItsNumbers()
+    {
+        await using var screen = new Screen(StoreWith(EpisodeDraft.Placement(Stray, 8, 21)));
+        var cut = screen.Chosen();
+
+        Assert.Equal(
+            EpisodeScreen.PlacedSentence(Stray, "season 8 episode 21", 1), cut.Find(Placed).TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task ASeriesWithNothingLeftToPlaceIntoStillMarksAndUndoes()
+    {
+        await using var screen = new Screen(
+            StoreWith(EpisodeDraft.Placement(Stray, 1, 1), Claim(1, 3), Claim(2, 4)));
+        var cut = screen.Chosen();
+
+        Assert.NotNull(cut.Find($"#{RowId}-nowhere"));
+        Assert.NotNull(cut.Find(Placed));
+        Assert.NotNull(cut.Find(Undo));
+    }
+
+    [Fact]
+    public async Task TwoPurchasesOfOneNameSayTheCorrectionTakesOnlyOne()
+    {
+        var show = Show();
+        show = show with { Seasons = [show.Seasons[0] with { Eps = [Ep(1, Stray), Ep(2, Stray)] }, .. show.Seasons[1..]] };
+
+        await using var screen = new Screen(StoreWith(EpisodeDraft.Placement(Stray, 1, 3)), show: show);
+        var cut = screen.Chosen();
+
+        Assert.Equal(
+            EpisodeScreen.PlacedSentence(Stray, "season 1 episode 3, \"The Missing One\"", 2),
+            cut.Find(Placed).TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task APlacementMadeNowIsMarkedAtOnce()
+    {
+        await using var screen = new Screen(RecordStoreReader.Write(RecordStore.Empty));
+        var cut = screen.Chosen();
+        Assert.Empty(cut.FindAll("p.episode-placed"));
+
+        Aim(cut, "1", "3");
+        cut.Find(Save).Click();
+
+        Assert.NotNull(cut.Find(Placed));
+        Assert.Single(cut.FindAll("p.episode-placed"));
+    }
+
+    /// <summary>A store with a placement of each row, a typed title and a second series: all but one must stay.</summary>
+    private static string StoreWithNeighbours(EpisodeOverride first)
+    {
+        var store = RecordStoreReader.Read(
+            StoreWith(
+                first,
+                EpisodeDraft.Placement("Another Stray Row", 2, 4),
+                new EpisodeOverride(1, 1, Title: "The Rains of Castamere", Tmdb: new EpisodeTmdb("Pilot"))),
+            "this fixture");
+
+        return RecordStoreReader.Write(store with
+        {
+            Series =
+            [
+                .. store.Series,
+                new SeriesEntry
+                {
+                    IdentityKey = IdentityKey.ForSeriesName("Another Show"),
+                    Record = new RecordOverride(),
+                    Episodes = [EpisodeDraft.Placement(Stray, 1, 3)],
+                },
+            ],
+        });
+    }
+
+    [Fact]
+    public async Task UndoRemovesThatOnePlacementAndNothingElse()
+    {
+        await using var screen = new Screen(StoreWithNeighbours(EpisodeDraft.Placement(Stray, 1, 3)));
+        var cut = screen.Chosen();
+
+        cut.Find(Undo).Click();
+
+        var saved = Saved(screen);
+        var mine = Assert.Single(saved.Series, s => s.IdentityKey == IdentityKey.ForSeriesName(Title));
+        Assert.Equal(
+            [(2, 4, "Another Stray Row", (string?)null), (1, 1, null, "The Rains of Castamere")],
+            mine.Episodes.Select(e => (e.Season, e.Episode, e.Row, e.Title)).ToList());
+        var theirs = Assert.Single(saved.Series, s => s.IdentityKey != mine.IdentityKey);
+        Assert.Equal(Stray, Assert.Single(theirs.Episodes).Row);
+
+        Assert.Empty(cut.FindAll(Placed));
+        Assert.Empty(cut.FindAll(Undo));
+        Assert.NotNull(cut.Find($"#{SecondRowId}-placed"));
+        Assert.Equal(
+            EpisodeScreen.UndoneSentence(Stray, 1, 3, keptOtherCorrections: false),
+            cut.Find($"#{RowId}-outcome").TextContent.Trim());
+        Assert.Single(screen.Focuses.Skip(2));
+    }
+
+    [Fact]
+    public async Task UndoKeepsWhatElseThatEpisodesCorrectionSays()
+    {
+        var both = new EpisodeOverride(
+            1, 3, Row: Stray, Owned: true, Extra: new Dictionary<string, string> { ["Disc"] = "2" },
+            Title: "Fixed", Tmdb: new EpisodeTmdb("The Missing One"));
+
+        await using var screen = new Screen(StoreWith(both));
+        var cut = screen.Chosen();
+
+        cut.Find(Undo).Click();
+
+        var kept = Assert.Single(Assert.Single(Saved(screen).Series).Episodes);
+        Assert.Null(kept.Row);
+        Assert.Null(kept.Owned);
+        Assert.Equal("Fixed", kept.Title);
+        Assert.Equal("The Missing One", kept.Tmdb?.Title);
+        Assert.Equal("2", kept.Extra?["Disc"]);
+        Assert.Equal(
+            EpisodeScreen.UndoneSentence(Stray, 1, 3, keptOtherCorrections: true),
+            cut.Find($"#{RowId}-outcome").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task UndoingASeriesOnlyCorrectionTakesItsEntryOutOfTheFile()
+    {
+        await using var screen = new Screen(StoreWith(EpisodeDraft.Placement(Stray, 1, 3)));
+        var cut = screen.Chosen();
+
+        cut.Find(Undo).Click();
+
+        Assert.Empty(Saved(screen).Series);
+        Assert.Empty(cut.FindAll(Placed));
+    }
+
+    [Fact]
+    public async Task UndoLeavesUnsavedTypingAlone()
+    {
+        await using var screen = new Screen(StoreWith(EpisodeDraft.Placement(Stray, 1, 3)));
+        var cut = screen.Chosen();
+        cut.Find("#episode-s1-e3-title").Input("Half typed");
+
+        cut.Find(Undo).Click();
+
+        Assert.Equal("Half typed", cut.Find("#episode-s1-e3-title").GetAttribute("value"));
+        Assert.DoesNotContain("Half typed", Assert.Single(screen.Written), StringComparison.Ordinal);
+    }
+
+    /// <remarks>
+    /// The file has changed under the open screen. The mark showed season 1 episode 3, so that is all the press
+    /// may remove.
+    /// </remarks>
+    [Theory]
+    [InlineData("moved")]
+    [InlineData("gone")]
+    [InlineData("unreadable")]
+    public async Task UndoWritesNothingWhereTheFileNoLongerSaysWhatTheRowShowed(string change)
+    {
+        await using var screen = new Screen(StoreWith(EpisodeDraft.Placement(Stray, 1, 3)));
+        var cut = screen.Chosen();
+        var now = change switch
+        {
+            "moved" => StoreWith(EpisodeDraft.Placement(Stray, 2, 4)),
+            "gone" => RecordStoreReader.Write(RecordStore.Empty),
+            _ => null,
+        };
+        screen.Module.Setup<string?>("readText", _ => true).SetResult(now);
+
+        cut.Find(Undo).Click();
+
+        Assert.Empty(screen.Written);
+        Assert.Equal(
+            now is null ? EpisodeScreen.UndoNotReadSentence : EpisodeScreen.NothingToUndoSentence(Stray, 1, 3),
+            cut.Find($"#{RowId}-outcome").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task ABrowserWithNoFolderMarksADownloadedPlacementAndOffersNoUndo()
+    {
+        await using var screen = new Screen(supported: false, folder: null);
+        var cut = screen.Chosen();
+
+        Aim(cut, "1", "3");
+        cut.Find(Save).Click();
+
+        Assert.NotNull(cut.Find(Placed));
+        Assert.Empty(cut.FindAll("button.episode-undo"));
     }
 }

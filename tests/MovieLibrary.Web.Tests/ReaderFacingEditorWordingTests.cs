@@ -127,8 +127,8 @@ public sealed class ReaderFacingEditorWordingTests
             EpisodeScreen.CorrectedSeasonSentence(9));
         Assert.Equal(
             "Every episode this series lists already carries a correction, and the record store keeps one "
-                + "correction per episode, so there is none left to place this purchase into. Nothing on this "
-                + "screen removes a correction.",
+                + "correction per episode, so there is none left to place this purchase into. The only "
+                + "correction this screen can undo is the placement of a purchase it still lists as unplaced.",
             EpisodeScreen.EveryEpisodeCorrectedSentence);
         Assert.Equal(
             "1 episode of season 9 is left out of the Episode list because it already carries a correction, so "
@@ -138,6 +138,34 @@ public sealed class ReaderFacingEditorWordingTests
             "13 episodes of season 1 are left out of the Episode list because each already carries a "
                 + "correction, so none of them can take a purchase.",
             EpisodeScreen.LeftOutSentence(1, 13));
+    }
+
+    [Fact]
+    public void TheEpisodeScreenSaysWhereAPurchaseWasPlacedAndWhatAnUndoDid()
+    {
+        Assert.Equal(
+            "Corrected: record-store.json places this purchase at season 8 episode 21. The published list still "
+                + "shows it as unplaced until a build applies the correction.",
+            EpisodeScreen.PlacedSentence("Gag Reel", "season 8 episode 21", 1));
+        Assert.Equal(
+            "Corrected: record-store.json places one purchase called \"Gag Reel\" at season 8 episode 21. The "
+                + "published list holds 2 unplaced purchases by that name, and the correction takes only one of "
+                + "them.",
+            EpisodeScreen.PlacedSentence("Gag Reel", "season 8 episode 21", 2));
+        Assert.Equal(
+            "Removed from record-store.json the placement of \"Gag Reel\" at season 8 episode 21. Nothing on "
+                + "the published site changes until a build runs.",
+            EpisodeScreen.UndoneSentence("Gag Reel", 8, 21, keptOtherCorrections: false));
+        Assert.Equal(
+            "Removed from record-store.json the placement of \"Gag Reel\" at season 8 episode 21. Nothing on "
+                + "the published site changes until a build runs. The other corrections to that episode are "
+                + "kept, so it still cannot take a purchase.",
+            EpisodeScreen.UndoneSentence("Gag Reel", 8, 21, keptOtherCorrections: true));
+        Assert.Equal(
+            "Nothing was removed. record-store.json no longer places \"Gag Reel\" at season 8 episode 21.",
+            EpisodeScreen.NothingToUndoSentence("Gag Reel", 8, 21));
+        Assert.Equal(
+            "Nothing was removed. record-store.json could not be read.", EpisodeScreen.UndoNotReadSentence);
     }
 
     [Fact]

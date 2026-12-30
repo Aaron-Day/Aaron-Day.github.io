@@ -88,6 +88,8 @@
             var outcomeId = rowId + "-outcome";
             var nowhereId = rowId + "-nowhere";
             var described = outcomes.TryGetValue(outcomeId, out var said) && said.Length > 0 ? outcomeId : null;
+            var placed = PlacementOf(series, row.T);
+            var placedId = placed is null ? null : rowId + "-placed";
 
             @* A FIELDSET AND A LEGEND PER ROW, both halves and not either: a legend names the group and is
                not part of a control's accessible name, so a legend alone would leave every season select on
@@ -103,6 +105,29 @@
                reads season 0's episodes, and it is the bucket this fieldset is one row of. *@
             <fieldset id="@rowId" class="episode-stray">
                 <legend>@row.T</legend>
+
+                @* THE LIST IS THE PUBLISHED ONE AND STAYS THAT WAY, so a row he has placed is still in it until a
+                   build runs. This says so in place, names the slot, and puts the way back beside it. It reads
+                   the correction and the published titles and computes nothing about what a build will do: the
+                   placement rules live in the pipeline, and a second copy of them here could drift unseen.
+                   OUTSIDE THE BRANCH BELOW, because a series with nothing left to place into is one where a
+                   misplacement is the likeliest thing he came to take back.
+                   NO CONFIRMATION STEP. The press takes away one placement, which the two selects can make
+                   again, and the sentence it answers with names the slot it came from.
+                   NO PRESS IN A BROWSER WITH NO FOLDER: the store cannot be read there, so there is no file to
+                   take the placement out of. The mark still says what this visit's downloads hold. *@
+                @if (placed is not null)
+                {
+                    <p id="@placedId" class="episode-placed">@PlacedSentence(series, row.T, placed, strays.Count(s => string.Equals(s.T, row.T, StringComparison.Ordinal)))</p>
+
+                    @if (apiSupported)
+                    {
+                        <button type="button" class="episode-undo"
+                                aria-disabled="@(Unwritable ? "true" : null)"
+                                aria-describedby="@(Describes(described, placedId, GrantId))"
+                                @onclick="() => UndoAsync(series, row, placed)">Undo placing "@row.T"</button>
+                    }
+                }
 
                 @if (placeable.Count == 0)
                 {
@@ -157,7 +182,7 @@
                        and marked unavailable -- see the paragraph on the press for why it is not removed. *@
                     <div class="episode-slot">
                         <label for="@seasonId">Season</label>
-                        <select id="@seasonId" aria-describedby="@(Describes(described, leftOutId, emptyId ?? displacesId))"
+                        <select id="@seasonId" aria-describedby="@(Describes(described, placedId, leftOutId, emptyId ?? displacesId))"
                                 @onchange="e => SeasonChanged(rowId, series, e)">
                             <option value="" selected="@(aim.Season is null)">@SeasonPrompt</option>
                             @foreach (var season in numbered)
@@ -257,7 +282,7 @@
                        ahead of the one fact that is this row's own. *@
                     <button type="button" class="episode-save"
                             aria-disabled="@(aim.Episode is null || Unwritable ? "true" : null)"
-                            aria-describedby="@(Describes(described, emptyId ?? unchosenId ?? displacesId, GrantId))"
+                            aria-describedby="@(Describes(described, placedId, emptyId ?? unchosenId ?? displacesId, GrantId))"
                             @onclick="() => PlaceAsync(series, row)">Place "@row.T"</button>
                 }
 
@@ -549,12 +574,58 @@
 
     /// <summary>
     /// The other reason: the series lists episodes and every one already carries a correction. It asks for
-    /// nothing, since nothing on this screen removes one.
+    /// nothing: the one removal this screen has is the undo on a row it has marked as placed, which is not
+    /// there to be pressed for most of the corrections counted here.
     /// </summary>
     internal const string EveryEpisodeCorrectedSentence =
         "Every episode this series lists already carries a correction, and the record store keeps one "
-        + "correction per episode, so there is none left to place this purchase into. Nothing on this screen "
-        + "removes a correction.";
+        + "correction per episode, so there is none left to place this purchase into. The only correction this "
+        + "screen can undo is the placement of a purchase it still lists as unplaced.";
+
+    /// <summary>
+    /// What a bucket row says once a correction places it: the slot, and that the published list does not
+    /// show it yet.
+    /// </summary>
+    /// <remarks>
+    /// The row name is all a correction holds about its purchase, so where the bucket lists that name more than
+    /// once this cannot say which of them it is, and says that instead.
+    /// </remarks>
+    /// <param name="slot">The season, the episode and, where the series publishes one, the title.</param>
+    /// <param name="copies">How many unplaced purchases the published list holds under this name.</param>
+    internal static string PlacedSentence(string rowName, string slot, int copies) => copies > 1
+        ? $"Corrected: {RecordStoreReader.DefaultFileName} places one purchase called \"{rowName}\" at {slot}. "
+          + $"The published list holds {Spell(copies)} unplaced purchases by that name, and the correction "
+          + "takes only one of them."
+        : $"Corrected: {RecordStoreReader.DefaultFileName} places this purchase at {slot}. The published list "
+          + "still shows it as unplaced until a build applies the correction.";
+
+    private static string PlacedSentence(ShowRecord series, string rowName, EpisodeOverride placed, int copies)
+    {
+        var title = EpisodesOf(series, placed.Season).FirstOrDefault(e => e.E == placed.Episode)?.T.Trim();
+        var slot = SlotName(placed);
+
+        return PlacedSentence(rowName, title is { Length: > 0 } ? $"{slot}, \"{title}\"" : slot, copies);
+    }
+
+    private static string SlotName(EpisodeOverride at) => $"season {Spell(at.Season)} episode {Spell(at.Episode)}";
+
+    /// <summary>What an undo that wrote the file says.</summary>
+    /// <param name="keptOtherCorrections">
+    /// Whether the episode still carries typed fields, which keeps it out of the Episode list.
+    /// </param>
+    internal static string UndoneSentence(string rowName, int season, int episode, bool keptOtherCorrections) =>
+        $"Removed from {RecordStoreReader.DefaultFileName} the placement of \"{rowName}\" at season "
+        + $"{Spell(season)} episode {Spell(episode)}. Nothing on the published site changes until a build runs."
+        + (keptOtherCorrections
+            ? " The other corrections to that episode are kept, so it still cannot take a purchase."
+            : "");
+
+    internal static string NothingToUndoSentence(string rowName, int season, int episode) =>
+        $"Nothing was removed. {RecordStoreReader.DefaultFileName} no longer places \"{rowName}\" at season "
+        + $"{Spell(season)} episode {Spell(episode)}.";
+
+    internal const string UndoNotReadSentence =
+        $"Nothing was removed. {RecordStoreReader.DefaultFileName} could not be read.";
 
     private static string NowhereSentence(ShowRecord series) =>
         Numbered(series).Any(s => s.Eps.Length > 0) ? EveryEpisodeCorrectedSentence : NowhereToPlaceSentence;
@@ -1019,6 +1090,61 @@
         await WriteAsync(series, outcomeId, null, EpisodeDraft.Placement(row.T, season, episode));
     }
 
+    /// <summary>Takes one row's placement back out of the store, and nothing else out with it.</summary>
+    /// <remarks>
+    /// <para>
+    /// The correction is found again in the store AS READ AT THE PRESS, by the row and by the slot the mark
+    /// showed him. A file that has since moved the row, or dropped it, is left alone: removing whatever it
+    /// says now would remove something he has not seen.
+    /// </para>
+    /// <para>
+    /// A placement and typed fields can share one correction, since a slot has only one. Only the claim goes:
+    /// <c>Row</c>, and <c>Owned</c> with it, which without a row would read as "owned, with none to spend".
+    /// The correction itself goes only where nothing else is left in it, and the series entry only where that
+    /// leaves an entry correcting nothing, which the reader refuses.
+    /// </para>
+    /// <para>
+    /// No panel's form is touched, so whatever he has typed and not saved stays typed.
+    /// </para>
+    /// </remarks>
+    private async Task UndoAsync(ShowRecord series, EpisodeRecord row, EpisodeOverride shown)
+    {
+        var outcomeId = RowId(row) + "-outcome";
+
+        if (Unwritable || Blocked(outcomeId)) return;
+
+        await ComposeAsync(outcomeId, () =>
+        {
+            if (reading == StoreReading.NotRead) return (null, UndoNotReadSentence);
+
+            var placed = PlacementOf(series, row.T);
+
+            if (placed is null || placed.Season != shown.Season || placed.Episode != shown.Episode)
+                return (null, NothingToUndoSentence(row.T, shown.Season, shown.Episode));
+
+            var entry = draft.Series(KeyOf(series))!;
+            var kept = placed with { Row = null, Owned = null };
+            var keeps = kept.Title is not null || kept.Air is not null || kept.Runtime is not null
+                        || kept.Overview is not null || kept.Extra is { Count: > 0 };
+
+            var episodes = entry.Episodes.ToList();
+            var at = episodes.IndexOf(placed);
+
+            if (keeps) episodes[at] = kept;
+            else episodes.RemoveAt(at);
+
+            var record = string.IsNullOrWhiteSpace(entry.Record.Franchise)
+                ? entry.Record with { Franchise = null }
+                : entry.Record;
+
+            var next = episodes.Count == 0 && record == new RecordOverride()
+                ? draft.WithoutSeries(entry.IdentityKey)
+                : draft.WithSeries(entry with { Episodes = episodes });
+
+            return (next, UndoneSentence(row.T, placed.Season, placed.Episode, keeps));
+        });
+    }
+
     /// <summary>Writes one episode's overwritten fields, with the evidence the staleness alarm needs.</summary>
     /// <remarks>
     /// The whole form is submitted on every save, which is why <see cref="EpisodeDraft.Overwrite"/> keys its
@@ -1082,25 +1208,10 @@
     /// <para>Anything uncaught reaches the host page's error bar, which carries a role of its own and would
     /// be a second spoken statement for one event.</para>
     /// </remarks>
-    private async Task WriteAsync(
-        ShowRecord series, string noteId, EpisodeOverride? replacing, EpisodeOverride written)
-    {
-        saving = true;
-
-        try
+    private Task WriteAsync(
+        ShowRecord series, string noteId, EpisodeOverride? replacing, EpisodeOverride written) =>
+        ComposeAsync(noteId, () =>
         {
-            // THE DRAFT IS WHAT THE FILE SAID AT THE LAST READ, WHICH NEED NOT BE WHAT IT SAYS NOW.
-            // This screen reads the store when the section opens and when the folder is granted, and the file
-            // can change under it in between. A file that gave no text at that read leaves the
-            // draft empty, Blocked lets the press through because a text that was never read was never
-            // refused, and the write below serialises the whole draft -- so if the file can be read by now,
-            // then without this read an empty store would go over a file of corrections, report a save, and
-            // lose every film correction, which nothing on this screen could write again.
-            // Reading here costs one call and makes the write compose from the file as it stands AT THE
-            // PRESS. A file that has become unreadable since is caught by the line under this one.
-            await ReadStoreAsync();
-            if (Blocked(noteId)) return;
-
             var key = KeyOf(series);
 
             // The echo is written for a NEW entry only. An existing entry's echo and note are the file's own,
@@ -1118,19 +1229,54 @@
             if (at >= 0) episodes[at] = written;
             else episodes.Add(written);
 
-            var next = draft.WithSeries(entry with { Episodes = episodes });
-            var json = next.ToValidatedJson();
-
-            if (apiSupported) await Folder.WriteTextAsync(RecordStoreReader.DefaultFileName, json);
-            else await Folder.DownloadAsync(RecordStoreReader.DefaultFileName, json);
-
-            draft = next;
             // WHICH SENTENCE DEPENDS ON THE CORRECTION AND NOT ON THE PRESS: one that pins a purchase row
             // says the row stays put, and one that does not says the episode reads as it does. An overwrite
             // on top of a placement keeps the row, so it takes the first.
-            Say(noteId, apiSupported
+            var sentence = apiSupported
                 ? written.Row is not null ? SavedSentence : CorrectedSentence
-                : DownloadedSentence);
+                : DownloadedSentence;
+
+            return (draft.WithSeries(entry with { Episodes = episodes }), sentence);
+        });
+
+    /// <summary>
+    /// The one path to the file, for a save and for an undo: read, compose, validate, write, report.
+    /// </summary>
+    /// <param name="compose">
+    /// Runs after the read, so it composes from the file as it stands at the press. A null draft writes
+    /// nothing and reports the sentence alone.
+    /// </param>
+    private async Task ComposeAsync(string noteId, Func<(StoreDraft? Next, string Sentence)> compose)
+    {
+        saving = true;
+
+        try
+        {
+            // THE DRAFT IS WHAT THE FILE SAID AT THE LAST READ, WHICH NEED NOT BE WHAT IT SAYS NOW.
+            // This screen reads the store when the section opens and when the folder is granted, and the file
+            // can change under it in between. A file that gave no text at that read leaves the
+            // draft empty, Blocked lets the press through because a text that was never read was never
+            // refused, and the write below serialises the whole draft -- so if the file can be read by now,
+            // then without this read an empty store would go over a file of corrections, report a save, and
+            // lose every film correction, which nothing on this screen could write again.
+            // Reading here costs one call and makes the write compose from the file as it stands AT THE
+            // PRESS. A file that has become unreadable since is caught by the line under this one.
+            await ReadStoreAsync();
+            if (Blocked(noteId)) return;
+
+            var (next, sentence) = compose();
+
+            if (next is not null)
+            {
+                var json = next.ToValidatedJson();
+
+                if (apiSupported) await Folder.WriteTextAsync(RecordStoreReader.DefaultFileName, json);
+                else await Folder.DownloadAsync(RecordStoreReader.DefaultFileName, json);
+
+                draft = next;
+            }
+
+            Say(noteId, sentence);
         }
         catch (RecordStoreException ex)
         {
@@ -1265,6 +1411,14 @@
 
     private EpisodeOverride? Correction(ShowRecord series, int season, int episode) =>
         Existing(series).FirstOrDefault(o => o.Season == season && o.Episode == episode);
+
+    /// <summary>
+    /// The correction that places this row, or null. The same test as
+    /// <see cref="PlacementRefusal.RowAlreadyPlaced"/>: a disowning correction never reads its row, and the
+    /// reader allows one claim on a row.
+    /// </summary>
+    private EpisodeOverride? PlacementOf(ShowRecord series, string rowName) =>
+        Existing(series).FirstOrDefault(o => o.Owned != false && string.Equals(o.Row, rowName, StringComparison.Ordinal));
 
     // ============================================================ what the markup reads
 
