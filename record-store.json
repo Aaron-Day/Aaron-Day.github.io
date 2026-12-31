@@ -15944,6 +15944,36 @@
           "franchise": "Unbreakable"
         }
       ]
+    },
+    {
+      "identityKey": "2c25c398f6422ad9b0b62214349bcefb397169c5",
+      "sheet": {
+        "title": "Puss In Boots",
+        "runtime": "1:30:00",
+        "directors": "Chris Miller"
+      },
+      "records": [
+        {
+          "runtime": 90,
+          "publishedKey": "417859-90",
+          "franchise": "Shrek"
+        }
+      ]
+    },
+    {
+      "identityKey": "1f3b786ae8607c11cb3f26d7405d9587762ec1db",
+      "sheet": {
+        "title": "Puss In Boots: The Last Wish",
+        "runtime": "1:42:00",
+        "directors": "Joel Crawford \u0026 Januel P. Mercado"
+      },
+      "records": [
+        {
+          "runtime": 102,
+          "publishedKey": "315162-102",
+          "franchise": "Shrek"
+        }
+      ]
     }
   ],
   "series": [
