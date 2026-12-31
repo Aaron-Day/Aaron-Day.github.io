@@ -6860,7 +6860,8 @@
           "titles": {
             "display": "Clash of the Titans"
           },
-          "publishedKey": "18823-106"
+          "publishedKey": "18823-106",
+          "franchise": "Titans"
         }
       ]
     },
@@ -15972,6 +15973,21 @@
           "runtime": 102,
           "publishedKey": "315162-102",
           "franchise": "Shrek"
+        }
+      ]
+    },
+    {
+      "identityKey": "a8c03db7a7053c69ae2bdf29eac425015dd20019",
+      "sheet": {
+        "title": "Wrath of the Titans",
+        "runtime": "1:39:00",
+        "directors": "Jonathan Liebesman"
+      },
+      "records": [
+        {
+          "runtime": 99,
+          "publishedKey": "57165-99",
+          "franchise": "Titans"
         }
       ]
     }
